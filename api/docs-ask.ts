@@ -491,6 +491,11 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
   }
   const verified = chain.turns;
   const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
+  const abort = new AbortController();
+  // The request ended when its body was read; only the response closes when the reader leaves.
+  res.on('close', () => {
+    if (!res.writableEnded) abort.abort();
+  });
   const result = await condenseChat({
     client: new Anthropic(),
     key,
@@ -505,6 +510,7 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     previous: chain.summary,
     focus: body.data.focus || undefined,
     budget: roundBudget(door),
+    signal: abort.signal,
   });
   if (!result.ok) {
     if (result.reason === 'resting') return resting429(res);

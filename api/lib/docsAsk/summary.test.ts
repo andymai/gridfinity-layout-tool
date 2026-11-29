@@ -33,26 +33,36 @@ describe('transcriptOf', () => {
 });
 
 describe('writeSummary', () => {
-  function client(message: Partial<Anthropic.Beta.BetaMessage>) {
-    const create = vi.fn(() =>
-      Promise.resolve({
-        model: 'claude-opus-5-5',
-        stop_reason: 'end_turn',
-        usage: { input_tokens: 1000, output_tokens: 200 },
-        content: [{ type: 'text', text: '  Drawer 412 x 318 mm.  ' }],
-        ...message,
-      })
-    );
-    return { create, client: { beta: { messages: { create } } } as unknown as Anthropic };
+  // A stream that counts its input first, as the API does, and can fail before its end.
+  function client(message: Partial<Anthropic.Beta.BetaMessage>, fail?: Error) {
+    const final = {
+      model: 'claude-opus-5-5',
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 1000, output_tokens: 200 },
+      content: [{ type: 'text', text: '  Drawer 412 x 318 mm.  ' }],
+      ...message,
+    };
+    const stream = vi.fn((_params: unknown, _options?: { signal?: AbortSignal }) => ({
+      async *[Symbol.asyncIterator]() {
+        yield {
+          type: 'message_start',
+          message: { model: final.model, usage: { ...final.usage, output_tokens: 1 } },
+        };
+        if (fail) throw fail;
+        yield { type: 'message_delta', usage: { output_tokens: final.usage.output_tokens } };
+      },
+      finalMessage: () => Promise.resolve(final),
+    }));
+    return { stream, client: { beta: { messages: { stream } } } as unknown as Anthropic };
   }
 
   it('asks Opus 5.5 with the summary prompt and the focus, and prices the call', async () => {
-    const { create, client: fake } = client({});
+    const { stream, client: fake } = client({});
     const written = await writeSummary(fake, 'Reader: Hi?', 'the drawer');
     expect(written.text).toBe('Drawer 412 x 318 mm.');
     expect(written.costUsd).toBeCloseTo((1000 * 4 + 200 * 20) / 1_000_000);
     expect(written.generation).toMatchObject({ inputTokens: 1000, outputTokens: 200, text: '' });
-    expect(create).toHaveBeenCalledWith(
+    expect(stream.mock.calls[0]?.[0]).toEqual(
       expect.objectContaining({
         model: 'claude-opus-5-5',
         system: SUMMARY_PROMPT,
@@ -65,6 +75,16 @@ describe('writeSummary', () => {
         ],
       })
     );
+  });
+
+  it('ends the call when the reader stops it, and prices what the stream counted so far', async () => {
+    const stopped = client({}, new Error('Request was aborted.'));
+    const abort = new AbortController();
+    const error = (await writeSummary(stopped.client, 'Reader: Hi?', undefined, abort.signal).catch(
+      (caught: unknown) => caught
+    )) as { costUsd?: number };
+    expect(stopped.stream.mock.calls[0]?.[1]).toEqual({ signal: abort.signal });
+    expect(error.costUsd).toBeCloseTo((1000 * 4 + 1 * 20) / 1_000_000);
   });
 
   it('fails on a summary cut at max_tokens, or one past the cap, with the cost of the call', async () => {

@@ -66,25 +66,49 @@ export interface WrittenSummary {
   readonly generation: Generation;
 }
 
+/**
+ * One summary call. It streams, so a call that the reader stops still has the
+ * counts of what it used: a failure carries them as `costUsd`.
+ */
 export async function writeSummary(
   client: Anthropic,
   transcript: string,
-  focus?: string
+  focus?: string,
+  signal?: AbortSignal
 ): Promise<WrittenSummary> {
   const ask = focus
     ? `${transcript}\n\nThe reader asked the summary to keep this in focus: ${JSON.stringify(focus)}`
     : transcript;
   const started = performance.now();
-  const message = await client.beta.messages.create({
-    model: MODEL,
-    max_tokens: MAX_TOKENS,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    thinking: { type: 'adaptive' },
-    output_config: { effort: EFFORT },
-    system: SUMMARY_PROMPT,
-    messages: [{ role: 'user', content: ask }],
-  });
+  const stream = client.beta.messages.stream(
+    {
+      model: MODEL,
+      max_tokens: MAX_TOKENS,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      thinking: { type: 'adaptive' },
+      output_config: { effort: EFFORT },
+      system: SUMMARY_PROMPT,
+      messages: [{ role: 'user', content: ask }],
+    },
+    { signal }
+  );
+  let opened: Anthropic.Beta.BetaMessage | null = null;
+  let outputTokens = 0;
+  let message: Anthropic.Beta.BetaMessage;
+  try {
+    for await (const event of stream) {
+      if (event.type === 'message_start') opened = event.message;
+      else if (event.type === 'message_delta') outputTokens = event.usage.output_tokens;
+    }
+    message = await stream.finalMessage();
+  } catch (caught) {
+    const error = caught instanceof Error ? caught : new Error(String(caught));
+    if (opened === null) throw error;
+    const { model, usage } = opened;
+    const output = Math.max(outputTokens, usage.output_tokens);
+    throw Object.assign(error, { costUsd: costUsd(model, { ...usage, output_tokens: output }) });
+  }
   const cost = costUsd(message.model, message.usage);
   const text = blockText(message.content).trim();
   // A cut summary would stand in for the earlier chat without its end.

@@ -90,11 +90,19 @@ function chat(count: number, signKey = DOCS_KEY, from = SESSION): StoredTurn[] {
   return turns;
 }
 
+// The reader leaves: the response closes before the handler ends it.
+let closeResponse: () => void = () => undefined;
+
 async function compact(body: Record<string, unknown>) {
   const res = {
     statusCode: 0,
     body: null as unknown,
     headersSent: false,
+    writableEnded: false,
+    on(event: string, listener: () => void) {
+      if (event === 'close') closeResponse = listener;
+      return res;
+    },
     status(code: number) {
       res.statusCode = code;
       return res;
@@ -311,6 +319,25 @@ describe('compaction in place', () => {
     expect((await compact({ turns: chat(5), padding })).statusCode).toBe(200);
     const far = 'x'.repeat(MAX_COMPACT_BODY_BYTES);
     expect((await compact({ turns: chat(5), padding: far })).statusCode).toBe(413);
+  });
+
+  it('stops the summary call when the reader leaves, and charges what it used', async () => {
+    let signal: AbortSignal | undefined;
+    mocks.writeSummary.mockImplementationOnce(
+      (_client: unknown, _transcript: string, _focus: unknown, given: AbortSignal) => {
+        signal = given;
+        closeResponse();
+        return Promise.reject(Object.assign(new Error('Request was aborted.'), { costUsd: 0.05 }));
+      }
+    );
+    await compact({ turns: chat(5) });
+    expect(signal?.aborted).toBe(true);
+    expect(mocks.addSpend).toHaveBeenCalledWith(
+      expect.anything(),
+      0.05,
+      expect.any(String),
+      'docs'
+    );
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {
