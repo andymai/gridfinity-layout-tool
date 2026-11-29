@@ -270,6 +270,27 @@ describe('useSplitPreview', () => {
     expect(liveBuilding()).toBe(false);
   });
 
+  it('counts a draft cut in flight as a live build', async () => {
+    let resolveDraft: (value: unknown) => void = () => {};
+    mockDraftGenerateSplitPreview.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveDraft = r;
+      })
+    );
+    mockPreviewBridge = { generateSplitPreview: mockDraftGenerateSplitPreview, isDestroyed: false };
+    setOversizedExplodedState();
+    renderHook(() => useSplitPreview());
+    await flush();
+    expect(mockDraftGenerateSplitPreview).toHaveBeenCalledTimes(1);
+    // The main build is still running in this state; end it to see the cut alone.
+    useDesignerStore.setState((s) => ({ generation: { ...s.generation, status: 'error' } }));
+    expect(liveBuilding(), 'the draft cut holds the shared split slot').toBe(true);
+
+    resolveDraft(makeSplitResult(2));
+    await flush();
+    expect(liveBuilding()).toBe(false);
+  });
+
   it('names the params of exact pieces, and nothing for draft ones', async () => {
     mockPreviewBridge = { generateSplitPreview: mockDraftGenerateSplitPreview, isDestroyed: false };
     setOversizedExplodedState();

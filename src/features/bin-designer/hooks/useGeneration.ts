@@ -96,8 +96,16 @@ export function useGeneration(): void {
   const setWasmStatus = useDesignerStore((state) => state.setWasmStatus);
   const pushPerfSnapshot = useDesignerStore((state) => state.pushPerfSnapshot);
 
+  /**
+   * Whether the draft landed, was dropped (stale or cancelled), or failed. Only
+   * the draft-only path, where the draft is the final mesh, acts on the outcome.
+   */
   const dispatchDraft = useCallback(
-    (preview: GenerationBridge, currentParams: BinParams, token: number): Promise<void> => {
+    (
+      preview: GenerationBridge,
+      currentParams: BinParams,
+      token: number
+    ): Promise<'shown' | 'dropped' | Error> => {
       return preview
         .generateImmediate(
           withSocketNozzle(
@@ -107,14 +115,19 @@ export function useGeneration(): void {
           () => {}
         )
         .then((draft) => {
-          if (token !== genTokenRef.current || token <= finalizedTokenRef.current) return;
+          if (token !== genTokenRef.current || token <= finalizedTokenRef.current) {
+            return 'dropped' as const;
+          }
           // Draft perf is intentionally not pushed to perfHistory — the overlay
           // diagnoses the exact pipeline, and interleaving draft-kernel timings
           // would skew it. Only the exact result records a snapshot.
           setDraftResult(toMeshPayload(draft));
+          return 'shown' as const;
         })
-        .catch(() => {
-          // Draft failure is non-fatal — the exact path still runs.
+        .catch((e: unknown) => {
+          // Draft failure is non-fatal while the exact path still runs.
+          if (e instanceof Error && e.message === 'Generation cancelled') return 'dropped' as const;
+          return e instanceof Error ? e : new Error(String(e));
         });
     },
     [setDraftResult]
@@ -205,9 +218,16 @@ export function useGeneration(): void {
       const preview = draftBridgeFor(genParams, previewBridgeRef.current);
 
       if (preview && buildsDraftOnly(predictedMs, preview)) {
-        await dispatchDraft(preview, genParams, token);
-        if (token !== genTokenRef.current) return;
+        const outcome = await dispatchDraft(preview, genParams, token);
+        // A dropped draft landed nothing, and what dropped it builds next.
+        if (token !== genTokenRef.current || outcome === 'dropped') return;
         finalizedTokenRef.current = token;
+        if (outcome instanceof Error) {
+          setGenerationResult(errorPayload(outcome.message));
+          setGenerationStatus('error');
+          setBuiltEpoch(epoch);
+          return;
+        }
         setGenerationStatus('complete');
         setBuiltEpoch(epoch);
         return;

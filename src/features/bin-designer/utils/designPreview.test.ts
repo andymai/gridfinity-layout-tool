@@ -629,6 +629,18 @@ describe('design preview', () => {
       next?.release();
     });
 
+    it('claims no request when the result cache answered its send', async () => {
+      const pending = deferred<ReturnType<typeof workerMesh>>();
+      // A cache hit claims no request id; another request still owns the bridge.
+      bridge.currentRequestId = 'live-draft';
+      bridge.generateImmediate.mockImplementationOnce(() => pending.promise);
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(1));
+
+      clearDesignPreview();
+      expect(bridge.cancel).not.toHaveBeenCalled();
+    });
+
     it('leaves alone a live request that took the bridge over', async () => {
       const pending = deferred<ReturnType<typeof workerMesh>>();
       bridge.generateImmediate.mockImplementationOnce(() => {

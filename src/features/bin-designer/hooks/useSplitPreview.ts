@@ -133,6 +133,8 @@ export function useSplitPreview(): void {
     );
 
     const dispatchDraft = (): void => {
+      // The draft bridge's split slot is shared with a proposal's draft cut.
+      const endLiveSplit = markLiveSplitBuild();
       void preview
         .generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig })
         .then((result) => {
@@ -143,7 +145,8 @@ export function useSplitPreview(): void {
         })
         .catch(() => {
           // Draft failure is non-fatal — the exact path still runs.
-        });
+        })
+        .finally(endLiveSplit);
     };
 
     // Skip the draft when the exact pipeline is predicted to finish faster than

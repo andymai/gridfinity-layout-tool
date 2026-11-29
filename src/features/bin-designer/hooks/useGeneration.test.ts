@@ -982,6 +982,58 @@ describe('useGeneration', () => {
       expect(useDesignerStore.getState().generation.builtEpoch).toBe(3);
     });
 
+    it('records an error, not a finished mesh, when the draft-only build fails', async () => {
+      const previewGenerate = vi.fn().mockRejectedValue(new Error('draft kernel failed'));
+      mockAcquirePreview.mockResolvedValue({
+        isDestroyed: false,
+        generateImmediate: previewGenerate,
+        destroy: vi.fn(),
+      } as unknown as GenerationBridge);
+      (mockBridge.estimateGenerate as ReturnType<typeof vi.fn>).mockResolvedValue(200_000);
+
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      await act(async () => {
+        useDesignerStore.setState((s) => ({
+          params: { ...s.params, scoop: { ...s.params.scoop, enabled: true } },
+          generation: { ...s.generation, epoch: 3 },
+        }));
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      const { generation } = useDesignerStore.getState();
+      expect(generation.status).toBe('error');
+      expect(generation.mesh?.error).toBe('draft kernel failed');
+      expect(generation.builtEpoch).toBe(3);
+    });
+
+    it('leaves a cancelled draft-only build unrecorded', async () => {
+      const previewGenerate = vi.fn().mockRejectedValue(new Error('Generation cancelled'));
+      mockAcquirePreview.mockResolvedValue({
+        isDestroyed: false,
+        generateImmediate: previewGenerate,
+        destroy: vi.fn(),
+      } as unknown as GenerationBridge);
+      (mockBridge.estimateGenerate as ReturnType<typeof vi.fn>).mockResolvedValue(200_000);
+
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      const builtBefore = useDesignerStore.getState().generation.builtEpoch;
+      await act(async () => {
+        useDesignerStore.setState((s) => ({
+          params: { ...s.params, scoop: { ...s.params.scoop, enabled: true } },
+          generation: { ...s.generation, epoch: 3 },
+        }));
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(builtBefore);
+    });
+
     it('moves on an error, so a reader waiting for the build is not stranded', async () => {
       (mockBridge.generate as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('boom'));
       renderHook(() => useGeneration());

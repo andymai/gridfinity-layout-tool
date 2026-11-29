@@ -61,10 +61,12 @@ async function sendOwned<T>(
   release: () => void,
   kind: 'generation' | 'split' = 'generation'
 ): Promise<T> {
+  const before = target.currentRequestId;
   const pending = request();
-  // A send claims the bridge's current request id in the same tick, unless the
-  // result cache answered it.
-  const own = kind === 'generation' ? target.currentRequestId : null;
+  // A send claims a new request id in the same tick. A result-cache answer
+  // claims none, and the id still names someone else's request.
+  const claimed = target.currentRequestId;
+  const own = kind === 'generation' && claimed !== before ? claimed : null;
   const onAbort = (): void => {
     if (own !== null && target.currentRequestId === own) target.cancel();
     release();
