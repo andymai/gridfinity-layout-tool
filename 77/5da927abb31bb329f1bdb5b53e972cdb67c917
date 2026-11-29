@@ -1,0 +1,135 @@
+src/shell/Modals/LayoutConflictModal/index.ts
+  s_cbdce95362cca9::t_ed8eaafa095ca0 1-2
+src/core/storage/LayoutManager.tabs.test.ts
+  s_cbdce95362cca9::t_ea36a5145d72c6 1-25,28-71
+  s_cbdce95362cca9::t_749a2f3f8f1ecd 26-27
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5110-5115
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 446-454
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5216-5221
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 4895-4900
+src/features/layout-library/hooks/useDrawerLinkImport.test.ts
+  s_cbdce95362cca9::t_d6a9b88d42d678 7,51,53-55
+src/core/result/errors.ts
+  s_cbdce95362cca9::t_4a30f304398249 35,171-180,191-192
+src/App.tsx
+  s_cbdce95362cca9::t_ed8eaafa095ca0 4,264
+src/core/store/selectionPrune.test.ts
+  s_cbdce95362cca9::t_3a1b4cb8b4743b 1-4,6-9,12-16,18-46
+  s_cbdce95362cca9::t_d11fbb7dc65dff 5,10-11,17
+src/core/store/index.ts
+  s_cbdce95362cca9::t_8c7e2e0c0d3071 11,15
+  s_cbdce95362cca9::t_759d661fc0dbf3 43-45
+src/core/result/catalog.ts
+  s_cbdce95362cca9::t_4a30f304398249 109-116
+src/shared/hooks/useAutoSave.tabs.test.ts
+  s_cbdce95362cca9::t_8b3467f236545c 1-5,12-117,120-123,131-134
+  s_cbdce95362cca9::t_b5385ea74ce12b 6-11
+  s_cbdce95362cca9::t_99787a45bda18e 118-119,124-130
+src/shell/Modals/LayoutConflictModal/LayoutConflictHost.test.tsx
+  s_cbdce95362cca9::t_6f0fb8849258af 1-62
+src/test/testUtils.ts
+  s_cbdce95362cca9::t_759d661fc0dbf3 24,103
+src/shared/README.md
+  s_cbdce95362cca9::t_95ca8ec5f95fbc 57
+src/core/store/layout/coreActions.ts
+  s_cbdce95362cca9::t_915161cd6370c1 16-24,29
+src/shared/hooks/useAutoSave.ts
+  s_cbdce95362cca9::t_010aa3d06cc630 102,111
+  s_cbdce95362cca9::t_e94893a6e6807c 10,25,27,50-51,61-87,93-95,109-110,112-114,145,183-185,217-223,286-291,330-332,334
+src/core/storage/LayoutManager.ts
+  s_cbdce95362cca9::t_1036adf0334d2e 216-223
+  s_cbdce95362cca9::t_4fb93f2c7bf40b 48,121-123,125,168-199,265-271
+  s_cbdce95362cca9::t_f83dc3bb10cfa0 200
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/core/storage/backends/indexedDB.ts
+  s_cbdce95362cca9::t_2fdecdbce26b37 112-119,121-127,129-136,138-143
+  s_cbdce95362cca9::t_3a33e744e5579f 120,128,137
+  s_cbdce95362cca9::t_706f42a0ccaabd 111
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5216-5221
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 308-313
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/shared/hooks/openLayoutCatchUp.ts
+  s_cbdce95362cca9::t_3388ad09c50d44 128
+  s_cbdce95362cca9::t_565b557b8a0392 109,113,119
+  s_cbdce95362cca9::t_496d6f99e700fb 1-15,22-108,110-112,114-118,120-127,129-149,155-206
+  s_cbdce95362cca9::t_c0a7b9e50c06fe 16-21,150-154
+src/core/cqrs/handlers/restoreHandlers.ts
+  s_cbdce95362cca9::t_b1c8146bb17902 13,15
+src/core/store/layoutConflict.ts
+  s_cbdce95362cca9::t_618f14d9a632ea 1-28
+src/core/store/openLayoutSaves.ts
+  s_cbdce95362cca9::t_8c7e2e0c0d3071 31-33,50,54-63,83-84
+src/shared/hooks/useCrossTabSync.ts
+  s_cbdce95362cca9::t_35fa3584b70bdd 5,19-21,29-37,51-53
+  s_cbdce95362cca9::t_60a7f57f62a6b8 3-4,12,14,23-28,38-42,45-50,54-55,58-61,123
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/core/result/constructors.ts
+  s_cbdce95362cca9::t_4a30f304398249 33,143-146
+src/core/result/index.ts
+  s_cbdce95362cca9::t_4a30f304398249 108,160
+src/core/store/selectionPrune.ts
+  s_cbdce95362cca9::t_b1c8146bb17902 1-48
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 4895-4900
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 4895-4900
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+src/shared/hooks/useCrossTabSync.test.ts
+  s_cbdce95362cca9::t_03fbed25bb4a58 51-52,57,92-95,180,182-184
+  s_cbdce95362cca9::t_010aa3d06cc630 53-56
+src/shell/Modals/LayoutConflictModal/LayoutConflictModal.test.tsx
+  s_cbdce95362cca9::t_44166cd41d060d 1-42
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+.claude/skills/state-and-cqrs/SKILL.md
+  s_cbdce95362cca9::t_e1c5328ed7fd6d 21
+src/shell/Modals/LayoutConflictModal/LayoutConflictModal.tsx
+  s_cbdce95362cca9::t_714983679918f0 21
+  s_cbdce95362cca9::t_f3231f96a70500 1-20,22-46
+src/shared/hooks/openLayoutCatchUp.test.ts
+  s_cbdce95362cca9::t_ca3b3979dcf5d2 121
+  s_cbdce95362cca9::t_bac9a7d09bf7e6 3-26,28-82,84-93,95-118,127-208,210-212,214-217,248-279
+  s_cbdce95362cca9::t_53455e79b10a5e 83
+  s_cbdce95362cca9::t_cf3d088c195f33 119-120,122-126
+  s_cbdce95362cca9::t_d807f3212c72b8 1-2,27,209,213,218-247
+  s_cbdce95362cca9::t_3e5ce563c8ba97 94
+src/core/storage/LayoutManager.test.ts
+  s_cbdce95362cca9::t_5ff3851f8f0ffc 24,26
+src/shell/Modals/LayoutConflictModal/LayoutConflictHost.tsx
+  s_cbdce95362cca9::t_6a1c1198b3e568 1-18,24-35
+  s_cbdce95362cca9::t_5cc94312848a7b 19-23
+src/shell/Modals/index.ts
+  s_cbdce95362cca9::t_ed8eaafa095ca0 2
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_f8f4bb0ff8f298 5002-5007
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "775da927abb31bb329f1bdb5b53e972cdb67c917",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
