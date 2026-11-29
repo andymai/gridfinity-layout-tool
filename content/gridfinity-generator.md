@@ -112,7 +112,7 @@ navCta:
 
 # Gridfinity Generator
 
-A free online Gridfinity generator for bins and baseplates, built into a [drawer layout planner](/). Set the size, download STL, STEP, or 3MF. No account. Everything runs in your browser, nothing to install, and it works offline once loaded. Measure the drawer once, plan the whole layout, and generate every bin to fit: a combination standalone bin makers don't offer.
+A free online Gridfinity generator for bins and baseplates, built into a [drawer layout planner](/?tool=layout). Set the size, download STL, STEP, or 3MF. No account. Everything runs in your browser, nothing to install, and it works offline once loaded. Measure the drawer once, plan the whole layout, and generate every bin to fit: a combination standalone bin makers don't offer.
 
 [CTA: Open Bin Generator](/designer) &nbsp; [CTA: Open Baseplate Generator](/baseplate)
 
@@ -126,7 +126,7 @@ A free online Gridfinity generator for bins and baseplates, built into a [drawer
 
 **Baseplates** are the grid that bins clip into. The baseplate generator lets you set the grid size, configure 6mm by 2mm magnet holes at every intersection, add per-side edge padding so the baseplate fits your drawer exactly, and split large baseplates into pieces that fit your printer bed automatically.
 
-You can also use the generator's [layout planner](/) to lay bins out on a baseplate, drag them around, and export a print list of every bin you need. That's the third tool in the suite, but the bin and baseplate generators are the parametric workhorses.
+You can also use the generator's [layout planner](/?tool=layout) to lay bins out on a baseplate, drag them around, and export a print list of every bin you need. That's the third tool in the suite, but the bin and baseplate generators are the parametric workhorses.
 
 ## How It Works
 

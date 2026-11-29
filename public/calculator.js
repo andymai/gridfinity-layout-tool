@@ -34,15 +34,14 @@
     const wLeft = width > 0 ? width - wUnits * GRID_MM : 0;
     const dLeft = depth > 0 ? depth - dUnits * GRID_MM : 0;
 
-    $('calc-grid').textContent =
-      wUnits > 0 && dUnits > 0 ? wUnits + ' × ' + dUnits : '—';
-    $('calc-half').textContent =
-      wHalf > 0 && dHalf > 0 ? fmt(wHalf) + ' × ' + fmt(dHalf) : '—';
+    $('calc-grid').textContent = wUnits > 0 && dUnits > 0 ? wUnits + ' × ' + dUnits : '—';
+    $('calc-half').textContent = wHalf > 0 && dHalf > 0 ? fmt(wHalf) + ' × ' + fmt(dHalf) : '—';
     $('calc-gap').textContent =
       width > 0 && depth > 0 ? fmt(wLeft) + ' / ' + fmt(dLeft) + ' mm' : '—';
 
     const hUnits = height > 0 ? Math.floor((height - BASEPLATE_MM) / HEIGHT_UNIT_MM) : 0;
-    $('calc-height-units').textContent = hUnits > 0 ? hUnits + 'U (' + hUnits * HEIGHT_UNIT_MM + ' mm)' : '—';
+    $('calc-height-units').textContent =
+      hUnits > 0 ? hUnits + 'U (' + hUnits * HEIGHT_UNIT_MM + ' mm)' : '—';
 
     updateDrawerLinks(width, depth, height);
   }
@@ -60,8 +59,11 @@
     }
     const links = document.querySelectorAll('[data-drawer-link]');
     for (const link of links) {
-      const path = link.getAttribute('data-drawer-link') === 'baseplate' ? '/baseplate' : '/';
-      link.setAttribute('href', size === null ? path : path + '?drawer=' + size);
+      const baseplate = link.getAttribute('data-drawer-link') === 'baseplate';
+      const path = baseplate ? '/baseplate' : '/';
+      // A bare / opens the visitor's start tool, so the planner link names its tool.
+      const empty = baseplate ? path : '/?tool=layout';
+      link.setAttribute('href', size === null ? empty : path + '?drawer=' + size);
     }
   }
 

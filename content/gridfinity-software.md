@@ -67,11 +67,11 @@ The trade-offs: you install OpenSCAD, edit variables in a text editor, and wait 
 
 Community plugins generate Gridfinity geometry inside full CAD packages. Choose this when bins are part of a larger design — a custom insert that mates with a device you're modeling, or a bin that bolts to something. You get real parametric solids and the full feature tree.
 
-For storage bins alone, it's the heaviest path: install the software, install the plugin, learn the tool. If the goal is a drawer full of organized parts rather than a CAD assembly, a generator plus a [layout planner](/) gets there faster. And because this site exports **STEP**, you can start a bin in the browser and finish it in Fusion 360 when you really do need CAD edits — the approaches combine.
+For storage bins alone, it's the heaviest path: install the software, install the plugin, learn the tool. If the goal is a drawer full of organized parts rather than a CAD assembly, a generator plus a [layout planner](/?tool=layout) gets there faster. And because this site exports **STEP**, you can start a bin in the browser and finish it in Fusion 360 when you really do need CAD edits — the approaches combine.
 
 ## Which Should You Pick?
 
-- **Organizing a drawer this weekend** → online generator + [layout planner](/)
+- **Organizing a drawer this weekend** → online generator + [layout planner](/?tool=layout)
 - **Standard sizes, no customization** → STL libraries
 - **Generating 40 bins from a spreadsheet** → OpenSCAD
 - **Bins inside a bigger CAD project** → Fusion 360 plugin, or generate STEP here and refine there

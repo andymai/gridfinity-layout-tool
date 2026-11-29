@@ -107,7 +107,7 @@ Divide by 42 and round down. A 396mm width gives 9 full grid units (378mm) with 
 
 This is the step that saves filament. Decide what goes in the drawer, then which bin sizes hold those things, then where they sit. Doing it on screen takes minutes; doing it by reprinting takes days.
 
-The [layout planner](/) is built for this: set the drawer size, draw bins onto the grid, label them, and export a print list of exactly what to make. If you'd rather follow a worked example, the [planning guide](/guide) walks through a full drawer start to finish, and there are step-by-step builds for a [tool drawer](/gridfinity-tool-drawer) and a [kitchen drawer](/gridfinity-kitchen-drawer).
+The [layout planner](/?tool=layout) is built for this: set the drawer size, draw bins onto the grid, label them, and export a print list of exactly what to make. If you'd rather follow a worked example, the [planning guide](/guide) walks through a full drawer start to finish, and there are step-by-step builds for a [tool drawer](/gridfinity-tool-drawer) and a [kitchen drawer](/gridfinity-kitchen-drawer).
 
 ### 4. Print the baseplates
 

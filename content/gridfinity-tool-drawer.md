@@ -50,7 +50,7 @@ faqs:
 
 Plan a Gridfinity layout for your tool drawer, toolbox, or rolling chest in your browser. Drag bins onto a grid sized to your drawer, generate custom bins for the tools that need fitted slots, and get a print list of everything you need — free, no account.
 
-[CTA: Plan Your Tool Drawer](/)
+[CTA: Plan Your Tool Drawer](/?tool=layout)
 
 ![Gridfinity layout planner showing a tool drawer organized with color-coded bins for screwdrivers, bits, pliers, and measuring tools](/images/landing/tool-drawer-layout.png '1200x675')
 
@@ -93,4 +93,4 @@ Gridfinity baseplates can be sized to any drawer that fits a 42 mm grid — work
 
 New to the system? Start with [What is Gridfinity?](/what-is-gridfinity) Then measure your drawer, run it through the [drawer calculator](/gridfinity-calculator), and lay out your bins.
 
-[CTA: Plan Your Tool Drawer](/)
+[CTA: Plan Your Tool Drawer](/?tool=layout)

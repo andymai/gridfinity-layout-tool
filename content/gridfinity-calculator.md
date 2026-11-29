@@ -87,7 +87,7 @@ Convert your drawer measurements to Gridfinity grid units. Enter the interior di
   </div>
   <p class="calc__note">Measure the drawer's interior, not the front panel. Grid units round down; the baseplate generator's edge padding absorbs the leftover millimeters.</p>
   <div class="calc__actions">
-    <a class="content-cta" href="/" data-drawer-link="planner">Plan this drawer &rarr;</a>
+    <a class="content-cta" href="/?tool=layout" data-drawer-link="planner">Plan this drawer &rarr;</a>
     <a class="calc__secondary" href="/baseplate" data-drawer-link="baseplate">Make its baseplate &rarr;</a>
   </div>
 </div>
@@ -112,8 +112,8 @@ The 18 mm of leftover width becomes edge padding on the [baseplate](/gridfinity-
 
 ## After the Math: Plan the Layout
 
-Numbers tell you the grid; the [layout planner](/) tells you what goes where. Enter the same measurements there and it draws the grid for you — then you drag bins onto it, color-code them by category, preview the drawer in 3D, and export a print list with every bin size and filament estimates.
+Numbers tell you the grid; the [layout planner](/?tool=layout) tells you what goes where. Enter the same measurements there and it draws the grid for you — then you drag bins onto it, color-code them by category, preview the drawer in 3D, and export a print list with every bin size and filament estimates.
 
 For the bins themselves, the [bin generator](/gridfinity-bin-generator) builds custom sizes with compartments, label tabs, and shaped cutouts, and the [sizes reference](/gridfinity-sizes) lists standard dimensions if you're downloading pre-made models instead.
 
-[CTA: Open the Layout Planner](/)
+[CTA: Open the Layout Planner](/?tool=layout)

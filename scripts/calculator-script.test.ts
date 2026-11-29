@@ -13,7 +13,7 @@ function mount(): void {
     <input id="calc-width"><input id="calc-depth"><input id="calc-height">
     <span id="calc-grid"></span><span id="calc-half"></span><span id="calc-gap"></span>
     <span id="calc-height-units"></span>
-    <a id="planner" href="/" data-drawer-link="planner"></a>
+    <a id="planner" href="/?tool=layout" data-drawer-link="planner"></a>
     <a id="baseplate" href="/baseplate" data-drawer-link="baseplate"></a>`;
   new Function(source)();
 }
@@ -38,7 +38,7 @@ describe('calculator drawer links', () => {
   beforeEach(mount);
 
   it('opens the plain tools before any size is entered', () => {
-    expect(href('planner')).toBe('/');
+    expect(href('planner')).toBe('/?tool=layout');
     expect(href('baseplate')).toBe('/baseplate');
   });
 
@@ -65,7 +65,7 @@ describe('calculator drawer links', () => {
   ])('falls back to the plain tools for %s × %s mm', (width, depth) => {
     enter('297', '525');
     enter(width, depth);
-    expect(href('planner')).toBe('/');
+    expect(href('planner')).toBe('/?tool=layout');
     expect(href('baseplate')).toBe('/baseplate');
   });
 
