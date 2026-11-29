@@ -1,25 +1,37 @@
 import {
+  DESIGN_READER_TOOL_NAMES,
   PROPOSE_CHANGES,
   READER_TOOL_NAMES,
+  formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
+  formatReadMyBaseplate,
+  formatReadMyDesign,
   formatReadMyLayout,
 } from '@/agent/contract';
 import type {
+  DesignReaderToolName,
+  MyDesignsData,
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
+  ReadMyBaseplateData,
+  ReadMyDesignData,
   ReadMyLayoutData,
   ReaderToolName,
 } from '@/agent/contract';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
+import { runDesignReaderTool } from '@/agent/reader/designs';
+import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
 import { isRealLayoutId } from '@/core/constants';
-import { getUserMessage, isOk, ok } from '@/core/result';
+import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
+import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
+import { getDesignStorePort } from '@/core/storage/designStorePort';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Mutations } from '@/shared/contexts';
 import type { TFunction } from '@/i18n';
@@ -47,8 +59,40 @@ const source: ReaderSource = {
 
 const isReaderTool = (name: string): name is ReaderToolName =>
   (READER_TOOL_NAMES as readonly string[]).includes(name);
+const isDesignReaderTool = (name: string): name is DesignReaderToolName =>
+  (DESIGN_READER_TOOL_NAMES as readonly string[]).includes(name);
 
-function readTitle(name: ReaderToolName, data: unknown, t: TFunction): string {
+function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
+  return {
+    designs: async () => {
+      const port = getDesignStorePort();
+      if (port === null) return err(storageUnavailable('indexedDB'));
+      return port.listDesignSummaries({ thumbnails: false });
+    },
+    openDesign,
+    openLayout: () => {
+      const { activeLayoutId, layout } = useLayoutStore.getState();
+      return isRealLayoutId(activeLayoutId) ? layout : null;
+    },
+  };
+}
+
+function readTitle(
+  name: ReaderToolName | DesignReaderToolName,
+  data: unknown,
+  t: TFunction
+): string {
+  if (name === 'list_my_designs') {
+    return t('askAi.read.designs', { count: (data as MyDesignsData).total });
+  }
+  if (name === 'read_my_design') {
+    const design = (data as ReadMyDesignData).design;
+    return design ? t('askAi.read.design', { name: design.name }) : t('askAi.read.noDesign');
+  }
+  if (name === 'read_my_baseplate') {
+    const plate = (data as ReadMyBaseplateData).baseplate;
+    return plate ? t('askAi.read.baseplate', { name: plate.layout }) : t('askAi.read.noBaseplate');
+  }
   if (name === 'list_my_layouts') {
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
@@ -60,7 +104,10 @@ function readTitle(name: ReaderToolName, data: unknown, t: TFunction): string {
 }
 
 // The panel shows exactly the text that the model would read.
-function readPreview(name: ReaderToolName, data: unknown): string {
+function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown): string {
+  if (name === 'list_my_designs') return formatMyDesigns(data as MyDesignsData);
+  if (name === 'read_my_design') return formatReadMyDesign(data as ReadMyDesignData);
+  if (name === 'read_my_baseplate') return formatReadMyBaseplate(data as ReadMyBaseplateData);
   if (name === 'list_my_layouts') return formatMyLayouts(data as MyLayoutsData);
   if (name === 'read_my_layout') return formatReadMyLayout(data as ReadMyLayoutData);
   return formatMySettings(data as MySettingsData);
@@ -77,7 +124,11 @@ const summaryOf = (input: unknown): string => {
   return typeof summary === 'string' ? summary : '';
 };
 
-async function prepareCall(call: BrowserCall, t: TFunction): Promise<PreparedCall> {
+async function prepareCall(
+  call: BrowserCall,
+  t: TFunction,
+  openDesign: () => OpenDesign | null
+): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
     title: t('askAi.read.unknown'),
@@ -96,14 +147,17 @@ async function prepareCall(call: BrowserCall, t: TFunction): Promise<PreparedCal
       return { ...change, unavailable: false, settled: prepared.data };
     return { ...change, unavailable: false };
   }
-  if (!isReaderTool(call.name)) return unavailable;
+  const name = call.name;
+  if (!isReaderTool(name) && !isDesignReaderTool(name)) return unavailable;
   try {
-    const run = await runReaderTool(source, call.name, call.input);
+    const run: Result<unknown, unknown> = isReaderTool(name)
+      ? await runReaderTool(source, name, call.input)
+      : await runDesignReaderTool(designSource(openDesign), name, call.input);
     if (!isOk(run)) return unavailable;
     return {
       id: call.id,
-      title: readTitle(call.name, run.value, t),
-      preview: readPreview(call.name, run.value),
+      title: readTitle(name, run.value, t),
+      preview: readPreview(name, run.value),
       data: run.value,
       unavailable: false,
     };
@@ -112,7 +166,11 @@ async function prepareCall(call: BrowserCall, t: TFunction): Promise<PreparedCal
   }
 }
 
-export function prepareCalls(calls: readonly BrowserCall[], t: TFunction): Promise<PreparedCall[]> {
+export function prepareCalls(
+  calls: readonly BrowserCall[],
+  t: TFunction,
+  openDesign: () => OpenDesign | null = () => null
+): Promise<PreparedCall[]> {
   const several = calls.filter((call) => call.name === PROPOSE_CHANGES).length > 1;
   return Promise.all(
     calls.map((call) =>
@@ -126,7 +184,7 @@ export function prepareCalls(calls: readonly BrowserCall[], t: TFunction): Promi
             unavailable: false,
             settled: SEVERAL_SETS,
           })
-        : prepareCall(call, t)
+        : prepareCall(call, t, openDesign)
     )
   );
 }

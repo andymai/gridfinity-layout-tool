@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { resetAllStores } from '@/test/testUtils';
+import { designerAdapter, designerPlace } from './designerAdapter';
+
+type Place = Parameters<typeof designerPlace>[0];
+const state = (ui: Partial<Place['ui']>, style: Place['params']['style'] = 'standard'): Place => {
+  const live = useDesignerStore.getState();
+  return { params: { ...live.params, style }, ui: { ...live.ui, ...ui } };
+};
+
+beforeEach(() => resetAllStores());
+
+describe('designerPlace', () => {
+  it('names the settings section on screen', () => {
+    expect(designerPlace(state({ activeCategory: 'interior' }))).toBe('app/designer/interior');
+    expect(designerPlace(state({ activeCategory: 'selection' }))).toBe('app/designer/selection');
+  });
+
+  it('names the cutout editor and what it draws on, only where the page shows it', () => {
+    const open = { cutoutEditorOpen: true, activeCategory: 'features' } as const;
+    expect(designerPlace(state({ ...open, cutoutTarget: 'bin' }, 'solid'))).toBe(
+      'app/designer/cutouts'
+    );
+    expect(designerPlace(state({ ...open, cutoutTarget: 'lid' }))).toBe('app/designer/cutouts/lid');
+    expect(designerPlace(state({ ...open, cutoutTarget: 'bin' }, 'standard'))).toBe(
+      'app/designer/features'
+    );
+  });
+});
+
+describe('designerAdapter', () => {
+  it('gives the open design with its params, and none for an item that is not a bin', () => {
+    useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
+    expect(designerAdapter.openDesign()).toMatchObject({
+      id: 'd1',
+      name: 'Screw bin',
+      params: useDesignerStore.getState().params,
+    });
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect(designerAdapter.openDesign()).not.toHaveProperty('params');
+  });
+});

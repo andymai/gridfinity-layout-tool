@@ -1,6 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiEmpty } from './AskAiEmpty';
+
+beforeEach(() => {
+  localStorage.clear();
+  useAskAiPrefs.setState({ readsAlways: false, readsChat: false });
+});
 
 describe('AskAiEmpty', () => {
   it('says what Ask AI does here, and asks a starter question', () => {
@@ -21,13 +27,29 @@ describe('AskAiEmpty', () => {
     expect(
       screen.getByRole('button', { name: 'How tall can a bin be on my printer?' })
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Check this bin for print problems.' })
+    ).toBeInTheDocument();
     rerender(<AskAiEmpty mode="baseplate" onStart={vi.fn()} />);
     expect(screen.getByRole('heading', { name: 'Ask about this baseplate' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Does this baseplate fit my print bed?' })
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('button')).toHaveLength(3);
   });
 
-  it('says that it reads only what the reader allows', () => {
-    render(<AskAiEmpty mode="layout" onStart={vi.fn()} />);
+  it('says that it reads only what the reader allows, and asks first again on request', () => {
+    const { rerender } = render(<AskAiEmpty mode="layout" onStart={vi.fn()} />);
+    expect(
+      screen.getByText('Ask AI reads your layouts, designs and settings only after you allow it.')
+    ).toBeInTheDocument();
+    useAskAiPrefs.getState().allowReadsAlways();
+    rerender(<AskAiEmpty mode="layout" onStart={vi.fn()} />);
+    expect(
+      screen.getByText('Ask AI reads your layouts, designs and settings without asking.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask first' }));
+    expect(useAskAiPrefs.getState().readsAlways).toBe(false);
     expect(screen.getByText(/only after you allow it/)).toBeInTheDocument();
   });
 

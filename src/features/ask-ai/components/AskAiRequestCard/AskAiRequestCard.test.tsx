@@ -18,7 +18,8 @@ const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
 beforeEach(() => {
   resetAllStores();
   localStorage.clear();
-  useAskAiPrefs.setState({ appliedOnce: false });
+  sessionStorage.clear();
+  useAskAiPrefs.setState({ readsAlways: false, readsChat: false, appliedOnce: false });
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
 });
 
@@ -41,8 +42,72 @@ describe('AskAiRequestCard', () => {
     );
     expect(screen.getByText('Ask AI wants to read your saved data')).toBeInTheDocument();
     expect(screen.getByText('Layout "Desk".')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: "Don't allow" }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
+  });
+
+  it('reads without a card for the rest of the chat, or always, as the reader chose', () => {
+    const read = request([
+      { id: 'r', title: 'Your layout “Desk”', preview: 'Layout.', data: {}, unavailable: false },
+    ]);
+    const first = vi.fn();
+    const { unmount } = render(<AskAiRequestCard request={read} onAnswer={first} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Allow for this chat' }));
+    expect(first).toHaveBeenCalledWith({ reads: true });
+    expect(useAskAiPrefs.getState().readsChat).toBe(true);
+    unmount();
+    const next = vi.fn();
+    const { container, unmount: unmountNext } = render(
+      <AskAiRequestCard request={read} onAnswer={next} />
+    );
+    expect(container).toBeEmptyDOMElement();
+    expect(next).toHaveBeenCalledOnce();
+    expect(next).toHaveBeenCalledWith({ reads: true });
+    unmountNext();
+
+    useAskAiPrefs.getState().newChat();
+    const always = vi.fn();
+    const { unmount: unmountAlways } = render(
+      <AskAiRequestCard request={read} onAnswer={always} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Always allow' }));
+    expect(useAskAiPrefs.getState().readsAlways).toBe(true);
+    unmountAlways();
+    useAskAiPrefs.getState().newChat();
+    const later = vi.fn();
+    render(<AskAiRequestCard request={read} onAnswer={later} />);
+    expect(later).toHaveBeenCalledWith({ reads: true });
+  });
+
+  it('shows only the change when the reads are allowed already, and shares them with Apply', () => {
+    useAskAiPrefs.getState().allowReadsForChat();
+    const onAnswer = vi.fn();
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'r',
+            title: 'Your layout “Desk”',
+            preview: 'Layout.',
+            data: {},
+            unavailable: false,
+          },
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Add a bin',
+            preview: null,
+            data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={onAnswer}
+      />
+    );
+    expect(screen.queryByText('Your layout “Desk”')).not.toBeInTheDocument();
+    expect(onAnswer).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(onAnswer).toHaveBeenCalledWith({ reads: true, changes: true });
   });
 
   it('says what Apply does on the first change card, until the first Apply', () => {
@@ -237,7 +302,7 @@ describe('AskAiRequestCard', () => {
     );
     expect(screen.getByText('Ask AI wants to read your saved data')).toBeInTheDocument();
     expect(screen.queryByText('Add a bin')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Allow for this chat' }));
     expect(onAnswer).toHaveBeenCalledWith({ reads: true });
   });
 
@@ -258,7 +323,7 @@ describe('AskAiRequestCard', () => {
       const onAnswer = vi.fn();
       render(<AskAiRequestCard request={mixed} onAnswer={onAnswer} />);
       expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: "Don't allow" }));
+      fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
       expect(onAnswer).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
       expect(onAnswer).toHaveBeenCalledWith({ reads: false, changes: true });
@@ -267,7 +332,7 @@ describe('AskAiRequestCard', () => {
     it('shares the reads only after Allow', () => {
       const onAnswer = vi.fn();
       render(<AskAiRequestCard request={mixed} onAnswer={onAnswer} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Allow for this chat' }));
       fireEvent.click(screen.getByRole('button', { name: "Don't apply" }));
       expect(onAnswer).toHaveBeenCalledWith({ reads: true, changes: false });
     });

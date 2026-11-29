@@ -75,6 +75,10 @@ const APP_PLACES: Readonly<Record<string, string>> = {
   'app/designer/features': 'the bin designer, on its feature settings',
   'app/designer/style': 'the bin designer, on its style settings',
   'app/designer/print': 'the bin designer, on its print settings',
+  'app/designer/selection':
+    'the bin designer, with a compartment, a divider or a label tab selected',
+  'app/designer/cutouts': "the bin designer's cutout editor, on the pockets in the bin's floor",
+  'app/designer/cutouts/lid': "the bin designer's cutout editor, on the cutouts in the lid",
   'app/baseplate': 'the baseplate page',
 };
 
@@ -82,7 +86,7 @@ const APP_PLACES: Readonly<Record<string, string>> = {
 // SYSTEM_PROMPT is shared with the docs door, and its bytes head every
 // cached request.
 const APP_RULES =
-  "In the app: you run in a panel inside the app, next to the reader's work, so never tell them to open the app. To change the layout that is open in the app, read it with read_my_layout, then call propose_changes; the reader sees the changes on their layout and applies them with one click. Change it only when they ask you to. A plan from plan_layout becomes a new layout and leaves theirs as it is.";
+  "In the app: you run in a panel inside the app, next to the reader's work, so never tell them to open the app. To change the layout that is open in the app, read it with read_my_layout, then call propose_changes; the reader sees the changes on their layout and applies them with one click. Change it only when they ask you to. A plan from plan_layout becomes a new layout and leaves theirs as it is. The reader applies layout changes only in the layout editor. In the bin designer and on the baseplate page, read the open design with read_my_design or the baseplate with read_my_baseplate, then name the settings to change and where they are; you cannot change a design or a baseplate.";
 
 const UNIT_WORDS: Readonly<Record<AskCommand['unit'], string>> = {
   mm: 'mm',

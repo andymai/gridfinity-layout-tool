@@ -11,6 +11,7 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay } from '@/shell/Tablet/TabletPanelOverlay';
 import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
+import { useAskAiAdapter } from '../adapters';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { findLabelTarget, labelTargetsFor } from '../labelTargets';
 
@@ -45,6 +46,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   const setOpen = useAskAiStore((s) => s.setOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);
   const [AskAiPanel, setAskAiPanel] = useState(askAiPanel);
+  const adapter = useAskAiAdapter(mode);
   const reloadPanel = useCallback(() => setAskAiPanel(() => reloadAskAiPanel()), []);
   // The app reads a link's fragment once, at load, as it does for #plan=.
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
@@ -144,6 +146,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
             onClose={close}
             findControl={findControl}
             onLeave={onLeave}
+            adapter={adapter}
           />
         </Suspense>
       </AskAiOfflineBoundary>

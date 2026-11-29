@@ -128,6 +128,8 @@ Ask AI can read one of your saved layouts or your printer settings, but only whe
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
+Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. It doesn't send the design's 3D models or its picture. A baseplate read sends the layout's name, its grid, the measured drawer, the print bed and the baseplate settings. In the app, you choose **Allow for this chat**, **Always allow** or **Not now**. **Allow for this chat** lasts until **New chat**. **Always allow** lasts in this browser until you choose **Ask first** in a new chat.
+
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
 The chat stays in this browser tab, and it ends when you close the tab.

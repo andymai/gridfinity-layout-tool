@@ -8,7 +8,7 @@ import { Button, cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
-import { useAskAiPrefs } from '../../store/askAiPrefs';
+import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import { changeGroups } from '../../utils/changeGroups';
 import type { ChangeGroup } from '../../utils/changeGroups';
 import { previewChanges } from '../../utils/changePreview';
@@ -319,8 +319,21 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
     inLayout && changes.some((call) => !call.unavailable && layoutOf(call) === activeLayoutId);
   const busy = request.state !== 'asking';
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
-  const [readsAnswer, setReadsAnswer] = useState<boolean | null>(null);
+  // Reads that the reader allowed for this chat or always go without a card;
+  // the choice as the card first showed holds while it waits.
+  const [allowedBefore] = useState(() => readsAllowed(useAskAiPrefs.getState()));
+  const [readsAnswer, setReadsAnswer] = useState<boolean | null>(
+    allowedBefore && readable ? true : null
+  );
   const asking = request.state === 'asking';
+  const silent = allowedBefore && readable && change !== 'ok';
+
+  const answered = useRef(false);
+  useEffect(() => {
+    if (!silent || !asking || answered.current) return;
+    answered.current = true;
+    onAnswer({ reads: true });
+  }, [silent, asking, onAnswer]);
 
   // The whole card comes into view when it asks, so Apply is never below the fold.
   useEffect(() => {
@@ -329,7 +342,10 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
     el.scrollIntoView({ block: 'nearest', behavior: reduceMotion() ? 'auto' : 'smooth' });
   }, [asking]);
 
-  function answerReads(allow: boolean): void {
+  function answerReads(allow: boolean, scope?: 'chat' | 'always'): void {
+    const prefs = useAskAiPrefs.getState();
+    if (scope === 'chat') prefs.allowReadsForChat();
+    if (scope === 'always') prefs.allowReadsAlways();
     if (change === 'ok') setReadsAnswer(allow);
     else onAnswer({ reads: allow });
   }
@@ -343,6 +359,7 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
     onAnswer({ ...(readable ? { reads: readsAnswer === true } : {}), changes: apply });
   }
 
+  if (silent) return null;
   if (request.state === 'loading') {
     return (
       <section className="rounded-xl border border-stroke-subtle bg-surface/50 p-3 text-sm text-content-secondary">
@@ -382,7 +399,7 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
       {changes.map((call) => (
         <ChangeSection key={call.id} call={call} />
       ))}
-      {reads.length > 0 && (
+      {reads.length > 0 && !allowedBefore && (
         <div className={cn('space-y-2 px-3.5', change === 'none' ? 'pb-3' : 'py-3')}>
           <p className="text-xs text-content-secondary">{t('askAi.request.readHint')}</p>
           <ul className="space-y-1.5">
@@ -446,19 +463,27 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
             <>
               <Button
                 variant="primary"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
                 disabled={busy}
-                onClick={() => answerReads(true)}
+                onClick={() => answerReads(true, 'chat')}
               >
-                {t('askAi.request.allow')}
+                {t('askAi.request.allowChat')}
               </Button>
               <Button
                 variant="secondary"
-                className="flex-1"
+                className="flex-1 whitespace-nowrap"
+                disabled={busy}
+                onClick={() => answerReads(true, 'always')}
+              >
+                {t('askAi.request.allowAlways')}
+              </Button>
+              <Button
+                variant="ghost"
+                className="flex-none whitespace-nowrap"
                 disabled={busy}
                 onClick={() => answerReads(false)}
               >
-                {t('askAi.request.deny')}
+                {t('askAi.request.notNow')}
               </Button>
             </>
           ) : change === 'ok' ? (

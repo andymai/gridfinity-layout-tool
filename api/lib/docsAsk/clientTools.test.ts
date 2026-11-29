@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CLIENT_TOOLS, UNAVAILABLE_CONTENT, clientRun } from './clientTools.js';
+import {
+  APP_CLIENT_TOOLS,
+  CLIENT_TOOLS,
+  UNAVAILABLE_CONTENT,
+  clientRun,
+  clientToolsFor,
+} from './clientTools.js';
 import { CHANGES_DECLINED, CHANGES_UNAVAILABLE } from '../agent/index.js';
 import { toolDefinitions } from './tools.js';
 
@@ -141,5 +147,107 @@ describe('propose_changes, the act on the reader layout', () => {
     expect(
       clientRun(change, input, { callId: 'c', status: 'shared', data: { outcome: 'done' } })
     ).toBeNull();
+  });
+});
+
+describe('the design and baseplate reads, for the app door only', () => {
+  const corpus = { version: 'test', map: '', pages: {} };
+  const names = (door: 'docs' | 'app') =>
+    toolDefinitions(corpus, true, door).map((t) => ('name' in t ? t.name : ''));
+  const design = {
+    id: 'd1',
+    name: 'Screw bin',
+    open: true,
+    modified: '2026-11-20',
+    linkedBins: 3,
+    settings: { width: 2, depth: 1, height: 6, label: { enabled: true, text: 'M3' } },
+    cut: [{ path: 'cutouts', total: 60 }],
+    omitted: ['wallPattern'],
+  };
+  function appTool(name: string) {
+    const found = APP_CLIENT_TOOLS.get(name);
+    if (!found) throw new Error(`no ${name}`);
+    return found;
+  }
+
+  it('keeps the docs door as it was and lists the reads last on the app door', () => {
+    expect(names('docs')).not.toContain('read_my_design');
+    expect(names('docs')).not.toContain('read_my_baseplate');
+    expect(names('app').slice(-4)).toEqual([
+      'propose_changes',
+      'list_my_designs',
+      'read_my_design',
+      'read_my_baseplate',
+    ]);
+    expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).toBe(
+      JSON.stringify(toolDefinitions(corpus))
+    );
+    expect(clientToolsFor('docs').has('read_my_design')).toBe(false);
+    expect(clientToolsFor('app').has('read_my_design')).toBe(true);
+  });
+
+  it('writes a design as framed JSON, with what was cut and left out', () => {
+    const run = clientRun(
+      appTool('read_my_design'),
+      {},
+      { callId: 'c', status: 'shared', data: { design, missing: null } }
+    );
+    expect(run?.content.split('\n')[0]).toMatch(/^From the reader's own app/);
+    expect(run?.content).toContain(
+      'Bin design "Screw bin" (open in the bin designer, id "d1", saved 2026-11-20); 3 bins in the open layout link to it.'
+    );
+    expect(run?.content).toContain('cutouts (60 items, the first 48 shown)');
+    expect(run?.content).toContain('Left out for size: wallPattern.');
+    expect(run?.content).toContain(
+      '{"width":2,"depth":1,"height":6,"label":{"enabled":true,"text":"M3"}}'
+    );
+    expect(
+      clientRun(
+        appTool('read_my_design'),
+        {},
+        { callId: 'c', status: 'shared', data: { design: null, missing: 'notOpen' } }
+      )?.content
+    ).toContain('No design is open in the bin designer.');
+  });
+
+  it('refuses settings past their bounds', () => {
+    const read = (settings: Record<string, unknown>) =>
+      clientRun(
+        appTool('read_my_design'),
+        {},
+        { callId: 'c', status: 'shared', data: { design: { ...design, settings }, missing: null } }
+      );
+    expect(read({ label: { text: 'x'.repeat(401) } })).toBeNull();
+    expect(read({ cutouts: Array.from({ length: 49 }, () => 1) })).toBeNull();
+    let deep: unknown = 1;
+    for (let i = 0; i < 13; i++) deep = [deep];
+    expect(read({ deep })).toBeNull();
+    expect(read({ width: 2 })).not.toBeNull();
+  });
+
+  it('writes the baseplate with its grid, bed and settings', () => {
+    const run = clientRun(
+      appTool('read_my_baseplate'),
+      {},
+      {
+        callId: 'c',
+        status: 'shared',
+        data: {
+          baseplate: {
+            layout: 'Desk drawer',
+            grid: { width: 10, depth: 8 },
+            pitchMm: { x: 42, y: 42 },
+            drawerMm: { width: 430, depth: 345 },
+            printBedMm: { width: 256, depth: 256 },
+            settings: { magnetHoles: true, paddingLeft: 3 },
+          },
+        },
+      }
+    );
+    expect(run?.content).toContain(
+      'Baseplate of the layout "Desk drawer": grid 10 x 8 units of 42 mm.'
+    );
+    expect(run?.content).toContain('Measured drawer: 430 x 345 mm.');
+    expect(run?.content).toContain('{"magnetHoles":true,"paddingLeft":3}');
   });
 });
