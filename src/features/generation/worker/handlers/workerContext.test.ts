@@ -28,7 +28,7 @@ vi.mock('../generators/baseplateGenerator', () => ({ clearBaseplateCaches: vi.fn
 vi.mock('../generators/meshImprint', () => ({ clearMeshImprintCache: vi.fn() }));
 vi.mock('../generators/estimateBin', () => ({ recordCompletedGeneration: vi.fn() }));
 
-const { classifyExportError, runGeneration, setKernelInitialized } =
+const { classifyExportError, runExport, runGeneration, setKernelInitialized } =
   await import('./workerContext');
 
 describe('classifyExportError', () => {
@@ -153,7 +153,68 @@ describe('runExport on a kernel that ran out of memory', () => {
     );
 
     expect(posted).toHaveLength(1);
-    expect(posted[0]).toMatchObject({ type: 'ERROR', errorCode: 'OUT_OF_MEMORY' });
+    expect(posted[0]).toMatchObject({
+      type: 'ERROR',
+      errorCode: 'OUT_OF_MEMORY',
+      heapBytes: occtHeapMaxBytes(),
+    });
     expect(posted[0].error).toMatch(/^Combined export failed: Geometry kernel ran out of memory/);
+  });
+});
+
+describe('heap readings', () => {
+  const triangle = () => ({
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array([0, 0, 0, 1, 0, 0]),
+    triangleCount: 1,
+  });
+  let posted: Record<string, unknown>[] = [];
+
+  beforeEach(() => {
+    posted = [];
+    vi.stubGlobal('self', {
+      postMessage: (response: Record<string, unknown>) => {
+        posted.push(response);
+      },
+    });
+    setKernelInitialized('occt-wasm', false, 1);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    heapBytesMock.mockReturnValue(128 * 1024 * 1024);
+  });
+
+  it('sends the heap with a mesh result', () => {
+    runGeneration(triangle, 'heap-mesh', 'test', false);
+
+    expect(posted.find((r) => r.type === 'MESH_RESULT')?.heapBytes).toBe(128 * 1024 * 1024);
+  });
+
+  it('sends the heap with an export result', async () => {
+    await runExport(
+      'heap-export',
+      'EXPORT_RESULT',
+      () => Promise.resolve({ data: new ArrayBuffer(4) }),
+      'Export failed',
+      () => []
+    );
+
+    expect(posted[0]).toMatchObject({ type: 'EXPORT_RESULT', heapBytes: 128 * 1024 * 1024 });
+  });
+
+  it('leaves the field out on a kernel that has no heap to read', async () => {
+    heapBytesMock.mockReturnValue(null);
+    await runExport(
+      'no-heap-export',
+      'EXPORT_RESULT',
+      () => Promise.resolve({ data: new ArrayBuffer(4) }),
+      'Export failed',
+      () => []
+    );
+
+    expect(posted[0]).not.toHaveProperty('heapBytes');
   });
 });

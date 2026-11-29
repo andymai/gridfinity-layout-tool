@@ -124,7 +124,15 @@ export interface ProgressResponse {
   readonly progress: number; // 0-1
 }
 
-export interface MeshResultResponse {
+/**
+ * The kernel's WASM heap when the worker answered. occt-wasm reports it; the
+ * other kernels leave it out.
+ */
+export interface HeapReading {
+  readonly heapBytes?: number;
+}
+
+export interface MeshResultResponse extends HeapReading {
   readonly type: 'MESH_RESULT';
   readonly requestId: string;
   readonly vertices: Float32Array;
@@ -202,7 +210,7 @@ export interface MeshResultResponse {
   readonly perfSnapshot?: PerfSnapshot;
 }
 
-export interface ExportResultResponse {
+export interface ExportResultResponse extends HeapReading {
   readonly type: 'EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -212,7 +220,7 @@ export interface ExportResultResponse {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface BaseplateExportResultResponse {
+export interface BaseplateExportResultResponse extends HeapReading {
   readonly type: 'BASEPLATE_EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -222,7 +230,7 @@ export interface BaseplateExportResultResponse {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface DividersExportResultResponse {
+export interface DividersExportResultResponse extends HeapReading {
   readonly type: 'DIVIDERS_EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -235,7 +243,7 @@ export interface CombinedExportPiece {
   readonly label: string;
 }
 
-export interface CombinedExportResultResponse {
+export interface CombinedExportResultResponse extends HeapReading {
   readonly type: 'COMBINED_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly CombinedExportPiece[];
@@ -256,7 +264,7 @@ export interface SplitExportPiece {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface SplitExportResultResponse {
+export interface SplitExportResultResponse extends HeapReading {
   readonly type: 'SPLIT_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitExportPiece[];
@@ -268,7 +276,7 @@ export interface FitTestExportPiece {
   readonly label: string;
 }
 
-export interface FitTestExportResultResponse {
+export interface FitTestExportResultResponse extends HeapReading {
   readonly type: 'FIT_TEST_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly FitTestExportPiece[];
@@ -321,7 +329,7 @@ export interface SplitPreviewPiece {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface SplitPreviewResultResponse {
+export interface SplitPreviewResultResponse extends HeapReading {
   readonly type: 'SPLIT_PREVIEW_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitPreviewPiece[];
@@ -344,7 +352,7 @@ export type ExportErrorCode =
   | 'KERNEL_CRASHED'
   | 'UNKNOWN';
 
-export interface ErrorResponse {
+export interface ErrorResponse extends HeapReading {
   readonly type: 'ERROR';
   readonly requestId: string;
   readonly error: string;

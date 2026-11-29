@@ -86,6 +86,8 @@ import {
   exportFitTest as exportFitTestImpl,
 } from './bridgeExports';
 import type { KernelName } from './types';
+import { RequestMetrics } from './requestMetrics';
+import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export type {
   ProgressCallback,
@@ -163,8 +165,11 @@ export class GenerationBridge {
   /** Latest call per export slot, counted at call time. */
   private readonly exportCalls = new Map<ExportSlot, number>();
 
+  readonly requestMetrics: RequestMetrics;
+
   constructor(kernel: KernelName = 'occt-wasm') {
     this.kernel = kernel;
+    this.requestMetrics = new RequestMetrics(kernel);
   }
 
   /**
@@ -409,8 +414,12 @@ export class GenerationBridge {
    * generation queues behind it and times out in turn. A replacement worker is
    * started eagerly so the next generation doesn't pay the full init latency.
    */
-  hardResetWorker(reason = 'Worker was reset after a generation timeout'): void {
+  hardResetWorker(
+    reason = 'Worker was reset after a generation timeout',
+    resetReason: WorkerResetReason = 'timeout'
+  ): void {
     if (this.destroyed) return;
+    this.requestMetrics.workerReset(resetReason);
     this.isWarming = false;
     if (this.worker) {
       this.worker.terminate();

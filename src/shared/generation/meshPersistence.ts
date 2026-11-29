@@ -23,6 +23,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 import { meshDataByteSize } from './meshBytes';
+import { recordMeshCache } from './generationMetrics';
 import { createLogger } from '@/core/logger';
 
 const logger = createLogger('MeshPersistence');
@@ -299,7 +300,16 @@ export function itemMeshCacheKey(item: GridfinityItem, kernel: KernelName): stri
  * Never throws — a failed read simply means "no pre-draft", and the worker still
  * generates the exact mesh.
  */
-export async function loadPersistedBinMesh(key: string): Promise<MeshData | null> {
+export async function loadPersistedBinMesh(
+  key: string,
+  kind: 'bin' | 'item' = 'bin'
+): Promise<MeshData | null> {
+  const mesh = await readPersistedMesh(key);
+  recordMeshCache(kind, 'persisted', mesh !== null);
+  return mesh;
+}
+
+async function readPersistedMesh(key: string): Promise<MeshData | null> {
   if (!hasIndexedDb()) return null;
   try {
     const db = await meshDb.get();

@@ -45,6 +45,7 @@ import type {
   ExportSlot,
   PendingExportMap,
 } from './bridgeTypes';
+import type { RequestMetrics, RequestRun } from './requestMetrics';
 
 export interface BridgeExportContext {
   /** Claim `slot` for a new call; the answer says whether that call is still the latest. */
@@ -56,6 +57,7 @@ export interface BridgeExportContext {
     message: WorkerMessage
   ) => Promise<Result<PreparedMeshes, StorageMeshMissingError>>;
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
+  readonly requestMetrics: RequestMetrics;
 }
 
 /**
@@ -70,20 +72,37 @@ export interface BridgeExportContext {
  * design whose mesh file is missing rejects rather than export without its
  * pocket.
  */
-async function runExport<T>(
+function runExport<T>(
   ctx: BridgeExportContext,
   slot: ExportSlot,
   timeoutMs: number,
   buildMessage: (requestId: string) => WorkerMessage,
   onProgress?: (progress: number) => void
 ): Promise<T> {
+  const draft = buildMessage('');
+  const run = ctx.requestMetrics.begin(ctx.requestMetrics.describe(draft));
+  run?.sent();
+  const exported = postExport<T>(ctx, slot, timeoutMs, draft, buildMessage, run, onProgress);
+  return run ? run.track(exported) : exported;
+}
+
+async function postExport<T>(
+  ctx: BridgeExportContext,
+  slot: ExportSlot,
+  timeoutMs: number,
+  draft: WorkerMessage,
+  buildMessage: (requestId: string) => WorkerMessage,
+  run: RequestRun | null,
+  onProgress?: (progress: number) => void
+): Promise<T> {
   const isLatest = ctx.claimExportSlot(slot);
-  const result = await ctx.prepareMeshes(buildMessage(''));
+  const result = await ctx.prepareMeshes(draft);
   if (!isLatest()) throw new Error('Export superseded');
   if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
   const prepared = result.value;
   const requestId = await ctx.prepareExport(slot);
   if (!isLatest()) throw new Error('Export superseded');
+  run?.bind(requestId);
   return new Promise<T>((resolve, reject) => {
     ctx.pendingExports.set(slot, {
       resolve: resolve as (result: unknown) => void,
@@ -94,6 +113,7 @@ async function runExport<T>(
     });
     ctx.startExportTimeout(slot, requestId, timeoutMs);
     ctx.postPrepared(prepared, buildMessage(requestId));
+    run?.posted();
   });
 }
 
