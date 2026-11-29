@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
@@ -69,18 +70,56 @@ describe('prepareCalls', () => {
   });
 
   it('marks a change for the reader to decide, and sends one that the app refused at once', async () => {
-    const [ready, refused, unknown] = await prepareCalls(
+    const [ready, unknown] = await prepareCalls(
       [
         { id: 'c1', name: 'propose_changes', input: addAt(3) },
-        { id: 'c2', name: 'propose_changes', input: addAt(0) },
         { id: 'x', name: 'delete_everything', input: {} },
       ],
       t
     );
     expect(ready).toMatchObject({ kind: 'change', title: 'Add M3', unavailable: false });
     expect(ready?.settled).toBeUndefined();
-    expect(refused?.settled).toMatchObject({ outcome: 'refused', change: 1 });
     expect(unknown).toMatchObject({ unavailable: true });
+    const [refused] = await prepareCalls(
+      [{ id: 'c2', name: 'propose_changes', input: addAt(0) }],
+      t
+    );
+    expect(refused?.settled).toMatchObject({ outcome: 'refused', change: 1 });
+  });
+
+  it('sends back every set of a request with more than one, as one Apply must be one Undo', async () => {
+    const calls = await prepareCalls(
+      [
+        { id: 'c1', name: 'propose_changes', input: addAt(3) },
+        { id: 'r', name: 'read_my_layout', input: {} },
+        { id: 'c2', name: 'propose_changes', input: addAt(4) },
+      ],
+      t
+    );
+    const refused = {
+      outcome: 'refused',
+      change: null,
+      reason: expect.stringContaining('one propose_changes call'),
+    };
+    expect(calls).toMatchObject([
+      { id: 'c1', kind: 'change', settled: refused },
+      { id: 'r', unavailable: false },
+      { id: 'c2', kind: 'change', settled: refused },
+    ]);
+    expect(calls[1]?.settled).toBeUndefined();
+  });
+
+  it('reads no layout of the reader while the editor shows a preview', async () => {
+    useLayoutStore.setState({ activeLayoutId: SHARED_PREVIEW_ID });
+    const [read, list] = await prepareCalls(
+      [
+        { id: 'r', name: 'read_my_layout', input: {} },
+        { id: 'l', name: 'list_my_layouts', input: {} },
+      ],
+      t
+    );
+    expect(read).toMatchObject({ data: { layout: null }, title: 'askAi.read.noLayout' });
+    expect(list?.data).toMatchObject({ layouts: [{ id: 'desk', active: false }] });
   });
 });
 
@@ -111,6 +150,22 @@ describe('applyChange', () => {
     applyChangeSet.mockClear();
     expect(await applyChange(call, mutations)).toMatchObject({ outcome: 'refused', change: 1 });
     expect(applyChangeSet).not.toHaveBeenCalled();
+  });
+
+  it('applies a set only to the layout that it was made for', async () => {
+    const [call] = await prepareCalls([{ id: 'c', name: 'propose_changes', input: addAt(3) }], t);
+    if (!call) throw new Error('no call');
+    const applyChangeSet = vi.fn(() => ok({ refs: { m3: 'bin-9' } }));
+    const mutations = { applyChangeSet } as unknown as Mutations;
+    useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
+    expect(await applyChange(call, mutations)).toMatchObject({
+      outcome: 'refused',
+      change: null,
+      reason: expect.stringContaining('another layout'),
+    });
+    expect(applyChangeSet).not.toHaveBeenCalled();
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk') });
+    expect(await applyChange(call, mutations)).toMatchObject({ outcome: 'applied' });
   });
 
   it('reports what the command refused', async () => {

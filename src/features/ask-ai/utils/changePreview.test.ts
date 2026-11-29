@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
+import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
 import { previewChanges } from './changePreview';
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
+const english = (key: string, vars?: Record<string, unknown>): string =>
+  (en[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name]));
 const base = createTestLayout();
 const bin = (id: string, x: number, label: string): Bin => ({
   id: binId(id),
@@ -44,12 +47,13 @@ describe('previewChanges', () => {
           { op: 'stashBin', bin: { id: 'a' } },
         ],
       },
-      t
+      english,
+      'en'
     );
     expect(preview.lines).toEqual([
-      'askAi.change.addBin {"width":"1","depth":"1","x":"3","y":"0","label":"M3"}',
-      'askAi.change.updateBin {"label":"M3"}',
-      'askAi.change.stashBin {"label":"Pliers"}',
+      'Add “M3”, 1 × 1, at 3, 0',
+      'Change “M3”: height 4u',
+      'Put “Pliers” in the stash',
     ]);
     if (preview.kind !== 'preview') throw new Error(preview.kind);
     expect(preview.bins.map((b) => [b.label, b.changed])).toEqual([
@@ -59,6 +63,53 @@ describe('previewChanges', () => {
     expect(preview.stashed).toBe(1);
   });
 
+  it('names each value that an update sets', () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Sort the tools',
+        ops: [
+          { op: 'addCategory', ref: 'tools', name: 'Tools' },
+          {
+            op: 'updateBin',
+            bin: { id: 'a' },
+            set: {
+              width: 2,
+              height: 6,
+              label: 'Big pliers',
+              category: { ref: 'tools' },
+              items: ['Pliers', 'Cutters'],
+            },
+          },
+          { op: 'updateBin', bin: { id: 'b' }, set: { label: '', items: [] } },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines.slice(1)).toEqual([
+      'Change “Pliers”: size 2 × 1, height 6u, name “Big pliers”, category “Tools”, holds Pliers and Cutters',
+      'Change “Glue”: no name, holds nothing',
+    ]);
+  });
+
+  it('outlines a bin whose items alone change', () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Fill the glue bin',
+        ops: [{ op: 'updateBin', bin: { id: 'b' }, set: { items: ['Glue stick'] } }],
+      },
+      t,
+      'en'
+    );
+    if (preview.kind !== 'preview') throw new Error(preview.kind);
+    expect(preview.bins.map((b) => [b.label, b.changed])).toEqual([
+      ['Pliers', false],
+      ['Glue', true],
+    ]);
+  });
+
   it('gives the reason when the set no longer fits the layout', () => {
     const preview = previewChanges(
       open,
@@ -66,13 +117,14 @@ describe('previewChanges', () => {
         summary: 'Overlap',
         ops: [{ op: 'addBin', layer: { id: 'layer1' }, x: 0, y: 0, width: 1, depth: 1, height: 3 }],
       },
-      t
+      t,
+      'en'
     );
     expect(preview).toMatchObject({ kind: 'refused', reason: expect.stringContaining('collides') });
   });
 
   it('shows nothing to apply without a layout of the reader own', () => {
-    expect(previewChanges(null, { summary: 'x', ops: [] }, t)).toEqual({
+    expect(previewChanges(null, { summary: 'x', ops: [] }, t, 'en')).toEqual({
       kind: 'unavailable',
       lines: [],
     });

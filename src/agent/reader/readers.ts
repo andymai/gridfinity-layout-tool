@@ -29,6 +29,12 @@ export interface ReaderSource {
   library(): Promise<Result<LayoutLibrary | null, StorageError>>;
   layout(id: string): Promise<Result<Layout | null, StorageError>>;
   settings(): Promise<Result<PrinterSettings, StorageError>>;
+  /**
+   * The id of the layout that the editor shows, for a source in the app: null
+   * when the editor shows a layout that is not the reader's, as a shared
+   * preview. Without it, the library's active layout is the open one.
+   */
+  openId?(): string | null;
 }
 
 const clip = (text: string, max: number): string => text.slice(0, max);
@@ -48,9 +54,16 @@ function activeId(library: LayoutLibrary): string | undefined {
     : library.entries[0]?.id;
 }
 
-export function summarizeLibrary(library: LayoutLibrary | null): MyLayoutsData {
+function openId(source: ReaderSource, library: LayoutLibrary | null): string | null {
+  if (source.openId) return source.openId();
+  return (library === null ? undefined : activeId(library)) ?? null;
+}
+
+export function summarizeLibrary(
+  library: LayoutLibrary | null,
+  active: string | null = library === null ? null : (activeId(library) ?? null)
+): MyLayoutsData {
   if (library === null) return { total: 0, layouts: [] };
-  const active = activeId(library);
   const recent = [...library.entries]
     .sort((a, b) => b.modifiedAt - a.modifiedAt)
     .slice(0, READER_LIMITS.LAYOUTS);
@@ -207,7 +220,9 @@ export async function runReaderTool(
     if (!listMyLayoutsInput.safeParse(input).success)
       return err(validationImportFailed(['No input.']));
     const library = await source.library();
-    return isOk(library) ? ok(summarizeLibrary(library.value)) : library;
+    return isOk(library)
+      ? ok(summarizeLibrary(library.value, openId(source, library.value)))
+      : library;
   }
   if (name === 'read_my_layout') {
     const parsed = readMyLayoutInput.safeParse(input);
@@ -215,9 +230,9 @@ export async function runReaderTool(
     const read = await source.library();
     if (!isOk(read)) return read;
     const library = read.value;
-    const id = parsed.data.layoutId ?? (library === null ? undefined : activeId(library));
+    const id = parsed.data.layoutId ?? openId(source, library);
     const entry = library?.entries.find((candidate) => candidate.id === id);
-    if (id === undefined || entry === undefined) return ok({ layout: null });
+    if (id === null || entry === undefined) return ok({ layout: null });
     const layout = await source.layout(id);
     if (!isOk(layout)) return layout;
     return ok({

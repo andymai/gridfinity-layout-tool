@@ -3,7 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { PreparedCall, ReaderRequest, RequestAnswer } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { Button } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useLocale, useTranslation } from '@/i18n';
 import { previewChanges } from '../../utils/changePreview';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -15,16 +15,27 @@ export interface AskAiRequestCardProps {
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
+const layoutOf = (call: PreparedCall): string | null =>
+  (call.data as ChangeCallData | null)?.layoutId ?? null;
+
 function ChangeSection({ call }: { readonly call: PreparedCall }) {
   const t = useTranslation();
+  const { locale } = useLocale();
   const { activeLayoutId, layout } = useLayoutStore(
     useShallow((s) => ({ activeLayoutId: s.activeLayoutId, layout: s.layout }))
   );
   const input = (call.data as ChangeCallData | null)?.input;
+  const elsewhere = !call.unavailable && activeLayoutId !== layoutOf(call);
   // The layout can change while the card waits, so the preview follows it.
   const preview = useMemo(
-    () => previewChanges(activeLayoutId === null ? null : { id: activeLayoutId, layout }, input, t),
-    [activeLayoutId, layout, input, t]
+    () =>
+      previewChanges(
+        activeLayoutId === null || elsewhere ? null : { id: activeLayoutId, layout },
+        input,
+        t,
+        locale
+      ),
+    [activeLayoutId, elsewhere, layout, input, t, locale]
   );
   return (
     <div className="space-y-2">
@@ -56,14 +67,15 @@ function ChangeSection({ call }: { readonly call: PreparedCall }) {
         </p>
       )}
       {preview.kind === 'unavailable' && (
-        <p className="text-xs text-content-secondary">{t('askAi.change.unavailable')}</p>
+        <p className="text-xs text-content-secondary">
+          {elsewhere ? t('askAi.change.otherLayout') : t('askAi.change.unavailable')}
+        </p>
       )}
     </div>
   );
 }
 
-function changeState(calls: readonly PreparedCall[]): 'none' | 'ok' | 'blocked' {
-  const changes = calls.filter((call) => call.kind === 'change');
+function changeState(changes: readonly PreparedCall[]): 'none' | 'ok' | 'blocked' {
   if (changes.length === 0) return 'none';
   return changes.every((call) => call.unavailable) ? 'blocked' : 'ok';
 }
@@ -77,10 +89,15 @@ function changeState(calls: readonly PreparedCall[]): 'none' | 'ok' | 'blocked' 
 export function AskAiRequestCard({ request, onAnswer }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
+  const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
   const reads = request.calls.filter((call) => call.kind !== 'change');
-  const changes = request.calls.filter((call) => call.kind === 'change');
+  // A change that the app answered at once goes back with the reads; the reader decides nothing.
+  const changes = request.calls.filter(
+    (call) => call.kind === 'change' && call.settled === undefined
+  );
   const readable = reads.some((call) => !call.unavailable);
-  const change = changeState(request.calls);
+  const change = changeState(changes);
+  const applicable = changes.some((call) => !call.unavailable && layoutOf(call) === activeLayoutId);
   const busy = request.state !== 'asking';
   const [readsAnswer, setReadsAnswer] = useState<boolean | null>(null);
 
@@ -174,7 +191,12 @@ export function AskAiRequestCard({ request, onAnswer }: AskAiRequestCardProps) {
           </>
         ) : change === 'ok' ? (
           <>
-            <Button size="sm" variant="primary" disabled={busy} onClick={() => answerChanges(true)}>
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={busy || !applicable}
+              onClick={() => answerChanges(true)}
+            >
               {t('askAi.change.apply')}
             </Button>
             <Button

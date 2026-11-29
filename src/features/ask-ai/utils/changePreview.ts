@@ -30,28 +30,82 @@ export type ChangePreview =
   | { readonly kind: 'unavailable'; readonly lines: readonly string[] };
 
 const n = (value: number): string => String(value);
+// A bin that the layout does not have refuses the set, but its line still reads.
+const shown = (value: number): string => (Number.isNaN(value) ? '?' : n(value));
 
-/** Each op in the reader's words, with bins named by their labels. */
-export function describeOps(input: ProposeChangesInput, layout: Layout, t: TFunction): string[] {
-  const labels = new Map<string, string>();
-  const name = (target: { id: string } | { ref: string }): string => {
-    const label =
-      'id' in target
-        ? layout.bins.find((bin) => bin.id === target.id)?.label
-        : labels.get(target.ref);
+type Target = { readonly id: string } | { readonly ref: string };
+const keyOf = (target: Target): string =>
+  'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
+
+/**
+ * Each op in the reader's words, with bins and categories named as the
+ * reader knows them, and every value that an update sets.
+ */
+export function describeOps(
+  input: ProposeChangesInput,
+  layout: Layout,
+  t: TFunction,
+  locale: string
+): string[] {
+  const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
+  const sizes = new Map<string, readonly [number, number]>(
+    layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
+  );
+  const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
+  const values = new Intl.ListFormat(locale, { type: 'unit' });
+  const names = new Intl.ListFormat(locale, { type: 'conjunction' });
+  const name = (target: Target): string => {
+    const label = labels.get(keyOf(target));
     return label && label.trim() !== '' ? label : t('askAi.change.aBin');
   };
   return input.ops.map((op) => {
     switch (op.op) {
       case 'addBin': {
-        if (op.ref && op.label) labels.set(op.ref, op.label);
+        if (op.ref) {
+          labels.set(`ref:${op.ref}`, op.label ?? '');
+          sizes.set(`ref:${op.ref}`, [op.width, op.depth]);
+        }
         const [width, depth, x, y] = [n(op.width), n(op.depth), n(op.x), n(op.y)];
         return op.label
           ? t('askAi.change.addBin', { width, depth, x, y, label: op.label })
           : t('askAi.change.addBinUnlabeled', { width, depth, x, y });
       }
-      case 'updateBin':
-        return t('askAi.change.updateBin', { label: name(op.bin) });
+      case 'updateBin': {
+        const key = keyOf(op.bin);
+        const label = name(op.bin);
+        const { set } = op;
+        const changes: string[] = [];
+        if (set.width !== undefined || set.depth !== undefined) {
+          const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+          const size = [set.width ?? width, set.depth ?? depth] as const;
+          sizes.set(key, size);
+          changes.push(t('askAi.change.size', { width: shown(size[0]), depth: shown(size[1]) }));
+        }
+        if (set.height !== undefined) {
+          changes.push(t('askAi.change.height', { height: n(set.height) }));
+        }
+        if (set.label !== undefined) {
+          labels.set(key, set.label);
+          changes.push(
+            set.label === ''
+              ? t('askAi.change.noName')
+              : t('askAi.change.rename', { label: set.label })
+          );
+        }
+        if (set.category !== undefined) {
+          const category = categories.get(keyOf(set.category));
+          const fallback = 'id' in set.category ? set.category.id : set.category.ref;
+          changes.push(t('askAi.change.category', { name: category ?? fallback }));
+        }
+        if (set.items !== undefined) {
+          changes.push(
+            set.items.length === 0
+              ? t('askAi.change.noItems')
+              : t('askAi.change.items', { items: names.format(set.items) })
+          );
+        }
+        return t('askAi.change.updateBin', { label, changes: values.format(changes) });
+      }
       case 'moveBin':
         return 'id' in op.layer && op.layer.id === STAGING_ID
           ? t('askAi.change.stashBin', { label: name(op.bin) })
@@ -61,6 +115,7 @@ export function describeOps(input: ProposeChangesInput, layout: Layout, t: TFunc
       case 'deleteBin':
         return t('askAi.change.deleteBin', { label: name(op.bin) });
       case 'addCategory':
+        categories.set(`ref:${op.ref}`, op.name);
         return t('askAi.change.addCategory', { name: op.name });
       case 'addLayer':
         return t('askAi.change.addLayer');
@@ -72,8 +127,19 @@ export function describeOps(input: ProposeChangesInput, layout: Layout, t: TFunc
   });
 }
 
+// What the card outlines: a set that clears or replaces the items changes the bin too.
 const placeOf = (bin: Bin): string =>
-  [bin.layerId, bin.x, bin.y, bin.width, bin.depth, bin.height, bin.label, bin.category].join('|');
+  JSON.stringify([
+    bin.layerId,
+    bin.x,
+    bin.y,
+    bin.width,
+    bin.depth,
+    bin.height,
+    bin.label,
+    bin.category,
+    (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
+  ]);
 
 /**
  * The set run on the layout as it is now, for the card: what each op does,
@@ -82,10 +148,11 @@ const placeOf = (bin: Bin): string =>
 export function previewChanges(
   open: OpenLayout | null,
   input: unknown,
-  t: TFunction
+  t: TFunction,
+  locale: string
 ): ChangePreview {
   const parsed = proposeChangesInput.safeParse(input);
-  const lines = parsed.success && open ? describeOps(parsed.data, open.layout, t) : [];
+  const lines = parsed.success && open ? describeOps(parsed.data, open.layout, t, locale) : [];
   const prepared = prepareChanges(open, input);
   if (prepared.kind === 'unavailable') return { kind: 'unavailable', lines };
   if (prepared.kind === 'refused') {

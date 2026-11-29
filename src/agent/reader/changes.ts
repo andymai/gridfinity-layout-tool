@@ -57,6 +57,17 @@ export function prepareChanges(open: OpenLayout | null, input: unknown): Prepare
   return { kind: 'preview', changeSet, result: simulated.value };
 }
 
+/**
+ * What goes back for each set of a request with more than one. Apply runs one
+ * set as one command, so that one Undo reverts all of what it did.
+ */
+export const SEVERAL_SETS: ProposeChangesData = {
+  outcome: 'refused',
+  change: null,
+  reason:
+    'Nothing changed: put all of the changes in one propose_changes call, so that the reader applies and undoes them as one.',
+};
+
 /** What goes back to the model once the reader applied the changes. */
 export function appliedChanges(refs: Readonly<Record<string, string>>): ProposeChangesData {
   return { outcome: 'applied', added: { ...refs } };
