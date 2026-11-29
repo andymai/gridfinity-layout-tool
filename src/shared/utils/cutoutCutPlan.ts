@@ -7,7 +7,7 @@
  */
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_GROUP_OP } from '@/shared/types/bin';
-import { arrayInstances, expandCutoutArray, groupRepeatConfig } from './cutoutArray';
+import { arrayInstances, expandCutoutArray, groupRepeatConfig, instanceLabel } from './cutoutArray';
 import { isThroughCut } from './cutoutDepth';
 import { effectiveSplit } from './cutoutSplit';
 
@@ -74,6 +74,8 @@ export interface GroupCopyOffset {
   /** Offset from the master copy, in mm. */
   readonly dy: number;
   readonly isMaster: boolean;
+  /** The copy's place in a label list, as `arrayInstances` gives it. */
+  readonly labelIndex: number;
 }
 
 /**
@@ -83,8 +85,13 @@ export interface GroupCopyOffset {
  */
 export function groupCopyOffsets(members: readonly Pick<Cutout, 'array'>[]): GroupCopyOffset[] {
   const config = groupRepeatConfig(members);
-  if (!config) return [{ dx: 0, dy: 0, isMaster: true }];
-  return arrayInstances(config).map(({ dx, dy, isMaster }) => ({ dx, dy, isMaster }));
+  if (!config) return [{ dx: 0, dy: 0, isMaster: true, labelIndex: 0 }];
+  return arrayInstances(config).map(({ dx, dy, isMaster, labelIndex }) => ({
+    dx,
+    dy,
+    isMaster,
+    labelIndex,
+  }));
 }
 
 /**
@@ -115,9 +122,9 @@ export function subtractFront(unit: Extract<CutoutCutUnit, { kind: 'group' }>): 
   return built[subtractOrder(built)[0]];
 }
 
-// Path and hole points are absolute, so they move with the copy, as in
-// `expandCutoutArray`.
-function placed(cutout: Cutout, index: number, { dx, dy }: GroupCopyOffset): Cutout {
+// Path and hole points are absolute, so they move with the copy, and a
+// member's own label list names each copy, as in `expandCutoutArray`.
+function placed(cutout: Cutout, index: number, { dx, dy, labelIndex }: GroupCopyOffset): Cutout {
   const { array: _array, ...rest } = cutout;
   const move = <P extends { readonly x: number; readonly y: number }>(p: P): P => ({
     ...p,
@@ -127,6 +134,7 @@ function placed(cutout: Cutout, index: number, { dx, dy }: GroupCopyOffset): Cut
   return {
     ...rest,
     id: `${cutout.id}::a${index}`,
+    label: instanceLabel(cutout.label, cutout.array?.labels, labelIndex),
     x: cutout.x + dx,
     y: cutout.y + dy,
     ...(cutout.path ? { path: cutout.path.map(move) } : {}),

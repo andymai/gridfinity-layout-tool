@@ -96,7 +96,27 @@ describe('unitCopies', () => {
     );
     expect(unitCopies(u)).toHaveLength(1);
     expect(groupCopyOffsets(u.kind === 'group' ? u.members : [])).toEqual([
-      { dx: 0, dy: 0, isMaster: true },
+      { dx: 0, dy: 0, isMaster: true, labelIndex: 0 },
+    ]);
+  });
+
+  it("names each copy of a group member from the member's own label list, also with a blank", () => {
+    const [u] = planCutoutCuts(
+      [
+        cut('bit', {
+          groupId: 'g',
+          label: 'Bit',
+          array: { ...grid(3, 1, 12, 0), labels: ['T10', ''] },
+        }),
+        cut('ring', { groupId: 'g', x: 4, label: 'Ring' }),
+      ],
+      PARAMS,
+      { through: true }
+    );
+    expect(unitCopies(u).map((copy) => copy.map((c) => c.label))).toEqual([
+      ['T10', 'Ring'],
+      ['', 'Ring'],
+      ['Bit', 'Ring'],
     ]);
   });
 
