@@ -5,13 +5,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
 import { turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
 import { pendingSignature } from './lib/docsAsk/pending.js';
+import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
@@ -322,6 +323,28 @@ describe('docs-ask streaming', () => {
     await ask(true);
     expect(mocks.sendAskTrace).toHaveBeenCalledWith(
       expect.objectContaining({ links: ['/layouts/layers'], answer: 'Layers stack bins.' })
+    );
+  });
+
+  // The model sees the system prompt with the page map, the tools and the
+  // messages; runAgent builds its request from these alone. The hash is the
+  // same request on main at 8869957618, before the docs could offer changes.
+  it('sends the model the docs request of main, byte for byte, while the app door is off', async () => {
+    let seen: AgentOptions | null = null;
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      seen = options;
+      return Promise.resolve(result('Fine.'));
+    });
+    expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(200);
+    const options = seen as AgentOptions | null;
+    const request = JSON.stringify({
+      system: SYSTEM_PROMPT,
+      map: options?.corpus.map,
+      tools: options?.tools,
+      messages: options?.messages,
+    });
+    expect(createHash('sha256').update(request).digest('hex')).toBe(
+      'f5d05f2c567ca9dda340920460a3620f455b7f62c18799f92058aed58cdbe1b2'
     );
   });
 
