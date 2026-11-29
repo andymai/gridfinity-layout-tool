@@ -21,7 +21,8 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 3. **Compaction and the size gate always recover.** The kept turns go from 4 down to 0 (`keptTurns`), so a short chat over its signed count still condenses. After a 413, condense once and ask once more at most. A streamed `tooLong` marks the chat full (`reportedSize`). Compaction signs the chain again, so first it ends each request that waits and each envelope that Retry holds (`abandonOpen`). Refuse a summary that `max_tokens` cut. The transcript keeps each turn's `command` as labeled data.
 4. **The preview lifecycle holds.**
    - The panel shows and edits live values only: its edit handlers build whole patches and would commit preview values.
-   - A hand edit, a drag, Undo, Redo, another layout, a tool switch or a route change ends a preview. The Apply write does not (`useEndPreviewOnRestore`).
+   - A hand edit, a drag, Undo, Redo, another layout, a tool switch or a route change ends an open preview. The Apply write does not (`useEndPreviewOnRestore`).
+   - After Apply, a design preview stays on top until the live build of the applied design lands. A cleanup clears an open preview only, never an applied one.
    - A thumbnail never captures a preview mesh (`waitForPlateCapture`, the canvas preview role).
    - Export, publish, save version, restore and the first name save stay off during a preview. Check again where the action runs, not only at its entry.
    - A preview shows only on the layout and the tool of its card.
