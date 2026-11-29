@@ -1,0 +1,26 @@
+src/shared/analytics/posthog/identity.ts
+  s_cbdce95362cca9::t_d58c86e47c8d01 28-29
+src/shell/defaultLanding.ts
+  s_cbdce95362cca9::t_ea369a6a2d0aac 2-41,51
+  s_cbdce95362cca9::t_d46f74f45f5406 44-50
+src/shell/defaultLanding.test.ts
+  s_cbdce95362cca9::t_05d71da618b91e 16-110,120
+src/main.tsx
+  s_cbdce95362cca9::t_a4ed97515c8ddd 33,70,161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "529dddd508a3ccc25ad73e0f1e8bc778e9981392",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
