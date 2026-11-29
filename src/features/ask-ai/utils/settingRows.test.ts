@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
-import { baseplateRows } from './settingRows';
+import { baseplateRows, designRows } from './settingRows';
 
 const t = (key: string): string => en[key] ?? key;
 
@@ -25,5 +25,23 @@ describe('baseplateRows', () => {
     expect(groups[1].rows[0]).toMatchObject({ label: 'Magnet holes', from: 'Off', to: 'On' });
     expect(groups[2].rows[0]).toMatchObject({ from: 'Default', to: '4' });
     expect(groups[3].rows[0]).toMatchObject({ label: 'mysteryKey' });
+  });
+});
+
+describe('designRows', () => {
+  it("groups a design's settings by the designer page that holds them, in the rail order", () => {
+    const groups = designRows(
+      [
+        { path: 'lid.enabled', from: false, to: true },
+        { path: 'wallThickness', from: 1.2, to: 1.6 },
+        { path: 'compartments', from: null, to: { columns: 2 } },
+      ],
+      t
+    );
+    expect(groups.map((group) => [group.group, group.rows.map((row) => row.label)])).toEqual([
+      ['shape', ['Wall thickness']],
+      ['interior', ['Compartments']],
+      ['features', ['Lid › enabled']],
+    ]);
   });
 });

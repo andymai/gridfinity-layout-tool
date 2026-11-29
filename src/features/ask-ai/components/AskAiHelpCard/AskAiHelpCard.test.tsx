@@ -11,7 +11,7 @@ describe('AskAiHelpCard', () => {
     expect(card).toHaveTextContent('/help');
     expect(card).toHaveTextContent('Shows the commands');
     rerender(<AskAiHelpCard mode="designer" onClose={onClose} />);
-    expect(card).toHaveTextContent('such as a scoop');
+    expect(card).toHaveTextContent('ask it to change this bin');
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(onClose).toHaveBeenCalledOnce();
   });

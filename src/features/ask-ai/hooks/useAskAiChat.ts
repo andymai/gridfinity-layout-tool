@@ -11,6 +11,8 @@ import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { applyChange, openLayout, prepareCalls } from '../utils/browserCalls';
 import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
+import { isDesignCall } from '../utils/designCalls';
+import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
 
@@ -37,9 +39,32 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
       prepareCalls: async (calls) => {
         // A read of the open design waits for the designer's code, which may load late.
         await adapter?.ready?.();
-        return prepareCalls(calls, t, () => adapter?.openDesign() ?? null);
+        return prepareCalls(
+          calls,
+          t,
+          () => adapter?.openDesign() ?? null,
+          adapter?.prepareChange === undefined
+            ? undefined
+            : (call) => adapter.prepareChange?.(call) ?? Promise.resolve(null)
+        );
       },
       apply: async (call: PreparedCall) => {
+        if (isDesignCall(call)) {
+          if (adapter?.applyChange === undefined) {
+            throw new Error('The bin designer is not open.');
+          }
+          const result = (await adapter.applyChange(call, mutations)) as ProposeDesignChangesData;
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions.getState().record(call.id, {
+              outcome: 'applied',
+              summary: call.title,
+              tool: 'design',
+              created: result.created,
+            });
+          }
+          return result;
+        }
         if (isBaseplateCall(call)) {
           const result = await applyBaseplateCall(call, mutations);
           if (result.outcome === 'applied') {

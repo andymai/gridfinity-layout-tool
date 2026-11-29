@@ -3,9 +3,11 @@ import type { Exchange, PreparedCall } from '@/agent/client/session';
 import type { AskAiAdapter } from '../adapter';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { isBaseplateCall } from '../utils/baseplateCalls';
+import { isDesignCall } from '../utils/designCalls';
 import type { AskAiMode } from '../utils/askAiMode';
 
-const toolOf = (call: PreparedCall): AskAiMode => (isBaseplateCall(call) ? 'baseplate' : 'layout');
+const toolOf = (call: PreparedCall): AskAiMode =>
+  isDesignCall(call) ? 'designer' : isBaseplateCall(call) ? 'baseplate' : 'layout';
 
 /** The change that waits for the reader in this tool, and that the tool can show. */
 function waitingChange(

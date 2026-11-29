@@ -152,6 +152,8 @@ Ask AI in the app can also read your bin designs and the baseplate settings of t
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins or baseplate pieces.
 
+When you apply a change to a bin design, the server gets the result: whether the change applied, and how many placed bins resized or unlinked.
+
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
 The chat stays in this browser tab, and it ends when you close the tab.

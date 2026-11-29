@@ -7,8 +7,10 @@ import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { readsAllowed, useAskAiPrefs } from '../../store/askAiPrefs';
 import type { ChangeCallData } from '../../utils/browserCalls';
 import { isBaseplateCall } from '../../utils/baseplateCalls';
+import { isDesignCall } from '../../utils/designCalls';
 import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
+import { AskAiDesignChanges } from '../AskAiDesignChanges';
 import { AskAiLayoutChanges } from '../AskAiLayoutChanges';
 import { AskAiSettingChanges } from '../AskAiSettingChanges';
 
@@ -23,7 +25,8 @@ export interface AskAiRequestCardProps {
   readonly toolMode?: AskAiMode | null;
 }
 
-const toolOf = (call: PreparedCall): AskAiMode => (isBaseplateCall(call) ? 'baseplate' : 'layout');
+const toolOf = (call: PreparedCall): AskAiMode =>
+  isDesignCall(call) ? 'designer' : isBaseplateCall(call) ? 'baseplate' : 'layout';
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
 
@@ -64,8 +67,12 @@ export function AskAiRequestCard({
   const change = changeState(changes);
   const changeTool = changes[0] ? toolOf(changes[0]) : null;
   const inTool = changeTool === toolMode;
+  // A design change checks its design again at Apply, which refuses it for another design.
   const applicable =
-    inTool && changes.some((call) => !call.unavailable && layoutOf(call) === activeLayoutId);
+    inTool &&
+    changes.some(
+      (call) => !call.unavailable && (isDesignCall(call) || layoutOf(call) === activeLayoutId)
+    );
   const busy = request.state !== 'asking';
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
   // Reads that the reader allowed for this chat or always go without a card;
@@ -145,7 +152,9 @@ export function AskAiRequestCard({
         </div>
       </div>
       {changes.map((call) =>
-        isBaseplateCall(call) ? (
+        isDesignCall(call) ? (
+          <AskAiDesignChanges key={call.id} call={call} previewing={inTool && asking} />
+        ) : isBaseplateCall(call) ? (
           <AskAiSettingChanges key={call.id} call={call} previewing={inTool && asking} />
         ) : (
           <AskAiLayoutChanges key={call.id} call={call} />
@@ -200,7 +209,9 @@ export function AskAiRequestCard({
           <p className="mb-2.5 text-xs text-content-secondary">
             {changeTool === 'baseplate'
               ? t('askAi.change.baseplateOnly', { tool: t('toolSwitcher.baseplateGenerator') })
-              : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
+              : changeTool === 'designer'
+                ? t('askAi.change.designerOnly', { tool: t('toolSwitcher.binDesigner') })
+                : t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
           </p>
         )}
         {change === 'ok' && !appliedOnce && (readsAnswer !== null || !readable) && (

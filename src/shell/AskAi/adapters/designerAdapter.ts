@@ -2,7 +2,8 @@ import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
-import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { CheckUnavailable, registerChangeOwner } from '@/features/ask-ai/adapter';
+import { isDesignCall } from '@/features/ask-ai/utils/designCalls';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
@@ -12,6 +13,15 @@ import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
+import {
+  applyDesignCall,
+  clearDesignCallPreview,
+  designOwner,
+  prepareDesignCall,
+  previewDesignCall,
+} from './designerChanges';
+
+registerChangeOwner('design', designOwner);
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
 
@@ -69,6 +79,12 @@ export function designerPlace(
 
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  prepareChange: (call) => prepareDesignCall(call),
+  applyChange: (call, mutations) => applyDesignCall(call, mutations),
+  preview: (call) => {
+    if (isDesignCall(call)) previewDesignCall(call);
+  },
+  clearPreview: () => clearDesignCallPreview(),
   check: () => {
     const state = useDesignerStore.getState();
     if (state.itemKind !== 'bin') return Promise.reject(new CheckUnavailable());

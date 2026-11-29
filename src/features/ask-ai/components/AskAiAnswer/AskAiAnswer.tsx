@@ -209,7 +209,7 @@ export function AskAiAnswer({
       {!exchange.request &&
         exchange.steps
           .filter((step) => step.kind === 'change')
-          .map((step) => <AskAiDecisionRow key={step.id} callId={step.id} />)}
+          .map((step) => <AskAiDecisionRow key={step.id} callId={step.id} toolMode={toolMode} />)}
 
       {live && !exchange.text && (
         <p className="animate-pulse text-sm text-content-secondary motion-reduce:animate-none">

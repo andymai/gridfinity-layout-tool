@@ -1,15 +1,22 @@
+import { useCallback, useSyncExternalStore } from 'react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
+import { changeOwnerOf } from '../../adapter';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
+import type { AskAiMode } from '../../utils/askAiMode';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 
 export interface AskAiDecisionRowProps {
-  /** The id of the propose_changes call that the reader decided on. */
+  /** The id of the change call that the reader decided on. */
   readonly callId: string;
+  /** The tool on screen. A design change's Undo shows only in the bin designer. */
+  readonly toolMode?: AskAiMode | null;
 }
+
+const noop = (): void => undefined;
 
 const CHECK = 'M3.5 8.5l3 3 6-7';
 const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
@@ -18,11 +25,22 @@ const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
  * What a change card leaves after the reader decides: the applied set, with
  * Undo while it is the last undo step, or a set that did not apply.
  */
-export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
+export function AskAiDecisionRow({ callId, toolMode = 'layout' }: AskAiDecisionRowProps) {
   const t = useTranslation();
   const decision = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const step = undoStepOf(callId);
-  const onTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
+  const layoutOnTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
+  // A design change is on top of the designer's own history, in that design.
+  const owner = decision?.tool === 'design' ? changeOwnerOf('design') : undefined;
+  const subscribe = useCallback(
+    (listener: () => void) => owner?.subscribe(listener) ?? noop,
+    [owner]
+  );
+  const designOnTop = useSyncExternalStore(subscribe, () => owner?.canUndo(callId) ?? false);
+  const design = decision?.tool === 'design';
+  const onTop = design
+    ? designOnTop && toolMode === 'designer' && decision.created !== true
+    : layoutOnTop;
   // In a shared live room a restore can drop the others' edits, which skip the
   // command bus, so the row offers no Undo there.
   const { isCollaborative } = useCollabMode();
@@ -63,7 +81,11 @@ export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
               <path d={CHECK} />
             </svg>
           )}
-          {applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
+          {!applied
+            ? t('askAi.step.notApplied')
+            : decision.created === true
+              ? t('askAi.decision.created')
+              : t('askAi.decision.applied')}
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
       </div>
@@ -88,7 +110,7 @@ export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
               ))}
             </svg>
           }
-          onClick={() => useHistoryStore.getState().undo()}
+          onClick={() => (design ? owner?.undo(callId) : useHistoryStore.getState().undo())}
         >
           {t('common.undo')}
         </Button>

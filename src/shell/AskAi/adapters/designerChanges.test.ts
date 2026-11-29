@@ -1,0 +1,189 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { isOk } from '@/core/result';
+import { useLayoutStore } from '@/core/store';
+import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
+import type * as CollabMode from '@/shared/hooks/useCollabMode';
+
+const collab = vi.hoisted(() => ({ isCollaborative: false }));
+vi.mock('@/shared/hooks/useCollabMode', async (importOriginal) => ({
+  ...(await importOriginal<typeof CollabMode>()),
+  getCollabMode: () => ({ isCollaborative: collab.isCollaborative, canEdit: true, shareId: null }),
+}));
+
+function deleteDb(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
+let seq = 0;
+const call = (set: { path: string; value: unknown }[], extra: object = {}): BrowserCall => ({
+  id: `toolu_${++seq}`,
+  name: 'propose_design_changes',
+  input: { summary: 'Make it wider', target: 'open', set, ...extra },
+});
+
+async function prepared(browser: BrowserCall): Promise<PreparedCall> {
+  const result = await prepareDesignCall(browser);
+  if (result === null) throw new Error('not a design call');
+  return result;
+}
+
+const linked = (id: string, x: number) =>
+  createTestBin({ id: binId(id), x: gridUnits(x), linkedDesignId: designId('d1') });
+
+beforeEach(async () => {
+  collab.isCollaborative = false;
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  localStorage.clear();
+  closeDesignerDb();
+  await deleteDb('gridfinity-designer-v1');
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
+  useDesignerStore.getState().setParams({ width: 1, depth: 1, height: 3 });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+});
+
+describe('prepareDesignCall', () => {
+  it('lists the changes and the placed bins that resize with the design', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ bins: [linked('a', 0), linked('b', 4)] }),
+    });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect(card.settled).toBeUndefined();
+    expect(card.data).toMatchObject({
+      tool: 'design',
+      target: 'open',
+      designId: 'd1',
+      changes: [{ path: 'width', from: 1, to: 2 }],
+      plan: { resize: 2, locked: 0, unlink: 0, variantBins: 0, collab: false },
+    } satisfies Partial<DesignCallData>);
+  });
+
+  it('counts a placed bin with no room for the new size as one that unlinks', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ bins: [linked('a', 0), linked('b', 1)] }),
+    });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1, unlink: 1 });
+  });
+
+  it('refuses a design that is not a bin, and a variant, which its parent sets', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect((await prepared(call([{ path: 'width', value: 2 }]))).settled).toMatchObject({
+      outcome: 'refused',
+    });
+    useDesignerStore.setState({ itemKind: 'bin' });
+    const params = useDesignerStore.getState().params;
+    const parent = await saveDesign({
+      name: 'Parent',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: parent.value.id,
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    useDesignerStore.setState({ currentDesignId: variant.value.id });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: null });
+    expect(JSON.stringify(card.settled)).toContain('variant');
+  });
+
+  it('answers at once when the design already has the values', async () => {
+    expect((await prepared(call([{ path: 'width', value: 1 }]))).settled).toMatchObject({
+      outcome: 'refused',
+    });
+  });
+});
+
+describe('applyDesignCall', () => {
+  it('writes the changes as one designer step and resizes the linked bins in one layout step', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(
+      call([
+        { path: 'width', value: 2 },
+        { path: 'height', value: 6 },
+      ])
+    );
+    const result = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(result).toEqual({ outcome: 'applied', created: false, resized: 1, unlinked: 0 });
+    expect(useDesignerStore.getState().params).toMatchObject({ width: 2, height: 6 });
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    expect(useHistoryStore.getState().past).toHaveLength(1);
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({
+      width: gridUnits(2),
+      height: heightUnits(6),
+    });
+
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    designOwner.undo(card.id);
+    expect(useDesignerStore.getState().params).toMatchObject({ width: 1, height: 3 });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(1) });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+
+  it('leaves the linked bins of a live shared layout to the room', async () => {
+    collab.isCollaborative = true;
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ collab: true });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      resized: 0,
+    });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(1) });
+  });
+
+  it('offers no Undo once another design is open or a later edit is on top', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    useDesignerStore.getState().setParams({ depth: 2 });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+    useDesignerStore.getState().undo();
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+
+  it('refuses when the reader opened another design before Apply', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.width).toBe(1);
+  });
+
+  it('saves a new design from the defaults with its name', async () => {
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    expect(card.data).toMatchObject({ target: 'new', name: 'Spice tray', plan: null });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toEqual({
+      outcome: 'applied',
+      created: true,
+      resized: 0,
+      unlinked: 0,
+    });
+    expect(window.location.pathname).toBe('/designer');
+    expect(new URLSearchParams(window.location.search).get('id')).toBeTruthy();
+  });
+});
