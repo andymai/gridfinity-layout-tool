@@ -1,0 +1,28 @@
+src/features/generation/worker/generators/pipeline/context.ts
+  s_cbdce95362cca9::t_66b1a8fd958c8e 32
+  s_cbdce95362cca9::t_4224fc7c2e0591 38
+  s_cbdce95362cca9::t_410cac51461e90 464-472
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_cbdce95362cca9::t_05b4aa56e3606a 262-263
+  s_cbdce95362cca9::t_fd9e85ee7ffc5d 260-261
+src/features/generation/worker/generators/binGenerator.scenario.largeMagnets.test.ts
+  s_cbdce95362cca9::t_55b9a68a57b44c 452-470
+  s_cbdce95362cca9::t_5ed87a40de431c 424-432,434,441
+  s_cbdce95362cca9::t_9223d7024c0c51 19,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f9d61f352340cc5ed76ff5ded8228d840c3579bf",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
