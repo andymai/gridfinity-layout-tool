@@ -1,0 +1,86 @@
+src/features/bin-designer/types/labelTabs.ts
+  s_cbdce95362cca9::t_63ea2afcc1c9cf 74-78
+  s_cbdce95362cca9::t_af3217a7d2ebc4 73,79-80
+  s_cbdce95362cca9::t_d277e6f53cfa67 72
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.test.tsx
+  s_cbdce95362cca9::t_b9daacffc05111 228-246
+src/features/bin-designer/store/designer.test.ts
+  s_cbdce95362cca9::t_10633dfdfa28ca 104-152
+src/features/generation/worker/generators/dividerPatterns.ts
+  s_cbdce95362cca9::t_9d219f03e455c7 25,207,209,215
+src/features/bin-designer/store/slices/paramSlice/scopedUpdaters.ts
+  s_cbdce95362cca9::t_476226795a5649 93-94
+  s_cbdce95362cca9::t_8dee778c761740 90-92,95-96
+src/shared/utils/labelTabPlan.ts
+  s_cbdce95362cca9::t_4c634a526f16ca 589,595-598,601-602
+  s_cbdce95362cca9::t_62208f7fc6d425 38,139-140,147,149,158-159,572-586,605,610-615,617-619,621-622,672
+  s_cbdce95362cca9::t_47513f2e91defc 587-588,590-594,599-600,603-604,606-609,616,620
+api/lib/designerValidationConstants.ts
+  s_cbdce95362cca9::t_b8feee7f303122 80,82
+src/features/generation/worker/generators/labelTabCollar.scenario.test.ts
+  s_cbdce95362cca9::t_0065b660a42a45 43-46,65,72,77
+  s_cbdce95362cca9::t_5611a9efd6f5a8 1-42,47-64,66-71,73-76,78-84
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_cbdce95362cca9::t_1db059965816b0 292-317,332-349
+  s_cbdce95362cca9::t_2597e69bde2764 318-331
+src/features/generation/worker/generators/labelSocketKeepouts.ts
+  s_cbdce95362cca9::t_9d219f03e455c7 10,83,85,90
+api/lib/designerTextValidation.ts
+  s_cbdce95362cca9::t_86da372b5123f0 417-420
+public/schema/bin-design.schema.json
+  s_cbdce95362cca9::t_3b15ad66c55e32 1867
+  s_cbdce95362cca9::t_b8feee7f303122 1858,1865-1866
+  s_cbdce95362cca9::t_4e3c0ed2e7bbe0 1868
+api/lib/designerValidation.test.ts
+  s_cbdce95362cca9::t_ee9c9ae793cfc0 1046-1083
+docs/schemas/bin-design.md
+  s_cbdce95362cca9::t_3b15ad66c55e32 399-418
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_f6e25dfb7d9baa 35
+docs/schemas/constraints.md
+  s_cbdce95362cca9::t_5f3808a6b03031 63
+src/shared/utils/labelTabPlan.test.ts
+  s_cbdce95362cca9::t_6e7f83b8c1689e 62-83,97-117
+  s_cbdce95362cca9::t_2d11b1f5c317b5 84-96
+src/features/bin-designer/constants/gridfinity.test.ts
+  s_cbdce95362cca9::t_b8feee7f303122 102-105
+src/features/generation/worker/generators/lidLabelTabClearance.scenario.test.ts
+  s_cbdce95362cca9::t_b89d69811ca982 46-49,152-170,189,193,209
+  s_cbdce95362cca9::t_d2a9fe3d2c86a9 281-302
+  s_cbdce95362cca9::t_ddf2005907ea10 249
+src/features/bin-designer/store/slices/paramSlice/coreParamActions.ts
+  s_cbdce95362cca9::t_3e66423638b58d 61-65
+src/features/generation/worker/generators/labelTabPlanDims.test.ts
+  s_cbdce95362cca9::t_476226795a5649 33-36
+  s_cbdce95362cca9::t_b89d69811ca982 32
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.tsx
+  s_cbdce95362cca9::t_f95160ca244eba 30,98
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_cbdce95362cca9::t_d5b066feeb2bf9 107,109-110,116-121,123-127,323
+  s_cbdce95362cca9::t_923e0253c76122 319
+  s_cbdce95362cca9::t_47513f2e91defc 22,122
+src/features/generation/worker/generators/labelSocketKeepouts.test.ts
+  s_cbdce95362cca9::t_002f43791c400d 115-126
+src/shared/constants/labelPlates.ts
+  s_cbdce95362cca9::t_40b363dc3eeb3d 341-346,348-353
+src/shared/schema/binDesignKeys.ts
+  s_cbdce95362cca9::t_3c195c12773644 271
+src/features/bin-designer/constants/gridfinity.ts
+  s_cbdce95362cca9::t_b8feee7f303122 93-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "53cb8f31a33f423e90341dec15eb53084cbafca1",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
