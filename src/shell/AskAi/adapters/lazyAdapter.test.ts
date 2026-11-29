@@ -18,35 +18,12 @@ describe('lazyAdapter', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
-  it("prepares and applies a change through the tool's code once it loads", async () => {
-    const prepared = {
-      id: 'd',
-      kind: 'change' as const,
-      title: 'Taller',
-      preview: null,
-      data: null,
-      unavailable: false,
-    };
-    const real = {
-      place: () => 'app/designer/shape',
-      openDesign: () => null,
-      prepareChange: vi.fn(() => Promise.resolve(prepared)),
-      applyChange: vi.fn(() => Promise.resolve({ outcome: 'applied' })),
-    };
+  it("gives the tool's own adapter once its code loads, for its changes", async () => {
+    const real = { place: () => 'app/designer/shape', openDesign: () => null };
     const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
-    const call = { id: 'd', name: 'propose_design_changes', input: {} };
-    expect(await adapter.prepareChange?.(call)).toBe(prepared);
-    expect(await adapter.applyChange?.(prepared, {} as never)).toEqual({ outcome: 'applied' });
-  });
-
-  it('fails a change when its code cannot load', async () => {
-    const adapter = lazyAdapter(() => Promise.reject(new Error('offline')), 'app/designer');
-    await expect(
-      adapter.applyChange?.(
-        { id: 'd', kind: 'change', title: '', preview: null, data: null, unavailable: false },
-        {} as never
-      )
-    ).rejects.toThrow();
+    expect(adapter.loaded?.()).toBeNull();
+    await adapter.ready?.();
+    expect(adapter.loaded?.()).toBe(real);
   });
 
   it('fails a check when its code cannot load, instead of finding nothing', async () => {

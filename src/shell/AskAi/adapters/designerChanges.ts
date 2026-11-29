@@ -8,6 +8,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
 import type { Bin, Layout } from '@/core/types';
+import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
 import { listDesigns, saveDesign, useDesignerStore } from '@/features/bin-designer';
@@ -375,3 +376,5 @@ export const designOwner: ChangeOwner = {
     }
   },
 };
+
+registerChangeOwner('design', designOwner);

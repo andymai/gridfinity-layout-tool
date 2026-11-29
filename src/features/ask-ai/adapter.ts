@@ -19,6 +19,8 @@ export class CheckUnavailable extends Error {
 export interface AskAiAdapter {
   /** Resolves once the tool's own code has loaded, for a tool whose adapter loads apart. */
   ready?(): Promise<void>;
+  /** The tool's own adapter once its code has loaded, for a tool whose adapter loads apart. */
+  loaded?(): AskAiAdapter | null;
   /** The page value for the part of the tool on screen now, which the server words. */
   place(): string;
   /** The design that the bin designer shows, for read_my_design; null in the other tools. */

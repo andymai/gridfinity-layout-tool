@@ -39,21 +39,22 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
       prepareCalls: async (calls) => {
         // A read of the open design waits for the designer's code, which may load late.
         await adapter?.ready?.();
+        const tool = adapter?.loaded?.() ?? adapter;
         return prepareCalls(
           calls,
           t,
           () => adapter?.openDesign() ?? null,
-          adapter?.prepareChange === undefined
+          tool?.prepareChange === undefined
             ? undefined
-            : (call) => adapter.prepareChange?.(call) ?? Promise.resolve(null)
+            : (call) => tool.prepareChange?.(call) ?? Promise.resolve(null)
         );
       },
       apply: async (call: PreparedCall) => {
         if (isDesignCall(call)) {
-          if (adapter?.applyChange === undefined) {
-            throw new Error('The bin designer is not open.');
-          }
-          const result = (await adapter.applyChange(call, mutations)) as ProposeDesignChangesData;
+          await adapter?.ready?.();
+          const tool = adapter?.loaded?.() ?? adapter;
+          if (tool?.applyChange === undefined) throw new Error('The bin designer is not open.');
+          const result = (await tool.applyChange(call, mutations)) as ProposeDesignChangesData;
           if (result.outcome === 'applied') {
             useAskAiPrefs.getState().markApplied();
             useAskAiDecisions.getState().record(call.id, {
