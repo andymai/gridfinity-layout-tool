@@ -1,84 +1,84 @@
-api/lib/docsAsk/prompt.ts
-  s_cbdce95362cca9::t_8d08964cef5cab 90
-src/agent/reader/designs.ts
-  s_cbdce95362cca9::t_ca47201d2a502b 218
-  s_cbdce95362cca9::t_8d08964cef5cab 14-16,33-34,217,270-273
-  s_cbdce95362cca9::t_1ff68ac864b5c1 274
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_92a3e5dadd749a 1-121
 scripts/docs-ask-eval/golden.ts
   s_cbdce95362cca9::t_6bbfc530dc967c 13,32,75-76,1179-1201
-api/lib/docsAsk/clientTools.ts
-  s_cbdce95362cca9::t_ca47201d2a502b 188-189
-  s_cbdce95362cca9::t_8d08964cef5cab 20,30,42,184-187,190-191
-  s_cbdce95362cca9::t_dd9556b31eb283 192-193
+src/agent/reader/cutouts.test.ts
+  s_cbdce95362cca9::t_779be0c51acc57 1-86
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 10,12,101-102,106-107
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 29,47-48,86
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_cbdce95362cca9::t_3a311cefb560a4 324-349
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_3a311cefb560a4 62-63,66
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+src/agent/server.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 74-82
+  s_cbdce95362cca9::t_ca47201d2a502b 83
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_5dcba4d709affa 6091,6106-6107
 src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_5dcba4d709affa 6251,6266-6267
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 78-86
+  s_cbdce95362cca9::t_ca47201d2a502b 87
+src/i18n/locales/uk.json
   s_cbdce95362cca9::t_5dcba4d709affa 6251,6266-6267
 apps/docs/introduction/your-data.md
   s_cbdce95362cca9::t_aff3eab11a2a95 151
-src/features/ask-ai/utils/browserCalls.ts
-  s_cbdce95362cca9::t_8d08964cef5cab 11,24,112-115,131
-src/i18n/locales/ka.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-scripts/docs-ask-eval/appFixtures.ts
-  s_cbdce95362cca9::t_6bbfc530dc967c 18,50-51,100-101,154-155,172-173,217-225,262-290
-  s_cbdce95362cca9::t_11701173feed0d 291
-src/agent/server.ts
-  s_cbdce95362cca9::t_ca47201d2a502b 83
-  s_cbdce95362cca9::t_8d08964cef5cab 74-82
-src/agent/reader/cutouts.test.ts
-  s_cbdce95362cca9::t_779be0c51acc57 1-86
-src/agent/contract/index.ts
-  s_cbdce95362cca9::t_ca47201d2a502b 87
-  s_cbdce95362cca9::t_8d08964cef5cab 78-86
 src/i18n/locales/fr.json
   s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/i18n/locales/it.json
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_5dcba4d709affa 7182,7197-7198
+scripts/docs-ask-eval/run.ts
+  s_cbdce95362cca9::t_6bbfc530dc967c 29,183,190-193,708,720
+src/i18n/locales/ka.json
   s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/i18n/locales/uk.json
-  s_cbdce95362cca9::t_5dcba4d709affa 6251,6266-6267
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 90
+src/features/ask-ai/utils/browserCalls.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 11,24,112-115,131
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_3a311cefb560a4 176,181,185
 src/agent/reader/cutouts.ts
   s_cbdce95362cca9::t_634c381d573a3c 1-66
-  s_cbdce95362cca9::t_f5ef6129856ae1 67
-src/i18n/locales/cs.json
-  s_cbdce95362cca9::t_5dcba4d709affa 6091,6106-6107
-src/i18n/locales/ko.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
-src/i18n/locales/zh-CN.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
+  s_cbdce95362cca9::t_338f9ccaa82816 67
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 16,155-159
+  s_cbdce95362cca9::t_cfc84d0bd6acf3 160
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_6bbfc530dc967c 18,50-51,100-101,154-155,172-173,217-225,262-290
+  s_cbdce95362cca9::t_2d4e5f5de99d14 291
 src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+src/i18n/locales/nb.json
   s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
 src/i18n/locales/sv.json
   s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/shell/AskAi/adapters/designerAdapter.test.ts
-  s_cbdce95362cca9::t_3a311cefb560a4 62-63,66
 src/agent/contract/designReader.ts
   s_cbdce95362cca9::t_8d08964cef5cab 13
-scripts/docs-ask-eval/run.ts
-  s_cbdce95362cca9::t_6bbfc530dc967c 29,183,190-193,708,720
-src/agent/contract/cutoutReader.ts
-  s_cbdce95362cca9::t_92a3e5dadd749a 1-121
-api/lib/agent/index.ts
-  s_cbdce95362cca9::t_8d08964cef5cab 29,47-48,86
-api/lib/docsAsk/tools.ts
-  s_cbdce95362cca9::t_8d08964cef5cab 16,155-159
-  s_cbdce95362cca9::t_18b66564d09c29 160
-src/i18n/locales/es.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/i18n/locales/ja.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5765,5780-5781
-src/shell/AskAi/adapters/designerAdapter.ts
-  s_cbdce95362cca9::t_8d08964cef5cab 10,12,101-102,106-107
-src/i18n/locales/en.ts
-  s_cbdce95362cca9::t_5dcba4d709affa 7182,7197-7198
-api/lib/docsAsk/clientTools.test.ts
-  s_cbdce95362cca9::t_3a311cefb560a4 176,181,185
-src/i18n/locales/nb.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/i18n/locales/de.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
-src/features/ask-ai/utils/browserCalls.test.ts
-  s_cbdce95362cca9::t_3a311cefb560a4 324-349
-src/i18n/locales/nl.json
-  s_cbdce95362cca9::t_5dcba4d709affa 5927,5942-5943
+api/lib/docsAsk/clientTools.ts
+  s_cbdce95362cca9::t_ca47201d2a502b 188-189
+  s_cbdce95362cca9::t_8d08964cef5cab 20,30,42,184-187,190-191
+  s_cbdce95362cca9::t_5bf9179439d7c0 192-193
+src/agent/reader/designs.ts
+  s_cbdce95362cca9::t_8d08964cef5cab 14-16,33-34,217,270-273
+  s_cbdce95362cca9::t_ca47201d2a502b 218
+  s_cbdce95362cca9::t_f81e0792ab3005 274
 ---
 {
   "schema_version": "authorship/3.0.0",
