@@ -23,16 +23,18 @@ function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 60
 
 function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
   const moveToPreset = vi.fn();
+  const stopFraming = vi.fn();
   const view = renderHook(() =>
     useCanvasViewState({
       role,
       controlsRef: { current: controls },
       invalidateRef: { current: vi.fn() },
+      stopFramingRef: { current: stopFraming },
       framedDistance,
       moveToPreset,
     })
   );
-  return { ...view, moveToPreset };
+  return { ...view, moveToPreset, stopFraming };
 }
 
 describe('canvas view handoff', () => {
@@ -87,6 +89,10 @@ describe('canvas view handoff', () => {
 
     act(() => copyPreviewViewToLive());
 
+    expect(
+      live.stopFraming,
+      'a reframe in flight would drag the handed-back pose'
+    ).toHaveBeenCalled();
     expect(live.result.current.wireframe).toBe(true);
     expect(live.result.current.feetOffsetMm).toBe(7);
     // Twice the framing distance in the preview: half of it here keeps the

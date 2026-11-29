@@ -213,6 +213,7 @@ function BinPreviewCanvas({
   const isPreview = role === 'preview';
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
+  const stopFramingRef = useRef<(() => void) | null>(null);
   const webgl = detectWebGL();
 
   // Preview color persisted in localStorage
@@ -314,7 +315,14 @@ function BinPreviewCanvas({
     toggleXray,
     toggleProjection,
     handleOrbitStart,
-  } = useCanvasViewState({ role, controlsRef, invalidateRef, framedDistance, moveToPreset });
+  } = useCanvasViewState({
+    role,
+    controlsRef,
+    invalidateRef,
+    stopFramingRef,
+    framedDistance,
+    moveToPreset,
+  });
   const cameraInitialView = useMemo(
     () =>
       initialView?.pose
@@ -554,6 +562,7 @@ function BinPreviewCanvas({
                 gridUnitMmY={params.gridUnitMmY}
                 heightUnitMm={params.heightUnitMm}
                 initialView={cameraInitialView}
+                stopFramingRef={stopFramingRef}
               />
 
               {/* Bin mesh — swap for per-piece meshes when split */}

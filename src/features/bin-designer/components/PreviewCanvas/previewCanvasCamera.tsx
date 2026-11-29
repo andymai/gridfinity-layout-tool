@@ -147,6 +147,7 @@ export function CameraController({
   gridUnitMmY,
   heightUnitMm,
   initialView,
+  stopFramingRef,
 }: {
   controlsRef: React.RefObject<OrbitControlsType | null>;
   invalidateRef: React.RefObject<(() => void) | null>;
@@ -163,6 +164,12 @@ export function CameraController({
    * it, as the live canvas does after an edit.
    */
   initialView?: { readonly pose: CameraPose; readonly framedDistance: number };
+  /**
+   * Receives a call that drops any auto-frame animation in flight. A pose
+   * written from outside (the view a preview hands back) must not be dragged
+   * on toward a framing computed before it.
+   */
+  stopFramingRef?: React.RefObject<(() => void) | null>;
 }) {
   const { camera, invalidate, size } = useThree();
 
@@ -182,6 +189,16 @@ export function CameraController({
     startTime: number;
     duration: number;
   } | null>(null);
+  useEffect(() => {
+    if (!stopFramingRef) return;
+    stopFramingRef.current = () => {
+      posAnimRef.current = null;
+      zoomAnimRef.current = null;
+    };
+    return () => {
+      stopFramingRef.current = null;
+    };
+  }, [stopFramingRef]);
   const prevDistanceRef = useRef<number | null>(null);
   // Identity of the camera we last auto-framed. R3F mounts a transient default
   // camera before drei's `makeDefault` swaps in the real one (and a projection

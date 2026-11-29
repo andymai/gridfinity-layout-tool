@@ -4,9 +4,12 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 
 const camera = new PerspectiveCamera(45, 800 / 600, 0.1, 2000);
+const frames: { run: () => void } = { run: () => {} };
 vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ camera, invalidate: vi.fn(), size: { width: 800, height: 600 } }),
-  useFrame: () => {},
+  useFrame: (callback: () => void) => {
+    frames.run = callback;
+  },
 }));
 
 import { CameraController, CAMERA_FOV, calculateIdealDistance } from './previewCanvasCamera';
@@ -79,5 +82,28 @@ describe('CameraController', () => {
       />
     );
     expect(orbit.target.toArray()).toEqual([0, 0, 21]);
+  });
+
+  it('drops a reframe in flight when asked, so a written pose stays put', () => {
+    const orbit = controls();
+    const stopFramingRef: { current: (() => void) | null } = { current: null };
+    const props = {
+      controlsRef: { current: orbit },
+      invalidateRef: { current: null },
+      projection: 'perspective' as const,
+      width: 2,
+      depth: 2,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      stopFramingRef,
+    };
+    const { rerender } = render(<CameraController {...props} height={3} />);
+    // A taller design starts a reframe animation.
+    rerender(<CameraController {...props} height={12} />);
+    camera.position.set(5, -200, 40);
+
+    stopFramingRef.current?.();
+    frames.run();
+    expect(camera.position.toArray()).toEqual([5, -200, 40]);
   });
 });

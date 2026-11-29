@@ -27,6 +27,8 @@ interface CanvasViewStateArgs {
   readonly role: CanvasRole;
   readonly controlsRef: React.RefObject<OrbitControlsType | null>;
   readonly invalidateRef: React.RefObject<(() => void) | null>;
+  /** Drops the canvas's auto-frame animation in flight; see `CameraController`. */
+  readonly stopFramingRef: React.RefObject<(() => void) | null>;
   /** The eye distance that frames this canvas's design. */
   readonly framedDistance: number;
   /** Animates the camera to a preset. */
@@ -41,6 +43,7 @@ export function useCanvasViewState({
   role,
   controlsRef,
   invalidateRef,
+  stopFramingRef,
   framedDistance,
   moveToPreset,
 }: CanvasViewStateArgs) {
@@ -155,6 +158,7 @@ export function useCanvasViewState({
           view.framedDistance > 0 && change > REFRAME_THRESHOLD
             ? scaleCameraPose(view.pose, own / view.framedDistance)
             : view.pose;
+        stopFramingRef.current?.();
         applyCameraPose(controls.object, controls, pose, viewportHeight(controls));
         invalidateRef.current?.();
       },
@@ -166,7 +170,7 @@ export function useCanvasViewState({
         toggleProjection: () => commandsRef.current.toggleProjection(),
       },
     });
-  }, [role, controlsRef, invalidateRef]);
+  }, [role, controlsRef, invalidateRef, stopFramingRef]);
 
   return {
     initialView,
