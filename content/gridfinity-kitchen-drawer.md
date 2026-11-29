@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-kitchen-drawer
 navCta:
   label: Plan Your Kitchen Drawer
-  href: /
+  href: /?tool=layout
 howTo:
   name: How to Organize a Kitchen Drawer with Gridfinity
   description: Measure the drawer, plan a layout of utensil and cutlery bins in your browser, and print bins that fit the drawer exactly.
@@ -50,7 +50,7 @@ faqs:
 
 Plan a Gridfinity layout for your utensil drawer, cutlery drawer, or the junk drawer everyone pretends not to have. Drag bins onto a grid sized to your drawer, print them, and every spatula gets a home — free, in your browser, no account.
 
-[CTA: Plan Your Kitchen Drawer](/)
+[CTA: Plan Your Kitchen Drawer](/?tool=layout)
 
 ![Gridfinity layout planner showing a kitchen drawer organized with long utensil bins, cutlery trays, and small bins for clips and ties](/images/landing/kitchen-drawer-layout.png '1200x675')
 
@@ -87,4 +87,4 @@ Kitchen drawers are prime real estate, so plan the whole drawer before committin
 
 Read [What is Gridfinity?](/what-is-gridfinity) if the system is new to you, run your drawer through the [calculator](/gridfinity-calculator), then lay it out.
 
-[CTA: Plan Your Kitchen Drawer](/)
+[CTA: Plan Your Kitchen Drawer](/?tool=layout)

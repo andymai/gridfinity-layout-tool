@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-drawers
 navCta:
   label: Open the planner
-  href: /
+  href: /?tool=layout
 faqs:
   - q: Is my drawer listed?
     a: IKEA Alex 5-drawer, IKEA Alex 9-drawer, IKEA Alex on castors, the IKEA Kallax 2-drawer insert, the IKEA Malm 4-drawer chest, IKEA Helmer (28x69 and 28x65), and Milwaukee Packout 3-drawer tool box are listed. For anything else, measure the drawer and use the calculator.
@@ -87,7 +87,7 @@ Enter the drawer's inside width, depth, and optional height in millimeters in th
   </div>
   <p class="calc__note">Measure the drawer's interior, not the front panel. Grid units round down; the baseplate generator's edge padding absorbs the leftover millimeters.</p>
   <div class="calc__actions">
-    <a class="content-cta" href="/" data-drawer-link="planner">Plan this drawer &rarr;</a>
+    <a class="content-cta" href="/?tool=layout" data-drawer-link="planner">Plan this drawer &rarr;</a>
     <a class="calc__secondary" href="/baseplate" data-drawer-link="baseplate">Make its baseplate &rarr;</a>
   </div>
 </div>
