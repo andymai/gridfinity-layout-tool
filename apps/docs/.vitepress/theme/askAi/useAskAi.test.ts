@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answerRequest, ask, askAi, newChat, noticeText } from './useAskAi';
+import { answerRequest, ask, askAi, canCompact, compact, newChat, noticeText } from './useAskAi';
 
 vi.mock('./reads', () => ({
   prepareReads: (calls: readonly { id: string }[]) =>
@@ -124,5 +124,106 @@ describe('reads of the reader data', () => {
     if (current) await answerRequest(current, { reads: true });
     expect(askAi.exchanges[0]).toMatchObject({ status: 'error', request: null });
     expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toContain('waited too long');
+  });
+});
+
+describe('the chat size on the docs door', () => {
+  const budget = { budget: 150_000, bodyLimit: 524_288 };
+  const signature = (question: string): string =>
+    Array.from(question, (c) => c.charCodeAt(0).toString(16))
+      .join('')
+      .padEnd(64, '0');
+  const sized = (used: number, question: string, start: Record<string, unknown> = {}): Response =>
+    sse([
+      ['start', { traceId: '00000000-0000-4000-8000-000000000005', ...start }],
+      ['message', { content: [{ type: 'text', text: `About ${question}` }] }],
+      [
+        'done',
+        {
+          turn: { question, page: '/', locale: 'en', v: 2, signature: signature(question) },
+          size: { used, ...budget },
+        },
+      ],
+    ]);
+  const condensed = (kept: string[]): Response =>
+    new Response(
+      JSON.stringify({
+        summary: { text: 'A 412 x 318 mm drawer.', tokens: 9_000, signature: 'f'.repeat(64) },
+        turns: kept.map((question) => ({
+          question,
+          page: '/',
+          locale: 'en',
+          v: 2,
+          signature: signature(`kept ${question}`),
+          messages: [[{ type: 'text', text: `About ${question}` }]],
+        })),
+        size: { used: 9_000, ...budget },
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    );
+  async function chat(questions: string[], used = 1_000): Promise<void> {
+    for (const question of questions) {
+      fetchMock.mockResolvedValueOnce(sized(used, question));
+      await ask(question, '/');
+    }
+  }
+  const ops = (): unknown[] => fetchMock.mock.calls.map((_, n) => bodyOf(n).op);
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    sessionStorage.clear();
+    newChat();
+  });
+
+  it('keeps no 8-question limit, and keeps how full the chat is for the meter', async () => {
+    await chat(
+      Array.from({ length: 10 }, (_, i) => `Q${i}?`),
+      30_000
+    );
+    expect(askAi.exchanges).toHaveLength(10);
+    expect(askAi.fill).toBeCloseTo(0.2);
+  });
+
+  it('condenses by itself past 90% before the next question', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?']);
+    await chat(['E?'], 140_000);
+    fetchMock.mockResolvedValueOnce(condensed(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(12_000, 'F?'));
+    await ask('F?', '/');
+    expect(ops().slice(5)).toEqual(['compact', 'ask']);
+    expect(askAi.earlier.map((e) => e.question)).toEqual(['A?']);
+    expect(askAi.fill).toBeCloseTo(0.08);
+  });
+
+  it('condenses by itself at 40 turns', async () => {
+    const questions = Array.from({ length: 40 }, (_, i) => `Q${i}?`);
+    await chat(questions);
+    fetchMock.mockResolvedValueOnce(condensed(questions.slice(-4)));
+    fetchMock.mockResolvedValueOnce(sized(12_000, 'Next?'));
+    await ask('Next?', '/');
+    expect(ops().slice(40)).toEqual(['compact', 'ask']);
+    expect(askAi.earlier).toHaveLength(36);
+  });
+
+  it('condenses on Compact now, which the meter offers once there is something to condense', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?']);
+    expect(canCompact()).toBe(false);
+    await chat(['E?']);
+    expect(canCompact()).toBe(true);
+    fetchMock.mockResolvedValueOnce(condensed(['B?', 'C?', 'D?', 'E?']));
+    expect(await compact()).toBe(true);
+    expect(askAi.earlier.map((e) => e.question)).toEqual(['A?']);
+    expect(askAi.exchanges.map((e) => e.question)).toEqual(['B?', 'C?', 'D?', 'E?']);
+  });
+
+  it('says that the earlier messages could not be used', async () => {
+    await chat(['A?', 'B?']);
+    fetchMock.mockResolvedValueOnce(sized(2_000, 'C?', { dropped: 2 }));
+    await ask('C?', '/');
+    expect(askAi.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
+    expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toContain(
+      'could not use the earlier messages'
+    );
   });
 });
