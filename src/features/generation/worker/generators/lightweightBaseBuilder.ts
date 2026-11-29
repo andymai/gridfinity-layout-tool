@@ -58,6 +58,10 @@ import {
   SOCKET_HEIGHT,
   MAGNET_FLOOR,
   COPLANAR_OVERLAP,
+  footCornerRadius,
+  footProfileFor,
+  safeSectionRect,
+  type TaperProfile,
 } from './generatorConstants';
 import {
   FOOT_HOLE_MIN_WALL_MM,
@@ -100,6 +104,13 @@ const PAD_MARGIN = 1.2;
  * every pad at least 1.8mm inside that edge.
  */
 const PAD_TOP_OVERLAP_MM = 0.5;
+
+/**
+ * How near a pad's side may come to the rounded corner of its cup, inside or
+ * outside the corner's arc, before the cup keeps that corner solid up to the
+ * pad's top. About one extrusion line: a thinner gap does not print.
+ */
+const PAD_CORNER_GAP_MM = FOOT_HOLE_MIN_WALL_MM;
 
 /**
  * Whether a pad's bore opens with the chamfer. A pad keeps only PAD_MARGIN of
@@ -190,6 +201,72 @@ function padIsClipped(
   const leaves = dx + reach > halfW || dy + reach > halfD;
   const wall = mouthRadius + FOOT_HOLE_MIN_WALL_MM;
   return leaves && dx + wall <= halfW && dy + wall <= halfD;
+}
+
+/** The foot of one plan cell, which holds one cup. */
+interface CupCell {
+  readonly centerX: number;
+  readonly centerY: number;
+  readonly halfW: number;
+  readonly halfD: number;
+}
+
+/** A foot's inset `depth` below its top face. */
+function profileInsetAt(profile: TaperProfile, depth: number): number {
+  for (let i = 1; i < profile.length; i++) {
+    const [d0, i0] = profile[i - 1];
+    const [d1, i1] = profile[i];
+    if (depth <= d1) return d1 === d0 ? i1 : i0 + ((i1 - i0) * (depth - d0)) / (d1 - d0);
+  }
+  return profile[profile.length - 1][1];
+}
+
+/**
+ * Whether the pad at `[x, y]` comes within PAD_CORNER_GAP_MM of tangent to the
+ * rounded corner of its cup, in a section of the cup at one of `insets`.
+ *
+ * The cup's corner and the pad's side are both rounds. Where the profile runs
+ * vertical they are parallel, so near tangency they leave a sliver of cup
+ * along a line, and at the pad's top face a sliver around a point.
+ * Only the cup corner at the cell's own corner counts: the inner corners of a
+ * half socket face the gap between half feet.
+ */
+function padNearsCupCorner(
+  [x, y]: readonly [number, number],
+  cell: CellInfo,
+  cups: readonly CupCell[],
+  padRadius: number,
+  shellOffset: number,
+  insets: readonly number[],
+  pitchX: number,
+  pitchY: number
+): boolean {
+  const sx = Math.sign(x - cell.centerX);
+  const sy = Math.sign(y - cell.centerY);
+  if (sx === 0 || sy === 0) return false;
+  const edgeX = cell.centerX + (sx * (cell.widthUnits * pitchX - CLEARANCE)) / 2;
+  const edgeY = cell.centerY + (sy * (cell.depthUnits * pitchY - CLEARANCE)) / 2;
+  const cup = cups.find(
+    (c) =>
+      Math.abs(x - c.centerX) < c.halfW &&
+      Math.abs(y - c.centerY) < c.halfD &&
+      Math.abs(c.centerX + sx * c.halfW - edgeX) < 1e-6 &&
+      Math.abs(c.centerY + sy * c.halfD - edgeY) < 1e-6
+  );
+  if (!cup) return false;
+  const innerW = 2 * (cup.halfW - shellOffset);
+  const innerD = 2 * (cup.halfD - shellOffset);
+  const cornerR = footCornerRadius(innerW, innerD);
+  const dx = Math.abs(x - cup.centerX);
+  const dy = Math.abs(y - cup.centerY);
+  return insets.some((inset) => {
+    const section = safeSectionRect(innerW - 2 * inset, innerD - 2 * inset, cornerR - inset);
+    const arcX = section.width / 2 - section.radius;
+    const arcY = section.depth / 2 - section.radius;
+    if (dx >= arcX || dy >= arcY) return false;
+    const gap = Math.hypot(arcX - dx, arcY - dy) + section.radius - padRadius;
+    return Math.abs(gap) < PAD_CORNER_GAP_MM;
+  });
 }
 
 /**
@@ -388,6 +465,7 @@ export function buildLightweightBase(
     const voids: Shape3D[] = [];
     const openingTools: Shape3D[] = [];
     const undersideSupports: Shape3D[] = [];
+    const cups: CupCell[] = [];
 
     forEachSocketCell(
       gridW,
@@ -420,6 +498,12 @@ export function buildLightweightBase(
         // floor-opening tool.
         const innerFoot = scope.register(buildFoot(innerW, innerD));
         voids.push(translate(innerFoot, [cell.centerX, cell.centerY, zShift]));
+        cups.push({
+          centerX: cell.centerX,
+          centerY: cell.centerY,
+          halfW: cellW_mm / 2,
+          halfD: cellD_mm / 2,
+        });
         if (openDir === 'underside') {
           const ribHeight = socketHeight;
           const ribZ = -socketHeight / 2;
@@ -465,6 +549,61 @@ export function buildLightweightBase(
       throw new Error('Lightweight base: at least one cell required');
     }
 
+    const floorDepth = (withMagnet ? magnetDepth : socketHeight) + (withMagnet ? MAGNET_FLOOR : 0);
+    const padTop = openDir === 'up' ? floorDepth - socketHeight : 0;
+
+    // Where a pad nearly closes the corner of its cup, the cup keeps that
+    // corner solid, from the hole's centre out to the cell's corner and up to
+    // the pad's top. The pad's top face and its side then meet the cup across
+    // the corner, never along it. Only an upward-open cup: under a solid or
+    // relief foot the pad runs to the cup's top, where the corner's round is
+    // widest, so keeping the corner would fill far more than a sliver.
+    //
+    // brepkit meshes these cups watertight as they are, and with the kept
+    // corner a 1x1 bin with an 8.85mm magnet gained open edges once other bins
+    // ran before it. brepkit leaves every cup corner open, as it does the pads.
+    const keptCorners: Shape3D[] = [];
+    // A pad that rises past the foot's top keeps the corner in the body's
+    // floor too, around a clearance that leaves its hole open.
+    const keptFloorCorners: Shape3D[] = [];
+    if ((withMagnet || withScrew) && openDir === 'up' && clipPads) {
+      const profile = footProfileFor(socketHeight);
+      const [, [, bandInset], [bandBottomDepth]] = profile;
+      const insets: number[] = [];
+      if (padTop > zShift - bandBottomDepth) insets.push(bandInset);
+      const topDepth = zShift - padTop;
+      if (topDepth >= 0 && topDepth <= socketHeight) {
+        insets.push(profileInsetAt(profile, topDepth));
+      }
+      const padRadius = holeRadius + PAD_MARGIN;
+      const bottomZ = -socketHeight - 1;
+      for (const { cell, positions } of padSites) {
+        for (const p of positions) {
+          if (!padNearsCupCorner(p, cell, cups, padRadius, shellOffset, insets, unitX, unitY)) {
+            continue;
+          }
+          const [x, y] = p;
+          const toX = cell.centerX + (Math.sign(x - cell.centerX) * cell.widthUnits * unitX) / 2;
+          const toY = cell.centerY + (Math.sign(y - cell.centerY) * cell.depthUnits * unitY) / 2;
+          const kept = scope.register(
+            box(Math.abs(toX - x), Math.abs(toY - y), padTop - bottomZ, {
+              at: [(x + toX) / 2, (y + toY) / 2, (padTop + bottomZ) / 2],
+            })
+          );
+          keptCorners.push(kept);
+          if (padTop > 0) {
+            const clearance = scope.register(
+              translate(
+                scope.register(cylinder(holeRadius + PAD_MARGIN / 2, padTop - bottomZ + 2)),
+                [x, y, bottomZ - 1]
+              )
+            );
+            keptFloorCorners.push(scope.register(unwrap(cut(kept, clearance))));
+          }
+        }
+      }
+    }
+
     // Fuse feet → solid base, fuse voids → one tool, hollow in a single cut.
     let base = unwrap(fuseAll(feet as ValidSolid[]));
     for (const f of feet) if (f !== base) f.delete();
@@ -473,6 +612,11 @@ export function buildLightweightBase(
       let voidSolid: Shape3D = unwrap(fuseAll(voids as ValidSolid[]));
       for (const v of voids) if (v !== voidSolid) v.delete();
       if (cavityClip) voidSolid = clipRegion(voidSolid);
+      if (keptCorners.length > 0) {
+        const narrowed = unwrap(cutAll(voidSolid, keptCorners as ValidSolid[]));
+        if (narrowed !== voidSolid) voidSolid.delete();
+        voidSolid = narrowed;
+      }
       const hollow = unwrap(cut(base, voidSolid));
       if (hollow !== base) base.delete();
       if (voidSolid !== hollow) voidSolid.delete();
@@ -490,8 +634,6 @@ export function buildLightweightBase(
 
     // Retain magnet/screw pads as solid islands, then drill the pockets.
     if (withMagnet || withScrew) {
-      const floorDepth =
-        (withMagnet ? magnetDepth : socketHeight) + (withMagnet ? MAGNET_FLOOR : 0);
       const clippedPads: Shape3D[] = [];
       const wholePads: Shape3D[] = [];
       const drills: Shape3D[] = [];
@@ -534,7 +676,6 @@ export function buildLightweightBase(
         // the magnet, above the foot's top. A slab keeps that part. It
         // reaches PAD_TOP_OVERLAP_MM down into the feet, where the taper
         // keeps every foot wider than any pad reaches.
-        const padTop = openDir === 'up' ? floorDepth - socketHeight : 0;
         if (padTop > 0) {
           const height = padTop + PAD_TOP_OVERLAP_MM + 1;
           padClips.push(
@@ -575,6 +716,11 @@ export function buildLightweightBase(
       // solid under dividers + scoops, in lockstep with the cup void above (a
       // capped recess would just relocate the bridge to the floor).
       if (cavityClip) floorOpenings = clipRegion(floorOpenings);
+      if (keptFloorCorners.length > 0) {
+        const narrowed = unwrap(cutAll(floorOpenings, keptFloorCorners as ValidSolid[]));
+        if (narrowed !== floorOpenings) floorOpenings.delete();
+        floorOpenings = narrowed;
+      }
     }
 
     // base + floorOpenings are NOT scope-registered — they survive the scope.

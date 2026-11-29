@@ -15,6 +15,7 @@ import {
   assertStructurallyValid,
   assertWatertight,
   columnCrossings,
+  meshTopologyStats,
 } from './__kernel-tests__/meshAssertions';
 import { holeCentres, outboardWallMm, outerFaceMm } from './__kernel-tests__/holeProbes';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
@@ -33,6 +34,8 @@ const LARGEST = DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER;
 const PROBE_Z = 0.05;
 /** brepkit keeps every lightweight pad whole, so the cases of the pad clip skip it. */
 const itClipsPads = getKernelName() === 'brepkit' ? it.skip : it;
+/** brepkit leaves every lightweight cup corner open, so the case of the kept corner skips it. */
+const itKeepsCorners = getKernelName() === 'brepkit' ? it.skip : it;
 
 beforeAll(async () => {
   await initBrepjs();
@@ -373,4 +376,71 @@ describe('magnets wider than the spec corner allows', () => {
       for (const foot of feet) foot.delete();
     }
   }, 120_000);
+});
+
+describe('a lightweight pad that nearly closes the corner of its cup', () => {
+  let generateBin: ReturnType<typeof getGenerateBin>;
+  beforeAll(() => {
+    generateBin = getGenerateBin();
+  });
+
+  // A 9mm hole moves in to 12.9mm. Its 5.7mm pad then stops 0.0012mm short of
+  // the far side of the cup's 1.6mm corner round, which is centred 15.8mm out.
+  it.each([
+    ['a 1x1 bin', {}, {}],
+    ['a 2x1 bin', {}, { width: 2 }],
+    ['a half-socket 1x1 bin', { halfSockets: true }, {}],
+    ['a low-profile 1x1 bin', { lowProfile: true }, {}],
+    ['a 1x1 bin with 1.5mm pockets', { magnetDepth: 1.5 }, {}],
+    ['a low-profile 1x1 bin with 3.8mm pockets', { lowProfile: true, magnetDepth: 3.8 }, {}],
+  ] as const)(
+    'meshes %s with 9mm holes watertight',
+    (_, base, extra) => {
+      const mesh = generateBin(
+        makeParams({ magnetDiameter: 9, lightweight: true, ...base }, extra),
+        undefined,
+        true
+      );
+      assertStructurallyValid(mesh);
+      assertWatertight(mesh);
+    },
+    120_000
+  );
+
+  it('meshes a hollow 1x1 bin watertight with every magnet from 8.5mm to 9.6mm', () => {
+    for (let step = 170; step <= 192; step++) {
+      const diameter = step / 20;
+      const mesh = generateBin(
+        makeParams({ magnetDiameter: diameter, lightweight: true }),
+        undefined,
+        true
+      );
+      expect(meshTopologyStats(mesh).boundaryEdges, `${diameter}mm`).toBe(0);
+    }
+  }, 300_000);
+
+  itKeepsCorners(
+    'keeps the corner of the cup solid up to the pad beside a 10mm hole',
+    () => {
+      // The 6.2mm pad leaves a 0.21mm gap to the cup's corner. Probe 6.3mm out
+      // from each hole along the diagonal, inside that gap.
+      const mesh = generateBin(
+        makeParams({ magnetDiameter: LARGEST, lightweight: true }),
+        undefined,
+        true
+      );
+      let minZ = Infinity;
+      for (let i = 2; i < mesh.vertices.length; i += 3) minZ = Math.min(minZ, mesh.vertices[i]);
+      const holes = holeCentres(mesh, LARGEST / 2, DEPTH);
+      expect(holes).toEqual(corners(1, 12.4));
+      const out = 6.3 * Math.SQRT1_2;
+      for (const site of holes) {
+        const [x, y] = parse(site);
+        const crossings = columnCrossings(mesh, x + Math.sign(x) * out, y + Math.sign(y) * out);
+        expect(crossings[0] - minZ).toBeCloseTo(0, 2);
+        expect(crossings[1] - minZ).toBeCloseTo(DEPTH + MAGNET_FLOOR, 2);
+      }
+    },
+    120_000
+  );
 });
