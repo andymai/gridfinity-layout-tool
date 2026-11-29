@@ -119,16 +119,22 @@ describe('enqueue on a lost connection', () => {
     uninstallFaults();
   });
 
-  it('writes the entry on a new connection', async () => {
+  it('rejects, and the next enqueue writes on a new connection', async () => {
     failNextTransaction(OUTBOX_DB);
 
-    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' });
+    await expect(
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' })
+    ).rejects.toThrow();
+    await enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' });
 
-    expect((await getAll()).map((e) => [e.id, e.op])).toEqual([['a', 'put']]);
+    expect((await getAll()).map((e) => [e.id, e.op])).toEqual([['b', 'put']]);
   });
 
-  it('leaves in place a change that another page queued before the second try', async () => {
+  // A second try could land after a later change from another page, and
+  // neither the clock nor the store can tell which came first.
+  it('writes once, so a change that another page queues meanwhile stays', async () => {
     const otherPage = await openDB(OUTBOX_DB, 1);
+    const now = Date.now();
     const later: OutboxEntry = {
       key: 'layouts:a',
       kind: 'layouts',
@@ -136,27 +142,30 @@ describe('enqueue on a lost connection', () => {
       modifiedAt: 2000,
       op: 'delete',
       attempts: 0,
-      nextAttemptAt: Date.now() + 1,
-      enqueuedAt: Date.now() + 1,
+      nextAttemptAt: now,
+      enqueuedAt: now,
     };
     failNextTransaction(OUTBOX_DB, () => {
       void otherPage.put('outbox', later);
     });
 
-    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' });
+    await expect(
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' })
+    ).rejects.toThrow();
 
     expect(await getAll()).toEqual([later]);
     otherPage.close();
   });
 
-  it('keeps call order in this page when the first call has to try again', async () => {
+  it('does not land a failed enqueue after a later one from this page', async () => {
     failNextTransaction(OUTBOX_DB);
 
-    await Promise.all([
+    const [first] = await Promise.allSettled([
       enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
       enqueue({ kind: 'layouts', id: 'a', modifiedAt: 2000, op: 'delete' }),
     ]);
 
+    expect(first.status).toBe('rejected');
     expect((await getAll()).map((e) => [e.modifiedAt, e.op])).toEqual([[2000, 'delete']]);
   });
 });
@@ -290,23 +299,48 @@ describe('discard / clearAll', () => {
   });
 
   // Sign-out clears the outbox, so the last account's changes never sync
-  // under the next one. Enqueues that were waiting must land before the clear.
-  it('clearAll also clears the enqueues that wait in line before it', async () => {
-    const waiting = [
+  // under the next one. Enqueues that started earlier must land before the clear.
+  it('clearAll also clears the enqueues that started before it', async () => {
+    const started = [
       enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
       enqueue({ kind: 'designs', id: 'b', modifiedAt: 1000, op: 'put' }),
     ];
-    await Promise.all([...waiting, clearAll()]);
+    await Promise.all([...started, clearAll()]);
     expect(await getAll()).toEqual([]);
   });
 
-  it('discard also removes an entry whose enqueue waits in line before it', async () => {
-    const waiting = [
+  it('discard also removes an entry whose enqueue started before it', async () => {
+    const started = [
       enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
       enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' }),
     ];
-    await Promise.all([...waiting, discard('layouts', 'b')]);
+    await Promise.all([...started, discard('layouts', 'b')]);
     expect((await getAll()).map((e) => e.id)).toEqual(['a']);
+  });
+
+  it('discard writes once, so a change that another page queues meanwhile stays', async () => {
+    const uninstallFaults = installIndexedDbFaults();
+    const otherPage = await openDB(OUTBOX_DB, 1);
+    const now = Date.now();
+    const later: OutboxEntry = {
+      key: 'layouts:a',
+      kind: 'layouts',
+      id: 'a',
+      modifiedAt: 2000,
+      op: 'put',
+      attempts: 0,
+      nextAttemptAt: now,
+      enqueuedAt: now,
+    };
+    failNextTransaction(OUTBOX_DB, () => {
+      void otherPage.put('outbox', later);
+    });
+
+    await expect(discard('layouts', 'a')).rejects.toThrow();
+
+    expect(await getAll()).toEqual([later]);
+    otherPage.close();
+    uninstallFaults();
   });
 });
 

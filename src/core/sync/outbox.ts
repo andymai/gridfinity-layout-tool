@@ -107,62 +107,31 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
 }
 
 /**
- * The enqueues, discards and clears of this page, one after another in call
- * order. An enqueue that runs again after a lost connection must not land
- * after a later call, and a clear must also remove what waits before it.
+ * One try, not `outboxDb.run()`: the entries are blind upserts, and a second
+ * try could land after a later change from another page. Neither the clock
+ * nor the store can tell which came first. A failure goes to the caller, and
+ * the next call opens a new connection.
  */
-let writes: Promise<unknown> = Promise.resolve();
-
-function inCallOrder<T>(write: () => Promise<T>): Promise<T> {
-  const next = writes.then(write);
-  writes = next.catch(() => undefined);
-  return next;
-}
-
-export function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
-  if (inputs.length === 0) return Promise.resolve();
+export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
+  if (inputs.length === 0) return;
+  const db = await outboxDb.get();
   const now = Date.now();
-  return inCallOrder(() => writeEntries(inputs, now));
-}
-
-async function writeEntries(inputs: readonly EnqueueInput[], now: number): Promise<void> {
-  let tries = 0;
-  await outboxDb.run(async (db) => {
-    tries += 1;
-    const tx = db.transaction(STORE_NAME, 'readwrite');
-    // Another page can queue a later change for the same item while the
-    // connection is replaced. Its entry is the newer one, so it stays.
-    const due = tries === 1 ? inputs : await notQueuedSince(tx.store, inputs, now);
-    await Promise.all([
-      ...due.map((input) =>
-        tx.store.put({
-          key: entryKey(input.kind, input.id),
-          kind: input.kind,
-          id: input.id,
-          modifiedAt: input.modifiedAt,
-          op: input.op,
-          attempts: 0,
-          nextAttemptAt: now,
-          enqueuedAt: now,
-        } satisfies OutboxEntry)
-      ),
-      tx.done,
-    ]);
-  });
-}
-
-async function notQueuedSince(
-  store: { get(key: string): Promise<unknown> },
-  inputs: readonly EnqueueInput[],
-  since: number
-): Promise<readonly EnqueueInput[]> {
-  const stored = (await Promise.all(
-    inputs.map((input) => store.get(entryKey(input.kind, input.id)))
-  )) as (OutboxEntry | undefined)[];
-  return inputs.filter((_, i) => {
-    const entry = stored[i];
-    return entry === undefined || entry.enqueuedAt <= since;
-  });
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  await Promise.all([
+    ...inputs.map((input) =>
+      tx.store.put({
+        key: entryKey(input.kind, input.id),
+        kind: input.kind,
+        id: input.id,
+        modifiedAt: input.modifiedAt,
+        op: input.op,
+        attempts: 0,
+        nextAttemptAt: now,
+        enqueuedAt: now,
+      } satisfies OutboxEntry)
+    ),
+    tx.done,
+  ]);
 }
 
 /**
@@ -276,12 +245,14 @@ export async function rescheduleWithoutAttempt(
  * Remove an entry without success/failure semantics. Used when the
  * engine determines an entry is no longer applicable (e.g. user
  * signed out before we drained it).
+ *
+ * One try, for the reason {@link enqueueMany} gives: `db.delete` would try
+ * again, and could delete a later change from another page.
  */
-export function discard(kind: SyncKind, id: string): Promise<void> {
-  return inCallOrder(async () => {
-    const db = await outboxDb.get();
-    await db.delete(STORE_NAME, entryKey(kind, id));
-  });
+export async function discard(kind: SyncKind, id: string): Promise<void> {
+  const db = await outboxDb.get();
+  const tx = db.transaction(STORE_NAME, 'readwrite');
+  await Promise.all([tx.store.delete(entryKey(kind, id)), tx.done]);
 }
 
 /**
@@ -289,11 +260,9 @@ export function discard(kind: SyncKind, id: string): Promise<void> {
  * leaking into the next signed-in user's outbox if they sign in on
  * the same device.
  */
-export function clearAll(): Promise<void> {
-  return inCallOrder(async () => {
-    const db = await outboxDb.get();
-    await db.clear(STORE_NAME);
-  });
+export async function clearAll(): Promise<void> {
+  const db = await outboxDb.get();
+  await db.clear(STORE_NAME);
 }
 
 /**
@@ -303,5 +272,4 @@ export function clearAll(): Promise<void> {
  */
 export function __resetForTests(): void {
   outboxDb.close();
-  writes = Promise.resolve();
 }
