@@ -3,7 +3,7 @@ import { computed, ref, useId } from 'vue';
 import { withBase } from 'vitepress';
 import {
   MAX_DRAWER_MM,
-  MIN_DRAWER_MM,
+  MIN_WHOLE_DRAWER_MM,
   MM_PER_INCH,
   drawerLink,
   formatMm,
@@ -58,12 +58,16 @@ const size = computed(() => {
   return { widthMm, depthMm, ...(heightMm === undefined ? {} : { heightMm }) };
 });
 
-const plan = computed(() => (size.value === null ? null : planDrawer(size.value)));
+// Its links open whole units only, so the calculator takes drawers from one grid unit.
+const plan = computed(() => {
+  const result = size.value === null ? null : planDrawer(size.value);
+  return result?.grid ? { ...result, grid: result.grid } : null;
+});
 
 const range = computed(() =>
   unit.value === 'mm'
-    ? `${MIN_DRAWER_MM} to ${MAX_DRAWER_MM} mm`
-    : `${(MIN_DRAWER_MM / MM_PER_INCH).toFixed(2)} to ${(MAX_DRAWER_MM / MM_PER_INCH).toFixed(1)} in`
+    ? `${MIN_WHOLE_DRAWER_MM} to ${MAX_DRAWER_MM} mm`
+    : `${(MIN_WHOLE_DRAWER_MM / MM_PER_INCH).toFixed(2)} to ${(MAX_DRAWER_MM / MM_PER_INCH).toFixed(1)} in`
 );
 
 const drawerMm = computed(() =>

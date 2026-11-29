@@ -9,8 +9,8 @@ import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
-import { fitAxisUnits, halfUnitUpgrade, measuredHeightUnits } from '@/shared/utils/drawerFit';
-import type { AxisFit } from '@/shared/utils/drawerFit';
+import { measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
+import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
 import {
   trackDrawerHalfFitSuggestion,
@@ -52,42 +52,6 @@ export interface DrawerFitInputs {
   drawerDepth: GridUnits;
   measuredMm: MeasuredDrawerMm | undefined;
   activeLayoutId: string;
-}
-
-interface TightestFit {
-  readonly width: AxisFit;
-  readonly depth: AxisFit;
-  /** The whole-unit fit, or the half-unit one when half-grid is already on. */
-  readonly plainWidth: AxisFit;
-  readonly plainDepth: AxisFit;
-  readonly isHalf: boolean;
-}
-
-/**
- * Tightest fit for a measured drawer, preferring a tighter half-unit grid when
- * half-grid is off. Accepting an `isHalf` fit also turns half-grid on.
- */
-function tightestFit(
-  measured: Pick<MeasuredDrawerMm, 'width' | 'depth'>,
-  pitchX: number,
-  pitchY: number,
-  halfGridMode: boolean
-): TightestFit {
-  const plainWidth = fitAxisUnits(measured.width, pitchX, halfGridMode);
-  const plainDepth = fitAxisUnits(measured.depth, pitchY, halfGridMode);
-  const widthUpgrade = halfGridMode
-    ? null
-    : halfUnitUpgrade(measured.width, pitchX, plainWidth.units);
-  const depthUpgrade = halfGridMode
-    ? null
-    : halfUnitUpgrade(measured.depth, pitchY, plainDepth.units);
-  return {
-    width: widthUpgrade ?? plainWidth,
-    depth: depthUpgrade ?? plainDepth,
-    plainWidth,
-    plainDepth,
-    isHalf: widthUpgrade !== null || depthUpgrade !== null,
-  };
 }
 
 function suggestionFor(

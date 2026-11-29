@@ -95,10 +95,21 @@ describe('drawer_fit', () => {
     );
   });
 
+  it('asks for the half-unit drawer as a plan when only half units fit', () => {
+    const result = run('drawer_fit', { widthMm: 38, depthMm: 38 }, 'en');
+    expect(result.isError).toBe(false);
+    expect(result.content).toContain(
+      'Half-unit grid: 0.5 x 0.5 units (21 x 21 mm), spare room 17 mm in width and 17 mm in depth.'
+    );
+    expect(result.content.endsWith(`\n${OPEN_DRAWER_HINT}`)).toBe(true);
+  });
+
   it('refuses a drawer the app cannot plan, and asks for no plan', () => {
     const result = run('drawer_fit', { widthMm: 20, depthMm: 300 }, 'en');
     expect(result.isError).toBe(true);
-    expect(result.content).toContain('from 42 mm (1 unit) to 2100 mm (50 units) on each side');
+    expect(result.content).toContain(
+      'from 21 mm (0.5 unit, with Half-grid mode) to 2100 mm (50 units) on each side'
+    );
     expect(result.content).not.toContain('plan_layout');
   });
 
