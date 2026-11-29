@@ -221,17 +221,18 @@ describe('compaction in place', () => {
     expect(mocks.releaseSpend).toHaveBeenCalled();
   });
 
-  it('folds an earlier summary into the new one, and leaves out a forged one', async () => {
+  it('folds an earlier summary into the new one, and drops a chat whose summary is forged', async () => {
     const fields = { text: 'Earlier: the reader prints on a 180 x 180 mm bed.', tokens: 900 };
     const signature = summarySignature(DOCS_KEY, fields, SESSION);
     const turns = chat(5, DOCS_KEY, signature);
     expect((await compact({ turns, summary: { ...fields, signature } })).statusCode).toBe(200);
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(fields.text);
+    // The turns chain from the forged summary, so none of the chat verifies.
     const forged = { ...fields, text: `${fields.text} And 3 colors.`, signature };
     const without = await compact({ turns, summary: forged });
-    expect(without.statusCode).toBe(200);
-    expect(without.body).toMatchObject({ dropped: 1 });
-    expect(mocks.writeSummary.mock.calls[1]?.[1]).not.toContain('3 colors');
+    expect(without.statusCode).toBe(409);
+    expect(without.body).toMatchObject({ code: 'UNVERIFIED' });
+    expect(mocks.writeSummary).toHaveBeenCalledTimes(1);
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.compact');
   });
 
@@ -240,14 +241,16 @@ describe('compaction in place', () => {
     const res = await compact({ turns: [a, b, { ...c, question: 'Edited?' }, d, e, f] });
     expect(res.statusCode).toBe(200);
     const body = res.body as Compacted & { dropped: number };
-    expect(body.dropped).toBe(1);
+    // Only the turns before the edited one verify.
+    expect(body.dropped).toBe(4);
     // The kept turns would no longer line up with the panel's, so none stay.
     expect(body.turns).toEqual([]);
     const transcript = mocks.writeSummary.mock.calls[0]?.[1] as string;
-    expect(transcript).toContain('Answer 5.');
+    expect(transcript).toContain('Answer 1.');
+    expect(transcript).not.toContain('Answer 3.');
     expect(transcript).not.toContain('Edited?');
     const reordered = await compact({ turns: [a, c, b, d, e, f] });
-    expect(reordered.body).toMatchObject({ turns: [], dropped: 3 });
+    expect(reordered.body).toMatchObject({ turns: [], dropped: 5 });
   });
 
   it('has nothing to condense in a short chat, and says so when no turn verifies', async () => {
@@ -291,7 +294,7 @@ describe('compaction in place', () => {
     expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(false);
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 2.');
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'app.compact');
-    // The source chat verifies with its own door's key, and its first turn with its own root.
+    // The source chat verifies only with its own door's key and its own root.
     const wrongDoor = await compact({
       door: 'app',
       sessionId: NEW_SESSION,
@@ -305,8 +308,7 @@ describe('compaction in place', () => {
       from: { door: 'docs', sessionId: 'other-chat-1' },
       turns: chat(3),
     });
-    expect(wrongRoot.body).toMatchObject({ dropped: 1 });
-    expect(mocks.writeSummary.mock.calls[1]?.[1]).not.toContain('Answer 0.');
+    expect(wrongRoot.body).toMatchObject({ code: 'UNVERIFIED' });
   });
 
   it('condenses a chat of 60 turns, the most that a reply can leave', async () => {

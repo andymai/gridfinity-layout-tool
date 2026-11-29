@@ -625,6 +625,21 @@ describe('docs-ask streaming', () => {
       expect(seen?.messages).toHaveLength(3 + 2);
     });
 
+    it('keeps only the turns before a turn that does not verify', async () => {
+      const [a, b, c] = chain(3);
+      const { events } = await askWith([a, { ...b, question: 'Edited?' }, c]);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(seen?.messages).toHaveLength(3 + 2);
+    });
+
+    it('keeps only the prefix of a chat with another chat spliced in', async () => {
+      const mine = chain(2);
+      const theirs = chain(3, { sessionId: 'other-chat-1' });
+      const { events } = await askWith([...mine, ...theirs]);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
+      expect(seen?.messages).toHaveLength(2 * 3 + 2);
+    });
+
     it('answers a chat that no longer verifies at all, such as after a key change', async () => {
       vi.stubEnv('TOKEN_SALT', 'another-salt');
       const { status, events } = await askWith(chain(3));

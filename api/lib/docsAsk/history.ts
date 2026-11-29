@@ -269,10 +269,12 @@ export type CheckedChain =
 
 /**
  * Checks the chat that a request carries: no signature twice, then the
- * summary from the session id and each turn from the one before it. Each
- * link checks against the signature before it as sent, so a part that does
- * not verify, such as one signed under another salt or by a formula this
- * server does not know, is dropped and counted and costs only itself.
+ * summary from the session id and each turn from the one before it. Only the
+ * part before the first link that fails is used, so the chat stays bound to
+ * its session: a client cannot leave out its own turns or splice in another
+ * chat. A part that does not verify, such as one signed under another salt
+ * or by a formula this server does not know, is dropped and counted with
+ * everything after it.
  */
 export function checkChain(
   key: string,
@@ -282,20 +284,26 @@ export function checkChain(
 ): CheckedChain {
   const signatures = [...(summary ? [summary.signature] : []), ...turns.map((t) => t.signature)];
   if (new Set(signatures).size !== signatures.length) return { repeated: true };
-  const verifiedSummary = summary && summarySigned(key, summary, sessionId) ? summary : undefined;
-  let dropped = summary && !verifiedSummary ? 1 : 0;
-  const verified: StoredTurn[] = [];
+  if (summary && !summarySigned(key, summary, sessionId)) {
+    return { repeated: false, summary: undefined, turns: [], dropped: signatures.length };
+  }
   let previous = summary?.signature ?? sessionId;
   // A turn from before the chain binds nothing, so it may only open a chat.
   let chained = summary !== undefined;
+  let valid = 0;
   for (const turn of turns) {
     const formula = turn.v === TURN_VERSION || (turn.v === undefined && !chained);
-    if (formula && turnSigned(key, turn, previous)) verified.push(turn);
-    else dropped++;
+    if (!formula || !turnSigned(key, turn, previous)) break;
     chained ||= turn.v !== undefined;
     previous = turn.signature;
+    valid++;
   }
-  return { repeated: false, summary: verifiedSummary, turns: verified, dropped };
+  return {
+    repeated: false,
+    summary,
+    turns: turns.slice(0, valid),
+    dropped: turns.length - valid,
+  };
 }
 
 const SUMMARY_LEAD =

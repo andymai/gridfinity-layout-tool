@@ -346,15 +346,16 @@ describe('a signed chat', () => {
     expect(chainHead(SESSION, undefined, [])).toBe(SESSION);
   });
 
-  it('checks each turn against the signature before it as sent, and drops and counts the rest', () => {
+  it('keeps the turns before the first link that fails, and drops and counts the rest', () => {
     const [a, b, c] = chat(3) as [StoredTurn, StoredTurn, StoredTurn];
+    // A reordered history.
     expect(checkChain(KEY, SESSION, undefined, [a, c, b])).toEqual(kept(undefined, [a], 2));
-    // A turn that does not verify still anchors the next one, so it costs only itself.
+    // A turn left out by an edit, or left out of the request.
     expect(checkChain(KEY, SESSION, undefined, [a, { ...b, question: 'Edited?' }, c])).toEqual(
-      kept(undefined, [a, c], 1)
+      kept(undefined, [a], 2)
     );
     expect(checkChain(KEY, SESSION, undefined, [a, c])).toEqual(kept(undefined, [a], 1));
-    expect(checkChain(KEY, SESSION, undefined, [b, c])).toEqual(kept(undefined, [c], 1));
+    expect(checkChain(KEY, SESSION, undefined, [b, c])).toEqual(kept(undefined, [], 2));
   });
 
   it('starts the next turn from the session id once a turn is dropped, as the panel does', () => {
@@ -373,12 +374,17 @@ describe('a signed chat', () => {
     });
   });
 
-  it('drops a turn from another session, or under another key', () => {
+  it('drops a chat spliced in from another session, or a chat under another key', () => {
     const mine = chat(2);
     const theirs = chat(3, 'other-chat-1');
     expect(checkChain(KEY, SESSION, undefined, [...mine, theirs[2]] as StoredTurn[])).toEqual(
       kept(undefined, mine, 1)
     );
+    // A turn that fails cannot carry the chat after it.
+    expect(checkChain(KEY, SESSION, undefined, [...mine, ...theirs])).toEqual(
+      kept(undefined, mine, 3)
+    );
+    expect(checkChain(KEY, SESSION, undefined, theirs)).toEqual(kept(undefined, [], 3));
     expect(checkChain('other-key', SESSION, undefined, mine)).toEqual(kept(undefined, [], 2));
   });
 
@@ -405,7 +411,7 @@ describe('a signed chat', () => {
   it('drops and counts a turn with a signature formula that it does not know', () => {
     const [a, b, c] = chat(3) as [StoredTurn, StoredTurn, StoredTurn];
     const later = { ...b, v: 3 };
-    expect(checkChain(KEY, SESSION, undefined, [a, later, c])).toEqual(kept(undefined, [a, c], 1));
+    expect(checkChain(KEY, SESSION, undefined, [a, later, c])).toEqual(kept(undefined, [a], 2));
     // A turn from before the chain, sent with a version, still signs nothing that binds it.
     const old = legacy('L?');
     expect(checkChain(KEY, SESSION, undefined, [{ ...old, v: 3 }])).toMatchObject({ dropped: 1 });
@@ -433,7 +439,7 @@ describe('a signed chat', () => {
     const theirs = legacy('B?');
     const follow = chat(1, 'other-chat-1', theirs.signature);
     expect(checkChain(KEY, SESSION, undefined, [...mine, theirs, ...follow])).toEqual(
-      kept(undefined, [...mine, ...follow], 1)
+      kept(undefined, mine, 2)
     );
     const fields = { text: 'Earlier.', tokens: 900 };
     const summary = {
@@ -443,7 +449,7 @@ describe('a signed chat', () => {
     expect(checkChain(KEY, SESSION, summary, [legacy('S?')])).toEqual(kept(summary, [], 1));
   });
 
-  it('drops a forged summary and keeps the turns that chain from it', () => {
+  it('drops a forged summary and the turns that chain from it', () => {
     const fields = { text: 'Earlier.', tokens: 900 };
     const summary = {
       ...fields,
@@ -451,7 +457,7 @@ describe('a signed chat', () => {
     };
     const after = chat(2, SESSION, summary.signature);
     const forged = { ...summary, text: 'Earlier, and more.' };
-    expect(checkChain(KEY, SESSION, forged, after)).toEqual(kept(undefined, after, 1));
+    expect(checkChain(KEY, SESSION, forged, after)).toEqual(kept(undefined, [], 3));
   });
 
   it('caps a chat at 60 turns', () => {
