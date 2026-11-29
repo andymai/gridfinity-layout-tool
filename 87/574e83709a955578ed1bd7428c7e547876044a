@@ -1,0 +1,22 @@
+src/shared/analytics/posthog/linkHash.test.ts
+  s_cbdce95362cca9::t_73f7146bce846c 11,14
+  s_cbdce95362cca9::t_998e77311a7b4c 15
+src/shared/analytics/posthog/linkHash.ts
+  s_cbdce95362cca9::t_0ed61d3177d9e9 2-3,9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87574e83709a955578ed1bd7428c7e547876044a",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
