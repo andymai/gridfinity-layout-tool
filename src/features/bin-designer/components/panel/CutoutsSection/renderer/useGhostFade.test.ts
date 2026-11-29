@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import type { GhostMarks } from './ghostPocketMarks';
-import { useGhostFade } from './useGhostFade';
+import { useGhostFade, type GhostFade } from './useGhostFade';
 
 const marks = (x: number): GhostMarks => ({
   arriving: [
@@ -52,7 +52,7 @@ describe('useGhostFade', () => {
 
   it('fades ghosts in, and out before they leave', () => {
     const first = marks(0);
-    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, false), {
+    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, false, 'bin'), {
       initialProps: { m: null as GhostMarks | null },
     });
     expect(result.current).toEqual({ shown: null, opacity: 0 });
@@ -77,7 +77,7 @@ describe('useGhostFade', () => {
   });
 
   it('swaps one proposal for the next without fading', () => {
-    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, false), {
+    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, false, 'bin'), {
       initialProps: { m: marks(0) },
     });
     runFrames();
@@ -87,9 +87,22 @@ describe('useGhostFade', () => {
     expect(frames).toHaveLength(0);
   });
 
+  it('drops the last proposal at once when the board changes, with no fade over the new board', () => {
+    const first = marks(0);
+    const { result, rerender } = renderHook<
+      GhostFade,
+      { m: GhostMarks | null; board: 'bin' | 'lid' }
+    >(({ m, board }) => useGhostFade(m, false, board), {
+      initialProps: { m: first, board: 'bin' },
+    });
+    runFrames();
+    rerender({ m: null, board: 'lid' });
+    expect(result.current).toEqual({ shown: null, opacity: 0 });
+  });
+
   it('shows and clears at once when motion is reduced', () => {
     const first = marks(0);
-    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, true), {
+    const { result, rerender } = renderHook(({ m }) => useGhostFade(m, true, 'bin'), {
       initialProps: { m: null as GhostMarks | null },
     });
     rerender({ m: first });

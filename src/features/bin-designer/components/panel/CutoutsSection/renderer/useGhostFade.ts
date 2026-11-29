@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { CutoutTarget } from '@/features/bin-designer/types';
 import type { GhostMarks } from './ghostPocketMarks';
 
 export interface GhostFade {
@@ -20,11 +21,17 @@ const easeOutQuart = (t: number): number => 1 - (1 - t) ** 4;
 /**
  * Ghosts fade in when a proposal arrives and out when it goes, over the
  * theme's medium and fast motion; one proposal replacing another swaps at
- * once. With motion reduced they appear and go at once.
+ * once. With motion reduced they appear and go at once. A switch to the
+ * other `board` drops what was shown at once, since it belongs to the board
+ * that left.
  */
-export function useGhostFade(marks: GhostMarks | null, reduceMotion: boolean): GhostFade {
-  const [last, setLast] = useState(marks);
-  if (marks && marks !== last) setLast(marks);
+export function useGhostFade(
+  marks: GhostMarks | null,
+  reduceMotion: boolean,
+  board: CutoutTarget
+): GhostFade {
+  const [last, setLast] = useState({ marks, board });
+  if ((marks && marks !== last.marks) || board !== last.board) setLast({ marks, board });
   const [opacity, setOpacity] = useState(0);
   const current = useRef(0);
   const visible = marks !== null;
@@ -50,6 +57,6 @@ export function useGhostFade(marks: GhostMarks | null, reduceMotion: boolean): G
   }, [visible, reduceMotion]);
 
   if (reduceMotion) return { shown: marks, opacity: visible ? 1 : 0 };
-  const shown = marks ?? (opacity > 0 ? last : null);
+  const shown = marks ?? (opacity > 0 && last.board === board ? last.marks : null);
   return { shown, opacity: shown ? opacity : 0 };
 }

@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Line } from '@react-three/drei';
+import type { CutoutTarget } from '@/features/bin-designer/types';
 import { useSettingsStore } from '@/core/store/settings';
 import { usePrefersReducedMotion } from '@/shared/hooks/usePrefersReducedMotion';
 import { RENDER_ORDER } from './constants';
@@ -79,14 +80,20 @@ function areaOf(shape: GhostShape): THREE.ShapeGeometry {
 
 interface GhostPockets3DProps {
   readonly marks: GhostMarks | null;
+  /** The board on screen, whose switch drops what was shown at once. */
+  readonly board: CutoutTarget;
   /** The board's colour, which a removed pocket fades toward. */
   readonly boardColour: string;
 }
 
-export function GhostPockets3D({ marks, boardColour }: GhostPockets3DProps) {
+export function GhostPockets3D({ marks, board, boardColour }: GhostPockets3DProps) {
   const prefersReducedMotion = usePrefersReducedMotion();
   const reduceMotionSetting = useSettingsStore((s) => s.settings.reduceMotion);
-  const { shown, opacity } = useGhostFade(marks, prefersReducedMotion || reduceMotionSetting);
+  const { shown, opacity } = useGhostFade(
+    marks,
+    prefersReducedMotion || reduceMotionSetting,
+    board
+  );
   const amber = useAmber();
 
   const drawn = useMemo(() => {

@@ -940,6 +940,7 @@ export function CutoutWorkspace() {
                 rulerZoomRef={rulerZoomRef}
                 sceneOverlay={library.sceneOverlay}
                 ghostMarks={ghostMarks}
+                board={cutoutTarget}
               />
               {library.hint}
             </div>

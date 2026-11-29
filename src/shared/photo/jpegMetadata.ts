@@ -28,14 +28,26 @@ interface Segment {
   readonly start: number;
   /** Where its payload starts, after the marker and the length. */
   readonly body: number;
-  /** Where the next segment starts. */
+  /** Where what follows it starts. */
   readonly end: number;
 }
 
-/** The segments in front of the image data, up to and not including the scan. */
-function headerSegments(bytes: Uint8Array): { segments: Segment[]; scan: number } | null {
+/** A run of the file, in order: a segment, or a scan's image data. */
+type Part =
+  | { readonly kind: 'segment'; readonly segment: Segment }
+  | { readonly kind: 'data'; readonly start: number; readonly end: number };
+
+/** Whether a 0xFF at `i` starts a marker, rather than a stuffed byte or a restart inside a scan. */
+const endsScan = (bytes: Uint8Array, i: number): boolean =>
+  bytes[i] === 0xff && bytes[i + 1] !== 0x00 && !(bytes[i + 1] >= 0xd0 && bytes[i + 1] <= 0xd7);
+
+/**
+ * Every segment and every scan's image data, from after SOI to EOI, and where
+ * EOI starts. Null for bytes that are not a whole JPEG.
+ */
+function walk(bytes: Uint8Array): { parts: Part[]; eoi: number } | null {
   if (!isJpeg(bytes)) return null;
-  const segments: Segment[] = [];
+  const parts: Part[] = [];
   let at = 2;
   while (at + 1 < bytes.length) {
     if (bytes[at] !== 0xff) return null;
@@ -46,8 +58,9 @@ function headerSegments(bytes: Uint8Array): { segments: Segment[]; scan: number 
       start++;
       marker = bytes[start + 1];
     }
-    if (marker === SOS || marker === EOI) return { segments, scan: start };
+    if (marker === EOI) return { parts, eoi: start };
     if (standalone(marker)) {
+      parts.push({ kind: 'data', start, end: start + 2 });
       at = start + 2;
       continue;
     }
@@ -55,11 +68,21 @@ function headerSegments(bytes: Uint8Array): { segments: Segment[]; scan: number 
     const length = (bytes[start + 2] << 8) | bytes[start + 3];
     const end = start + 2 + length;
     if (length < 2 || end > bytes.length) return null;
-    segments.push({ marker, start, body: start + 4, end });
+    parts.push({ kind: 'segment', segment: { marker, start, body: start + 4, end } });
     at = end;
+    if (marker === SOS) {
+      let i = end;
+      while (i + 1 < bytes.length && !endsScan(bytes, i)) i++;
+      if (i + 1 >= bytes.length) return null;
+      parts.push({ kind: 'data', start: end, end: i });
+      at = i;
+    }
   }
   return null;
 }
+
+const segmentsOf = (parts: readonly Part[]): Segment[] =>
+  parts.flatMap((p) => (p.kind === 'segment' ? [p.segment] : []));
 
 const EXIF_HEADER = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
 
@@ -93,8 +116,8 @@ function tiffOrientation(view: DataView): ExifOrientation {
 
 /** The EXIF orientation a JPEG carries, or 1 for an upright one or any other file. */
 export function jpegOrientation(bytes: Uint8Array): ExifOrientation {
-  const header = headerSegments(bytes);
-  const exif = header?.segments.find((s) => isExif(bytes, s));
+  const stream = walk(bytes);
+  const exif = stream && segmentsOf(stream.parts).find((s) => isExif(bytes, s));
   if (!exif) return 1;
   const tiff = exif.body + EXIF_HEADER.length;
   return tiffOrientation(new DataView(bytes.buffer, bytes.byteOffset + tiff, exif.end - tiff));
@@ -105,15 +128,19 @@ const isMetadata = (marker: number): boolean =>
   marker === APP1 || marker === APP13 || marker === COM;
 
 /**
- * The JPEG with its EXIF, XMP, IPTC and comment segments taken out, its
- * picture byte for byte the same. Null for bytes that are not a whole JPEG.
+ * The JPEG with its EXIF, XMP, IPTC and comment segments taken out wherever
+ * they sit, and anything after the end of the image dropped, its picture byte
+ * for byte the same. Null for bytes that are not a whole JPEG.
  */
-export function withoutJpegMetadata(bytes: Uint8Array): Uint8Array | null {
-  const header = headerSegments(bytes);
-  if (!header) return null;
-  const kept = header.segments.filter((s) => !isMetadata(s.marker));
-  const parts = [bytes.subarray(0, 2), ...kept.map((s) => bytes.subarray(s.start, s.end))];
-  parts.push(bytes.subarray(header.scan));
+export function withoutJpegMetadata(bytes: Uint8Array): Uint8Array<ArrayBuffer> | null {
+  const stream = walk(bytes);
+  if (!stream) return null;
+  const kept = stream.parts.flatMap((p) => {
+    if (p.kind === 'data') return [bytes.subarray(p.start, p.end)];
+    const { marker, start, end } = p.segment;
+    return isMetadata(marker) ? [] : [bytes.subarray(start, end)];
+  });
+  const parts = [bytes.subarray(0, 2), ...kept, bytes.subarray(stream.eoi, stream.eoi + 2)];
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) {
@@ -123,9 +150,13 @@ export function withoutJpegMetadata(bytes: Uint8Array): Uint8Array | null {
   return out;
 }
 
-/** Whether the JPEG carries any segment `withoutJpegMetadata` takes out. */
+/** Whether the JPEG carries anything `withoutJpegMetadata` takes out. */
 export function hasJpegMetadata(bytes: Uint8Array): boolean {
-  return headerSegments(bytes)?.segments.some((s) => isMetadata(s.marker)) ?? false;
+  const stream = walk(bytes);
+  if (!stream) return false;
+  return (
+    stream.eoi + 2 < bytes.length || segmentsOf(stream.parts).some((s) => isMetadata(s.marker))
+  );
 }
 
 /**

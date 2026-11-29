@@ -6,6 +6,7 @@
  */
 
 import { err, ok, type Result } from '@/core/result';
+import { sha256Hex } from '@/shared/generation/sha256';
 import {
   jpegOrientation,
   withJpegOrientation,
@@ -27,7 +28,7 @@ const MIN_EDGE_PX = 320;
 
 export interface DownscaledPhoto {
   /** The JPEG, with no EXIF, XMP, IPTC or comment segment. */
-  readonly bytes: Uint8Array;
+  readonly bytes: Uint8Array<ArrayBuffer>;
   readonly size: number;
   /** SHA-256 of `bytes`, as lowercase hex. */
   readonly sha256: string;
@@ -103,11 +104,6 @@ export interface PhotoPlatform<B extends PhotoBitmap> {
   decodeTurnsUpright(): Promise<boolean>;
   /** The picture drawn to `plan`, or null when the browser gives no canvas to draw on. */
   render(bitmap: B, plan: DrawPlan): PhotoCanvas | null;
-}
-
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 /** {@link downscalePhoto} on a given platform. */

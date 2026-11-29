@@ -40,9 +40,11 @@ const MIN_MOVE_MM = 1;
 type MeshAssets = Readonly<Record<string, MeshAssetEntry>> | undefined;
 
 function shapesOf(cutout: Cutout, meshAssets: MeshAssets): GhostShape[] {
-  return expandCutoutArray(cutout).flatMap((copy) => {
+  return expandCutoutArray(cutout).flatMap((copy): GhostShape[] => {
     const rings = getCutoutOutline(copy, meshAssets);
-    return rings && rings.length > 0 ? [rings] : [];
+    if (!rings || rings.length === 0) return [];
+    // A mesh imprint's rings are separate parts; a path's are its outline and islands.
+    return copy.shape === 'mesh' ? rings.map((ring) => [ring]) : [rings];
   });
 }
 

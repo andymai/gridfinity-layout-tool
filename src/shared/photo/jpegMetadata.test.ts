@@ -70,6 +70,52 @@ describe('withoutJpegMetadata', () => {
   });
 });
 
+describe('withoutJpegMetadata, past the first scan', () => {
+  // A second scan after a comment and an EXIF segment, as a progressive JPEG
+  // can carry them, then bytes after the end of the image. The scan holds a
+  // stuffed 0xFF and a restart marker, which are image data, not markers.
+  const first = jpegFile(32, 16);
+  const scan = [0x12, 0xff, 0x00, 0x34, 0xff, 0xd0, 0x56];
+  const photo = new Uint8Array([
+    ...first.subarray(0, first.length - 2),
+    ...commentSegment('second scan, taken at 51.5N'),
+    ...phoneExifSegment(1),
+    0xff,
+    0xda,
+    0x00,
+    0x08,
+    0x01,
+    0x01,
+    0x00,
+    0x00,
+    0x3f,
+    0x00,
+    ...scan,
+    0xff,
+    0xd9,
+    ...Array.from('GPS 51.5N 0.1W', (c) => c.charCodeAt(0)),
+  ]);
+
+  it('takes out metadata between scans and after the end of the image', () => {
+    expect(hasJpegMetadata(photo)).toBe(true);
+    const clean = withoutJpegMetadata(photo);
+    if (!clean) throw new Error('not a JPEG');
+    expect(hasJpegMetadata(clean)).toBe(false);
+    expect(containsText(clean, '51.5N')).toBe(false);
+    expect(containsText(clean, 'Exif')).toBe(false);
+    // Both scans stay, byte for byte, and the image still ends at its EOI.
+    expect([...clean.subarray(-scan.length - 2)]).toEqual([...scan, 0xff, 0xd9]);
+    expect(clean.subarray(0, first.length - 2)).toEqual(first.subarray(0, first.length - 2));
+  });
+
+  it('counts bytes after the end of the image as metadata', () => {
+    const trailing = new Uint8Array([...first, 0x47, 0x50, 0x53]);
+    expect(hasJpegMetadata(first)).toBe(false);
+    expect(hasJpegMetadata(trailing)).toBe(true);
+    expect(withoutJpegMetadata(trailing)).toEqual(first);
+  });
+});
+
 describe('withJpegOrientation', () => {
   it('writes an orientation that reads back, in front of the other segments', () => {
     const turned = withJpegOrientation(jpegFile(16, 8), 6);

@@ -20,6 +20,8 @@ export interface CleanedRings {
 const SAMPLE_MM = 0.02;
 /** Chord tolerance, in mm, for the cleaned outline's curves as drawn. */
 const DRAWN_TOLERANCE_MM = 0.002;
+/** A corner this close to an edge counts as on it. */
+const ON_EDGE_MM = 1e-9;
 
 function signedArea(ring: readonly Pt[]): number {
   let area = 0;
@@ -161,6 +163,38 @@ class PocketIndex {
     return cross > 0;
   }
 
+  /** Every corner of every ring. */
+  corners(): Pt[] {
+    return Array.from(this.xs, (x, i) => ({ x, y: this.ys[i] }));
+  }
+
+  /** Every edge of every ring, as its two ends. */
+  edges(): [Pt, Pt][] {
+    return Array.from(this.xs, (x, e): [Pt, Pt] => [
+      { x, y: this.ys[e] },
+      { x: this.xs[this.next[e]], y: this.ys[this.next[e]] },
+    ]);
+  }
+
+  /** Whether the segment from `a` to `b` crosses an edge, through both, not at an end. */
+  crosses(a: Pt, b: Pt): boolean {
+    const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    const x0 = Math.max(0, this.cell(Math.min(a.x, b.x), this.minX));
+    const x1 = Math.min(this.spanX - 1, this.cell(Math.max(a.x, b.x), this.minX));
+    const y0 = Math.max(0, this.cell(Math.min(a.y, b.y), this.minY));
+    const y1 = Math.min(this.spanY - 1, this.cell(Math.max(a.y, b.y), this.minY));
+    for (let ix = x0; ix <= x1; ix++) {
+      for (let iy = y0; iy <= y1; iy++) {
+        for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
+          const c = { x: this.xs[e], y: this.ys[e] };
+          const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
+          if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   signedDistance(p: Pt): number {
     let best = -1;
     let bestD2 = Infinity;
@@ -248,7 +282,24 @@ export class InwardGauge {
     for (const p of rings.flatMap(samples)) {
       worst = Math.max(worst, -this.original.signedDistance(p));
     }
-    return worst;
+    // Along an edge, the distance changes no faster than the edge runs, so a
+    // shortfall between two points is at most half their spacing more than
+    // theirs. Below that, only an exact test tells whether there is one.
+    if (worst > SAMPLE_MM / 2 || this.holds(cleaned)) return worst;
+    return worst + SAMPLE_MM / 2;
+  }
+
+  /**
+   * Whether `cleaned` holds the whole original, exactly: no corner of the
+   * original outside it, no corner of it inside the original, and no edge of
+   * one crossing an edge of the other.
+   */
+  private holds(cleaned: PocketIndex): boolean {
+    return (
+      this.original.corners().every((p) => cleaned.signedDistance(p) <= ON_EDGE_MM) &&
+      cleaned.corners().every((p) => this.original.signedDistance(p) >= -ON_EDGE_MM) &&
+      !this.original.edges().some(([a, b]) => cleaned.crosses(a, b))
+    );
   }
 
   /** How far, in mm, the cleaned pocket falls inside the original, drawn or cut. */
@@ -259,7 +310,9 @@ export class InwardGauge {
 
 /**
  * How far, in mm, `cleaned` falls inside `original`, as drawn or as the
- * builder cuts it: 0 when the cleaned pocket holds the whole original.
+ * builder cuts it: 0 when the cleaned pocket holds the whole original. The
+ * distance is measured at points 0.02 mm apart; where the two cross between
+ * those points, it is the most that a shortfall there can be.
  */
 export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
   return new InwardGauge(original).measure(cleaned);

@@ -74,6 +74,39 @@ describe('inwardDeviation', () => {
     expect(inwardDeviation(cleaned, original)).toBeGreaterThan(1);
   });
 
+  it('finds a crossing narrower than the spacing of the points it measures at', () => {
+    // A fin 0.005 mm wide on the original, and a slot 0.002 mm wide in the
+    // cleaned pocket that cuts across it, both between measured points.
+    const finned = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 5.008, y: 10 },
+        { x: 5.008, y: 11 },
+        { x: 5.003, y: 11 },
+        { x: 5.003, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const whole = box(-0.5, -0.5, 10.5, 11.5);
+    const slotted = [
+      corner(-0.5, -0.5),
+      corner(10.5, -0.5),
+      corner(10.5, 10.51),
+      corner(4, 10.51),
+      corner(4, 10.512),
+      corner(10.5, 10.512),
+      corner(10.5, 11.5),
+      corner(-0.5, 11.5),
+    ];
+    expect(inwardDeviation({ path: whole, holes: [] }, finned)).toBe(0);
+    const measured = inwardDeviation({ path: slotted, holes: [] }, finned);
+    expect(measured).toBeGreaterThanOrEqual(0.001);
+    expect(measured).toBeLessThanOrEqual(0.02);
+  });
+
   it('measures curves as the builder cuts them, where chords cut inside the curve', () => {
     // A circle of radius 10 drawn as four cubics, the standard approximation
     // that never dips inside the true circle; the dense original lies on it.

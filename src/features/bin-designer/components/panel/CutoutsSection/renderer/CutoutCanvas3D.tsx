@@ -16,6 +16,7 @@ import '@/shared/webgl/configureTroikaText';
 import type {
   Cutout,
   CutoutShape as CutoutShapeType,
+  CutoutTarget,
   PathPoint,
 } from '@/features/bin-designer/types';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -156,6 +157,8 @@ export interface CutoutCanvas3DProps {
   readonly fitCue?: FitCue;
   /** A proposed change's pockets, drawn over the board without touching the design. */
   readonly ghostMarks?: GhostMarks | null;
+  /** The board on screen, so the ghosts of one never fade out over the other. */
+  readonly board?: CutoutTarget;
 }
 
 export function CutoutCanvas3D({
@@ -201,6 +204,7 @@ export function CutoutCanvas3D({
   rulerZoomRef,
   sceneOverlay,
   ghostMarks = null,
+  board = 'bin',
 }: CutoutCanvas3DProps) {
   const groupContext = useCutoutSelection((state) => state.groupContext);
   const binColor = useBinPreviewColor();
@@ -398,7 +402,7 @@ export function CutoutCanvas3D({
         rulerMeasurement={rulerMeasurement}
         rulerZoomRef={rulerZoomRef}
       />
-      <GhostPockets3D marks={ghostMarks} boardColour={binColor} />
+      <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
       {sceneOverlay}
     </Canvas>
   );

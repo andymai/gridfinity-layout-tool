@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
+import type { MeshAsset } from '@/shared/generation/meshAsset';
 import { ghostPocketMarks } from './ghostPocketMarks';
 
 const pocket = (id: string, overrides: Partial<Cutout> = {}): Cutout => ({
@@ -84,6 +85,49 @@ describe('ghostPocketMarks', () => {
       board
     );
     expect(marks?.arriving).toHaveLength(3);
+  });
+
+  it('draws each part of a mesh imprint as a shape of its own, never as an island', () => {
+    // Two separate parts, side by side in the asset's 20 × 10 frame.
+    const asset: MeshAsset = {
+      name: 'pliers',
+      data: '',
+      triangleCount: 0,
+      sizeMm: { x: 20, y: 10, z: 5 },
+      outlines: [
+        [
+          { x: 0, y: 0 },
+          { x: 8, y: 0 },
+          { x: 8, y: 10 },
+          { x: 0, y: 10 },
+        ],
+        [
+          { x: 12, y: 0 },
+          { x: 20, y: 0 },
+          { x: 20, y: 10 },
+          { x: 12, y: 10 },
+        ],
+      ],
+    };
+    const mesh = pocket('m', {
+      shape: 'mesh',
+      meshId: 'pliers',
+      x: 30,
+      y: 30,
+      width: 20,
+      depth: 10,
+    });
+    const marks = ghostPocketMarks(
+      { target: 'bin', added: [], moved: [{ ...mesh, x: 60 }], removed: ['m'] },
+      [mesh],
+      { pliers: asset }
+    );
+    expect(marks?.arriving).toHaveLength(2);
+    expect(marks?.arriving.every((shape) => shape.length === 1)).toBe(true);
+    expect(marks?.leaving).toHaveLength(2);
+    // The way and the strike span both parts.
+    expect(marks?.moves[0].from.x).toBeCloseTo(40);
+    expect(marks?.strikes[0].to.x).toBeCloseTo(50);
   });
 
   it('draws nothing for ids no longer on the board', () => {
