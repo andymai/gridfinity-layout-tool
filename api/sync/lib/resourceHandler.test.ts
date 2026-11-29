@@ -15,6 +15,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { ErrorCode } from '../../lib/shared';
 import { logger } from '../../lib/logger';
 import { createSyncResourceHandler, type SyncResourceConfig } from './resourceHandler';
+import type * as ServerEvents from '../../lib/serverEvents';
 
 let redisStore: Map<string, string>;
 let redisHashes: Map<string, Map<string, string>>;
@@ -82,6 +83,12 @@ vi.mock('../../lib/session', () => ({
     createdAt: Date.now(),
     expiresAt: Date.now() + 60_000,
   })),
+}));
+
+const recordSyncCommit = vi.hoisted(() => vi.fn());
+vi.mock('../../lib/serverEvents', async (importOriginal) => ({
+  ...(await importOriginal<typeof ServerEvents>()),
+  recordSyncCommit,
 }));
 
 vi.mock('../../lib/blobStore', () => ({
@@ -553,6 +560,60 @@ describe('PUT — blob write failure', () => {
     expect(body.envelope.value).toBe('original');
     expect(body.envelope.modifiedAt).toBe(1000);
     expect(body.indexEntry.modifiedAt).toBe(1000);
+  });
+});
+
+describe('sync commit metrics', () => {
+  const asRes = (res: MockRes) => res as unknown as VercelResponse;
+
+  it('counts one put for each accepted write', async () => {
+    await handler(putReq({ value: 'v1', modifiedAt: 1000 }), asRes(makeRes()));
+    await handler(putReq({ value: 'v2', modifiedAt: 2000 }), asRes(makeRes()));
+
+    expect(recordSyncCommit.mock.calls).toEqual([
+      ['layouts', 'put'],
+      ['layouts', 'put'],
+    ]);
+  });
+
+  it('counts no put for a rejected, conflicting or failed write', async () => {
+    await handler(putReq({ value: 'newer', modifiedAt: 5000 }), asRes(makeRes()));
+    recordSyncCommit.mockClear();
+
+    await handler(
+      makeReq({ method: 'PUT', body: { thing: { value: 42 }, modifiedAt: 6000 } }),
+      asRes(makeRes())
+    );
+    await handler(putReq({ value: 'stale', modifiedAt: 1000 }), asRes(makeRes()));
+    const blobStoreMod = await import('../../lib/blobStore');
+    (blobStoreMod.putJson as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+      new Error('blob store unavailable')
+    );
+    await handler(putReq({ value: 'later', modifiedAt: 7000 }), asRes(makeRes()));
+
+    expect(recordSyncCommit).not.toHaveBeenCalled();
+  });
+
+  it('counts a delete for a live entry and for one that never existed', async () => {
+    await handler(putReq({ id: 'live', value: 'v1', modifiedAt: 1000 }), asRes(makeRes()));
+    recordSyncCommit.mockClear();
+
+    await handler(makeReq({ method: 'DELETE', id: 'live' }), asRes(makeRes()));
+    await handler(makeReq({ method: 'DELETE', id: 'never' }), asRes(makeRes()));
+
+    expect(recordSyncCommit.mock.calls).toEqual([
+      ['layouts', 'delete'],
+      ['layouts', 'delete'],
+    ]);
+  });
+
+  it('counts no delete when the entry is already a tombstone', async () => {
+    await handler(makeReq({ method: 'DELETE' }), asRes(makeRes()));
+    recordSyncCommit.mockClear();
+
+    await handler(makeReq({ method: 'DELETE' }), asRes(makeRes()));
+
+    expect(recordSyncCommit).not.toHaveBeenCalled();
   });
 });
 
