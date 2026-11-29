@@ -79,6 +79,47 @@ describe('AskAiRequestCard', () => {
     expect(later).toHaveBeenCalledWith({ reads: true });
   });
 
+  it('answers allowed reads and shows only Apply once a loading card starts to ask', () => {
+    useAskAiPrefs.getState().allowReadsForChat();
+    const loading: ReaderRequest = { pending: {}, messages: [], calls: [], state: 'loading' };
+    const read = {
+      id: 'r',
+      title: 'Your layout “Desk”',
+      preview: 'Layout.',
+      data: {},
+      unavailable: false,
+    };
+    const silent = vi.fn();
+    const { rerender, container } = render(
+      <AskAiRequestCard request={loading} onAnswer={silent} />
+    );
+    rerender(<AskAiRequestCard request={request([read])} onAnswer={silent} />);
+    expect(container).toBeEmptyDOMElement();
+    expect(silent).toHaveBeenCalledWith({ reads: true });
+
+    const mixed = vi.fn();
+    const view = render(<AskAiRequestCard request={loading} onAnswer={mixed} />);
+    view.rerender(
+      <AskAiRequestCard
+        request={request([
+          read,
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Add a bin',
+            preview: null,
+            data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={mixed}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Allow for this chat' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(mixed).toHaveBeenCalledWith({ reads: true, changes: true });
+  });
+
   it('shows only the change when the reads are allowed already, and shares them with Apply', () => {
     useAskAiPrefs.getState().allowReadsForChat();
     const onAnswer = vi.fn();

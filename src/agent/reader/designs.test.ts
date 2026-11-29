@@ -6,12 +6,13 @@ import { binId, designId, gridUnits, heightUnits } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import {
   DESIGN_READER_LIMITS,
+  formatReadMyBaseplate,
   formatReadMyDesign,
   myDesignsData,
   readMyBaseplateData,
   readMyDesignData,
 } from '@/agent/contract';
-import { runDesignReaderTool, summarizeDesign } from './designs';
+import { runDesignReaderTool, summarizeBaseplate, summarizeDesign } from './designs';
 import type { DesignReaderSource, OpenDesign } from './designs';
 
 const summary = (
@@ -125,9 +126,10 @@ describe('the design reads', () => {
     expect((long.settings.label as { text: string }).text).toHaveLength(
       DESIGN_READER_LIMITS.STRING
     );
-    expect(formatReadMyDesign({ design: long, missing: null })).toContain(
-      'cutouts.0.points (300 items, the first 48 shown)'
-    );
+    const text = formatReadMyDesign({ design: long, missing: null });
+    expect(text).toContain('cutouts.0.points (300 items, the first 48 shown)');
+    expect(text).toContain('walls.<side>.width and depth are percentages of the wall');
+    expect(text).not.toContain('other lengths in mm');
 
     const huge = Object.fromEntries(
       Array.from({ length: 40 }, (_, i) => [`k${i}`, 'z'.repeat(390)])
@@ -158,7 +160,26 @@ describe('the design reads', () => {
       layout: 'Desk drawer',
       grid: { width: 6, depth: 4 },
       settings: { magnetHoles: DEFAULT_BASEPLATE_PARAMS.magnetHoles },
+      cut: [],
     });
+    const split = summarizeBaseplate({
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(60) },
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        splitOverride: {
+          cols: Array.from({ length: 60 }, () => gridUnits(1)),
+          rows: [gridUnits(4)],
+        },
+      },
+    });
+    expect(split.cut).toEqual([{ path: 'splitOverride.cols', total: 60 }]);
+    expect(formatReadMyBaseplate({ baseplate: split })).toContain(
+      'splitOverride.cols (60 items, the first 48 shown)'
+    );
+    expect(formatReadMyBaseplate({ baseplate: split })).toContain(
+      'baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units'
+    );
     const none = await runDesignReaderTool(
       { ...source(null), openLayout: () => null },
       'read_my_baseplate',

@@ -135,6 +135,7 @@ export const myBaseplateData = z
     drawerMm: z.object({ width: mm, depth: mm }).strict().optional(),
     printBedMm: z.object({ width: mm, depth: mm }).strict(),
     settings,
+    cut: cutList,
   })
   .strict();
 export type MyBaseplateData = z.infer<typeof myBaseplateData>;
@@ -147,6 +148,9 @@ const FRAME =
 
 const quote = (text: string): string => JSON.stringify(text);
 const size = (w: number, d: number): string => `${w} x ${d}`;
+const cutShort = (cut: MyDesignData['cut']): string =>
+  `Lists cut short: ${cut.map((entry) => `${entry.path} (${entry.total} items, the first ${DESIGN_READER_LIMITS.LIST_ITEMS} shown)`).join('; ')}.`;
+
 const linked = (n: number): string =>
   n === 0
     ? 'no bins in the open layout link to it'
@@ -186,13 +190,9 @@ export function formatReadMyDesign(data: ReadMyDesignData): string {
   const lines = [
     FRAME,
     `Bin design ${quote(design.name)} (${state.join(', ')}); ${linked(design.linkedBins)}.`,
-    'Settings, as the bin designer stores them: width and depth in grid units, height in height units, other lengths in mm.',
+    'Settings, as the bin designer stores them. width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.',
   ];
-  if (design.cut.length > 0) {
-    lines.push(
-      `Lists cut short: ${design.cut.map((entry) => `${entry.path} (${entry.total} items, the first ${DESIGN_READER_LIMITS.LIST_ITEMS} shown)`).join('; ')}.`
-    );
-  }
+  if (design.cut.length > 0) lines.push(cutShort(design.cut));
   if (design.omitted.length > 0) {
     lines.push(`Left out for size: ${design.omitted.join(', ')}.`);
   }
@@ -218,8 +218,9 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
   }
   lines.push(
     `Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`,
-    'Settings, as the baseplate generator stores them (lengths in mm):',
-    JSON.stringify(plate.settings)
+    'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
   );
+  if (plate.cut.length > 0) lines.push(cutShort(plate.cut));
+  lines.push(JSON.stringify(plate.settings));
   return lines.join('\n');
 }

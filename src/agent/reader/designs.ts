@@ -169,13 +169,15 @@ export function summarizeDesigns(
 
 export function summarizeBaseplate(layout: Layout): MyBaseplateData {
   const measured = layout.drawer.measuredMm;
+  const { settings, cut } = settingsOf(migrateBaseplateParams(layout.baseplateParams));
   return {
     layout: clip(layout.name, 64),
     grid: { width: layout.drawer.width, depth: layout.drawer.depth },
     pitchMm: { x: layout.gridUnitMm, y: effectiveGridUnitMmY(layout) },
     ...(measured ? { drawerMm: { width: measured.width, depth: measured.depth } } : {}),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
-    settings: settingsOf(migrateBaseplateParams(layout.baseplateParams)).settings,
+    settings,
+    cut,
   };
 }
 

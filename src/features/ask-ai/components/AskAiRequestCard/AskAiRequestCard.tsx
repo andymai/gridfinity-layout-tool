@@ -320,11 +320,10 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
   const busy = request.state !== 'asking';
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
   // Reads that the reader allowed for this chat or always go without a card;
-  // the choice as the card first showed holds while it waits.
+  // the choice as the card first showed holds while it waits. The card mounts
+  // while the calls load, so the answer comes from the choice alone.
   const [allowedBefore] = useState(() => readsAllowed(useAskAiPrefs.getState()));
-  const [readsAnswer, setReadsAnswer] = useState<boolean | null>(
-    allowedBefore && readable ? true : null
-  );
+  const [readsAnswer, setReadsAnswer] = useState<boolean | null>(allowedBefore ? true : null);
   const asking = request.state === 'asking';
   const silent = allowedBefore && readable && change !== 'ok';
 

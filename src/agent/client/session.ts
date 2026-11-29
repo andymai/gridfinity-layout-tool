@@ -14,7 +14,8 @@ import {
   withTurn,
   withoutLastTurn,
 } from './history';
-import type { AskCommand } from '@/agent/contract';
+import { askCommand } from '@/agent/contract/commands';
+import type { AskCommand } from '@/agent/contract/commands';
 import type { Conversation, StoredTurn } from './history';
 import { readEvents } from './stream';
 import type {
@@ -94,6 +95,12 @@ function exchange(id: number, question: string, page: string, command?: AskComma
   };
 }
 
+// A stored command that no longer parses asks again as a plain question.
+function storedCommand(value: unknown): AskCommand | undefined {
+  const parsed = askCommand.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
 function settleSteps(current: Exchange): void {
   current.steps = current.steps.map((step) =>
     step.state === 'running' ? { ...step, state: 'error' } : step
@@ -112,7 +119,9 @@ export function createSession(host: SessionHost): Session {
   let controller: AbortController | null = null;
   let nextId = 1;
   // A request that needs no decision, held until the request that brought it ends.
-  let settledRequest: Exchange | null = null;
+  // An answer that arrives while the stream that asked is still open waits
+  // for that stream to settle, because one request runs at a time.
+  let queued: { readonly target: Exchange; readonly answer: RequestAnswer } | null = null;
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
@@ -177,8 +186,7 @@ export function createSession(host: SessionHost): Session {
     request.state = 'asking';
     changed();
     if (prepared.length > 0 && prepared.every((call) => call.settled !== undefined)) {
-      if (controller) settledRequest = current;
-      else void answerRequest(current, {});
+      void answerRequest(current, {});
     }
   }
 
@@ -285,9 +293,9 @@ export function createSession(host: SessionHost): Session {
     settleSteps(target);
     controller = null;
     changed();
-    const next = settledRequest;
-    settledRequest = null;
-    if (next !== null) void answerRequest(next, {});
+    const next = queued;
+    queued = null;
+    if (next !== null) void answerRequest(next.target, next.answer);
   }
 
   async function ask(question: string, page: string, command?: AskCommand): Promise<void> {
@@ -332,7 +340,11 @@ export function createSession(host: SessionHost): Session {
 
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
-    if (request === null || request.state !== 'asking' || controller || !inChat(target)) return;
+    if (request === null || request.state !== 'asking' || !inChat(target)) return;
+    if (controller) {
+      queued = { target, answer };
+      return;
+    }
     request.state = 'sending';
     const abort = new AbortController();
     controller = abort;
@@ -426,7 +438,7 @@ export function createSession(host: SessionHost): Session {
 
   function stop(): void {
     generation++;
-    settledRequest = null;
+    queued = null;
     controller?.abort();
   }
 
@@ -437,7 +449,7 @@ export function createSession(host: SessionHost): Session {
     // Shared data stays in the model's context for the rest of the chat.
     let shared = false;
     state.exchanges = restored.turns.map((turn) => ({
-      ...exchange(nextId++, turn.question, turn.page),
+      ...exchange(nextId++, turn.question, turn.page, storedCommand(turn.command)),
       text: answerText(turn),
       steps: changeCalls(turn).map(({ id, summary }) => ({
         id,
