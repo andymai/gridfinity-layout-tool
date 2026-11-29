@@ -213,6 +213,28 @@ describe('withRequestMetrics', () => {
     await expect(registeredFlush()).resolves.toBeUndefined();
   });
 
+  it('gives up on a flush that never settles after five seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const { withRequestMetrics } = await load(PRODUCTION);
+      mocks.flush.mockImplementation(() => new Promise<void>(() => {}));
+      const res = new FakeResponse();
+      await withRequestMetrics('mcp', done)({ method: 'POST' }, res);
+      res.emit('close');
+      let settled = false;
+      void registeredFlush().then(() => {
+        settled = true;
+      });
+
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('runs the handler when waitUntil throws', async () => {
     const { withRequestMetrics } = await load(PRODUCTION);
     mocks.waitUntil.mockImplementation(() => {
