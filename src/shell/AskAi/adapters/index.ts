@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { checkLayout } from '@/agent/reader/layoutChecks';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
@@ -11,9 +10,12 @@ const layoutAdapter: AskAiAdapter = {
   place: () =>
     useSelectionStore.getState().selectedBinIds.length > 0 ? 'app/layout/bin' : 'app/layout',
   openDesign: () => null,
-  check: () => {
+  // The checks load with /check, so their code stays out of the startup chunk.
+  check: async () => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
-    return Promise.resolve(isRealLayoutId(activeLayoutId) ? checkLayout(layout) : []);
+    if (!isRealLayoutId(activeLayoutId)) return [];
+    const { checkLayout } = await import('@/agent/reader/layoutChecks');
+    return checkLayout(layout);
   },
 };
 
