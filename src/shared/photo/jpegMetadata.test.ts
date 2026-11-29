@@ -108,6 +108,21 @@ describe('withoutJpegMetadata, past the first scan', () => {
     expect(clean.subarray(0, first.length - 2)).toEqual(first.subarray(0, first.length - 2));
   });
 
+  it('reads a restart marker with fill bytes in front of it as image data', () => {
+    const padded = [0x12, 0xff, 0xff, 0xff, 0xd0, 0x34, 0x56];
+    const exif = phoneExifSegment(6);
+    const file = new Uint8Array([
+      ...first.subarray(0, first.length - 2 - 1),
+      ...padded,
+      0xff,
+      0xd9,
+    ]);
+    const withExif = new Uint8Array([...file.subarray(0, 2), ...exif, ...file.subarray(2)]);
+    expect(jpegOrientation(withExif)).toBe(6);
+    const clean = withoutJpegMetadata(withExif);
+    expect(clean).toEqual(file);
+  });
+
   it('counts bytes after the end of the image as metadata', () => {
     const trailing = new Uint8Array([...first, 0x47, 0x50, 0x53]);
     expect(hasJpegMetadata(first)).toBe(false);

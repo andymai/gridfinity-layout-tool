@@ -230,6 +230,14 @@ describe('downscalePhotoWith', () => {
     expect(result.value.sha256).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it('refuses a file whose bytes cannot be read, as one that went away on disk', async () => {
+    const { stand } = platform({ turnsUpright: false, bytesAt: small });
+    const gone = blob(jpegFile(16, 16), 'image/jpeg');
+    gone.arrayBuffer = () => Promise.reject(new DOMException('gone', 'NotReadableError'));
+    const result = await downscalePhotoWith(gone, stand);
+    expect(isErr(result) && result.error.code).toBe('UNREADABLE');
+  });
+
   it('refuses a file it cannot read, and one no size gets under the limit', async () => {
     const { stand } = platform({ turnsUpright: false, bytesAt: small });
     const garbage = await downscalePhotoWith(blob(new Uint8Array([1, 2, 3]), 'image/jpeg'), stand);

@@ -111,7 +111,12 @@ export async function downscalePhotoWith<B extends PhotoBitmap>(
   photo: Blob,
   platform: PhotoPlatform<B>
 ): Promise<Result<DownscaledPhoto, PhotoError>> {
-  const stored = jpegOrientation(new Uint8Array(await photo.arrayBuffer()));
+  let stored: ExifOrientation;
+  try {
+    stored = jpegOrientation(new Uint8Array(await photo.arrayBuffer()));
+  } catch {
+    return err({ code: 'UNREADABLE' });
+  }
   const bitmap = await platform.decode(photo);
   if (!bitmap) return err({ code: 'UNREADABLE' });
   try {

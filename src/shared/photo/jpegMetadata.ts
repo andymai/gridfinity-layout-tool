@@ -37,9 +37,16 @@ type Part =
   | { readonly kind: 'segment'; readonly segment: Segment }
   | { readonly kind: 'data'; readonly start: number; readonly end: number };
 
-/** Whether a 0xFF at `i` starts a marker, rather than a stuffed byte or a restart inside a scan. */
-const endsScan = (bytes: Uint8Array, i: number): boolean =>
-  bytes[i] === 0xff && bytes[i + 1] !== 0x00 && !(bytes[i + 1] >= 0xd0 && bytes[i + 1] <= 0xd7);
+/**
+ * Whether a 0xFF at `i` starts a marker that ends the scan, rather than a
+ * stuffed byte or a restart, either of which fill bytes can come before.
+ */
+function endsScan(bytes: Uint8Array, i: number): boolean {
+  if (bytes[i] !== 0xff) return false;
+  let j = i + 1;
+  while (bytes[j] === 0xff) j++;
+  return j < bytes.length && bytes[j] !== 0x00 && !(bytes[j] >= 0xd0 && bytes[j] <= 0xd7);
+}
 
 /**
  * Every segment and every scan's image data, from after SOI to EOI, and where
