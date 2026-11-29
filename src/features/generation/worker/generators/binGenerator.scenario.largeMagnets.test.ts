@@ -12,6 +12,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs, getGenerateBin, getKernelName } from './__kernel-tests__/wasmInit';
 import {
+  assertBoundingBoxMatchesParams,
   assertStructurallyValid,
   assertWatertight,
   columnCrossings,
@@ -403,6 +404,25 @@ describe('a lightweight pad that nearly closes the corner of its cup', () => {
         undefined,
         true
       );
+      assertStructurallyValid(mesh);
+      assertWatertight(mesh);
+    },
+    120_000
+  );
+
+  it.each([
+    ['end', ['-23.4,-12.9', '-23.4,12.9', '2.4,-12.9', '2.4,12.9', '21,-12.9', '21,12.9']],
+    ['start', ['-2.4,-12.9', '-2.4,12.9', '-21,-12.9', '-21,12.9', '23.4,-12.9', '23.4,12.9']],
+  ] as const)(
+    'meshes a hollow 1.5x1 bin with 9mm holes watertight with its half cell at the %s',
+    (edge, expected) => {
+      const params = makeParams(
+        { magnetDiameter: 9, lightweight: true },
+        { width: 1.5, fractionalEdgeX: edge }
+      );
+      const mesh = generateBin(params, undefined, true);
+      expect(holeCentres(mesh, 4.5, DEPTH)).toEqual([...expected].sort());
+      assertBoundingBoxMatchesParams(mesh, params);
       assertStructurallyValid(mesh);
       assertWatertight(mesh);
     },
