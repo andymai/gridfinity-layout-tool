@@ -29,11 +29,13 @@ import { effectiveRimFilletRadius } from '@/shared/utils/rimFillet';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { slottedFilletRequestMm } from '@/shared/utils/slottedFillet';
 import { isFractional } from '@/core/constants';
+import { DEFAULT_MAGNET_ANCHOR } from '@/core/types';
 import { resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import { resolveLipNotches } from '@/shared/utils/lipNotchPlan';
 import {
   HEIGHT_UNIT,
   CLEARANCE,
+  MAGNET_FLOOR,
   socketHeightMm,
   LIP_HEIGHT,
   LIP_SMALL_TAPER,
@@ -459,6 +461,15 @@ export function deriveDimensions(
       // profiles. Appended only when set, so standard keys stay byte-identical.
       ...(params.base.lowProfile === true && !socketless ? ['lowprofile'] : []),
       ...(cornerHolesOnly ? ['corner-holes'] : []),
+      // A lite pad that rises past its foot can keep its cup's corner in the
+      // floor openings cut into this body, and the anchor places that pad.
+      // Appended only off the default anchor, so other keys stay byte-identical.
+      ...(liteFloorOpen &&
+      withMagnet &&
+      params.base.magnetDepth + MAGNET_FLOOR > socketHeight &&
+      (params.magnetAnchor ?? DEFAULT_MAGNET_ANCHOR) !== DEFAULT_MAGNET_ANCHOR
+        ? [`anchor:${params.magnetAnchor}`]
+        : []),
       // The one thing `omitLipSolid` changes is this shell, so it must not
       // share a cache entry with the lipped shell it is otherwise identical to.
       // Appended only when set, so every ordinary bin keeps a byte-identical
