@@ -1,35 +1,35 @@
 src/shell/AskAi/adapters/designRules.ts
   s_cbdce95362cca9::t_664ee3cc4353f0 1-56,58-103,105-108
   s_cbdce95362cca9::t_86db12e4a25e75 104
-  s_cbdce95362cca9::t_67b5c5dbb283e1 57
-src/features/bin-designer/utils/paramWrite.ts
-  s_cbdce95362cca9::t_3fe3f8442bfb15 1-2,4-6,36-86,90-91
-src/agent/reader/designChanges.test.ts
-  s_cbdce95362cca9::t_00d0de8b995924 14-15,31-32,35-42,168-204
+  s_cbdce95362cca9::t_e2792b473c2961 57
 src/features/bin-designer/store/helpers.ts
   s_cbdce95362cca9::t_3fe3f8442bfb15 30,69-70,78-79
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_421a43ce599c50 66-68,70,73-77,95,147,163,171,173-174
+src/features/bin-designer/store/designer.ts
+  s_cbdce95362cca9::t_422051f16cd13b 60
+src/features/bin-designer/store/slices/persistenceSlice.ts
+  s_cbdce95362cca9::t_422051f16cd13b 133,182,216
+src/features/bin-designer/utils/paramWrite.test.ts
+  s_cbdce95362cca9::t_30823834646fe5 4,14,27-35
+  s_cbdce95362cca9::t_a4a8f2f4034ba9 36
+src/features/ask-ai/utils/designCalls.ts
+  s_cbdce95362cca9::t_87c5c2a567503d 23-24
 src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
   s_cbdce95362cca9::t_3fe3f8442bfb15 27-28,63,67,69
 src/agent/reader/designChanges.ts
   s_cbdce95362cca9::t_cfd32ed0fbb6c9 51,228-235
   s_cbdce95362cca9::t_371114d406e382 26-38,63-64,66-77,90-91,93-95,99,103,109-119,161-166,203-206,208-218,224
-src/features/bin-designer/store/designer.ts
-  s_cbdce95362cca9::t_422051f16cd13b 60
-src/features/ask-ai/utils/designCalls.ts
-  s_cbdce95362cca9::t_87c5c2a567503d 23-24
-src/shell/AskAi/adapters/designerChanges.ts
-  s_cbdce95362cca9::t_87c5c2a567503d 5,11,26-35,46-47,49,67,69-70,81,84-102,148-149,159-165,217-219,221-224,246-258,295,303-332,339,418,422-428,432,441-444,446
-src/features/bin-designer/utils/paramWrite.test.ts
-  s_cbdce95362cca9::t_30823834646fe5 4,14,27-35
-  s_cbdce95362cca9::t_3bf3dbd8016bc7 36
-src/shell/AskAi/adapters/designerChanges.test.ts
-  s_cbdce95362cca9::t_98153e91b8f10a 260-366
-scripts/docs-ask-eval/appFixtures.ts
-  s_cbdce95362cca9::t_421a43ce599c50 66-68,70,73-77,95,147,163,171,173-174
-src/features/bin-designer/store/slices/persistenceSlice.ts
-  s_cbdce95362cca9::t_422051f16cd13b 133,182,216
 src/features/bin-designer/types/designerState.ts
   s_cbdce95362cca9::t_422051f16cd13b 104-108
+src/shell/AskAi/adapters/designerChanges.ts
+  s_cbdce95362cca9::t_87c5c2a567503d 5,11,26-35,46-47,49,67,69-70,81,84-102,148-149,159-165,217-219,221-224,246-258,295,303-332,339,418,422-428,432,441-444,446
+src/features/bin-designer/utils/paramWrite.ts
+  s_cbdce95362cca9::t_3fe3f8442bfb15 1-2,4-6,36-86,90-91
+src/agent/reader/designChanges.test.ts
+  s_cbdce95362cca9::t_00d0de8b995924 14-15,31-32,35-42,168-204
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_cbdce95362cca9::t_98153e91b8f10a 260-366
 ---
 {
   "schema_version": "authorship/3.0.0",
