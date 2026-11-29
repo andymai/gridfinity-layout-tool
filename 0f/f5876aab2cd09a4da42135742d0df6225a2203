@@ -1,0 +1,35 @@
+src/shared/generation/baseplateFrame.ts
+  s_cbdce95362cca9::t_c8925e4a3d1847 43-54,86
+  s_cbdce95362cca9::t_b1f0cfdac12821 42
+src/shared/generation/screwHolePlacement.test.ts
+  s_cbdce95362cca9::t_1e3b40e002b9cd 266-267,269-274
+  s_cbdce95362cca9::t_a2cf9126903a2f 16
+  s_cbdce95362cca9::t_1e318348b053c7 328-451
+src/shared/generation/screwHolePlan.ts
+  s_cbdce95362cca9::t_c8925e4a3d1847 17,89,118-124,130,149,561,572
+src/features/generation/worker/generators/baseplateGenerator.scenario.screws.test.ts
+  s_cbdce95362cca9::t_7f36038dfc2c1e 493-605,632-654,675,677-683,685-694
+  s_cbdce95362cca9::t_684f521d4f7996 606-631
+  s_cbdce95362cca9::t_ae82df7075dc50 33
+  s_cbdce95362cca9::t_bed7ecca03505a 24,28-31,34-36,40
+  s_cbdce95362cca9::t_767e28ee50cad0 655-674,676,684
+src/shared/generation/screwHolePlacement.ts
+  s_cbdce95362cca9::t_b4c3f928a5bcff 231
+  s_cbdce95362cca9::t_c8925e4a3d1847 40-45,162-163,179-180,208-211,214-230,238-239,241-260,291-292,297,301-312,316,325,347
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0ff5876aab2cd09a4da42135742d0df6225a2203",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
