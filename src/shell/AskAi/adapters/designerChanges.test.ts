@@ -16,7 +16,11 @@ import type * as CollabMode from '@/shared/hooks/useCollabMode';
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
 vi.mock('@/shared/hooks/useCollabMode', async (importOriginal) => ({
   ...(await importOriginal<typeof CollabMode>()),
-  getCollabMode: () => ({ isCollaborative: collab.isCollaborative, canEdit: true, shareId: null }),
+  resolveCollabMode: () => ({
+    isCollaborative: collab.isCollaborative,
+    canEdit: true,
+    shareId: null,
+  }),
 }));
 
 function deleteDb(name: string): Promise<void> {

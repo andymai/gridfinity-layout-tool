@@ -6,20 +6,21 @@ import type { DesignRules, PreparedDesign } from '@/agent/reader/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Bin, Layout } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
 import { listDesigns, saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
+import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+// The controller, not designPreviewApi: a second importer moves the API into the startup chunk.
 import {
   applyDesignPreview,
   clearDesignPreview,
   startDesignPreview,
-} from '@/features/bin-designer/designPreviewApi';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
-import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
-import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+} from '@/features/bin-designer/utils/designPreview';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
@@ -31,9 +32,18 @@ import { getEnglishTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
 import type { Mutations } from '@/shared/contexts';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
-import { getCollabMode } from '@/shared/hooks/useCollabMode';
+import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 
 type Settings = Record<string, unknown>;
+
+// Not getCollabMode: a second importer keeps it in the startup chunk.
+function sharedLive(): boolean {
+  const { activeLayoutId, entries } = useLibraryStore.getState().library;
+  const active = entries.find((entry) => entry.id === activeLayoutId);
+  return resolveCollabMode(useSharedPreviewStore.getState().sharedPreview, active?.cloudShare)
+    .isCollaborative;
+}
 
 // The designer's checks word their errors for the reader; the model reads them in English.
 const english: TFunction = (key, vars) =>
@@ -102,7 +112,7 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
       locked: cascade.locked.length,
       unlink: unlink.length,
       variantBins,
-      collab: getCollabMode().isCollaborative,
+      collab: sharedLive(),
     },
     resize,
     unlink,
@@ -219,12 +229,12 @@ export function previewDesignCall(call: PreparedCall): void {
   const { open, prepared } = prepareNow(data.input);
   if (prepared.kind !== 'preview') return;
   if (data.target === 'open' && (open === null || open.id !== data.designId)) return;
-  void startDesignPreview(prepared.params as unknown as BinParams);
+  startDesignPreview(prepared.params as unknown as BinParams);
 }
 
 /** Ends a preview that still waits for the reader; one that Apply took stays until its build. */
 export function clearDesignCallPreview(): void {
-  if (useDesignPreviewStore.getState().session?.phase === 'open') void clearDesignPreview();
+  if (useDesignPreviewStore.getState().session?.phase === 'open') clearDesignPreview();
 }
 
 interface DesignUndo {
@@ -302,7 +312,7 @@ export async function applyDesignCall(
     store.setParams(patch);
     store.commitTransaction();
   };
-  if (!(await applyDesignPreview(write))) write();
+  if (!applyDesignPreview(write)) write();
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
