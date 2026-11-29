@@ -6,6 +6,7 @@ import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiPanel } from './AskAiPanel';
 
 const sse = (events: [string, unknown][]): Response =>
@@ -149,6 +150,56 @@ describe('AskAiPanel', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('names the part of the tool on screen as the reader asks, from the adapter', async () => {
+    let section = 'app/designer/shape';
+    const adapter = { place: () => section, openDesign: () => null };
+    render(
+      <AskAiPanel variant="docked" mode="designer" onClose={() => undefined} adapter={adapter} />
+    );
+    section = 'app/designer/interior';
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Like this.' }] }]])
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'How deep?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('How deep?');
+    expect(bodyOf(0)).toMatchObject({ page: 'app/designer/interior' });
+  });
+
+  it('asks before reads again after New chat, unless the reader chose Always allow', async () => {
+    useAskAiPrefs.getState().allowReadsForChat();
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Hi.' }] }]])
+    );
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('Hello?');
+    fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    expect(useAskAiPrefs.getState().readsChat).toBe(false);
+  });
+
+  it('sends /plan with its drawer, and says what it needs without a size', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/plan spices' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the drawer size after /plan');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Planned.' }] }]])
+    );
+    fireEvent.change(field, { target: { value: '/plan 6x4 screws' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('/plan 6x4 screws');
+    expect(bodyOf(0)).toMatchObject({
+      question: '/plan 6x4 screws',
+      command: { name: 'plan', width: 6, depth: 4, unit: 'u', holds: 'screws' },
+    });
   });
 
   it('keeps an unsent question when the panel closes, and clears it on send', async () => {

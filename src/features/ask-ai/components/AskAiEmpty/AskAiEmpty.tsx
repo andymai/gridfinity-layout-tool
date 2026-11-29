@@ -1,5 +1,6 @@
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import type { AskAiMode } from '../../utils/askAiMode';
 
 export interface AskAiEmptyProps {
@@ -27,14 +28,13 @@ const PLUS_BOX = ['M2.5 2.5h11v11h-11z', 'M8 5.5v5M5.5 8h5'];
 const SEARCH = ['M7 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', 'M10 10l3.5 3.5'];
 const PRINTER = ['M4.5 6V2.5h7V6', 'M2.5 6h11v5h-11z', 'M4.5 9.5h7v4h-7z'];
 const SCOOP = ['M2.5 4.5v6a3 3 0 0 0 3 3h5a3 3 0 0 0 3-3v-6', 'M2.5 4.5h11'];
-const LIP = ['M2.5 6.5h11', 'M3.5 6.5v6h9v-6', 'M2.5 6.5l1-3h9l1 3'];
 const GRID = ['M2.5 2.5h11v11h-11z', 'M8 2.5v11M2.5 8h11'];
 const MAGNET = ['M4 2.5v5.5a4 4 0 0 0 8 0V2.5', 'M4 5h2.5M9.5 5H12'];
-const JOIN = ['M2.5 5.5h5v5h-5zM8.5 5.5h5v5h-5z', 'M7.5 7.2h1v1.6h-1'];
 
 // Each tool's starters, with the glyph of what each does. They ask only what
-// Ask AI can answer there today: the docs, the layout and settings reads, and
-// the calculators.
+// Ask AI can answer there today: the docs, the reads of the reader's data,
+// and the calculators.
+const CHECK = ['M3 8.5l3 3 7-7'];
 const STARTERS: Record<AskAiMode, readonly Starter[]> = {
   layout: [
     { key: 'askAi.starter.add', paths: PLUS_BOX },
@@ -44,12 +44,12 @@ const STARTERS: Record<AskAiMode, readonly Starter[]> = {
   designer: [
     { key: 'askAi.starter.designer.tall', paths: PRINTER },
     { key: 'askAi.starter.designer.scoop', paths: SCOOP },
-    { key: 'askAi.starter.designer.lip', paths: LIP },
+    { key: 'askAi.starter.designer.review', paths: CHECK },
   ],
   baseplate: [
     { key: 'askAi.starter.baseplate.split', paths: GRID },
     { key: 'askAi.starter.baseplate.magnets', paths: MAGNET },
-    { key: 'askAi.starter.baseplate.join', paths: JOIN },
+    { key: 'askAi.starter.baseplate.fits', paths: CHECK },
   ],
 };
 
@@ -68,6 +68,7 @@ const BODIES: Record<AskAiMode, string> = {
 /** A new chat: what Ask AI does here, and three questions to start from. */
 export function AskAiEmpty({ mode, onStart, disabled }: AskAiEmptyProps) {
   const t = useTranslation();
+  const readsAlways = useAskAiPrefs((s) => s.readsAlways);
   return (
     <div className="flex flex-col px-1 pt-6">
       <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-accent-muted text-accent">
@@ -115,7 +116,19 @@ export function AskAiEmpty({ mode, onStart, disabled }: AskAiEmptyProps) {
           <path d="M4 7V5a4 4 0 0 1 8 0v2" />
           <path d="M3 7h10v6.5H3z" />
         </svg>
-        {t('askAi.empty.readsAsk')}
+        <span>
+          {readsAlways ? t('askAi.empty.readsAlways') : t('askAi.empty.readsAskAll')}
+          {readsAlways && (
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-1 h-auto px-1 py-0 text-xs text-accent"
+              onClick={() => useAskAiPrefs.getState().askBeforeReads()}
+            >
+              {t('askAi.empty.askFirst')}
+            </Button>
+          )}
+        </span>
       </p>
     </div>
   );

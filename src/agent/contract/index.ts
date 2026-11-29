@@ -23,7 +23,30 @@ export type {
   ReadMyLayoutData,
   ReaderToolName,
 } from './reader';
+export {
+  DESIGN_READER_LIMITS,
+  DESIGN_READER_TOOL_NAMES,
+  formatMyDesigns,
+  formatReadMyBaseplate,
+  formatReadMyDesign,
+  listMyDesignsInput,
+  myDesignsData,
+  readMyBaseplateData,
+  readMyBaseplateInput,
+  readMyDesignData,
+  readMyDesignInput,
+} from './designReader';
+export type {
+  DesignReaderToolName,
+  MyBaseplateData,
+  MyDesignData,
+  MyDesignsData,
+  ReadMyBaseplateData,
+  ReadMyDesignData,
+} from './designReader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
+export { askCommand } from './commands';
+export type { AskCommand } from './commands';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
