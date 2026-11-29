@@ -154,6 +154,27 @@ describe('browser reads', () => {
     expect(plain).not.toContain('Categories:');
   });
 
+  it('takes the open layout from a source that knows it, and none while a preview is open', async () => {
+    const app = (open: string | null): ReaderSource => ({
+      ...source(library, { old: desk, desk }),
+      openId: () => open,
+    });
+    const listed = await runReaderTool(app('desk'), 'list_my_layouts', {});
+    expect(
+      isOk(listed) && myLayoutsData.parse(listed.value).layouts.map((l) => [l.id, l.active])
+    ).toEqual([
+      ['desk', true],
+      ['old', false],
+    ]);
+    const previewing = app(null);
+    const none = await runReaderTool(previewing, 'list_my_layouts', {});
+    expect(isOk(none) && myLayoutsData.parse(none.value).layouts.some((l) => l.active)).toBe(false);
+    const read = await runReaderTool(previewing, 'read_my_layout', {});
+    expect(isOk(read) && readMyLayoutData.parse(read.value).layout).toBeNull();
+    const named = await runReaderTool(previewing, 'read_my_layout', { layoutId: 'old' });
+    expect(isOk(named) && readMyLayoutData.parse(named.value).layout?.name).toBe('Desk drawer');
+  });
+
   it('answers a layout id that the reader does not have with no layout', async () => {
     const run = await runReaderTool(source(library, { old: desk }), 'read_my_layout', {
       layoutId: 'nope',

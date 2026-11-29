@@ -328,6 +328,14 @@ describe('resolveCollabMode', () => {
     });
   });
 
+  it('keeps a preview without a cloud share local, off the owner share of the layout behind it', () => {
+    expect(resolveCollabMode({ cloudShareId: null }, { id: 'own', permission: 'edit' })).toEqual({
+      isCollaborative: false,
+      canEdit: true,
+      shareId: null,
+    });
+  });
+
   it('is local and editable with neither', () => {
     expect(resolveCollabMode(null, undefined)).toEqual({
       isCollaborative: false,

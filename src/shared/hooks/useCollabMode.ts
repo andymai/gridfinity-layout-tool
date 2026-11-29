@@ -66,6 +66,8 @@ export function getCollabMode(): CollabModeState {
 /**
  * A shared preview (viewer arrived through a share URL) outranks the owner's
  * own cloud share; either connects to Liveblocks only with edit permission.
+ * A preview without a cloud share (a `#share=` or plan link) is local: the
+ * library's active entry is the layout behind it, not the one on screen.
  */
 export function resolveCollabMode(
   sharedPreview:
@@ -78,6 +80,7 @@ export function resolveCollabMode(
     const canEdit = sharedPreview.permission === 'edit';
     return { isCollaborative: canEdit, canEdit, shareId: sharedPreview.cloudShareId };
   }
+  if (sharedPreview) return { isCollaborative: false, canEdit: true, shareId: null };
   if (cloudShare) {
     const canEdit = cloudShare.permission === 'edit';
     return { isCollaborative: canEdit, canEdit, shareId: cloudShare.id };
