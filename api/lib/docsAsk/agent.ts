@@ -263,14 +263,19 @@ async function streamRound(
   }
 }
 
+/**
+ * One round, tried again after a dropped stream. Each try can be billed, so
+ * each holds its own reservation; null when the cap refuses one.
+ */
 async function roundWithRetries(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
   inputTokens: number
-): Promise<RoundResult> {
+): Promise<RoundResult | null> {
   const shown = { visible: false };
   for (let attempt = 0; ; attempt++) {
+    if (!(await options.budget.reserve(inputTokens))) return null;
     try {
       return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
@@ -284,6 +289,8 @@ async function roundWithRetries(
         attempt >= MAX_RETRIES
       )
         throw error;
+    } finally {
+      await options.budget.release();
     }
   }
 }
@@ -322,16 +329,11 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       options.send({ type: 'notice', code: 'tooLong' });
       break;
     }
-    if (!(await options.budget.reserve(size))) {
+    const lastRound = round === MAX_ROUNDS - 1;
+    const result = await roundWithRetries(options, messages, lastRound, size);
+    if (result === null) {
       options.send({ type: 'notice', code: 'resting' });
       break;
-    }
-    const lastRound = round === MAX_ROUNDS - 1;
-    let result: RoundResult;
-    try {
-      result = await roundWithRetries(options, messages, lastRound, size);
-    } finally {
-      await options.budget.release();
     }
     const { message } = result;
     const content = echoContent(message.content);

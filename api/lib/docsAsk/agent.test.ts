@@ -409,6 +409,19 @@ describe('runAgent', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('holds money for each try of a round, and rests when the cap refuses the next try', async () => {
+    const { client, calls } = scripted([new Error('socket hang up'), answerRound]);
+    const events: AgentEvent[] = [];
+    let tries = 0;
+    const held = budget(() => tries++ < 1);
+    await runAgent(options(client, events, held));
+    expect(calls).toHaveLength(1);
+    expect(held.reserve).toHaveBeenCalledTimes(2);
+    expect(held.charge).toHaveBeenCalledTimes(1);
+    expect(held.release).toHaveBeenCalledTimes(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
+  });
+
   it('stops between rounds once the day reaches the cap', async () => {
     const { client, calls } = scripted([toolRound, answerRound]);
     const events: AgentEvent[] = [];
