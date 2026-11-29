@@ -12,12 +12,14 @@ const GENERATION_WAIT_MAX_MS = 5000;
  * preview, the timeout captures anyway if the worker is stuck. It ends early
  * when `isCancelled` says so.
  */
-export function waitForPlateSettled(isCancelled: () => boolean): Promise<void> {
+export function waitForPlateSettled(
+  isCancelled: () => boolean
+): Promise<'settled' | 'timedOut' | 'cancelled'> {
   return new Promise((resolve) => {
     let start = Date.now();
     let sawPreview = false;
     const check = (): void => {
-      if (isCancelled()) return resolve();
+      if (isCancelled()) return resolve('cancelled');
       const { previewParams, generation } = useBaseplatePageStore.getState();
       if (previewParams !== null) {
         sawPreview = true;
@@ -31,8 +33,10 @@ export function waitForPlateSettled(isCancelled: () => boolean): Promise<void> {
         setTimeout(check, POLL_MS);
         return;
       }
-      if (generation.status === 'complete' || generation.status === 'error') return resolve();
-      if (Date.now() - start > GENERATION_WAIT_MAX_MS) return resolve();
+      if (generation.status === 'complete' || generation.status === 'error') {
+        return resolve('settled');
+      }
+      if (Date.now() - start > GENERATION_WAIT_MAX_MS) return resolve('timedOut');
       setTimeout(check, POLL_MS);
     };
     check();
@@ -49,12 +53,14 @@ const FRAME_DELAY_MS = 150;
  */
 export async function waitForPlateCapture(isCancelled: () => boolean): Promise<void> {
   for (;;) {
-    await waitForPlateSettled(isCancelled);
-    if (isCancelled()) return;
+    const waited = await waitForPlateSettled(isCancelled);
+    if (waited === 'cancelled' || isCancelled()) return;
     await new Promise((resolve) => setTimeout(resolve, FRAME_DELAY_MS));
     if (isCancelled()) return;
     const { previewParams, generation } = useBaseplatePageStore.getState();
     const settled = generation.status === 'complete' || generation.status === 'error';
-    if (previewParams === null && settled) return;
+    // A stuck worker still gets its capture once the wait timed out, as before;
+    // only a preview, which is never the reader's plate, sends it back to waiting.
+    if (previewParams === null && (settled || waited === 'timedOut')) return;
   }
 }

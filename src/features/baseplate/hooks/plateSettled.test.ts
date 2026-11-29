@@ -28,6 +28,20 @@ describe('waitForPlateCapture', () => {
   });
 });
 
+describe('waitForPlateCapture with a stuck worker', () => {
+  it('still captures once the wait times out, as before, with no preview showing', async () => {
+    useBaseplatePageStore.getState().setGenerationStatus('generating');
+    let ready = false;
+    void waitForPlateCapture(() => false).then(() => {
+      ready = true;
+    });
+    await vi.advanceTimersByTimeAsync(4_000);
+    expect(ready).toBe(false);
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(ready).toBe(true);
+  });
+});
+
 describe('waitForPlateSettled', () => {
   it('waits while a preview shows, however long, then for the live plate to settle', async () => {
     useBaseplatePageStore
