@@ -31,7 +31,7 @@ import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../lib/use
 import { checkQuota } from '../../lib/quota.js';
 import { compareForTiebreaker } from '../../lib/lwwTiebreaker.js';
 import { unheldMeshes } from '../../lib/meshIndex.js';
-import { observeHttpRequest, recordSyncCommit } from '../../lib/serverEvents.js';
+import { recordSyncCommit, withRequestMetrics } from '../../lib/serverEvents.js';
 
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 
@@ -297,8 +297,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     res.status(204).end();
   }
 
-  return async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
-    observeHttpRequest(res, 'sync_resource', req.method, config.kind);
+  async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
     if (!requireMethod(req, res, ['GET', 'PUT', 'DELETE'])) return;
     if (config.enabled && !config.enabled()) {
       serviceUnavailable(res);
@@ -343,5 +342,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       });
       serverError(res);
     }
-  };
+  }
+
+  return withRequestMetrics('sync_resource', handler, config.kind);
 }

@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('./lib/serverEvents.js', () => ({
   captureServerEvent: (event: string, _id: string, properties: Record<string, unknown>) =>
     mocks.events.push({ event, properties }),
-  observeHttpRequest: vi.fn(),
+  withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
 vi.mock('./lib/rateLimit.js', () => ({

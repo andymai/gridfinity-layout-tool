@@ -22,6 +22,11 @@ vi.mock('@vercel/functions', () => ({ waitUntil: mocks.waitUntil }));
 
 class FakeResponse extends EventEmitter {
   statusCode = 200;
+  writableFinished = true;
+}
+
+interface FakeRequest {
+  readonly method?: string;
 }
 
 async function load(env: { VERCEL_ENV?: string; VITE_PUBLIC_POSTHOG_KEY?: string }) {
@@ -33,10 +38,20 @@ async function load(env: { VERCEL_ENV?: string; VITE_PUBLIC_POSTHOG_KEY?: string
 
 const PRODUCTION = { VERCEL_ENV: 'production', VITE_PUBLIC_POSTHOG_KEY: 'phc_test' };
 
+const done = (): Promise<string> => Promise.resolve('handled');
+
 function registeredFlush(): Promise<unknown> {
   const promise: unknown = mocks.waitUntil.mock.calls[0]?.[0];
   expect(promise).toBeInstanceOf(Promise);
   return promise as Promise<unknown>;
+}
+
+function deferred(): { promise: Promise<void>; resolve: () => void } {
+  let resolve: () => void = () => {};
+  const promise = new Promise<void>((r) => {
+    resolve = r;
+  });
+  return { promise, resolve };
 }
 
 beforeEach(() => {
@@ -51,35 +66,36 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe('observeHttpRequest', () => {
-  it('records nothing outside production', async () => {
-    const { observeHttpRequest } = await load({
+describe('withRequestMetrics', () => {
+  it('runs the handler and records nothing outside production', async () => {
+    const { withRequestMetrics } = await load({
       VERCEL_ENV: 'preview',
       VITE_PUBLIC_POSTHOG_KEY: 'phc_test',
     });
     const res = new FakeResponse();
-    observeHttpRequest(res, 'mcp', 'POST');
+    const handled = await withRequestMetrics('mcp', done)({ method: 'POST' }, res);
     res.emit('close');
 
+    expect(handled).toBe('handled');
     expect(mocks.constructed).toHaveLength(0);
     expect(mocks.waitUntil).not.toHaveBeenCalled();
     expect(mocks.count).not.toHaveBeenCalled();
   });
 
   it('records nothing without the project key', async () => {
-    const { observeHttpRequest } = await load({ VERCEL_ENV: 'production' });
+    const { withRequestMetrics } = await load({ VERCEL_ENV: 'production' });
     const res = new FakeResponse();
-    observeHttpRequest(res, 'mcp', 'POST');
+    await withRequestMetrics('mcp', done)({ method: 'POST' }, res);
     res.emit('close');
 
     expect(mocks.constructed).toHaveLength(0);
     expect(mocks.waitUntil).not.toHaveBeenCalled();
   });
 
-  it('names the service and registers the flush before the response closes', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
-    const res = new FakeResponse();
-    observeHttpRequest(res, 'mcp', 'POST');
+  it('names the service and registers the flush when the request starts', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
+    const handler = deferred();
+    void withRequestMetrics('mcp', () => handler.promise)({ method: 'POST' }, new FakeResponse());
 
     expect(mocks.constructed).toEqual([
       {
@@ -90,12 +106,13 @@ describe('observeHttpRequest', () => {
     expect(mocks.waitUntil).toHaveBeenCalledTimes(1);
     expect(mocks.count).not.toHaveBeenCalled();
     expect(mocks.flush).not.toHaveBeenCalled();
+    handler.resolve();
   });
 
-  it('counts the request, records its latency and flushes on close', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
+  it('counts the request, records its latency and flushes once it closes', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
     const res = new FakeResponse();
-    observeHttpRequest(res, 'sync_resource', 'PUT', 'designs');
+    await withRequestMetrics('sync_resource', done, 'designs')({ method: 'PUT' }, res);
     res.statusCode = 409;
     res.emit('close');
     await registeredFlush();
@@ -114,10 +131,52 @@ describe('observeHttpRequest', () => {
     expect(mocks.flush).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the method and status attributes bounded', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
+  it('labels a response the client abandoned as aborted, not by its default status', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
     const res = new FakeResponse();
-    observeHttpRequest(res, 'mcp', 'PROPFIND');
+    res.writableFinished = false;
+    await withRequestMetrics('mcp', done)({ method: 'POST' }, res);
+    res.emit('close');
+    await registeredFlush();
+
+    expect(mocks.count).toHaveBeenCalledWith('http.requests', 1, {
+      attributes: { route: 'mcp', method: 'POST', status: 'aborted' },
+    });
+  });
+
+  it('flushes after the handler finishes, so a write that ends after a disconnect is sent', async () => {
+    const { withRequestMetrics, recordSyncCommit } = await load(PRODUCTION);
+    const write = deferred();
+    const res = new FakeResponse();
+    const served = withRequestMetrics(
+      'sync_resource',
+      async (_req: FakeRequest, _res: FakeResponse) => {
+        await write.promise;
+        recordSyncCommit('layouts', 'put');
+      },
+      'layouts'
+    )({ method: 'PUT' }, res);
+    res.writableFinished = false;
+    res.emit('close');
+    await Promise.resolve();
+    expect(mocks.flush).not.toHaveBeenCalled();
+
+    write.resolve();
+    await served;
+    await registeredFlush();
+
+    const commit = mocks.count.mock.calls.findIndex(([name]) => name === 'sync.commits');
+    expect(commit).toBeGreaterThanOrEqual(0);
+    expect(mocks.flush).toHaveBeenCalledTimes(1);
+    expect(mocks.count.mock.invocationCallOrder[commit]).toBeLessThan(
+      mocks.flush.mock.invocationCallOrder[0] ?? 0
+    );
+  });
+
+  it('keeps the method and status attributes bounded', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
+    const res = new FakeResponse();
+    await withRequestMetrics('mcp', done)({ method: 'PROPFIND' }, res);
     res.statusCode = 999;
     res.emit('close');
     await registeredFlush();
@@ -127,39 +186,56 @@ describe('observeHttpRequest', () => {
     });
   });
 
+  it('passes a handler error through and still settles the registered promise', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
+    const res = new FakeResponse();
+    const failure = new Error('handler failed');
+    const served = withRequestMetrics('mcp', () => Promise.reject(failure))(
+      { method: 'POST' },
+      res
+    );
+
+    await expect(served).rejects.toBe(failure);
+    res.emit('close');
+    await expect(registeredFlush()).resolves.toBeUndefined();
+  });
+
   it('settles the registered promise when the SDK throws or the flush fails', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
+    const { withRequestMetrics } = await load(PRODUCTION);
     mocks.count.mockImplementation(() => {
       throw new Error('sdk failure');
     });
     mocks.flush.mockImplementation(() => Promise.reject(new Error('network down')));
     const res = new FakeResponse();
-    observeHttpRequest(res, 'mcp', 'POST');
+    await withRequestMetrics('mcp', done)({ method: 'POST' }, res);
 
     expect(() => res.emit('close')).not.toThrow();
     await expect(registeredFlush()).resolves.toBeUndefined();
   });
 
-  it('never throws when waitUntil throws', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
+  it('runs the handler when waitUntil throws', async () => {
+    const { withRequestMetrics } = await load(PRODUCTION);
     mocks.waitUntil.mockImplementation(() => {
       throw new Error('no request context');
     });
 
-    expect(() => observeHttpRequest(new FakeResponse(), 'mcp', 'POST')).not.toThrow();
+    await expect(
+      withRequestMetrics('mcp', done)({ method: 'POST' }, new FakeResponse())
+    ).resolves.toBe('handled');
   });
 
   it('skips a response that cannot report its close', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
-    observeHttpRequest({ statusCode: 200 }, 'mcp', 'POST');
+    const { withRequestMetrics } = await load(PRODUCTION);
+    await withRequestMetrics('mcp', done)({ method: 'POST' }, { statusCode: 200 });
 
     expect(mocks.waitUntil).not.toHaveBeenCalled();
   });
 
   it('builds one client for every request', async () => {
-    const { observeHttpRequest } = await load(PRODUCTION);
-    observeHttpRequest(new FakeResponse(), 'mcp', 'POST');
-    observeHttpRequest(new FakeResponse(), 'mcp', 'GET');
+    const { withRequestMetrics } = await load(PRODUCTION);
+    const wrapped = withRequestMetrics('mcp', done);
+    await wrapped({ method: 'POST' }, new FakeResponse());
+    await wrapped({ method: 'GET' }, new FakeResponse());
 
     expect(mocks.constructed).toHaveLength(1);
   });
