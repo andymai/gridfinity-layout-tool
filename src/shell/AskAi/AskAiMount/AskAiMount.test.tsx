@@ -104,6 +104,20 @@ describe('AskAiMount', () => {
     expect(opener).toHaveFocus();
   });
 
+  it('keeps keys in the overlay from the editor shortcuts behind it, and Escape still closes it', async () => {
+    const editor = vi.fn();
+    window.addEventListener('keydown', editor);
+    render(<AskAiMount variant="tablet" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask AI' });
+    fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Show me' }), { key: 'Delete' });
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(editor).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(useAskAiStore.getState().open).toBe(false);
+    window.removeEventListener('keydown', editor);
+  });
+
   it('closes the inspector when it opens on a tablet', async () => {
     const onOpen = vi.fn();
     render(<AskAiMount variant="tablet" onOpen={onOpen} />);
