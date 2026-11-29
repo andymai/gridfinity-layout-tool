@@ -69,23 +69,12 @@ jobs:
       - name: Build docs
         run: pnpm run docs:build
 
-  # PRs: Split into two test groups for fast, balanced feedback (9 runners).
-  #   Vitest shards by hashing the file path, not by duration, so the heavy
-  #   brepjs/OpenCascade WASM generator tests (their own `generators` project)
-  #   would otherwise cluster onto one shard and dominate wall time. Running
-  #   them on dedicated shards decouples that bottleneck from hash luck.
-  #
-  #   Generators get 6 shards, core 3. The asymmetry is the point: generators
-  #   carry ~3700s of WASM test CPU against core's few hundred, and a shard is
-  #   bounded below by BOTH its longest single file and its own CPU ÷ workers
-  #   (4 on a standard runner). Until #2882 the first bound dominated — one
-  #   14-minute export file that no amount of sharding could divide, since
-  #   `--shard` splits by file path and Vitest never parallelizes within a file.
-  #   With that file split per domain the generators group became CPU-bound
-  #   instead (767s wall against a ~330s longest file), which is the regime where
-  #   adding shards actually buys wall time. Past ~6 the per-shard fixed cost
-  #   (checkout + install + WASM init) starts eating the gain.
-  # Main: Full test suite (all projects) with coverage thresholds, single runner.
+  # PRs: core shards only. The heavy brepjs/OpenCascade WASM generator tests
+  #   (their own `generators` project) run in `test-generators` or
+  #   `test-selfhosted`, whichever pool `route` picks. Vitest shards by hashing
+  #   the file path, not by duration, so mixed in with core they would cluster
+  #   onto one shard and dominate wall time.
+  # Main: Full test suite (all projects) with coverage thresholds, eight shards.
   test:
     name: Unit Tests (${{ matrix.name }})
     if: ${{ !startsWith(github.head_ref, 'release-please--') }}
@@ -93,35 +82,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Three cases, in order:
-        #   1. Not a PR (i.e. main): full suite with coverage, one runner.
-        #   2. PR with self-hosted generators eligible: core shards only, because
-        #      `test-selfhosted` is covering generators on the Mac mini.
-        #   3. PR otherwise: all nine, the pre-cut-over layout.
-        #
-        # Case 3 is the fallback, and its condition must stay the negation of
-        # `test-selfhosted`'s `if` for every PR that reaches this job. If the two
-        # ever disagree, a PR matching neither runs no generator tests at all and
-        # still reports green — the failure mode is silence, not a red check. That
-        # is why the head-repo comparison is duplicated here rather than simplified
-        # away: a fork PR is barred from the hardware, so it has to keep the cloud
-        # shards.
-        #
-        # `test-selfhosted` also carries a release-please guard that is deliberately
-        # absent here: this job's own `if` already skips those PRs outright, so
-        # repeating it inside the matrix would be unreachable.
-        #
         # Core shards are wide where the self-hosted generators pool is narrow.
         # These are independent cloud runners, so a shard costs only its own
         # setup; the mini's runners all share one host, which is why widening
         # helps here and hurts there.
         include: >-
           ${{ github.event_name != 'pull_request'
-          && fromJSON('[{"name":"full 1/8","group":"full","shard":"1/8","idx":"1"},{"name":"full 2/8","group":"full","shard":"2/8","idx":"2"},{"name":"full 3/8","group":"full","shard":"3/8","idx":"3"},{"name":"full 4/8","group":"full","shard":"4/8","idx":"4"},{"name":"full 5/8","group":"full","shard":"5/8","idx":"5"},{"name":"full 6/8","group":"full","shard":"6/8","idx":"6"},{"name":"full 7/8","group":"full","shard":"7/8","idx":"7"},{"name":"full 8/8","group":"full","shard":"8/8","idx":"8"}]')
-          || (vars.SELF_HOSTED_CI == 'true'
-          && github.event.pull_request.head.repo.full_name == github.repository)
-          && fromJSON('[{"name":"core 1/6","group":"core","shard":"1/6"},{"name":"core 2/6","group":"core","shard":"2/6"},{"name":"core 3/6","group":"core","shard":"3/6"},{"name":"core 4/6","group":"core","shard":"4/6"},{"name":"core 5/6","group":"core","shard":"5/6"},{"name":"core 6/6","group":"core","shard":"6/6"}]')
-          || fromJSON('[{"name":"generators 1/6","group":"generators","shard":"1/6"},{"name":"generators 2/6","group":"generators","shard":"2/6"},{"name":"generators 3/6","group":"generators","shard":"3/6"},{"name":"generators 4/6","group":"generators","shard":"4/6"},{"name":"generators 5/6","group":"generators","shard":"5/6"},{"name":"generators 6/6","group":"generators","shard":"6/6"},{"name":"core 1/6","group":"core","shard":"1/6"},{"name":"core 2/6","group":"core","shard":"2/6"},{"name":"core 3/6","group":"core","shard":"3/6"},{"name":"core 4/6","group":"core","shard":"4/6"},{"name":"core 5/6","group":"core","shard":"5/6"},{"name":"core 6/6","group":"core","shard":"6/6"}]') }}
+          && fromJSON('[{"name":"full 1/8","shard":"1/8","idx":"1"},{"name":"full 2/8","shard":"2/8","idx":"2"},{"name":"full 3/8","shard":"3/8","idx":"3"},{"name":"full 4/8","shard":"4/8","idx":"4"},{"name":"full 5/8","shard":"5/8","idx":"5"},{"name":"full 6/8","shard":"6/8","idx":"6"},{"name":"full 7/8","shard":"7/8","idx":"7"},{"name":"full 8/8","shard":"8/8","idx":"8"}]')
+          || fromJSON('[{"name":"core 1/6","shard":"1/6"},{"name":"core 2/6","shard":"2/6"},{"name":"core 3/6","shard":"3/6"},{"name":"core 4/6","shard":"4/6"},{"name":"core 5/6","shard":"5/6"},{"name":"core 6/6","shard":"6/6"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -138,7 +106,6 @@ jobs:
       - name: Run tests
         env:
           GIT_REF: ${{ github.ref }}
-          GROUP: ${{ matrix.group }}
           SHARD: ${{ matrix.shard }}
         # No `-u` here, deliberately: it makes Vitest REWRITE a mismatched
         # snapshot in the runner and pass, so committed baselines gate nothing
@@ -161,9 +128,6 @@ jobs:
             # checking the global thresholds against it fails every shard.
             echo "Running full suite with coverage (main branch, shard $SHARD)"
             pnpm vitest run --coverage --reporter=blob --shard="$SHARD" --coverage.thresholds.lines 0 --coverage.thresholds.functions 0 --coverage.thresholds.branches 0 --coverage.thresholds.statements 0 --project=unit --project=dom --project=generators --project=generators-heavy
-          elif [ "$GROUP" = "generators" ]; then
-            echo "Running generators project (shard $SHARD)"
-            pnpm vitest run --project=generators --shard="$SHARD"
           else
             echo "Running core projects unit+dom (shard $SHARD)"
             pnpm vitest run --project=unit --project=dom --shard="$SHARD"
@@ -186,9 +150,90 @@ jobs:
           path: coverage/
           retention-days: 5
 
+  # Picks the pool for this PR's generator shards: `self` when the mini's
+  # `gflt-ci` runners have room for both `test-selfhosted` shards, `cloud` when
+  # other runs already hold or wait for them. A second PR then overflows to the
+  # cloud instead of queueing behind the first. The kill switch
+  # (`vars.SELF_HOSTED_CI` not `true`), a fork PR and a failed job count all
+  # give `cloud`. The decision and its counts go to the job summary.
+  #
+  # `vars.SELF_HOSTED_RUNNERS` is the pool size (default 2). Keep it equal to
+  # the registered runners, and re-derive THE INVARIANT below when either moves.
+  #
+  # Two runs that route in the same few seconds can both see room and both pick
+  # the mini; the later one queues for the runners. A failed-jobs-only re-run
+  # keeps the first answer, because `route` succeeded and is not re-run. To
+  # move a run off a dead mini, set the kill switch and re-run all jobs.
+  route:
+    name: Route generators
+    if: ${{ github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      target: ${{ steps.route.outputs.target }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: |
+            /.nvmrc
+            /scripts/route-generators.ts
+            /scripts/route-generators.core.ts
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Pick the runner pool
+        id: route
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SELF_HOSTED_CI: ${{ vars.SELF_HOSTED_CI }}
+          SELF_HOSTED_RUNNERS: ${{ vars.SELF_HOSTED_RUNNERS }}
+          # The size of the test-selfhosted matrix.
+          SELF_HOSTED_SHARDS: '2'
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: node scripts/route-generators.ts
+
+  # The cloud pool for a PR's generator shards. Main runs the generators inside
+  # the full-suite shards of `test` instead.
+  #
+  # Six shards because this group is CPU-bound. A shard is bounded below by BOTH
+  # its longest single file and its own CPU ÷ workers (4 on a standard runner).
+  # With the longest export file split per domain, the CPU bound dominates, and
+  # that is where more shards buy wall time. Past ~6 the per-shard fixed cost
+  # (checkout + install + WASM init) eats the gain.
+  test-generators:
+    name: Unit Tests (generators ${{ matrix.shard }})
+    needs: [route]
+    if: ${{ needs.route.outputs.target == 'cloud' && !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm + Node and install dependencies
+        uses: ./.github/actions/setup-pnpm
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Generate artifacts
+        run: pnpm run build:en-locale
+
+      - name: Run generators tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: pnpm vitest run --project=generators --shard="$SHARD"
+
   # The generators workload, on the self-hosted Mac mini (M4 Pro, 10 performance
-  # cores). This REPLACES the cloud generators shards on same-repo PRs; the matrix
-  # above drops to core-only when this job is eligible.
+  # cores). It and `test-generators` are the two pools for a PR's generator
+  # shards, and `route` picks one per run.
   #
   # Measured against the cloud shards on the same commits: 450s -> 224s before the
   # kumiko files were split (#3223), 331s -> 196s after. Snapshot parity with the
@@ -224,15 +269,17 @@ jobs:
   # spread). A smaller pool is both faster per PR and bounded; two queued PRs
   # finish in ~500s against ~710s for the same work split four ways.
   #
-  # `vars.SELF_HOSTED_CI` is the kill switch: unset it in repo settings and every
-  # shard here stops scheduling immediately, no code change needed. The head_repo
-  # comparison is the security boundary — a fork PR must never execute on
-  # self-hosted hardware, where it would run as a real user on a real machine
-  # with a persistent workspace.
+  # `vars.SELF_HOSTED_CI` is the kill switch: unset it in repo settings and
+  # `route` sends every new run to the cloud, no code change needed. The
+  # head_repo comparison is the security boundary — a fork PR must never execute
+  # on self-hosted hardware, where it would run as a real user on a real machine
+  # with a persistent workspace. It stays here as well as in `route`, because
+  # the route script comes from the PR under test.
   test-selfhosted:
     name: Unit Tests SH (${{ matrix.name }})
+    needs: [route]
     if: >-
-      ${{ vars.SELF_HOSTED_CI == 'true'
+      ${{ needs.route.outputs.target == 'self'
       && !startsWith(github.head_ref, 'release-please--')
       && github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -343,15 +390,19 @@ jobs:
 
   test-gate:
     name: Unit Tests Complete
-    needs: [test, integration, test-selfhosted, test-merge]
+    needs: [route, test, test-generators, test-selfhosted, integration, test-merge]
     if: ${{ always() && !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
       - name: Verify all unit-test shards passed
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          ROUTE_RESULT: ${{ needs.route.result }}
+          ROUTE_TARGET: ${{ needs.route.outputs.target }}
           TEST_RESULT: ${{ needs.test.result }}
-          INTEGRATION_RESULT: ${{ needs.integration.result }}
+          CLOUD_GENERATORS_RESULT: ${{ needs.test-generators.result }}
           SELFHOSTED_RESULT: ${{ needs.test-selfhosted.result }}
+          INTEGRATION_RESULT: ${{ needs.integration.result }}
           MERGE_RESULT: ${{ needs.test-merge.result }}
           REF: ${{ github.ref }}
         run: |
@@ -364,11 +415,6 @@ jobs:
             echo "Integration tests did not pass (result: $INTEGRATION_RESULT)"
             exit 1
           fi
-          # `skipped` is legitimate and means the cloud matrix above ran the
-          # generators shards instead: kill switch off, a fork PR, or a push to
-          # main. It is NOT a silent pass — the two conditions are written as
-          # exact negations of each other, so whichever path is skipped, the other
-          # one ran. Any other non-success state is a real failure.
           # Coverage thresholds live only in the merge job, so on main a
           # `skipped` here would drop them without failing anything. On a PR it
           # is the correct state: the job does not run outside main.
@@ -387,15 +433,42 @@ jobs:
             esac
           fi
 
-          case "$SELFHOSTED_RESULT" in
-            success|skipped) ;;
-            *)
-              echo "Self-hosted generator shards did not pass (result: $SELFHOSTED_RESULT)"
-              echo "If the Mac mini is down, set the SELF_HOSTED_CI repo variable to"
-              echo "false (or unset it) to fall back to cloud generator shards."
+          # Exactly one pool must run the generator shards, and it must be the
+          # one `route` picked. A `skipped` result proves nothing by itself: a
+          # pool that never ran is how a PR goes green with no generator tests.
+          # Main runs them inside the full-suite shards of `test`, so both PR
+          # pools skip there.
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            case "$ROUTE_RESULT/$ROUTE_TARGET" in
+              success/self)
+                ran="$SELFHOSTED_RESULT"
+                idle="$CLOUD_GENERATORS_RESULT"
+                ;;
+              success/cloud)
+                ran="$CLOUD_GENERATORS_RESULT"
+                idle="$SELFHOSTED_RESULT"
+                ;;
+              *)
+                echo "Route gave no runner pool (result: $ROUTE_RESULT, target: '$ROUTE_TARGET')"
+                exit 1
+                ;;
+            esac
+            if [ "$ran" != "success" ]; then
+              echo "Generator shards on the $ROUTE_TARGET pool did not pass (result: $ran)"
+              if [ "$ROUTE_TARGET" = "self" ]; then
+                echo "If the Mac mini is down, set the SELF_HOSTED_CI repo variable to"
+                echo "false and re-run all jobs: route then picks the cloud pool."
+              fi
               exit 1
-              ;;
-          esac
+            fi
+            if [ "$idle" != "skipped" ]; then
+              echo "The pool that route did not pick ran anyway (result: $idle)"
+              exit 1
+            fi
+          elif [ "$SELFHOSTED_RESULT" != "skipped" ] || [ "$CLOUD_GENERATORS_RESULT" != "skipped" ]; then
+            echo "A PR-only generator pool ran outside a pull request (self-hosted: $SELFHOSTED_RESULT, cloud: $CLOUD_GENERATORS_RESULT)"
+            exit 1
+          fi
           echo "All unit-test shards and integration tests passed."
 
   # PRs + main: Lint, i18n, module boundaries, union exhaustiveness
