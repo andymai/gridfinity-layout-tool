@@ -218,16 +218,8 @@ opened, so settings never compound, and on the outline as drawn:
 its smallest box and fits it at `EDIT_FIT_MM` before it lands. A shape traced
 in another's island turns and packs with that host.
 
-`cleanOutline` with `neverInward` holds the whole original: it pushes the fit
-out until `inwardDeviation`, drawn and as cut, is zero. Use it wherever a
-cleanup must not make a pocket tighter.
-
-## Ghost pockets
-
-`store/ghostPockets.ts` holds a proposed change apart from the design.
-`showGhostPockets` draws what the change adds, moves and removes over the board
-it names, and `clearGhostPockets` takes it away. Neither one writes the params,
-the history or the save.
+`neverInward` pushes the fit out until `inwardDeviation` is 0. Ghost pockets
+(`store/ghostPockets.ts`) never write the design.
 
 ## Point editing
 

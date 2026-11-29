@@ -123,6 +123,23 @@ describe('withoutJpegMetadata, past the first scan', () => {
     expect(clean).toEqual(file);
   });
 
+  it('reads a long run of fill bytes in one pass', () => {
+    // 200,000 fill bytes before a restart: a parser that looks ahead from
+    // every one of them makes 2 × 10^10 steps and never finishes the test.
+    const run = new Uint8Array(200_000).fill(0xff);
+    const file = new Uint8Array([
+      ...first.subarray(0, first.length - 2),
+      ...run,
+      0xd0,
+      0x12,
+      0xff,
+      0xd9,
+    ]);
+    const started = performance.now();
+    expect(withoutJpegMetadata(file)).toEqual(file);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
   it('counts bytes after the end of the image as metadata', () => {
     const trailing = new Uint8Array([...first, 0x47, 0x50, 0x53]);
     expect(hasJpegMetadata(first)).toBe(false);

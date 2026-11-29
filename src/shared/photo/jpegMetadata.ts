@@ -38,14 +38,25 @@ type Part =
   | { readonly kind: 'data'; readonly start: number; readonly end: number };
 
 /**
- * Whether a 0xFF at `i` starts a marker that ends the scan, rather than a
- * stuffed byte or a restart, either of which fill bytes can come before.
+ * Where the scan's image data that starts at `from` ends: the first 0xFF of
+ * the marker after it, or null with no marker. A stuffed 0x00 and a restart
+ * marker are image data, and any run of fill bytes before either is too; each
+ * byte is looked at once.
  */
-function endsScan(bytes: Uint8Array, i: number): boolean {
-  if (bytes[i] !== 0xff) return false;
-  let j = i + 1;
-  while (bytes[j] === 0xff) j++;
-  return j < bytes.length && bytes[j] !== 0x00 && !(bytes[j] >= 0xd0 && bytes[j] <= 0xd7);
+function scanEnd(bytes: Uint8Array, from: number): number | null {
+  let i = from;
+  while (i < bytes.length) {
+    if (bytes[i] !== 0xff) {
+      i++;
+      continue;
+    }
+    let j = i + 1;
+    while (j < bytes.length && bytes[j] === 0xff) j++;
+    if (j >= bytes.length) return null;
+    if (bytes[j] !== 0x00 && !(bytes[j] >= 0xd0 && bytes[j] <= 0xd7)) return i;
+    i = j + 1;
+  }
+  return null;
 }
 
 /**
@@ -78,9 +89,8 @@ function walk(bytes: Uint8Array): { parts: Part[]; eoi: number } | null {
     parts.push({ kind: 'segment', segment: { marker, start, body: start + 4, end } });
     at = end;
     if (marker === SOS) {
-      let i = end;
-      while (i + 1 < bytes.length && !endsScan(bytes, i)) i++;
-      if (i + 1 >= bytes.length) return null;
+      const i = scanEnd(bytes, end);
+      if (i === null) return null;
       parts.push({ kind: 'data', start: end, end: i });
       at = i;
     }
