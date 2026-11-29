@@ -364,3 +364,26 @@ describe('a new compartment grid', () => {
     expect(card.settled).toMatchObject({ outcome: 'refused' });
   });
 });
+
+describe('untrusted numbers', () => {
+  it('refuses a huge compartment grid at once, before anything builds it', async () => {
+    const started = performance.now();
+    const card = await prepared(call([{ path: 'compartments.cols', value: 100_000_000 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'compartments.cols' });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it('refuses a huge footprint before a custom shape resizes to it', async () => {
+    const store = useDesignerStore.getState();
+    store.setParams({ width: 2, depth: 2 });
+    store.setCellMask({
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    });
+    const started = performance.now();
+    const card = await prepared(call([{ path: 'width', value: 100_000_000 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'width' });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});

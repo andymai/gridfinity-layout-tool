@@ -1,5 +1,6 @@
 import type { DesignRules } from '@/agent/reader/designChanges';
 import { isErr, isOk } from '@/core/result';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
@@ -66,11 +67,49 @@ function checkDesign(params: BinParams, t: TFunction): Problem {
     : { path: texts, reason: `Each text here holds at most ${TEXT_MAX_LENGTH} characters.` };
 }
 
+const within = (value: unknown, min: number, max: number, whole: boolean): boolean =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= min &&
+  value <= max &&
+  (!whole || Number.isInteger(value));
+
+/**
+ * The numbers that size what the write builds: the footprint, which a custom
+ * shape is resized to, and the compartment grid. Checked before the write, so
+ * an untrusted number never sizes an allocation.
+ */
+function checkLimits(params: BinParams): { path: string; reason: string } | null {
+  const { MIN_DIMENSION, MAX_DIMENSION, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
+  for (const key of ['width', 'depth'] as const) {
+    if (!within(params[key], MIN_DIMENSION, MAX_DIMENSION, false)) {
+      return {
+        path: key,
+        reason: `${key} goes from ${MIN_DIMENSION} to ${MAX_DIMENSION} grid units.`,
+      };
+    }
+  }
+  for (const key of ['cols', 'rows'] as const) {
+    if (!within(params.compartments[key], 1, MAX_COMPARTMENT_GRID, true)) {
+      return {
+        path: `compartments.${key}`,
+        reason: `compartments.${key} is a whole number from 1 to ${MAX_COMPARTMENT_GRID}.`,
+      };
+    }
+  }
+  return null;
+}
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
 function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
   const next = patch.compartments;
   const now = params.compartments;
   if (next === undefined || (next.cols === now.cols && next.rows === now.rows)) return patch;
+  // The write runs only after checkLimits, but a grid out of range must never build here either.
+  const max = DESIGNER_CONSTRAINTS.MAX_COMPARTMENT_GRID;
+  if (!within(next.cols, 1, max, true) || !within(next.rows, 1, max, true)) {
+    throw new RangeError('The compartment grid is out of range.');
+  }
   const { compartments } = regridCompartments(
     {
       ...next,
@@ -99,6 +138,7 @@ export function designRules(options: {
     migrate: (params) => migrateParams(params) as unknown as Settings,
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
+    limits: (params) => checkLimits(asParams(params)),
     write: (params, patch) => {
       const base = asParams(params);
       const written = paramsAfterSet(base, withGrid(base, patch));

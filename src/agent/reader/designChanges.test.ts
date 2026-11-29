@@ -28,6 +28,8 @@ const rules: DesignRules = {
   check: (params) =>
     Number(params.width) > 8 ? { path: 'width', reason: 'Width goes up to 8 units.' } : null,
   defaults: () => DEFAULTS,
+  limits: (params) =>
+    Number(params.width) > 100 ? { path: 'width', reason: 'Width goes up to 100.' } : null,
   // Holds a cutout fill under the rim, derives the cutout depths from the
   // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {
@@ -201,5 +203,41 @@ describe('prepareDesignChanges', () => {
         { path: 'label.enabled', value: true },
       ])
     ).toMatchObject({ kind: 'refused', data: { path: 'label.enabled' } });
+  });
+
+  it('checks the limits before the write, so an untrusted number never reaches it', () => {
+    let wrote = false;
+    const watched: DesignRules = {
+      ...rules,
+      write: (params, patch) => {
+        wrote = true;
+        return rules.write(params, patch);
+      },
+    };
+    const prepared = prepareDesignChanges(
+      open,
+      { summary: 'Wide', target: 'open', set: [{ path: 'width', value: 100_000_000 }] },
+      watched
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'width' } });
+    expect(wrote).toBe(false);
+  });
+
+  it('refuses a change whose write or check throws, instead of letting the throw out', () => {
+    const throwing = (part: 'write' | 'check'): DesignRules => ({
+      ...rules,
+      [part]: () => {
+        throw new RangeError('Invalid array length');
+      },
+    });
+    for (const part of ['write', 'check'] as const) {
+      expect(
+        prepareDesignChanges(
+          open,
+          { summary: 'Taller', target: 'open', set: [{ path: 'height', value: 9 }] },
+          throwing(part)
+        )
+      ).toMatchObject({ kind: 'refused', data: { path: null } });
+    }
   });
 });

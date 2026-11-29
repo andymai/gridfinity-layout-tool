@@ -16,6 +16,11 @@ export interface DesignRules {
   defaults(): Settings;
   /** The design that the designer stores when it writes `patch` over `params`. */
   write(params: Settings, patch: Settings): Settings;
+  /**
+   * The limits of the numbers that size what the write builds, such as the
+   * compartment grid, checked before the write runs.
+   */
+  limits(params: Settings): { readonly path: string; readonly reason: string } | null;
 }
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
@@ -205,7 +210,15 @@ export function prepareDesignChanges(
   const merged = { ...base, ...patch };
   const touched = LOCKED_PATHS.find((p) => !sameSettings(valueAt(base, p), valueAt(merged, p)));
   if (touched !== undefined) return refused(touched, lockedReason(touched));
-  const after = rules.write(base, patch);
+  // The model's numbers are untrusted: a grid of a hundred million columns must never reach the write.
+  const limit = rules.limits(merged);
+  if (limit !== null) return refused(limit.path, limit.reason);
+  let after: Settings;
+  try {
+    after = rules.write(base, patch);
+  } catch {
+    return refused(null, 'The designer could not write these settings.');
+  }
   for (const path of paths) {
     const intended = valueAt(params, path);
     const written = valueAt(after, path);
@@ -216,7 +229,12 @@ export function prepareDesignChanges(
       );
     }
   }
-  const problem = rules.check(after);
+  let problem: ReturnType<DesignRules['check']>;
+  try {
+    problem = rules.check(after);
+  } catch {
+    return refused(null, 'The designer could not check these settings.');
+  }
   if (problem !== null) return refused(problem.path, problem.reason);
   // The write can move settings that no change names, such as an anchored cutout fill.
   const others = [...new Set([...Object.keys(base), ...Object.keys(after)])]
