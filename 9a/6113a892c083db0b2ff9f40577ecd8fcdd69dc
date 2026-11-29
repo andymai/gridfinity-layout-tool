@@ -1,0 +1,157 @@
+api/docs-ask.compact.test.ts
+  s_cbdce95362cca9::t_81d1bbdd367269 75
+  s_cbdce95362cca9::t_c0d5ad9d4b9534 1-2,4-7,9-20,22-42,48-74,76-112,114,130-145,148-151,153-156,158-159,162-167,169,178-179,181,183-194,197,204,206-223
+  s_cbdce95362cca9::t_74856a0f0e343d 3,8,21,43-47,113,115-129,147,152,157,160-161,168,170-177,180,182,195-196,198-201,203,205
+  s_cbdce95362cca9::t_1160aa60b5f948 146
+  s_cbdce95362cca9::t_9cca7184578ef6 202
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_cbdce95362cca9::t_bb38329675f8e2 49-53,197-198
+api/lib/docsAsk/compact.test.ts
+  s_cbdce95362cca9::t_c93e82f964a6de 9
+  s_cbdce95362cca9::t_01b6f688b87fa4 298-305
+  s_cbdce95362cca9::t_6a1ebf481d60c2 1-8,10-73,75-108,110-135,139-155,159-176,178-189,191-194,196-201,203-213,215-225,227-241,243-279,282-297,306-307
+  s_cbdce95362cca9::t_7dddd34e237715 74
+  s_cbdce95362cca9::t_5fd9e1b820fbcd 109
+  s_cbdce95362cca9::t_54e0089e9a9ae1 136-138
+  s_cbdce95362cca9::t_ee7e968c38ae7d 156-158
+  s_cbdce95362cca9::t_801b6b852c5b3f 177
+  s_cbdce95362cca9::t_137b7a75d8ae1f 190
+  s_cbdce95362cca9::t_319cac62cb8ecb 195
+  s_cbdce95362cca9::t_ce28f1b0beb909 202
+  s_cbdce95362cca9::t_26f29f3f95e820 214
+  s_cbdce95362cca9::t_be2f9c20edc0fb 226
+  s_cbdce95362cca9::t_fbff5d79892de4 242
+  s_cbdce95362cca9::t_280dcabd5cc020 280-281
+api/lib/docsAsk/size.ts
+  s_cbdce95362cca9::t_7fccd0e177da52 14
+  s_cbdce95362cca9::t_64b904dd286a5a 1-3,5-9,15-17,21-25,27-28,31-36,38-45,62
+  s_cbdce95362cca9::t_adfd4e59af3c19 4,10-13,18-20,26,29-30,37,46-61
+api/lib/docsAsk/summary.ts
+  s_cbdce95362cca9::t_07c6798983d5ab 1,5,65-66,77,95-109
+  s_cbdce95362cca9::t_abb8719a3eda19 2-4,6-64,67-76,78-94,110
+src/agent/client/sessionTypes.ts
+  s_cbdce95362cca9::t_43d6c8c6a1ce1b 101-106,150-156
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_1a83c856fabd6c 3
+  s_cbdce95362cca9::t_779903b8c2df51 29
+api/lib/docsAsk/compact.ts
+  s_cbdce95362cca9::t_fe11332bbddec9 1-147
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_9f83a94907553b 131-132
+scripts/docs-ask-eval/run.ts
+  s_cbdce95362cca9::t_f0c31940cbe552 265,408-409,411-412
+  s_cbdce95362cca9::t_bb0d5a133251b4 32-42,44-45,115-138,251-264,266-277,289-290,314-325,335-336,393-406,413-415,421
+api/lib/docsAsk/history.test.ts
+  s_cbdce95362cca9::t_501f24ead72ffb 8,184-188,206,214-219,258-265,268-269,271
+  s_cbdce95362cca9::t_558e7845d37836 11,14-16,172,175-183,189-198,205,220-234,242-257,266-267
+  s_cbdce95362cca9::t_ff8cee65ced6ee 199-204,207-213,235-241,270
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_205232c1bd4e4c 461-495,497,499,502-503,507-511,515-523,533-537
+  s_cbdce95362cca9::t_0bb759f6df0c31 10,16,419-460,496,498,500-501,504,506,512-514,524-532,538-542
+  s_cbdce95362cca9::t_81d1bbdd367269 505
+scripts/docs-ask-eval/golden.ts
+  s_cbdce95362cca9::t_a8295b8f29b992 1001-1029
+  s_cbdce95362cca9::t_bb0d5a133251b4 29-30,62-63,83-84
+src/features/ask-ai/utils/askAiChat.ts
+  s_cbdce95362cca9::t_bb38329675f8e2 26-30,41-54,61-64
+api/lib/docsAsk/traces.test.ts
+  s_cbdce95362cca9::t_aa5d9c50cf4ff7 2,73-90
+  s_cbdce95362cca9::t_37ad601ee4e3a7 91-92
+api/lib/docsAsk/budget.ts
+  s_cbdce95362cca9::t_a2de5569aa8390 1-50
+src/agent/client/exchange.ts
+  s_cbdce95362cca9::t_fee9acb56f03cc 1-55
+api/lib/docsAsk/agent.test.ts
+  s_cbdce95362cca9::t_d8845545deeb05 260,262-263
+  s_cbdce95362cca9::t_e062de2dcdd3f3 261
+  s_cbdce95362cca9::t_926c33c715ffb2 106
+api/docs-ask.ts
+  s_cbdce95362cca9::t_7c7d1a66b5a978 16,21-22,30-35,37,92-106,132-133,144,147,156,158-159,174-183,193-199,201,205,216,256,304-310,359-360,369,380,398,417,457,462-464,467,469-479,496-497,507,509,520,527
+  s_cbdce95362cca9::t_ff8cee65ced6ee 11,13,36,43,145-146,184-192,200,203-204,206-215,217-224,273,295,297,299,311,361-366,368,370,381-382,418-423,446-447,458-461,465-466,468,498-502,505-506
+  s_cbdce95362cca9::t_81d1bbdd367269 9,27,294,301-303
+  s_cbdce95362cca9::t_a2de5569aa8390 5-6,10,480-495,503-504,508
+  s_cbdce95362cca9::t_4f8bb702eeea67 510
+src/agent/client/history.test.ts
+  s_cbdce95362cca9::t_4b36768460851f 70,82-89,91-92,94-97,102-103,105,111-120,122-123,125-131,136
+  s_cbdce95362cca9::t_6623c5fdc7e9a6 100-101,104,106
+  s_cbdce95362cca9::t_13f14bcbccb285 4,62,64-69,71-81,90,93,98-99,107-110,121,124,132-135
+src/agent/client/session.test.ts
+  s_cbdce95362cca9::t_4b36768460851f 268-270,278-286,293-298,342,345-346,406-414
+  s_cbdce95362cca9::t_13f14bcbccb285 81,267,272-277,287-292,299-341,343-344,347-405,415-427
+  s_cbdce95362cca9::t_5e35c6d667ff09 271
+  s_cbdce95362cca9::t_adb9fc091aa515 428-429
+src/agent/client/condense.ts
+  s_cbdce95362cca9::t_81d1bbdd367269 3-12,16-17,31-34,37-51,53-60
+  s_cbdce95362cca9::t_6623c5fdc7e9a6 1-2,13-15,18-30,35-36
+  s_cbdce95362cca9::t_fee9acb56f03cc 52
+api/lib/docsAsk/traces.ts
+  s_cbdce95362cca9::t_07c6798983d5ab 80-118
+apps/docs/reference/faq.md
+  s_cbdce95362cca9::t_9f83a94907553b 52-53
+api/README.md
+  s_cbdce95362cca9::t_244fe9be493521 52,94,96
+  s_cbdce95362cca9::t_9f83a94907553b 95
+src/agent/client/session.ts
+  s_cbdce95362cca9::t_43d6c8c6a1ce1b 13,114,117-138,145-165,255-264,266-269,273,318,326-328,332-334,337,341-342,347-352,411,472-479,514,540-541
+  s_cbdce95362cca9::t_81d1bbdd367269 2-3,5-9,115-116,139-140,142-144,319,543
+  s_cbdce95362cca9::t_6623c5fdc7e9a6 4,21,110,141,251-252,265,272,470
+  s_cbdce95362cca9::t_fee9acb56f03cc 25-34,63
+  s_cbdce95362cca9::t_6f19d020b5ff55 166
+src/agent/client/history.ts
+  s_cbdce95362cca9::t_910e6ad61c21df 15-16,19,21-23,26-30,38-42,47,49,54-56,58,118,121-127,130-132,140-146,151-158,177-178,180-186,188,204-207,210-211,215,217-218,220-228,230
+  s_cbdce95362cca9::t_43d6c8c6a1ce1b 108
+  s_cbdce95362cca9::t_6623c5fdc7e9a6 17-18,24-25,31-37,50-51,57,119-120,128-129,133-139,179,187,208-209,212-214,216,219,229
+  s_cbdce95362cca9::t_2cf9b72d617f95 20
+scripts/docs-ask-eval/checks.test.ts
+  s_cbdce95362cca9::t_3616463c21fcb7 97-103
+api/lib/docsAsk/copies.ts
+  s_cbdce95362cca9::t_07c6798983d5ab 1-2,11-17
+  s_cbdce95362cca9::t_81d1bbdd367269 3-10,18-19
+api/lib/docsAsk/spend.ts
+  s_cbdce95362cca9::t_07c6798983d5ab 11-12,18-27,57-61
+  s_cbdce95362cca9::t_ff8cee65ced6ee 62
+  s_cbdce95362cca9::t_e1c82234f1990e 35,42-46
+api/lib/docsAsk/clientTools.ts
+  s_cbdce95362cca9::t_53d638aef4d473 40-41,46-66,86
+api/lib/rateLimit.ts
+  s_cbdce95362cca9::t_07c6798983d5ab 38-39,139-143
+api/lib/docsAsk/copies.test.ts
+  s_cbdce95362cca9::t_aa5d9c50cf4ff7 1-56
+apps/docs/.vitepress/theme/components/AskAiPanel.vue
+  s_cbdce95362cca9::t_3795ee4c8a1b0b 8,10,36,38-61,71,119-122,207,211,236,239,259-284,325-326,328-379,570-575,577,581-655
+  s_cbdce95362cca9::t_1a83c856fabd6c 324
+api/lib/docsAsk/summary.test.ts
+  s_cbdce95362cca9::t_aa5d9c50cf4ff7 1-78
+api/lib/docsAsk/history.ts
+  s_cbdce95362cca9::t_f06704572e7889 24-25,72-73,85-86,88-91,112-113,124-137,155,169,174-179,181-185,190,192-195,210-217,305-306,321-323
+  s_cbdce95362cca9::t_ff8cee65ced6ee 363-370
+  s_cbdce95362cca9::t_501f24ead72ffb 13,74-75,80-84,87,156,170,186-189,191,196-209
+api/lib/docsAsk/size.test.ts
+  s_cbdce95362cca9::t_5c22f893ff6153 1-2,4-8,11-14,17-20,22-23,25,45-46,48,51-52
+  s_cbdce95362cca9::t_8b6b3d181651e5 3,10,15-16,21,24,26-44,47,49-50
+  s_cbdce95362cca9::t_7f98a5cbf471a3 9
+api/lib/docsAsk/spend.test.ts
+  s_cbdce95362cca9::t_fae2cdf5d95fd5 55-70
+  s_cbdce95362cca9::t_07c6798983d5ab 27-33
+  s_cbdce95362cca9::t_d5fe59cf555a4d 6,12
+api/lib/docsAsk/agent.ts
+  s_cbdce95362cca9::t_7ca97a771c282d 6,74-77,80,302
+api/lib/docsAsk/condense.ts
+  s_cbdce95362cca9::t_fc32a0e898b73d 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a6113a892c083db0b2ff9f40577ecd8fcdd69dc",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
