@@ -13,6 +13,8 @@ import { findBottomEdges, buildCutoutCuts, labelCenterInFootprint } from './cuto
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, Cutout } from '@/shared/types/bin';
+import { planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
+import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
 
 beforeAll(async () => {
   const { initBrepjs } = await import('./__kernel-tests__/wasmInit');
@@ -134,5 +136,24 @@ describe('labelCenterInFootprint over an island', () => {
 
   it('puts a caption between the island and the wall on the floor', () => {
     expect(labelCenterInFootprint(pocket, -15, 0)).toBe(true);
+  });
+});
+
+describe('buildCutoutCuts follows the shared cut plan', () => {
+  it('builds one tool for each copy that the plan lists', () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      cutoutConfig: { topOffset: 0 },
+      cutouts: MIXED_CUTOUTS.filter((c) => c.shape !== 'text'),
+    };
+    const plan = planCutoutCuts(params.cutouts, params, { through: true });
+    const copies = (through: boolean): number =>
+      plan
+        .filter((u) => (u.kind === 'single' && u.through) === through)
+        .reduce((n, u) => n + unitCopies(u).length, 0);
+    const { cutTools, throughTools = [] } = buildCutoutCuts(params, 80, 80, 16, undefined, 5);
+    expect([copies(false), copies(true)]).toEqual([7, 1]);
+    expect(cutTools).toHaveLength(copies(false));
+    expect(throughTools).toHaveLength(copies(true));
   });
 });

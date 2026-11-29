@@ -1,0 +1,140 @@
+import { describe, it, expect } from 'vitest';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { MIXED_CUTOUTS, gridRepeat, testCutout } from '@/test/mixedCutouts';
+import {
+  cutToolDepth,
+  groupCopyOffsets,
+  planCutoutCuts,
+  subtractFront,
+  subtractOrder,
+  unitCopies,
+} from './cutoutCutPlan';
+import type { CutoutCutUnit } from './cutoutCutPlan';
+
+const PARAMS: BinParams = { ...DEFAULT_BIN_PARAMS, cutoutConfig: { topOffset: 0 } };
+const MIXED = MIXED_CUTOUTS;
+const cut = testCutout;
+const grid = gridRepeat;
+
+const ids = (unit: CutoutCutUnit): string[] =>
+  unit.kind === 'single' ? [unit.cutout.id] : unit.members.map((m) => m.id);
+
+describe('planCutoutCuts', () => {
+  it('lists singles in list order, then each group at its first member, without the cutouts that cut nothing', () => {
+    const plan = planCutoutCuts(MIXED, PARAMS, { through: true });
+    expect(plan.map((u) => [u.kind, ids(u)])).toEqual([
+      ['single', ['loose']],
+      ['single', ['floored']],
+      ['single', ['through']],
+      ['group', ['b', 'c']],
+      ['group', ['big', 'hole']],
+    ]);
+    expect(plan.map((u) => (u.kind === 'single' ? u.through : u.op))).toEqual([
+      false,
+      false,
+      true,
+      'union',
+      'subtract',
+    ]);
+  });
+
+  it('cuts a through cut as a pocket when the floor cannot open', () => {
+    const plan = planCutoutCuts(MIXED, PARAMS, { through: false });
+    expect(plan.find((u) => ids(u)[0] === 'through')).toMatchObject({ through: false });
+  });
+
+  it('takes the operation of the first member', () => {
+    const [unit] = planCutoutCuts(
+      [cut('a', { groupId: 'g', groupOp: 'intersect' }), cut('b', { groupId: 'g' })],
+      PARAMS,
+      { through: true }
+    );
+    expect(unit).toMatchObject({ kind: 'group', op: 'intersect' });
+  });
+});
+
+describe('unitCopies', () => {
+  const plan = planCutoutCuts(MIXED, PARAMS, { through: true });
+  const unit = (id: string): CutoutCutUnit => {
+    const found = plan.find((u) => ids(u).includes(id));
+    if (!found) throw new Error(`no unit for ${id}`);
+    return found;
+  };
+  const places = (u: CutoutCutUnit): number[][][] =>
+    unitCopies(u).map((copy) => copy.map((c) => [c.x, c.y]));
+
+  it("places each copy of a single cutout's repeat", () => {
+    expect(places(unit('loose'))).toEqual([[[2, 2]], [[14, 2]]]);
+  });
+
+  it('moves every member of a group by the repeat that one member stores', () => {
+    expect(places(unit('b'))).toEqual([
+      [
+        [30, 2],
+        [34, 2],
+      ],
+      [
+        [30, 14],
+        [34, 14],
+      ],
+      [
+        [30, 26],
+        [34, 26],
+      ],
+    ]);
+  });
+
+  it('cuts a group once when its members store different repeats', () => {
+    const [u] = planCutoutCuts(
+      [
+        cut('a', { groupId: 'g', array: grid(2, 1, 10, 0) }),
+        cut('b', { groupId: 'g', array: grid(3, 1, 10, 0) }),
+      ],
+      PARAMS,
+      { through: true }
+    );
+    expect(unitCopies(u)).toHaveLength(1);
+    expect(groupCopyOffsets(u.kind === 'group' ? u.members : [])).toEqual([
+      { dx: 0, dy: 0, isMaster: true },
+    ]);
+  });
+});
+
+describe('subtract groups', () => {
+  it('puts the highest z-index first, and the later member first on a tie', () => {
+    expect(subtractOrder([{ zIndex: 0 }, { zIndex: 2 }, { zIndex: 1 }])).toEqual([1, 2, 0]);
+    expect(subtractOrder([{}, {}, {}])).toEqual([2, 1, 0]);
+  });
+
+  it('carves the front member, and nothing when one member is left', () => {
+    const plan = planCutoutCuts(MIXED, PARAMS, { through: true });
+    const group = plan.find((u) => u.kind === 'group' && u.op === 'subtract');
+    if (group?.kind !== 'group') throw new Error('no subtract group');
+    expect(subtractFront(group)?.id).toBe('hole');
+
+    const [alone] = planCutoutCuts(
+      MIXED.map((c) => (c.id === 'hole' ? { ...c, hidden: true } : c)).filter(
+        (c) => c.groupId === 'g2'
+      ),
+      PARAMS,
+      { through: true }
+    );
+    if (alone.kind !== 'group') throw new Error('no subtract group');
+    expect(subtractFront(alone)).toBeNull();
+  });
+});
+
+describe('cutToolDepth', () => {
+  it('reaches the deeper side of a split, held to the fill surface', () => {
+    const split = cut('s', {
+      width: 20,
+      depth: 10,
+      cutDepth: 4,
+      split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 9 },
+    });
+    expect(cutToolDepth(split, 20)).toBe(9);
+    expect(cutToolDepth(split, 6)).toBe(6);
+    expect(cutToolDepth(cut('plain'), 20)).toBe(5);
+  });
+});
