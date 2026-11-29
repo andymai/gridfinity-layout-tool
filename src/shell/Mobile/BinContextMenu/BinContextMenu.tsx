@@ -63,8 +63,10 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
     useMutations();
   const setSelectedBins = useSelectionStore((state) => state.setSelectedBins);
   const toggleMobilePanel = useMobileStore((state) => state.toggleMobilePanel);
-  const rightPanelCollapsed = useViewStore((state) => state.rightPanelCollapsed);
   const toggleRightPanel = useViewStore((state) => state.toggleRightPanel);
+  const rightPanelHidden = useViewStore((state) =>
+    state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed
+  );
   const addToast = useToastStore((state) => state.addToast);
   const { expandBins } = useExpandToFit();
 
@@ -101,8 +103,8 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   const handleEdit = () => {
     setSelectedBins([bin.id]);
     if (isDesktop) {
-      // On desktop, expand the right panel if it's collapsed
-      if (rightPanelCollapsed) {
+      // On desktop, show the right panel if it is hidden, also beside a dock
+      if (rightPanelHidden) {
         toggleRightPanel();
       }
     } else {
@@ -159,7 +161,7 @@ export function BinContextMenu({ bin, position, onClose, source }: BinContextMen
   };
 
   // On desktop, only show Edit Properties when right panel is collapsed
-  const showEditOption = !isDesktop || rightPanelCollapsed;
+  const showEditOption = !isDesktop || rightPanelHidden;
 
   const locationContext = getBinLocationContext(bin);
   const locked = isBinLocked(bin);

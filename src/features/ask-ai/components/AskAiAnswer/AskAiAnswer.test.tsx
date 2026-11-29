@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { createTestLayout } from '@/test/testUtils';
+import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiAnswer } from './AskAiAnswer';
 
 const exchange = (extra: Partial<Exchange> = {}): Exchange => ({
   id: 1,
   question: 'Where is half-grid mode?',
+  page: 'app/layout',
   text: 'Turn on [[ui:Half-grid mode]], then [read more](/docs/layouts/half-grid).',
   thinking: '',
   steps: [
@@ -64,10 +68,44 @@ describe('AskAiAnswer', () => {
     open.mockRestore();
   });
 
-  it('folds the steps into a count, and opens them in the reader language', () => {
+  it('says what it did in one line, and opens the steps in the reader language', () => {
     render(<AskAiAnswer {...props} exchange={exchange()} />);
-    fireEvent.click(screen.getByRole('button', { name: '1 page read' }));
+    const line = screen.getByRole('button', { name: 'Read the docs' });
+    expect(line).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('Reading Layouts › Half grid')).not.toBeInTheDocument();
+    fireEvent.click(line);
     expect(screen.getByText('Reading Layouts › Half grid')).toBeInTheDocument();
+  });
+
+  it('leaves an Applied row with Undo while the set is the top undo step', () => {
+    const history = useHistoryStore.getState();
+    history.clear();
+    history.push(createTestLayout(), 'layout.applyChangeSet');
+    useAskAiDecisions
+      .getState()
+      .record(
+        'c',
+        { outcome: 'applied', summary: 'Spice drawer' },
+        useHistoryStore.getState().past.at(-1)
+      );
+    const change = {
+      id: 'c',
+      kind: 'change' as const,
+      state: 'done' as const,
+      label: 'Spice drawer',
+    };
+    render(<AskAiAnswer {...props} exchange={exchange({ steps: [change], applied: true })} />);
+    expect(screen.getByRole('region', { name: 'Applied' })).toHaveTextContent('Spice drawer');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  it('tags the question with its tool once the chat spans tools', () => {
+    const { rerender } = render(
+      <AskAiAnswer {...props} exchange={exchange({ page: 'app/designer' })} />
+    );
+    expect(screen.queryByText('in Bins')).not.toBeInTheDocument();
+    rerender(<AskAiAnswer {...props} exchange={exchange({ page: 'app/designer' })} showMode />);
+    expect(screen.getByText('in Bins')).toBeInTheDocument();
   });
 
   it('words a failure from its code', () => {

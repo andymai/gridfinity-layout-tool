@@ -44,6 +44,12 @@ export const SHORTCUT_CATEGORIES: ShortcutCategory[] = [
         descriptionKey: 'help.shortcut.toolSwitch',
         shift: true,
       },
+      {
+        keys: SHORTCUTS.ASK_AI.toUpperCase(),
+        descriptionKey: 'help.shortcut.askAi',
+        modifier: true,
+        askAi: true,
+      },
     ],
   },
   {

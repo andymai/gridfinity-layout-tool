@@ -23,7 +23,7 @@ import {
 } from '@/shell/Mobile';
 import type { SaveStatus } from '@/shared/hooks';
 import { useOnboarding } from '@/features/onboarding';
-import { AskAiMount } from '@/shell/AskAi';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
 
 // Lazy load design-linking dialogs
 const DesignLinkingDialogs = lazyWithRetry(() =>
@@ -44,12 +44,14 @@ export interface MobileLayoutProps {
   isMobileHelpOpen: boolean;
   setIsMobileHelpOpen: (open: boolean) => void;
   saveStatus: SaveStatus;
+  AskAiButton?: AskAiSlots['AskAiButton'];
 }
 
 export function MobileLayout({
   isMobileHelpOpen,
   setIsMobileHelpOpen,
   saveStatus,
+  AskAiButton,
 }: MobileLayoutProps) {
   const activeMobilePanel = useMobileStore((state) => state.activeMobilePanel);
   const setActiveMobilePanel = useMobileStore((state) => state.setActiveMobilePanel);
@@ -62,15 +64,17 @@ export function MobileLayout({
       {/* Shared layout banner (shown when viewing unsaved shared layout) */}
       <SharedLayoutBanner />
 
-      <MobileHeader onMenuClick={() => setActiveMobilePanel('settings')} saveStatus={saveStatus} />
+      <MobileHeader
+        onMenuClick={() => setActiveMobilePanel('settings')}
+        saveStatus={saveStatus}
+        AskAiButton={AskAiButton}
+      />
 
       {/* Main content area - Grid takes full width */}
       <main className="flex-1 flex flex-col overflow-hidden bg-surface">
         <ShellGrid shouldShowDrawTutorial={shouldShowDrawTutorial} />
         <Staging />
       </main>
-
-      <AskAiMount variant="phone" />
 
       <MobileAboutStrip />
 

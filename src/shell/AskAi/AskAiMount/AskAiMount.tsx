@@ -1,46 +1,31 @@
-import {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { BREAKPOINTS } from '@/core/constants';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay } from '@/shell/Tablet/TabletPanelOverlay';
-import { findLabelTarget, layoutLabelTargets } from '../labelTargets';
+import { AskAiOfflineBoundary } from '../AskAiOfflineBoundary';
+import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
+import { findLabelTarget, labelTargetsFor } from '../labelTargets';
 
-const AskAiPanel = lazyWithRetry(() =>
-  import('@/features/ask-ai/components/AskAiPanel').then(namedExport('AskAiPanel'))
-);
 const AskAiChangesLink = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
 );
-
-// Both sidebars and the dock take 936 px: below this, the dock leaves the grid too little room.
-const DOCK_QUERY = `(min-width: ${BREAKPOINTS.XL}px)`;
-
-function onDockChange(changed: () => void): () => void {
-  const query = window.matchMedia(DOCK_QUERY);
-  query.addEventListener('change', changed);
-  return () => query.removeEventListener('change', changed);
-}
-
-const dockFits = (): boolean => window.matchMedia(DOCK_QUERY).matches;
 
 const FOCUSABLE =
   'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 export interface AskAiMountProps {
-  readonly variant: 'desktop' | 'tablet' | 'phone';
+  /** desktop: the dock; side: the non-modal sheet below 1280 px. */
+  readonly variant: 'desktop' | 'side' | 'tablet' | 'phone';
+  /** The tool on screen, which the panel names to Ask AI with each question. */
+  readonly mode: AskAiMode;
   /** Tablet: the left panel holds the controls that a label shows. */
   readonly onShowSidebar?: () => void;
   /** Tablet: Ask AI and the inspector share the right edge. */
@@ -48,18 +33,19 @@ export interface AskAiMountProps {
 }
 
 /**
- * Ask AI in the layout editor: a column beside the editor on a wide desktop,
- * an overlay on a narrower desktop or a tablet, and a sheet on a phone. A
- * label in an answer shows its control where the sidebar is on screen; a
- * phone has no sidebar.
+ * Ask AI in each tool of the app: a dock beside the work from 1280 px, a
+ * non-modal sheet over its right edge below that, an overlay on a tablet, and
+ * a sheet on a phone. The shell mounts it once for all tools, so the chat, the
+ * draft and the scroll stay as the reader moves between them. A label in an
+ * answer shows its control where the tool has it on screen; a phone shows none.
  */
-export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) {
+export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountProps) {
   const t = useTranslation();
   const open = useAskAiStore((s) => s.open);
   const setOpen = useAskAiStore((s) => s.setOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);
-  const wide = useSyncExternalStore(onDockChange, dockFits, () => true);
-  const docked = variant === 'desktop' && wide;
+  const [AskAiPanel, setAskAiPanel] = useState(askAiPanel);
+  const reloadPanel = useCallback(() => setAskAiPanel(() => reloadAskAiPanel()), []);
   // The app reads a link's fragment once, at load, as it does for #plan=.
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
 
@@ -67,9 +53,9 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     if (open) onOpen?.();
   }, [open, onOpen]);
 
-  // The overlay covers the editor, so it is a modal dialog, as the phone's sheet is.
+  // The overlay covers the tool, so it is a modal dialog, as the phone's sheet is.
   const overlayRef = useRef<HTMLDivElement>(null);
-  const overlay = open && !docked && variant !== 'phone';
+  const overlay = open && variant === 'tablet';
   // Read as the store opens the panel, before the panel or the dialog takes the focus.
   const openerRef = useRef<Element | null>(null);
   useEffect(
@@ -127,32 +113,45 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
 
   const findControl = useMemo(() => {
     if (variant === 'phone') return undefined;
-    const targets = layoutLabelTargets();
+    const targets = labelTargetsFor(mode);
     return (label: string): (() => void) | null => {
       const target = findLabelTarget(label, targets, (key) => [t(key), getEnglishTranslation(key)]);
       return target ? () => void jumpToHelpTarget(target) : null;
     };
-  }, [variant, t]);
+  }, [variant, mode, t]);
 
+  const { navigateToPlanner: leaveDesigner } = useDesignerRouting();
+  const { navigateToPlanner: leaveBaseplate } = useBaseplateRouting();
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
-      if (docked) return;
+      // A plan opens as a preview in the layout editor, so the reader goes there to see it.
+      if (to === 'plan' && mode === 'designer') leaveDesigner();
+      if (to === 'plan' && mode === 'baseplate') leaveBaseplate();
+      if (variant === 'desktop' || variant === 'side') return;
       close();
-      if (to === 'control' && variant === 'tablet') onShowSidebar?.();
+      if (to === 'control' && variant === 'tablet' && mode === 'layout') onShowSidebar?.();
     },
-    [docked, variant, close, onShowSidebar]
+    [variant, mode, close, onShowSidebar, leaveDesigner, leaveBaseplate]
   );
 
-  const panel = (kind: 'docked' | 'overlay' | 'sheet') => (
+  const panel = (kind: 'docked' | 'side' | 'overlay' | 'sheet') => (
     <PanelErrorBoundary panelName="Ask AI">
-      <Suspense fallback={null}>
-        <AskAiPanel variant={kind} onClose={close} findControl={findControl} onLeave={onLeave} />
-      </Suspense>
+      <AskAiOfflineBoundary variant={kind} onClose={close} onOffline={reloadPanel}>
+        <Suspense fallback={null}>
+          <AskAiPanel
+            variant={kind}
+            mode={mode}
+            onClose={close}
+            findControl={findControl}
+            onLeave={onLeave}
+          />
+        </Suspense>
+      </AskAiOfflineBoundary>
     </PanelErrorBoundary>
   );
 
-  // Changes from Ask AI on the docs apply here whether or not the app door is on.
-  const handoff = changesLink && (
+  // Changes from Ask AI on the docs apply in the layout editor whether or not the app door is on.
+  const handoff = changesLink && mode === 'layout' && (
     <PanelErrorBoundary panelName="Ask AI changes">
       <Suspense fallback={null}>
         <AskAiChangesLink />
@@ -160,15 +159,15 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     </PanelErrorBoundary>
   );
 
-  if (docked) {
+  if (variant === 'desktop' || variant === 'side') {
     return (
       <>
         {handoff}
-        {open && panel('docked')}
+        {open && panel(variant === 'side' ? 'side' : 'docked')}
       </>
     );
   }
-  if (variant !== 'phone') {
+  if (variant === 'tablet') {
     return (
       <>
         {handoff}
@@ -179,6 +178,7 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
             <div
               ref={overlayRef}
               role="dialog"
+              data-ask-ai
               aria-modal="true"
               aria-label={t('askAi.title')}
               tabIndex={-1}
@@ -202,7 +202,6 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
         mobilePresentation="sheet"
         aria-label={t('askAi.title')}
       >
-        <Dialog.Header title={t('askAi.title')} closeAriaLabel={t('askAi.close')} />
         <Dialog.Body padding="none" className="flex min-h-0 flex-1 flex-col">
           {open && panel('sheet')}
         </Dialog.Body>

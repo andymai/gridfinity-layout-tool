@@ -77,6 +77,8 @@ export type NoticeCode =
 export interface Exchange {
   readonly id: number;
   readonly question: string;
+  /** Where the reader asked it, as the page value sent with it. */
+  readonly page: string;
   text: string;
   thinking: string;
   steps: Step[];

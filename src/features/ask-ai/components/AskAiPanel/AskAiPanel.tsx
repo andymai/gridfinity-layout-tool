@@ -1,20 +1,32 @@
-import { useEffect, useMemo, useRef } from 'react';
-import type { KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
+import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
-import { Button, IconButton, Textarea, cn } from '@/design-system';
+import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange } from '../../utils/askAiChat';
+import { modeOf, pageFor } from '../../utils/askAiMode';
+import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiAnswer } from '../AskAiAnswer';
+import { AskAiComposer } from '../AskAiComposer';
+import { AskAiEmpty } from '../AskAiEmpty';
+import { AskAiHeader } from '../AskAiHeader';
+import { AskAiHelpCard } from '../AskAiHelpCard';
+import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
 
 export interface AskAiPanelProps {
-  /** docked: a column beside the editor; overlay and sheet cover part of the screen. */
-  readonly variant: 'docked' | 'overlay' | 'sheet';
+  /**
+   * docked: a column beside the tool. side: a non-modal sheet over the right of
+   * the work area, which stays usable. overlay and sheet are modal.
+   */
+  readonly variant: 'docked' | 'side' | 'overlay' | 'sheet';
+  /** The tool on screen: each question names it, and the starters fit it. */
+  readonly mode: AskAiMode;
   readonly onClose: () => void;
   /**
    * The control that a label names, as a jump that shows it, or null when
@@ -25,16 +37,31 @@ export interface AskAiPanelProps {
   readonly onLeave?: (to: 'control' | 'plan') => void;
 }
 
-const STARTERS = ['askAi.starter.add', 'askAi.starter.room', 'askAi.starter.printBed'] as const;
+// Near the end, the panel follows a streaming answer; further up, it offers to jump there.
+const NEAR_END_PX = 160;
 
-export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPanelProps) {
+const reduceMotion = (): boolean =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The small arrow after a Show me label: markup of the app's own, never of an answer.
+const SHOW_ME_ICON =
+  '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l6-6M6 5h5v5"/></svg>';
+
+const PLACEHOLDERS: Record<AskAiMode, string> = {
+  layout: 'askAi.empty.layout.title',
+  designer: 'askAi.empty.designer.title',
+  baseplate: 'askAi.empty.baseplate.title',
+};
+
+export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: AskAiPanelProps) {
   const t = useTranslation();
   useChatBridge();
   const chat = useAskAiChat();
   const openPlan = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const resting = useAskAiStore((s) => s.resting) || chat.resting;
-  const page = binSelected ? 'app/layout/bin' : 'app/layout';
+  const page = pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -47,16 +74,31 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
     // On a phone, focus would raise the keyboard over half of the sheet.
     if (variant !== 'sheet') input.current?.focus();
   }, [variant]);
+  const focusTick = useAskAiStore((s) => s.focusTick);
+  useEffect(() => {
+    if (focusTick > 0) input.current?.focus();
+  }, [focusTick]);
 
   // Follow a streaming answer while the reader is near the bottom.
   const progress = chat.exchanges
     .map((e) => `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}`)
     .join();
+  const [atEnd, setAtEnd] = useState(true);
+  const nearEnd = (el: HTMLElement): boolean =>
+    el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX;
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
+    if (nearEnd(el)) el.scrollTop = el.scrollHeight;
+    setAtEnd(nearEnd(el));
   }, [progress]);
+
+  function jumpToLatest(): void {
+    scroller.current?.scrollTo({
+      top: scroller.current.scrollHeight,
+      behavior: reduceMotion() ? 'auto' : 'smooth',
+    });
+  }
 
   const plans = useMemo(
     () =>
@@ -70,23 +112,62 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
   const showMe = useMemo<ShowMe | undefined>(
     () =>
       findControl
-        ? { showMe: (label) => findControl(label) !== null, title: t('askAi.showMe') }
+        ? {
+            showMe: (label) => findControl(label) !== null,
+            title: t('askAi.showMe'),
+            icon: SHOW_ME_ICON,
+          }
         : undefined,
     [findControl, t]
   );
 
-  function submit(question: string = draft): void {
-    if (!question.trim() || chatSession().busy()) return;
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [commandError, setCommandError] = useState<string | null>(null);
+
+  function newChat(): void {
+    setHelpOpen(false);
+    chatSession().newChat();
+  }
+
+  function ask(question: string): void {
+    setHelpOpen(false);
     setDraft('');
     void chatSession().ask(question, page);
   }
 
-  function onComposerKey(event: KeyboardEvent<HTMLTextAreaElement>): void {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      submit();
+  function submit(question: string = draft): void {
+    if (!question.trim() || chatSession().busy()) return;
+    setCommandError(null);
+    const typed = parseCommand(question);
+    if (typed === null) {
+      ask(question);
+      return;
     }
+    const command = ASK_AI_COMMANDS.find(
+      (entry) => entry.name === typed.name && entry.modes.includes(mode)
+    );
+    if (!command) {
+      setCommandError(t('askAi.command.unknown', { name: typed.name }));
+      return;
+    }
+    const failed = command.run(typed.args, question.trim(), {
+      newChat: () => {
+        setDraft('');
+        newChat();
+      },
+      showHelp: () => {
+        setDraft('');
+        setHelpOpen(true);
+      },
+    });
+    if (failed !== null) setCommandError(t(failed));
   }
+
+  const menu = menuCommands(draft, mode).map((command) => ({
+    name: command.name,
+    ...(command.argsKey ? { args: t(command.argsKey) } : {}),
+    description: t(command.descriptionKey),
+  }));
 
   function showControl(label: string): void {
     const jump = findControl?.(label);
@@ -98,6 +179,9 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
   async function open(plan: PlanView): Promise<void> {
     if (await openPlan(plan)) onLeave?.('plan');
   }
+
+  // Once a chat spans tools, each question says where it was asked.
+  const mixedModes = new Set(chat.exchanges.map((exchange) => modeOf(exchange.page))).size > 1;
 
   const announcement = !last
     ? ''
@@ -111,153 +195,126 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
             ? t('askAi.announce.done')
             : '';
 
+  // The side sheet leaves the work usable beside it, so it is a landmark, not a dialog.
+  const Landmark = variant === 'side' ? 'aside' : 'section';
+  // The app's one live region reads these, so a card that asks never takes the focus.
+  useEffect(() => {
+    if (announcement) useInteractionStore.getState().announceToScreenReader(announcement);
+  }, [announcement]);
+
   return (
-    <section
+    // Escape closes the side sheet only from inside it; a menu or a popover takes its own first.
+    <Landmark
       id="ask-ai-panel"
-      aria-labelledby="ask-ai-title"
+      aria-label={t('askAi.title')}
       className={cn(
-        'flex h-full min-h-0 flex-col bg-surface text-content',
-        variant === 'docked' && 'w-[360px] flex-none border-l border-stroke-subtle 2xl:w-[400px]',
+        'flex h-full min-h-0 flex-col bg-surface-secondary text-content',
+        (variant === 'docked' || variant === 'side') &&
+          'w-[392px] flex-none animate-fade-in border-l border-stroke-subtle',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}
+      onKeyDown={(event) => {
+        if (variant !== 'side' || event.key !== 'Escape' || event.defaultPrevented) return;
+        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return;
+        onClose();
+      }}
     >
-      {variant !== 'sheet' && (
-        <header className="flex h-12 flex-none items-center gap-2 border-b border-stroke-subtle px-3">
-          <h2 id="ask-ai-title" className="mr-auto flex items-center gap-1.5 text-sm font-semibold">
-            {t('askAi.title')}
-            <span className="rounded-full bg-surface-secondary px-1.5 text-micro font-medium text-content-secondary">
-              {t('askAi.beta')}
-            </span>
-          </h2>
-          {chat.exchanges.length > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={working}
-              onClick={() => chatSession().newChat()}
-            >
-              {t('askAi.newChat')}
-            </Button>
+      <AskAiHeader
+        title={chat.exchanges[0]?.question.trim() || t('askAi.newChat')}
+        onNewChat={chat.exchanges.length > 0 ? newChat : undefined}
+        newChatDisabled={working}
+        onClose={onClose}
+        touch={variant === 'sheet'}
+      />
+
+      <div className="relative min-h-0 flex-1">
+        <div
+          ref={scroller}
+          data-keep-scroll
+          className="h-full overflow-y-auto overscroll-contain px-4 py-4"
+          onScroll={(event) => setAtEnd(nearEnd(event.currentTarget))}
+        >
+          {chat.exchanges.length === 0 && (
+            <AskAiEmpty mode={mode} disabled={resting} onStart={(question) => submit(question)} />
           )}
-          <IconButton size="sm" aria-label={t('askAi.close')} onClick={onClose}>
-            <svg
-              viewBox="0 0 16 16"
-              className="h-3.5 w-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={1.75}
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </IconButton>
-        </header>
-      )}
-      {variant === 'sheet' && chat.exchanges.length > 0 && (
-        <div className="flex flex-none justify-end px-3 pt-1">
+          {chat.exchanges.map((exchange, i) => (
+            <AskAiAnswer
+              key={exchange.id}
+              exchange={exchange}
+              showMode={mixedModes}
+              toolMode={mode}
+              last={i === chat.exchanges.length - 1}
+              plans={plans}
+              showMe={showMe}
+              onShowMe={showControl}
+              onAnswer={(answer) => {
+                const live = liveExchange(exchange.id);
+                if (live) void chatSession().answerRequest(live, answer);
+              }}
+              onRetry={() => void chatSession().retry(page)}
+              onFeedback={(value) => {
+                const live = liveExchange(exchange.id);
+                if (live) chatSession().sendFeedback(live, value);
+              }}
+              onOpenPlan={(plan) => void open(plan)}
+            />
+          ))}
+          {helpOpen && <AskAiHelpCard mode={mode} onClose={() => setHelpOpen(false)} />}
+        </div>
+        {!atEnd && chat.exchanges.length > 0 && (
           <Button
             size="sm"
-            variant="ghost"
-            disabled={working}
-            onClick={() => chatSession().newChat()}
+            variant="secondary"
+            className="absolute bottom-3 left-1/2 h-8 -translate-x-1/2 animate-fade-in-up gap-1.5 rounded-full px-3 shadow-[var(--shadow-floating)]"
+            leftIcon={
+              <svg
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 3v10M4 9l4 4 4-4" />
+              </svg>
+            }
+            onClick={jumpToLatest}
           >
-            {t('askAi.newChat')}
+            {t('askAi.jumpToLatest')}
           </Button>
-        </div>
-      )}
-
-      <p className="sr-only" role="status">
-        {announcement}
-      </p>
-
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3">
-        {chat.exchanges.length === 0 && (
-          <div className="space-y-3">
-            <p className="text-sm leading-relaxed text-content-secondary">{t('askAi.intro')}</p>
-            <ul className="grid gap-2">
-              {STARTERS.map((key) => (
-                <li key={key}>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    fullWidth
-                    className="h-auto justify-start whitespace-normal py-2 text-left"
-                    disabled={resting}
-                    onClick={() => submit(t(key))}
-                  >
-                    {t(key)}
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          </div>
         )}
-        {chat.exchanges.map((exchange, i) => (
-          <AskAiAnswer
-            key={exchange.id}
-            exchange={exchange}
-            last={i === chat.exchanges.length - 1}
-            plans={plans}
-            showMe={showMe}
-            onShowMe={showControl}
-            onAnswer={(answer) => {
-              const live = liveExchange(exchange.id);
-              if (live) void chatSession().answerRequest(live, answer);
-            }}
-            onRetry={() => void chatSession().retry(page)}
-            onFeedback={(value) => {
-              const live = liveExchange(exchange.id);
-              if (live) chatSession().sendFeedback(live, value);
-            }}
-            onOpenPlan={(plan) => void open(plan)}
-          />
-        ))}
       </div>
 
-      <footer className="flex-none border-t border-stroke-subtle px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
+      <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
         {resting ? (
-          <p className="text-sm text-content-secondary">{t('askAi.resting')}</p>
+          <p className="px-4 py-3 text-sm text-content-secondary">{t('askAi.resting')}</p>
         ) : chat.full && !working ? (
-          <div className="flex items-center justify-between gap-2 text-sm text-content-secondary">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 text-sm text-content-secondary">
             {t('askAi.full')}
-            <Button size="sm" variant="ghost" onClick={() => chatSession().newChat()}>
+            <Button size="sm" variant="ghost" onClick={newChat}>
               {t('askAi.newChat')}
             </Button>
           </div>
         ) : (
-          <form
-            className="flex items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault();
-              submit();
+          <AskAiComposer
+            ref={input}
+            value={draft}
+            onChange={(next) => {
+              setCommandError(null);
+              setDraft(next);
             }}
-          >
-            <Textarea
-              ref={input}
-              value={draft}
-              rows={2}
-              maxLength={1000}
-              resize="none"
-              placeholder={t('askAi.placeholder')}
-              aria-label={t('askAi.question')}
-              className="min-h-[2.5rem] flex-1 text-base md:text-sm"
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={onComposerKey}
-            />
-            {working ? (
-              <Button size="md" variant="secondary" onClick={() => chatSession().stop()}>
-                {t('askAi.stop')}
-              </Button>
-            ) : (
-              <Button size="md" variant="primary" type="submit" disabled={!draft.trim()}>
-                {t('askAi.send')}
-              </Button>
-            )}
-          </form>
+            onSubmit={(text) => submit(text)}
+            commands={menu}
+            error={commandError}
+            working={working}
+            onStop={() => chatSession().stop()}
+            touch={variant === 'sheet'}
+            placeholder={t(PLACEHOLDERS[mode])}
+          />
         )}
-        <p className="mt-1 text-micro text-content-tertiary">{t('askAi.fine')}</p>
       </footer>
-    </section>
+    </Landmark>
   );
 }

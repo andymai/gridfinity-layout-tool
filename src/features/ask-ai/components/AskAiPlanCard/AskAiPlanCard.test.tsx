@@ -16,11 +16,12 @@ const plan: PlanView = {
 };
 
 describe('AskAiPlanCard', () => {
-  it('captions the plan and opens it in the editor', () => {
+  it('captions the plan once, and opens it as a preview', () => {
     const onOpen = vi.fn();
     render(<AskAiPlanCard plan={plan} onOpen={onOpen} />);
     expect(screen.getByText('6 × 4 units · 2 bins · 1 in the stash')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Open in the editor' }));
+    expect(screen.getByText('Workbench')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open as preview' }));
     expect(onOpen).toHaveBeenCalledWith(plan);
   });
 

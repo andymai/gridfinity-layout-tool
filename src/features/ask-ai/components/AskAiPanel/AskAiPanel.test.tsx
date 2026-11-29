@@ -46,7 +46,7 @@ beforeEach(() => {
 
 describe('AskAiPanel', () => {
   it('offers starter questions in an empty chat', () => {
-    render(<AskAiPanel variant="docked" onClose={() => undefined} />);
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
     expect(screen.getByText('Add a 1 × 1 bin for M3 screws to this layout.')).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
   });
@@ -54,7 +54,14 @@ describe('AskAiPanel', () => {
   it('previews a change on the open layout, applies it as one undo step, and shows a label', async () => {
     const jump = vi.fn();
     const findControl = (label: string) => (label === 'Half-grid mode' ? jump : null);
-    render(<AskAiPanel variant="docked" onClose={() => undefined} findControl={findControl} />);
+    render(
+      <AskAiPanel
+        variant="docked"
+        mode="layout"
+        onClose={() => undefined}
+        findControl={findControl}
+      />
+    );
 
     fetchMock.mockResolvedValueOnce(
       sse([
@@ -71,9 +78,11 @@ describe('AskAiPanel', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await screen.findByText('Ask AI suggests changes to this layout')).toBeInTheDocument();
+    const card = await screen.findByRole('group', { name: input.summary });
+    expect(card).toHaveTextContent('Proposed change');
     expect(bodyOf(0)).toMatchObject({ op: 'ask', door: 'app', page: 'app/layout' });
-    expect(screen.getByText('Add “M3 screws”: 1 × 1 at 3, 0, height 3u')).toBeInTheDocument();
+    expect(card).toHaveTextContent('1 bin 1 × 1 × 3u');
+    expect(card).toHaveTextContent('M3 screws');
     expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
 
     const before = useLayoutStore.getState().layout.bins.length;
@@ -111,19 +120,44 @@ describe('AskAiPanel', () => {
       door: 'app',
       results: [{ callId: 'toolu_c', status: 'shared', data: { outcome: 'applied' } }],
     });
-    // The folded steps count the change in the reader's language.
-    expect(screen.getByRole('button', { name: '1 change set' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Prepared changes' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Applied' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
     fireEvent.click(label);
     expect(jump).toHaveBeenCalledOnce();
   });
 
+  it('runs /help in the app, and names a command that it does not know', () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/help' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByRole('region', { name: 'What Ask AI can do here' })).toBeInTheDocument();
+    expect(field).toHaveValue('');
+    fireEvent.change(field, { target: { value: '/wipe' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByRole('alert')).toHaveTextContent('There is no /wipe command here.');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('closes the side sheet on Escape from inside it only', () => {
+    const onClose = vi.fn();
+    render(<AskAiPanel variant="side" mode="layout" onClose={onClose} />);
+    const sheet = screen.getByRole('complementary', { name: 'Ask AI' });
+    expect(sheet).not.toHaveAttribute('aria-modal');
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it('keeps an unsent question when the panel closes, and clears it on send', async () => {
-    const first = render(<AskAiPanel variant="overlay" onClose={() => undefined} />);
+    const first = render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
       target: { value: 'Which bins fit a 3 × 2 gap?' },
     });
     first.unmount();
-    render(<AskAiPanel variant="overlay" onClose={() => undefined} />);
+    render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     const field = screen.getByRole('textbox', { name: 'Your question' });
     expect(field).toHaveValue('Which bins fit a 3 × 2 gap?');
     expect(sessionStorage.getItem('gridfinity:ask-ai-draft')).toBe('Which bins fit a 3 × 2 gap?');
@@ -145,10 +179,10 @@ describe('AskAiPanel', () => {
 
   it('says that Ask AI is off until tomorrow, and takes no question', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
-    render(<AskAiPanel variant="overlay" onClose={() => undefined} />);
+    render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     fireEvent.click(screen.getByText('Where is there room for another 2 × 2 bin?'));
     await waitFor(() =>
-      expect(screen.getAllByText('Ask AI is off until tomorrow.').length).toBeGreaterThan(0)
+      expect(screen.getAllByText(/Ask AI reached its limit for today/).length).toBeGreaterThan(0)
     );
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });

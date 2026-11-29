@@ -7,19 +7,26 @@ interface TabletPanelOverlayProps {
   children: ReactNode;
 }
 
+/** A key from a field that points at an option of its open list, or from inside a menu or a list box. */
+function inOpenMenu(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  if (target.getAttribute('aria-activedescendant')) return true;
+  return target.closest('[role="listbox"], [role="menu"]') !== null;
+}
+
 /**
  * Overlay wrapper for tablet panel mode.
  * Slides in from specified side with backdrop.
  */
 export function TabletPanelOverlay({ isOpen, onClose, side, children }: TabletPanelOverlayProps) {
   // Close on escape key. Capture phase so grid/canvas keydown handlers that
-  // stop propagation can't starve the overlay while it covers the screen.
+  // stop propagation can't starve the overlay while it covers the screen. An
+  // open menu inside takes its own Escape first: background shortcuts also
+  // prevent Escape's default, so the overlay asks the key's target instead.
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key === 'Escape' && !inOpenMenu(e.target)) onClose();
     };
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);

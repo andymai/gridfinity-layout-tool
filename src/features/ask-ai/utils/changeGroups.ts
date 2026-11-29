@@ -1,0 +1,183 @@
+import type { ProposeChangesInput } from '@/agent/contract';
+import type { Layout } from '@/core/types';
+import type { TFunction } from '@/i18n';
+import { opNames } from './changePreview';
+
+/** What a change set does, by kind, as the card sums it up: no places, only what changes. */
+export type ChangeGroup =
+  | {
+      readonly kind: 'add';
+      readonly count: number;
+      readonly size: string;
+      /** What the bins of the group share besides their size: their category and layer. */
+      readonly details: readonly string[];
+      /** The labels of the labelled bins. */
+      readonly names: readonly string[];
+      /** What each bin holds, for the bins that the set fills. */
+      readonly contents: readonly { readonly name: string; readonly holds: string }[];
+    }
+  | {
+      readonly kind: 'category';
+      readonly count: number;
+      readonly categories: readonly { readonly name: string; readonly color: string | null }[];
+    }
+  | { readonly kind: 'layer'; readonly count: number }
+  | {
+      readonly kind: 'update';
+      readonly count: number;
+      readonly items: readonly { readonly name: string; readonly values: string }[];
+    }
+  | {
+      readonly kind: 'move';
+      readonly count: number;
+      /** The layer that the bins move to, in a layout with more than one layer. */
+      readonly details: readonly string[];
+      readonly names: readonly string[];
+    }
+  | {
+      readonly kind: 'stash' | 'delete';
+      readonly count: number;
+      readonly names: readonly string[];
+    };
+
+type NamedKind = 'stash' | 'delete';
+
+/**
+ * The set's ops grouped by kind, in this order: added bins by size, layers,
+ * categories, moves, updates, the stash, deletes. `after` is the layout that
+ * the set makes, for the colors of new categories; null when it does not apply.
+ */
+export function changeGroups(
+  input: ProposeChangesInput,
+  layout: Layout,
+  after: Layout | null,
+  t: TFunction,
+  locale: string
+): ChangeGroup[] {
+  const on = opNames(input, layout, t, locale);
+  const added = new Map<
+    string,
+    {
+      count: number;
+      size: string;
+      details: string[];
+      names: string[];
+      contents: { name: string; holds: string }[];
+    }
+  >();
+  const categories: { name: string; color: string | null }[] = [];
+  // Each bin counts once: its last move, stash or delete is where it ends,
+  // and its updates merge into one row.
+  const fates = new Map<string, { kind: 'move' | NamedKind; details: string[]; label: string }>();
+  const updates = new Map<string, { name: string; values: string[] }>();
+  const keyOf = (target: { id: string } | { ref: string }): string =>
+    'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
+  let layers = 0;
+  const known = new Set(layout.categories.map((category) => category.id));
+  const colorOf = (name: string): string | null =>
+    after?.categories.find((category) => !known.has(category.id) && category.name === name)
+      ?.color ?? null;
+
+  for (const op of input.ops) {
+    switch (op.op) {
+      case 'addBin': {
+        const size = t('askAi.change.group.size', {
+          width: String(op.width),
+          depth: String(op.depth),
+          height: String(op.height),
+        });
+        // Bins share a row only when they share all that the card says of them.
+        const stash = on.inStash(op.layer);
+        const details = [
+          ...(stash ? [t('askAi.change.inStash')] : []),
+          ...(op.category ? [on.category(op.category)] : []),
+          ...(on.layered && !stash ? [t('askAi.change.layer', { layer: on.layer(op.layer) })] : []),
+        ];
+        const key = [size, ...details].join('|');
+        const group = added.get(key) ?? { count: 0, size, details, names: [], contents: [] };
+        group.count++;
+        const label = op.label?.trim() ?? '';
+        if (label) group.names.push(label);
+        if (op.items && op.items.length > 0) {
+          group.contents.push({
+            name: label || t('askAi.change.aBin'),
+            holds: on.items(op.items),
+          });
+        }
+        added.set(key, group);
+        break;
+      }
+      case 'addCategory':
+        categories.push({ name: op.name, color: colorOf(op.name) });
+        break;
+      case 'addLayer':
+        layers++;
+        break;
+      case 'moveBin': {
+        const label = on.label(op.bin);
+        if (on.inStash(op.layer)) {
+          fates.set(keyOf(op.bin), { kind: 'stash', details: [], label });
+          break;
+        }
+        // The map shows no layer, so a move names the layer that it goes to.
+        const details = on.layered ? [t('askAi.change.layer', { layer: on.layer(op.layer) })] : [];
+        fates.set(keyOf(op.bin), { kind: 'move', details, label });
+        break;
+      }
+      case 'stashBin':
+        fates.set(keyOf(op.bin), { kind: 'stash', details: [], label: on.label(op.bin) });
+        break;
+      case 'deleteBin':
+        fates.set(keyOf(op.bin), { kind: 'delete', details: [], label: on.label(op.bin) });
+        break;
+      case 'updateBin': {
+        const update = updates.get(keyOf(op.bin)) ?? { name: on.name(op.bin), values: [] };
+        for (const value of on.updateValues(op)) {
+          if (!update.values.includes(value)) update.values.push(value);
+        }
+        updates.set(keyOf(op.bin), update);
+        break;
+      }
+      default: {
+        const _exhaustive: never = op;
+        return _exhaustive;
+      }
+    }
+    on.note(op);
+  }
+
+  const groups: ChangeGroup[] = [...added.values()].map((group) => ({
+    kind: 'add',
+    ...group,
+  }));
+  if (layers > 0) groups.push({ kind: 'layer', count: layers });
+  if (categories.length > 0) {
+    groups.push({ kind: 'category', count: categories.length, categories });
+  }
+  const moves = new Map<string, { count: number; details: string[]; names: string[] }>();
+  const named: Record<NamedKind, { count: number; names: string[] }> = {
+    stash: { count: 0, names: [] },
+    delete: { count: 0, names: [] },
+  };
+  for (const fate of fates.values()) {
+    if (fate.kind !== 'move') {
+      named[fate.kind].count++;
+      if (fate.label) named[fate.kind].names.push(fate.label);
+      continue;
+    }
+    const key = fate.details.join('|');
+    const group = moves.get(key) ?? { count: 0, details: fate.details, names: [] };
+    group.count++;
+    if (fate.label) group.names.push(fate.label);
+    moves.set(key, group);
+  }
+  for (const group of moves.values()) groups.push({ kind: 'move', ...group });
+  // A bin that the set deletes shows as deleted only.
+  const items = [...updates]
+    .filter(([key]) => fates.get(key)?.kind !== 'delete')
+    .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
+  if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
+  if (named.stash.count > 0) groups.push({ kind: 'stash', ...named.stash });
+  if (named.delete.count > 0) groups.push({ kind: 'delete', ...named.delete });
+  return groups;
+}

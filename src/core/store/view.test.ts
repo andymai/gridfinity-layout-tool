@@ -332,4 +332,24 @@ describe('view store', () => {
       expect(getState().layerViewMode).toBe('all');
     });
   });
+
+  it('toggles the right panel beside a dock without the reader setting, and starts hidden each time', () => {
+    const view = useViewStore.getState();
+    view.setRightPanelYielded(true);
+    useViewStore.getState().toggleRightPanel();
+    expect(useViewStore.getState()).toMatchObject({
+      rightPanelPeek: true,
+      rightPanelCollapsed: false,
+    });
+    useViewStore.getState().toggleRightPanel();
+    expect(useViewStore.getState().rightPanelPeek).toBe(false);
+    useViewStore.getState().toggleRightPanel();
+    useViewStore.getState().setRightPanelYielded(false);
+    expect(useViewStore.getState()).toMatchObject({
+      rightPanelPeek: false,
+      rightPanelCollapsed: false,
+    });
+    useViewStore.getState().toggleRightPanel();
+    expect(useViewStore.getState().rightPanelCollapsed).toBe(true);
+  });
 });

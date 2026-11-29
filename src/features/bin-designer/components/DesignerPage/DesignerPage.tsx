@@ -42,6 +42,7 @@ import { RemixBanner } from './RemixBanner';
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useShareLoading } from './useShareLoading';
 import { useFractionalEdgeMismatch } from './useFractionalEdgeMismatch';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
 
 /**
  * Designer page for creating, previewing, sharing, and exporting bin designs.
@@ -50,7 +51,7 @@ import { useFractionalEdgeMismatch } from './useFractionalEdgeMismatch';
  * and the header actions and dialogs required to edit parameters, auto-generate meshes, autosave, share/load designs,
  * and open the export flow.
  */
-export function DesignerPage() {
+export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
   // Initialize designer - ensures we always have an active design
   // Must be called before useAutoSave to set currentDesignId
   useDesignerInit();
@@ -126,7 +127,12 @@ export function DesignerPage() {
       {!isDesktop && <MobileTitleBar />}
 
       {/* Header / Action bar */}
-      <DesignerHeader isDesktop={isDesktop} isMobile={isMobile} nameEditor={nameEditor} />
+      <DesignerHeader
+        isDesktop={isDesktop}
+        isMobile={isMobile}
+        nameEditor={nameEditor}
+        AskAiButton={AskAiButton}
+      />
 
       {shareLoading && <ShareLoadingBanner />}
 
@@ -143,6 +149,7 @@ export function DesignerPage() {
 
       {/* Main content - responsive layout */}
       <DesignerMainContent
+        dock={askAiDock}
         isDesktop={isDesktop}
         isMobile={isMobile}
         isLandscape={isLandscape}

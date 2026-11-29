@@ -1,0 +1,94 @@
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { Button, cn } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
+import type { Decision } from '../../store/askAiDecisions';
+import { AskAiDrawerMap } from '../AskAiDrawerMap';
+
+export interface AskAiDecisionRowProps {
+  /** The id of the propose_changes call that the reader decided on. */
+  readonly callId: string;
+}
+
+const CHECK = 'M3.5 8.5l3 3 6-7';
+const UNDO = ['M4 6h6a3 3 0 0 1 0 6H7', 'M6 3.5L3.5 6 6 8.5'];
+
+/**
+ * What a change card leaves after the reader decides: the applied set, with
+ * Undo while it is the last undo step, or a set that did not apply.
+ */
+export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
+  const t = useTranslation();
+  const decision = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
+  const step = undoStepOf(callId);
+  const onTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
+  if (!decision) return null;
+  const applied = decision.outcome === 'applied';
+  return (
+    <section
+      aria-label={applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
+      className="flex animate-fade-in-up items-center gap-3 rounded-xl border border-stroke-subtle bg-surface/50 py-2.5 pr-2.5 pl-3"
+    >
+      {applied && decision.grid && decision.bins && (
+        <AskAiDrawerMap
+          grid={decision.grid}
+          bins={decision.bins}
+          label={t('askAi.change.mapLabel')}
+          tone="mini"
+          className="h-12 w-15 flex-none rounded-md bg-surface"
+        />
+      )}
+      <div className="min-w-0 flex-1">
+        <p
+          className={cn(
+            'flex items-center gap-1 text-micro font-semibold tracking-wide uppercase',
+            applied ? 'text-success' : 'text-content-tertiary'
+          )}
+        >
+          {applied && (
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3 w-3"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d={CHECK} />
+            </svg>
+          )}
+          {applied ? t('askAi.decision.applied') : t('askAi.step.notApplied')}
+        </p>
+        <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
+      </div>
+      {applied && onTop && (
+        <Button
+          size="sm"
+          variant="secondary"
+          className="h-8 flex-none px-3"
+          leftIcon={
+            <svg
+              viewBox="0 0 16 16"
+              className="h-3.5 w-3.5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              {UNDO.map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </svg>
+          }
+          onClick={() => useHistoryStore.getState().undo()}
+        >
+          {t('common.undo')}
+        </Button>
+      )}
+    </section>
+  );
+}

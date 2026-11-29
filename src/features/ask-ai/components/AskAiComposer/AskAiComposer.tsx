@@ -1,0 +1,331 @@
+import { forwardRef, useId, useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Button, Popover, ProgressBar, Textarea, cn } from '@/design-system';
+import { useTranslation } from '@/i18n';
+
+/** A command that the menu offers while the reader types after a slash. */
+export interface ComposerCommand {
+  readonly name: string;
+  /** The arguments as the menu shows them, for a command that takes any. */
+  readonly args?: string;
+  readonly description: string;
+}
+
+export interface AskAiComposerProps {
+  readonly value: string;
+  readonly onChange: (value: string) => void;
+  /** Sends the field, or the given text, as when Enter picks a command. */
+  readonly onSubmit: (text?: string) => void;
+  /** An answer streams: Stop takes the place of Send. */
+  readonly working: boolean;
+  readonly onStop: () => void;
+  /** Touch: a one-line field with a round 40 px button, as on a phone. */
+  readonly touch?: boolean;
+  /** The field's hint, which names the tool on screen. */
+  readonly placeholder: string;
+  /** How full the chat is, from 0 to 1; null before the first answer. */
+  readonly fill?: number | null;
+  /** Condenses the earlier messages now, from the meter's popover. */
+  readonly onCompact?: () => void;
+  /** The commands that match what follows a slash at the start of the field. */
+  readonly commands?: readonly ComposerCommand[];
+  /** Why the last command did not run. */
+  readonly error?: string | null;
+}
+
+// Past this the chat soon condenses its earlier messages, so the meter warns.
+const NEARLY_FULL = 0.8;
+
+function ChatMeter({
+  fill,
+  onCompact,
+}: {
+  readonly fill: number;
+  readonly onCompact?: () => void;
+}) {
+  const t = useTranslation();
+  const anchor = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const percent = Math.round(Math.max(0, Math.min(1, fill)) * 100);
+  const nearlyFull = fill >= NEARLY_FULL;
+  return (
+    <div
+      className={cn(
+        'flex flex-none items-center gap-1.5',
+        nearlyFull ? 'text-warning' : 'text-content-tertiary'
+      )}
+    >
+      <ProgressBar
+        value={percent}
+        label={t('askAi.meter.name')}
+        className={cn(
+          'h-[3px] w-14 bg-stroke',
+          nearlyFull ? '[&>div]:bg-warning' : '[&>div]:bg-content-tertiary'
+        )}
+      />
+      <Button
+        ref={anchor}
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className="h-auto p-0 text-[11px] leading-4 font-normal text-current hover:bg-transparent hover:text-content-secondary"
+        onClick={() => setOpen(!open)}
+      >
+        {t('askAi.meter.label', { percent: String(percent) })}
+      </Button>
+      <Popover
+        anchorRef={anchor}
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        placement="top-start"
+        aria-label={t('askAi.meter.name')}
+        className="w-64 p-3"
+      >
+        <p className="text-xs leading-5 text-content-secondary">{t('askAi.meter.hint')}</p>
+        {onCompact && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2.5 h-8 w-full"
+            onClick={() => {
+              setOpen(false);
+              onCompact();
+            }}
+          >
+            {t('askAi.meter.compact')}
+          </Button>
+        )}
+      </Popover>
+    </div>
+  );
+}
+
+/** The question field with Send inside it, and the line that says answers can be wrong. */
+export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>(
+  function AskAiComposer(
+    {
+      value,
+      onChange,
+      onSubmit,
+      working,
+      onStop,
+      touch = false,
+      placeholder,
+      fill = null,
+      onCompact,
+      commands = [],
+      error = null,
+    },
+    ref
+  ) {
+    const t = useTranslation();
+    const menuId = useId();
+    const errorId = useId();
+    const empty = !value.trim();
+    const [highlight, setHighlight] = useState(0);
+    // Escape closes the menu until the reader types again.
+    const [closedFor, setClosedFor] = useState<string | null>(null);
+    const menuOpen = commands.length > 0 && closedFor !== value;
+    const active = menuOpen ? commands[Math.min(highlight, commands.length - 1)] : undefined;
+
+    function change(next: string): void {
+      setHighlight(0);
+      onChange(next);
+    }
+
+    function pick(command: ComposerCommand, submit: boolean): void {
+      const text = `/${command.name}${command.args ? ' ' : ''}`;
+      if (submit && !command.args) {
+        change('');
+        if (!working) onSubmit(text);
+        return;
+      }
+      change(text);
+    }
+
+    function onKey(event: KeyboardEvent<HTMLTextAreaElement>): void {
+      if (event.nativeEvent.isComposing) return;
+      if (menuOpen && active) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault();
+          const step = event.key === 'ArrowDown' ? 1 : -1;
+          setHighlight((commands.indexOf(active) + step + commands.length) % commands.length);
+          return;
+        }
+        if (event.key === 'Tab' && !event.shiftKey) {
+          event.preventDefault();
+          pick(active, false);
+          return;
+        }
+        if (event.key === 'Enter' && !event.shiftKey) {
+          event.preventDefault();
+          pick(active, true);
+          return;
+        }
+        if (event.key === 'Escape') {
+          // The menu takes this Escape, so an overlay or a sheet stays open.
+          event.preventDefault();
+          event.stopPropagation();
+          event.nativeEvent.stopImmediatePropagation();
+          setClosedFor(value);
+          return;
+        }
+      }
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (!working) onSubmit();
+      }
+    }
+
+    return (
+      <form
+        className={cn('relative flex-none', touch ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-3 pb-3.5')}
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!working) onSubmit();
+        }}
+      >
+        {menuOpen && (
+          <ul
+            id={menuId}
+            role="listbox"
+            aria-label={t('askAi.command.menu')}
+            className="absolute right-4 bottom-full left-4 mb-1.5 animate-fade-in-up overflow-hidden rounded-xl border border-stroke bg-surface-elevated py-1 shadow-[var(--shadow-floating)]"
+          >
+            {commands.map((command) => (
+              // The field keeps the focus and takes the keys; a click picks too.
+              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+              <li
+                key={command.name}
+                id={`${menuId}-${command.name}`}
+                role="option"
+                aria-selected={command === active}
+                className={cn(
+                  'flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm',
+                  command === active ? 'bg-accent-muted' : 'hover:bg-surface-hover'
+                )}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => pick(command, true)}
+              >
+                <span className="font-mono font-semibold text-content">/{command.name}</span>
+                {command.args && (
+                  <span className="font-mono text-xs text-content-tertiary">{command.args}</span>
+                )}
+                <span className="ml-auto truncate pl-2 text-xs text-content-secondary">
+                  {command.description}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div
+          data-focus-ring
+          className={cn(
+            'flex items-end gap-2 border border-stroke bg-surface focus-within:border-accent',
+            touch ? 'rounded-[22px] p-1.5' : 'rounded-xl py-2 pr-2 pl-3'
+          )}
+        >
+          {touch && (
+            // A phone has no keys to type the slash and pick, so a button opens the menu.
+            <Button
+              type="button"
+              iconOnly
+              variant="ghost"
+              aria-label={t('askAi.command.menu')}
+              className="h-10 w-10 flex-none rounded-full p-0 font-mono text-base text-content-secondary"
+              onClick={(event) => {
+                change('/');
+                setClosedFor(null);
+                event.currentTarget.parentElement?.querySelector('textarea')?.focus();
+              }}
+            >
+              /
+            </Button>
+          )}
+          <Textarea
+            ref={ref}
+            value={value}
+            rows={touch ? 1 : 2}
+            maxLength={1000}
+            resize="none"
+            placeholder={placeholder}
+            aria-label={t('askAi.question')}
+            aria-autocomplete="list"
+            aria-controls={menuOpen ? menuId : undefined}
+            aria-activedescendant={active ? `${menuId}-${active.name}` : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={cn(
+              'min-h-0 flex-1 rounded-none border-0 bg-transparent px-0 hover:border-transparent',
+              touch ? 'py-[9px] text-base leading-[22px]' : 'py-0.5 text-sm leading-5'
+            )}
+            onChange={(event) => change(event.target.value)}
+            onKeyDown={onKey}
+          />
+          {working ? (
+            <Button
+              type="button"
+              iconOnly
+              aria-label={t('askAi.stop')}
+              title={t('askAi.stop')}
+              variant="secondary"
+              className={cn(
+                'flex-none p-0',
+                touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg'
+              )}
+              onClick={onStop}
+            >
+              <svg viewBox="0 0 16 16" className="h-3 w-3" fill="currentColor" aria-hidden="true">
+                <rect x="3" y="3" width="10" height="10" rx="2" />
+              </svg>
+            </Button>
+          ) : (
+            <Button
+              iconOnly
+              type="submit"
+              aria-label={t('askAi.send')}
+              title={t('askAi.send')}
+              variant={empty ? 'secondary' : 'primary'}
+              disabled={empty}
+              className={cn(
+                'flex-none border-0 p-0',
+                touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg',
+                empty && 'bg-surface-elevated text-content-disabled'
+              )}
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className={touch ? 'h-[17px] w-[17px]' : 'h-[15px] w-[15px]'}
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M8 13V3M4 7l4-4 4 4" />
+              </svg>
+            </Button>
+          )}
+        </div>
+        {error && (
+          <p id={errorId} role="alert" className="mt-2 px-0.5 text-xs text-warning">
+            {error}
+          </p>
+        )}
+        <div
+          className={cn(
+            'mt-2 flex items-start gap-3 leading-4 text-content-tertiary',
+            touch ? 'px-1 text-xs' : 'px-0.5 text-[11px]'
+          )}
+        >
+          {fill !== null && <ChatMeter fill={fill} onCompact={onCompact} />}
+          <p className={cn('min-w-0 flex-1', touch && fill === null && 'text-center')}>
+            {t('askAi.fine')}
+          </p>
+        </div>
+      </form>
+    );
+  }
+);

@@ -246,6 +246,81 @@ describe('createSession', () => {
     });
   });
 
+  it('records where each question was asked, and asks it there again on Retry', async () => {
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'First.'));
+    await session.ask('Q?', 'app/layout');
+    expect(bodyOf(0)).toMatchObject({ question: 'Q?', page: 'app/layout' });
+    expect(state.exchanges[0].page).toBe('app/layout');
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/designer');
+    expect(bodyOf(1)).toMatchObject({ page: 'app/designer' });
+    expect(state.exchanges.at(-1)?.page).toBe('app/designer');
+  });
+
+  it('keeps the signed turn whole, so a field that a newer server adds goes back with it', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'Hi.' }] }],
+        [
+          'done',
+          {
+            turn: {
+              question: 'Q?',
+              page: 'app/layout',
+              locale: 'en',
+              v: 2,
+              tokens: { input: 1200, output: 80 },
+              signature: 'a'.repeat(64),
+            },
+          },
+        ],
+      ])
+    );
+    await session.ask('Q?', 'app/layout');
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Next?', 'app/layout');
+    expect((bodyOf(1).turns as Record<string, unknown>[])[0]).toMatchObject({
+      v: 2,
+      tokens: { input: 1200, output: 80 },
+      signature: 'a'.repeat(64),
+    });
+  });
+
+  it('restores the page of each question and the change sets that it proposed', () => {
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'session-0009',
+        turns: [
+          {
+            question: 'Add bins',
+            page: 'app/layout',
+            locale: 'en',
+            signature: 'a'.repeat(64),
+            messages: [
+              [
+                { type: 'text', text: 'Here.' },
+                {
+                  type: 'tool_use',
+                  id: 'toolu_c',
+                  name: 'propose_changes',
+                  input: { summary: 'Spices', ops: [] },
+                },
+              ],
+              [{ type: 'text', text: 'Added.' }],
+            ],
+          },
+        ],
+      })
+    );
+    const restored = start();
+    restored.restore();
+    expect(state.exchanges[0]).toMatchObject({ page: 'app/layout', text: 'Added.' });
+    expect(state.exchanges[0].steps).toEqual([
+      { id: 'toolu_c', kind: 'change', state: 'done', label: 'Spices' },
+    ]);
+  });
+
   it('sends a thumb once for each value', async () => {
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Q?', '/');

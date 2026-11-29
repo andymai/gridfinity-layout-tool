@@ -429,7 +429,8 @@ describe('ToastContainer', () => {
 
       const container = screen.getByRole('region');
       expect(container.className).toContain('bottom-4');
-      expect(container.className).toContain('right-4');
+      // Left of an open Ask AI panel, which sets --ask-ai-dock.
+      expect(container.className).toContain('right-[calc(1rem+var(--ask-ai-dock,0px))]');
     });
 
     it('uses top positioning on mobile', () => {

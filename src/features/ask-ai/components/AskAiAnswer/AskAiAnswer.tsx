@@ -5,8 +5,11 @@ import { isLive } from '@/agent/client/session';
 import type { Exchange, RequestAnswer } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { Button, IconButton, cn } from '@/design-system';
-import { useTranslation } from '@/i18n';
-import { stepSummary, stepText } from '../../utils/stepText';
+import { useLocale, useTranslation } from '@/i18n';
+import { modeOf } from '../../utils/askAiMode';
+import type { AskAiMode } from '../../utils/askAiMode';
+import { stepSentence, stepText } from '../../utils/stepText';
+import { AskAiDecisionRow } from '../AskAiDecisionRow';
 import { AskAiPlanCard } from '../AskAiPlanCard';
 import { AskAiRequestCard } from '../AskAiRequestCard';
 
@@ -21,7 +24,17 @@ export interface AskAiAnswerProps {
   readonly onRetry: () => void;
   readonly onFeedback: (value: 1 | -1) => void;
   readonly onOpenPlan: (plan: PlanView) => void;
+  /** Tag the question with the tool it was asked in, once a chat spans tools. */
+  readonly showMode?: boolean;
+  /** The tool on screen now, where a change card can apply. */
+  readonly toolMode?: AskAiMode;
 }
+
+const TOOL_NAMES: Record<AskAiMode, string> = {
+  layout: 'toolSwitcher.layout',
+  designer: 'toolSwitcher.binDesigner',
+  baseplate: 'toolSwitcher.baseplateGenerator',
+};
 
 // The answer is HTML from render.ts, which escapes all raw HTML but <kbd>.
 // These classes style what Markdown makes inside it.
@@ -33,8 +46,9 @@ const ANSWER_HTML = cn(
   '[&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-surface-secondary [&_pre]:p-2 [&_pre]:text-xs',
   '[&_table]:block [&_table]:overflow-x-auto [&_table]:text-xs [&_td]:border [&_td]:border-stroke-subtle [&_td]:px-2 [&_th]:border [&_th]:border-stroke-subtle [&_th]:px-2',
   '[&_kbd]:rounded [&_kbd]:border [&_kbd]:border-stroke [&_kbd]:px-1 [&_kbd]:font-mono [&_kbd]:text-[0.85em]',
-  '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-secondary [&_.ui-label]:px-1 [&_.ui-label]:font-medium',
-  '[&_.ui-label-show]:cursor-pointer [&_.ui-label-show]:text-accent [&_.ui-label-show]:underline [&_.ui-label-show]:decoration-dotted [&_.ui-label-show]:underline-offset-2 [&_.ui-label-show:hover]:bg-accent-muted',
+  '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-elevated [&_.ui-label]:px-1 [&_.ui-label]:font-medium',
+  // A label that Show me can jump to is a chip, with the host's arrow after it.
+  '[&_.ui-label-show]:inline-flex [&_.ui-label-show]:cursor-pointer [&_.ui-label-show]:items-center [&_.ui-label-show]:gap-1 [&_.ui-label-show]:rounded-md [&_.ui-label-show]:border [&_.ui-label-show]:border-stroke [&_.ui-label-show]:bg-surface-elevated [&_.ui-label-show]:py-px [&_.ui-label-show]:pr-1.5 [&_.ui-label-show]:pl-[7px] [&_.ui-label-show]:align-[1px] [&_.ui-label-show]:text-xs [&_.ui-label-show]:leading-[18px] [&_.ui-label-show]:transition-colors [&_.ui-label-show:hover]:border-stroke-strong [&_.ui-label-show_svg]:text-accent',
   '[&_.code-block]:my-2 [&_.code-block]:grid [&_.copy-code]:justify-self-end [&_.copy-code]:text-xs [&_.copy-code]:text-content-secondary'
 );
 
@@ -48,11 +62,19 @@ export function AskAiAnswer({
   onRetry,
   onFeedback,
   onOpenPlan,
+  showMode = false,
+  toolMode = 'layout',
 }: AskAiAnswerProps) {
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
   const [copied, setCopied] = useState(false);
   const live = isLive(exchange);
+  const mode = modeOf(exchange.page);
+  // A request that failed without a connection says so, and what to do.
+  const notice =
+    exchange.notice === 'failed' && typeof navigator !== 'undefined' && !navigator.onLine
+      ? 'offline'
+      : exchange.notice;
   const segments = answerSegments(exchange.text, {
     streaming: live,
     // The app has no docs captures; their lines drop out.
@@ -62,7 +84,9 @@ export function AskAiAnswer({
     showMe,
     copyLabel: t('askAi.copy'),
   });
-  const summary = stepSummary(exchange, t);
+  const { locale } = useLocale();
+  const summary = stepSentence(exchange.steps, t, locale);
+  const failedOnly = exchange.steps.every((step) => step.state === 'error');
 
   // The buttons and links in the HTML are real buttons and links; one
   // listener on their container handles their clicks.
@@ -105,14 +129,59 @@ export function AskAiAnswer({
   }
 
   return (
-    <article className="mb-6">
-      <p className="mb-2 ml-auto w-fit max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-br-sm bg-accent-muted px-3 py-2 text-sm font-medium text-content">
-        {exchange.question}
-      </p>
+    <article className="mb-6 flex flex-col gap-3.5">
+      <div className="ml-auto flex max-w-[85%] flex-col items-end gap-1">
+        {showMode && mode && (
+          <span className="px-1 text-micro text-content-tertiary">
+            {t('askAi.inTool', { tool: t(TOOL_NAMES[mode]) })}
+          </span>
+        )}
+        <p className="w-fit rounded-[12px_12px_4px_12px] border border-stroke bg-surface-elevated px-3 py-2 text-sm leading-5 break-words whitespace-pre-wrap text-content">
+          {exchange.question}
+        </p>
+      </div>
 
+      {summary && !live && (
+        <Button
+          size="sm"
+          variant="ghost"
+          className="-ml-1.5 h-auto self-start px-1.5 py-0.5 text-left font-normal whitespace-normal text-content-tertiary"
+          aria-expanded={showSteps}
+          onClick={() => setShowSteps(!showSteps)}
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className={cn('h-3.5 w-3.5 flex-none', failedOnly ? 'text-error' : 'text-success')}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d={failedOnly ? 'M4.5 4.5l7 7M11.5 4.5l-7 7' : 'M3.5 8.5l3 3 6-7'} />
+          </svg>
+          {summary}
+          <svg
+            viewBox="0 0 16 16"
+            className={cn(
+              'h-3 w-3 flex-none transition-transform duration-(--motion-fast)',
+              showSteps && 'rotate-90'
+            )}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.6}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M6 4l4 4-4 4" />
+          </svg>
+        </Button>
+      )}
       {exchange.steps.length > 0 && (live || showSteps) && (
         <ol
-          className="mb-2 space-y-0.5 text-xs text-content-secondary"
+          className={cn('space-y-0.5 text-xs text-content-secondary', !live && '-mt-2 pl-5')}
           aria-label={t('askAi.steps')}
         >
           {exchange.steps.map((step) => (
@@ -120,7 +189,7 @@ export function AskAiAnswer({
               <span
                 aria-hidden="true"
                 className={cn(
-                  'h-2 w-2 flex-none rounded-full',
+                  'h-1.5 w-1.5 flex-none rounded-full',
                   step.state === 'running' && 'animate-pulse bg-accent motion-reduce:animate-none',
                   step.state === 'done' && 'bg-success',
                   step.state === 'error' && 'bg-danger',
@@ -132,26 +201,19 @@ export function AskAiAnswer({
           ))}
         </ol>
       )}
-      {summary && !live && (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={showSteps}
-          onClick={() => setShowSteps(!showSteps)}
-        >
-          <svg
-            viewBox="0 0 16 16"
-            className={cn('h-3 w-3 transition-transform', showSteps && 'rotate-90')}
-            fill="currentColor"
-            aria-hidden="true"
-          >
-            <path d="M6 4l4 4-4 4z" />
-          </svg>
-          {summary}
-        </Button>
-      )}
 
-      {exchange.request && <AskAiRequestCard request={exchange.request} onAnswer={onAnswer} />}
+      {exchange.request && (
+        <AskAiRequestCard
+          request={exchange.request}
+          onAnswer={onAnswer}
+          inLayout={toolMode === 'layout'}
+        />
+      )}
+      {/* While a card asks, it is the live answer; the row it leaves comes after. */}
+      {!exchange.request &&
+        exchange.steps
+          .filter((step) => step.kind === 'change')
+          .map((step) => <AskAiDecisionRow key={step.id} callId={step.id} />)}
 
       {live && !exchange.text && (
         <p className="animate-pulse text-sm text-content-secondary motion-reduce:animate-none">
@@ -190,20 +252,40 @@ export function AskAiAnswer({
       </div>
 
       {exchange.status === 'stopped' && (
-        <p className="mt-2 text-xs text-content-secondary">{t('askAi.notice.stopped')}</p>
+        <p className="text-xs text-content-secondary">{t('askAi.notice.stopped')}</p>
       )}
-      {exchange.notice && (
-        <p className="mt-2 text-xs text-content-secondary">
-          {t(`askAi.notice.${exchange.notice}`)}
-        </p>
-      )}
+      {notice && <p className="text-xs text-content-secondary">{t(`askAi.notice.${notice}`)}</p>}
 
       {!live && exchange.status !== 'asking' && (
-        <div className="mt-2 flex items-center gap-1 text-xs">
+        <div className="-mt-1.5 flex items-center gap-0.5 text-xs">
           {exchange.text && (
-            <Button size="sm" variant="ghost" onClick={() => void copy()}>
-              {copied ? t('askAi.copied') : t('askAi.copy')}
-            </Button>
+            <IconButton
+              size="sm"
+              aria-label={copied ? t('askAi.copied') : t('askAi.copy')}
+              title={copied ? t('askAi.copied') : t('askAi.copy')}
+              className="h-7 w-7 text-content-tertiary"
+              onClick={() => void copy()}
+            >
+              <svg
+                viewBox="0 0 16 16"
+                className="h-3.5 w-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.5}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {copied ? (
+                  <path d="M3.5 8.5l3 3 6-7" />
+                ) : (
+                  <>
+                    <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" />
+                    <path d="M3 10.5V4a1.5 1.5 0 0 1 1.5-1.5H10" />
+                  </>
+                )}
+              </svg>
+            </IconButton>
           )}
           {/* Its question asked again could apply the same changes again. */}
           {last && (!exchange.applied || exchange.notice === 'appliedRetry') && (
@@ -216,6 +298,7 @@ export function AskAiAnswer({
               <IconButton
                 size="sm"
                 aria-label={t('askAi.good')}
+                className="h-7 w-7 text-content-tertiary"
                 pressed={exchange.feedback === 1}
                 onClick={() => onFeedback(1)}
               >
@@ -233,6 +316,7 @@ export function AskAiAnswer({
               <IconButton
                 size="sm"
                 aria-label={t('askAi.bad')}
+                className="h-7 w-7 text-content-tertiary"
                 pressed={exchange.feedback === -1}
                 onClick={() => onFeedback(-1)}
               >

@@ -35,7 +35,7 @@ import {
   DesignLinkingDialogs,
   SharedLayoutImporter,
   SharedLayoutBanner,
-  DesignerPage,
+  DesignerRoute,
   BaseplateRoute,
   BaseplateLibraryInitMount,
   SupportersPage,
@@ -64,7 +64,7 @@ import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
 import { BinContextMenuWrapper } from '@/shell/Mobile/BinContextMenuWrapper';
 import { TabletPanelOverlay, TabletPanelTriggers } from '@/shell/Tablet';
-import { AskAiMount } from '@/shell/AskAi';
+import { MutationsRelay, useAskAiShell } from '@/shell/AskAi';
 import { LiveRegion } from '@/shell/LiveRegion';
 import { ShellGrid } from '@/shell/layouts/ShellGrid';
 import { LocalMutationsProvider } from '@/shared/contexts';
@@ -193,6 +193,8 @@ export default function App() {
     closeRightPanel,
   } = useTabletPanels(isTablet);
 
+  const askAi = useAskAiShell({ ...routeFlags, isNonLayoutRoute, openLeftPanel, closeRightPanel });
+
   const { layers, categories } = useLayoutStore(
     useShallow((state) => ({
       layers: state.layout.layers,
@@ -260,6 +262,7 @@ export default function App() {
   const wrapWithMutations = (content: React.ReactNode) => {
     const dialogs = (
       <>
+        <MutationsRelay />
         <HalfGridModeBlockedHost />
         <Suspense fallback={null}>
           <DesignLinkingDialogs />
@@ -303,7 +306,7 @@ export default function App() {
     }
 
     const page = isDesignerRoute
-      ? { Page: DesignerPage, loading: t('loading.designer') }
+      ? { Page: DesignerRoute, loading: t('loading.designer') }
       : isBaseplateRoute
         ? { Page: BaseplateRoute, loading: t('loading.baseplate') }
         : isLabelsRoute
@@ -316,7 +319,7 @@ export default function App() {
     if (page) {
       return (
         <Suspense fallback={<LoadingFallback label={page.loading} />}>
-          <page.Page />
+          <page.Page {...askAi.slots} />
         </Suspense>
       );
     }
@@ -343,6 +346,7 @@ export default function App() {
               isMobileHelpOpen={isMobileHelpOpen}
               setIsMobileHelpOpen={setIsMobileHelpOpen}
               saveStatus={saveStatus}
+              AskAiButton={askAi.slots.AskAiButton}
             />
           </Suspense>
         </div>
@@ -361,7 +365,7 @@ export default function App() {
             </Suspense>
           )}
 
-          <Header saveStatus={saveStatus} />
+          <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
 
           <div className="flex-1 flex overflow-hidden">
             <main className="flex-1 flex flex-col overflow-hidden bg-surface">
@@ -382,8 +386,6 @@ export default function App() {
               <RightPanel />
             </PanelErrorBoundary>
           </TabletPanelOverlay>
-
-          <AskAiMount variant="tablet" onShowSidebar={openLeftPanel} onOpen={closeRightPanel} />
 
           <DragPreview />
 
@@ -431,7 +433,7 @@ export default function App() {
           </Suspense>
         )}
 
-        <Header saveStatus={saveStatus} />
+        <Header saveStatus={saveStatus} AskAiButton={askAi.slots.AskAiButton} />
 
         {/* Main content area */}
         <div className="flex-1 flex overflow-hidden">
@@ -454,7 +456,7 @@ export default function App() {
           <PanelErrorBoundary panelName="Inspector">
             <RightPanel />
           </PanelErrorBoundary>
-          <AskAiMount variant="desktop" />
+          {askAi.slots.askAiDock}
         </div>
 
         {/* Floating drag preview */}
@@ -498,6 +500,7 @@ export default function App() {
         </Suspense>
       </BackgroundMountBoundary>
       {routeContent}
+      {askAi.mount}
       {/* Outside routeContent: a conflict can start on any route, and the autosave waits for this dialog. */}
       <LayoutConflictHost />
       {/* The only reader of liveMessage. It stays outside routeContent so that

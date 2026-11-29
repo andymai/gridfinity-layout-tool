@@ -51,9 +51,11 @@ export function RightPanel() {
     }
   }, []);
 
-  const { collapsed, toggle, setLayoutExportOpen } = useViewStore(
+  const { collapsed, docked, toggle, setLayoutExportOpen } = useViewStore(
     useShallow((state) => ({
-      collapsed: state.rightPanelCollapsed,
+      // A dock in the panel's place hides it until the reader brings it back.
+      collapsed: state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed,
+      docked: state.rightPanelYielded,
       toggle: state.toggleRightPanel,
       setLayoutExportOpen: state.setLayoutExportOpen,
     }))
@@ -96,8 +98,8 @@ export function RightPanel() {
             size="sm"
             touchTarget={false}
             onClick={toggle}
-            title={t('rightPanel.expandPanel')}
-            aria-label={t('rightPanel.expandRightPanel')}
+            title={docked ? t('askAi.showInspector') : t('rightPanel.expandPanel')}
+            aria-label={docked ? t('askAi.showInspector') : t('rightPanel.expandRightPanel')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {ICON_PATHS.chevronDoubleLeft.map((d) => (
