@@ -70,6 +70,15 @@ export interface LabelTabConfig {
    */
   readonly height?: number;
   /**
+   * The shelf's ceiling rises with `extraWallHeightMm`, as the walls and the
+   * stacking lip do, on a bin with no dividers (`labelShelfCollarRoomMm`).
+   * Absent = the ceiling of the bin without the collar, which is where every
+   * design saved before this field put its shelf, so a design keeps the
+   * geometry it was printed with until its owner edits the tabs or the collar.
+   * The store sets it on those edits (`updateLabel`, `setParam`).
+   */
+  readonly followsExtraWallHeight?: boolean;
+  /**
    * Raised rim along each tab's free edge (the edge opposite its anchor wall)
    * that stops a loose paper/vinyl label sliding off. Absent/false =
    * flat shelf, the legacy behavior. Enabling it drops the shelf by

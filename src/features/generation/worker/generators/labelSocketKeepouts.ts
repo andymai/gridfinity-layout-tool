@@ -7,7 +7,7 @@ import {
   labelPlateWidthMm,
 } from '@/shared/constants/labelPlates';
 import { isPartialMask } from '@/shared/utils/cellMask';
-import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
+import { labelShelfCollarMm, planLabelTabLayout } from '@/shared/utils/labelTabPlan';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { quantize, stableSerialize } from './cacheKeyUtils';
 import { planLabelPlateSeats } from './labelTabBuilder';
@@ -80,13 +80,14 @@ export function planLabelShelfKeepouts(
   const layout = planLabelTabLayout(params, innerW, innerD, interiorHeight, wallThickness);
   if (!layout) return [];
   const { shelfTopZ, tabDepth } = layout.dims;
+  const ceilingMm = interiorHeight + labelShelfCollarMm(params);
   const highest = defaultLabelShelfTopMm(
-    interiorHeight,
+    ceilingMm,
     params.base.stackingLip,
     params.label,
     labelShelfKeepoutMm(params)
   );
-  if (highest >= interiorHeight || shelfTopZ < highest) return [];
+  if (highest >= ceilingMm || shelfTopZ < highest) return [];
 
   const reach = 0.75 * Math.min(wallThickness, params.compartments.thickness);
   return layout.plannedRows.flatMap((planned) => {

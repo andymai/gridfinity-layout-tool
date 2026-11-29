@@ -1855,12 +1855,16 @@
         "height": {
           "type": "number",
           "minimum": 9,
-          "maximum": 350,
+          "maximum": 450,
           "x-constant": {
             "minimum": "DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT",
             "maximum": "DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_HEIGHT"
           },
           "description": "Z position in mm of the shelf TOP above the cavity floor. Absent means the wall top. Lowering it creates a tuck-under pocket between rim and shelf."
+        },
+        "followsExtraWallHeight": {
+          "type": "boolean",
+          "description": "Raise the shelf's ceiling with extraWallHeightMm, on a bin with no dividers. Absent keeps the ceiling of the bin without it, where older designs put the shelf. The designer sets it when you turn tabs on, set their height, or change the extra wall height."
         },
         "lip": {
           "type": "boolean",

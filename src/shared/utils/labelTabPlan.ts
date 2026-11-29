@@ -35,6 +35,7 @@ import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfini
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
+import { isSocketlessBase } from '@/features/bin-designer/types/base';
 import {
   LID_CLICK_RAIL_DROP_BELOW_WALL,
   LID_CLICK_RAIL_TOP_CHAMFER,
@@ -135,16 +136,17 @@ export function planLabelTabLayout(
 
   // `shelfTopZ` is the Z of the shelf TOP above the cavity floor (mm).
   // When `params.label.height` is undefined, anchor to the interior ceiling
-  // (`wallHeight` here is the pipeline's interiorHeight) — sunk by the
-  // stacking relief for click-in sockets on lipped bins, so a seated plate
+  // (`wallHeight` here is the pipeline's interiorHeight, raised by the collar
+  // per `labelShelfCollarMm`) — sunk by the stacking relief for click-in sockets on lipped bins, so a seated plate
   // (plus emboss/print proudness) can't lift a stacked bin's foot. When
   // explicitly set, place the shelf at that Z so the user can drop it down
   // to leave a tuck-under pocket above.
   // The geometry is built in a local frame (shelf top at Z=tabHeight) and
   // then translated up by `shelfTopZ - tabHeight`, so the entire
   // shelf+gusset assembly slides down as a unit.
+  const ceilingMm = wallHeight + labelShelfCollarMm(params);
   const shelfTopZ = resolveLabelShelfTopMm(
-    wallHeight,
+    ceilingMm,
     params.base.stackingLip,
     params.label,
     labelShelfKeepoutMm(params)
@@ -153,8 +155,8 @@ export function planLabelTabLayout(
   // Safety: tab must fit within wall height AND between floor and shelfTopZ.
   // `shelfTopZ - tabHeight` is the Z of the gusset bottom; if it's <= 0 the
   // gusset would clip the floor.
-  if (tabHeight > wallHeight || tabHeight <= 0) return null;
-  if (shelfTopZ > wallHeight || shelfTopZ - tabHeight <= 0) return null;
+  if (tabHeight > ceilingMm || tabHeight <= 0) return null;
+  if (shelfTopZ > ceilingMm || shelfTopZ - tabHeight <= 0) return null;
 
   // Defense in depth: the UI clamps depth ≤ innerD-1, but a cloud-share
   // payload could carry a config where the tab body would extend past the
@@ -568,6 +570,57 @@ export function footprintFoulsRailBand(
 }
 
 /**
+ * The exterior-wall collar (`extraWallHeightMm`), resolved as `deriveDimensions`
+ * resolves it: a base-only bin has no walls to raise, and a stray NaN or
+ * negative reads as none.
+ */
+export function collarHeightMm(
+  params: Pick<BinParams, 'extraWallHeightMm'> & {
+    readonly base: Pick<BinParams['base'], 'style' | 'tile'>;
+  }
+): number {
+  if (params.base.tile === true && !isSocketlessBase(params.base.style)) return 0;
+  const raw = params.extraWallHeightMm ?? 0;
+  return Number.isFinite(raw) ? Math.max(0, raw) : 0;
+}
+
+type LabelShelfCollarHost = Pick<BinParams, 'extraWallHeightMm'> & {
+  readonly base: Pick<BinParams['base'], 'style' | 'tile'>;
+  readonly compartments: Pick<BinParams['compartments'], 'cells'>;
+};
+
+/**
+ * How far a label shelf's ceiling can rise into the collar (mm). The collar
+ * lifts the walls and the lip, so the ceiling under the lip's taper rises with
+ * them. Dividers do not: under a collar they stop at the nominal ceiling. A
+ * shelf raised past one would stand above the wall it hangs from, or leave the
+ * end the divider holds (which takes no gusset) over open air, so a bin with
+ * dividers keeps its shelves at the nominal ceiling.
+ */
+export function labelShelfCollarRoomMm(params: LabelShelfCollarHost): number {
+  const { cells } = params.compartments;
+  return cells.some((id) => id !== cells[0]) ? 0 : collarHeightMm(params);
+}
+
+/**
+ * How far this design's label shelf ceiling sits above the pipeline's
+ * `interiorHeight` (mm): {@link labelShelfCollarRoomMm} for a label marked to
+ * follow the collar, and none for an older design, which keeps the plane its
+ * shelf was printed on.
+ *
+ * Every shelf-plane consumer adds this to `interiorHeight` (the planner, the
+ * divider-pattern and fillet keep-outs, the ghost and the panel), so a shelf
+ * and the space reserved for it cannot sit on different planes.
+ */
+export function labelShelfCollarMm(
+  params: LabelShelfCollarHost & {
+    readonly label: Pick<BinParams['label'], 'followsExtraWallHeight'>;
+  }
+): number {
+  return params.label.followsExtraWallHeight === true ? labelShelfCollarRoomMm(params) : 0;
+}
+
+/**
  * Interior dimensions a label tab is planned against, from params alone.
  *
  * Mirrors `deriveDimensions` (pipeline/context.ts), which is the real source.
@@ -616,8 +669,7 @@ export function labelTabInteriorDims(params: BinParams): {
   );
   // Kept out of `interiorHeight` exactly as the pipeline keeps it out, so
   // interior features stay on their plane; the lip and the lid ride on it.
-  const rawCollar = params.extraWallHeightMm ?? 0;
-  const collarHeight = Number.isFinite(rawCollar) ? Math.max(0, rawCollar) : 0;
+  const collarHeight = collarHeightMm(params);
 
   if (innerW <= 0 || innerD <= 0 || interiorHeight <= 0) return null;
   return { innerW, innerD, wallHeight, interiorHeight, collarHeight };

@@ -414,6 +414,10 @@ export function validateLabel(label: unknown): string | null {
         return 'label.height must be greater than label.depth';
       }
     }
+    // Optional field; absent = the shelf ceiling ignores extraWallHeightMm (legacy).
+    if (label.followsExtraWallHeight !== undefined && !isBoolean(label.followsExtraWallHeight)) {
+      return 'label.followsExtraWallHeight must be boolean';
+    }
     // Optional field; absent = back-edge anchor (legacy).
     if (label.edges !== undefined && !['back', 'front', 'both'].includes(label.edges as string)) {
       return 'label.edges must be "back", "front", or "both"';

@@ -99,8 +99,10 @@ describe('minHeightUnits', () => {
 describe('mm ceilings derived from MAX_HEIGHT', () => {
   const tallestInteriorMm = DESIGNER_CONSTRAINTS.MAX_HEIGHT * GRIDFINITY.HEIGHT_UNIT;
 
-  it('lets a label tab reach the top of the tallest bin', () => {
-    expect(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_HEIGHT).toBe(tallestInteriorMm);
+  it('lets a label tab reach the top of the tallest bin, extra wall height included', () => {
+    expect(DESIGNER_CONSTRAINTS.MAX_LABEL_TAB_HEIGHT).toBe(
+      tallestInteriorMm + DESIGNER_CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT
+    );
   });
 
   it('lets a scoop rise to the top of the tallest bin', () => {

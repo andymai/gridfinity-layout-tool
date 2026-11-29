@@ -77,9 +77,9 @@ export const CONSTRAINTS = {
   // Label tab height is the Z of the shelf top above the cavity floor (mm).
   // Static bounds for API payloads — the client's UI uses a dynamic max
   // tied to the current bin's interior height. Floor (9) = MIN_LABEL_TAB_DEPTH + 1;
-  // ceiling (350) = MAX_HEIGHT * 7mm (heightUnitMm).
+  // ceiling (450) = MAX_HEIGHT * 7mm (heightUnitMm) + MAX_EXTRA_WALL_HEIGHT.
   MIN_LABEL_TAB_HEIGHT: 9,
-  MAX_LABEL_TAB_HEIGHT: 350,
+  MAX_LABEL_TAB_HEIGHT: 450,
   // Inset moves the tab inward from its anchor wall.
   MIN_LABEL_TAB_INSET: 0,
   MAX_LABEL_TAB_INSET: 100,

@@ -101,6 +101,55 @@ describe('useDesignerStore', () => {
     });
   });
 
+  describe('label shelf following the extra wall height', () => {
+    const savedWithTabs = (): void => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          height: 6,
+          extraWallHeightMm: 4,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true },
+        },
+      });
+    };
+    const follows = (): boolean | undefined =>
+      useDesignerStore.getState().params.label.followsExtraWallHeight;
+
+    it('marks the label when tabs are turned on', () => {
+      useDesignerStore.getState().updateLabel({ enabled: true });
+      expect(follows()).toBe(true);
+    });
+
+    it('marks the label when a height is written', () => {
+      savedWithTabs();
+      useDesignerStore.getState().updateLabel({ height: 38 });
+      expect(follows()).toBe(true);
+    });
+
+    it('leaves a saved label unmarked through other tab edits', () => {
+      savedWithTabs();
+      useDesignerStore.getState().updateLabel({ width: 60 });
+      useDesignerStore.getState().updateLabel({ enabled: true, depth: 10 });
+      expect(follows()).toBeUndefined();
+    });
+
+    it('marks an enabled label when the extra wall height changes', () => {
+      savedWithTabs();
+      useDesignerStore.getState().setParam('extraWallHeightMm', 5);
+      expect(follows()).toBe(true);
+      useDesignerStore.getState().undo();
+      expect(follows()).toBeUndefined();
+    });
+
+    it('leaves a label alone when tabs are off or the design loads whole', () => {
+      useDesignerStore.getState().setParam('extraWallHeightMm', 5);
+      expect(follows()).toBeUndefined();
+      savedWithTabs();
+      useDesignerStore.getState().setParams({ extraWallHeightMm: 6 });
+      expect(follows()).toBeUndefined();
+    });
+  });
+
   describe('resetToDefaults', () => {
     it('should reset params to defaults', () => {
       useDesignerStore.getState().setParam('width', 5);
