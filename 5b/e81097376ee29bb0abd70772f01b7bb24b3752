@@ -1,0 +1,23 @@
+src/shell/AskAi/adapters/designRules.ts
+  s_cbdce95362cca9::t_d109dbba7c92c2 127-131
+src/test/hostileProposals.ts
+  s_cbdce95362cca9::t_3f3c8f7dc6d9db 167-168
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_d109dbba7c92c2 251-254
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5be81097376ee29bb0abd70772f01b7bb24b3752",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
