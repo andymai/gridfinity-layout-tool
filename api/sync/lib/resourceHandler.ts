@@ -31,6 +31,7 @@ import { getEntry, tombstone, upsertEntry, type IndexEntry } from '../../lib/use
 import { checkQuota } from '../../lib/quota.js';
 import { compareForTiebreaker } from '../../lib/lwwTiebreaker.js';
 import { unheldMeshes } from '../../lib/meshIndex.js';
+import { observeHttpRequest, recordSyncCommit } from '../../lib/serverEvents.js';
 
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
 
@@ -261,6 +262,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
 
     const newEntry: IndexEntry = { modifiedAt, sizeBytes };
     await upsertEntry(redis, userId, config.kind, id, newEntry);
+    recordSyncCommit(config.kind, 'put');
 
     res.status(200).json({ envelope, indexEntry: newEntry });
   }
@@ -283,6 +285,7 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
       // Never existed — write a tombstone so peer devices learn about
       // the deletion on next pull. Idempotent.
       await tombstone(redis, userId, config.kind, id, Date.now());
+      recordSyncCommit(config.kind, 'delete');
       res.status(204).end();
       return;
     }
@@ -290,10 +293,12 @@ export function createSyncResourceHandler<TEnvelope extends SyncEnvelope>(
     // modifiedAt comes from a client clock, which can run ahead of this one.
     // The deletion must still sort after the version it deletes.
     await tombstone(redis, userId, config.kind, id, Math.max(Date.now(), existing.modifiedAt + 1));
+    recordSyncCommit(config.kind, 'delete');
     res.status(204).end();
   }
 
   return async function handler(req: VercelRequest, res: VercelResponse): Promise<void> {
+    observeHttpRequest(res, 'sync_resource', req.method, config.kind);
     if (!requireMethod(req, res, ['GET', 'PUT', 'DELETE'])) return;
     if (config.enabled && !config.enabled()) {
       serviceUnavailable(res);

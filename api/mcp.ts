@@ -6,7 +6,7 @@ import { createMcpServer, MCP_TOOL_NAMES } from './lib/mcp/server.js';
 import { clientToken, observeToolCalls, protocolVersion } from './lib/mcp/telemetry.js';
 import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
 import { mcpCallsKey } from './lib/redisKeys.js';
-import { captureServerEvent } from './lib/serverEvents.js';
+import { captureServerEvent, observeHttpRequest } from './lib/serverEvents.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
@@ -75,6 +75,7 @@ function bodyBytes(req: VercelRequest): number {
  * and transport, so no state outlives it.
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  observeHttpRequest(res, 'mcp', req.method);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (!enabled()) return refuse(res, 503, 'The Gridfinity Layout Tool MCP server is off.');
   // Stateless: no server-sent stream to open and no session to end.
