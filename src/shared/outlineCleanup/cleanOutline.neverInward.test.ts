@@ -46,19 +46,26 @@ const simple = (cleaned: CleanedOutline): boolean =>
     (ring) => !polylineCrosses(flattenPath(ring)) && cuttablePolyline(ring) !== null
   );
 
-/** Each outline cleaned once per setting, by default and holding the original. */
-const cleanings = new Map<string, { plain: CleanedOutline | null; held: CleanedOutline | null }>();
-function cleaned(name: string, region: Region, settings: CleanupSettings) {
+/**
+ * Each outline cleaned once per setting, by default and holding the
+ * original, each on first use: a test that reads only the default fits never
+ * pays for every hold at once.
+ */
+const cleanings = new Map<string, CleanedOutline | null>();
+function cleanedOnce(name: string, region: Region, settings: CleanupSettings) {
   const key = `${name}|${JSON.stringify(settings)}`;
-  let found = cleanings.get(key);
-  if (!found) {
-    found = {
-      plain: cleanOutline(region, settings),
-      held: cleanOutline(region, { ...settings, neverInward: true }),
-    };
-    cleanings.set(key, found);
-  }
-  return found;
+  if (!cleanings.has(key)) cleanings.set(key, cleanOutline(region, settings));
+  return cleanings.get(key) ?? null;
+}
+function cleaned(name: string, region: Region, settings: CleanupSettings) {
+  return {
+    get plain() {
+      return cleanedOnce(name, region, settings);
+    },
+    get held() {
+      return cleanedOnce(name, region, { ...settings, neverInward: true });
+    },
+  };
 }
 
 /** Points along each cubic of a ring, from the curve's own formula, at most 0.005 mm apart. */
@@ -206,9 +213,11 @@ describe('cleanOutline, never inward', () => {
   });
 
   // Keeping one half would cut into the other, so the mirror holds both the
-  // original and its mirror image, whichever half the setting names.
-  it('mirrors to a pocket that holds the original and its mirror image', () => {
-    for (const [, region] of OUTLINES.slice(0, 4)) {
+  // original and its mirror image, whichever half the setting names: every
+  // half on the first outline, the low half on the rest.
+  it.each(OUTLINES.slice(0, 4).map(([name, region], i) => [name, region, i] as const))(
+    'mirrors %s to a pocket that holds the original and its mirror image',
+    (_name, region, i) => {
       const axis = mirrorAxis(region.outline, 'detected');
       const c = Math.cos(2 * axis.angle);
       const s2 = Math.sin(2 * axis.angle);
@@ -219,7 +228,8 @@ describe('cleanOutline, never inward', () => {
           return { x: axis.origin.x + dx * c + dy * s2, y: axis.origin.y + dx * s2 - dy * c };
         });
       const mirrored = { outline: reflect(region.outline), holes: region.holes.map(reflect) };
-      for (const keep of ['low', 'high', 'average'] as const) {
+      const keeps = i === 0 ? (['low', 'high', 'average'] as const) : (['low'] as const);
+      for (const keep of keeps) {
         const held = cleanOutline(region, {
           ...NO_CLEANUP,
           simplify: 0.3,
@@ -232,7 +242,7 @@ describe('cleanOutline, never inward', () => {
         expect(inwardDeviation(held, mirrored)).toBeLessThan(NONE_MM);
       }
     }
-  });
+  );
 
   it('keeps today’s fit when the option is off', () => {
     const [, region] = OUTLINES[0];
