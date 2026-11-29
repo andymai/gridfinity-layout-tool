@@ -236,9 +236,9 @@ const layoutSubject: HostileSubject = {
     { path: 'ops.0.y', step: 0.5 },
     { path: 'ops.0.width', step: 0.5 },
     { path: 'ops.0.depth', step: 0.5 },
-    { path: 'ops.0.height', step: 1 },
+    { path: 'ops.0.height' },
     { path: 'ops.1.set.width', step: 0.5 },
-    { path: 'ops.1.set.height', step: 1 },
+    { path: 'ops.1.set.height' },
   ],
   lists: [
     { path: 'ops.0.items', item: 'nuts', indexed: false },
@@ -248,10 +248,6 @@ const layoutSubject: HostileSubject = {
   scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id'],
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
-  todo: (hostile) =>
-    /^ops\.\d+\.(set\.)?height$/.test(hostile.path ?? '') && hostile.name.endsWith('2.37')
-      ? 'the layout file takes any bin height from 2 up, and the inspector steps by whole units; a whole-unit rule is a product call'
-      : null,
   reset: () => {
     resetAllStores();
     useHistoryStore.getState().clear();
@@ -347,7 +343,8 @@ async function openDesign(): Promise<void> {
     ...params,
     width: 2,
     depth: 2,
-    height: 6,
+    // A fractional height, which each other change must leave as it is.
+    height: 6.25,
     label: { ...params.label, rowTexts: ['Front'] },
     compartments: {
       ...params.compartments,
@@ -396,6 +393,7 @@ const designSubject: HostileSubject = {
   output: proposeDesignChangesData,
   valid: [
     { path: 'width', value: 3 },
+    { path: 'height', value: 4.37 },
     // The designer takes pitches wider than the layout sidebar does.
     { path: 'gridUnitMm', value: 100 },
     { path: 'heightUnitMm', value: 25 },
@@ -406,7 +404,7 @@ const designSubject: HostileSubject = {
   numbers: [
     { path: 'width' },
     { path: 'depth' },
-    { path: 'height', step: 1 },
+    { path: 'height' },
     { path: 'wallThickness' },
     { path: 'gridUnitMm' },
     { path: 'heightUnitMm' },

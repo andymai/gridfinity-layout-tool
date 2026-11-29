@@ -124,11 +124,8 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
     }
   }
   // The least height depends on the base, which the designer's own checks know.
-  if (!within(params.height, 1, MAX_HEIGHT, true)) {
-    return {
-      path: 'height',
-      reason: `height is a whole number of height units, at most ${MAX_HEIGHT}.`,
-    };
+  if (!within(params.height, Number.MIN_VALUE, MAX_HEIGHT, false)) {
+    return { path: 'height', reason: `height is above 0 and at most ${MAX_HEIGHT} height units.` };
   }
   for (const key of ['cols', 'rows'] as const) {
     if (!within(params.compartments[key], 1, MAX_COMPARTMENT_GRID, true)) {
