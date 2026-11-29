@@ -1,0 +1,22 @@
+src/shared/generation/generationMetrics.ts
+  s_cbdce95362cca9::t_a99bcfc8bf5cfb 128-130
+  s_cbdce95362cca9::t_0861492ea2dd2e 110,112
+src/shared/generation/generationMetrics.test.ts
+  s_cbdce95362cca9::t_9af03b80da1f97 156-169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d1a49af1fa476247d9d9300a5ac790e479375b6",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
