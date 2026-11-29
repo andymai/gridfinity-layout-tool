@@ -28,6 +28,15 @@ function answerReads(allow: boolean): void {
   else emit('answer', { reads: allow });
 }
 
+// aria-disabled does not stop a link, so a click while the answer goes out opens nothing.
+function openChanges(event: MouseEvent): void {
+  if (busy.value) {
+    event.preventDefault();
+    return;
+  }
+  answerChanges(true);
+}
+
 function answerChanges(open: boolean): void {
   emit('answer', {
     ...(readable.value ? { reads: readsAnswer.value === true } : {}),
@@ -94,7 +103,7 @@ function answerChanges(open: boolean): void {
             target="_blank"
             rel="noopener"
             :aria-disabled="busy"
-            @click="answerChanges(true)"
+            @click="openChanges"
           >
             Open in the app
           </a>
