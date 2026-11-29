@@ -7,6 +7,8 @@ import type {
   SessionState,
 } from '@/agent/client/session';
 
+import { generateUUID } from '@/shared/utils/uuid';
+
 import { ASK_AI_ENDPOINT } from '../constants';
 
 const CHAT_KEY = 'gridfinity:ask-ai';
@@ -98,7 +100,7 @@ export function chatSession(): Session {
     apply: (call) =>
       bridge ? bridge.apply(call) : Promise.reject(new Error('Ask AI is not open')),
     declinedLabel: (call) => bridge?.declinedLabel(call) ?? '',
-    newId: () => crypto.randomUUID(),
+    newId: generateUUID,
   });
   return session;
 }
