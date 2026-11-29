@@ -91,6 +91,14 @@ describe('AskAiMount', () => {
     const tab = createEvent.keyDown(last, { key: 'Tab' });
     fireEvent(last, tab);
     expect(tab.defaultPrevented).toBe(true);
+    // A focused card that goes away leaves the focus on the page: Tab comes back in.
+    const question = within(dialog).getByRole('textbox', { name: 'Your question' });
+    expect(question).toHaveFocus();
+    question.blur();
+    const lost = createEvent.keyDown(document.body, { key: 'Tab' });
+    fireEvent(document.body, lost);
+    expect(lost.defaultPrevented).toBe(true);
+    expect(question).toHaveFocus();
     act(() => useAskAiStore.getState().setOpen(false));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(opener).toHaveFocus();

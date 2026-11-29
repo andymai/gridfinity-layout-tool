@@ -84,6 +84,12 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
       const first = focusable.item(0) as HTMLElement | null;
       const last = focusable.item(focusable.length - 1) as HTMLElement | null;
       const at = document.activeElement;
+      // A focused card that went away leaves the focus on the page; Tab brings it back in.
+      if (!container.contains(at)) {
+        event.preventDefault();
+        ((event.shiftKey ? last : first) ?? container).focus();
+        return;
+      }
       // From the dialog itself, Tab and Shift+Tab also wrap inside it.
       if (event.shiftKey && (at === first || at === container)) {
         event.preventDefault();
@@ -93,8 +99,9 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
         (first ?? container).focus();
       }
     };
-    container.addEventListener('keydown', wrap);
-    return () => container.removeEventListener('keydown', wrap);
+    // On the document, so a Tab from outside the dialog reaches it too.
+    document.addEventListener('keydown', wrap, true);
+    return () => document.removeEventListener('keydown', wrap, true);
   }, [overlay]);
 
   const findControl = useMemo(() => {
