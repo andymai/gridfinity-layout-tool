@@ -1,0 +1,30 @@
+src/shared/photo/downscalePhoto.test.ts
+  s_cbdce95362cca9::t_b5ba030a826600 235
+  s_cbdce95362cca9::t_f81d16ec684618 233-234,236-240
+src/shared/photo/jpegMetadata.ts
+  s_cbdce95362cca9::t_bc756362cfa19b 40-49
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathEditOverlay3D.tsx
+  s_cbdce95362cca9::t_1b16dcbd16c362 191-192,200,299,392
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutHandles3D.tsx
+  s_cbdce95362cca9::t_1b16dcbd16c362 109-116
+src/shared/photo/downscalePhoto.ts
+  s_cbdce95362cca9::t_bc756362cfa19b 114-119
+src/shared/photo/jpegMetadata.test.ts
+  s_cbdce95362cca9::t_f81d16ec684618 111-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7dc1eefa20f05b284f9b82f0a1c775b45bf9b6be",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
