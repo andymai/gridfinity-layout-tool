@@ -125,6 +125,12 @@ describe('docs-ask', () => {
     );
     expect((await handle('POST', { ...question, question: '' }))._status).toBe(400);
     expect((await handle('POST', { ...question, turns: 'nope' }))._status).toBe(400);
+    // A command comes from the app panel's menu only.
+    const plan = { name: 'plan', width: 6, depth: 4, unit: 'u' };
+    expect((await handle('POST', { ...question, command: plan }))._status).toBe(400);
+    expect(
+      (await handle('POST', { ...question, command: { ...plan, name: 'wipe' } }))._status
+    ).toBe(400);
   });
 
   it('limits each IP, a malformed question too', async () => {

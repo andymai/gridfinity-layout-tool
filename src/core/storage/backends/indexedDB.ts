@@ -16,6 +16,7 @@ import { openDB, type IDBPDatabase } from 'idb';
 import { compressLayout, decompressLayout } from '@/shared/utils';
 import type { Layout, LayoutLibrary, CompressedSnapshot, SharedWithMeEntry } from '@/core/types';
 import { LAYOUTS_STORE, LAYOUT_DB_NAME, LIBRARY_INDEX_KEY, LIBRARY_STORE } from '../storageKeys';
+import { createDbAccessor } from './openSingleton';
 
 const DB_NAME = LAYOUT_DB_NAME;
 const DB_VERSION = 3;
@@ -27,8 +28,33 @@ const ML_DATA_STORE = 'ml-data';
 const SHARED_WITH_ME_STORE = 'shared-with-me';
 const SHARED_WITH_ME_KEY = 'entries';
 
-// Database instance cache
-let dbInstance: IDBPDatabase | null = null;
+const layoutDb = createDbAccessor({
+  name: DB_NAME,
+  version: DB_VERSION,
+  upgrade(db) {
+    // Create layouts store if it doesn't exist
+    if (!db.objectStoreNames.contains(LAYOUTS_STORE)) {
+      db.createObjectStore(LAYOUTS_STORE);
+    }
+    // v2: Create snapshots store with layoutId index
+    if (!db.objectStoreNames.contains(SNAPSHOTS_STORE)) {
+      const store = db.createObjectStore(SNAPSHOTS_STORE, { keyPath: 'id' });
+      store.createIndex('byLayoutId', 'layoutId', { unique: false });
+    }
+    // v2: Create library store for library index metadata
+    if (!db.objectStoreNames.contains(LIBRARY_STORE)) {
+      db.createObjectStore(LIBRARY_STORE);
+    }
+    // v3: ML data store (label sizes, etc.)
+    if (!db.objectStoreNames.contains(ML_DATA_STORE)) {
+      db.createObjectStore(ML_DATA_STORE);
+    }
+    // v3: Shared-with-me entries
+    if (!db.objectStoreNames.contains(SHARED_WITH_ME_STORE)) {
+      db.createObjectStore(SHARED_WITH_ME_STORE);
+    }
+  },
+});
 
 /**
  * Check if IndexedDB is available in the current environment.
@@ -53,50 +79,9 @@ export async function isIndexedDBAvailable(): Promise<boolean> {
 /**
  * Open and return the layout database.
  * Creates the database and object stores if they don't exist.
- * Automatically reconnects if the browser closes the cached connection
- * (e.g. mobile background tab eviction, memory pressure).
  */
-export async function openLayoutDatabase(): Promise<IDBPDatabase> {
-  if (dbInstance) {
-    return dbInstance;
-  }
-
-  const db = await openDB(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      // Create layouts store if it doesn't exist
-      if (!db.objectStoreNames.contains(LAYOUTS_STORE)) {
-        db.createObjectStore(LAYOUTS_STORE);
-      }
-      // v2: Create snapshots store with layoutId index
-      if (!db.objectStoreNames.contains(SNAPSHOTS_STORE)) {
-        const store = db.createObjectStore(SNAPSHOTS_STORE, { keyPath: 'id' });
-        store.createIndex('byLayoutId', 'layoutId', { unique: false });
-      }
-      // v2: Create library store for library index metadata
-      if (!db.objectStoreNames.contains(LIBRARY_STORE)) {
-        db.createObjectStore(LIBRARY_STORE);
-      }
-      // v3: ML data store (label sizes, etc.)
-      if (!db.objectStoreNames.contains(ML_DATA_STORE)) {
-        db.createObjectStore(ML_DATA_STORE);
-      }
-      // v3: Shared-with-me entries
-      if (!db.objectStoreNames.contains(SHARED_WITH_ME_STORE)) {
-        db.createObjectStore(SHARED_WITH_ME_STORE);
-      }
-    },
-  });
-
-  // Clear cached instance if the browser closes the connection unexpectedly
-  // (e.g. background tab eviction on mobile, version change from another tab)
-  db.addEventListener('close', () => {
-    if (dbInstance === db) {
-      dbInstance = null;
-    }
-  });
-
-  dbInstance = db;
-  return dbInstance;
+export function openLayoutDatabase(): Promise<IDBPDatabase> {
+  return layoutDb.get();
 }
 
 /**
@@ -113,6 +98,7 @@ export async function saveLayout(id: string, layout: Layout): Promise<void> {
  * the stored index and returns the index to write, or null to write nothing.
  * IndexedDB runs one readwrite transaction on these stores at a time across
  * every tab, so no other tab can save between the read and the writes.
+ * `nextIndex` runs again if the connection is lost and the write runs again.
  *
  * @returns The index it wrote, or null when it wrote nothing
  */
@@ -121,24 +107,23 @@ export async function saveLayoutAndIndex(
   layout: Layout,
   nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
 ): Promise<LayoutLibrary | null> {
-  const db = await openLayoutDatabase();
   const compressed = compressLayout(layout);
-  const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
-  // idb rejects `done` when a request fails, whether or not it is awaited.
-  void tx.done.catch(() => undefined);
-  const libraryStore = tx.objectStore(LIBRARY_STORE);
-  const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
-  const next = nextIndex(stored);
-  if (!next) {
-    await tx.done;
-    return null;
-  }
-  await Promise.all([
-    tx.objectStore(LAYOUTS_STORE).put(compressed, key),
-    libraryStore.put(next, LIBRARY_KEY),
-    tx.done,
-  ]);
-  return next;
+  return layoutDb.run(async (db) => {
+    const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
+    const libraryStore = tx.objectStore(LIBRARY_STORE);
+    const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
+    const next = nextIndex(stored);
+    if (!next) {
+      await tx.done;
+      return null;
+    }
+    await Promise.all([
+      tx.objectStore(LAYOUTS_STORE).put(compressed, key),
+      libraryStore.put(next, LIBRARY_KEY),
+      tx.done,
+    ]);
+    return next;
+  });
 }
 
 /**
@@ -204,7 +189,6 @@ export async function loadLibraryIndex(): Promise<LayoutLibrary | null> {
  *   caller reloads, so the fresh page always opens a valid, empty database.
  */
 export async function clearAllData(): Promise<void> {
-  const db = await openLayoutDatabase();
   const stores = [
     LAYOUTS_STORE,
     SNAPSHOTS_STORE,
@@ -212,11 +196,10 @@ export async function clearAllData(): Promise<void> {
     ML_DATA_STORE,
     SHARED_WITH_ME_STORE,
   ] as const;
-  const tx = db.transaction(stores, 'readwrite');
-  for (const store of stores) {
-    void tx.objectStore(store).clear();
-  }
-  await tx.done;
+  await layoutDb.run(async (db) => {
+    const tx = db.transaction(stores, 'readwrite');
+    await Promise.all([...stores.map((store) => tx.objectStore(store).clear()), tx.done]);
+  });
 }
 /**
  * Save a snapshot to IndexedDB.
@@ -252,15 +235,16 @@ export async function deleteSnapshot(id: string): Promise<void> {
 }
 
 export async function deleteSnapshotsByLayoutId(layoutId: string): Promise<void> {
-  const db = await openLayoutDatabase();
-  const tx = db.transaction(SNAPSHOTS_STORE, 'readwrite');
-  const index = tx.store.index('byLayoutId');
-  let cursor = await index.openCursor(layoutId);
-  while (cursor) {
-    await cursor.delete();
-    cursor = await cursor.continue();
-  }
-  await tx.done;
+  await layoutDb.run(async (db) => {
+    const tx = db.transaction(SNAPSHOTS_STORE, 'readwrite');
+    const index = tx.store.index('byLayoutId');
+    let cursor = await index.openCursor(layoutId);
+    while (cursor) {
+      await cursor.delete();
+      cursor = await cursor.continue();
+    }
+    await tx.done;
+  });
 }
 
 /**
@@ -324,8 +308,5 @@ export async function clearSharedWithMeEntries(): Promise<void> {
  * Call this when the app is shutting down or before deleting the database.
  */
 export function closeDatabase(): void {
-  if (dbInstance) {
-    dbInstance.close();
-    dbInstance = null;
-  }
+  layoutDb.close();
 }

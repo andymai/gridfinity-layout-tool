@@ -334,30 +334,32 @@ export function savePersistedBinMesh(key: string, mesh: MeshData): void {
  */
 async function persistMesh(key: string, mesh: MeshData): Promise<void> {
   try {
-    const db = await meshDb.get();
     const meta: MeshMeta = { key, byteSize: meshDataByteSize(mesh), ts: nextStamp() };
+    await meshDb.run(async (db) => {
+      const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
+      await Promise.all([
+        writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh),
+        writeTx.objectStore(META_STORE).put(meta),
+        writeTx.done,
+      ]);
 
-    const writeTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
-    void writeTx.objectStore(BIN_MESHES_STORE).put({ key, mesh } satisfies StoredMesh);
-    void writeTx.objectStore(META_STORE).put(meta);
-    await writeTx.done;
+      // Plan eviction from the metadata store only (no mesh buffers), ascending by
+      // recency stamp — a single indexed read, not a cursor walk over a live tx.
+      const metas = (await db.getAllFromIndex(META_STORE, 'byTs')) as MeshMeta[];
+      let total = metas.reduce((sum, m) => sum + m.byteSize, 0);
+      if (total <= maxCacheBytes) return;
 
-    // Plan eviction from the metadata store only (no mesh buffers), ascending by
-    // recency stamp — a single indexed read, not a cursor walk over a live tx.
-    const metas = (await db.getAllFromIndex(META_STORE, 'byTs')) as MeshMeta[];
-    let total = metas.reduce((sum, m) => sum + m.byteSize, 0);
-    if (total <= maxCacheBytes) return;
-
-    const evictTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
-    const meshes = evictTx.objectStore(BIN_MESHES_STORE);
-    const metaStore = evictTx.objectStore(META_STORE);
-    for (const entry of metas) {
-      if (total <= maxCacheBytes) break;
-      void meshes.delete(entry.key);
-      void metaStore.delete(entry.key);
-      total -= entry.byteSize;
-    }
-    await evictTx.done;
+      const evictTx = db.transaction([BIN_MESHES_STORE, META_STORE], 'readwrite');
+      const meshes = evictTx.objectStore(BIN_MESHES_STORE);
+      const metaStore = evictTx.objectStore(META_STORE);
+      const deletes: Promise<void>[] = [];
+      for (const entry of metas) {
+        if (total <= maxCacheBytes) break;
+        deletes.push(meshes.delete(entry.key), metaStore.delete(entry.key));
+        total -= entry.byteSize;
+      }
+      await Promise.all([...deletes, evictTx.done]);
+    });
   } catch (e) {
     logger.warn('Failed to persist mesh', { error: String(e) });
   }

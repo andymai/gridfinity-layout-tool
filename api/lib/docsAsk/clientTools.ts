@@ -3,22 +3,31 @@ import {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
   PROPOSE_CHANGES,
+  formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
   formatProposeChanges,
+  formatReadMyBaseplate,
+  formatReadMyDesign,
   formatReadMyLayout,
+  myDesignsData,
   myLayoutsData,
   mySettingsData,
   proposeChangesData,
+  readMyBaseplateData,
+  readMyDesignData,
   readMyLayoutData,
 } from '../agent/index.js';
 import type {
+  MyDesignsData,
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
+  ReadMyBaseplateData,
+  ReadMyDesignData,
   ReadMyLayoutData,
 } from '../agent/index.js';
-import type { StepKind, StepText, ToolRun } from './tools.js';
+import type { Door, StepKind, StepText, ToolRun } from './tools.js';
 
 /**
  * A tool that the reader's browser runs on their own data once they allow it.
@@ -98,6 +107,49 @@ export const CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
     },
   ],
 ]);
+
+// Reads of designs and baseplates, which only the app door lists.
+const APP_READS: readonly (readonly [string, ClientTool])[] = [
+  [
+    'list_my_designs',
+    {
+      kind: 'yours',
+      label: () => 'Listing your designs',
+      step: { key: 'listDesigns' },
+      output: myDesignsData,
+      format: (data) => formatMyDesigns(data as MyDesignsData),
+    },
+  ],
+  [
+    'read_my_design',
+    {
+      kind: 'yours',
+      label: () => 'Reading your design',
+      step: { key: 'readDesign' },
+      output: readMyDesignData,
+      format: (data) => formatReadMyDesign(data as ReadMyDesignData),
+    },
+  ],
+  [
+    'read_my_baseplate',
+    {
+      kind: 'yours',
+      label: () => 'Reading your baseplate settings',
+      step: { key: 'readBaseplate' },
+      output: readMyBaseplateData,
+      format: (data) => formatReadMyBaseplate(data as ReadMyBaseplateData),
+    },
+  ],
+];
+
+export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
+  ...CLIENT_TOOLS,
+  ...APP_READS,
+]);
+
+/** The browser tools of a door. A call to a tool outside its door's map never runs. */
+export const clientToolsFor = (door: Door): ClientTools =>
+  door === 'app' ? APP_CLIENT_TOOLS : CLIENT_TOOLS;
 
 export const MAX_CLIENT_RESULTS = 16;
 

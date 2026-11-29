@@ -52,6 +52,7 @@ vi.mock('./lib/docsAsk/clientTools.js', async (importOriginal) => {
   return {
     ...actual,
     CLIENT_TOOLS: tools,
+    clientToolsFor: () => tools,
   };
 });
 

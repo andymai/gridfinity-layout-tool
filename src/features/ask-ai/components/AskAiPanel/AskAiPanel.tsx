@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
+import type { AskCommand } from '@/agent/contract';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange } from '../../utils/askAiChat';
 import { modeOf, pageFor } from '../../utils/askAiMode';
@@ -35,6 +38,8 @@ export interface AskAiPanelProps {
   readonly findControl?: (label: string) => (() => void) | null;
   /** Runs before a control shows or after a plan opens, to clear the way, such as closing an overlay. */
   readonly onLeave?: (to: 'control' | 'plan') => void;
+  /** The tool's own part: where in it the reader is, and its data for reads. */
+  readonly adapter?: AskAiAdapter | null;
 }
 
 // Near the end, the panel follows a streaming answer; further up, it offers to jump there.
@@ -54,14 +59,22 @@ const PLACEHOLDERS: Record<AskAiMode, string> = {
   baseplate: 'askAi.empty.baseplate.title',
 };
 
-export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: AskAiPanelProps) {
+export function AskAiPanel({
+  variant,
+  mode,
+  onClose,
+  findControl,
+  onLeave,
+  adapter = null,
+}: AskAiPanelProps) {
   const t = useTranslation();
-  useChatBridge();
+  useChatBridge(adapter);
   const chat = useAskAiChat();
   const openPlan = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const resting = useAskAiStore((s) => s.resting) || chat.resting;
-  const page = pageFor(mode, binSelected);
+  // Read when the reader asks: a designer section can change with no render of the panel.
+  const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -126,13 +139,14 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
 
   function newChat(): void {
     setHelpOpen(false);
+    useAskAiPrefs.getState().newChat();
     chatSession().newChat();
   }
 
-  function ask(question: string): void {
+  function ask(question: string, command?: AskCommand): void {
     setHelpOpen(false);
     setDraft('');
-    void chatSession().ask(question, page);
+    void chatSession().ask(question, placeNow(), command);
   }
 
   function submit(question: string = draft): void {
@@ -159,6 +173,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
         setDraft('');
         setHelpOpen(true);
       },
+      ask,
     });
     if (failed !== null) setCommandError(t(failed));
   }
@@ -251,7 +266,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
-              onRetry={() => void chatSession().retry(page)}
+              onRetry={() => void chatSession().retry(placeNow())}
               onFeedback={(value) => {
                 const live = liveExchange(exchange.id);
                 if (live) chatSession().sendFeedback(live, value);

@@ -1,9 +1,10 @@
 import { createHmac, randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { AskCommand } from './lib/agent/index.js';
 import { runAgent } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult, RoundBudget } from './lib/docsAsk/agent.js';
-import { CLIENT_TOOLS } from './lib/docsAsk/clientTools.js';
+import { clientToolsFor } from './lib/docsAsk/clientTools.js';
 import type { ClientResult } from './lib/docsAsk/clientTools.js';
 import {
   askRequestSchema,
@@ -152,6 +153,8 @@ interface TurnRequest {
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
   readonly locale: string;
+  /** A task command from the app panel's command menu. */
+  readonly command?: AskCommand;
   readonly source: DocsSource;
   readonly run: ToolRunner;
   readonly messages: Parameters<typeof runAgent>[0]['messages'];
@@ -189,7 +192,7 @@ async function prepare(
     run,
     source.locale,
     (turn) => (key === null ? false : turnSigned(key, turn)),
-    CLIENT_TOOLS,
+    clientToolsFor(door),
     door
   );
   return { source, run, history };
@@ -225,7 +228,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       client: new Anthropic(),
       corpus: source.corpus,
       // The docs hand changes to the app, so they offer them only while the app door is on.
-      tools: toolDefinitions(source.corpus, turn.door === 'app' || enabled('app')),
+      tools: toolDefinitions(source.corpus, turn.door === 'app' || enabled('app'), turn.door),
       messages: turn.messages,
       locale: turn.locale,
       run: turn.run,
@@ -236,11 +239,16 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       budget: roundBudget(turn.door),
       progress,
       signal: abort.signal,
-      clientTools: CLIENT_TOOLS,
+      clientTools: clientToolsFor(turn.door),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
     });
-    const fields = { question: turn.question, page: turn.page, locale: turn.locale };
+    const fields = {
+      question: turn.question,
+      page: turn.page,
+      locale: turn.locale,
+      ...(turn.command === undefined ? {} : { command: turn.command }),
+    };
     const results = turn.earlier.results;
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
@@ -321,7 +329,11 @@ async function handleAsk(
   if (await resting(door)) {
     return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
   }
-  const { sessionId, question, page, turns, analytics } = body.data;
+  const { sessionId, question, page, turns, analytics, command } = body.data;
+  // Commands come from the app panel's menu; the docs door takes none, so its requests stay as they were.
+  if (command !== undefined && door !== 'app') {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
+  }
   const { source, run, history } = await prepare(turns, body.data.locale, door);
   const locale = source.locale(body.data.locale);
   return streamTurn(res, {
@@ -331,9 +343,10 @@ async function handleAsk(
     question,
     page,
     locale,
+    ...(command === undefined ? {} : { command }),
     source,
     run,
-    messages: [...history, ...userTurn(source.corpus, question, page, locale, door)],
+    messages: [...history, ...userTurn(source.corpus, question, page, locale, door, command)],
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -357,7 +370,7 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
   if (check === 'expired')
     return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
-  const awaited = awaitedCalls(pending, CLIENT_TOOLS);
+  const awaited = awaitedCalls(pending, clientToolsFor(door));
   const answered = new Set(results.map((result) => result.callId));
   if (
     awaited === null ||
@@ -372,7 +385,7 @@ async function handleResume(
     return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
   }
   const { source, run, history } = await prepare(turns, pending.locale, door);
-  const current = pendingMessages(source.corpus, pending, results, run, CLIENT_TOOLS, door);
+  const current = pendingMessages(source.corpus, pending, results, run, clientToolsFor(door), door);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
@@ -392,6 +405,7 @@ async function handleResume(
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
+    ...(pending.command === undefined ? {} : { command: pending.command }),
     source,
     run,
     messages: [...history, ...current],

@@ -43,6 +43,11 @@ export function getDb(): Promise<IDBPDatabase> {
   return designerDb.get();
 }
 
+/** Run `operation` once more on a new connection if the connection is lost during it. */
+export function runOnDb<T>(operation: (db: IDBPDatabase) => Promise<T>): Promise<T> {
+  return designerDb.run(operation);
+}
+
 /**
  * Close the database connection (for testing/cleanup).
  */
