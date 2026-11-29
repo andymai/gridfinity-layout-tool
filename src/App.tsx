@@ -261,7 +261,6 @@ export default function App() {
     const dialogs = (
       <>
         <HalfGridModeBlockedHost />
-        <LayoutConflictHost />
         <Suspense fallback={null}>
           <DesignLinkingDialogs />
         </Suspense>
@@ -499,6 +498,8 @@ export default function App() {
         </Suspense>
       </BackgroundMountBoundary>
       {routeContent}
+      {/* Outside routeContent: a conflict can start on any route, and the autosave waits for this dialog. */}
+      <LayoutConflictHost />
       {/* The only reader of liveMessage. It stays outside routeContent so that
           every shell tree and route has exactly one. */}
       <LiveRegion />

@@ -84,8 +84,11 @@ export const useToastStore = create<ToastState>((set) => ({
         newToast,
       ];
 
-      if (updated.length > MAX_TOASTS) {
-        updated = updated.slice(-MAX_TOASTS);
+      while (updated.length > MAX_TOASTS) {
+        // A toast with an action and no timeout waits on the user, and its
+        // action can hold work that nothing else keeps.
+        const dropped = updated.findIndex((toast) => toast.duration !== 0 || !toast.action);
+        updated = updated.filter((_, index) => index !== Math.max(dropped, 0));
       }
 
       return { toasts: updated };
