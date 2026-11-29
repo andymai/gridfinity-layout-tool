@@ -120,6 +120,19 @@ describe('useDesignerStore', () => {
       expect(follows()).toBe(true);
     });
 
+    it('marks the label when a first caption turns tabs on', () => {
+      useDesignerStore.getState().setCompartmentText(0, 'SCREWS');
+      const { label } = useDesignerStore.getState().params;
+      expect(label.enabled).toBe(true);
+      expect(follows()).toBe(true);
+    });
+
+    it('leaves a saved label unmarked when a caption changes', () => {
+      savedWithTabs();
+      useDesignerStore.getState().setCompartmentText(0, 'NUTS');
+      expect(follows()).toBeUndefined();
+    });
+
     it('marks the label when a height is written', () => {
       savedWithTabs();
       useDesignerStore.getState().updateLabel({ height: 38 });

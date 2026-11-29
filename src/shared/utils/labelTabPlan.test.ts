@@ -94,6 +94,20 @@ describe('shelf ceiling under an extra wall height', () => {
     expect(plan(withGrid(merged))?.dims.shelfTopZ).toBeCloseTo(nominalCeiling + 4, 5);
   });
 
+  it('builds a tab on a short bin whose collar gives it room', () => {
+    // 2u at 6mm: a 7.25mm wall, too short for a 12mm tab without the collar.
+    const short = (followsExtraWallHeight: boolean) =>
+      withLabel(
+        { followsExtraWallHeight },
+        { width: 2, depth: 2, height: 2, heightUnitMm: 6, extraWallHeightMm: 10 }
+      );
+    expect(plan(short(false))).toBeNull();
+    expect(plan(short(true))?.dims.shelfTopZ).toBeCloseTo(
+      12 - GRIDFINITY_SPEC.SOCKET_HEIGHT - GRIDFINITY_SPEC.LIP_SMALL_TAPER + 10,
+      5
+    );
+  });
+
   it('builds an explicit height inside the collar', () => {
     const layout = plan(collared({ followsExtraWallHeight: true, height: nominalCeiling + 3 }));
     expect(layout?.dims.shelfTopZ).toBeCloseTo(nominalCeiling + 3, 5);

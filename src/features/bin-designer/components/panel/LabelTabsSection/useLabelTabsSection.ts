@@ -130,8 +130,10 @@ export function useLabelTabsSection() {
   // physical wall height (mm), not the height unit count, so tall bins with a
   // custom heightUnitMm (or flat bins) aren't wrongly disabled. Handled here
   // (not in the constraint engine) because ConstraintRule.source requires a
-  // FeatureKey, and height is a dimension, not a toggleable feature.
-  const tooShort = wallHeightMm <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
+  // FeatureKey, and height is a dimension, not a toggleable feature. The collar
+  // room counts because turning tabs on marks the label to follow it.
+  const tooShort =
+    wallHeightMm + labelShelfCollarRoomMm(params) <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
   const isUnavailable = !labelStatus.available || tooShort;
 
   const toggleLabelTabs = useCallback(() => {

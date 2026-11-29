@@ -315,6 +315,27 @@ describe('useLabelTabsSection', () => {
         expect(result.current.state.tabsWillSilentlyDrop).toBe(false);
       });
 
+      it('counts the collar room when it decides a short bin can take tabs', () => {
+        // 2u at 6mm leaves a 7.25mm wall, under the 9mm minimum, until the
+        // 10mm collar adds room above it.
+        const shortBin = { ...DEFAULT_BIN_PARAMS, height: 2, heightUnitMm: 6 };
+        useDesignerStore.setState({ params: { ...shortBin, extraWallHeightMm: 10 } });
+        const { result, rerender } = renderHook(() => useLabelTabsSection());
+        expect(result.current.state.isUnavailable).toBe(false);
+
+        act(() => {
+          useDesignerStore.setState({
+            params: {
+              ...shortBin,
+              extraWallHeightMm: 10,
+              compartments: { ...shortBin.compartments, cols: 2, rows: 1, cells: [0, 1] },
+            },
+          });
+        });
+        rerender();
+        expect(result.current.state.isUnavailable).toBe(true);
+      });
+
       it('stops the stepper at the divider top on a bin with dividers', () => {
         setCollared({ followsExtraWallHeight: true });
         const { params } = useDesignerStore.getState();
