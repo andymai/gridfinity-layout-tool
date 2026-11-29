@@ -80,4 +80,21 @@ describe('createMcpServer', () => {
       /\nPlan this drawer in the app: https:\/\/example\.test\/\?drawer=400x300x80$/
     );
   });
+
+  // A drawer link opens whole units only, so a drawer under one unit gets the
+  // plan that opens its half-unit grid.
+  it('sends a drawer under one grid unit to plan_layout with halfGrid', async () => {
+    const client = await connect();
+    const result = await client.callTool({
+      name: 'drawer_fit',
+      arguments: { widthMm: 30, depthMm: 30 },
+    });
+    await client.close();
+    const [part] = result.content as { type: string; text?: string }[];
+    expect(result.isError).toBeFalsy();
+    expect(part.text).not.toContain('?drawer=');
+    expect(part.text).toMatch(
+      /\nTo plan this drawer in the app, call plan_layout with it and halfGrid: true\.$/
+    );
+  });
 });

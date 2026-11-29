@@ -2,7 +2,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { fitAxisUnits, halfUnitUpgrade } from '@/shared/utils/drawerFit';
+import { axisFits, tightestFit } from '@/shared/utils/drawerFit';
 import type { AxisFit } from '@/shared/utils/drawerFit';
 import { solveUnitsUnderCeiling, stackedTotalMm } from '@/shared/utils/heightUnits';
 
@@ -17,7 +17,10 @@ let plateRiseMm: number | undefined;
 const plateRise = (): number => (plateRiseMm ??= baseplateFloorDepth(DEFAULT_BASEPLATE_PARAMS));
 const STACK_COUNTS = [1, 2, 3] as const;
 
-export const MIN_DRAWER_MM = GRID_MM;
+/** The smallest drawer that takes a grid: one half unit, with Half-grid mode. */
+export const MIN_DRAWER_MM = CONSTRAINTS.GRID_MIN * GRID_MM;
+/** The smallest drawer that a drawer link opens, because the link fits whole units. */
+export const MIN_WHOLE_DRAWER_MM = GRID_MM;
 export const MAX_DRAWER_MM = CONSTRAINTS.GRID_MAX * GRID_MM;
 
 export interface DrawerSize {
@@ -53,9 +56,12 @@ export interface StackFit {
 }
 
 export interface DrawerPlan {
-  /** The grid the drawer link opens: whole units, as `buildDrawerLinkLayout` fits them. */
-  readonly grid: GridFit;
-  /** A tighter fit with half units, or null when whole units are as tight. */
+  /**
+   * The grid the drawer link opens: whole units, as `buildDrawerLinkLayout`
+   * fits them. Null under one grid unit, where only half units fit.
+   */
+  readonly grid: GridFit | null;
+  /** The tighter half-unit fit that the Fit grid card offers, or null when whole units are as tight. */
   readonly half: GridFit | null;
   /** The tallest bins for each stack count, empty without a height. */
   readonly stacks: readonly StackFit[];
@@ -73,8 +79,8 @@ export function toMm(value: number, unit: 'mm' | 'in'): number {
   return roundMm(unit === 'in' ? value * MM_PER_INCH : value);
 }
 
-function fitsGrid(sizeMm: number): boolean {
-  return Number.isFinite(sizeMm) && sizeMm >= MIN_DRAWER_MM && sizeMm <= MAX_DRAWER_MM;
+function withinGridMax(sizeMm: number): boolean {
+  return Number.isFinite(sizeMm) && sizeMm <= MAX_DRAWER_MM;
 }
 
 function measurable(sizeMm: number | undefined): sizeMm is number {
@@ -86,20 +92,17 @@ function measurable(sizeMm: number | undefined): sizeMm is number {
   );
 }
 
-/** Null when the app would refuse a drawer link of this size. */
+/** Null when no grid fits inside the drawer, or the drawer is past the largest grid. */
 export function planDrawer(size: DrawerSize): DrawerPlan | null {
-  if (!fitsGrid(size.widthMm) || !fitsGrid(size.depthMm)) return null;
+  if (!withinGridMax(size.widthMm) || !withinGridMax(size.depthMm)) return null;
 
-  const width = fitAxisUnits(size.widthMm, GRID_MM, false);
-  const depth = fitAxisUnits(size.depthMm, GRID_MM, false);
-  const grid = gridFit(width, depth);
-
-  const halfWidth = halfUnitUpgrade(size.widthMm, GRID_MM, width.units);
-  const halfDepth = halfUnitUpgrade(size.depthMm, GRID_MM, depth.units);
-  const half =
-    halfWidth === null && halfDepth === null
-      ? null
-      : gridFit(halfWidth ?? width, halfDepth ?? depth);
+  const fit = tightestFit({ width: size.widthMm, depth: size.depthMm }, GRID_MM, GRID_MM, false);
+  if (!axisFits(fit.width) || !axisFits(fit.depth)) return null;
+  const grid =
+    axisFits(fit.plainWidth) && axisFits(fit.plainDepth)
+      ? gridFit(fit.plainWidth, fit.plainDepth)
+      : null;
+  const half = fit.isHalf ? gridFit(fit.width, fit.depth) : null;
 
   const stacks: StackFit[] = [];
   if (measurable(size.heightMm)) {

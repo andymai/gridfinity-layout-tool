@@ -33,6 +33,11 @@ const COMPUTE = {
 export const SERVER_INSTRUCTIONS =
   "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. The docs are at https://gridfinitylayouttool.com/docs, and https://gridfinitylayouttool.com/docs/llms.txt lists their pages.";
 
+// A drawer link opens whole units only, so a drawer under one grid unit opens
+// through a plan instead.
+const HALF_ONLY_HINT =
+  'To plan this drawer in the app, call plan_layout with it and halfGrid: true.';
+
 function asResult(output: ToolOutput): CallToolResult {
   return {
     content: [{ type: 'text', text: output.content }],
@@ -52,17 +57,20 @@ export function createMcpServer(origin: string, version: string): McpServer {
     {
       title: 'Fit a drawer',
       description:
-        "Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and a link that opens the layout editor at that size.",
+        "Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and, when a whole-unit grid fits, a link that opens the layout editor at that size.",
       inputSchema: drawerFitInput,
       annotations: COMPUTE,
     },
     (input) => {
       const run = runDrawerFit(input, context);
-      return asResult(
-        run.drawerLink === null
-          ? run
-          : { ...run, content: `${run.content}\nPlan this drawer in the app: ${run.drawerLink}` }
-      );
+      if (run.isError) return asResult(run);
+      return asResult({
+        ...run,
+        content:
+          run.drawerLink === null
+            ? `${run.content}\n${HALF_ONLY_HINT}`
+            : `${run.content}\nPlan this drawer in the app: ${run.drawerLink}`,
+      });
     }
   );
 

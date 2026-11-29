@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  axisFits,
   drawerHeightDisplayMm,
   fitAxisUnits,
   halfUnitUpgrade,
   measuredHeightUnits,
+  tightestFit,
 } from './drawerFit';
 
 describe('fitAxisUnits', () => {
@@ -72,6 +74,41 @@ describe('halfUnitUpgrade', () => {
 
   it('stays null when neither fit fits', () => {
     expect(halfUnitUpgrade(10, 42, 1)).toBeNull();
+  });
+});
+
+describe('tightestFit', () => {
+  it('takes a half unit on each axis where it fits tighter, and keeps the whole-unit fit', () => {
+    expect(tightestFit({ width: 400, depth: 300 }, 42, 42, false)).toEqual({
+      width: { units: 9.5, slackMm: 1 },
+      depth: { units: 7, slackMm: 6 },
+      plainWidth: { units: 9, slackMm: 22 },
+      plainDepth: { units: 7, slackMm: 6 },
+      isHalf: true,
+    });
+  });
+
+  it('fits half units under one pitch, where the whole unit overflows', () => {
+    const fit = tightestFit({ width: 21, depth: 50 }, 42, 42, false);
+    expect([fit.width, fit.depth]).toEqual([
+      { units: 0.5, slackMm: 0 },
+      { units: 1, slackMm: 8 },
+    ]);
+    expect(fit.plainWidth).toEqual({ units: 1, slackMm: -21 });
+    expect(fit.isHalf).toBe(true);
+  });
+
+  it('offers no upgrade while half-grid mode is on', () => {
+    const fit = tightestFit({ width: 400, depth: 300 }, 42, 42, true);
+    expect(fit.width).toEqual({ units: 9.5, slackMm: 1 });
+    expect(fit.isHalf).toBe(false);
+  });
+});
+
+describe('axisFits', () => {
+  it('holds while the grid stays inside the drawer', () => {
+    expect(axisFits({ units: 0.5, slackMm: 0 })).toBe(true);
+    expect(axisFits({ units: 0.5, slackMm: -1 })).toBe(false);
   });
 });
 

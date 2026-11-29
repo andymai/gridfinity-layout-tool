@@ -2,14 +2,23 @@ import { CONSTRAINTS } from '@/core/constants';
 import {
   MAX_DRAWER_MM,
   MIN_DRAWER_MM,
+  MIN_WHOLE_DRAWER_MM,
   MM_PER_INCH,
   drawerLink,
   formatMm,
   planDrawer,
 } from '@/shared/plan/drawerPlan';
-import type { GridFit } from '@/shared/plan/drawerPlan';
+import type { DrawerSize, GridFit } from '@/shared/plan/drawerPlan';
 import type { DrawerFitInput } from '../contract/drawerFit';
 import type { DrawerFitOutput, ToolContext } from '../contract/tool';
+
+function noWholeGrid(size: DrawerSize): string {
+  const under = [
+    ...(size.widthMm < MIN_WHOLE_DRAWER_MM ? ['the width'] : []),
+    ...(size.depthMm < MIN_WHOLE_DRAWER_MM ? ['the depth'] : []),
+  ].join(' and ');
+  return `No whole-unit grid fits: one grid unit is ${MIN_WHOLE_DRAWER_MM} mm, more than ${under} of the drawer.`;
+}
 
 function describeFit(name: string, fit: GridFit): string {
   return (
@@ -44,7 +53,7 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
   if (!plan) {
     return {
       isError: true,
-      content: `The drawer calculator fits whole grid units, so it takes drawers from ${MIN_DRAWER_MM} mm (1 unit) to ${MAX_DRAWER_MM} mm (${CONSTRAINTS.GRID_MAX} units) on each side. ${formatMm(size.widthMm)} x ${formatMm(size.depthMm)} mm is outside that range.`,
+      content: `The app's grid takes drawers from ${MIN_DRAWER_MM} mm (${CONSTRAINTS.GRID_MIN} unit, with Half-grid mode) to ${MAX_DRAWER_MM} mm (${CONSTRAINTS.GRID_MAX} units) on each side. ${formatMm(size.widthMm)} x ${formatMm(size.depthMm)} mm is outside that range.`,
       drawerLink: null,
     };
   }
@@ -53,7 +62,7 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
       .filter((v) => v !== undefined)
       .map(formatMm)
       .join(' x ')} mm.`,
-    describeFit('Whole-unit grid', plan.grid),
+    plan.grid ? describeFit('Whole-unit grid', plan.grid) : noWholeGrid(size),
     plan.half
       ? `${describeFit('Half-unit grid', plan.half)} It needs Half-grid mode.`
       : 'A half-unit grid fits no tighter.',
@@ -74,6 +83,6 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
   return {
     isError: false,
     content: lines.join('\n'),
-    drawerLink: drawerLink(context.origin, size),
+    drawerLink: plan.grid ? drawerLink(context.origin, size) : null,
   };
 }
