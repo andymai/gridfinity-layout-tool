@@ -12,6 +12,8 @@ export interface StoredTurn {
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
   readonly plans?: Readonly<Record<string, PlanView>>;
+  /** The server's signature formula, sent back as it came. */
+  readonly v?: number;
   /** The server's compact copy, sent back as it came. */
   readonly compact?: true;
   /** The tokens of the turn's last round, as the server signed them. */
@@ -21,8 +23,8 @@ export interface StoredTurn {
 /** The earlier part of the chat, as the server condensed and signed it. */
 export interface ChatSummary {
   readonly text: string;
-  /** The signatures of the turns that the summary stands before. */
-  readonly keeps: readonly string[];
+  /** The chat's size when the server condensed it, as the server signed it. */
+  readonly tokens?: number;
   readonly signature: string;
   /** A condensed turn held the reader's data. Kept in this tab only; never sent back. */
   readonly shared?: boolean;
@@ -51,9 +53,10 @@ export interface Conversation {
   readonly size?: ChatSize;
 }
 
-/** What the server sends back when it condenses a chat. */
+/** What the server sends back when it condenses a chat: the kept turns follow the summary. */
 export interface Condensed {
   readonly summary: ChatSummary;
+  readonly turns: readonly StoredTurn[];
   readonly size: ChatSize | null;
 }
 
@@ -116,6 +119,7 @@ export function isTurn(value: unknown): value is StoredTurn {
     (value.results === undefined || Array.isArray(value.results)) &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
+    (value.v === undefined || isNumber(value.v)) &&
     (value.compact === undefined || value.compact === true) &&
     (value.tokens === undefined || isNumber(value.tokens))
   );
@@ -125,8 +129,7 @@ export function isSummary(value: unknown): value is ChatSummary {
   return (
     isRecord(value) &&
     typeof value.text === 'string' &&
-    Array.isArray(value.keeps) &&
-    value.keeps.every((signature) => typeof signature === 'string') &&
+    (value.tokens === undefined || isNumber(value.tokens)) &&
     typeof value.signature === 'string' &&
     (value.shared === undefined || typeof value.shared === 'boolean')
   );
@@ -205,28 +208,51 @@ export function withTurn(conversation: Conversation, turn: StoredTurn): Conversa
 }
 
 /**
- * The chat after the server condensed it: the signed summary, then the turns
- * that it keeps, as this tab holds them. The rest stay for display only.
+ * The chat after the server condensed it: the signed summary, then the kept
+ * turns as the server signed them again, with this tab's own fields carried
+ * over. The server keeps the last turns, so they line up with the end of the
+ * chat. The rest stay for display only.
  */
 export function condensed(conversation: Conversation, next: Condensed): Conversation {
-  const keeps = new Set(next.summary.keeps);
-  const kept = conversation.turns.filter((turn) => keeps.has(turn.signature));
-  const gone = conversation.turns.filter((turn) => !keeps.has(turn.signature));
+  const cut = Math.max(0, conversation.turns.length - next.turns.length);
+  const gone = conversation.turns.slice(0, cut);
+  const kept = next.turns.map((turn, i) => {
+    const { traceId, plans } = conversation.turns[cut + i] ?? {};
+    return { ...turn, ...(traceId ? { traceId } : {}), ...(plans ? { plans } : {}) };
+  });
   const shared = conversation.summary?.shared === true || gone.some(sharedData);
-  const { text, signature } = next.summary;
+  const { text, tokens, signature } = next.summary;
   return {
     sessionId: conversation.sessionId,
-    summary: { text, keeps: [...next.summary.keeps], signature, ...(shared ? { shared } : {}) },
+    summary: {
+      text,
+      ...(tokens === undefined ? {} : { tokens }),
+      signature,
+      ...(shared ? { shared } : {}),
+    },
     turns: kept,
-    earlier: [
-      ...(conversation.earlier ?? []),
-      ...gone.map((turn) => ({
-        question: turn.question,
-        text: answerText(turn),
-        ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
-      })),
-    ],
+    earlier: [...(conversation.earlier ?? []), ...gone.map(earlierTurn)],
     ...(next.size ? { size: next.size } : {}),
+  };
+}
+
+/**
+ * The chat after the server could not verify it: a new chain with no turns,
+ * and the old questions and answers kept for display only.
+ */
+export function restarted(conversation: Conversation): Conversation {
+  return {
+    sessionId: conversation.sessionId,
+    turns: [],
+    earlier: [...(conversation.earlier ?? []), ...conversation.turns.map(earlierTurn)],
+  };
+}
+
+function earlierTurn(turn: StoredTurn): EarlierTurn {
+  return {
+    question: turn.question,
+    text: answerText(turn),
+    ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
   };
 }
 

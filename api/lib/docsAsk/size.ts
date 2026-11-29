@@ -1,19 +1,18 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { systemTexts } from './prompt.js';
+import type { Door } from './tools.js';
 import type { Generation } from './traces.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
 
 /**
- * The tokens that a chat may hold when a question comes in. It is a fifth of
- * the model's 1M context window: the rest is room for the turn's six rounds
- * of answer and thinking and for its tool results, and a cold round stays
- * well inside the daily cap and the function's time limit. Compaction in
- * place starts at 90%.
+ * The input tokens that a request may hold. It is 15% of the model's 1M
+ * context window: a cold round stays well inside the daily cap and the
+ * function's time limit. Compaction in place starts at 90%.
  */
-export const SIZE_BUDGET_TOKENS = 200_000;
+export const SIZE_BUDGET_TOKENS = 150_000;
 
 /** The second limit: the request body, which holds every signed turn. */
 export const MAX_BODY_BYTES = 512 * 1024;
@@ -38,9 +37,10 @@ export function estimateTokens(value: unknown): number {
 export function requestTokens(
   corpus: AskCorpus,
   tools: readonly ToolUnion[],
-  messages: readonly MessageParam[]
+  messages: readonly MessageParam[],
+  door: Door = 'docs'
 ): number {
-  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages });
+  return estimateTokens({ system: systemTexts(corpus, door), tools, messages });
 }
 
 /**

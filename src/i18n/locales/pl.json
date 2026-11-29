@@ -6160,6 +6160,7 @@
   "askAi.notice.failed": "Brak odpowiedzi od Ask AI. Spróbuj ponownie.",
   "askAi.notice.appliedRetry": "Zmiany od Ask AI zostały zastosowane, ale odpowiedź nie dotarła. Ponów pobiera odpowiedź bez ponownej zmiany układu.",
   "askAi.notice.appliedNoAnswer": "Zmiany od Ask AI zostały zastosowane, ale odpowiedź nie dotarła. Jedno Cofnij wycofuje zmiany.",
+  "askAi.notice.earlierDropped": "Ask AI nie mógł użyć wcześniejszych wiadomości z tego czatu, więc ta odpowiedź zaczyna nowy czat.",
   "askAi.notice.stopped": "Zatrzymano.",
   "askAi.count.read_one": "{count} przeczytana strona",
   "askAi.count.read_few": "{count} przeczytane strony",

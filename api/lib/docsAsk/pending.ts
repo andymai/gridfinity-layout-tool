@@ -24,11 +24,14 @@ export interface PendingFields {
   readonly nonce: string;
 }
 
-export function pendingSignature(key: string, pending: PendingFields): string {
+// The envelope signs the head of the chain that it was asked from, so it goes
+// on only after those same turns.
+export function pendingSignature(key: string, pending: PendingFields, head: string): string {
   return createHmac('sha256', key)
     .update(
       JSON.stringify([
         'pending',
+        head,
         pending.question,
         pending.page,
         pending.locale,
@@ -45,9 +48,10 @@ export function pendingSignature(key: string, pending: PendingFields): string {
 export function pendingCheck(
   key: string,
   pending: PendingFields & { readonly signature: string },
-  now: number
+  now: number,
+  head: string
 ): 'ok' | 'forged' | 'expired' {
-  const expected = Buffer.from(pendingSignature(key, pending), 'hex');
+  const expected = Buffer.from(pendingSignature(key, pending, head), 'hex');
   const given = Buffer.from(pending.signature, 'hex');
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return 'forged';
   return now - pending.issuedAt > PENDING_TTL_MS || pending.issuedAt > now ? 'expired' : 'ok';

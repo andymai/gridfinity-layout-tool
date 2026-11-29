@@ -29,17 +29,17 @@ import {
 import type { PlanView } from '../../api/lib/agent/index.js';
 import { CLIENT_TOOLS, clientRun } from '../../api/lib/docsAsk/clientTools.js';
 import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
-import { KEEP_TURNS } from '../../api/lib/docsAsk/compact.js';
+import { KEEP_TURNS, withoutThinking } from '../../api/lib/docsAsk/compact.js';
 import { signedCopy } from '../../api/lib/docsAsk/copies.js';
 import {
-  afterSummary,
+  TURN_VERSION,
   pendingMessages,
   rebuildMessages,
   summaryMessages,
   userTurn,
 } from '../../api/lib/docsAsk/history.js';
 import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
-import { estimateTokens, roundTokens } from '../../api/lib/docsAsk/size.js';
+import { SIZE_BUDGET_TOKENS, estimateTokens, roundTokens } from '../../api/lib/docsAsk/size.js';
 import { docsSource } from '../../api/lib/docsAsk/source.js';
 import { roundReserveUsd } from '../../api/lib/docsAsk/spend.js';
 import { transcriptOf, writeSummary } from '../../api/lib/docsAsk/summary.js';
@@ -250,14 +250,14 @@ async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | n
 
 /**
  * Compaction in place, as the compact op runs it: all but the last turns go
- * to the summary call, and the summary keeps the rest word for word.
+ * to the summary call, and the kept turns follow it without their thinking.
  */
 async function condense(
   turns: readonly StoredTurn[],
   previous: ChatSummary | null,
   runner: ToolRunner,
   door: 'docs' | 'app'
-): Promise<ChatSummary> {
+): Promise<{ summary: ChatSummary; turns: StoredTurn[] }> {
   const earlier = turns.slice(0, -KEEP_TURNS);
   const kept = turns.slice(-KEEP_TURNS);
   const transcript = transcriptOf(
@@ -269,7 +269,13 @@ async function condense(
   try {
     const written = await writeSummary(client, transcript);
     spent += written.costUsd;
-    return { text: written.text, keeps: kept.map((turn) => turn.signature), signature: '' };
+    return {
+      summary: { text: written.text, signature: '' },
+      turns: kept.map(({ tokens: _old, ...turn }) => ({
+        ...turn,
+        messages: withoutThinking(turn.messages) as unknown[][],
+      })),
+    };
   } finally {
     held -= usd;
   }
@@ -313,15 +319,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       };
       const prior = [
         ...summaryMessages(summary),
-        ...rebuildMessages(
-          corpus,
-          afterSummary(summary, stored),
-          runner,
-          source.locale,
-          () => true,
-          clientTools,
-          door
-        ),
+        ...rebuildMessages(corpus, stored, runner, source.locale, () => true, clientTools, door),
       ];
       let messages = [...prior, ...userTurn(corpus, question, golden.page, locale, door)];
       let shared: ClientResult[] = [];
@@ -340,6 +338,8 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       for (;;) {
         result = await runAgent({
           client,
+          door,
+          sizeBudget: SIZE_BUDGET_TOKENS,
           corpus,
           tools: toolDefinitions(corpus),
           messages,
@@ -390,13 +390,14 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         messages = [...prior, ...current];
         firstRound = result.pending.rounds;
       }
-      // The same copy that the server signs, under a stand-in signature that a summary can keep.
+      // The same copy that the server signs, under a stand-in signature.
       const tokens = roundTokens(result.generations.at(-1));
       const copy = signedCopy(
         {
           question,
           page: golden.page,
           locale,
+          v: TURN_VERSION,
           messages: sent,
           ...(shared.length > 0 ? { results: shared } : {}),
           ...(tokens === undefined ? {} : { tokens }),
@@ -409,8 +410,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         signature: stored.length.toString(16).padStart(64, '0'),
       } as StoredTurn);
       if (results.length + 1 === golden.compactAfter && stored.length > KEEP_TURNS) {
-        summary = await condense(stored, summary, runner, door);
-        stored = stored.filter((turn) => summary?.keeps.includes(turn.signature));
+        ({ summary, turns: stored } = await condense(stored, summary, runner, door));
         notices.push('compacted');
       }
       results.push({

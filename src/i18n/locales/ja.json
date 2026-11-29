@@ -5677,6 +5677,7 @@
   "askAi.notice.failed": "Ask AI から回答がありませんでした。もう一度お試しください。",
   "askAi.notice.appliedRetry": "Ask AI は変更を適用しましたが、回答が届きませんでした。「再試行」でレイアウトを再び変更せずに回答を取得します。",
   "askAi.notice.appliedNoAnswer": "Ask AI は変更を適用しましたが、回答が届きませんでした。1 回の「元に戻す」で変更を取り消せます。",
+  "askAi.notice.earlierDropped": "Ask AI はこのチャットの以前のメッセージを使えなかったため、この回答から新しいチャットになります。",
   "askAi.notice.stopped": "停止しました。",
   "askAi.count.read_other": "{count}ページを参照",
   "askAi.count.search_other": "{count}回検索",

@@ -1,11 +1,17 @@
 /**
  * Compaction in place: the server condenses all but the last turns into one
- * summary turn that the model writes and the server signs.
+ * summary turn that the model writes and the server signs, and signs the
+ * kept turns again as a new chain from it.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
-import { summarySignature, summarySigned, turnSignature } from './lib/docsAsk/history.js';
+import {
+  checkChain,
+  summarySignature,
+  summarySigned,
+  turnSignature,
+} from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
 import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
 import type * as Spend from './lib/docsAsk/spend.js';
@@ -59,20 +65,29 @@ vi.mock('./lib/docsAsk/source.js', () => ({
 const key = (purpose: string): string => createHmac('sha256', 'salt').update(purpose).digest('hex');
 const DOCS_KEY = key('docs-ask turn signature');
 const APP_KEY = key('app-ask turn signature');
+const SESSION = 'abc12345-tab';
 
-function turn(i: number, signKey = DOCS_KEY): StoredTurn {
-  const fields = {
-    question: `Q${i}: is my drawer 412 x 318 mm?`,
-    page: '/layouts/layers',
-    locale: 'en',
-    messages: [
-      [
-        { type: 'thinking', thinking: `t${i}`, signature: `s${i}` },
-        { type: 'text', text: `Answer ${i}.` },
+// A chat as the server signs it: each turn chains from the one before it.
+function chat(count: number, signKey = DOCS_KEY, from = SESSION): StoredTurn[] {
+  const turns: StoredTurn[] = [];
+  for (let i = 0; i < count; i++) {
+    const fields = {
+      question: `Q${i}: is my drawer 412 x 318 mm?`,
+      page: '/layouts/layers',
+      locale: 'en',
+      v: 2 as const,
+      messages: [
+        [
+          { type: 'thinking', thinking: `t${i}`, signature: `s${i}` },
+          { type: 'text', text: `Answer ${i}.` },
+        ],
       ],
-    ],
-  };
-  return { ...fields, signature: turnSignature(signKey, fields) };
+      tokens: 40_000 + i,
+    };
+    const signature = turnSignature(signKey, fields, turns.at(-1)?.signature ?? from);
+    turns.push({ ...fields, signature });
+  }
+  return turns;
 }
 
 async function compact(body: Record<string, unknown>) {
@@ -100,7 +115,7 @@ async function compact(body: Record<string, unknown>) {
     {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: { op: 'compact', sessionId: 'abc12345-tab', ...body },
+      body: { op: 'compact', sessionId: SESSION, ...body },
       on: vi.fn(),
     } as unknown as VercelRequest,
     res as unknown as VercelResponse
@@ -110,6 +125,7 @@ async function compact(body: Record<string, unknown>) {
 
 interface Compacted {
   summary: ChatSummary;
+  turns: StoredTurn[];
   size: { used: number; budget: number; bodyLimit: number };
 }
 
@@ -149,16 +165,22 @@ describe('compaction in place', () => {
   });
   afterEach(() => vi.unstubAllEnvs());
 
-  it('condenses all but the last four turns into one signed summary turn', async () => {
-    const turns = Array.from({ length: 7 }, (_, i) => turn(i));
+  it('condenses all but the last four turns into one signed summary turn and a new chain', async () => {
+    const turns = chat(7);
     const res = await compact({ turns, focus: 'the drawer size' });
     expect(res.statusCode).toBe(200);
     const body = res.body as Compacted;
-    expect(Object.keys(body)).toEqual(['summary', 'size']);
-    expect(summarySigned(DOCS_KEY, body.summary)).toBe(true);
+    expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(true);
     expect(body.summary.text).toBe('Drawer 412 x 318 mm; grid 9 x 7.');
-    // It names the turns that it keeps, which stay with the panel as they are.
-    expect(body.summary.keeps).toEqual(turns.slice(3).map((t) => t.signature));
+    // The kept turns chain from the summary, without their thinking or their old counts.
+    expect(checkChain(DOCS_KEY, SESSION, body.summary, body.turns)).toBe('ok');
+    expect(body.turns.map((t) => t.question)).toEqual(turns.slice(3).map((t) => t.question));
+    for (const kept of body.turns) {
+      expect(JSON.stringify(kept.messages)).not.toContain('thinking');
+      expect(kept.tokens).toBeUndefined();
+    }
+    // One signed count covers the summary and the kept turns.
+    expect(body.summary.tokens).toBe(body.size.used);
     // The model reads the first three turns, and the reader's focus with them.
     const [, transcript, focus] = mocks.writeSummary.mock.calls[0] as [unknown, string, string];
     expect(transcript).toContain('Reader: Q0: is my drawer 412 x 318 mm?');
@@ -171,14 +193,14 @@ describe('compaction in place', () => {
   });
 
   it('records that a chat was condensed, only when the reader allows analytics', async () => {
-    await compact({ turns: Array.from({ length: 6 }, (_, i) => turn(i)), analytics: true });
+    await compact({ turns: chat(6), analytics: true });
     expect(mocks.sendCompactionTrace).toHaveBeenCalledWith(
-      expect.objectContaining({ door: 'docs', sessionId: 'abc12345-tab', condensed: 2, generation })
+      expect.objectContaining({ door: 'docs', sessionId: SESSION, condensed: 2, generation })
     );
   });
 
   it("counts the call against its own rate limit and the door's spend cap", async () => {
-    await compact({ door: 'app', turns: Array.from({ length: 5 }, (_, i) => turn(i, APP_KEY)) });
+    await compact({ door: 'app', turns: chat(5, APP_KEY) });
     expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'app.compact');
     expect(mocks.reserveSpend).toHaveBeenCalledWith(
       expect.anything(),
@@ -191,29 +213,32 @@ describe('compaction in place', () => {
     expect(mocks.releaseSpend).toHaveBeenCalled();
   });
 
-  it('folds an earlier summary into the new one, and ignores a forged one', async () => {
-    const fields = { text: 'Earlier: the reader prints on a 180 x 180 mm bed.', keeps: [] };
-    const signature = summarySignature(DOCS_KEY, fields);
-    const turns = Array.from({ length: 5 }, (_, i) => turn(i));
-    await compact({ turns, summary: { ...fields, signature } });
+  it('folds an earlier summary into the new one, and refuses a forged one', async () => {
+    const fields = { text: 'Earlier: the reader prints on a 180 x 180 mm bed.', tokens: 900 };
+    const signature = summarySignature(DOCS_KEY, fields, SESSION);
+    const turns = chat(5, DOCS_KEY, signature);
+    expect((await compact({ turns, summary: { ...fields, signature } })).statusCode).toBe(200);
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(fields.text);
-    await compact({
-      turns,
-      summary: { ...fields, text: `${fields.text} And 3 colors.`, signature },
-    });
-    expect(mocks.writeSummary.mock.calls[1]?.[1]).not.toContain('180 x 180');
+    const forged = { ...fields, text: `${fields.text} And 3 colors.`, signature };
+    expect((await compact({ turns, summary: forged })).statusCode).toBe(409);
+    expect(mocks.writeSummary).toHaveBeenCalledTimes(1);
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.compact');
   });
 
-  it('has nothing to condense in a short chat, or in turns that do not verify', async () => {
-    expect((await compact({ turns: [turn(0), turn(1), turn(2), turn(3)] })).statusCode).toBe(409);
-    const forged = Array.from({ length: 6 }, (_, i) => ({ ...turn(i), signature: '0'.repeat(64) }));
-    expect((await compact({ turns: forged })).statusCode).toBe(409);
+  it('has nothing to condense in a short chat, and refuses a chain that does not verify', async () => {
+    const short = await compact({ turns: chat(4) });
+    expect(short.statusCode).toBe(409);
+    expect(short.body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
+    const [a, b, c, d, e] = chat(5) as [StoredTurn, StoredTurn, StoredTurn, StoredTurn, StoredTurn];
+    const reordered = await compact({ turns: [a, c, b, d, e] });
+    expect(reordered.statusCode).toBe(409);
+    expect(reordered.body).toMatchObject({ code: 'UNVERIFIED' });
+    expect((await compact({ turns: [a, b, b, c, d, e] })).statusCode).toBe(400);
     expect(mocks.writeSummary).not.toHaveBeenCalled();
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {
-    const turns = Array.from({ length: 5 }, (_, i) => turn(i));
+    const turns = chat(5);
     mocks.reserveSpend.mockResolvedValueOnce(false);
     expect((await compact({ turns })).statusCode).toBe(429);
     mocks.writeSummary.mockRejectedValueOnce(new Error('overloaded'));

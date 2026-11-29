@@ -10,22 +10,24 @@ import { KEEP_TURNS } from './lib/docsAsk/compact.js';
 import { condenseChat } from './lib/docsAsk/condense.js';
 import { signedCopy } from './lib/docsAsk/copies.js';
 import {
-  afterSummary,
+  MAX_CHAT_TURNS,
+  TURN_VERSION,
   askRequestSchema,
   awaitedCalls,
+  chainHead,
+  checkChain,
   compactRequestSchema,
   feedbackRequestSchema,
   pendingMessages,
   rebuildMessages,
   resumeRequestSchema,
-  summaryMessages,
-  summarySigned,
   turnSignature,
-  turnSigned,
   userTurn,
 } from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
 import { claimNonce, pendingCheck, pendingSignature } from './lib/docsAsk/pending.js';
+import { prepareChat, toolRunner } from './lib/docsAsk/prepare.js';
+import type { PreparedChat } from './lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
 import {
   MAX_BODY_BYTES,
@@ -35,11 +37,8 @@ import {
   requestTokens,
   roundTokens,
 } from './lib/docsAsk/size.js';
-import { docsSource } from './lib/docsAsk/source.js';
-import type { DocsSource } from './lib/docsAsk/source.js';
-import { createToolRunner, toolDefinitions } from './lib/docsAsk/tools.js';
-import type { Door, ToolRunner } from './lib/docsAsk/tools.js';
-import { appOrigin } from './lib/docsAsk/origin.js';
+import { toolDefinitions } from './lib/docsAsk/tools.js';
+import type { Door } from './lib/docsAsk/tools.js';
 import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './lib/docsAsk/traces.js';
 import { logger } from './lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
@@ -100,9 +99,11 @@ const tooLong = (res: VercelResponse): VercelResponse =>
 const resting429 = (res: VercelResponse): VercelResponse =>
   res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
 
+const repeated = (res: VercelResponse): VercelResponse =>
+  sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
+
 // The docs hand changes to the app, so they offer them only while the app door is on.
-const toolsFor = (source: DocsSource, door: Door) =>
-  toolDefinitions(source.corpus, door === 'app' || enabled('app'));
+const changesOn = (door: Door): boolean => door === 'app' || enabled('app');
 
 function bodyBytes(req: VercelRequest): number {
   const declared = Number(req.headers['content-length'] ?? 0);
@@ -130,6 +131,7 @@ async function handleFeedback(req: VercelRequest, res: VercelResponse): Promise<
 }
 
 type Messages = Parameters<typeof runAgent>[0]['messages'];
+type Chat = Extract<PreparedChat, { ok: true }>;
 
 interface TurnRequest {
   readonly door: Door;
@@ -139,11 +141,8 @@ interface TurnRequest {
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
   readonly locale: string;
-  readonly source: DocsSource;
-  readonly run: ToolRunner;
-  readonly tools: ReturnType<typeof toolsFor>;
-  /** The chat's tokens before this turn, for a turn that the server does not sign. */
-  readonly before: number;
+  /** The chat before this turn, as the server verified and rebuilt it. */
+  readonly chat: Chat;
   readonly messages: Messages;
   /** What the turn holds from before a resume. */
   readonly earlier: {
@@ -153,75 +152,44 @@ interface TurnRequest {
   };
 }
 
-async function toolRunner(
+function prepare(
+  door: Door,
+  sessionId: string,
+  summary: ChatSummary | undefined,
   turns: readonly StoredTurn[],
   locale: string
-): Promise<{ source: DocsSource; run: ToolRunner }> {
-  const source = await docsSource();
-  const locales = new Set([
-    source.locale(locale),
-    ...turns.map((turn) => source.locale(turn.locale)),
-  ]);
-  const tables = new Map(
-    await Promise.all([...locales].map(async (code) => [code, await source.labels(code)] as const))
+): Promise<PreparedChat> {
+  return prepareChat({
+    turns,
+    summary,
+    locale,
+    door,
+    sessionId,
+    key: turnKey(door),
+    changes: changesOn(door),
+  });
+}
+
+/** The chat's size after this turn, counted the way the next question's check counts it. */
+function sizeAfter(turn: TurnRequest, stored: StoredTurn | null, tokens: number | undefined) {
+  const { chat } = turn;
+  if (stored === null) return chatSize(chat.tokens);
+  const next = rebuildMessages(
+    chat.source.corpus,
+    [stored],
+    chat.run,
+    chat.source.locale,
+    () => true,
+    CLIENT_TOOLS,
+    turn.door
   );
-  const run = createToolRunner(
-    source.corpus,
-    (code) => tables.get(code) ?? source.english,
-    source.english,
-    appOrigin()
+  const counted = requestTokens(
+    chat.source.corpus,
+    chat.tools,
+    [...chat.history, ...next],
+    turn.door
   );
-  return { source, run };
-}
-
-const signedBy =
-  (key: string | null) =>
-  (turn: StoredTurn): boolean =>
-    key !== null && turnSigned(key, turn);
-
-function validSummary(key: string | null, summary: ChatSummary | undefined): ChatSummary | null {
-  return summary !== undefined && key !== null && summarySigned(key, summary) ? summary : null;
-}
-
-interface Prepared {
-  readonly source: DocsSource;
-  readonly run: ToolRunner;
-  readonly tools: ReturnType<typeof toolsFor>;
-  readonly history: Messages;
-  /** The chat's tokens: the last turn's real count, or an estimate without one. */
-  readonly tokens: number;
-}
-
-async function prepare(
-  turns: readonly StoredTurn[],
-  summary: ChatSummary | undefined,
-  locale: string,
-  door: Door
-): Promise<Prepared> {
-  const { source, run } = await toolRunner(turns, locale);
-  const key = turnKey(door);
-  const verified = turns.filter(signedBy(key));
-  const condensed = validSummary(key, summary);
-  const history = [
-    ...summaryMessages(condensed),
-    ...rebuildMessages(
-      source.corpus,
-      afterSummary(condensed, verified),
-      run,
-      source.locale,
-      () => true,
-      CLIENT_TOOLS,
-      door
-    ),
-  ];
-  const tools = toolsFor(source, door);
-  // A kept turn counted the chat before the summary replaced its start.
-  const last = verified.at(-1);
-  const tokens =
-    last?.tokens !== undefined && !condensed?.keeps.includes(last.signature)
-      ? last.tokens
-      : requestTokens(source.corpus, tools, history);
-  return { source, run, tools, history, tokens };
+  return chatSize(Math.max(tokens ?? 0, counted));
 }
 
 /**
@@ -230,7 +198,7 @@ async function prepare(
  * the panel sends back with the reader's results.
  */
 async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undefined> {
-  const { source } = turn;
+  const { source, run, tools, head, dropped } = turn.chat;
   const sent: unknown[] = [...turn.earlier.messages];
   const traceId = randomUUID();
   const started = performance.now();
@@ -244,7 +212,11 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     'Cache-Control': 'no-store',
     'X-Accel-Buffering': 'no',
   });
-  writeEvent(res, 'start', { traceId, corpus: source.corpus.version });
+  writeEvent(res, 'start', {
+    traceId,
+    corpus: source.corpus.version,
+    ...(dropped > 0 ? { dropped } : {}),
+  });
 
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
   let error: string | null = null;
@@ -252,11 +224,12 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
   try {
     result = await runAgent({
       client: new Anthropic(),
+      door: turn.door,
       corpus: source.corpus,
-      tools: turn.tools,
+      tools,
       messages: turn.messages,
       locale: turn.locale,
-      run: turn.run,
+      run,
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
         writeEvent(res, event.type, event);
@@ -267,6 +240,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       clientTools: CLIENT_TOOLS,
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
+      sizeBudget: SIZE_BUDGET_TOKENS,
     });
     const fields = { question: turn.question, page: turn.page, locale: turn.locale };
     const results = turn.earlier.results;
@@ -286,7 +260,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       writeEvent(res, 'pending', {
         traceId,
         calls: result.pending.calls,
-        pending: { ...pending, signature: pendingSignature(envelopeKey, pending) },
+        pending: { ...pending, signature: pendingSignature(envelopeKey, pending, head) },
       });
     } else {
       // An empty answer, from a refusal or the cap, must not become history.
@@ -294,21 +268,26 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       const stored = signedCopy(
         {
           ...fields,
+          v: TURN_VERSION,
           messages: sent,
           ...(results.length > 0 ? { results } : {}),
           ...(tokens === undefined ? {} : { tokens }),
         },
         turn.door,
-        turn.run
+        run
       );
-      const signature = key === null || !answered ? null : turnSignature(key, stored);
+      const signature = key === null || !answered ? null : turnSignature(key, stored, head);
       const { messages: storedMessages, ...rest } = stored;
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
         // A compact copy differs from what streamed, so the panel keeps these messages.
         turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
-        size: chatSize(signature !== null && tokens !== undefined ? tokens : turn.before),
+        size: sizeAfter(
+          turn,
+          signature === null ? null : ({ ...stored, signature } as StoredTurn),
+          tokens
+        ),
       });
     }
   } catch (caught) {
@@ -358,16 +337,13 @@ async function handleAsk(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   if (await resting(door)) return resting429(res);
   const { sessionId, question, page, summary, turns, analytics } = body.data;
-  const { source, run, tools, history, tokens } = await prepare(
-    turns,
-    summary,
-    body.data.locale,
-    door
-  );
-  const locale = source.locale(body.data.locale);
-  const asked = userTurn(source.corpus, question, page, locale, door);
+  if (turns.length > MAX_CHAT_TURNS) return tooLong(res);
+  const chat = await prepare(door, sessionId, summary, turns, body.data.locale);
+  if (!chat.ok) return repeated(res);
+  const locale = chat.source.locale(body.data.locale);
+  const asked = userTurn(chat.source.corpus, question, page, locale, door);
   // The model never sees a chat past the budget; the panel condenses it first.
-  if (tokens + estimateTokens(asked) > SIZE_BUDGET_TOKENS) return tooLong(res);
+  if (chat.tokens + estimateTokens(asked) > SIZE_BUDGET_TOKENS) return tooLong(res);
   return streamTurn(res, {
     door,
     sessionId,
@@ -375,11 +351,8 @@ async function handleAsk(
     question,
     page,
     locale,
-    source,
-    run,
-    tools,
-    before: tokens,
-    messages: [...history, ...asked],
+    chat,
+    messages: [...chat.history, ...asked],
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -396,9 +369,15 @@ async function handleResume(
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
   const { door, sessionId, pending, results, summary, turns, analytics } = body.data;
+  if (turns.length > MAX_CHAT_TURNS) return tooLong(res);
   const key = pendingKey(door);
-  if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
-  const check = pendingCheck(key, pending, Date.now());
+  const chainKey = turnKey(door);
+  if (key === null || chainKey === null) return serviceUnavailable(res, 'Ask AI is not available.');
+  const chain = checkChain(chainKey, sessionId, summary, turns);
+  if (chain === 'repeated') return repeated(res);
+  // The envelope signed the chain that it was asked from; a changed chain cannot go on.
+  const head = chain === 'ok' ? chainHead(sessionId, summary, turns) : sessionId;
+  const check = pendingCheck(key, pending, Date.now(), head);
   if (check === 'forged')
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
   if (check === 'expired')
@@ -415,12 +394,9 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
   }
   if (await resting(door)) return resting429(res);
-  const { source, run, tools, history, tokens } = await prepare(
-    turns,
-    summary,
-    pending.locale,
-    door
-  );
+  const chat = await prepare(door, sessionId, summary, turns, pending.locale);
+  if (!chat.ok) return repeated(res);
+  const { source, run } = chat;
   const current = pendingMessages(source.corpus, pending, results, run, CLIENT_TOOLS, door);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
@@ -441,11 +417,8 @@ async function handleResume(
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
-    source,
-    run,
-    tools,
-    before: tokens,
-    messages: [...history, ...current],
+    chat,
+    messages: [...chat.history, ...current],
     earlier: {
       messages: pending.messages,
       results: [...pending.results, ...results],
@@ -468,10 +441,18 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     return rateLimited(res, limit.retryAfterSeconds, 'Too many requests. Try again later.');
   const body = compactRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid compaction');
+  const { sessionId, summary, turns } = body.data;
+  if (turns.length > MAX_CHAT_TURNS) return tooLong(res);
   const key = turnKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
   if (await resting(door)) return resting429(res);
-  const turns = body.data.turns.filter(signedBy(key));
+  const chain = checkChain(key, sessionId, summary, turns);
+  if (chain === 'repeated') return repeated(res);
+  if (chain === 'broken') {
+    return res
+      .status(409)
+      .json({ error: 'The chat no longer verifies. Start a new chat.', code: 'UNVERIFIED' });
+  }
   if (turns.length <= KEEP_TURNS) {
     return res
       .status(409)
@@ -482,12 +463,13 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     client: new Anthropic(),
     key,
     door,
+    sessionId,
     corpus: source.corpus,
     run,
-    localeOf: source.locale,
-    tools: toolsFor(source, door),
+    localeOf: (locale: string) => source.locale(locale),
+    tools: toolDefinitions(source.corpus, changesOn(door)),
     turns,
-    previous: validSummary(key, body.data.summary),
+    previous: summary,
     focus: body.data.focus || undefined,
     budget: roundBudget(door),
   });
@@ -499,13 +481,15 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     sendCompactionTrace({
       traceId: randomUUID(),
       door,
-      sessionId: body.data.sessionId,
+      sessionId,
       condensed: result.condensed,
       generation: result.generation,
     });
   }
   res.setHeader('Cache-Control', 'no-store');
-  return res.status(200).json({ summary: result.summary, size: chatSize(result.used) });
+  return res
+    .status(200)
+    .json({ summary: result.summary, turns: result.turns, size: chatSize(result.used) });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

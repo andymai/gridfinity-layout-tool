@@ -5838,6 +5838,7 @@
   "askAi.notice.failed": "Ask AI non ha risposto. Riprova.",
   "askAi.notice.appliedRetry": "Ask AI ha applicato le modifiche, ma la risposta non è arrivata. Riprova recupera la risposta senza modificare di nuovo il layout.",
   "askAi.notice.appliedNoAnswer": "Ask AI ha applicato le modifiche, ma la risposta non è arrivata. Un solo Annulla annulla le modifiche.",
+  "askAi.notice.earlierDropped": "Ask AI non ha potuto usare i messaggi precedenti di questa chat, quindi questa risposta inizia una nuova chat.",
   "askAi.notice.stopped": "Interrotto.",
   "askAi.count.read_one": "{count} pagina letta",
   "askAi.count.read_other": "{count} pagine lette",

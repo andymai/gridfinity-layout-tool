@@ -31,6 +31,8 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
     'The changes opened in the Layout Tool, but the answer did not arrive. Retry gets the answer without opening them again.',
   appliedNoAnswer:
     'The changes opened in the Layout Tool, but the answer did not arrive. Ask again in a new chat for more help.',
+  earlierDropped:
+    'Ask AI could not use the earlier messages of this chat, so this answer starts a new chat.',
 };
 
 export const noticeText = (code: NoticeCode | null): string | null =>

@@ -2,10 +2,16 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { logger } from '../logger.js';
 import type { RoundBudget } from './agent.js';
 import { CLIENT_TOOLS } from './clientTools.js';
-import { KEEP_TURNS } from './compact.js';
+import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
-import { afterSummary, rebuildMessages, summaryMessages, summarySignature } from './history.js';
-import type { ChatSummary, StoredTurn } from './history.js';
+import {
+  TURN_VERSION,
+  rebuildMessages,
+  summaryMessages,
+  summarySignature,
+  turnSignature,
+} from './history.js';
+import type { ChatSummary, StoredTurn, TurnFields } from './history.js';
 import { estimateTokens, requestTokens } from './size.js';
 import { transcriptOf, writeSummary } from './summary.js';
 import type { Generation } from './traces.js';
@@ -15,13 +21,14 @@ export interface CondenseInput {
   readonly client: Anthropic;
   readonly key: string;
   readonly door: Door;
+  readonly sessionId: string;
   readonly corpus: AskCorpus;
   readonly run: ToolRunner;
   readonly localeOf: (locale: string) => string;
   readonly tools: readonly Anthropic.Beta.BetaToolUnion[];
-  /** Signed turns only, more than KEEP_TURNS of them. */
+  /** The verified chat, with more than KEEP_TURNS turns. */
   readonly turns: readonly StoredTurn[];
-  readonly previous: ChatSummary | null;
+  readonly previous: ChatSummary | undefined;
   readonly focus?: string;
   readonly budget: RoundBudget;
 }
@@ -30,7 +37,9 @@ export type CondenseResult =
   | {
       readonly ok: true;
       readonly summary: ChatSummary;
-      /** The estimated tokens of the chat after it: the summary and the kept turns. */
+      /** The kept turns, signed again as a chain from the summary. */
+      readonly turns: StoredTurn[];
+      /** The estimated tokens of the chat after it, which the summary also signs. */
       readonly used: number;
       readonly condensed: number;
       readonly generation: Generation;
@@ -38,16 +47,34 @@ export type CondenseResult =
   | { readonly ok: false; readonly reason: 'resting' | 'failed' };
 
 /**
- * All but the last KEEP_TURNS turns go to the summary call. The summary is
- * signed with the door's key and names the turns that it keeps, which replay
- * after it without their thinking.
+ * A kept turn now follows the summary. Its thinking was bound to the turns
+ * that the summary replaced, so it goes, and so does its token count, which
+ * measured the chat before it condensed.
+ */
+function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
+  const compact = door === 'app' && turn.compact !== true ? compactTurn(turn, run) : null;
+  const results = compact?.results ?? turn.results;
+  return {
+    question: turn.question,
+    page: turn.page,
+    locale: turn.locale,
+    v: TURN_VERSION,
+    messages: withoutThinking(compact?.messages ?? turn.messages),
+    ...(results !== undefined && results.length > 0 ? { results } : {}),
+    ...(compact !== null || turn.compact === true ? { compact: true as const } : {}),
+  };
+}
+
+/**
+ * All but the last KEEP_TURNS turns go to the summary call. The summary
+ * starts a new chain for this chat, and the kept turns chain from it, with
+ * one signed count for the whole condensed chat.
  */
 export async function condenseChat(input: CondenseInput): Promise<CondenseResult> {
-  const { corpus, run, door, turns } = input;
+  const { corpus, run, door, turns, key, sessionId } = input;
   const rebuild = (part: readonly StoredTurn[]) =>
     rebuildMessages(corpus, part, run, input.localeOf, () => true, CLIENT_TOOLS, door);
   const earlier = turns.slice(0, -KEEP_TURNS);
-  const kept = turns.slice(-KEEP_TURNS);
   const transcript = transcriptOf(input.previous?.text ?? null, rebuild(earlier));
   if (!(await input.budget.reserve(estimateTokens(transcript))))
     return { ok: false, reason: 'resting' };
@@ -65,11 +92,30 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
   } finally {
     await input.budget.release();
   }
-  const fields = { text: written.text, keeps: kept.map((turn) => turn.signature) };
-  const summary = { ...fields, signature: summarySignature(input.key, fields) };
-  const used = requestTokens(corpus, input.tools, [
-    ...summaryMessages(summary),
-    ...rebuild(afterSummary(summary, kept)),
-  ]);
-  return { ok: true, summary, used, condensed: earlier.length, generation: written.generation };
+  const copies = turns.slice(-KEEP_TURNS).map((turn) => keptCopy(turn, door, run));
+  const used = requestTokens(
+    corpus,
+    input.tools,
+    [
+      ...summaryMessages({ text: written.text, signature: '' }),
+      ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
+    ],
+    door
+  );
+  const fields = { text: written.text, tokens: used };
+  const summary = { ...fields, signature: summarySignature(key, fields, sessionId) };
+  let previous = summary.signature;
+  const kept = copies.map((copy) => {
+    const signature = turnSignature(key, copy, previous);
+    previous = signature;
+    return { ...copy, signature };
+  }) as StoredTurn[];
+  return {
+    ok: true,
+    summary,
+    turns: kept,
+    used,
+    condensed: earlier.length,
+    generation: written.generation,
+  };
 }

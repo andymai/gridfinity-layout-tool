@@ -266,7 +266,6 @@ describe('createSession', () => {
 
 describe('the chat size', () => {
   const BODY_LIMIT = 512 * 1024;
-  // Each turn gets its own signature, so a summary can name the turns that it keeps.
   const signatureOf = (question: string): string =>
     Buffer.from(question).toString('hex').padEnd(64, '0');
   const sized = (used: number, question = 'Q?', extra: Record<string, unknown> = {}): Response =>
@@ -287,14 +286,24 @@ describe('the chat size', () => {
         },
       ],
     ]);
+  // The server signs the kept turns again as a new chain after the summary.
+  const resigned = (question: string): string => signatureOf(`kept ${question}`);
   const condensedChat = (kept: string[], used = 40_000): Response =>
     new Response(
       JSON.stringify({
         summary: {
           text: 'The reader has a 412 x 318 mm drawer.',
-          keeps: kept.map(signatureOf),
+          tokens: used,
           signature: 'f'.repeat(64),
         },
+        turns: kept.map((question) => ({
+          question,
+          page: '/',
+          locale: 'en',
+          v: 2,
+          signature: resigned(question),
+          messages: [[{ type: 'text', text: `About ${question}` }]],
+        })),
         size: { used, budget: 200_000, bodyLimit: BODY_LIMIT },
       }),
       { headers: { 'content-type': 'application/json' } }
@@ -339,11 +348,13 @@ describe('the chat size', () => {
     await session.ask('G?', '/');
     expect(bodyOf(7).summary).toEqual({
       text: 'The reader has a 412 x 318 mm drawer.',
-      keeps: ['C?', 'D?', 'E?', 'F?'].map(signatureOf),
+      tokens: 40_000,
       signature: 'f'.repeat(64),
     });
-    // The signed token count goes back with its turn.
-    expect((bodyOf(7).turns as { tokens?: number }[])[0]?.tokens).toBe(10_000);
+    // The kept turns go back as the server signed them again.
+    expect((bodyOf(7).turns as { signature: string }[]).map((t) => t.signature)).toEqual(
+      ['C?', 'D?', 'E?', 'F?'].map(resigned)
+    );
     expect((bodyOf(7).turns as { question: string }[]).map((t) => t.question)).toEqual([
       'C?',
       'D?',
@@ -394,15 +405,66 @@ describe('the chat size', () => {
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'F?', status: 'done', notice: null });
   });
 
-  it('keeps a change card that waits for Apply in the live chat while it condenses', async () => {
+  it('does not condense while a change card waits for Apply, which signed the chain as it is', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Show me?', '/');
     await asking();
-    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
-    expect(await session.compact()).toBe(true);
-    expect(state.earlier.map((e) => e.question)).toEqual(['A?']);
+    expect(session.canCompact()).toBe(false);
+    expect(await session.compact()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(6);
     expect(state.exchanges.at(-1)).toMatchObject({ question: 'Show me?', status: 'asking' });
+  });
+
+  it('condenses by itself at 60 turns, before the server would refuse the next question', async () => {
+    const questions = Array.from({ length: 60 }, (_, i) => `Q${i}?`);
+    await chat(questions, 1_000);
+    fetchMock.mockResolvedValueOnce(condensedChat(questions.slice(-4)));
+    fetchMock.mockResolvedValueOnce(sized(2_000, 'Next?'));
+    await session.ask('Next?', '/');
+    expect(bodyOf(60).op).toBe('compact');
+    expect(bodyOf(61)).toMatchObject({ op: 'ask', question: 'Next?' });
+    expect((bodyOf(61).turns as unknown[]).length).toBe(4);
+  });
+
+  it('starts a new chain when the server could not use the earlier messages, and says so', async () => {
+    await chat(['A?', 'B?']);
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000003', dropped: 2 }],
+        ['message', { content: [{ type: 'text', text: 'Fresh.' }] }],
+        [
+          'done',
+          {
+            turn: { question: 'C?', page: '/', locale: 'en', v: 2, signature: signatureOf('C?') },
+            size: { used: 3_000, budget: 200_000, bodyLimit: BODY_LIMIT },
+          },
+        ],
+      ])
+    );
+    await session.ask('C?', '/');
+    expect(state.exchanges.map((e) => e.question)).toEqual(['C?']);
+    expect(state.exchanges[0]).toMatchObject({ notice: 'earlierDropped', status: 'done' });
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
+    fetchMock.mockResolvedValueOnce(sized(4_000, 'D?'));
+    await session.ask('D?', '/');
+    expect(
+      (bodyOf(3).turns as { question: string; v?: number }[]).map((t) => [t.question, t.v])
+    ).toEqual([['C?', 2]]);
+  });
+
+  it('starts a new chain when the server cannot verify the chat that it would condense', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"code":"UNVERIFIED"}', {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    expect(await session.compact()).toBe(false);
+    expect(state.exchanges).toEqual([]);
+    expect(state.earlier).toHaveLength(5);
+    expect(session.canCompact()).toBe(false);
   });
 
   it('shows the nearer limit: the body cap when the turns weigh more than their tokens', async () => {

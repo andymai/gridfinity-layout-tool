@@ -5838,6 +5838,7 @@
   "askAi.notice.failed": "Ask AI svarade inte. Försök igen.",
   "askAi.notice.appliedRetry": "Ask AI tillämpade ändringarna, men svaret kom inte fram. Försök igen hämtar svaret utan att ändra layouten igen.",
   "askAi.notice.appliedNoAnswer": "Ask AI tillämpade ändringarna, men svaret kom inte fram. Ett enda Ångra återställer ändringarna.",
+  "askAi.notice.earlierDropped": "Ask AI kunde inte använda de tidigare meddelandena i den här chatten, så det här svaret startar en ny chatt.",
   "askAi.notice.stopped": "Stoppad.",
   "askAi.count.read_one": "{count} sida läst",
   "askAi.count.read_other": "{count} sidor lästa",

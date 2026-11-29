@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
-import { summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
+import { checkChain, summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
@@ -168,6 +168,7 @@ const result = (answer: string): AgentResult => ({
 });
 
 const key = (purpose: string): string => createHmac('sha256', 'salt').update(purpose).digest('hex');
+const SESSION = 'abc12345-tab';
 const questionFor = (door: string) => ({
   door,
   sessionId: 'abc12345-tab',
@@ -198,10 +199,10 @@ describe('docs-ask streaming', () => {
     expect(events.find((e) => e.event === 'message')?.data).toMatchObject({ content });
     const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
     const key = createHmac('sha256', 'salt').update('docs-ask turn signature').digest('hex');
-    expect(turnSigned(key, { ...turn, messages: [content] })).toBe(true);
-    expect(turnSigned(key, { ...turn, messages: [[{ type: 'text', text: 'Changed.' }]] })).toBe(
-      false
-    );
+    expect(turnSigned(key, { ...turn, messages: [content] }, SESSION)).toBe(true);
+    expect(
+      turnSigned(key, { ...turn, messages: [[{ type: 'text', text: 'Changed.' }]] }, SESSION)
+    ).toBe(false);
 
     mocks.runAgent.mockResolvedValueOnce(result(''));
     const empty = (await ask()).find((e) => e.event === 'done');
@@ -232,7 +233,9 @@ describe('docs-ask streaming', () => {
     expect(calls).toEqual([{ id: 'toolu_b', name: 'read_my_layout', input: {} }]);
     expect(pending).toMatchObject({ messages: [[browserCall]], results: [], rounds: 1 });
     const { signature, ...fields } = pending;
-    expect(signature).toBe(pendingSignature(key('docs-ask pending signature'), fields as never));
+    expect(signature).toBe(
+      pendingSignature(key('docs-ask pending signature'), fields as never, SESSION)
+    );
   });
 
   describe('resume', () => {
@@ -249,7 +252,10 @@ describe('docs-ask streaming', () => {
         nonce: crypto.randomUUID(),
         ...overrides,
       };
-      return { ...fields, signature: pendingSignature(key('docs-ask pending signature'), fields) };
+      return {
+        ...fields,
+        signature: pendingSignature(key('docs-ask pending signature'), fields, SESSION),
+      };
     }
     const resume = (pending: unknown, results: unknown[] = [shared]) =>
       post({ op: 'resume', sessionId: 'abc12345-tab', pending, results, turns: [] });
@@ -271,7 +277,11 @@ describe('docs-ask streaming', () => {
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       expect(turn.results).toEqual([shared]);
       expect(
-        turnSigned(key('docs-ask turn signature'), { ...turn, messages: [[browserCall], final] })
+        turnSigned(
+          key('docs-ask turn signature'),
+          { ...turn, messages: [[browserCall], final] },
+          SESSION
+        )
       ).toBe(true);
     });
 
@@ -395,11 +405,11 @@ describe('docs-ask streaming', () => {
       expect(JSON.stringify(options?.messages.at(-1))).toContain('The reader is in the app');
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       const signed = { ...turn, messages: [content] };
-      expect(turnSigned(key('app-ask turn signature'), signed)).toBe(true);
-      expect(turnSigned(key('docs-ask turn signature'), signed)).toBe(false);
+      expect(turnSigned(key('app-ask turn signature'), signed, SESSION)).toBe(true);
+      expect(turnSigned(key('docs-ask turn signature'), signed, SESSION)).toBe(false);
     });
 
-    it('drops a docs turn from an app chat, so a turn cannot cross doors', async () => {
+    it('drops a docs turn from an app chat, and says so in start', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       const content = [{ type: 'text', text: 'Layers stack bins.' }];
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
@@ -413,8 +423,10 @@ describe('docs-ask streaming', () => {
         return Promise.resolve(result('Fresh.'));
       });
       const replay = { ...docsTurn, messages: [content] };
-      expect((await post({ ...questionFor('app'), op: 'ask', turns: [replay] })).status).toBe(200);
+      const crossed = await post({ ...questionFor('app'), op: 'ask', turns: [replay] });
+      expect(crossed.status).toBe(200);
       expect(length).toBe(2);
+      expect(crossed.events[0]?.data).toMatchObject({ dropped: 1 });
     });
 
     it('signs a compact copy and sends its messages, which the panel keeps', async () => {
@@ -428,36 +440,36 @@ describe('docs-ask streaming', () => {
       const { events } = await post({ ...questionFor('app'), op: 'ask' });
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       expect(turn).toMatchObject({ compact: true, messages: [final] });
-      expect(turnSigned(key('app-ask turn signature'), turn)).toBe(true);
-      expect(turnSigned(key('app-ask turn signature'), { ...turn, compact: undefined })).toBe(
-        false
-      );
+      expect(turnSigned(key('app-ask turn signature'), turn, SESSION)).toBe(true);
+      expect(
+        turnSigned(key('app-ask turn signature'), { ...turn, compact: undefined }, SESSION)
+      ).toBe(false);
     });
   });
 
   describe('the chat size', () => {
-    it('sends the size that the chat holds after each answer, against the budget', async () => {
-      const content = [{ type: 'text', text: 'Layers stack bins.' }];
-      mocks.runAgent.mockImplementation((options: AgentOptions) => {
-        options.send({ type: 'message', content } as never);
-        return Promise.resolve(result('Layers stack bins.'));
-      });
-      const first = (await ask()).find((e) => e.event === 'done')?.data;
-      const size = first?.size as { used: number; budget: number };
-      expect(size.budget).toBe(SIZE_BUDGET_TOKENS);
-      const turn = first?.turn as StoredTurn;
-      const { events } = await post({
-        ...questionFor('docs'),
-        op: 'ask',
-        turns: [{ ...turn, messages: [content] }],
-      });
-      const next = events.find((e) => e.event === 'done')?.data.size as { used: number };
-      expect(next.used).toBeGreaterThan(size.used);
-      // The docs turn streamed as it was signed, so its done event carries no copy.
-      expect(turn).not.toHaveProperty('messages');
-      expect(turn).not.toHaveProperty('compact');
-    });
-
+    const turnKey = key('docs-ask turn signature');
+    const answer = [{ type: 'text', text: 'Fine.' }];
+    // Turns as the server signs them: each chains from the one before it.
+    function chain(
+      count: number,
+      options: { sessionId?: string; text?: string; tokens?: number } = {}
+    ): StoredTurn[] {
+      const turns: StoredTurn[] = [];
+      for (let i = 0; i < count; i++) {
+        const fields = {
+          question: `Q${i}?`,
+          page: '/layouts/layers',
+          locale: 'en',
+          v: 2 as const,
+          messages: [[{ type: 'text', text: options.text ?? 'Fine.' }]],
+          ...(options.tokens === undefined ? {} : { tokens: options.tokens }),
+        };
+        const previous = turns.at(-1)?.signature ?? options.sessionId ?? SESSION;
+        turns.push({ ...fields, signature: turnSignature(turnKey, fields, previous) });
+      }
+      return turns;
+    }
     const usage = (tokens: number) => ({
       spanId: 's',
       model: 'claude-opus-5-5',
@@ -472,73 +484,131 @@ describe('docs-ask streaming', () => {
       text: 'Fine.',
       toolCalls: [],
     });
+    const askWith = (turns: unknown[], extra: Record<string, unknown> = {}) =>
+      post({ ...questionFor('docs'), op: 'ask', turns, ...extra });
+    let seen: AgentOptions | null;
+    beforeEach(() => {
+      seen = null;
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        seen = options;
+        options.send({ type: 'message', content: answer } as never);
+        return Promise.resolve(result('Fine.'));
+      });
+    });
 
-    it('signs what the last round read and wrote, and sends it as the size', async () => {
-      const content = [{ type: 'text', text: 'Fine.' }];
+    it('signs what the last round read and wrote, chained from the chat, and sends the size', async () => {
+      const turns = chain(2);
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
-        options.send({ type: 'message', content } as never);
+        options.send({ type: 'message', content: answer } as never);
         return Promise.resolve({ ...result('Fine.'), generations: [usage(9_000), usage(42_000)] });
       });
-      const done = (await ask()).find((e) => e.event === 'done')?.data;
+      const { events } = await askWith(turns);
+      const done = events.find((e) => e.event === 'done')?.data;
       const turn = done?.turn as StoredTurn;
-      expect(turn.tokens).toBe(42_000);
+      expect(turn).toMatchObject({ v: 2, tokens: 42_000 });
       expect(done?.size).toEqual({
         used: 42_000,
         budget: SIZE_BUDGET_TOKENS,
         bodyLimit: 512 * 1024,
       });
-      expect(turnSigned(key('docs-ask turn signature'), { ...turn, messages: [content] })).toBe(
-        true
-      );
+      const signed = { ...turn, messages: [answer] };
+      expect(turnSigned(turnKey, signed, turns[1]?.signature ?? '')).toBe(true);
+      expect(checkChain(turnKey, SESSION, undefined, [...turns, signed])).toBe('ok');
     });
 
-    it("refuses a question that would take the last turn's count past the budget", async () => {
-      const turnKey = key('docs-ask turn signature');
-      const counted = (tokens: number): StoredTurn => {
-        const fields = {
-          question: 'Q?',
-          page: '/layouts/layers',
-          locale: 'en',
-          messages: [[{ type: 'text', text: 'Fine.' }]],
-          tokens,
-        };
-        return { ...fields, signature: turnSignature(turnKey, fields) };
-      };
-      const { status, body } = await post({
-        ...questionFor('docs'),
-        op: 'ask',
-        turns: [counted(1_000), counted(199_900)],
-      });
+    it("refuses a question that takes the newest turn's count past the budget", async () => {
+      const full = chain(2, { tokens: SIZE_BUDGET_TOKENS - 10 });
+      const { status, body } = await askWith(full);
       expect(status).toBe(413);
       expect(body).toMatchObject({ code: 'SIZE_LIMIT' });
       expect(mocks.runAgent).not.toHaveBeenCalled();
-      mocks.runAgent.mockResolvedValue(result('Fine.'));
-      const short = await post({ ...questionFor('docs'), op: 'ask', turns: [counted(150_000)] });
-      expect(short.status).toBe(200);
-      // A turn that a summary keeps counted the chat before it was condensed.
-      const kept = counted(199_900);
-      const fields = { text: 'Earlier: a 412 x 318 mm drawer.', keeps: [kept.signature] };
-      const summary = { ...fields, signature: summarySignature(turnKey, fields) };
-      const after = await post({ ...questionFor('docs'), op: 'ask', summary, turns: [kept] });
-      expect(after.status).toBe(200);
+      expect((await askWith(chain(2, { tokens: 100_000 }))).status).toBe(200);
     });
 
-    it('replays a signed summary before the kept turns, and drops a forged one', async () => {
+    it('gates a forged low count on the size of the history that it rebuilt', async () => {
+      // A small signed count cannot hide a large chat: the rebuilt history counts too.
+      const big = chain(3, { text: 'x'.repeat(160_000), tokens: 10 });
+      const { status } = await askWith(big);
+      expect(status).toBe(413);
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('caps a chat at 60 turns', async () => {
+      expect((await askWith(chain(61))).status).toBe(413);
+      expect((await askWith(chain(60))).status).toBe(200);
+    });
+
+    it('uses none of a reordered history, and says how many turns it dropped', async () => {
+      const [a, b, c] = chain(3);
+      const { status, events } = await askWith([a, c, b]);
+      expect(status).toBe(200);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
+      expect(seen?.messages).toHaveLength(2);
+      // The new turn starts a new chain from the session id.
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      expect(turnSigned(turnKey, { ...turn, messages: [answer] }, SESSION)).toBe(true);
+    });
+
+    it('refuses a duplicate turn', async () => {
+      const [a, b] = chain(2);
+      expect((await askWith([a, b, b])).status).toBe(400);
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('uses none of a chat with a turn from another session', async () => {
+      const mine = chain(2);
+      const theirs = chain(3, { sessionId: 'other-chat-1' });
+      const { events } = await askWith([...mine, theirs[2]]);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
+      expect(seen?.messages).toHaveLength(2);
+    });
+
+    it('uses none of a chat with a gap in its chain', async () => {
+      const [a, , c] = chain(3);
+      const { events } = await askWith([a, c]);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(seen?.messages).toHaveLength(2);
+    });
+
+    it('keeps a chat that verifies, with nothing dropped', async () => {
+      const { events } = await askWith(chain(3));
+      expect(events[0]?.data).not.toHaveProperty('dropped');
+      expect(seen?.messages).toHaveLength(2 + 3 * 3);
+    });
+
+    it('replays a signed summary before the turns that chain from it, and drops a forged one', async () => {
       const text = 'The reader measured a 412 x 318 mm drawer.';
-      let seen: AgentOptions | null = null;
-      mocks.runAgent.mockImplementation((options: AgentOptions) => {
-        seen = options;
-        return Promise.resolve(result('Fine.'));
-      });
-      const fields = { text, keeps: [] };
-      const summary = {
-        ...fields,
-        signature: summarySignature(key('docs-ask turn signature'), fields),
+      const fields = { text, tokens: 900 };
+      const summary = { ...fields, signature: summarySignature(turnKey, fields, SESSION) };
+      await askWith([], { summary });
+      expect(JSON.stringify(seen?.messages[0])).toContain(text);
+      const forged = await askWith([], { summary: { ...summary, text: `${text}!` } });
+      expect(forged.events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(JSON.stringify(seen?.messages)).not.toContain(text);
+    });
+
+    it('goes on with a resume only after the chain that the envelope was asked from', async () => {
+      const turns = chain(2);
+      const head = turns[1]?.signature ?? '';
+      const fields = {
+        question: 'What is in my drawer?',
+        page: '/layouts/layers',
+        locale: 'en',
+        messages: [[browserCall]],
+        results: [],
+        rounds: 1,
+        issuedAt: Date.now(),
+        nonce: crypto.randomUUID(),
       };
-      await post({ ...questionFor('docs'), op: 'ask', summary });
-      expect(JSON.stringify((seen as AgentOptions | null)?.messages[0])).toContain(text);
-      await post({ ...questionFor('docs'), op: 'ask', summary: { ...summary, text: `${text}!` } });
-      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).not.toContain(text);
+      const pending = {
+        ...fields,
+        signature: pendingSignature(key('docs-ask pending signature'), fields, head),
+      };
+      const shared = { callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } };
+      const resume = (sent: unknown[]) =>
+        post({ op: 'resume', sessionId: SESSION, pending, results: [shared], turns: sent });
+      expect((await resume(turns.slice(0, 1))).status).toBe(400);
+      expect((await resume(turns)).status).toBe(200);
     });
   });
 });

@@ -5,9 +5,11 @@ import { DECLINED_CONTENT, OVER_LIMIT_CONTENT } from './clientTools.js';
 import type { ClientResult, ClientTool } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import {
-  afterSummary,
+  MAX_CHAT_TURNS,
   askRequestSchema,
   awaitedCalls,
+  chainHead,
+  checkChain,
   compactRequestSchema,
   pendingMessages,
   rebuildMessages,
@@ -44,11 +46,20 @@ const run = vi.fn((name: string, input: unknown, locale: string): ToolRun => ({
 const localeOf = (locale: string): string => (locale === 'de' ? 'de' : 'en');
 
 const KEY = 'test-key';
-const signed = (stored: StoredTurn): boolean => turnSigned(KEY, stored);
+const SESSION = 'abc12345-tab';
+// A turn alone in its chat chains from the session id.
+const AT_0 = SESSION;
+const signed = (stored: StoredTurn): boolean => turnSigned(KEY, stored, AT_0);
 
 function turn(messages: unknown[][], locale = 'en'): StoredTurn {
-  const fields = { question: 'How do layers work?', page: '/layouts/layers', locale, messages };
-  return { ...fields, signature: turnSignature(KEY, fields) };
+  const fields = {
+    question: 'How do layers work?',
+    page: '/layouts/layers',
+    locale,
+    messages,
+    v: 2 as const,
+  };
+  return { ...fields, signature: turnSignature(KEY, fields, AT_0) };
 }
 
 const thinking = { type: 'thinking', thinking: 'plan', signature: 'sig' };
@@ -183,7 +194,7 @@ describe('askRequestSchema', () => {
   it('takes a signed summary of the earlier chat, and a compaction request with a focus', () => {
     const summary = {
       text: 'The reader has a 10 x 8 drawer.',
-      keeps: ['b'.repeat(64)],
+      tokens: 30_000,
       signature: 'a'.repeat(64),
     };
     expect(askRequestSchema.parse({ ...valid, summary }).summary).toEqual(summary);
@@ -209,21 +220,28 @@ describe('compact turns', () => {
       page: '/a',
       locale: 'en',
       messages: [[answer]],
+      v: 2 as const,
       tokens: 41_000,
     };
-    const stored = { ...fields, signature: turnSignature(KEY, fields) };
-    expect(turnSigned(KEY, stored)).toBe(true);
-    expect(turnSigned(KEY, { ...stored, tokens: 1_000 })).toBe(false);
-    expect(turnSigned(KEY, { ...stored, tokens: undefined })).toBe(false);
+    const stored = { ...fields, signature: turnSignature(KEY, fields, AT_0) };
+    expect(turnSigned(KEY, stored, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...stored, tokens: 1_000 }, AT_0)).toBe(false);
+    expect(turnSigned(KEY, { ...stored, tokens: undefined }, AT_0)).toBe(false);
   });
 
   it('signs a compact turn apart from the same turn in full', () => {
-    const fields = { question: 'Q?', page: '/a', locale: 'en', messages: [[answer]] };
+    const fields = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+    };
     const compact = { ...fields, compact: true as const };
-    expect(turnSignature(KEY, compact)).not.toBe(turnSignature(KEY, fields));
-    const stored = { ...compact, signature: turnSignature(KEY, compact) };
-    expect(turnSigned(KEY, stored)).toBe(true);
-    expect(turnSigned(KEY, { ...stored, compact: undefined })).toBe(false);
+    expect(turnSignature(KEY, compact, AT_0)).not.toBe(turnSignature(KEY, fields, AT_0));
+    const stored = { ...compact, signature: turnSignature(KEY, compact, AT_0) };
+    expect(turnSigned(KEY, stored, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...stored, compact: undefined }, AT_0)).toBe(false);
   });
 
   it('answers the server calls of a compact turn with their compact results', () => {
@@ -237,11 +255,12 @@ describe('compact turns', () => {
       page: '/a',
       locale: 'en',
       messages: [[page], [answer]],
+      v: 2 as const,
       compact: true as const,
     };
     const messages = rebuildMessages(
       corpus,
-      [{ ...fields, signature: turnSignature(KEY, fields) }],
+      [{ ...fields, signature: turnSignature(KEY, fields, AT_0) }],
       run,
       localeOf,
       signed
@@ -253,22 +272,113 @@ describe('compact turns', () => {
 });
 
 describe('summaries', () => {
-  it('signs a summary apart from any turn, and replays it before the kept turns', () => {
+  it('signs a summary apart from any turn, for its chat, and replays it first', () => {
     const text = 'The reader measured a 412 x 318 mm drawer and chose the 9 x 7 grid.';
-    const kept = turn([[thinking, answer]]);
-    const summary = { text, keeps: [kept.signature], signature: '' };
-    const signed = { ...summary, signature: summarySignature(KEY, summary) };
-    expect(summarySigned(KEY, signed)).toBe(true);
-    expect(summarySigned(KEY, { ...signed, text: `${text} And a 2 x 2 bin.` })).toBe(false);
-    expect(summarySigned(KEY, { ...signed, keeps: [] })).toBe(false);
-    expect(summarySigned('other-key', signed)).toBe(false);
-    const [message] = summaryMessages(signed);
+    const fields = { text, tokens: 30_000 };
+    const summary = { ...fields, signature: summarySignature(KEY, fields, SESSION) };
+    expect(summarySigned(KEY, summary, SESSION)).toBe(true);
+    expect(summarySigned(KEY, { ...summary, text: `${text} And a 2 x 2 bin.` }, SESSION)).toBe(
+      false
+    );
+    expect(summarySigned(KEY, { ...summary, tokens: 10 }, SESSION)).toBe(false);
+    expect(summarySigned(KEY, summary, 'other-chat-1')).toBe(false);
+    expect(summarySigned('other-key', summary, SESSION)).toBe(false);
+    const [message] = summaryMessages(summary);
     expect(message?.role).toBe('user');
     expect(message?.content).toContain(text);
-    // A kept turn's thinking was bound to the turns that the summary replaced.
-    const other = turn([[thinking, answer]], 'de');
-    expect(afterSummary(signed, [kept, other])).toEqual([{ ...kept, messages: [[answer]] }, other]);
-    expect(afterSummary(null, [kept])).toEqual([kept]);
+  });
+});
+
+describe('a signed chat', () => {
+  // Each turn chains from the one before it, as the server signs them.
+  function chat(count: number, sessionId = SESSION, from = sessionId): StoredTurn[] {
+    const turns: StoredTurn[] = [];
+    let previous = from;
+    for (let i = 0; i < count; i++) {
+      const fields = {
+        question: `Q${i}?`,
+        page: '/a',
+        locale: 'en',
+        messages: [[answer]],
+        v: 2 as const,
+      };
+      const signature = turnSignature(KEY, fields, previous);
+      turns.push({ ...fields, signature });
+      previous = signature;
+    }
+    return turns;
+  }
+
+  it('verifies a chain from the session id, or from a summary that starts it', () => {
+    expect(checkChain(KEY, SESSION, undefined, chat(3))).toBe('ok');
+    expect(checkChain(KEY, SESSION, undefined, [])).toBe('ok');
+    const fields = { text: 'Earlier.', tokens: 900 };
+    const summary = { ...fields, signature: summarySignature(KEY, fields, SESSION) };
+    const after = chat(2, SESSION, summary.signature);
+    expect(checkChain(KEY, SESSION, summary, after)).toBe('ok');
+    expect(checkChain(KEY, SESSION, undefined, after)).toBe('broken');
+    expect(chainHead(SESSION, summary, after)).toBe(after[1]?.signature);
+    expect(chainHead(SESSION, summary, [])).toBe(summary.signature);
+    expect(chainHead(SESSION, undefined, [])).toBe(SESSION);
+  });
+
+  it('refuses a reordered history', () => {
+    const [a, b, c] = chat(3);
+    expect(checkChain(KEY, SESSION, undefined, [a, c, b] as StoredTurn[])).toBe('broken');
+  });
+
+  it('refuses a duplicate turn', () => {
+    const [a, b] = chat(2);
+    expect(checkChain(KEY, SESSION, undefined, [a, b, b] as StoredTurn[])).toBe('repeated');
+    expect(checkChain(KEY, SESSION, undefined, [a, a] as StoredTurn[])).toBe('repeated');
+  });
+
+  it('refuses a turn from another session', () => {
+    const mine = chat(2);
+    const theirs = chat(3, 'other-chat-1');
+    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs[2]] as StoredTurn[])).toBe(
+      'broken'
+    );
+    expect(checkChain(KEY, SESSION, undefined, theirs)).toBe('broken');
+  });
+
+  it('refuses a gap in the chain', () => {
+    const [a, , c] = chat(3);
+    expect(checkChain(KEY, SESSION, undefined, [a, c] as StoredTurn[])).toBe('broken');
+    expect(checkChain(KEY, SESSION, undefined, chat(3).slice(1))).toBe('broken');
+  });
+
+  it('refuses a forged count, which the signature covers', () => {
+    const [a, b] = chat(2).map((t) => ({ ...t, tokens: undefined }));
+    const fields = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+      tokens: 90_000,
+    };
+    const counted = { ...fields, signature: turnSignature(KEY, fields, b?.signature ?? '') };
+    expect(checkChain(KEY, SESSION, undefined, [a, b, counted] as StoredTurn[])).toBe('ok');
+    expect(
+      checkChain(KEY, SESSION, undefined, [a, b, { ...counted, tokens: 9 }] as StoredTurn[])
+    ).toBe('broken');
+  });
+
+  it('verifies a turn signed before the chain by the old formula, which signed no count', () => {
+    const fields = { question: 'Q?', page: '/a', locale: 'en', messages: [[answer]] };
+    const signature = createHmac('sha256', KEY)
+      .update(JSON.stringify(['Q?', '/a', 'en', [[answer]]]))
+      .digest('hex');
+    const old = { ...fields, signature };
+    const next = chat(1, SESSION, signature);
+    expect(checkChain(KEY, SESSION, undefined, [old, ...next])).toBe('ok');
+    expect(checkChain(KEY, SESSION, undefined, [{ ...old, tokens: 10 }])).toBe('broken');
+    expect(checkChain(KEY, SESSION, undefined, [{ ...old, compact: true }])).toBe('broken');
+  });
+
+  it('caps a chat at 60 turns', () => {
+    expect(MAX_CHAT_TURNS).toBe(60);
   });
 });
 
@@ -290,7 +400,7 @@ describe('turn signatures', () => {
 
   it('signs the same turn the same way after a JSON round trip', () => {
     const original = turn([[thinking, call], [answer]]);
-    expect(turnSigned(KEY, JSON.parse(JSON.stringify(original)) as StoredTurn)).toBe(true);
+    expect(turnSigned(KEY, JSON.parse(JSON.stringify(original)) as StoredTurn, AT_0)).toBe(true);
   });
 });
 
@@ -346,19 +456,26 @@ describe('browser tool results', () => {
       page: '/layouts/layers',
       locale: 'en',
       messages: [[browserCall], [answer]],
+      v: 2 as const,
       results,
     };
-    return { ...fields, signature: turnSignature(KEY, fields) };
+    return { ...fields, signature: turnSignature(KEY, fields, AT_0) };
   }
 
-  it('signs a turn without results as before, and a turn with results over them too', () => {
-    const fields = { question: 'Q?', page: '/a', locale: 'en', messages: [[answer]] };
+  it('signs a turn without results with no results field, and a turn with results over them', () => {
+    const fields = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+    };
     const before = createHmac('sha256', KEY)
-      .update(JSON.stringify(['Q?', '/a', 'en', [[answer]]]))
+      .update(JSON.stringify(['turn', 2, SESSION, 'Q?', '/a', 'en', [[answer]]]))
       .digest('hex');
-    expect(turnSignature(KEY, fields)).toBe(before);
-    expect(turnSignature(KEY, { ...fields, results: [] })).toBe(before);
-    expect(turnSignature(KEY, { ...fields, results: [shared] })).not.toBe(before);
+    expect(turnSignature(KEY, fields, AT_0)).toBe(before);
+    expect(turnSignature(KEY, { ...fields, results: [] }, AT_0)).toBe(before);
+    expect(turnSignature(KEY, { ...fields, results: [shared] }, AT_0)).not.toBe(before);
   });
 
   it('answers a browser call from its stored result, and a server call by running it', () => {
@@ -467,9 +584,10 @@ describe('browser tool results', () => {
       page: '/layouts/layers',
       locale: 'en',
       messages: [many, [late], [answer]],
+      v: 2 as const,
       results,
     };
-    const stored = { ...fields, signature: turnSignature(KEY, fields) };
+    const stored = { ...fields, signature: turnSignature(KEY, fields, AT_0) };
     const messages = rebuildMessages(corpus, [stored], run, localeOf, signed, clientTools);
     expect(messages.at(-2)).toEqual({
       role: 'user',

@@ -44,9 +44,9 @@ describe('the chat size', () => {
     expect(roundTokens(undefined)).toBeUndefined();
   });
 
-  it('holds a fifth of the context window, with the 512 KiB body cap as a second limit', () => {
-    expect(SIZE_BUDGET_TOKENS).toBe(200_000);
+  it('holds 15% of the context window, with the 512 KiB body cap as a second limit', () => {
+    expect(SIZE_BUDGET_TOKENS).toBe(150_000);
     expect(MAX_BODY_BYTES).toBe(512 * 1024);
-    expect(chatSize(50_000)).toEqual({ used: 50_000, budget: 200_000, bodyLimit: 512 * 1024 });
+    expect(chatSize(50_000)).toEqual({ used: 50_000, budget: 150_000, bodyLimit: 512 * 1024 });
   });
 });

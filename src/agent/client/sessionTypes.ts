@@ -72,7 +72,9 @@ export type NoticeCode =
   /** Changes applied, and the answer after them failed; Retry asks for the answer alone. */
   | 'appliedRetry'
   /** Changes applied, and the answer after them cannot come back. */
-  | 'appliedNoAnswer';
+  | 'appliedNoAnswer'
+  /** The server could not use the chat's earlier messages, so the answer starts a new chat. */
+  | 'earlierDropped';
 
 export interface Exchange {
   readonly id: number;

@@ -8,11 +8,12 @@ import type { Door, ToolRunner } from './tools.js';
  */
 export function signedCopy(turn: TurnFields, door: Door, run: ToolRunner): TurnFields {
   if (door !== 'app') return turn;
-  const { question, page, locale, tokens } = turn;
+  const { question, page, locale, v, tokens } = turn;
   return {
     question,
     page,
     locale,
+    ...(v === undefined ? {} : { v }),
     ...compactTurn(turn, run),
     ...(tokens === undefined ? {} : { tokens }),
   };

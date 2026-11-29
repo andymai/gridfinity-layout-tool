@@ -10,7 +10,7 @@ import {
   overClientLimit,
 } from './clientTools.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
-import { KEEP_TURNS, compactServerResult, withoutThinking } from './compact.js';
+import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import { contextMessage } from './prompt.js';
 import { TOOL_NAMES, toolResult } from './tools.js';
@@ -20,6 +20,11 @@ type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ContentBlockParam = Anthropic.Beta.BetaContentBlockParam;
 type ToolResultParam = Anthropic.Beta.BetaToolResultBlockParam;
 
+/**
+ * A chat may send at most this many turns. Each rebuild runs the server tools
+ * of every turn again; compaction keeps a chat far below it.
+ */
+export const MAX_CHAT_TURNS = 60;
 const MAX_QUESTION_CHARS = 1000;
 const MAX_SUMMARY_CHARS = 40_000;
 const MAX_FOCUS_CHARS = 200;
@@ -69,6 +74,8 @@ const turnSchema = z.object({
   messages: z.array(z.array(z.unknown()).max(64)).max(MAX_MESSAGES_PER_TURN),
   /** What the reader's browser returned for the turn's browser tool calls. */
   results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS).optional(),
+  /** The signature formula: 2 chains each turn to the one before it. */
+  v: z.literal(2).optional(),
   /** The server's compact copy: its server results replay trimmed. */
   compact: z.literal(true).optional(),
   /** What the turn's last round read and wrote, as the API counted it. */
@@ -79,12 +86,12 @@ export type StoredTurn = z.infer<typeof turnSchema>;
 
 /**
  * A signed summary turn: the earlier part of a chat, condensed by the server.
- * It stands before the turns whose signatures it keeps, which replay without
- * their thinking, because the summary changed what came before them.
+ * It takes position 0, and the turns after it start at position 1.
  */
 const summarySchema = z.object({
   text: z.string().min(1).max(MAX_SUMMARY_CHARS),
-  keeps: z.array(z.string().regex(/^[0-9a-f]{64}$/)).max(KEEP_TURNS),
+  /** The chat's size when the server wrote it, a lower bound for the size check. */
+  tokens: z.number().int().min(0).max(10_000_000).optional(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type ChatSummary = z.infer<typeof summarySchema>;
@@ -146,12 +153,15 @@ export const feedbackRequestSchema = z.object({
   analytics: z.boolean().default(false),
 });
 
+export const TURN_VERSION = 2;
+
 export interface TurnFields {
   readonly question: string;
   readonly page: string;
   readonly locale: string;
   readonly messages: readonly unknown[];
   readonly results?: readonly ClientResult[];
+  readonly v?: typeof TURN_VERSION;
   readonly compact?: true;
   readonly tokens?: number;
 }
@@ -159,15 +169,32 @@ export interface TurnFields {
 /**
  * The server signs each finished turn, so a client can send back only the
  * turns it was given: an edited answer could talk the model out of its scope
- * at this site's cost. JSON keeps its key order through a round trip, so the
+ * at this site's cost. Each signature covers the one before it, and the
+ * first covers the session id, so a client cannot reorder, splice, repeat or
+ * replay turns. JSON keeps its key order through a round trip, so the
  * client's copy hashes the same.
  */
-export function turnSignature(key: string, turn: TurnFields): string {
-  const fields: unknown[] = [turn.question, turn.page, turn.locale, turn.messages];
-  // A turn without browser results hashes as it did before they existed.
+export function turnSignature(key: string, turn: TurnFields, previous: string): string {
+  const fields: unknown[] = [
+    'turn',
+    TURN_VERSION,
+    previous,
+    turn.question,
+    turn.page,
+    turn.locale,
+    turn.messages,
+  ];
   if (turn.results !== undefined && turn.results.length > 0) fields.push(turn.results);
   if (turn.compact === true) fields.push({ compact: true });
   if (turn.tokens !== undefined) fields.push({ tokens: turn.tokens });
+  return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
+}
+
+// TODO: remove this formula after 2027-01-15, when no chat signed before the
+// chain can still be open.
+function unchainedSignature(key: string, turn: TurnFields): string {
+  const fields: unknown[] = [turn.question, turn.page, turn.locale, turn.messages];
+  if (turn.results !== undefined && turn.results.length > 0) fields.push(turn.results);
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
 }
 
@@ -177,36 +204,60 @@ function sameHex(given: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export function turnSigned(key: string, turn: StoredTurn): boolean {
-  return sameHex(turn.signature, turnSignature(key, turn));
+export function turnSigned(key: string, turn: StoredTurn, previous: string): boolean {
+  if (turn.v === TURN_VERSION) return sameHex(turn.signature, turnSignature(key, turn, previous));
+  // The old formula signed no count and no compact copy, so a turn with either is forged.
+  return (
+    turn.tokens === undefined &&
+    turn.compact === undefined &&
+    sameHex(turn.signature, unchainedSignature(key, turn))
+  );
 }
 
-// The label keeps a summary's hash apart from every turn's, whose fields
-// start with a question.
+// The label keeps a summary's hash apart from every turn's. A summary starts
+// a chain, so it covers the session id.
 export function summarySignature(
   key: string,
-  summary: Pick<ChatSummary, 'text' | 'keeps'>
+  summary: Pick<ChatSummary, 'text' | 'tokens'>,
+  sessionId: string
 ): string {
   return createHmac('sha256', key)
-    .update(JSON.stringify(['summary', summary.text, summary.keeps]))
+    .update(JSON.stringify(['summary', sessionId, summary.text, summary.tokens ?? null]))
     .digest('hex');
 }
 
-export function summarySigned(key: string, summary: ChatSummary): boolean {
-  return sameHex(summary.signature, summarySignature(key, summary));
+export function summarySigned(key: string, summary: ChatSummary, sessionId: string): boolean {
+  return sameHex(summary.signature, summarySignature(key, summary, sessionId));
 }
 
-/** The turns as they replay after a summary: the ones that it keeps lose their thinking. */
-export function afterSummary(
-  summary: ChatSummary | null,
+/** The signature that the next turn of the chat chains from. */
+export function chainHead(
+  sessionId: string,
+  summary: ChatSummary | undefined,
   turns: readonly StoredTurn[]
-): StoredTurn[] {
-  if (summary === null) return [...turns];
-  return turns.map((turn) =>
-    summary.keeps.includes(turn.signature)
-      ? { ...turn, messages: withoutThinking(turn.messages) as unknown[][] }
-      : turn
-  );
+): string {
+  return turns.at(-1)?.signature ?? summary?.signature ?? sessionId;
+}
+
+/**
+ * Checks the chat that a request carries: no signature twice, then the
+ * summary from the session id and each turn from the one before it.
+ */
+export function checkChain(
+  key: string,
+  sessionId: string,
+  summary: ChatSummary | undefined,
+  turns: readonly StoredTurn[]
+): 'ok' | 'repeated' | 'broken' {
+  const signatures = [...(summary ? [summary.signature] : []), ...turns.map((t) => t.signature)];
+  if (new Set(signatures).size !== signatures.length) return 'repeated';
+  if (summary && !summarySigned(key, summary, sessionId)) return 'broken';
+  let previous = summary?.signature ?? sessionId;
+  for (const turn of turns) {
+    if (!turnSigned(key, turn, previous)) return 'broken';
+    previous = turn.signature;
+  }
+  return 'ok';
 }
 
 const SUMMARY_LEAD =

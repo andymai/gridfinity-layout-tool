@@ -5,10 +5,11 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, runAgent } from './agent.js';
+import { EFFORT, MODEL, requestParams, runAgent } from './agent.js';
 import type { AgentEvent, AgentOptions, AgentProgress, RoundBudget } from './agent.js';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { APP_RULES, SYSTEM_PROMPT } from './prompt.js';
+import { requestTokens } from './size.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
 import { z } from 'zod';
 import type { ClientTool } from './clientTools.js';
@@ -126,6 +127,7 @@ function options(
     budget: roundBudget,
     progress,
     signal: new AbortController().signal,
+    door: 'docs',
   };
 }
 
@@ -304,6 +306,33 @@ describe('runAgent', () => {
     expect(calls[1]?.messages.at(-1)).toMatchObject({
       content: [{ type: 'tool_result', tool_use_id: 'toolu_1' }],
     });
+  });
+
+  it('pins the system blocks: two for the docs door, and the app rules third for the app', () => {
+    const tools = toolDefinitions(corpus);
+    const docs = requestParams(corpus, 'docs', tools, [], false);
+    expect(docs.system).toEqual([
+      { type: 'text', text: SYSTEM_PROMPT },
+      { type: 'text', text: 'the page map', cache_control: { type: 'ephemeral' } },
+    ]);
+    const app = requestParams(corpus, 'app', tools, [], false);
+    expect(app.system).toEqual([
+      { type: 'text', text: SYSTEM_PROMPT },
+      { type: 'text', text: 'the page map', cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: APP_RULES, cache_control: { type: 'ephemeral' } },
+    ]);
+  });
+
+  it('stops a turn before a round that would pass the size budget', async () => {
+    const { client, calls } = scripted([toolRound, answerRound]);
+    const events: AgentEvent[] = [];
+    const first = requestTokens(corpus, toolDefinitions(corpus), [
+      { role: 'user', content: 'How do layers work?' },
+    ]);
+    const result = await runAgent({ ...options(client, events), sizeBudget: first + 50 });
+    expect(calls).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+    expect(result.answer).toBe('');
   });
 
   it('asks with the cache, the fallback and the thinking binding', async () => {

@@ -5838,6 +5838,7 @@
   "askAi.notice.failed": "Ask AI heeft niet geantwoord. Probeer het opnieuw.",
   "askAi.notice.appliedRetry": "Ask AI heeft de wijzigingen toegepast, maar het antwoord kwam niet aan. Opnieuw proberen haalt het antwoord op zonder de layout opnieuw te wijzigen.",
   "askAi.notice.appliedNoAnswer": "Ask AI heeft de wijzigingen toegepast, maar het antwoord kwam niet aan. Eén keer Ongedaan maken draait de wijzigingen terug.",
+  "askAi.notice.earlierDropped": "Ask AI kon de eerdere berichten van deze chat niet gebruiken, dus met dit antwoord begint een nieuwe chat.",
   "askAi.notice.stopped": "Gestopt.",
   "askAi.count.read_one": "{count} pagina gelezen",
   "askAi.count.read_other": "{count} pagina's gelezen",

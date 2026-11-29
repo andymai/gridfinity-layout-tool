@@ -7,7 +7,12 @@ export function isLive(exchange: Exchange): boolean {
   return exchange.status === 'waiting' || exchange.status === 'streaming';
 }
 
-export const STREAM_NOTICES: ReadonlySet<string> = new Set(['refusal', 'truncated', 'resting']);
+export const STREAM_NOTICES: ReadonlySet<string> = new Set([
+  'refusal',
+  'truncated',
+  'resting',
+  'tooLong',
+]);
 
 export function errorNotice(status: number, code: unknown): NoticeCode {
   if (code === 'RESTING') return 'resting';
@@ -24,6 +29,25 @@ export function isCall(value: unknown): value is BrowserCall {
     typeof (value as { id?: unknown }).id === 'string' &&
     typeof (value as { name?: unknown }).name === 'string'
   );
+}
+
+/** The turn that a done event signed. The server's compact copy, when it sends one, is what it signed. */
+export function signedTurn(
+  turn: Record<string, unknown>,
+  signature: string,
+  streamed: readonly unknown[]
+): StoredTurn {
+  return {
+    question: String(turn.question),
+    page: String(turn.page),
+    locale: String(turn.locale),
+    signature,
+    messages: Array.isArray(turn.messages) ? (turn.messages as unknown[]) : [...streamed],
+    ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
+    ...(typeof turn.v === 'number' ? { v: turn.v } : {}),
+    ...(turn.compact === true ? { compact: true as const } : {}),
+    ...(typeof turn.tokens === 'number' ? { tokens: turn.tokens } : {}),
+  };
 }
 
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>

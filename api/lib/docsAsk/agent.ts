@@ -2,11 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
-import { SYSTEM_PROMPT } from './prompt.js';
+import { systemTexts } from './prompt.js';
 import { requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
-import type { StepKind, ToolName, ToolRunner } from './tools.js';
+import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation } from './traces.js';
 import type { PlanView } from '../agent/index.js';
 
@@ -41,13 +41,15 @@ export type AgentEvent =
   | { type: 'text'; text: string }
   /** One assistant message as the API returned it, for the panel to send back next turn. */
   | { type: 'message'; content: ContentBlock[] }
-  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' }
+  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' | 'tooLong' }
   /** A plan for the panel to draw where the answer writes its handle. */
   | { type: 'plan'; plan: PlanView };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
 
 export interface AgentOptions {
   readonly client: Anthropic;
+  /** The panel that asks; the app door's rules are a cached system block of their own. */
+  readonly door: Door;
   readonly corpus: AskCorpus;
   readonly tools: ToolUnion[];
   readonly messages: MessageParam[];
@@ -67,6 +69,11 @@ export interface AgentOptions {
   readonly firstRound?: number;
   /** Browser results that the turn already holds, for its read limit. */
   readonly clientResults?: number;
+  /**
+   * The input tokens that one round may send. One turn can add many reads
+   * after the check before its first round, so each round checks again.
+   */
+  readonly sizeBudget?: number;
 }
 
 /**
@@ -137,12 +144,14 @@ function textOf(content: readonly ContentBlock[]): string {
 
 export function requestParams(
   corpus: AskCorpus,
+  door: Door,
   tools: ToolUnion[],
   messages: MessageParam[],
   lastRound: boolean,
   model: string = MODEL,
   effort: Effort = EFFORT
 ): Anthropic.Beta.MessageCreateParamsStreaming {
+  const [prompt, ...cached] = systemTexts(corpus, door);
   return {
     model,
     max_tokens: MAX_TOKENS,
@@ -159,8 +168,12 @@ export function requestParams(
     output_config: { effort },
     cache_control: { type: 'ephemeral' },
     system: [
-      { type: 'text', text: SYSTEM_PROMPT },
-      { type: 'text', text: corpus.map, cache_control: { type: 'ephemeral' } },
+      { type: 'text', text: prompt },
+      ...cached.map((text) => ({
+        type: 'text' as const,
+        text,
+        cache_control: { type: 'ephemeral' as const },
+      })),
     ],
     tools,
     ...(lastRound ? { tool_choice: { type: 'none' as const } } : {}),
@@ -205,6 +218,7 @@ async function streamRound(
   const stream = options.client.beta.messages.stream(
     requestParams(
       options.corpus,
+      options.door,
       options.tools,
       messages,
       lastRound,
@@ -299,7 +313,12 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let stopReason: string | null = null;
 
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    if (!(await options.budget.reserve(requestTokens(options.corpus, options.tools, messages)))) {
+    const size = requestTokens(options.corpus, options.tools, messages, options.door);
+    if (options.sizeBudget !== undefined && size > options.sizeBudget) {
+      options.send({ type: 'notice', code: 'tooLong' });
+      break;
+    }
+    if (!(await options.budget.reserve(size))) {
       options.send({ type: 'notice', code: 'resting' });
       break;
     }

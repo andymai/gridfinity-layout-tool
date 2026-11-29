@@ -7079,6 +7079,8 @@ const en: Record<string, string> = {
     'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
   'askAi.notice.appliedNoAnswer':
     'Ask AI applied the changes, but its answer did not arrive. One Undo reverts the changes.',
+  'askAi.notice.earlierDropped':
+    'Ask AI could not use the earlier messages of this chat, so this answer starts a new chat.',
   'askAi.notice.stopped': 'Stopped.',
   'askAi.count.read_one': '{count} page read',
   'askAi.count.read_other': '{count} pages read',

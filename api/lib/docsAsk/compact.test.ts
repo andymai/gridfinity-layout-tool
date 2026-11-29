@@ -4,7 +4,7 @@ import { CLIENT_TOOLS } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
 import { compactImages, compactServerResult, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
-import { rebuildMessages, turnSignature, turnSigned } from './history.js';
+import { checkChain, rebuildMessages, turnSignature } from './history.js';
 import type { StoredTurn } from './history.js';
 import { requestTokens } from './size.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
@@ -33,6 +33,7 @@ const corpus: AskCorpus = {
 };
 const run = createToolRunner(corpus, () => ({}), {}, 'https://gridfinitylayouttool.com');
 const KEY = 'test-key';
+const SESSION = 'abc12345-tab';
 
 function layout(bins: number): MyLayoutData {
   return {
@@ -229,7 +230,7 @@ describe('compactTurn', () => {
   });
 });
 
-function signedCompact(i: number): StoredTurn {
+function signedCompact(i: number, previous: string): StoredTurn {
   const fields = {
     question: `Question ${i}: where do my M${i} screws go?`,
     page: 'app/layout',
@@ -246,21 +247,35 @@ function signedCompact(i: number): StoredTurn {
       run
     ),
   };
-  return { ...fields, signature: turnSignature(KEY, fields) } as StoredTurn;
+  return {
+    ...fields,
+    v: 2,
+    signature: turnSignature(KEY, { ...fields, v: 2 }, previous),
+  } as StoredTurn;
+}
+
+function longChat(count: number): StoredTurn[] {
+  const turns: StoredTurn[] = [];
+  for (let i = 0; i < count; i++) turns.push(signedCompact(i, turns.at(-1)?.signature ?? SESSION));
+  return turns;
 }
 
 describe('a long chat of compact turns', () => {
-  const turns = Array.from({ length: 30 }, (_, i) => signedCompact(i));
+  const turns = longChat(30);
   const tools = toolDefinitions(corpus);
   const rebuilt = rebuildMessages(
     corpus,
     turns,
     run,
     () => 'en',
-    (t) => turnSigned(KEY, t),
+    () => true,
     CLIENT_TOOLS,
     'app'
   );
+
+  it('verifies as one chain', () => {
+    expect(checkChain(KEY, SESSION, undefined, turns)).toBe('ok');
+  });
 
   it('still holds the facts of its first turn: the bin ids, labels and sizes', () => {
     const text = JSON.stringify(rebuilt);

@@ -77,10 +77,10 @@ const APP_PLACES: Readonly<Record<string, string>> = {
   'app/baseplate': 'the baseplate page',
 };
 
-// The app door's rules go after each question like the rest of the context:
+// The app door's rules are a third cached system block after the page map:
 // SYSTEM_PROMPT is shared with the docs door, and its bytes head every
 // cached request.
-const APP_RULES =
+export const APP_RULES =
   "In the app: you run in a panel inside the app, next to the reader's work, so never tell them to open the app. To change the layout that is open in the app, read it with read_my_layout, then call propose_changes; the reader sees the changes on their layout and applies them with one click. Change it only when they ask you to. A plan from plan_layout becomes a new layout and leaves theirs as it is.";
 
 function appPlace(page: string): string {
@@ -112,6 +112,10 @@ export function contextMessage(
     locale === 'en'
       ? 'Labels: write each [[ui:…]] label in English, as the app shows it, whatever the language of the reply. Do not translate it, and do not add a translation in parentheses.'
       : `Labels: write each [[ui:…]] label as the app shows it, in ${app}, then the English label in parentheses, whatever the language of the reply. Write a label that is the same in both languages one time.`;
-  const context = `Reader context: ${where} Their app is in ${app} (${locale}).\n\n${reply}\n\n${labels}`;
-  return door === 'app' ? `${context}\n\n${APP_RULES}` : context;
+  return `Reader context: ${where} Their app is in ${app} (${locale}).\n\n${reply}\n\n${labels}`;
+}
+
+/** The system prompt's text blocks in order: the app door adds its rules after the page map. */
+export function systemTexts(corpus: AskCorpus, door: Door): string[] {
+  return door === 'app' ? [SYSTEM_PROMPT, corpus.map, APP_RULES] : [SYSTEM_PROMPT, corpus.map];
 }

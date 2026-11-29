@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   answerText,
   condensed,
+  restarted,
   hasToolCall,
   isPlanView,
   loadConversation,
@@ -81,7 +82,7 @@ describe('the conversation store', () => {
     };
     const summary = {
       text: 'A 412 x 318 mm drawer.',
-      keeps: ['a'.repeat(64)],
+      tokens: 30_000,
       signature: 'd'.repeat(64),
       shared: true,
     };
@@ -89,7 +90,7 @@ describe('the conversation store', () => {
     const chat = {
       sessionId: 'id-1',
       summary,
-      turns: [{ ...turn('B?'), compact: true as const, tokens: 84_000 }],
+      turns: [{ ...turn('B?'), v: 2, compact: true as const, tokens: 84_000 }],
       earlier: [{ question: 'A?', text: 'Yes.', plans }],
       size,
     };
@@ -100,7 +101,7 @@ describe('the conversation store', () => {
       JSON.stringify({
         sessionId: 'id-2',
         turns: [{ ...turn('C?'), tokens: 'many' }],
-        summary: { text: 'No keeps.', signature: 'd'.repeat(64) },
+        summary: { text: 'A bad count.', tokens: 'many', signature: 'd'.repeat(64) },
         earlier: 'x',
         size: { used: 1 },
       })
@@ -108,7 +109,7 @@ describe('the conversation store', () => {
     expect(loadConversation(storage, KEY, () => 'new')).toEqual({ sessionId: 'id-2', turns: [] });
   });
 
-  it('condenses the chat: the summary, the turns that it keeps, and the rest for display', () => {
+  it('condenses the chat: the summary, the kept turns signed again, and the rest for display', () => {
     const signed = (q: string, i: number) => ({
       ...turn(q),
       signature: String(i).repeat(64),
@@ -116,24 +117,53 @@ describe('the conversation store', () => {
       ...(i === 0 ? { results: [{ callId: 'c', status: 'shared', data: {} }] } : {}),
     });
     const before = { sessionId: 'id', turns: ['A?', 'B?', 'C?', 'D?', 'E?', 'F?'].map(signed) };
-    const keeps = before.turns.slice(2).map((t) => t.signature);
+    const kept = ['C?', 'D?', 'E?', 'F?'].map((q) => ({
+      ...turn(q),
+      v: 2,
+      signature: 'e'.repeat(64),
+    }));
     const size = { used: 30_000, budget: 200_000, bodyLimit: 524_288 };
     const after = condensed(before, {
-      summary: { text: 'Summary.', keeps, signature: 'f'.repeat(64) },
+      summary: { text: 'Summary.', tokens: 30_000, signature: 'f'.repeat(64) },
+      turns: kept,
       size,
     });
     expect(after.summary).toEqual({
       text: 'Summary.',
-      keeps,
+      tokens: 30_000,
       signature: 'f'.repeat(64),
       shared: true,
     });
-    expect(after.turns).toEqual(before.turns.slice(2));
+    // The server's copies, with this tab's own fields carried over.
+    expect(after.turns.map((t) => [t.question, t.signature, t.traceId])).toEqual([
+      ['C?', 'e'.repeat(64), 'trace-2'],
+      ['D?', 'e'.repeat(64), 'trace-3'],
+      ['E?', 'e'.repeat(64), 'trace-4'],
+      ['F?', 'e'.repeat(64), 'trace-5'],
+    ]);
     expect(after.earlier).toEqual([
       { question: 'A?', text: 'Yes. Two.' },
       { question: 'B?', text: 'Yes. Two.' },
     ]);
     expect(after.size).toEqual(size);
+  });
+
+  it('restarts a chat that no longer verifies, and keeps its answers for display', () => {
+    const before = {
+      sessionId: 'id',
+      summary: { text: 'S.', signature: 'f'.repeat(64) },
+      turns: [turn('A?'), turn('B?')],
+      earlier: [{ question: 'Z?', text: 'Old.' }],
+    };
+    expect(restarted(before)).toEqual({
+      sessionId: 'id',
+      turns: [],
+      earlier: [
+        { question: 'Z?', text: 'Old.' },
+        { question: 'A?', text: 'Yes. Two.' },
+        { question: 'B?', text: 'Yes. Two.' },
+      ],
+    });
   });
 
   it('keeps a trace id through a reload, and drops one that is not a string', () => {

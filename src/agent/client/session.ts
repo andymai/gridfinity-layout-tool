@@ -1,9 +1,10 @@
 import {
   AUTO_COMPACT_FILL,
   KEEP_TURNS,
+  MAX_CHAT_TURNS,
   chatFill,
   condensedOf,
-  splitEarlier,
+  moveEarlier,
   summaryField,
 } from './condense';
 import {
@@ -16,6 +17,7 @@ import {
   loadConversation,
   messageText,
   newConversation,
+  restarted,
   saveConversation,
   sharedData,
   sizeOf,
@@ -30,6 +32,7 @@ import {
   isCall,
   sendable,
   settleSteps,
+  signedTurn,
   statusOf,
 } from './exchange';
 import { readEvents } from './stream';
@@ -111,7 +114,17 @@ export function createSession(host: SessionHost): Session {
     saveConversation(host.storage(), host.storageKey, next);
   }
 
-  const canCompact = (): boolean => chat().turns.length > KEEP_TURNS;
+  // A request that waits for the reader signed the chain as it is, so the chat
+  // condenses only when no request waits.
+  const canCompact = (): boolean =>
+    chat().turns.length > KEEP_TURNS && !state.exchanges.some((item) => item.status === 'asking');
+
+  // The server could not verify the chat, so it starts a new chain. The
+  // answers so far stay readable behind the divider.
+  function restart(): void {
+    moveEarlier(state, Infinity);
+    keep(restarted(chat()));
+  }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
 
@@ -134,14 +147,15 @@ export function createSession(host: SessionHost): Session {
         },
         signal
       );
-      const next = response.ok ? condensedOf(await response.json().catch(() => null)) : null;
-      if (next === null || started !== generation || chat() !== before) return false;
-      const { moved, live } = splitEarlier(
-        state.exchanges,
-        before.turns.length - next.summary.keeps.length
-      );
-      state.earlier = [...state.earlier, ...moved];
-      state.exchanges = live;
+      const body: unknown = await response.json().catch(() => null);
+      if (started !== generation || chat() !== before) return false;
+      if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
+        restart();
+        return false;
+      }
+      const next = response.ok ? condensedOf(body) : null;
+      if (next === null) return false;
+      moveEarlier(state, before.turns.length - next.turns.length);
       keep(condensed(before, next));
       return true;
     } catch {
@@ -210,6 +224,10 @@ export function createSession(host: SessionHost): Session {
       const payload = data as Record<string, unknown>;
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
+        if (typeof payload.dropped === 'number' && payload.dropped > 0) {
+          restart();
+          current.notice = 'earlierDropped';
+        }
       } else if (event === 'step') {
         const step = payload as unknown as Step;
         const at = current.steps.findIndex((s) => s.id === step.id);
@@ -254,15 +272,7 @@ export function createSession(host: SessionHost): Session {
           keep(
             sized(
               withTurn(chat(), {
-                question: String(turn.question),
-                page: String(turn.page),
-                locale: String(turn.locale),
-                signature: turn.signature,
-                // The server's compact copy, when it sends one, is what it signed.
-                messages: Array.isArray(turn.messages) ? (turn.messages as unknown[]) : messages,
-                ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
-                ...(turn.compact === true ? { compact: true as const } : {}),
-                ...(typeof turn.tokens === 'number' ? { tokens: turn.tokens } : {}),
+                ...signedTurn(turn, turn.signature, messages),
                 ...(current.traceId ? { traceId: current.traceId } : {}),
                 ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
               })
@@ -315,7 +325,8 @@ export function createSession(host: SessionHost): Session {
   async function ask(question: string, page: string): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
-    if ((state.fill ?? 0) > AUTO_COMPACT_FILL && canCompact()) await compact();
+    const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= MAX_CHAT_TURNS;
+    if (full && canCompact()) await compact();
     if (busy()) return;
     abandonRequests();
     const current = push(text);

@@ -5677,6 +5677,7 @@
   "askAi.notice.failed": "Ask AI 没有回答。请重试。",
   "askAi.notice.appliedRetry": "Ask AI 已应用这些更改，但回答没有送达。重试只会获取回答，不会再次更改布局。",
   "askAi.notice.appliedNoAnswer": "Ask AI 已应用这些更改，但回答没有送达。撤销一次即可还原这些更改。",
+  "askAi.notice.earlierDropped": "Ask AI 无法使用此对话之前的消息，因此此回答开始了一个新对话。",
   "askAi.notice.stopped": "已停止。",
   "askAi.count.read_other": "已读 {count} 个页面",
   "askAi.count.search_other": "{count} 次搜索",

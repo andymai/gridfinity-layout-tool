@@ -5838,6 +5838,7 @@
   "askAi.notice.failed": "Ask AI svarte ikke. Prøv igjen.",
   "askAi.notice.appliedRetry": "Ask AI brukte endringene, men svaret kom ikke fram. Prøv igjen henter svaret uten å endre layouten på nytt.",
   "askAi.notice.appliedNoAnswer": "Ask AI brukte endringene, men svaret kom ikke fram. Én Angre tilbakestiller endringene.",
+  "askAi.notice.earlierDropped": "Ask AI kunne ikke bruke de tidligere meldingene i denne chatten, så dette svaret starter en ny chat.",
   "askAi.notice.stopped": "Stoppet.",
   "askAi.count.read_one": "{count} side lest",
   "askAi.count.read_other": "{count} sider lest",

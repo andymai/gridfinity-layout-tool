@@ -1,18 +1,20 @@
 import { isLive, sendable } from './exchange';
-import { isSummary, sizeOf } from './history';
+import { isSummary, isTurn, sizeOf } from './history';
 import type { Condensed, Conversation } from './history';
-import type { Exchange } from './sessionTypes';
+import type { Exchange, SessionState } from './sessionTypes';
 
 /** The server's KEEP_TURNS: compaction keeps these questions and answers word for word. */
 export const KEEP_TURNS = 4;
+/** The server's MAX_CHAT_TURNS: a request may send no more turns than this. */
+export const MAX_CHAT_TURNS = 60;
 /** Past this fill the session condenses the chat before it sends the next question. */
 export const AUTO_COMPACT_FILL = 0.9;
 
 /** The chat's summary as the server signed it, for a request body. */
 export function summaryField(chat: Conversation): Record<string, unknown> {
   if (!chat.summary) return {};
-  const { text, keeps, signature } = chat.summary;
-  return { summary: { text, keeps, signature } };
+  const { text, tokens, signature } = chat.summary;
+  return { summary: { text, ...(tokens === undefined ? {} : { tokens }), signature } };
 }
 
 const encoder = new TextEncoder();
@@ -32,8 +34,9 @@ export function chatFill(chat: Conversation): number | null {
 
 export function condensedOf(body: unknown): Condensed | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { summary, size } = body as Record<string, unknown>;
-  return isSummary(summary) ? { summary, size: sizeOf(size) } : null;
+  const { summary, turns, size } = body as Record<string, unknown>;
+  if (!isSummary(summary) || !Array.isArray(turns) || !turns.every(isTurn)) return null;
+  return { summary, turns, size: sizeOf(size) };
 }
 
 /**
@@ -57,4 +60,11 @@ export function splitEarlier(
     }
   }
   return { moved, live };
+}
+
+/** Moves the exchanges that the summary stands for behind the divider. */
+export function moveEarlier(state: SessionState, count: number): void {
+  const { moved, live } = splitEarlier(state.exchanges, count);
+  state.earlier = [...state.earlier, ...moved];
+  state.exchanges = live;
 }
