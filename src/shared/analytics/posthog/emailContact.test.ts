@@ -44,7 +44,7 @@ beforeEach(() => {
 describe('applyEmailContact', () => {
   it('sends nothing for a reader who never opted in', () => {
     useSessionStore.setState({ status: 'authenticated', user: USER });
-    applyEmailContact(posthog);
+    applyEmailContact(posthog, useSessionStore.getState().user);
     expect(setPersonProperties).not.toHaveBeenCalled();
     expect(unsetPersonProperties).not.toHaveBeenCalled();
   });
@@ -56,8 +56,8 @@ describe('applyEmailContact', () => {
   it('sets the email once a signed-in reader opts in, and only once', () => {
     useSessionStore.setState({ status: 'authenticated', user: USER });
     setOptIn(true);
-    applyEmailContact(posthog);
-    applyEmailContact(posthog);
+    applyEmailContact(posthog, useSessionStore.getState().user);
+    applyEmailContact(posthog, useSessionStore.getState().user);
     expect(setPersonProperties).toHaveBeenCalledTimes(1);
     expect(setPersonProperties).toHaveBeenCalledWith({
       email: 'maker@example.com',
@@ -68,16 +68,16 @@ describe('applyEmailContact', () => {
 
   it('does not send an email when opted in but signed out', () => {
     setOptIn(true);
-    applyEmailContact(posthog);
+    applyEmailContact(posthog, useSessionStore.getState().user);
     expect(setPersonProperties).not.toHaveBeenCalled();
   });
 });
 
 describe('startEmailContactSync', () => {
-  it('removes the email when the reader opts out', () => {
+  it('removes the email when the reader opts out', async () => {
     useSessionStore.setState({ status: 'authenticated', user: USER });
     setOptIn(true);
-    const stop = startEmailContactSync(posthog);
+    const stop = await startEmailContactSync(posthog);
     setPersonProperties.mockReset();
 
     setOptIn(false);
@@ -88,10 +88,10 @@ describe('startEmailContactSync', () => {
     stop();
   });
 
-  it('removes the email when the reader signs out', () => {
+  it('removes the email when the reader signs out', async () => {
     useSessionStore.setState({ status: 'authenticated', user: USER });
     setOptIn(true);
-    const stop = startEmailContactSync(posthog);
+    const stop = await startEmailContactSync(posthog);
 
     useSessionStore.setState({ status: 'anonymous', user: null });
 
@@ -104,7 +104,7 @@ describe('clearEmailContact', () => {
   it('removes a sent email before analytics stops', () => {
     useSessionStore.setState({ status: 'authenticated', user: USER });
     setOptIn(true);
-    applyEmailContact(posthog);
+    applyEmailContact(posthog, useSessionStore.getState().user);
 
     clearEmailContact();
 

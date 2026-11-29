@@ -7,7 +7,7 @@
 
 import type { PostHog } from 'posthog-js';
 import { useSettingsStore } from '@/core/store/settings';
-import { useSessionStore } from '@/core/sync/session/useSession';
+import type { SessionUser } from '@/core/sync/session/sessionApi';
 import { getPosthogInstance } from './init';
 
 /**
@@ -32,9 +32,8 @@ function writeSent(value: string): void {
   }
 }
 
-function currentContact(): { email: string; name?: string } | null {
+function currentContact(user: SessionUser | null): { email: string; name?: string } | null {
   const { productEmailsOptIn } = useSettingsStore.getState().settings;
-  const { user } = useSessionStore.getState();
   if (!productEmailsOptIn || !user?.email) return null;
   return user.displayName ? { email: user.email, name: user.displayName } : { email: user.email };
 }
@@ -45,8 +44,8 @@ function removeContact(posthog: PostHog): void {
   writeSent('');
 }
 
-export function applyEmailContact(posthog: PostHog): void {
-  const contact = currentContact();
+export function applyEmailContact(posthog: PostHog, user: SessionUser | null): void {
+  const contact = currentContact(user);
   const key = contact ? JSON.stringify(contact) : '';
   const sent = readSent();
   if (key === sent) return;
@@ -58,12 +57,17 @@ export function applyEmailContact(posthog: PostHog): void {
   }
 }
 
-/** Keeps the person's email in step with the session and the opt-in. */
-export function startEmailContactSync(posthog: PostHog): () => void {
-  applyEmailContact(posthog);
+/**
+ * Keeps the person's email in step with the session and the opt-in. The
+ * session store loads here, not at the top: the analytics index re-exports
+ * this module, and a static import would pull sync code into every importer.
+ */
+export async function startEmailContactSync(posthog: PostHog): Promise<() => void> {
+  const { useSessionStore } = await import('@/core/sync/session/useSession');
+  applyEmailContact(posthog, useSessionStore.getState().user);
   const stopSettings = useSettingsStore.subscribe((state, prev) => {
     if (state.settings.productEmailsOptIn !== prev.settings.productEmailsOptIn) {
-      applyEmailContact(posthog);
+      applyEmailContact(posthog, useSessionStore.getState().user);
     }
   });
   const stopSession = useSessionStore.subscribe((state, prev) => {
@@ -71,7 +75,7 @@ export function startEmailContactSync(posthog: PostHog): () => void {
       state.user?.email !== prev.user?.email ||
       state.user?.displayName !== prev.user?.displayName
     ) {
-      applyEmailContact(posthog);
+      applyEmailContact(posthog, state.user);
     }
   });
   return () => {
