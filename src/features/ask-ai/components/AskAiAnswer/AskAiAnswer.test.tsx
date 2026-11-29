@@ -89,4 +89,18 @@ describe('AskAiAnswer', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
+
+  it('offers Retry after applied changes only to get the answer that failed', () => {
+    const { rerender } = render(
+      <AskAiAnswer {...props} exchange={exchange({ status: 'done', applied: true })} />
+    );
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    rerender(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ status: 'error', applied: true, notice: 'appliedRetry' })}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
 });

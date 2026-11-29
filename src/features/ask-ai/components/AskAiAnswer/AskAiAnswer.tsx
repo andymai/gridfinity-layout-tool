@@ -205,8 +205,8 @@ export function AskAiAnswer({
               {copied ? t('askAi.copied') : t('askAi.copy')}
             </Button>
           )}
-          {/* Its question asked again could propose the same changes again. */}
-          {last && exchange.notice !== 'appliedNoAnswer' && (
+          {/* Its question asked again could apply the same changes again. */}
+          {last && (!exchange.applied || exchange.notice === 'appliedRetry') && (
             <Button size="sm" variant="ghost" onClick={onRetry}>
               {t('askAi.retry')}
             </Button>

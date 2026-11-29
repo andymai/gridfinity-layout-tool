@@ -1,6 +1,7 @@
 import {
   MAX_TURNS,
   answerText,
+  appliedChanges,
   hasToolCall,
   isPlanView,
   loadConversation,
@@ -432,6 +433,7 @@ export function createSession(host: SessionHost): Session {
       text: answerText(turn),
       plans: { ...turn.plans },
       personal: (shared ||= sharedData(turn)),
+      applied: appliedChanges(turn),
       traceId: turn.traceId ?? null,
       status: 'done' as const,
       stored: true,

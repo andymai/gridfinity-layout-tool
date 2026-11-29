@@ -151,3 +151,17 @@ export function hasToolCall(content: unknown): boolean {
 export function sharedData(turn: Pick<StoredTurn, 'results'>): boolean {
   return (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared');
 }
+
+/**
+ * The turn applied changes to the reader's layout, so its question asked again
+ * could apply them twice. Only a propose_changes result carries an outcome.
+ */
+export function appliedChanges(turn: Pick<StoredTurn, 'results'>): boolean {
+  return (turn.results ?? []).some(
+    (result) =>
+      isRecord(result) &&
+      result.status === 'shared' &&
+      isRecord(result.data) &&
+      result.data.outcome === 'applied'
+  );
+}

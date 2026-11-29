@@ -410,6 +410,34 @@ describe('the app door', () => {
     });
   });
 
+  it('keeps a restored turn that applied changes from asking its question again', async () => {
+    const turn = (question: string, data: unknown) => ({
+      question,
+      page: 'app/layout',
+      locale: 'en',
+      signature: 'd'.repeat(64),
+      messages: [[{ type: 'text', text: 'Done.' }]],
+      results: [{ callId: 'toolu_c', status: 'shared', data }],
+    });
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'kept-0002',
+        turns: [
+          turn('Add a bin', { outcome: 'applied', added: {} }),
+          turn('Add another', { outcome: 'refused', change: 1, reason: 'No room.' }),
+        ],
+      })
+    );
+    session = start({ door: 'app' });
+    session.restore();
+    expect(state.exchanges.map((e) => e.applied)).toEqual([true, false]);
+    state.exchanges.pop();
+    await session.retry('app/layout');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(state.exchanges).toHaveLength(1);
+  });
+
   it('sends a decline without applying, with the host label for a change', async () => {
     const apply = vi.fn(() => Promise.resolve({}));
     prepareCalls = () => Promise.resolve(preview());
