@@ -14,6 +14,7 @@
 import { cut, fuseAll, intersect, clone, unwrap } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import type { Cutout, GroupOp } from '@/shared/types/bin';
+import { subtractOrder } from '@/shared/utils/cutoutCutPlan';
 
 export function combineGroupSolids(
   members: readonly Shape3D[],
@@ -36,20 +37,10 @@ export function combineGroupSolids(
       return fuseClones(members);
 
     case 'subtract': {
-      // Front (top z-index) carves the union of the rest. Stable tiebreak on
-      // array order matches the cutout list ordering, which is the visual
-      // back-to-front order used elsewhere.
-      const indexed = members.map((shape, i) => ({ shape, cutout: membersByMember[i], i }));
-      indexed.sort((a, b) => {
-        const za = a.cutout.zIndex ?? 0;
-        const zb = b.cutout.zIndex ?? 0;
-        if (za !== zb) return zb - za;
-        return b.i - a.i;
-      });
-      const top = indexed[0];
-      const baseMembers = indexed.slice(1).map((e) => e.shape);
+      const order = subtractOrder(membersByMember);
+      const baseMembers = order.slice(1).map((i) => members[i]);
       const base = baseMembers.length === 1 ? cloneOne(baseMembers[0]) : fuseClones(baseMembers);
-      const topClone = cloneOne(top.shape);
+      const topClone = cloneOne(members[order[0]]);
       try {
         return unwrap(cut(base, topClone));
       } catch {

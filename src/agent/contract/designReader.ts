@@ -51,6 +51,9 @@ const day = z
   .nullable();
 const entityId = z.string().max(64);
 
+// JSON.parse makes `__proto__` an own key, which a later spread or assign turns into a prototype.
+const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+
 /** Plain JSON within the read bounds: depth, list length, string length and keys. */
 export function isBoundedJson(value: unknown, depth: number): boolean {
   if (value === null || typeof value === 'boolean') return true;
@@ -68,7 +71,10 @@ export function isBoundedJson(value: unknown, depth: number): boolean {
   return (
     entries.length <= DESIGN_READER_LIMITS.KEYS &&
     entries.every(
-      ([key, item]) => key.length <= DESIGN_READER_LIMITS.KEY && isBoundedJson(item, depth + 1)
+      ([key, item]) =>
+        key.length <= DESIGN_READER_LIMITS.KEY &&
+        !PROTOTYPE_KEYS.has(key) &&
+        isBoundedJson(item, depth + 1)
     )
   );
 }

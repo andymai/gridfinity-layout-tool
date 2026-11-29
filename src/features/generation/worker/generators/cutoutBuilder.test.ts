@@ -8,11 +8,16 @@
  * degenerate single-face sliver there, which exports as a non-manifold STL edge.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
-import { box, getBounds } from 'brepjs';
+import { box, getBounds, measureVolume } from 'brepjs';
+import type { Shape3D } from 'brepjs';
+import { isOk } from '@/core/result';
 import { findBottomEdges, buildCutoutCuts, labelCenterInFootprint } from './cutoutBuilder';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { loadTestFonts } from '@/test/loadTestFonts';
 import type { BinParams, Cutout } from '@/shared/types/bin';
+import { cutToolDepth, planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
+import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
+import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
 
 beforeAll(async () => {
   const { initBrepjs } = await import('./__kernel-tests__/wasmInit');
@@ -134,5 +139,59 @@ describe('labelCenterInFootprint over an island', () => {
 
   it('puts a caption between the island and the wall on the floor', () => {
     expect(labelCenterInFootprint(pocket, -15, 0)).toBe(true);
+  });
+});
+
+describe('buildCutoutCuts follows the shared cut plan', () => {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    cutoutConfig: { topOffset: 0 },
+    cutouts: MIXED_CUTOUTS.filter((c) => c.shape !== 'text'),
+  };
+  const plan = planCutoutCuts(params.cutouts, params, { through: true });
+  const isThrough = (u: CutoutCutUnit): boolean => u.kind === 'single' && u.through;
+  // Each copy's footprint in the tool frame: the 80 mm floor is centred on the origin.
+  const footprints = (units: CutoutCutUnit[]) =>
+    units.flatMap((u) =>
+      unitCopies(u).map((copy) => ({
+        x:
+          (Math.min(...copy.map((c) => c.x)) + Math.max(...copy.map((c) => c.x + c.width))) / 2 -
+          40,
+        y:
+          (Math.min(...copy.map((c) => c.y)) + Math.max(...copy.map((c) => c.y + c.depth))) / 2 -
+          40,
+        floorZ: 16 - Math.max(...copy.map((c) => cutToolDepth(c, 16))),
+      }))
+    );
+  const pockets = footprints([
+    ...plan.filter((u) => u.kind === 'single' && !isThrough(u)),
+    ...plan.filter((u) => u.kind === 'group'),
+  ]);
+  let cutTools: Shape3D[] = [];
+  let throughTools: Shape3D[] = [];
+  beforeAll(() => {
+    ({ cutTools, throughTools = [] } = buildCutoutCuts(params, 80, 80, 16, undefined, 5));
+  });
+
+  it('builds one tool for each copy that the plan lists, in plan order, where the copy sits', () => {
+    expect(pockets).toHaveLength(7);
+    expect(cutTools).toHaveLength(pockets.length);
+    cutTools.forEach((tool, i) => {
+      const b = getBounds(tool);
+      expect((b.xMin + b.xMax) / 2).toBeCloseTo(pockets[i].x, 2);
+      expect((b.yMin + b.yMax) / 2).toBeCloseTo(pockets[i].y, 2);
+      expect(b.zMin).toBeCloseTo(pockets[i].floorZ, 2);
+    });
+    const through = footprints(plan.filter(isThrough));
+    expect(throughTools).toHaveLength(1);
+    const b = getBounds(throughTools[0]);
+    expect((b.xMin + b.xMax) / 2).toBeCloseTo(through[0].x, 2);
+    expect(b.zMin).toBeLessThan(0);
+  });
+
+  it("carves the subtract group's front member out of the rest", () => {
+    const vol = measureVolume(cutTools[cutTools.length - 1]);
+    if (!isOk(vol)) throw new Error('measureVolume failed');
+    expect(vol.value).toBeCloseTo((20 * 20 - 6 * 6) * 5, 0);
   });
 });

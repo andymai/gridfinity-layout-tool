@@ -64,9 +64,6 @@ export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
   };
   if (open === null) return { ...base, unavailable: true };
   const prepared = prepareBaseplateChanges(settingsOf(open.layout), call.input, open.layout.drawer);
-  if (prepared.kind === 'invalid') {
-    return { ...base, unavailable: false, settled: refusal('The changes do not fit the tool.') };
-  }
   // The app refused the changes, so the reader has nothing to decide: they go back at once.
   if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
   const data: BaseplateCallData = { ...empty, changes: prepared.changes, params: prepared.params };
@@ -102,8 +99,6 @@ export function applyBaseplateCall(
   if (open.id !== data.layoutId) return Promise.resolve(refusal(OTHER_LAYOUT));
   const prepared = prepareBaseplateChanges(settingsOf(open.layout), data.input, open.layout.drawer);
   if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
-  if (prepared.kind === 'invalid')
-    return Promise.resolve(refusal('The changes do not fit the tool.'));
   const before = useLayoutStore.getState().layout;
   mutations.setBaseplateParams(prepared.params);
   if (useLayoutStore.getState().layout === before) {

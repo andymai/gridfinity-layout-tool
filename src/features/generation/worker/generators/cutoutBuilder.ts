@@ -69,12 +69,13 @@ import {
   slotCornerRadius,
   clampPolygonSides,
 } from '@/shared/utils/cutoutPolygon';
+import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
 import {
-  arrayInstances,
-  expandCutoutArray,
-  groupRepeatConfig,
-  labelledInstances,
-} from '@/shared/utils/cutoutArray';
+  cutToolDepth,
+  groupCopyOffsets,
+  hasCutSize,
+  planCutoutCuts,
+} from '@/shared/utils/cutoutCutPlan';
 import { pointInPolyline } from '@/shared/utils/drawerOutlineGeometry';
 import {
   cutoutLabelPlacement,
@@ -371,7 +372,7 @@ function buildUnrotatedCutoutShape(
   },
   sunk?: SunkMouth
 ): Shape3D | null {
-  if (cutout.cutDepth <= 0 || cutout.width <= 0 || cutout.depth <= 0) return null;
+  if (!hasCutSize(cutout)) return null;
 
   const { clearance, w, d } = clearedProfile(cutout);
   const chamfer = entryChamferWidth(cutout);
@@ -875,7 +876,7 @@ export function buildUngroupedCutout(
   originY: number,
   sunk?: SunkMouth
 ): Shape3D | null {
-  const effectiveDepth = toolDepth(cutout, solidSurfaceZ);
+  const effectiveDepth = cutToolDepth(cutout, solidSurfaceZ);
   if (effectiveDepth <= 0) return null;
 
   let shape = buildLocalTool(cutout, solidSurfaceZ, sunk);
@@ -896,15 +897,9 @@ export function buildUngroupedCutout(
   return positioned;
 }
 
-/** How deep a cutout's tool reaches below the fill surface: its deeper side, when split. */
-function toolDepth(cutout: Cutout, solidSurfaceZ: number): number {
-  const split = effectiveSplit(cutout);
-  return Math.min(Math.max(cutout.cutDepth, split?.cutDepth ?? 0), solidSurfaceZ);
-}
-
 /**
  * A cutout's tool in its own frame before it is turned, scooped and leaned,
- * spanning z = 0 to {@link toolDepth}.
+ * spanning z = 0 to {@link cutToolDepth}.
  */
 function buildLocalTool(
   cutout: Cutout,
@@ -1077,11 +1072,8 @@ export function buildGroupedCutouts(
   // group where they do not, and the editor declines to repeat that through the
   // same gate, so honouring one member's repeat here would cut copies the
   // preview never showed.
-  const config = groupRepeatConfig(groupMembers);
-  if (!config) return [base];
-
   const shapes: Shape3D[] = [];
-  for (const inst of arrayInstances(config)) {
+  for (const inst of groupCopyOffsets(groupMembers)) {
     if (inst.isMaster) {
       shapes.push(base);
       continue;
@@ -1206,7 +1198,7 @@ export function buildArrayUngroupedCutouts(
   originY: number,
   sunkOf: (instanceId: string) => SunkMouth | undefined = () => undefined
 ): Shape3D[] {
-  const effectiveDepth = toolDepth(cutout, solidSurfaceZ);
+  const effectiveDepth = cutToolDepth(cutout, solidSurfaceZ);
   if (effectiveDepth <= 0 || !cutout.array) return [];
 
   const instances = expandCutoutArray(cutout);
@@ -1561,16 +1553,15 @@ export function buildCutoutCuts(
   const nested = planNestedOpenings(params.cutouts, solidSurfaceZ);
   const sunkOf = (id: string): SunkMouth | undefined => nested.sunk.get(id);
 
-  // Partition cutouts by groupId: null -> ungrouped, same groupId -> collected.
   // Array masters expand into one cut per instance first — the grouped path
-  // expands its own members inside `buildGroupedCutouts`.
-  const groups = new Map<string, typeof params.cutouts>();
-  for (const cutout of params.cutouts) {
-    // A text element is caption only: it stays in the label loop below but
-    // contributes no cavity tool — inside a group it adds nothing to the
-    // boolean, which is what keeps grouping text with shapes purely spatial.
-    if (cutout.shape === 'text') continue;
-    if (belowMm > 0 && isThroughCut(cutout, params)) {
+  // expands its own members inside `buildGroupedCutouts`. A text element is
+  // caption only: it stays in the label loop below but contributes no cavity
+  // tool, which is what keeps grouping text with shapes purely spatial.
+  const plan = planCutoutCuts(params.cutouts, params, { through: belowMm > 0 });
+  for (const unit of plan) {
+    if (unit.kind === 'group') continue;
+    const { cutout } = unit;
+    if (unit.through) {
       const spec = { ...cutout, cutDepth: throughSurfaceZ };
       const shapes = cutout.array
         ? buildArrayUngroupedCutouts(spec, throughSurfaceZ, originX, originY, sunkOf)
@@ -1582,41 +1573,28 @@ export function buildCutoutCuts(
       }
       continue;
     }
-    if (cutout.groupId === null) {
-      if (cutout.array) {
-        for (const s of buildArrayUngroupedCutouts(
-          cutout,
-          solidSurfaceZ,
-          originX,
-          originY,
-          sunkOf
-        )) {
-          pushRaw(s, cavityTag(cutout), cutout.id);
-        }
-      } else {
-        const shape = buildUngroupedCutout(
-          cutout,
-          solidSurfaceZ,
-          originX,
-          originY,
-          sunkOf(cutout.id)
-        );
-        if (shape) pushRaw(shape, cavityTag(cutout), cutout.id);
+    if (cutout.array) {
+      for (const s of buildArrayUngroupedCutouts(cutout, solidSurfaceZ, originX, originY, sunkOf)) {
+        pushRaw(s, cavityTag(cutout), cutout.id);
       }
     } else {
-      const list = groups.get(cutout.groupId);
-      if (list) {
-        list.push(cutout);
-      } else {
-        groups.set(cutout.groupId, [cutout]);
-      }
+      const shape = buildUngroupedCutout(
+        cutout,
+        solidSurfaceZ,
+        originX,
+        originY,
+        sunkOf(cutout.id)
+      );
+      if (shape) pushRaw(shape, cavityTag(cutout), cutout.id);
     }
   }
 
   // Groups whose boolean built nothing: their open sides must not cut a
   // channel out of a cavity that does not exist.
   const emptyGroupOwners = new Set<string>();
-  for (const [, groupMembers] of groups) {
+  for (const unit of plan) {
+    if (unit.kind !== 'group') continue;
+    const groupMembers = unit.members;
     // One entry per copy of a repeated group; a plain group yields one.
     const indices: number[] = [];
     for (const shape of buildGroupedCutouts(

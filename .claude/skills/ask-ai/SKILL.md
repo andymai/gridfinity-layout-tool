@@ -56,10 +56,11 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 ## Recipe: add a change tool
 
 1. Add the schemas and the formatter in `src/agent/contract/`. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
-2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
+2. Write a pure preparer in `src/agent/reader/` that returns a preview or a refusal with its path. Copy `prepareBaseplateChanges`.
 3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
-4. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
-5. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
+4. Write a subject for the tool in `src/shell/AskAi/adapters/hostileProposals.test.ts`, and call `describeHostileProposals` with it. Each hostile case must refuse at once, name its path, and write and preview nothing.
+5. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
+6. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
 
 ## Recipe: add a command
 

@@ -255,10 +255,6 @@ async function designResult(
 ): Promise<ClientResult> {
   const id = call.id;
   const prepared = (await appCode()).prepareDesign(app?.design ?? null, call.input);
-  if (prepared.kind === 'invalid') {
-    const data = { outcome: 'refused', path: null, reason: 'The changes do not fit the tool.' };
-    return { callId: id, status: 'shared', data };
-  }
   if (prepared.kind === 'refused') return { callId: id, status: 'shared', data: prepared.data };
   if (prepared.target === 'open' && prepared.changes.length === 0) {
     const reason = 'The open design already has these values, so nothing would change.';
@@ -284,10 +280,6 @@ async function baseplateResult(
   if (app === null) return { callId: call.id, status: 'unavailable' };
   const code = await appCode();
   const prepared = code.prepareBaseplate(app.layout, call.input);
-  if (prepared.kind === 'invalid') {
-    const data = { outcome: 'refused', path: null, reason: 'The changes do not fit the tool.' };
-    return { callId: call.id, status: 'shared', data };
-  }
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };

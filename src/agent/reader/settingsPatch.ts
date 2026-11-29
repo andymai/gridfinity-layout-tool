@@ -71,6 +71,34 @@ function stable(value: unknown): unknown {
   );
 }
 
+interface Issue {
+  readonly path: readonly PropertyKey[];
+  readonly message: string;
+}
+
+// The longest path that a refusal may name, as the tools' data schemas take it.
+const NAMED_MAX = 120;
+
+/**
+ * A schema issue of a settings proposal as a refusal that the model can act
+ * on: the change that it is about, and where in that change the issue is.
+ */
+export function issueRefusal(
+  input: unknown,
+  issue: Issue | undefined
+): { readonly path: string | null; readonly reason: string } {
+  if (issue === undefined) return { path: null, reason: 'The changes are malformed.' };
+  const [list, index, ...inside] = issue.path;
+  const change =
+    list === 'set' && typeof index === 'number'
+      ? (input as { set?: readonly unknown[] }).set?.[index]
+      : undefined;
+  const named = (change as { path?: unknown } | null | undefined)?.path;
+  const path = typeof named === 'string' && named !== '' ? named.slice(0, NAMED_MAX) : null;
+  const where = (path === null ? issue.path : inside).map(String).join('.');
+  return { path, reason: where === '' ? issue.message : `${where}: ${issue.message}` };
+}
+
 /** Whether two settings hold the same values, whatever the order of their keys. */
 export const sameSettings = (a: unknown, b: unknown): boolean =>
   JSON.stringify(stable(a)) === JSON.stringify(stable(b));

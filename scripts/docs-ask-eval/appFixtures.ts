@@ -61,8 +61,7 @@ export type PreparedDesign =
       params: Record<string, unknown>;
       changes: readonly unknown[];
     }
-  | { kind: 'refused'; data: ProposeDesignChangesData }
-  | { kind: 'invalid' };
+  | { kind: 'refused'; data: ProposeDesignChangesData };
 
 type Settings = Record<string, unknown>;
 
@@ -81,9 +80,7 @@ interface DesignRulesCode {
 }
 
 type PreparedBaseplate =
-  | { kind: 'preview'; params: unknown }
-  | { kind: 'refused'; data: ProposeBaseplateChangesData }
-  | { kind: 'invalid' };
+  { kind: 'preview'; params: unknown } | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
   prepareBaseplateChanges(stored: unknown, input: unknown, drawer?: unknown): PreparedBaseplate;

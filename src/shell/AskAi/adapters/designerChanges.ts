@@ -269,14 +269,6 @@ export async function prepareDesignCall(
     };
   }
   const { open, prepared } = prepareNow(call.input);
-  if (prepared.kind === 'invalid') {
-    return {
-      ...base,
-      data: null,
-      unavailable: false,
-      settled: refusal(null, 'The changes do not fit the tool.'),
-    };
-  }
   if (prepared.kind === 'refused') {
     return { ...base, data: null, unavailable: false, settled: prepared.data };
   }
@@ -413,7 +405,6 @@ export async function applyDesignCall(
   const data = call.data as DesignCallData;
   const { open, prepared } = prepareNow(data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.kind === 'invalid') return refusal(null, 'The changes do not fit the tool.');
   if (data.target === 'new') return createDesign(prepared.name ?? 'Untitled', prepared.params);
   if (open === null || !sameDesign(open, data)) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');

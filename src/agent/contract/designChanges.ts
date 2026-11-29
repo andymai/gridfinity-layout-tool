@@ -74,7 +74,7 @@ export function formatProposeDesignChanges(
   summary: string
 ): string {
   if (data.outcome === 'refused') {
-    const where = data.path === null ? 'the changes' : `the change to ${data.path}`;
+    const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
   }
   if (data.created) {
