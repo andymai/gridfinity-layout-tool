@@ -1,0 +1,48 @@
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_cbdce95362cca9::t_0ba415d841f9a0 294-300
+src/agent/client/session.test.ts
+  s_cbdce95362cca9::t_bcb15b52d87af9 374,378-391
+  s_cbdce95362cca9::t_400dabdf43a558 392-393
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.test.tsx
+  s_cbdce95362cca9::t_bcb15b52d87af9 117,122-123,128-129,135-136,138-140,147,159
+src/agent/client/session.ts
+  s_cbdce95362cca9::t_0ba415d841f9a0 518-519
+src/agent/client/sessionTypes.ts
+  s_cbdce95362cca9::t_0ba415d841f9a0 98-99
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_0ba415d841f9a0 102
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_cbdce95362cca9::t_0ba415d841f9a0 170-177,180,192,194,196,202-203,413,416-417,420
+api/docs-ask.ts
+  s_cbdce95362cca9::t_0ba415d841f9a0 347
+src/features/ask-ai/components/AskAiPhotoConsent/AskAiPhotoConsent.tsx
+  s_cbdce95362cca9::t_0ba415d841f9a0 8-9,23-28,72-77
+src/agent/client/exchange.ts
+  s_cbdce95362cca9::t_0ba415d841f9a0 150
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_bcb15b52d87af9 57-59,442-450,452-457,459-462,467-497,499-504
+  s_cbdce95362cca9::t_3c8ff6a3da354d 458
+  s_cbdce95362cca9::t_75c79d444ea397 38-45,451,498
+  s_cbdce95362cca9::t_40347317410b74 463-466
+  s_cbdce95362cca9::t_76db1afb4ab30f 505
+src/features/ask-ai/store/askAiPhoto.ts
+  s_cbdce95362cca9::t_0ba415d841f9a0 6
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.tsx
+  s_cbdce95362cca9::t_0ba415d841f9a0 200-201,209,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "516f4bc8f658e9798400aa633f87a7cf359eca29",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
