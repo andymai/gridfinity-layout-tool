@@ -19,6 +19,7 @@ import {
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { labelShelfCollarMm, labelShelfCollarRoomMm } from '@/shared/utils/labelTabPlan';
 import { blankCaptionSlot } from '@/shared/utils/placedCaption';
 import { getCompartmentBounds, getCompartmentReadingOrder } from '../../../utils/compartments';
 import type { LabelSocketStyle } from '@/shared/constants/labelPlates';
@@ -103,21 +104,37 @@ export function useLabelTabsSection() {
   // clamp, and silent-drop check below must use these, not `wallHeightMm`,
   // or the UI permits heights the builder rejects.
   const stackingLip = params.base.stackingLip;
+  const shelfCollarMm = labelShelfCollarMm(params);
   const shelfCeilingMm = useMemo(
-    () => labelShelfCeilingMm(wallHeightMm, stackingLip),
-    [wallHeightMm, stackingLip]
+    () => labelShelfCeilingMm(wallHeightMm, stackingLip, shelfCollarMm),
+    [wallHeightMm, stackingLip, shelfCollarMm]
   );
   const defaultShelfTopMm = useMemo(
     () => defaultLabelShelfTopMm(shelfCeilingMm, stackingLip, label),
     [shelfCeilingMm, stackingLip, label]
+  );
+  // The stepper offers the collar even to a shelf that does not follow it yet:
+  // the store marks the label as following on the first height write, so the
+  // value lands in the frame that admits it. The depth and mode handlers lift a
+  // height to this plane for the same reason.
+  const followedShelfTopMm = useMemo(
+    () =>
+      defaultLabelShelfTopMm(
+        labelShelfCeilingMm(wallHeightMm, stackingLip, labelShelfCollarRoomMm(params)),
+        stackingLip,
+        label
+      ),
+    [wallHeightMm, stackingLip, params, label]
   );
 
   // Dimensional constraint: cavity too shallow for a label tab. Gated on the
   // physical wall height (mm), not the height unit count, so tall bins with a
   // custom heightUnitMm (or flat bins) aren't wrongly disabled. Handled here
   // (not in the constraint engine) because ConstraintRule.source requires a
-  // FeatureKey, and height is a dimension, not a toggleable feature.
-  const tooShort = wallHeightMm <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
+  // FeatureKey, and height is a dimension, not a toggleable feature. The collar
+  // room counts because turning tabs on marks the label to follow it.
+  const tooShort =
+    wallHeightMm + labelShelfCollarRoomMm(params) <= DESIGNER_CONSTRAINTS.MIN_LABEL_TAB_HEIGHT;
   const isUnavailable = !labelStatus.available || tooShort;
 
   const toggleLabelTabs = useCallback(() => {
@@ -143,12 +160,12 @@ export function useLabelTabsSection() {
       // builder drop the tab.
       const currentHeight = label.height;
       if (currentHeight !== undefined && currentHeight <= depth) {
-        updateLabel({ depth, height: Math.min(depth + 1, defaultShelfTopMm) });
+        updateLabel({ depth, height: Math.min(depth + 1, followedShelfTopMm) });
       } else {
         updateLabel({ depth });
       }
     },
-    [label.height, updateLabel, defaultShelfTopMm]
+    [label.height, updateLabel, followedShelfTopMm]
   );
 
   const toggleSpan = useCallback(
@@ -190,13 +207,13 @@ export function useLabelTabsSection() {
         updateLabel({
           mode,
           depth,
-          ...(liftHeight ? { height: Math.min(depth + 1, defaultShelfTopMm) } : {}),
+          ...(liftHeight ? { height: Math.min(depth + 1, followedShelfTopMm) } : {}),
         });
       } else {
         updateLabel({ mode });
       }
     },
-    [label.depth, label.height, updateLabel, defaultShelfTopMm]
+    [label.depth, label.height, updateLabel, followedShelfTopMm]
   );
 
   const setPlateFitOffset = useCallback(
@@ -302,11 +319,11 @@ export function useLabelTabsSection() {
   // Dynamic min/max for the tab-height stepper. The geometry layer
   // requires `height > depth` for a non-degenerate gusset (floor = depth + 1)
   // and `height <= shelfCeilingMm` (the builder's interiorHeight guard) —
-  // relieved to `defaultShelfTopMm` in click-in socket mode, where the
+  // relieved to the default shelf top in click-in socket mode, where the
   // builder caps anyway and a higher offer would just read back lower.
   // When the depth-derived floor exceeds that ceiling (a deep tab in a short
   // bin), collapse min onto max so the stepper can't request a rejected Z.
-  const tabHeightMax = defaultShelfTopMm;
+  const tabHeightMax = followedShelfTopMm;
   const tabHeightMin = Math.min(label.depth + 1, tabHeightMax);
 
   // --- Label lip ---

@@ -59,6 +59,76 @@ describe('labelTabInteriorDims', () => {
   });
 });
 
+describe('shelf ceiling under an extra wall height', () => {
+  // 6u at 7mm, less the socket and the lip's bottom taper.
+  const nominalCeiling = 42 - GRIDFINITY_SPEC.SOCKET_HEIGHT - GRIDFINITY_SPEC.LIP_SMALL_TAPER;
+  const collared = (label: Partial<LabelTabConfig>) =>
+    withLabel(label, { extraWallHeightMm: 4, width: 2, depth: 2 });
+  const plan = (p: BinParams) => {
+    const dims = labelTabInteriorDims(p);
+    if (!dims) throw new Error('expected a walled bin');
+    return planLabelTabLayout(p, dims.innerW, dims.innerD, dims.interiorHeight, p.wallThickness);
+  };
+
+  it('raises the default shelf by the collar for a label that follows it', () => {
+    expect(plan(collared({ followsExtraWallHeight: true }))?.dims.shelfTopZ).toBeCloseTo(
+      nominalCeiling + 4,
+      5
+    );
+  });
+
+  it('keeps the nominal plane for a label saved before the shelf followed the collar', () => {
+    expect(plan(collared({}))?.dims.shelfTopZ).toBeCloseTo(nominalCeiling, 5);
+  });
+
+  it('keeps the nominal plane on a bin with dividers, which stop there', () => {
+    const rows = { ...DEFAULT_BIN_PARAMS.compartments, cols: 1, rows: 2, cells: [0, 1] };
+    const cols = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 1, cells: [0, 1] };
+    const merged = { ...DEFAULT_BIN_PARAMS.compartments, cols: 2, rows: 2, cells: [0, 0, 0, 0] };
+    const withGrid = (compartments: BinParams['compartments']) => ({
+      ...collared({ followsExtraWallHeight: true }),
+      compartments,
+    });
+    expect(plan(withGrid(rows))?.dims.shelfTopZ).toBeCloseTo(nominalCeiling, 5);
+    expect(plan(withGrid(cols))?.dims.shelfTopZ).toBeCloseTo(nominalCeiling, 5);
+    expect(plan(withGrid(merged))?.dims.shelfTopZ).toBeCloseTo(nominalCeiling + 4, 5);
+  });
+
+  it('builds a tab on a short bin whose collar gives it room', () => {
+    // 2u at 6mm: a 7.25mm wall, too short for a 12mm tab without the collar.
+    const short = (followsExtraWallHeight: boolean) =>
+      withLabel(
+        { followsExtraWallHeight },
+        { width: 2, depth: 2, height: 2, heightUnitMm: 6, extraWallHeightMm: 10 }
+      );
+    expect(plan(short(false))).toBeNull();
+    expect(plan(short(true))?.dims.shelfTopZ).toBeCloseTo(
+      12 - GRIDFINITY_SPEC.SOCKET_HEIGHT - GRIDFINITY_SPEC.LIP_SMALL_TAPER + 10,
+      5
+    );
+  });
+
+  it('builds an explicit height inside the collar', () => {
+    const layout = plan(collared({ followsExtraWallHeight: true, height: nominalCeiling + 3 }));
+    expect(layout?.dims.shelfTopZ).toBeCloseTo(nominalCeiling + 3, 5);
+  });
+
+  it('puts the footprint where the raised shelf is', () => {
+    const p = collared({ followsExtraWallHeight: true });
+    const dims = labelTabInteriorDims(p);
+    if (!dims) throw new Error('expected a walled bin');
+    const fps = labelTabFootprints(
+      p,
+      dims.innerW,
+      dims.innerD,
+      dims.interiorHeight,
+      p.wallThickness
+    );
+    expect(fps.length).toBeGreaterThan(0);
+    for (const fp of fps) expect(fp.zMax).toBeCloseTo(nominalCeiling + 4, 5);
+  });
+});
+
 describe('clickRailZBandAboveFloor', () => {
   it('places the band where the mated lid actually puts its rails', () => {
     // Measured on the real assembly for a 2x3x6 bin (interiorHeight 36.3):

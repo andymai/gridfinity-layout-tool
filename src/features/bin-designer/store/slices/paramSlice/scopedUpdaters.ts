@@ -87,7 +87,13 @@ export function createScopedUpdaters(set: Set) {
     updateLabel: (partial: Partial<LabelTabConfig>) => {
       set((state) => {
         pushHistoryEntry(state);
-        Object.assign(state.params.label, partial);
+        const { label } = state.params;
+        // Turning tabs on builds no shelf an owner has printed, and a height write
+        // places it by hand, so neither moves a shelf the owner did not move.
+        const follows =
+          (partial.enabled === true && !label.enabled) || partial.height !== undefined;
+        Object.assign(label, partial);
+        if (follows) label.followsExtraWallHeight = true;
       });
     },
 

@@ -90,7 +90,9 @@ export const DESIGNER_CONSTRAINTS = {
   // height (computed at render time); the dynamic min is `tabDepth + 1` so
   // the gusset retains 1mm of clearance above the floor.
   MIN_LABEL_TAB_HEIGHT: 9, // mm — derived from MIN_LABEL_TAB_DEPTH + 1
-  MAX_LABEL_TAB_HEIGHT: 350, // mm — derived from MAX_HEIGHT (50) * heightUnitMm (7)
+  // mm — MAX_HEIGHT (50) * heightUnitMm (7) + MAX_EXTRA_WALL_HEIGHT (100): the
+  // shelf rises into the collar with the lip.
+  MAX_LABEL_TAB_HEIGHT: 450,
   LABEL_TAB_HEIGHT_STEP: 1, // mm
   // Label lip: a raised rim on the tab's free edge to retain loose
   // labels. Height reserves that much shelf headroom so the rim tops at the

@@ -58,6 +58,11 @@ export function createCoreParamActions(set: Set, get: Get) {
             state.params.depth
           );
         }
+        // The owner is reshaping the wall the default shelf hangs under, so it
+        // follows. Not in `setParams`, which also loads shared designs whole.
+        if (key === 'extraWallHeightMm' && state.params.label.enabled) {
+          state.params.label.followsExtraWallHeight = true;
+        }
         applyCutoutFillAnchor(state, heldFill);
       });
     },

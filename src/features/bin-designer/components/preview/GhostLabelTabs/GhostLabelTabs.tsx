@@ -27,6 +27,7 @@ import {
   resolveLabelShelfTopMm,
 } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
+import { labelShelfCollarMm } from '@/shared/utils/labelTabPlan';
 import {
   compartmentTabEligible,
   compartmentTabXSpan,
@@ -94,7 +95,7 @@ export function GhostLabelTabs() {
   const shelfTopWorldZ =
     floorZ +
     resolveLabelShelfTopMm(
-      labelShelfCeilingMm(wallHeightMm, stackingLip),
+      labelShelfCeilingMm(wallHeightMm, stackingLip, labelShelfCollarMm(params)),
       stackingLip,
       label,
       labelShelfKeepoutMm(params)

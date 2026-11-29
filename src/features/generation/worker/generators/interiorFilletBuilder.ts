@@ -387,6 +387,9 @@ function clearLabelTabKeepouts(
   let result = solid;
   try {
     for (const k of keepouts) {
+      // The fillet stops under the nominal wall top. A shelf raised into the
+      // collar keeps out air above it, and the cutter from there is empty.
+      if (k.z0 >= dim.wallHeight) continue;
       const outline = draw([k.x0, k.y0])
         .lineTo([k.x1, k.y0])
         .lineTo([k.x1, k.y1])
