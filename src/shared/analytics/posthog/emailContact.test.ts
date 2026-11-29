@@ -134,6 +134,24 @@ describe('applyEmailContact', () => {
     expect(setPersonProperties).toHaveBeenCalledWith(CONTACT_A);
   });
 
+  it('removes a stale name when the display name goes away', () => {
+    signIn(USER_A);
+    setEmailConsentUserId('a');
+    apply();
+
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { ...USER_A, displayName: undefined },
+    });
+    apply();
+
+    expect(setPersonProperties).toHaveBeenLastCalledWith({
+      email: 'a@example.com',
+      email_opt_in: true,
+    });
+    expect(unsetPersonProperties).toHaveBeenCalledWith(['name']);
+  });
+
   it('sends again to a new analytics ID even when the contact is unchanged', () => {
     signIn(USER_A);
     setEmailConsentUserId('a');

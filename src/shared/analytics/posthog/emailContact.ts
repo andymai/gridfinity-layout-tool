@@ -88,6 +88,7 @@ export function applyEmailContact(posthog: PostHog, session: SessionSnapshot): v
   const key = JSON.stringify({ distinctId, ...contact });
   if (key === readSent()) return;
   posthog.setPersonProperties({ ...contact, email_opt_in: true });
+  if (!contact.name) posthog.unsetPersonProperties(['name']);
   writeSent(key);
 }
 
