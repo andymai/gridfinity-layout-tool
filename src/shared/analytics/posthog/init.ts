@@ -78,9 +78,10 @@ export function initAnalytics(): void {
         return;
       }
       posthog.init(key, {
-        // Direct host on purpose: proxying through the app domain would bill
-        // every capture and SDK asset fetch as a platform edge request.
-        api_host: 'https://us.i.posthog.com',
+        // PostHog's managed proxy: a DNS-only CNAME to PostHog's Cloudflare, so
+        // captures never reach Vercel. The zone has a wildcard record to Vercel;
+        // if the explicit `f` CNAME goes, every capture bills as a Vercel request.
+        api_host: 'https://f.gridfinitylayouttool.com',
         ui_host: 'https://us.posthog.com',
         capture_pageview: false, // Manual pageview - auto mode fires on every replaceState
         capture_pageleave: true,
