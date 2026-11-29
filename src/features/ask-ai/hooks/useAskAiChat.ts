@@ -33,7 +33,11 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
         analytics: useSettingsStore.getState().settings.analyticsEnabled,
         locale,
       }),
-      prepareCalls: (calls) => prepareCalls(calls, t, () => adapter?.openDesign() ?? null),
+      prepareCalls: async (calls) => {
+        // A read of the open design waits for the designer's code, which may load late.
+        await adapter?.ready?.();
+        return prepareCalls(calls, t, () => adapter?.openDesign() ?? null);
+      },
       apply: async (call: PreparedCall) => {
         // The map of the layout after the set, taken before it applies, for the row that stays.
         const preview = previewChanges(

@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useSelectionStore } from '@/core/store/selection';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import { lazyAdapter } from './lazyAdapter';
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
@@ -15,26 +16,17 @@ const baseplateAdapter: AskAiAdapter = {
 };
 
 // The designer's adapter reads its store, so it loads with the designer and stays out of the main chunk.
-const loadDesigner = (): Promise<AskAiAdapter> =>
-  import('./designerAdapter').then((module) => module.designerAdapter);
+const designerAdapter = lazyAdapter(
+  () => import('./designerAdapter').then((module) => module.designerAdapter),
+  'app/designer'
+);
 
-/** The adapter of the tool on screen; null for the moment that the designer's adapter loads. */
-export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter | null {
-  const [designer, setDesigner] = useState<AskAiAdapter | null>(null);
+/** The adapter of the tool on screen. The designer's starts to load when the designer opens. */
+export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter {
   useEffect(() => {
-    if (mode !== 'designer' || designer !== null) return;
-    let live = true;
-    loadDesigner().then(
-      (adapter) => {
-        if (live) setDesigner(adapter);
-      },
-      () => undefined
-    );
-    return () => {
-      live = false;
-    };
-  }, [mode, designer]);
+    if (mode === 'designer') void designerAdapter.ready?.();
+  }, [mode]);
   if (mode === 'layout') return layoutAdapter;
   if (mode === 'baseplate') return baseplateAdapter;
-  return designer;
+  return designerAdapter;
 }

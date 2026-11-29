@@ -28,6 +28,7 @@ import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
 import { isRealLayoutId } from '@/core/constants';
+import { designId } from '@/core/types';
 import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
@@ -68,6 +69,13 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       const port = getDesignStorePort();
       if (port === null) return err(storageUnavailable('indexedDB'));
       return port.listDesignSummaries({ thumbnails: false });
+    },
+    design: async (id) => {
+      const port = getDesignStorePort();
+      if (port === null) return err(storageUnavailable('indexedDB'));
+      const loaded = await port.loadDesign(designId(id), { meshRefs: true });
+      if (isOk(loaded)) return loaded;
+      return loaded.error.code === 'STORAGE_NOT_FOUND' ? ok(null) : loaded;
     },
     openDesign,
     openLayout: () => {

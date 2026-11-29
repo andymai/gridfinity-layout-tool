@@ -29,10 +29,21 @@ export interface OpenDesign {
   readonly params?: unknown;
 }
 
+/** One saved design, as the design store loads it. */
+export interface SavedDesignRead {
+  readonly id: string;
+  readonly name: string;
+  /** After migration; absent for a design that is not a parametric bin. */
+  readonly params?: unknown;
+  readonly updatedAt?: string;
+}
+
 /** Where the design and baseplate reads get the reader's data. */
 export interface DesignReaderSource {
   /** Every saved design, with its params after migration. */
   designs(): Promise<Result<readonly DesignSummary[], StorageError>>;
+  /** One saved design by id, or null when there is none. */
+  design(id: string): Promise<Result<SavedDesignRead | null, StorageError>>;
   /** The design open in the bin designer, or null outside it. */
   openDesign(): OpenDesign | null;
   /** The reader's own layout open in the layout editor, or null for a plan or a shared one. */
@@ -208,21 +219,19 @@ async function readDesign(
   const layout = source.openLayout();
   if (open !== null && (designId === undefined || designId === open.id)) {
     if (open.params === undefined) return ok({ design: null, missing: 'notBin' });
-    const listed = open.id === null ? null : await source.designs();
-    const saved =
-      listed !== null && isOk(listed)
-        ? listed.value.find((design) => design.id === open.id)
-        : undefined;
+    // Only the saved date comes from storage; the open design's edits are newer.
+    const stored = open.id === null ? null : await source.design(open.id);
+    const modified = stored !== null && isOk(stored) ? stored.value?.updatedAt : undefined;
     return ok({
-      design: summarizeDesign(open, { open: true, modified: saved?.updatedAt, layout }),
+      design: summarizeDesign(open, { open: true, modified, layout }),
       missing: null,
     });
   }
   if (designId === undefined) return ok({ design: null, missing: 'notOpen' });
-  const listed = await source.designs();
-  if (!isOk(listed)) return listed;
-  const saved = listed.value.find((design) => design.id === designId);
-  if (saved === undefined) return ok({ design: null, missing: 'notFound' });
+  const loaded = await source.design(designId);
+  if (!isOk(loaded)) return loaded;
+  const saved = loaded.value;
+  if (saved === null) return ok({ design: null, missing: 'notFound' });
   if (saved.params === undefined) return ok({ design: null, missing: 'notBin' });
   return ok({
     design: summarizeDesign(
