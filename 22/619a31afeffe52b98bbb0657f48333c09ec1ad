@@ -1,0 +1,28 @@
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_cbdce95362cca9::t_6a67af195f5855 111-112
+src/features/bin-designer/designPreviewApi.ts
+  s_cbdce95362cca9::t_c5260d6ff3fcf9 1-28
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_cbdce95362cca9::t_b3dba9a980ee20 258-259
+  s_cbdce95362cca9::t_02674f761438fe 80-81,243
+src/features/bin-designer/designPreviewApi.test.ts
+  s_cbdce95362cca9::t_ed4ad1a5d517f6 1-28
+src/features/bin-designer/index.ts
+  s_cbdce95362cca9::t_6a67af195f5855 31-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "22619a31afeffe52b98bbb0657f48333c09ec1ad",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
