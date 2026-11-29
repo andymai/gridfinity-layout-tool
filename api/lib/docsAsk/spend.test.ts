@@ -11,7 +11,31 @@ import {
   reserveSpend,
   roundReserveUsd,
   spendDay,
+  unfinishedCostUsd,
 } from './spend.js';
+
+describe('unfinishedCostUsd', () => {
+  it('charges the input that the stream counted and every output token that the call may write', () => {
+    const model = 'claude-opus-5-5';
+    const counted = {
+      input_tokens: 0,
+      output_tokens: 1,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 100_000,
+    };
+    expect(unfinishedCostUsd(model, 100_000, 16_000, counted)).toBeCloseTo(
+      costUsd(model, { ...counted, output_tokens: 16_000 })
+    );
+    // Without counts, the estimate of the input stands in for them.
+    expect(unfinishedCostUsd(model, 100_000, 16_000, null)).toBeCloseTo(
+      costUsd(model, { input_tokens: 100_000, output_tokens: 16_000 })
+    );
+    // Output past the cap that the stream counted still counts.
+    expect(unfinishedCostUsd(model, 10, 100, { input_tokens: 10, output_tokens: 500 })).toBeCloseTo(
+      costUsd(model, { input_tokens: 10, output_tokens: 500 })
+    );
+  });
+});
 
 describe('costUsd', () => {
   it('prices each kind of token at the Opus 5.5 rate', () => {

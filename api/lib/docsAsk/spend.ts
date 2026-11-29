@@ -74,8 +74,8 @@ export function costUsd(model: string, usage: Usage): number {
  * What a call that ended without its final usage costs. The API bills a call
  * that stops early, and a client could start calls and leave to spend past
  * the cap, so the charge is at least the reserved estimate: the input and
- * every output token that the call may write. A larger count from the
- * stream wins.
+ * every output token that the call may write. The input that the stream
+ * counted, with that output, wins when it is larger.
  */
 export function unfinishedCostUsd(
   model: string,
@@ -84,7 +84,9 @@ export function unfinishedCostUsd(
   counted: Usage | null
 ): number {
   const estimate = costUsd(model, { input_tokens: inputTokens, output_tokens: maxTokens });
-  return Math.max(estimate, counted ? costUsd(model, counted) : 0);
+  if (counted === null) return estimate;
+  const output = Math.max(counted.output_tokens, maxTokens);
+  return Math.max(estimate, costUsd(model, { ...counted, output_tokens: output }));
 }
 
 /** The API answered with an error status before the stream began, so it bills nothing. */

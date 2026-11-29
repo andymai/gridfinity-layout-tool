@@ -3,6 +3,7 @@ import {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
   PROPOSE_CHANGES,
+  READER_LIMITS,
   formatMyDesigns,
   formatMyLayouts,
   formatMySettings,
@@ -67,7 +68,8 @@ function compactLayoutRead(data: unknown): unknown {
       bins: layout.bins.map((bin) => ({
         ...bin,
         items: [],
-        moreItems: bin.moreItems + bin.items.length,
+        // The trimmed copy must still pass the read's schema on each rebuild.
+        moreItems: Math.min(READER_LIMITS.COUNT, bin.moreItems + bin.items.length),
       })),
     },
   };

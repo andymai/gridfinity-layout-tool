@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readMyLayoutData } from '../agent/index.js';
 import type { MyLayoutData } from '../agent/index.js';
 import { CLIENT_TOOLS } from './clientTools.js';
 import type { ClientResult } from './clientTools.js';
@@ -195,6 +196,19 @@ describe('compactTurn', () => {
       [thinking('a'), read('toolu_1')],
       [answer('Bin bin-7 holds M7 screws.')],
     ]);
+  });
+
+  it('keeps a trimmed layout read valid at the largest item count', () => {
+    const full = layout(80);
+    const crowded = {
+      ...full,
+      bins: full.bins.map((bin) => ({ ...bin, moreItems: 100_000 })),
+    };
+    const result: ClientResult = { callId: 'toolu_1', status: 'shared', data: { layout: crowded } };
+    const messages = [[read('toolu_1')], [answer('Crowded.')]];
+    const compact = compactTurn({ locale: 'en', messages, results: [result] }, run);
+    const data = (compact.results?.[0] as { data: unknown }).data;
+    expect(readMyLayoutData.safeParse(data).success).toBe(true);
   });
 
   it('keeps a small turn word for word, its thinking too', () => {

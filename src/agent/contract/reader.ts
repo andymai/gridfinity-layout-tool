@@ -16,6 +16,8 @@ export const READER_LIMITS = {
   STASHED: 20,
   /** UTF-8 bytes of a layout's data, under the server's 32 KB result cap. */
   LAYOUT_BYTES: 30_000,
+  /** The largest count that a read carries. */
+  COUNT: 100_000,
 } as const;
 
 export const listMyLayoutsInput = z.object({}).strict();
@@ -33,7 +35,7 @@ export const readMySettingsInput = z.object({}).strict();
 const units = z.number().min(0).max(1000);
 const area = z.number().min(0).max(1_000_000);
 const mm = z.number().min(0).max(100_000);
-const count = z.number().int().min(0).max(100_000);
+const count = z.number().int().min(0).max(READER_LIMITS.COUNT);
 const day = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)

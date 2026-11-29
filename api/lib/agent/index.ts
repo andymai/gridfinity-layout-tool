@@ -8,6 +8,7 @@ export {
   DESIGN_READER_TOOL_NAMES,
   PLAN_LINK_VERSION,
   PROPOSE_CHANGES,
+  READER_LIMITS,
   READER_TOOL_NAMES,
   askCommand,
   binSizeForInput,

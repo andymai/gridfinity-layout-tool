@@ -42,6 +42,8 @@ export interface AskAiPanelProps {
   readonly adapter?: AskAiAdapter | null;
 }
 
+type PlanMap = Record<string, PlanView>;
+
 // Near the end, the panel follows a streaming answer; further up, it offers to jump there.
 const NEAR_END_PX = 160;
 
@@ -118,13 +120,18 @@ export function AskAiPanel({
   }
 
   // A later answer can show a plan from a condensed answer by its handle.
+  const earlierPlans = useMemo(
+    () => Object.assign({}, ...chat.earlier.map((exchange) => exchange.plans)) as PlanMap,
+    [chat.earlier]
+  );
   const plans = useMemo(
     () =>
       Object.assign(
         {},
-        ...[...chat.earlier, ...chat.exchanges].map((exchange) => exchange.plans)
-      ) as Record<string, PlanView>,
-    [chat.earlier, chat.exchanges]
+        earlierPlans,
+        ...chat.exchanges.map((exchange) => exchange.plans)
+      ) as PlanMap,
+    [earlierPlans, chat.exchanges]
   );
 
   const showMe = useMemo<ShowMe | undefined>(

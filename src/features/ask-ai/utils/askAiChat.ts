@@ -53,6 +53,20 @@ const copyExchange = (exchange: Exchange): Exchange => ({
   request: exchange.request ? { ...exchange.request, calls: [...exchange.request.calls] } : null,
 });
 
+// The condensed messages change only when the session moves more behind the
+// divider or takes a thumb on one, so a streamed answer does not copy them.
+let earlierFrom: { readonly list: readonly Exchange[]; readonly thumbs: string } | null = null;
+let earlierCopy: readonly Exchange[] = [];
+
+function copyEarlier(): readonly Exchange[] {
+  const thumbs = state.earlier.map((exchange) => exchange.feedback ?? 0).join();
+  if (earlierFrom?.list !== state.earlier || earlierFrom.thumbs !== thumbs) {
+    earlierFrom = { list: state.earlier, thumbs };
+    earlierCopy = state.earlier.map(copyExchange);
+  }
+  return earlierCopy;
+}
+
 // The session writes into `state` in place. React needs a new object for
 // each change, or a memoized child keeps showing the old one.
 function copy(): ChatSnapshot {
@@ -60,7 +74,7 @@ function copy(): ChatSnapshot {
     resting: state.resting,
     fill: state.fill,
     compacting: state.compacting,
-    earlier: state.earlier.map(copyExchange),
+    earlier: copyEarlier(),
     exchanges: state.exchanges.map(copyExchange),
   };
 }
