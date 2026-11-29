@@ -1,0 +1,19 @@
+src/shell/AskAi/adapters/index.test.ts
+  s_cbdce95362cca9::t_9ee6ca3036000a 1,5,8-9,22-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d4cb446a35d9c84783e272860b19633d18745696",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
