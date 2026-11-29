@@ -4898,6 +4898,7 @@
   "layoutConflict.keepMine": "保留我的更改",
   "layoutConflict.snapshotLabel": "未保留（在两个窗口中更改）",
   "layoutConflict.failed": "无法保存你未保留的版本。请重试。",
+  "layoutConflict.keptAsideFailed": "无法保存你对 {name} 的更改。",
   "syncDialog.deleteAccount.confirm": "删除账号",
   "syncDialog.deleteAccount.localNote": "此设备上的 {count} 个本地布局和设计会保留。如果你也想移除它们，请清除浏览器数据。",
   "syncDialog.deleteAccount.message": "这会从我们的服务器永久删除你的账号、每一个已同步的布局，以及每一个已同步的收纳盒设计。此操作无法撤销。",

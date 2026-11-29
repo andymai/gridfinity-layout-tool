@@ -5219,6 +5219,7 @@
   "layoutConflict.keepMine": "Залишити мої зміни",
   "layoutConflict.snapshotLabel": "Не залишено (змінено у двох вікнах)",
   "layoutConflict.failed": "Не вдалося зберегти версію, яку ви не залишили. Спробуйте ще раз.",
+  "layoutConflict.keptAsideFailed": "Не вдалося зберегти ваші зміни в {name}.",
   "syncDialog.deleteAccount.confirm": "Видалити обліковий запис",
   "syncDialog.deleteAccount.localNote": "Ваші {count} локальних макетів і дизайнів на цьому пристрої будуть збережені. Очистіть дані браузера, якщо хочете видалити їх також.",
   "syncDialog.deleteAccount.message": "Це назавжди видалить ваш обліковий запис, усі синхронізовані макети та всі синхронізовані дизайни з наших серверів. Цю дію неможливо скасувати.",

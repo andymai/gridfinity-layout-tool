@@ -1,13 +1,15 @@
 import {
+  followsRoom,
+  noteReloadedCopy,
   noteStoredCopy,
-  notePulledCopy,
   queueLibraryWrite,
   storedCopyOf,
   useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
   useSelectionStore,
-  useSharedPreviewStore,
+  useSnapshotStore,
+  useToastStore,
 } from '@/core/store';
 import { asImported } from '@/core/store/layout/coreActions';
 import { pruneSelection } from '@/core/store/selectionPrune';
@@ -18,12 +20,15 @@ import {
   getLayoutStorageKey,
   loadLayoutAsync,
   loadLibraryAsync,
+  loadSnapshots,
 } from '@/core/storage';
 import { isRealLayoutId } from '@/core/constants';
 import { err, isOk, OK, storageNotFound, storageUnavailable } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import type { Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
-import { resolveCollabMode } from './useCollabMode';
+import { getStaticTranslation } from '@/i18n';
+
+const KEPT_ASIDE_FAILED_TOAST_KEY = 'layout-kept-aside-failed';
 
 /**
  * What a catch-up did about the stored library:
@@ -47,22 +52,19 @@ function sameLayout(a: Layout, b: Layout): boolean {
   return left.name === right.name && layoutRevision(left) === layoutRevision(right);
 }
 
-// The room keeps every tab of a collab session on one copy, and each of them
-// saves what the room holds.
-function inCollabSession(entry: LayoutEntry): boolean {
-  const { sharedPreview } = useSharedPreviewStore.getState();
-  return resolveCollabMode(sharedPreview, entry.cloudShare).isCollaborative;
-}
-
 /**
  * Puts the stored library in the store. The open layout stays this tab's
- * choice, and `keep` replaces the stored entry of its layout.
+ * choice, and `keep` replaces the stored entry of its layout, or goes back in
+ * when another tab deleted it.
  */
 function takeLibrary(stored: LayoutLibrary, keep?: LayoutEntry): void {
   const { library, setLibrary } = useLibraryStore.getState();
-  const entries = keep
-    ? stored.entries.map((entry) => (entry.id === keep.id ? keep : entry))
-    : stored.entries;
+  let entries = stored.entries;
+  if (keep) {
+    entries = stored.entries.some((entry) => entry.id === keep.id)
+      ? stored.entries.map((entry) => (entry.id === keep.id ? keep : entry))
+      : [...stored.entries, keep];
+  }
   setLibrary({ ...stored, entries, activeLayoutId: library.activeLayoutId });
 }
 
@@ -71,10 +73,10 @@ function takeLibrary(stored: LayoutLibrary, keep?: LayoutEntry): void {
  * goes too: each step holds a copy from before that save, and an undo would
  * write it back over the other tab's changes.
  */
-function reloadOpenLayout(id: LayoutId, stored: Layout, modifiedAt: number): void {
+function reloadOpenLayout(id: LayoutId, stored: Layout): void {
   useLayoutStore.getState().importLayout(stored, id, 'remote');
   // Storage already holds this copy, so the autosave does not write it again.
-  notePulledCopy(id, modifiedAt, useLayoutStore.getState().layout);
+  noteReloadedCopy(id, useLayoutStore.getState().layout);
   useHistoryStore.getState().clear();
   const selection = useSelectionStore.getState();
   const pruned = pruneSelection(useLayoutStore.getState().layout, selection);
@@ -92,6 +94,14 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     ? entryOf(useLibraryStore.getState().library, activeLayoutId)
     : undefined;
   const theirs = own && entryOf(stored, own.id);
+  const conflict = useLayoutConflictStore.getState();
+  // Another tab deleted the layout while edits here waited on the dialog. The
+  // entry stays, so the next save writes the layout and the edits back.
+  if (own && !theirs && conflict.layoutId === own.id) {
+    takeLibrary(stored, own);
+    conflict.clear();
+    return 'adopted';
+  }
   if (!own || !theirs || own.modifiedAt === theirs.modifiedAt) {
     takeLibrary(stored);
     return 'current';
@@ -106,7 +116,6 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
   }
 
   const base = storedCopyOf(id);
-  const conflict = useLayoutConflictStore.getState();
   if (saved && sameLayout(open, saved)) {
     noteStoredCopy(id, open);
     takeLibrary(stored);
@@ -114,13 +123,13 @@ export async function catchUpOpenLayout(stored: LayoutLibrary | null): Promise<C
     return 'adopted';
   }
   // An unreadable stored copy gives this tab's copy nothing to lose to.
-  if (!saved || inCollabSession(theirs) || (base && sameLayout(base, saved))) {
+  if (!saved || followsRoom(id) || (base && sameLayout(base, saved))) {
     takeLibrary(stored);
     if (conflict.layoutId === id) conflict.clear();
     return 'adopted';
   }
   if (open === base) {
-    reloadOpenLayout(id, saved, theirs.modifiedAt);
+    reloadOpenLayout(id, saved);
     takeLibrary(stored);
     return 'reloaded';
   }
@@ -154,10 +163,15 @@ async function keepAside(
 ): Promise<Result<Unit, StorageError>> {
   try {
     await createSnapshot(id, layout, label);
-    return OK;
   } catch (error: unknown) {
     return err(storageUnavailable('indexedDB', error));
   }
+  // History loads its list when the open layout changes, and here it does not.
+  const snapshots = await loadSnapshots(id).catch(() => null);
+  if (snapshots && useLayoutStore.getState().activeLayoutId === id) {
+    useSnapshotStore.setState({ snapshots });
+  }
+  return OK;
 }
 
 type Resolution = 'theirs' | 'mine';
@@ -180,12 +194,19 @@ export function resolveLayoutConflict(
     }
 
     const [stored, saved] = await Promise.all([loadLibraryAsync(), loadLayoutAsync(id)]);
-    const theirs = stored && entryOf(stored, id);
-    if (!stored || !theirs || !saved) return err(storageNotFound(getLayoutStorageKey(id)));
+    if (!stored) return err(storageNotFound(getLayoutStorageKey(id)));
+    const theirs = entryOf(stored, id);
+    if (!theirs || !saved) {
+      // Another tab deleted the layout: only this tab's copy is left to keep.
+      const own = entryOf(useLibraryStore.getState().library, id);
+      takeLibrary(stored, own);
+      conflict.clear();
+      return OK;
+    }
 
     const kept = await keepAside(id, resolution === 'theirs' ? open : saved, label);
     if (!isOk(kept)) return kept;
-    if (resolution === 'theirs') reloadOpenLayout(id, saved, theirs.modifiedAt);
+    if (resolution === 'theirs') reloadOpenLayout(id, saved);
     takeLibrary(stored);
     conflict.clear();
     return OK;
@@ -193,14 +214,27 @@ export function resolveLayoutConflict(
 }
 
 /**
- * Keeps a copy of a layout that is no longer open, when another tab saved the
- * layout before this copy could be.
+ * Keeps a copy of a layout that is no longer open in a snapshot, when another
+ * tab saved the layout before this copy could be. When the snapshot fails, an
+ * error toast holds the copy and offers to try again.
  */
-export function keepClosedCopyAside(
-  id: string,
-  layout: Layout,
-  label: string
-): Promise<Result<Unit, StorageError>> {
-  if (storedCopyOf(id) === layout) return Promise.resolve(OK);
-  return keepAside(id, layout, label);
+export async function keepClosedCopyAside(id: string, layout: Layout): Promise<void> {
+  if (storedCopyOf(id) === layout) return;
+  const key = `${KEPT_ASIDE_FAILED_TOAST_KEY}:${id}`;
+  const kept = await keepAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
+  const { toasts, addToast, removeToast } = useToastStore.getState();
+  if (isOk(kept)) {
+    for (const toast of toasts) if (toast.key === key) removeToast(toast.id);
+    return;
+  }
+  addToast({
+    message: getStaticTranslation('layoutConflict.keptAsideFailed', { name: layout.name }),
+    type: 'error',
+    duration: 0,
+    key,
+    action: {
+      label: getStaticTranslation('error.tryAgain'),
+      onClick: () => keepClosedCopyAside(id, layout),
+    },
+  });
 }

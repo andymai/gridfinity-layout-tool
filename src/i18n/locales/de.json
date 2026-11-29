@@ -5005,6 +5005,7 @@
   "layoutConflict.keepMine": "Meine Änderungen behalten",
   "layoutConflict.snapshotLabel": "Nicht behalten (in zwei Fenstern geändert)",
   "layoutConflict.failed": "Die nicht behaltene Version konnte nicht gespeichert werden. Versuche es erneut.",
+  "layoutConflict.keptAsideFailed": "Deine Änderungen an {name} konnten nicht gespeichert werden.",
   "syncDialog.deleteAccount.confirm": "Konto löschen",
   "syncDialog.deleteAccount.localNote": "Deine {count} lokalen Layouts und Designs auf diesem Gerät bleiben erhalten. Lösche deine Browserdaten, wenn du sie auch entfernen möchtest.",
   "syncDialog.deleteAccount.message": "Dies löscht dauerhaft dein Konto, alle synchronisierten Layouts und alle synchronisierten Bin-Designs von unseren Servern. Dies kann nicht rückgängig gemacht werden.",

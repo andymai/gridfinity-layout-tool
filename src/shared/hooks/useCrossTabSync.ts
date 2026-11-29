@@ -17,7 +17,6 @@ import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
 import type { Layout } from '@/core/types';
-import { getStaticTranslation } from '@/i18n';
 import { keepClosedCopyAside, queueCatchUp } from './openLayoutCatchUp';
 
 function catchUp(): void {
@@ -32,7 +31,7 @@ function leaveConflict(id: string, layout: Layout): void {
   const conflict = useLayoutConflictStore.getState();
   if (conflict.layoutId !== id) return;
   conflict.clear();
-  void keepClosedCopyAside(id, layout, getStaticTranslation('layoutConflict.snapshotLabel'));
+  void keepClosedCopyAside(id, layout);
 }
 
 /**

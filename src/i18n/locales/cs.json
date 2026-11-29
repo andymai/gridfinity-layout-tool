@@ -5113,6 +5113,7 @@
   "layoutConflict.keepMine": "Zachovat mé změny",
   "layoutConflict.snapshotLabel": "Nezachováno (změněno ve dvou oknech)",
   "layoutConflict.failed": "Verzi, kterou jste nezachovali, se nepodařilo uložit. Zkuste to znovu.",
+  "layoutConflict.keptAsideFailed": "Vaše změny v {name} se nepodařilo uložit.",
   "syncDialog.deleteAccount.confirm": "Smazat účet",
   "syncDialog.deleteAccount.localNote": "Tvých {count} lokálních rozvržení a návrhů v tomto zařízení zůstane zachováno. Chceš-li je také odstranit, vymaž data prohlížeče.",
   "syncDialog.deleteAccount.message": "Tímto trvale smažeš svůj účet, každé synchronizované rozvržení a každý synchronizovaný návrh binu z našich serverů. Toto nelze vrátit zpět.",

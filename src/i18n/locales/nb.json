@@ -5005,6 +5005,7 @@
   "layoutConflict.keepMine": "Behold endringene mine",
   "layoutConflict.snapshotLabel": "Ikke beholdt (endret i to vinduer)",
   "layoutConflict.failed": "Kunne ikke lagre versjonen du ikke beholdt. Prøv igjen.",
+  "layoutConflict.keptAsideFailed": "Kunne ikke lagre endringene dine i {name}.",
   "syncDialog.deleteAccount.confirm": "Slett konto",
   "syncDialog.deleteAccount.localNote": "De {count} lokale oppsettene og designene på denne enheten beholdes. Slett nettleserdataene dine hvis du også vil fjerne dem.",
   "syncDialog.deleteAccount.message": "Dette sletter kontoen din, alle synkroniserte oppsett og alle synkroniserte design permanent fra serverne våre. Dette kan ikke angres.",

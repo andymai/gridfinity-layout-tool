@@ -5005,6 +5005,7 @@
   "layoutConflict.keepMine": "Garder mes modifications",
   "layoutConflict.snapshotLabel": "Non conservée (modifiée dans deux fenêtres)",
   "layoutConflict.failed": "Impossible d'enregistrer la version non conservée. Réessayez.",
+  "layoutConflict.keptAsideFailed": "Impossible d'enregistrer vos modifications de {name}.",
   "syncDialog.deleteAccount.confirm": "Supprimer le compte",
   "syncDialog.deleteAccount.localNote": "Vos {count} plans et créations locaux sur cet appareil seront conservés. Effacez les données de votre navigateur si vous souhaitez aussi les supprimer.",
   "syncDialog.deleteAccount.message": "Ceci supprime définitivement votre compte, tous les plans synchronisés et toutes les créations synchronisées de nos serveurs. Cette action est irréversible.",

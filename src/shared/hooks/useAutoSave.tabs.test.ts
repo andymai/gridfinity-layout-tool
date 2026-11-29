@@ -2,8 +2,10 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useAutoSave } from './useAutoSave';
 import { useCrossTabSync } from './useCrossTabSync';
-import { resolveLayoutConflict } from './openLayoutCatchUp';
+import { catchUpOpenLayout, resolveLayoutConflict } from './openLayoutCatchUp';
 import {
+  noteStoredCopy,
+  queueLibraryWrite,
   useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
@@ -14,6 +16,8 @@ import {
   createLayoutEntry,
   loadLayoutAsync,
   loadLibraryAsync,
+  loadSnapshots,
+  restoreSnapshot,
   saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData } from '@/core/storage/backends/indexedDB';
@@ -130,5 +134,72 @@ describe('useAutoSave beside another tab on the same layout', () => {
     });
     await settle(() => autosave.result.current);
     expect(autosave.result.current).not.toBe('error');
+  });
+  it('keeps a closed copy aside when a catch-up moved the library past it before the save', async () => {
+    const id = await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    await settle(() => autosave.result.current);
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    void queueLibraryWrite(() => held);
+
+    // The save reads this copy, then waits behind the held queue turn.
+    act(() => {
+      useLayoutStore.getState().setName('Mine');
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+      await Promise.resolve();
+    });
+    const next = expectOk(
+      await createLayoutEntry(createDefaultLayout(), useLibraryStore.getState().library)
+    );
+    useLibraryStore.getState().setLibrary(next.library);
+    act(() => {
+      useLayoutStore.getState().importLayout(next.layout, toLayoutId(next.layoutId), 'init');
+    });
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    await catchUpOpenLayout(await loadLibraryAsync());
+    release();
+    await settle(() => autosave.result.current);
+
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    const snapshots = await loadSnapshots(id);
+    expect(snapshots.map((snapshot) => snapshot.label)).toEqual([
+      'Not kept (changed in two windows)',
+    ]);
+    expect((await restoreSnapshot(snapshots[0].id))?.name).toBe('Mine');
+  });
+  it('drops a clean read from before a reload, when its layout closes before the save', async () => {
+    const id = await openSeeded('Drawer');
+    noteStoredCopy(id, useLayoutStore.getState().layout);
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    void queueLibraryWrite(() => held);
+
+    // The first save of a mounted autosave reads the clean, older copy.
+    const autosave = renderHook(() => useAutoSave());
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+      await Promise.resolve();
+    });
+    expect(await catchUpOpenLayout(await loadLibraryAsync())).toBe('reloaded');
+    const next = expectOk(
+      await createLayoutEntry(createDefaultLayout(), useLibraryStore.getState().library)
+    );
+    useLibraryStore.getState().setLibrary(next.library);
+    act(() => {
+      useLayoutStore.getState().importLayout(next.layout, toLayoutId(next.layoutId), 'init');
+    });
+    release();
+    await settle(() => autosave.result.current);
+
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    expect(await loadSnapshots(id)).toEqual([]);
   });
 });

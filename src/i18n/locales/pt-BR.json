@@ -5005,6 +5005,7 @@
   "layoutConflict.keepMine": "Manter minhas alterações",
   "layoutConflict.snapshotLabel": "Não mantida (alterada em duas janelas)",
   "layoutConflict.failed": "Não foi possível salvar a versão que você não manteve. Tente novamente.",
+  "layoutConflict.keptAsideFailed": "Não foi possível salvar suas alterações em {name}.",
   "syncDialog.deleteAccount.confirm": "Excluir conta",
   "syncDialog.deleteAccount.localNote": "Seus {count} layouts e designs locais neste dispositivo serão mantidos. Limpe os dados do navegador se quiser removê-los também.",
   "syncDialog.deleteAccount.message": "Isso exclui permanentemente sua conta, todos os layouts sincronizados e todos os designs sincronizados dos nossos servidores. Esta ação não pode ser desfeita.",

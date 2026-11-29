@@ -311,6 +311,7 @@
   "layoutConflict.keepMine": "ჩემი ცვლილებების შენარჩუნება",
   "layoutConflict.snapshotLabel": "არ შენარჩუნდა (შეიცვალა ორ ფანჯარაში)",
   "layoutConflict.failed": "ვერსია, რომელიც არ შეინარჩუნეთ, ვერ შეინახა. სცადეთ ხელახლა.",
+  "layoutConflict.keptAsideFailed": "{name}-ში თქვენი ცვლილებები ვერ შეინახა.",
   "syncDialog.accountMismatch.message": "ამ მოწყობილობაზე არსებული {count} განლაგება და დიზაინი ბოლოს სხვა ანგარიშთან იყო დაკავშირებული. დავამატოთ ისინი {account}-ში თუ წავშალოთ?",
   "syncDialog.accountMismatch.merge": "{account}-ში დამატება",
   "syncDialog.accountMismatch.discard": "წაშლა",

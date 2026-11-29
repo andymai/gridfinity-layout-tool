@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
+  baseOf,
   isPulledCopy,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
@@ -22,7 +23,6 @@ import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
 import type { SaveStatus } from '@/shared/types/saveStatus';
-import { getStaticTranslation } from '@/i18n';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
 import { keepClosedCopyAside, saveAfterCatchUp } from './openLayoutCatchUp';
 
@@ -69,14 +69,21 @@ async function writeNewest(
   if (savedLaterCopy(newest)) return ok(null);
   if (isPulledCopy(newest)) return ok(newest.layout);
   noteOpenLayoutWrite(newest);
-  const saved = await saveLayoutWithMetadata(savingLayoutId, newest.layout, library);
+  const closed = newest !== open;
+  // The library entry of a closed layout can move on to another tab's save.
+  const base = closed ? baseOf(newest) : null;
+  const saved =
+    base !== null
+      ? await saveLayoutWithMetadata(savingLayoutId, newest.layout, library, {
+          baseModifiedAt: base,
+        })
+      : await saveLayoutWithMetadata(savingLayoutId, newest.layout, library);
   if (isErr(saved)) {
     // Another tab saved a layout that this tab no longer shows, so this copy
     // cannot be written and nobody is here to choose between the two.
-    if (saved.error.code === 'STORAGE_NEWER_COPY' && newest !== open) {
-      const label = getStaticTranslation('layoutConflict.snapshotLabel');
-      const aside = await keepClosedCopyAside(savingLayoutId, newest.layout, label);
-      return isErr(aside) ? aside : ok(null);
+    if (saved.error.code === 'STORAGE_NEWER_COPY' && closed) {
+      await keepClosedCopyAside(savingLayoutId, newest.layout);
+      return ok(null);
     }
     return saved;
   }

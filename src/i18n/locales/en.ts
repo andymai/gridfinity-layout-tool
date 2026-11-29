@@ -451,6 +451,7 @@ const en: Record<string, string> = {
   'layoutConflict.keepMine': 'Keep my changes',
   'layoutConflict.snapshotLabel': 'Not kept (changed in two windows)',
   'layoutConflict.failed': 'Could not save the version you did not keep. Try again.',
+  'layoutConflict.keptAsideFailed': 'Could not save your changes to {name}.',
 
   // Grid Toolbar
   'toolbar.showLayersPanel': 'Show layers panel',

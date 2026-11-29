@@ -61,6 +61,11 @@ export interface SaveLayoutOptions {
   skipPreview?: boolean;
   /** Pre-computed preview (use with skipPreview: true) */
   preview?: LayoutPreview;
+  /**
+   * The `modifiedAt` of the stored save that `layout` starts from, when the
+   * entry in `library` no longer says it: a copy of a layout that closed.
+   */
+  baseModifiedAt?: number;
 }
 
 /** Result of a successful save operation */
@@ -166,21 +171,48 @@ async function saveLayoutInternal(
 }
 
 /**
- * Writes a layout and the library that describes it. With IndexedDB, one
- * transaction holds both writes, and it writes nothing when the stored entry
- * for the layout has a `modifiedAt` other than `baseModifiedAt`: another tab
- * saved the layout after this copy was read, and this write would undo it.
+ * `library` with the entries of the other layouts brought up to `stored`: an
+ * entry that another tab saved later stays as stored, and an entry that only
+ * storage holds stays in the index. A save then never moves another layout
+ * back to an older save, which would let a stale copy of that layout pass the
+ * check in {@link saveLayoutAndLibrary}.
+ */
+function withStoredEntries(
+  library: LayoutLibrary,
+  stored: LayoutLibrary | null,
+  layoutId: string
+): LayoutLibrary {
+  if (!stored) return library;
+  const storedById = new Map(stored.entries.map((entry) => [entry.id, entry]));
+  const entries = library.entries.map((entry) => {
+    const storedEntry = storedById.get(entry.id);
+    return entry.id !== layoutId && storedEntry && storedEntry.modifiedAt > entry.modifiedAt
+      ? storedEntry
+      : entry;
+  });
+  const known = new Set(library.entries.map((entry) => entry.id));
+  const onlyStored = stored.entries.filter((entry) => !known.has(entry.id));
+  return { ...library, entries: [...entries, ...onlyStored] };
+}
+
+/**
+ * Writes a layout and the library that describes it, and resolves to the
+ * library it wrote. With IndexedDB, one transaction holds both writes, and it
+ * writes nothing when the stored entry for the layout has a `modifiedAt` other
+ * than `baseModifiedAt`: another tab saved the layout after this copy was
+ * read, and this write would undo it.
  */
 async function saveLayoutAndLibrary(
   layoutId: string,
   layout: Layout,
   library: LayoutLibrary,
   baseModifiedAt: number
-): Promise<Result<void, StorageError>> {
+): Promise<Result<LayoutLibrary, StorageError>> {
   if ((await backend.getStorageBackend()) !== 'indexeddb') {
     const saved = await saveLayoutInternal(layoutId, layout);
     if (isErr(saved)) return saved;
-    return saveLibraryAsync(library);
+    const indexed = await saveLibraryAsync(library);
+    return isErr(indexed) ? indexed : ok(library);
   }
 
   const key = getLayoutStorageKey(layoutId);
@@ -188,14 +220,15 @@ async function saveLayoutAndLibrary(
     () =>
       indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
         const storedEntry = stored?.entries.find((entry) => entry.id === layoutId);
-        return storedEntry && storedEntry.modifiedAt !== baseModifiedAt ? null : library;
+        if (storedEntry && storedEntry.modifiedAt !== baseModifiedAt) return null;
+        return withStoredEntries(library, stored, layoutId);
       }),
     (error) => classifyStorageError(error, 'indexedDB')
   );
   if (isErr(written)) return written;
   if (!written.value) return err(storageNewerCopy(key));
-  announceSavedLibrary(library);
-  return ok(undefined);
+  announceSavedLibrary(written.value);
+  return ok(written.value);
 }
 
 /**
@@ -218,11 +251,12 @@ async function deleteLayoutInternal(layoutId: string): Promise<Result<void, Stor
  * 3. Saves layout data and the library index
  *
  * `library` must hold the entry as it was when `layout` was read from
- * storage: its `modifiedAt` is the save this copy starts from. When storage
- * holds another save of the layout, nothing is written and the result is
- * `STORAGE_NEWER_COPY`.
+ * storage: its `modifiedAt` is the save this copy starts from, unless
+ * `options.baseModifiedAt` names it. When storage holds another save of the
+ * layout, nothing is written and the result is `STORAGE_NEWER_COPY`.
  *
- * Returns the updated library for syncing with the store.
+ * Returns the library it wrote for syncing with the store. Entries that
+ * another tab saved later come from storage.
  *
  * @param layoutId - ID of the layout to save
  * @param layout - Layout data to save
@@ -254,26 +288,22 @@ export async function saveLayoutWithMetadata(
   const preview = options.skipPreview
     ? (options.preview ?? found.entry.preview)
     : computePreview(layout);
+  const base = options.baseModifiedAt ?? found.entry.modifiedAt;
 
   const updatedLibrary = updateLibraryEntryAtIndex(library, found.index, {
     name: (options.name ?? layout.name).slice(0, CONSTRAINTS.NAME_MAX_LENGTH),
-    modifiedAt: stampAfter(found.entry.modifiedAt, now),
+    modifiedAt: stampAfter(Math.max(base, found.entry.modifiedAt), now),
     preview,
   });
   const updatedEntry = updatedLibrary.entries[found.index];
 
-  const saved = await saveLayoutAndLibrary(
-    layoutId,
-    layout,
-    updatedLibrary,
-    found.entry.modifiedAt
-  );
+  const saved = await saveLayoutAndLibrary(layoutId, layout, updatedLibrary, base);
   if (isErr(saved)) return saved;
 
   return ok({
     layoutId,
     entry: updatedEntry,
-    library: updatedLibrary,
+    library: saved.value,
   });
 }
 

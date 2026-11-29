@@ -4898,6 +4898,7 @@
   "layoutConflict.keepMine": "自分の変更を残す",
   "layoutConflict.snapshotLabel": "残さなかったバージョン(2つのウィンドウで変更)",
   "layoutConflict.failed": "残さなかったバージョンを保存できませんでした。もう一度お試しください。",
+  "layoutConflict.keptAsideFailed": "{name} への変更を保存できませんでした。",
   "syncDialog.deleteAccount.confirm": "アカウントを削除",
   "syncDialog.deleteAccount.localNote": "このデバイスの{count}件のローカルレイアウトとデザインは保持されます。それらも削除する場合はブラウザデータをクリアしてください。",
   "syncDialog.deleteAccount.message": "これはアカウント、同期されたすべてのレイアウト、同期されたすべてのビンデザインを当社サーバーから完全に削除します。この操作は元に戻せません。",

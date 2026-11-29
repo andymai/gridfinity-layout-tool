@@ -55,6 +55,46 @@ describe('two tabs that save one layout', () => {
     expect(stored?.entries.find((e) => e.id === id)?.modifiedAt).toBe(savedA.entry.modifiedAt);
   });
 
+  it('keeps a later save of another layout when a tab with an older library saves', async () => {
+    const { id: x, a } = await twoTabsOn('X');
+    const y = expectOk(await createLayoutEntry(named('Y'), a.library));
+    const older = y.library;
+    const savedX = expectOk(
+      await saveLayoutWithMetadata(x, { ...a.layout, name: 'X by B' }, older)
+    );
+
+    const savedY = expectOk(
+      await saveLayoutWithMetadata(y.layoutId, { ...y.layout, name: 'Y by A' }, older)
+    );
+
+    const stamp = (library: LayoutLibrary | null) =>
+      library?.entries.find((e) => e.id === x)?.modifiedAt;
+    expect(stamp(await loadLibraryAsync())).toBe(savedX.entry.modifiedAt);
+    expect(stamp(savedY.library)).toBe(savedX.entry.modifiedAt);
+    const stale = expectErr(
+      await saveLayoutWithMetadata(x, { ...a.layout, name: 'Stale X' }, older)
+    );
+    expect(stale.code).toBe('STORAGE_NEWER_COPY');
+    expect((await loadLayoutAsync(x))?.name).toBe('X by B');
+  });
+
+  it('checks against the base the caller names, over the entry in its library', async () => {
+    const { id, a, b } = await twoTabsOn('Drawer');
+    const base = a.library.entries[0].modifiedAt;
+    const savedA = expectOk(
+      await saveLayoutWithMetadata(id, { ...a.layout, name: 'Edited in A' }, a.library)
+    );
+
+    const refused = expectErr(
+      await saveLayoutWithMetadata(id, { ...b.layout, name: 'Old copy' }, savedA.library, {
+        baseModifiedAt: base,
+      })
+    );
+
+    expect(refused.code).toBe('STORAGE_NEWER_COPY');
+    expect((await loadLayoutAsync(id))?.name).toBe('Edited in A');
+  });
+
   it('saves from a tab that holds the stored save', async () => {
     const { id, a } = await twoTabsOn('Drawer');
     const first = expectOk(

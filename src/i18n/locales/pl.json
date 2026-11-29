@@ -5219,6 +5219,7 @@
   "layoutConflict.keepMine": "Zachowaj moje zmiany",
   "layoutConflict.snapshotLabel": "Niezachowana (zmieniona w dwóch oknach)",
   "layoutConflict.failed": "Nie udało się zapisać wersji, której nie zachowano. Spróbuj ponownie.",
+  "layoutConflict.keptAsideFailed": "Nie udało się zapisać Twoich zmian w {name}.",
   "syncDialog.deleteAccount.confirm": "Usuń konto",
   "syncDialog.deleteAccount.localNote": "Twoje {count} lokalnych układów i projektów na tym urządzeniu zostaną zachowane. Wyczyść dane przeglądarki, jeśli chcesz je również usunąć.",
   "syncDialog.deleteAccount.message": "To trwale usunie z naszych serwerów Twoje konto, każdy zsynchronizowany układ i każdy zsynchronizowany projekt bina. Tego nie da się cofnąć.",

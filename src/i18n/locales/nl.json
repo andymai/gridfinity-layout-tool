@@ -5005,6 +5005,7 @@
   "layoutConflict.keepMine": "Mijn wijzigingen houden",
   "layoutConflict.snapshotLabel": "Niet gehouden (gewijzigd in twee vensters)",
   "layoutConflict.failed": "De versie die je niet hield, kon niet worden opgeslagen. Probeer het opnieuw.",
+  "layoutConflict.keptAsideFailed": "Je wijzigingen in {name} konden niet worden opgeslagen.",
   "syncDialog.deleteAccount.confirm": "Account verwijderen",
   "syncDialog.deleteAccount.localNote": "Je {count} lokale lay-outs en ontwerpen op dit apparaat blijven behouden. Wis je browsergegevens als je ze ook wilt verwijderen.",
   "syncDialog.deleteAccount.message": "Dit verwijdert je account, alle gesynchroniseerde lay-outs en alle gesynchroniseerde ontwerpen permanent van onze servers. Dit kan niet ongedaan worden gemaakt.",
