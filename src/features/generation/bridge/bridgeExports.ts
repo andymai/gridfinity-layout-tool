@@ -60,6 +60,8 @@ export interface BridgeExportContext {
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Replace the worker with a new one, which has a new kernel and an empty heap. */
   resetWorker: (reason: string) => void;
+  /** Cancel the generation in flight, so its timeout cannot reset a later worker. */
+  cancelCurrentRequest: () => void;
 }
 
 /**
@@ -198,7 +200,9 @@ export async function exportCombined(
     attempt = await request(undefined, options?.onProgress);
   } catch (error) {
     if (!isOutOfMemory(error) || !isLatest()) throw error;
-    ctx.resetWorker('Worker was reset to export again on a new kernel');
+    // The crash reply already replaced the worker, and a second reset would
+    // orphan the start of that new worker.
+    ctx.cancelCurrentRequest();
     attempt = await request(undefined, options?.onProgress);
   }
 

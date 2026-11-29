@@ -765,10 +765,18 @@ describe('GenerationBridge', () => {
     it('runs the whole export once more on a new worker when the bin runs out', async () => {
       const { done } = await startCombined();
       const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(300);
 
       outOfMemory(first);
       await vi.advanceTimersByTimeAsync(10);
 
+      // The crash reply already replaced the worker; a second reset would
+      // orphan that worker's start.
+      expect(workersCreated).toBe(2);
+      // A generation that waited on the old worker cannot time out later and
+      // reset the worker under this export.
+      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
       const second = getWorker();
       expect(second).not.toBe(first);
       const request = onlyCombinedRequest(second);
@@ -782,6 +790,7 @@ describe('GenerationBridge', () => {
 
       const result = (await done) as CombinedExportResult;
       expect(result.pieces.map((p) => p.label)).toEqual(['bin', 'lid']);
+      expect(workersCreated).toBe(2);
     });
 
     it('keeps the out-of-memory error when the bin runs out on a new worker too', async () => {
