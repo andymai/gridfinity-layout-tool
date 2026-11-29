@@ -1,0 +1,22 @@
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_cbdce95362cca9::t_cfdc819fedfa92 768-769,774-779,793
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_15885b3c8d1547 63-64
+  s_cbdce95362cca9::t_202f1e9d7d10d9 203-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7544c11c434f985d37e8f57dd214e9dbb0d1a397",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
