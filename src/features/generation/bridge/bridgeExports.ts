@@ -18,11 +18,13 @@ import type {
 import type { GridfinityItem } from '@/shared/types/item';
 import type {
   WorkerMessage,
+  CombinedCompanion,
   ExportFormat,
   FitTestExportOptions,
   LabelPlateExportOptions,
   LabelPlateExportSpec,
 } from './types';
+import { KERNEL_CRASHED_REFUSAL } from './types';
 import {
   computeBaseplateExportTimeoutMs,
   computeExportTimeoutMs,
@@ -34,6 +36,7 @@ import { isErr } from '@/core/result';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
+import { WorkerRequestError, WorkerResetError } from './bridgeTypes';
 import type {
   ExportResult,
   DividersExportResult,
@@ -45,7 +48,7 @@ import type {
   ExportSlot,
   PendingExportMap,
 } from './bridgeTypes';
-import type { RequestMetrics, RequestRun } from './requestMetrics';
+import type { RequestMetrics } from './requestMetrics';
 
 export interface BridgeExportContext {
   /** Claim `slot` for a new call; the answer says whether that call is still the latest. */
@@ -57,6 +60,12 @@ export interface BridgeExportContext {
     message: WorkerMessage
   ) => Promise<Result<PreparedMeshes, StorageMeshMissingError>>;
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
+  /** Replace the worker with a new one, which has a new kernel and an empty heap. */
+  resetWorker: (reason: string) => void;
+  /** Hold the preview, in flight or in its debounce, as `resetWorker` does. */
+  holdPreview: () => void;
+  /** Send a held preview to the current worker. */
+  resumePreview: () => void;
   readonly requestMetrics: RequestMetrics;
 }
 
@@ -77,43 +86,29 @@ function runExport<T>(
   slot: ExportSlot,
   timeoutMs: number,
   buildMessage: (requestId: string) => WorkerMessage,
-  onProgress?: (progress: number) => void
+  onProgress?: (progress: number) => void,
+  isLatest: () => boolean = ctx.claimExportSlot(slot)
 ): Promise<T> {
-  const draft = buildMessage('');
-  const run = ctx.requestMetrics.begin(draft);
-  run?.sent();
-  const exported = postExport<T>(ctx, slot, timeoutMs, draft, buildMessage, run, onProgress);
-  return run ? run.track(exported) : exported;
-}
-
-async function postExport<T>(
-  ctx: BridgeExportContext,
-  slot: ExportSlot,
-  timeoutMs: number,
-  draft: WorkerMessage,
-  buildMessage: (requestId: string) => WorkerMessage,
-  run: RequestRun | null,
-  onProgress?: (progress: number) => void
-): Promise<T> {
-  const isLatest = ctx.claimExportSlot(slot);
-  const result = await ctx.prepareMeshes(draft);
-  if (!isLatest()) throw new Error('Export superseded');
-  if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
-  const prepared = result.value;
-  const requestId = await ctx.prepareExport(slot);
-  if (!isLatest()) throw new Error('Export superseded');
-  run?.bind(requestId);
-  return new Promise<T>((resolve, reject) => {
-    ctx.pendingExports.set(slot, {
-      resolve: resolve as (result: unknown) => void,
-      reject,
-      requestId,
-      timer: null,
-      onProgress,
+  return ctx.requestMetrics.track(buildMessage(''), async (run) => {
+    const result = await ctx.prepareMeshes(buildMessage(''));
+    if (!isLatest()) throw new Error('Export superseded');
+    if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
+    const prepared = result.value;
+    const requestId = await ctx.prepareExport(slot);
+    if (!isLatest()) throw new Error('Export superseded');
+    run?.bind(requestId);
+    return new Promise<T>((resolve, reject) => {
+      ctx.pendingExports.set(slot, {
+        resolve: resolve as (result: unknown) => void,
+        reject,
+        requestId,
+        timer: null,
+        onProgress,
+      });
+      ctx.startExportTimeout(slot, requestId, timeoutMs);
+      ctx.postPrepared(prepared, buildMessage(requestId));
+      run?.posted();
     });
-    ctx.startExportTimeout(slot, requestId, timeoutMs);
-    ctx.postPrepared(prepared, buildMessage(requestId));
-    run?.posted();
   });
 }
 
@@ -157,7 +152,36 @@ export function exportDividers(
   );
 }
 
-export function exportCombined(
+type CombinedAttempt = CombinedExportResult & {
+  readonly unfinished?: readonly CombinedCompanion[];
+};
+
+/**
+ * A combined export that can run again on the worker that the bridge already
+ * started in place of the old one: the kernel ran out of memory, it had
+ * trapped on an earlier request and refused this one, or another request's
+ * crash or timeout reset the worker under this one.
+ */
+function canRunAgain(error: unknown): boolean {
+  if (error instanceof WorkerResetError) return true;
+  if (!(error instanceof WorkerRequestError)) return false;
+  return (
+    error.code === 'OUT_OF_MEMORY' ||
+    (error.code === 'KERNEL_CRASHED' && error.message === KERNEL_CRASHED_REFUSAL)
+  );
+}
+
+/**
+ * Export the bin and its companion parts in one worker call. The heap of a
+ * wasm32 kernel never shrinks, so the call can run out of memory on a worker
+ * that holds earlier previews, or on the parts after a heavy bin:
+ * - Out of memory before the bin is done, or a worker that another request
+ *   crashed or reset: the call runs once more on a new worker. A second
+ *   out-of-memory failure means the bin is too big on its own.
+ * - Out of memory on a part: the worker sends back the bin and the parts it
+ *   did not build, and each of those runs alone on a new worker.
+ */
+export async function exportCombined(
   ctx: BridgeExportContext,
   params: BinParams,
   format: ExportFormat,
@@ -169,24 +193,66 @@ export function exportCombined(
     onProgress?: (progress: number) => void;
   }
 ): Promise<CombinedExportResult> {
-  return runExport<CombinedExportResult>(
-    ctx,
-    'combined',
-    computeExportTimeoutMs(params),
-    (requestId) => ({
-      type: 'EXPORT_COMBINED',
-      payload: {
-        params,
-        requestId,
-        format,
-        tolerance: options?.tolerance,
-        angularTolerance: options?.angularTolerance,
-        separatePieces: options?.separatePieces,
-        bedFit: options?.bedFit,
-      },
-    }),
-    options?.onProgress
-  );
+  const isLatest = ctx.claimExportSlot('combined');
+  const request = (only?: CombinedCompanion, onProgress?: (progress: number) => void) =>
+    runExport<CombinedAttempt>(
+      ctx,
+      'combined',
+      computeExportTimeoutMs(params),
+      (requestId) => ({
+        type: 'EXPORT_COMBINED',
+        payload: {
+          params,
+          requestId,
+          format,
+          tolerance: options?.tolerance,
+          angularTolerance: options?.angularTolerance,
+          separatePieces: options?.separatePieces,
+          bedFit: options?.bedFit,
+          only,
+        },
+      }),
+      onProgress,
+      isLatest
+    );
+
+  const exportWithRecovery = async (): Promise<CombinedExportResult> => {
+    let attempt: CombinedAttempt;
+    try {
+      attempt = await request(undefined, options?.onProgress);
+    } catch (error) {
+      if (!canRunAgain(error) || !isLatest()) throw error;
+      // The crash reply already replaced the worker, and a second reset would
+      // orphan the start of that new worker.
+      ctx.holdPreview();
+      attempt = await request(undefined, options?.onProgress);
+    }
+
+    const { unfinished, ...first } = attempt;
+    if (!unfinished || unfinished.length === 0) return first;
+
+    const pieces = [...first.pieces];
+    let lidFaceGroups = first.lidFaceGroups;
+    for (const [index, companion] of unfinished.entries()) {
+      // A newer export owns the worker now; a reset would kill its request.
+      if (!isLatest()) throw new Error('Export superseded');
+      ctx.resetWorker('Worker was reset to export the next part on a new kernel');
+      const part = await request(companion);
+      pieces.push(...part.pieces);
+      lidFaceGroups ??= part.lidFaceGroups;
+      options?.onProgress?.(0.95 + (0.05 * (index + 1)) / unfinished.length);
+    }
+    return { ...first, pieces, lidFaceGroups };
+  };
+
+  try {
+    return await exportWithRecovery();
+  } finally {
+    // Only once the export is over, so the preview cannot take the memory
+    // that the export's parts need. A newer combined export owns the worker
+    // and the held preview now, and resumes it when it is over.
+    if (isLatest()) ctx.resumePreview();
+  }
 }
 
 export function exportSplitBin(

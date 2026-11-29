@@ -67,12 +67,16 @@ export class RequestRun {
 
   /** Registers the worker request id, so the worker's heap reading finds this run. */
   bind(requestId: string): void {
+    if (this.requestId !== null && this.inflight.get(this.requestId) === this) {
+      this.inflight.delete(this.requestId);
+    }
     this.requestId = requestId;
     this.inflight.set(requestId, this);
   }
 
+  /** A held preview posts again, so the build is timed from the last post. */
   posted(): void {
-    this.postedAt ??= this.now();
+    this.postedAt = this.now();
   }
 
   noteHeap(heapBytes: number): void {
@@ -138,6 +142,14 @@ export class RequestMetrics {
     } catch {
       return null;
     }
+  }
+
+  /** Times `request` from now; it gets the run to mark its request id and its post. */
+  track<T>(message: WorkerMessage, request: (run: RequestRun | null) => Promise<T>): Promise<T> {
+    const run = this.begin(message);
+    run?.sent();
+    const settled = request(run);
+    return run ? run.track(settled) : settled;
   }
 
   /** A lookup in the bridge's in-memory result cache. */

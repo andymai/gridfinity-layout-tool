@@ -357,6 +357,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
           format: response.format,
           faceGroups: response.faceGroups,
           lidFaceGroups: response.lidFaceGroups,
+          unfinished: response.unfinished,
         });
         break;
 

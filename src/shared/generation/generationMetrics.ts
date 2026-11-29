@@ -30,7 +30,13 @@ export type GenerationFailureClass =
   | 'init'
   | 'mesh_unavailable';
 
-export type WorkerResetReason = 'timeout' | 'kernel_crash' | 'oom' | 'worker_error';
+export type WorkerResetReason =
+  | 'timeout'
+  | 'kernel_crash'
+  | 'oom'
+  | 'worker_error'
+  // A combined export replaced the worker on purpose, to build its next part on a new kernel.
+  | 'fresh_kernel';
 
 export interface GenerationTags {
   readonly kind: GenerationMetricKind;

@@ -16,6 +16,7 @@ vi.mock('@/shared/analytics/posthog/init', async (importOriginal) => ({
 }));
 
 import { GenerationBridge } from './GenerationBridge';
+import { RequestMetrics } from './requestMetrics';
 
 class MockWorker {
   private readonly listeners = new Map<string, Array<(event: unknown) => void>>();
@@ -309,5 +310,52 @@ describe('bridge generation metrics', () => {
     expect(samples('generation.worker.resets')[0]?.attributes).toEqual({
       reason: 'kernel_crash',
     });
+  });
+
+  it('counts a deliberate reset for a fresh kernel apart from timeouts', async () => {
+    bridge = await readyBridge();
+    bridge.resetWorker('Worker was reset to export the next part on a new kernel');
+    await flushed();
+
+    expect(samples('generation.worker.resets').map((s) => s.attributes)).toEqual([
+      { reason: 'fresh_kernel' },
+    ]);
+  });
+});
+
+describe('RequestRun', () => {
+  beforeEach(() => {
+    mocks.recordMetric.mockReset();
+    mocks.analyticsActive = true;
+  });
+
+  it('times a held request from its last post, under its last request id', async () => {
+    let clock = 0;
+    const metrics = new RequestMetrics('occt-wasm', () => clock);
+    const message: WorkerMessage = {
+      type: 'GENERATE',
+      payload: { params: DEFAULT_BIN_PARAMS, requestId: '', withLabelPlates: false },
+    };
+    const run = metrics.begin(message);
+    let resolve: (value: string) => void = () => {};
+    const tracked = run?.track(new Promise<string>((r) => (resolve = r)));
+
+    run?.sent();
+    run?.bind('first');
+    clock = 10;
+    run?.posted();
+    run?.bind('second');
+    clock = 50;
+    run?.posted();
+    metrics.noteHeap('first', 64 * 1024 * 1024);
+    metrics.noteHeap('second', 128 * 1024 * 1024);
+    clock = 80;
+    resolve('done');
+    await tracked;
+    await flushed();
+
+    expect(samples('generation.queue.wait').map((s) => s.value)).toEqual([50]);
+    expect(samples('generation.duration').map((s) => s.value)).toEqual([30]);
+    expect(samples('generation.heap.peak').map((s) => s.value)).toEqual([128 * 1024 * 1024]);
   });
 });
