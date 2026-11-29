@@ -111,7 +111,14 @@ describe('prepareBaseplateChanges', () => {
     expect(prepared.kind).toBe('preview');
   });
 
-  it('takes nothing but the tool input', () => {
-    expect(prepareBaseplateChanges(stored, { summary: 'x', set: [] }).kind).toBe('invalid');
+  it('takes nothing but the tool input, and names what does not fit it', () => {
+    expect(prepareBaseplateChanges(stored, { summary: 'x', set: [] })).toMatchObject({
+      kind: 'refused',
+      data: { path: null, reason: expect.stringContaining('set:') },
+    });
+    expect(run([{ path: 'paddingLeft', value: Number.NaN }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'paddingLeft', reason: expect.stringContaining('value:') },
+    });
   });
 });

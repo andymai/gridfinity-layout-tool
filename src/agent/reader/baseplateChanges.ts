@@ -4,7 +4,7 @@ import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import { pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
@@ -66,8 +66,7 @@ export type PreparedBaseplate =
       readonly params: StoredBaseplateParams;
       readonly changes: readonly SettingDiff[];
     }
-  | { readonly kind: 'refused'; readonly data: ProposeBaseplateChangesData }
-  | { readonly kind: 'invalid' };
+  | { readonly kind: 'refused'; readonly data: ProposeBaseplateChangesData };
 
 const refused = (path: string | null, reason: string): PreparedBaseplate => ({
   kind: 'refused',
@@ -103,7 +102,10 @@ export function prepareBaseplateChanges(
   drawer?: PlateDrawer
 ): PreparedBaseplate {
   const parsed = proposeBaseplateChangesInput.safeParse(input);
-  if (!parsed.success) return { kind: 'invalid' };
+  if (!parsed.success) {
+    const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
+    return refused(path, reason);
+  }
   let params = stored;
   for (const change of parsed.data.set) {
     const key = change.path.split('.')[0];

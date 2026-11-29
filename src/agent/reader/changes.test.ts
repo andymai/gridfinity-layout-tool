@@ -69,6 +69,14 @@ describe('prepareChanges', () => {
     });
   });
 
+  it('refuses a position off the half-unit grid, and names the field in the op', () => {
+    const prepared = prepareChanges(open, { summary: 'Add', ops: [{ ...addBin(3), x: 3.25 }] });
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: { change: 1, reason: expect.stringMatching(/^x: /) },
+    });
+  });
+
   it('takes no changes without a layout of the reader own, such as a shared preview', () => {
     const input = { summary: 'Add', ops: [addBin(3)] };
     expect(prepareChanges(null, input)).toEqual({ kind: 'unavailable' });
