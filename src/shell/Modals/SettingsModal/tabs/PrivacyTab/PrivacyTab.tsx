@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
 import { Switch } from '@/design-system';
 import {
+  clearEmailContact,
   optInAnalytics,
   optOutAnalytics,
   pruneAnalyticsData,
@@ -27,6 +28,7 @@ export function PrivacyTab() {
     if (enabled) {
       optInAnalytics();
     } else {
+      clearEmailContact();
       optOutAnalytics();
       pruneAnalyticsData();
     }
