@@ -118,6 +118,36 @@ describe('changeGroups', () => {
     ]);
   });
 
+  it('counts each bin once, by where it ends, however many ops name it', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Shuffle',
+        ops: [
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 0 },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 5, y: 0 },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4 } },
+          { op: 'updateBin', bin: { id: 'b' }, set: { label: 'Glue sticks' } },
+          { op: 'updateBin', bin: { id: 'c' }, set: { height: 5 } },
+          { op: 'stashBin', bin: { id: 'c' } },
+          { op: 'deleteBin', bin: { id: 'c' } },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      { kind: 'move', count: 1, details: [], names: ['Pliers'] },
+      {
+        kind: 'update',
+        count: 1,
+        items: [{ name: 'Glue', values: 'height 4u, name “Glue sticks”' }],
+      },
+      { kind: 'delete', count: 1, names: [] },
+    ]);
+  });
+
   it('keeps a bin added to the stash apart, and says where each move goes', () => {
     const groups = changeGroups(
       {
@@ -163,9 +193,9 @@ describe('changeGroups', () => {
       english,
       'en'
     );
+    // The pliers move and then go: they count once, as deleted.
     expect(groups).toEqual([
       { kind: 'layer', count: 1 },
-      { kind: 'move', count: 1, details: ['layer 2'], names: ['Pliers'] },
       {
         kind: 'update',
         count: 1,
