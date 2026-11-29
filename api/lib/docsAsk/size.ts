@@ -1,7 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { AskCorpus } from './corpus.js';
-import { systemTexts } from './prompt.js';
-import type { Door } from './tools.js';
+import { SYSTEM_PROMPT } from './prompt.js';
 import type { Generation } from './traces.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -37,10 +36,9 @@ export function estimateTokens(value: unknown): number {
 export function requestTokens(
   corpus: AskCorpus,
   tools: readonly ToolUnion[],
-  messages: readonly MessageParam[],
-  door: Door = 'docs'
+  messages: readonly MessageParam[]
 ): number {
-  return estimateTokens({ system: systemTexts(corpus, door), tools, messages });
+  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages });
 }
 
 /**

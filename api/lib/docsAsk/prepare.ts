@@ -103,7 +103,7 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     run,
     tools,
     history,
-    tokens: Math.max(signed, requestTokens(source.corpus, tools, history, door)),
+    tokens: Math.max(signed, requestTokens(source.corpus, tools, history)),
     head: chainHead(sessionId, summary, turns),
     dropped: check === 'ok' ? 0 : sent,
   };

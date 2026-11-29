@@ -93,15 +93,10 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     await input.budget.release();
   }
   const copies = turns.slice(-KEEP_TURNS).map((turn) => keptCopy(turn, door, run));
-  const used = requestTokens(
-    corpus,
-    input.tools,
-    [
-      ...summaryMessages({ text: written.text, signature: '' }),
-      ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
-    ],
-    door
-  );
+  const used = requestTokens(corpus, input.tools, [
+    ...summaryMessages({ text: written.text, signature: '' }),
+    ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),
+  ]);
   const fields = { text: written.text, tokens: used };
   const summary = { ...fields, signature: summarySignature(key, fields, sessionId) };
   let previous = summary.signature;

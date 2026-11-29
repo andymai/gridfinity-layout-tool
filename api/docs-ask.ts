@@ -183,12 +183,7 @@ function sizeAfter(turn: TurnRequest, stored: StoredTurn | null, tokens: number 
     CLIENT_TOOLS,
     turn.door
   );
-  const counted = requestTokens(
-    chat.source.corpus,
-    chat.tools,
-    [...chat.history, ...next],
-    turn.door
-  );
+  const counted = requestTokens(chat.source.corpus, chat.tools, [...chat.history, ...next]);
   return chatSize(Math.max(tokens ?? 0, counted));
 }
 
@@ -224,7 +219,6 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
   try {
     result = await runAgent({
       client: new Anthropic(),
-      door: turn.door,
       corpus: source.corpus,
       tools,
       messages: turn.messages,

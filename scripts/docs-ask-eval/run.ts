@@ -338,7 +338,6 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       for (;;) {
         result = await runAgent({
           client,
-          door,
           sizeBudget: SIZE_BUDGET_TOKENS,
           corpus,
           tools: toolDefinitions(corpus),

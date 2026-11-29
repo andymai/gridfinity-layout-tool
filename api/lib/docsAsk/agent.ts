@@ -2,11 +2,11 @@ import Anthropic from '@anthropic-ai/sdk';
 import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools.js';
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
-import { systemTexts } from './prompt.js';
+import { SYSTEM_PROMPT } from './prompt.js';
 import { requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
-import type { Door, StepKind, ToolName, ToolRunner } from './tools.js';
+import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation } from './traces.js';
 import type { PlanView } from '../agent/index.js';
 
@@ -48,8 +48,6 @@ type StepEvent = Extract<AgentEvent, { type: 'step' }>;
 
 export interface AgentOptions {
   readonly client: Anthropic;
-  /** The panel that asks; the app door's rules are a cached system block of their own. */
-  readonly door: Door;
   readonly corpus: AskCorpus;
   readonly tools: ToolUnion[];
   readonly messages: MessageParam[];
@@ -144,14 +142,12 @@ function textOf(content: readonly ContentBlock[]): string {
 
 export function requestParams(
   corpus: AskCorpus,
-  door: Door,
   tools: ToolUnion[],
   messages: MessageParam[],
   lastRound: boolean,
   model: string = MODEL,
   effort: Effort = EFFORT
 ): Anthropic.Beta.MessageCreateParamsStreaming {
-  const [prompt, ...cached] = systemTexts(corpus, door);
   return {
     model,
     max_tokens: MAX_TOKENS,
@@ -168,12 +164,8 @@ export function requestParams(
     output_config: { effort },
     cache_control: { type: 'ephemeral' },
     system: [
-      { type: 'text', text: prompt },
-      ...cached.map((text) => ({
-        type: 'text' as const,
-        text,
-        cache_control: { type: 'ephemeral' as const },
-      })),
+      { type: 'text', text: SYSTEM_PROMPT },
+      { type: 'text', text: corpus.map, cache_control: { type: 'ephemeral' } },
     ],
     tools,
     ...(lastRound ? { tool_choice: { type: 'none' as const } } : {}),
@@ -218,7 +210,6 @@ async function streamRound(
   const stream = options.client.beta.messages.stream(
     requestParams(
       options.corpus,
-      options.door,
       options.tools,
       messages,
       lastRound,
@@ -313,7 +304,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let stopReason: string | null = null;
 
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    const size = requestTokens(options.corpus, options.tools, messages, options.door);
+    const size = requestTokens(options.corpus, options.tools, messages);
     if (options.sizeBudget !== undefined && size > options.sizeBudget) {
       options.send({ type: 'notice', code: 'tooLong' });
       break;
