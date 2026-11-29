@@ -13,7 +13,7 @@ import {
   screwPlacementFor,
   type ScrewFloorCandidate,
 } from './screwHolePlacement';
-import { planPieceScrews } from './screwHolePlan';
+import { SCREW_MARGIN_MIN_WALL_MM, planPieceScrews } from './screwHolePlan';
 
 const COUNTERSINK: ScrewHoleParams = {
   enabled: true,
@@ -263,8 +263,15 @@ describe('planBaseplateScrewHoles through screwPlacementFor', () => {
     const at = (params: ResolvedBaseplateParams): string[] =>
       holesOf(params).map((h) => `${h.site}:${h.x},${h.y}`);
 
-    it('moves junction screws off the crossings that touch the outer ring', () => {
+    it('keeps a junction screw on the crossing N units in from the edge', () => {
+      // The stock 5x5 crossings one unit in already clear an inset of 1.
       expect(at(plate({ screwHoles: { ...M3_FLAT, edgeInsetCells: 1 } }))).toEqual([
+        'junction:-63,-63',
+        'junction:63,63',
+        'junction:63,-63',
+        'junction:-63,63',
+      ]);
+      expect(at(plate({ screwHoles: { ...M3_FLAT, edgeInsetCells: 2 } }))).toEqual([
         'junction:-21,-21',
         'junction:21,21',
         'junction:21,-21',
@@ -315,6 +322,130 @@ describe('planBaseplateScrewHoles through screwPlacementFor', () => {
         pieceScrewsNeedPad(plate({ ...padded, screwHoles: { ...COUNTERSINK, edgeInsetCells: 1 } }))
       ).toBe(true);
     });
+  });
+});
+
+describe('screw positions on a padded piece, counted from the grid edge', () => {
+  const M3_FLAT: ScrewHoleParams = { ...COUNTERSINK, headDiameter: mm(6) };
+  const PITCH = 42;
+  const W = 5;
+  const D = 8;
+  const PAD = 15;
+  /** A margin hole sits this far in from the end of its band: head radius plus wall. */
+  const END = 3 + SCREW_MARGIN_MIN_WALL_MM;
+
+  const piece = (
+    padding: Partial<
+      Pick<ResolvedBaseplateParams, 'paddingLeft' | 'paddingRight' | 'paddingFront' | 'paddingBack'>
+    >,
+    edgeInsetCells: number
+  ): ResolvedBaseplateParams => ({
+    width: W,
+    depth: D,
+    gridUnitMm: PITCH,
+    magnetHoles: false,
+    magnetDiameter: 6.5,
+    magnetDepth: 2,
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingFront: 0,
+    paddingBack: 0,
+    fractionalEdgeX: 'end',
+    fractionalEdgeY: 'end',
+    ...padding,
+    screwHoles: { ...M3_FLAT, edgeInsetCells },
+  });
+
+  /** A hole in grid units from the grid's left and front edges, to 0.001 units. */
+  const spot = (site: string, xMm: number, yMm: number): string =>
+    `${site}:${(xMm / PITCH).toFixed(3)},${(yMm / PITCH).toFixed(3)}`;
+  const junction = (ux: number, uy: number): string => spot('junction', ux * PITCH, uy * PITCH);
+
+  const placed = (params: ResolvedBaseplateParams): string[] => {
+    const screws = params.screwHoles ?? M3_FLAT;
+    return planBaseplateScrewHoles(screws, params, screwPlacementFor(screws, params)).map((h) =>
+      spot(h.site, h.x + (W * PITCH) / 2, h.y + (D * PITCH) / 2)
+    );
+  };
+
+  const top = D * PITCH;
+  const right = W * PITCH;
+
+  it.each([
+    [
+      'left',
+      { paddingLeft: PAD },
+      [
+        spot('margin', -PAD / 2, END),
+        junction(4, 7),
+        junction(4, 1),
+        spot('margin', -PAD / 2, top - END),
+      ],
+    ],
+    [
+      'right',
+      { paddingRight: PAD },
+      [
+        junction(1, 1),
+        spot('margin', right + PAD / 2, top - END),
+        spot('margin', right + PAD / 2, END),
+        junction(1, 7),
+      ],
+    ],
+    [
+      'front',
+      { paddingFront: PAD },
+      [
+        spot('margin', END, -PAD / 2),
+        junction(4, 7),
+        spot('margin', right - END, -PAD / 2),
+        junction(1, 7),
+      ],
+    ],
+    [
+      'back',
+      { paddingBack: PAD },
+      [
+        junction(1, 1),
+        spot('margin', right - END, top + PAD / 2),
+        junction(4, 1),
+        spot('margin', END, top + PAD / 2),
+      ],
+    ],
+    [
+      'left and back',
+      { paddingLeft: PAD, paddingBack: 9 },
+      [
+        spot('margin', -PAD / 2, END),
+        spot('margin', right - END, top + 9 / 2),
+        junction(4, 1),
+        spot('margin', -PAD / 2, top + 9 - END),
+      ],
+    ],
+  ])('centres a margin screw in the %s padding at distance 0', (_side, padding, expected) => {
+    expect(placed(piece(padding, 0))).toEqual(expected);
+  });
+
+  it.each([
+    ['left', { paddingLeft: PAD }],
+    ['right', { paddingRight: PAD }],
+    ['front', { paddingFront: PAD }],
+    ['back', { paddingBack: PAD }],
+    ['left and back', { paddingLeft: PAD, paddingBack: 9 }],
+    ['no', {}],
+  ])('puts every screw N units in at distance N, with %s padding', (_side, padding) => {
+    expect(placed(piece(padding, 1))).toEqual([
+      junction(1, 1),
+      junction(4, 7),
+      junction(4, 1),
+      junction(1, 7),
+    ]);
+    expect(placed(piece(padding, 2))).toEqual([
+      junction(2, 2),
+      junction(3, 6),
+      junction(3, 2),
+      junction(2, 6),
+    ]);
   });
 });
 

@@ -21,14 +21,23 @@ import { HOLE_OFFSET } from './generatorTypes';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { ScrewHoleParams } from '@/core/types/baseplate';
 import { mm } from '@/core/types';
-import { screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
+import { SCREW_MARGIN_MIN_WALL_MM, screwPadThicknessMm } from '@/shared/generation/screwHolePlan';
 import { planBaseplateScrewHoles, screwPlacementFor } from '@/shared/generation/screwHolePlacement';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
+import {
+  computeBaseplateTiling,
+  pieceToBaseplateParams,
+} from '@/features/baseplate/utils/splitPlanner';
 import { PLATE_PROFILE_HEIGHT } from './generatorTypes';
+import { CANCEL_EPSILON } from './directMeshBuilder';
+import type { generateBaseplateDirect as GenerateBaseplateDirect } from './baseplateDirectMesh';
+
+let generateBaseplateDirect: typeof GenerateBaseplateDirect;
 
 beforeAll(async () => {
   await initBrepjs();
+  generateBaseplateDirect = (await import('./baseplateDirectMesh')).generateBaseplateDirect;
 }, 30_000);
 
 const NO_OP = (): void => {};
@@ -480,4 +489,206 @@ describe('screw edge inset and inner cell corner (#4764)', () => {
       );
     }
   });
+});
+
+describe('screw positions on a split plate padded on its outer sides', () => {
+  /** The panel's new-plate screw: an M3 flat head, which the stock post holds. */
+  const M3_FLAT: ScrewHoleParams = {
+    enabled: true,
+    diameter: mm(3.4),
+    headStyle: 'countersink',
+    headDiameter: mm(6),
+  };
+  const PITCH = 42;
+  const W = 5;
+  const D = 8;
+  const HEAD_RADIUS = 3;
+  /** A margin hole sits this far in from the end of its band: head radius plus wall. */
+  const END = HEAD_RADIUS + SCREW_MARGIN_MIN_WALL_MM;
+  const BED = { widthMm: 350, depthMm: 350 };
+
+  /**
+   * The two 5x8 halves of a 10x8 plate on a 350mm bed, resolved as the app
+   * resolves them: 15mm of padding on the left and right, 9mm at the back, and
+   * a seam down the middle with no padding on either side of it.
+   */
+  function halves(edgeInsetCells: number): ResolvedBaseplateParams[] {
+    const full = buildFullParams(
+      {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        paddingLeft: mm(15),
+        paddingRight: mm(15),
+        paddingBack: mm(9),
+        screwHoles: { ...M3_FLAT, edgeInsetCells },
+      },
+      10,
+      8,
+      PITCH,
+      'end',
+      'end',
+      0.4,
+      undefined,
+      undefined,
+      PITCH,
+      0,
+      0,
+      false,
+      BED
+    );
+    const tiling = computeBaseplateTiling(full, BED.widthMm, BED.depthMm);
+    return tiling.pieces.map((piece) => pieceToBaseplateParams(piece, full));
+  }
+
+  interface Spot {
+    readonly site: 'margin' | 'junction';
+    /** mm from the piece's grid left and front edges. */
+    readonly x: number;
+    readonly y: number;
+  }
+  const margin = (x: number, y: number): Spot => ({ site: 'margin', x, y });
+  const junction = (ux: number, uy: number): Spot => ({
+    site: 'junction',
+    x: ux * PITCH,
+    y: uy * PITCH,
+  });
+  const top = D * PITCH;
+  const right = W * PITCH;
+
+  /** Per inset, the left half then the right half. */
+  const EXPECTED: Record<number, readonly [readonly Spot[], readonly Spot[]]> = {
+    0: [
+      [
+        margin(-7.5, END),
+        margin(right - END, top + 4.5),
+        junction(4, 1),
+        margin(-7.5, top + 9 - END),
+      ],
+      [
+        junction(1, 1),
+        margin(right + 7.5, top + 9 - END),
+        margin(right + 7.5, END),
+        margin(END, top + 4.5),
+      ],
+    ],
+    1: [
+      [junction(1, 1), junction(4, 7), junction(4, 1), junction(1, 7)],
+      [junction(1, 1), junction(4, 7), junction(4, 1), junction(1, 7)],
+    ],
+    2: [
+      [junction(2, 2), junction(3, 6), junction(3, 2), junction(2, 6)],
+      [junction(2, 2), junction(3, 6), junction(3, 2), junction(2, 6)],
+    ],
+  };
+
+  /** Grid units from the grid edge, to 0.001 units, so a failure reads in cells. */
+  const inUnits = (spots: readonly Spot[]): string[] =>
+    spots.map((s) => `${s.site}:${(s.x / PITCH).toFixed(3)},${(s.y / PITCH).toFixed(3)}`);
+
+  /** The plan and every mesh share the grid-centred frame. */
+  const toFrame = (s: Spot): readonly [number, number] => [
+    s.x - (W * PITCH) / 2,
+    s.y - (D * PITCH) / 2,
+  ];
+
+  /** 0.71mm off centre, inside the ø3.4 shaft, so the ray misses the hole's own seams. */
+  const drilledThrough = (mesh: MeshData, s: Spot): boolean => {
+    const [x, y] = toFrame(s);
+    return verticalSolidSpans(mesh, x + 0.37, y + 0.61).length === 0;
+  };
+
+  /** Plastic on every side of a margin head: the hole is inside its band, not on an edge. */
+  const ringedBySolid = (mesh: MeshData, s: Spot): boolean => {
+    const [x, y] = toFrame(s);
+    const r = HEAD_RADIUS + 0.6;
+    return Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4 + 0.1).every(
+      (a) => verticalSolidSpans(mesh, x + r * Math.cos(a), y + r * Math.sin(a)).length > 0
+    );
+  };
+
+  /**
+   * Where the draft's holes leave the underside. The procedural mesh draws a
+   * hole as walls plus an upward cancel disc just above the bottom face, not as
+   * a cut, so a ray through it reads two thin slivers; the discs are what say
+   * where the holes are. A disc's rim points cancel around its axis, so the
+   * mean of a cluster is its centre.
+   */
+  const draftHoleExits = (mesh: MeshData): string[] => {
+    const groups: Array<Array<readonly [number, number]>> = [];
+    for (let i = 0; i < mesh.vertices.length; i += 3) {
+      if (Math.abs(mesh.vertices[i + 2] - CANCEL_EPSILON) > 1e-3) continue;
+      if (mesh.normals[i + 2] < 0.9) continue;
+      const pt = [mesh.vertices[i], mesh.vertices[i + 1]] as const;
+      const group = groups.find((g) => Math.hypot(g[0][0] - pt[0], g[0][1] - pt[1]) < 10);
+      if (group) group.push(pt);
+      else groups.push([pt]);
+    }
+    return groups
+      .map((g) => {
+        const x = g.reduce((sum, p) => sum + p[0], 0) / g.length + (W * PITCH) / 2;
+        const y = g.reduce((sum, p) => sum + p[1], 0) / g.length + (D * PITCH) / 2;
+        return `${(x / PITCH).toFixed(3)},${(y / PITCH).toFixed(3)}`;
+      })
+      .sort();
+  };
+
+  it.each([0, 1, 2])('plans each half at distance %i from its own grid edge', (inset) => {
+    const pieces = halves(inset);
+    expect(pieces.map((p) => [p.width, p.depth, p.paddingLeft, p.paddingRight])).toEqual([
+      [W, D, 15, 0],
+      [W, D, 0, 15],
+    ]);
+    pieces.forEach((params, i) => {
+      const screws = params.screwHoles ?? M3_FLAT;
+      const holes = planBaseplateScrewHoles(screws, params, screwPlacementFor(screws, params));
+      const placed = holes.map((h): Spot => ({
+        site: h.site === 'margin' ? 'margin' : 'junction',
+        x: h.x + (W * PITCH) / 2,
+        y: h.y + (D * PITCH) / 2,
+      }));
+      expect(holes.every((h) => h.site !== 'floor')).toBe(true);
+      expect(inUnits(placed)).toEqual(inUnits(EXPECTED[inset][i]));
+      // No screw falls back to the pocket floor, so no inset costs the plate a pad.
+      expect(params.screwPadThicknessMm ?? 0).toBe(0);
+    });
+  });
+
+  /** The padded outer side pins the frame: the grid centred on the origin. */
+  const expectGridCentred = (mesh: MeshData, piece: number, label: string): void => {
+    const bb = boundingBox(mesh.vertices);
+    if (piece === 0) expect(bb.minX, label).toBeCloseTo(-(W * PITCH) / 2 - 15, 1);
+    else expect(bb.maxX, label).toBeCloseTo((W * PITCH) / 2 + 15, 1);
+    expect(bb.maxZ - bb.minZ, label).toBeCloseTo(PLATE_PROFILE_HEIGHT, 1);
+  };
+
+  it.each([0, 1, 2])('drills those holes in the draft mesh at distance %i', (inset) => {
+    halves(inset).forEach((params, i) => {
+      const mesh = generateBaseplateDirect(params, NO_OP);
+      expectGridCentred(mesh, i, 'draft');
+      expect(draftHoleExits(mesh), `draft piece ${i}`).toEqual(
+        EXPECTED[inset][i]
+          .map((s) => `${(s.x / PITCH).toFixed(3)},${(s.y / PITCH).toFixed(3)}`)
+          .sort()
+      );
+    });
+  });
+
+  it.each([0, 1, 2])(
+    'drills those holes in the preview and export meshes at distance %i',
+    (inset) => {
+      halves(inset).forEach((params, i) => {
+        const meshes: Array<[string, MeshData]> = [
+          ['preview', getGenerateBaseplate()(params, NO_OP, false)],
+          ['export', getGenerateBaseplate()(params, NO_OP, true)],
+        ];
+        for (const [label, mesh] of meshes) {
+          expectGridCentred(mesh, i, label);
+          for (const spot of EXPECTED[inset][i]) {
+            const where = `${label} piece ${i} ${inUnits([spot]).join('')}`;
+            expect(drilledThrough(mesh, spot), where).toBe(true);
+            if (spot.site === 'margin') expect(ringedBySolid(mesh, spot), where).toBe(true);
+          }
+        }
+      });
+    }
+  );
 });
