@@ -8,6 +8,8 @@
 
 import type { BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
+import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import type { KernelName } from '@/shared/generation/bridge';
 import { recordMetric } from '@/shared/analytics/posthog/recordMetric';
 
@@ -107,7 +109,20 @@ export function browserFamily(userAgent: string): 'chromium' | 'firefox' | 'safa
   return 'other';
 }
 
-/** Cutouts (the lid's too, when it is on), inserts, and each optional feature that is on. */
+function captionCount(params: BinParams): number {
+  const text = params.surfaceText;
+  const captions = [
+    text?.floorText,
+    params.lid.enabled ? text?.lidText : undefined,
+    ...Object.values(text?.walls ?? {}),
+  ];
+  return captions.filter((caption) => (caption?.trim() ?? '') !== '').length;
+}
+
+/**
+ * Cutouts (the lid's too, when it is on), inserts, captions, and each optional
+ * feature that is on. Only a count: no text or size leaves this function.
+ */
 export function binComplexity(params: BinParams): number {
   const lidCutouts = params.lid.enabled ? (params.lid.cutouts?.length ?? 0) : 0;
   const features = [
@@ -123,10 +138,17 @@ export function binComplexity(params: BinParams): number {
     params.knifeRest?.enabled,
     params.wallLabelSlots?.enabled,
     hasDetachableFeet(params.base),
+    params.base.lightweight,
+    interiorFilletRadiusMm(params) > 0,
+    resolveSlant(params) !== null,
     new Set(params.compartments.cells).size > 1,
   ];
   return (
-    params.cutouts.length + lidCutouts + params.inserts.length + features.filter(Boolean).length
+    params.cutouts.length +
+    lidCutouts +
+    params.inserts.length +
+    captionCount(params) +
+    features.filter(Boolean).length
   );
 }
 
@@ -141,6 +163,8 @@ export function baseplateComplexity(params: ResolvedBaseplateParams): number {
     params.solidFloor,
     params.stackPrint?.enabled,
     params.detachMargins,
+    // The generator cuts the lightweight floor unless it is turned off.
+    params.lightweight !== false && params.solidFloor !== true,
   ];
   return features.filter(Boolean).length;
 }

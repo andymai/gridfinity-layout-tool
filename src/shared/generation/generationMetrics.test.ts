@@ -167,6 +167,31 @@ describe('binComplexity', () => {
     );
   });
 
+  it('counts an interior fillet, a lightweight base and each caption', () => {
+    const base = binComplexity(DEFAULT_BIN_PARAMS);
+    const filleted: BinParams = { ...DEFAULT_BIN_PARAMS, interiorFilletMm: 2 };
+    const light: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      base: { ...DEFAULT_BIN_PARAMS.base, lightweight: !DEFAULT_BIN_PARAMS.base.lightweight },
+    };
+    const captioned: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      surfaceText: { floorText: 'Screws', walls: { front: 'M3', back: ' ' } },
+    };
+
+    expect(binComplexity(filleted)).toBe(base + 1);
+    expect(Math.abs(binComplexity(light) - base)).toBe(1);
+    expect(binComplexity(captioned)).toBe(base + 2);
+  });
+
+  it('counts a slant that the generator applies', () => {
+    const slanted: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      slant: { side: 'front', angleDeg: 15 },
+    };
+    expect(binComplexity(slanted)).toBe(binComplexity(DEFAULT_BIN_PARAMS) + 1);
+  });
+
   it('counts a feature only while it is on', () => {
     const on: BinParams = {
       ...DEFAULT_BIN_PARAMS,
@@ -182,8 +207,19 @@ describe('binComplexity', () => {
 
 describe('baseplateComplexity', () => {
   it('counts the optional features that are on', () => {
-    expect(baseplateComplexity(plate())).toBe(0);
-    expect(baseplateComplexity(plate({ magnetHoles: true, connectorNubs: true }))).toBe(2);
+    expect(baseplateComplexity(plate({ lightweight: false }))).toBe(0);
+    expect(
+      baseplateComplexity(plate({ lightweight: false, magnetHoles: true, connectorNubs: true }))
+    ).toBe(2);
+  });
+
+  it('counts the lightweight floor cut, on by default, unless the floor is solid', () => {
+    const magnets = { magnetHoles: true, connectorNubs: true };
+    expect(complexityBucket(baseplateComplexity(plate({ ...magnets, lightweight: false })))).toBe(
+      '1-2'
+    );
+    expect(complexityBucket(baseplateComplexity(plate(magnets)))).toBe('3-5');
+    expect(baseplateComplexity(plate({ ...magnets, solidFloor: true }))).toBe(3);
   });
 });
 
