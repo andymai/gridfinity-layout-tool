@@ -59,7 +59,9 @@ export function AskAiChangesLink() {
           const { recoverStaleBundle } = await import('@/shared/pwa/staleRecovery');
           if (await recoverStaleBundle('change_link_version').catch(() => false)) return;
         }
-        clearChangeLinkFromURL();
+        // A link from a newer app stays in the address until a close, so a
+        // reload after the update opens it.
+        if (decoded.error.kind !== 'newer-version') clearChangeLinkFromURL();
         setLoaded({
           kind: 'failed',
           message:

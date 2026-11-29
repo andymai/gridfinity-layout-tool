@@ -9,6 +9,9 @@ import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiChangesLink } from './AskAiChangesLink';
 
+// The recovery guard holds, as after a reload that did not help: the dialog asks for an update.
+vi.mock('@/shared/pwa/staleRecovery', () => ({ recoverStaleBundle: () => Promise.resolve(false) }));
+
 const layout = createTestLayout({ name: 'Desk' });
 
 function openLink(forLayout: string): void {
@@ -118,6 +121,19 @@ describe('AskAiChangesLink', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
     expect(useLayoutStore.getState().layout.bins).toHaveLength(0);
+  });
+
+  it('keeps a link from a newer app in the address, so a reload after an update opens it', async () => {
+    openLink('desk');
+    const newer = window.location.hash.replace('#changes=v1.', '#changes=v2.');
+    window.history.replaceState(null, '', `/${newer}`);
+    render(<AskAiChangesLink />);
+    expect(
+      await screen.findByText(/These changes need a newer version of the app/)
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe(newer);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(window.location.hash).toBe('');
   });
 
   it('says that a damaged link is damaged', async () => {
