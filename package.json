@@ -162,6 +162,7 @@
     "occt-wasm": "5.18.3",
     "polygon-clipping": "^0.15.7",
     "posthog-js": "^1.450.0",
+    "posthog-node": "^6.0.5",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
