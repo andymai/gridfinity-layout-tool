@@ -1,0 +1,49 @@
+src/features/bin-designer/hooks/useExport.ts
+  s_cbdce95362cca9::t_e638f744cdb8de 554-556
+  s_cbdce95362cca9::t_d65ec69d6dda96 557
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_cbdce95362cca9::t_4df084b6fc4094 171-172,174-194,196-207
+  s_cbdce95362cca9::t_2fe3d6fd380bed 126-128,144,173
+  s_cbdce95362cca9::t_8c67a001a4db78 1-7,10-21,25-125,129-143,145-170,195
+  s_cbdce95362cca9::t_c7c79515e0d065 22-24
+  s_cbdce95362cca9::t_d1228223650972 8-9
+src/shell/layoutExport/planLayoutBinExport.test.ts
+  s_cbdce95362cca9::t_f8f5ac47856b24 870-878,881
+  s_cbdce95362cca9::t_0592bf91f0bd2d 855-869,879-880
+  s_cbdce95362cca9::t_7e678bd225818e 882-883
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_cbdce95362cca9::t_4731b8a9e914ce 156-158
+src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
+  s_cbdce95362cca9::t_89dd1f6519c383 1-137,141-159,167-197
+  s_cbdce95362cca9::t_fb368b3103cd31 160-166
+  s_cbdce95362cca9::t_e638f744cdb8de 138-140
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_cbdce95362cca9::t_2bb860803f41cc 44-62
+  s_cbdce95362cca9::t_bdf9c4a0266ca8 13-14
+  s_cbdce95362cca9::t_33f58d92336c89 43
+src/features/generation/worker/handlers/exportHandler.ts
+  s_cbdce95362cca9::t_48f412bb59755e 517
+  s_cbdce95362cca9::t_57996d592a7a3a 431-433,435
+  s_cbdce95362cca9::t_1f680b4160aef7 454-455
+  s_cbdce95362cca9::t_5ed600ce049c97 42-47
+  s_cbdce95362cca9::t_361f4ff48eaefa 485,487,491
+  s_cbdce95362cca9::t_412941d4798c84 535
+src/features/bin-designer/hooks/useExport.test.ts
+  s_cbdce95362cca9::t_4ae4e97e515109 711-743
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "964cb774eb4a77c2b59a8a5a142f67baa5538f32",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
