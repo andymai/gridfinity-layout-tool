@@ -56,4 +56,20 @@ describe('change links', () => {
       error: { kind: 'malformed' },
     });
   });
+
+  it('refuses a set that the app could not inflate, however small it compresses', async () => {
+    // Each name is 48 characters of 3 bytes each: 100 such updates make about 290 KB of JSON.
+    const items = Array.from(
+      { length: 20 },
+      (_, i) => `${'€'.repeat(46)}${String(i).padStart(2, '0')}`
+    );
+    const update = { op: 'updateBin' as const, bin: { id: 'b1' }, set: { items } };
+    const big: ChangeSet = { ...set, ops: Array.from({ length: 100 }, () => update) };
+    expect(encodeChangeLink(big)).toMatchObject({ error: { kind: 'too-large' } });
+    const fits: ChangeSet = { ...set, ops: Array.from({ length: 50 }, () => update) };
+    expect(await decodeChangeLink(value(encodeChangeLink(fits)))).toMatchObject({
+      ok: true,
+      value: { ops: { length: 50 } },
+    });
+  });
 });

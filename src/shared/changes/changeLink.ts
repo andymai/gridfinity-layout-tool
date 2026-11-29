@@ -3,7 +3,13 @@ import { changeSetSchema } from '@/core/cqrs/changeSet/schema';
 import type { ChangeSet } from '@/core/cqrs/changeSet/schema';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { canInflate, fromBase64Url, inflateRaw, toBase64Url } from '@/shared/plan/planLink';
+import {
+  MAX_INFLATED_BYTES,
+  canInflate,
+  fromBase64Url,
+  inflateRaw,
+  toBase64Url,
+} from '@/shared/plan/planLink';
 import { CHANGES_HASH_PREFIX } from './changeLinkFragment';
 
 /** The newest change link that this app reads. */
@@ -16,7 +22,7 @@ export type ChangeLinkError =
   | { readonly kind: 'unsupported' }
   | { readonly kind: 'newer-version'; readonly version: number }
   | { readonly kind: 'invalid'; readonly issues: readonly string[] }
-  | { readonly kind: 'too-large'; readonly chars: number };
+  | { readonly kind: 'too-large' };
 
 /**
  * A change set as a link fragment, `v1.<deflate, base64url>`: Ask AI on the
@@ -25,10 +31,10 @@ export type ChangeLinkError =
  */
 export function encodeChangeLink(changeSet: ChangeSet): Result<string, ChangeLinkError> {
   const json = strToU8(JSON.stringify(changeSet));
+  // The app stops inflating past this size, so a link must stay under it too.
+  if (json.byteLength > MAX_INFLATED_BYTES) return err({ kind: 'too-large' });
   const encoded = `v${CHANGE_LINK_VERSION}.${toBase64Url(deflateSync(json))}`;
-  return encoded.length > CHANGE_LINK_MAX_CHARS
-    ? err({ kind: 'too-large', chars: encoded.length })
-    : ok(encoded);
+  return encoded.length > CHANGE_LINK_MAX_CHARS ? err({ kind: 'too-large' }) : ok(encoded);
 }
 
 export function changeLinkUrl(

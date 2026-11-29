@@ -67,7 +67,7 @@ export function canInflate(): boolean {
 // The largest valid plan, 60 bins with full labels and item lists, inflates to
 // about 70 KB. A link is input from anyone, so inflating stops past this cap
 // rather than let a small crafted link expand without limit.
-const MAX_INFLATED_BYTES = 256 * 1024;
+export const MAX_INFLATED_BYTES = 256 * 1024;
 
 // The browser's own inflate, not fflate's: fflate sits in the startup bundle for
 // its zip export, and any fflate function used anywhere stays in that file.
