@@ -48,6 +48,8 @@ import type {
   ExportSlot,
   PendingExportMap,
 } from './bridgeTypes';
+import type { RequestMetrics } from './requestMetrics';
+import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export interface BridgeExportContext {
   /** Claim `slot` for a new call; the answer says whether that call is still the latest. */
@@ -60,11 +62,12 @@ export interface BridgeExportContext {
   ) => Promise<Result<PreparedMeshes, StorageMeshMissingError>>;
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Replace the worker with a new one, which has a new kernel and an empty heap. */
-  resetWorker: (reason: string) => void;
+  resetWorker: (reason: string, resetReason?: WorkerResetReason) => void;
   /** Hold the preview, in flight or in its debounce, as `resetWorker` does. */
   holdPreview: () => void;
   /** Send a held preview to the current worker. */
   resumePreview: () => void;
+  readonly requestMetrics: RequestMetrics;
 }
 
 /**
@@ -79,7 +82,7 @@ export interface BridgeExportContext {
  * design whose mesh file is missing rejects rather than export without its
  * pocket.
  */
-async function runExport<T>(
+function runExport<T>(
   ctx: BridgeExportContext,
   slot: ExportSlot,
   timeoutMs: number,
@@ -87,22 +90,26 @@ async function runExport<T>(
   onProgress?: (progress: number) => void,
   isLatest: () => boolean = ctx.claimExportSlot(slot)
 ): Promise<T> {
-  const result = await ctx.prepareMeshes(buildMessage(''));
-  if (!isLatest()) throw new Error('Export superseded');
-  if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
-  const prepared = result.value;
-  const requestId = await ctx.prepareExport(slot);
-  if (!isLatest()) throw new Error('Export superseded');
-  return new Promise<T>((resolve, reject) => {
-    ctx.pendingExports.set(slot, {
-      resolve: resolve as (result: unknown) => void,
-      reject,
-      requestId,
-      timer: null,
-      onProgress,
+  return ctx.requestMetrics.track(buildMessage(''), async (run) => {
+    const result = await ctx.prepareMeshes(buildMessage(''));
+    if (!isLatest()) throw new Error('Export superseded');
+    if (isErr(result) || result.value.pending) throw new MeshUnavailableError();
+    const prepared = result.value;
+    const requestId = await ctx.prepareExport(slot);
+    if (!isLatest()) throw new Error('Export superseded');
+    run?.bind(requestId);
+    return new Promise<T>((resolve, reject) => {
+      ctx.pendingExports.set(slot, {
+        resolve: resolve as (result: unknown) => void,
+        reject,
+        requestId,
+        timer: null,
+        onProgress,
+      });
+      ctx.startExportTimeout(slot, requestId, timeoutMs);
+      ctx.postPrepared(prepared, buildMessage(requestId));
+      run?.posted();
     });
-    ctx.startExportTimeout(slot, requestId, timeoutMs);
-    ctx.postPrepared(prepared, buildMessage(requestId));
   });
 }
 
@@ -230,7 +237,11 @@ export async function exportCombined(
     for (const [index, companion] of unfinished.entries()) {
       // A newer export owns the worker now; a reset would kill its request.
       if (!isLatest()) throw new Error('Export superseded');
-      ctx.resetWorker('Worker was reset to export the next part on a new kernel');
+      // The first reset replaces the worker whose heap ran out.
+      ctx.resetWorker(
+        'Worker was reset to export the next part on a new kernel',
+        index === 0 ? 'oom' : 'fresh_kernel'
+      );
       const part = await request(companion);
       pieces.push(...part.pieces);
       lidFaceGroups ??= part.lidFaceGroups;

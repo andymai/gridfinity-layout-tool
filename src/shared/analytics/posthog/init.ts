@@ -91,6 +91,8 @@ export function initAnalytics(): void {
         // Error tracking - auto-capture exceptions
         capture_exceptions: true,
 
+        metrics: { serviceName: 'gridfinity-web' },
+
         // Performance monitoring. $web_vitals bills four events per sampled
         // pageview and the dashboards read percentiles, which survive
         // sampling; network timing stays on because replay's network tab is
@@ -174,6 +176,9 @@ export function isAnalyticsActive(): boolean {
 export function optOutAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_out_capturing();
+    // Metric samples wait in memory for up to a minute, and the flush does not
+    // check the opt-out, so drop them here.
+    posthogInstance.metrics.reset();
   }
 }
 

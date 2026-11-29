@@ -47,6 +47,12 @@ Naming: snake_case, past-tense or noun_action (`bin_created`,
 `labs_feature_toggle`), with a domain prefix for families (`labs_*`, `help_*`,
 `bin_export_*`).
 
+### Record a metric
+
+`recordMetric` sends `posthog.metrics` samples while `isAnalyticsActive()`.
+They aggregate per minute, outside the event budget. The generation README
+lists the generation metrics.
+
 ### Add a labs flag and gate a feature
 
 Append to `FEATURE_FLAGS` in `src/core/labs/features.ts`; `LabsTab` renders

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { MeshData } from '@/shared/types/generation';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { binParamsToItem } from '@/shared/types/itemAdapter';
@@ -12,6 +12,9 @@ import {
   __setMaxCacheBytesForTests,
   __resetMeshDbForTests,
 } from './meshPersistence';
+
+const recordMeshCache = vi.hoisted(() => vi.fn());
+vi.mock('./meshCacheMetric', () => ({ recordMeshCache }));
 
 const DB_NAME = 'gridfinity-mesh-cache';
 
@@ -164,6 +167,27 @@ describe('persistence round-trip', () => {
     }
     expect(loaded).not.toBeNull();
     expect(loaded?.triangleCount).toBe(7);
+  });
+});
+
+describe('cache metrics', () => {
+  it('counts a miss, then a hit, under the kind the caller names', async () => {
+    recordMeshCache.mockClear();
+    await loadPersistedBinMesh('k-metrics', 'item');
+    await saveMesh('k-metrics', makeMesh());
+    await loadPersistedBinMesh('k-metrics', 'item');
+
+    expect(recordMeshCache.mock.calls).toEqual([
+      ['item', 'persisted', false],
+      ['item', 'persisted', true],
+    ]);
+  });
+
+  it('counts a bin lookup when the caller names no kind', async () => {
+    recordMeshCache.mockClear();
+    await loadPersistedBinMesh('k-bin');
+
+    expect(recordMeshCache).toHaveBeenCalledWith('bin', 'persisted', false);
   });
 });
 

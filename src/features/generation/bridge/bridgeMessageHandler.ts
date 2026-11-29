@@ -23,6 +23,8 @@ import type {
   MeshImportOutcome,
 } from './bridgeTypes';
 import { WorkerRequestError } from './bridgeTypes';
+import type { RequestMetrics } from './requestMetrics';
+import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export interface MessageHandlerContext {
   worker: Worker | null;
@@ -50,7 +52,8 @@ export interface MessageHandlerContext {
   clearExportTimer: (pending: PendingExport<unknown>) => void;
   resolveExport: (slot: ExportSlot, requestId: string, result: unknown) => boolean;
   rejectExportByRequestId: (requestId: string, error: Error) => boolean;
-  hardResetWorker: (reason?: string) => void;
+  hardResetWorker: (reason?: string, resetReason?: WorkerResetReason) => void;
+  readonly requestMetrics: RequestMetrics;
 }
 
 /**
@@ -75,6 +78,7 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
     }
     ctx.initPromise = null;
     ctx.threadingInfo = null;
+    ctx.requestMetrics.workerReset('worker_error');
 
     if (ctx.pendingReject) {
       const reject = ctx.pendingReject;
@@ -96,6 +100,9 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
 
   ctx.worker.addEventListener('message', (event: MessageEvent<WorkerResponse>) => {
     const response = event.data;
+    if ('heapBytes' in response && response.heapBytes !== undefined) {
+      ctx.requestMetrics.noteHeap(response.requestId, response.heapBytes);
+    }
 
     switch (response.type) {
       case 'PROGRESS':
@@ -313,9 +320,12 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
         // heap grown to the wasm32 ceiling never shrinks; replace the worker
         // now rather than after the next request fails on it.
         if (response.errorCode === 'KERNEL_CRASHED') {
-          ctx.hardResetWorker('Worker was reset after a geometry kernel crash');
+          ctx.hardResetWorker('Worker was reset after a geometry kernel crash', 'kernel_crash');
         } else if (response.errorCode === 'OUT_OF_MEMORY') {
-          ctx.hardResetWorker('Worker was reset after the geometry kernel ran out of memory');
+          ctx.hardResetWorker(
+            'Worker was reset after the geometry kernel ran out of memory',
+            'oom'
+          );
         }
         break;
       }

@@ -93,6 +93,12 @@ const WASM_PAGE_BYTES = 64 * 1024;
 
 type KernelCrashCode = Extract<ExportErrorCode, 'KERNEL_CRASHED' | 'OUT_OF_MEMORY'>;
 
+/** Read at each answer: the heap only grows, so this is the worker's peak so far. */
+function heapReading(): { heapBytes?: number } {
+  const heapBytes = getKernelHeapBytes();
+  return heapBytes === null ? {} : { heapBytes };
+}
+
 function heapAtCeiling(): boolean {
   const heapBytes = getKernelHeapBytes();
   return heapBytes !== null && heapBytes >= WASM32_HEAP_CEILING_BYTES - WASM_PAGE_BYTES;
@@ -322,6 +328,7 @@ export function runGeneration(
       faceGroups: meshData.faceGroups,
       coarseLOD,
       perfSnapshot,
+      ...heapReading(),
       ...(lid
         ? {
             lidVertices: lid.vertices,
@@ -480,6 +487,7 @@ export function runGeneration(
       requestId,
       error: crash ? describeCrash(crash, e) : errorMsg,
       ...(crash ? { errorCode: crash } : {}),
+      ...heapReading(),
     });
   } finally {
     if (activeRequestId === requestId) {
@@ -573,7 +581,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
 
   try {
     const payload = await exportFn();
-    const response = { type: responseType, requestId, ...payload };
+    const response = { type: responseType, requestId, ...payload, ...heapReading() };
     self.postMessage(response, { transfer: transferFn(payload) });
   } catch (e) {
     // Recreate the kernel if this export stranded brepkit's borrow flag, so the
@@ -588,6 +596,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
       error: `${errorPrefix}: ${crash ? describeCrash(crash, e) : formatError(e)}`,
       ...(errorCode ? { errorCode } : {}),
       ...(causes.length > 0 ? { causes } : {}),
+      ...heapReading(),
     });
   }
 }
