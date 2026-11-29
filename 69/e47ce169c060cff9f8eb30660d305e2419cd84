@@ -1,0 +1,65 @@
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_81728c0c59d088 5772
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_81728c0c59d088 5772
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_cbdce95362cca9::t_342b45e5594b86 102-104,112,114,118-119
+  s_cbdce95362cca9::t_00b0f5d78d6a36 113
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_cbdce95362cca9::t_81728c0c59d088 121-147,168
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_81728c0c59d088 6258
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_81728c0c59d088 5772
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_81728c0c59d088 7184
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_81728c0c59d088 6258
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_cbdce95362cca9::t_81728c0c59d088 168-178
+  s_cbdce95362cca9::t_621ee305f6460b 182
+  s_cbdce95362cca9::t_4b2c7179ad1e54 167
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_81728c0c59d088 6098
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_81728c0c59d088 5934
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_cbdce95362cca9::t_93b01fcf43f2dd 181
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_cbdce95362cca9::t_6622d3a90594ec 38
+  s_cbdce95362cca9::t_93b01fcf43f2dd 7,10-12,53,177-213
+src/features/ask-ai/utils/changeGroups.ts
+  s_cbdce95362cca9::t_c4d96a4f73b14c 31-38,43,70,94,96,98,120-132,134,160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69e47ce169c060cff9f8eb30660d305e2419cd84",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
