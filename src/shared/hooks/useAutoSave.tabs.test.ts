@@ -202,4 +202,51 @@ describe('useAutoSave beside another tab on the same layout', () => {
     expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
     expect(await loadSnapshots(id)).toEqual([]);
   });
+  it('keeps the open layout on its own base when a closed copy saves a library with a later entry for it', async () => {
+    const id = await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    await settle(() => autosave.result.current);
+    const next = expectOk(
+      await createLayoutEntry(createDefaultLayout(), useLibraryStore.getState().library)
+    );
+    const closedId = toLayoutId(next.layoutId);
+    useLibraryStore.getState().setLibrary(next.library);
+    act(() => {
+      useLayoutStore.getState().importLayout(next.layout, closedId, 'init');
+    });
+    await settle(() => autosave.result.current);
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    void queueLibraryWrite(() => held);
+
+    // An edit of the second layout waits in the queue, the first layout opens
+    // again, and another tab saves the first layout.
+    act(() => {
+      useLayoutStore.getState().setName('Second, edited');
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(3000);
+      await Promise.resolve();
+    });
+    const first = await loadLayoutAsync(id);
+    if (!first) throw new Error('the first layout is not in storage');
+    act(() => {
+      useLayoutStore.getState().importLayout(first, id, 'init');
+    });
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    release();
+    await settle(() => autosave.result.current);
+    expect((await loadLayoutAsync(closedId))?.name).toBe('Second, edited');
+
+    // This tab edits the first layout, which still holds the older copy.
+    act(() => {
+      useLayoutStore.getState().setName('Mine');
+    });
+    await settle(() => autosave.result.current);
+
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    expect(useLayoutConflictStore.getState().layoutId).toBe(id);
+  });
 });

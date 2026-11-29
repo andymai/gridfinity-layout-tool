@@ -7,6 +7,7 @@ import {
   queueLibraryWrite,
   readOpenLayout,
   saveOpenLayout,
+  useLayoutConflictStore,
   useLibraryStore,
   useToastStore,
   useSettingsStore,
@@ -44,6 +45,7 @@ import type {
 import { ok, err, OK, layoutLastEntity, layoutInvalidOperation, fromUnknown } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
+import { queueCatchUp } from './openLayoutCatchUp';
 
 type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
 
@@ -88,10 +90,18 @@ export function useLayoutSwitcher() {
   );
 
   /**
-   * Save the current layout to storage and update library entry.
+   * Save the current layout to storage and update library entry. When another
+   * tab saved the open layout first, it catches up and saves once more. It
+   * fails without a toast when the conflict dialog must settle edits first.
    */
-  const saveCurrentLayout = useCallback(async () => {
-    if (isErr(await saveOpenLayout())) addToast(t('toast.layoutSaveFailed'), 'error');
+  const saveCurrentLayout = useCallback(async (): Promise<Result<Unit, StorageError>> => {
+    let saved = await saveOpenLayout();
+    if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') {
+      if ((await queueCatchUp()) === 'conflict') return saved;
+      saved = await saveOpenLayout();
+    }
+    if (isErr(saved)) addToast(t('toast.layoutSaveFailed'), 'error');
+    return saved;
   }, [addToast, t]);
 
   /**
@@ -167,7 +177,9 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
-      await saveCurrentLayout();
+      const saved = await saveCurrentLayout();
+      // The open layout keeps its edits until the user answers the conflict dialog.
+      if (isErr(saved) && useLayoutConflictStore.getState().layoutId !== null) return saved;
 
       // Create new layout with user's default settings
       const newLayout = createLayoutWithSettings(settings);
