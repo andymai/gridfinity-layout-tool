@@ -1,0 +1,36 @@
+src/shared/outlineCleanup/testing/cleanupFixtures.ts
+  s_cbdce95362cca9::t_f672825b87e3d6 68-71
+src/shared/outlineCleanup/cleanOutline.test.ts
+  s_cbdce95362cca9::t_1c19ab5bbe040d 2-4,6,8,10
+  s_cbdce95362cca9::t_787ce5465e072f 155-168
+  s_cbdce95362cca9::t_7017d10252b515 100-113,115-129,169-185
+  s_cbdce95362cca9::t_23b0babc09f6fe 7
+  s_cbdce95362cca9::t_3644a3e4739879 130-142,144-154
+  s_0eaada1aff8e6a::t_46ed300c040d5e 114,143
+src/shared/outlineCleanup/cleanOutline.ts
+  s_cbdce95362cca9::t_e4f6cafd654b89 69,73-83,91-92,94,101,103-110,112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "040031e7bd5929569f1aeadbb5b737983286bdc7",
+  "prompts": {},
+  "sessions": {
+    "s_0eaada1aff8e6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18064946-4471-43f0-a5e5-f15b03b56205",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
