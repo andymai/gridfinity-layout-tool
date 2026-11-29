@@ -1,0 +1,94 @@
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_1b815211778d99 6272
+src/features/baseplate/utils/splitOverride.ts
+  s_cbdce95362cca9::t_18d502f7eaa8c2 15,20
+  s_cbdce95362cca9::t_3da6111e81908b 16-19,21
+src/agent/reader/baseplateChanges.test.ts
+  s_cbdce95362cca9::t_702fe2666fefb8 95-98
+  s_cbdce95362cca9::t_04b8129c8a4ab8 85-94,99-106
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_cbdce95362cca9::t_1b815211778d99 84-92,153,192,196,199
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/agent/reader/layoutChecks.test.ts
+  s_cbdce95362cca9::t_04b8129c8a4ab8 4,31-32,34-38,43-44,48
+  s_cbdce95362cca9::t_702fe2666fefb8 33,39-42,45-47
+  s_cbdce95362cca9::t_425569adc8f707 49-50
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.tsx
+  s_cbdce95362cca9::t_d8d7c3ac5584f5 51
+  s_cbdce95362cca9::t_1b815211778d99 4-5,18-19,21,52-54
+  s_cbdce95362cca9::t_549ff6b37a96be 20,22-26
+  s_cbdce95362cca9::t_3aed6c6fab9bf4 55
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_04b8129c8a4ab8 202-209,213-227
+  s_cbdce95362cca9::t_702fe2666fefb8 210-212
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/shell/AskAi/adapters/baseplateAdapter.test.ts
+  s_cbdce95362cca9::t_5cca88a80069f9 109-115,118
+  s_cbdce95362cca9::t_04b8129c8a4ab8 62-88
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.test.tsx
+  s_cbdce95362cca9::t_04b8129c8a4ab8 4-7,37-66
+  s_cbdce95362cca9::t_b9afb291846005 67-68
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_1b815211778d99 6272
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_1b815211778d99 5786
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_1b815211778d99 5786
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_1b815211778d99 6112
+src/shell/AskAi/adapters/baseplateAdapter.ts
+  s_cbdce95362cca9::t_1b815211778d99 6,54-56
+src/shared/utils/splitOverrideShape.ts
+  s_cbdce95362cca9::t_3da6111e81908b 1-10,12-109
+  s_cbdce95362cca9::t_4d8367ad28bb4c 11
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_203056abb1438a 56,117,144-145
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/agent/reader/baseplateChanges.ts
+  s_cbdce95362cca9::t_1b815211778d99 3-4,97-111,114-115,149-154
+  s_cbdce95362cca9::t_3eef1029d902a4 155
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_1b815211778d99 5948
+src/features/baseplate/utils/splitReorder.ts
+  s_cbdce95362cca9::t_3da6111e81908b 10-12
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_1b815211778d99 5786
+src/agent/reader/layoutChecks.ts
+  s_cbdce95362cca9::t_1b815211778d99 3,5,44-56
+  s_cbdce95362cca9::t_790637c8da6dae 57
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_1b815211778d99 7200
+src/features/ask-ai/utils/baseplateCalls.ts
+  s_cbdce95362cca9::t_1b815211778d99 66,78-89,103
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_1b815211778d99 5-7,12,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6fd276b88fef3775e7b819416574a2c73bafff74",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
