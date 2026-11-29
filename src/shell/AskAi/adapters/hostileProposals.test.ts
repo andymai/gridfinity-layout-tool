@@ -381,9 +381,6 @@ function designTodo(hostile: HostileCase): string | null {
   ) {
     return 'the designer and cloud sync check label sizes only while the label is on; a check of an unused label is a product call';
   }
-  if (/\.notASetting(\.|$)/.test(edit.path) || edit.path.endsWith('.prototype')) {
-    return 'a key that the setting does not have is stored as given; the check against the key manifests follows in its own PR';
-  }
   return null;
 }
 

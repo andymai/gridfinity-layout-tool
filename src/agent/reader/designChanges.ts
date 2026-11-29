@@ -21,6 +21,8 @@ export interface DesignRules {
    * compartment grid, checked before the write runs.
    */
   limits(params: Settings): { readonly path: string; readonly reason: string } | null;
+  /** The keys that the object at `path` may hold, or null where any key may, as in a map of colors. */
+  keys(path: string): readonly string[] | null;
 }
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
@@ -134,6 +136,26 @@ function changedPaths(before: unknown, after: unknown, prefix: string, depth: nu
   );
 }
 
+/** The first key of `path`, or of `value` under it, that its object does not hold. */
+function unknownKey(path: string, value: unknown, rules: DesignRules): string | null {
+  const parts = path.split('.');
+  for (let end = 1; end < parts.length; end++) {
+    const allowed = rules.keys(parts.slice(0, end).join('.'));
+    if (allowed !== null && !allowed.includes(parts[end])) return parts.slice(0, end + 1).join('.');
+  }
+  const walk = (at: string, item: unknown): string | null => {
+    if (item === null || typeof item !== 'object') return null;
+    const allowed = Array.isArray(item) ? null : rules.keys(at);
+    for (const [key, inner] of Object.entries(item)) {
+      if (allowed !== null && !allowed.includes(key)) return `${at}.${key}`;
+      const found = walk(`${at}.${key}`, inner);
+      if (found !== null) return found;
+    }
+    return null;
+  };
+  return walk(path, value);
+}
+
 const covers = (path: string, other: string): boolean =>
   path === other || other.startsWith(`${path}.`) || path.startsWith(`${other}.`);
 
@@ -167,6 +189,8 @@ export function prepareDesignChanges(
     if (locked !== undefined) return refused(change.path, lockedReason(locked));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
+    const unknown = unknownKey(change.path, change.value, rules);
+    if (unknown !== null) return refused(change.path, `${unknown} is not a bin design setting.`);
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {
       return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);

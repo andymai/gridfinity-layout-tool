@@ -17,6 +17,7 @@ import {
   validateCompartmentSizes,
 } from '@/features/bin-designer/utils/validation';
 import type { TFunction } from '@/i18n';
+import { SCHEMA_KEYS } from '@/shared/schema/keys';
 import { validateMask } from '@/shared/utils/cellMask';
 import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
 
@@ -146,6 +147,70 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
   return null;
 }
 
+type DefName = keyof typeof SCHEMA_KEYS;
+const SIDES = ['front', 'back', 'left', 'right'] as const;
+const TEXT_STYLES = ['style', 'lidStyle', 'floorStyle', 'insideStyle'] as const;
+
+/**
+ * The type of each object setting that a change may set, by its path with `*`
+ * for a list index, as the bin design schema has it. A path that is not here,
+ * such as a map of colors, takes any key.
+ */
+const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName>([
+  ['base', 'BaseConfig'],
+  ['base.trayBottom', 'TrayBottomConfig'],
+  ['base.trayBottom.clickRails', 'SideFlags'],
+  ['base.trayBottom.retentionMagnet', 'LidMagnetConfig'],
+  ['compartments', 'CompartmentConfig'],
+  ['compartments.stash.*', 'StashedCompartment'],
+  ['scoop', 'ScoopConfig'],
+  ['label', 'LabelTabConfig'],
+  ['label.textStyle', 'TextStyleOverride'],
+  ['label.textStyle.offset', 'TextOffset'],
+  ['walls', 'WallConfig'],
+  ...[...SIDES, 'interior'].map((side): [string, DefName] => [`walls.${side}`, 'WallCutout']),
+  ['handles', 'HandleConfig'],
+  ...SIDES.map((side): [string, DefName] => [`handles.${side}`, 'HandleSide']),
+  ['slide', 'SlideConfig'],
+  ['slotConfig', 'SlotConfig'],
+  ['slotConfig.x', 'AxisSlotConfig'],
+  ['slotConfig.y', 'AxisSlotConfig'],
+  ['slotConfig.customGrid', 'CompartmentGrid'],
+  ['dividerPieces', 'DividerPieceConfig'],
+  ['cutoutConfig', 'CutoutConfig'],
+  ['wallPattern', 'WallPatternConfig'],
+  ['wallPattern.sides', 'WallPatternSides'],
+  ['floorPattern', 'FloorPatternConfig'],
+  ['splitConnectors', 'SplitConnectorConfig'],
+  ['featureColors', 'FeatureColorConfig'],
+  ['featureColors.lip', 'LipColorConfig'],
+  ['featureColors.lidLip', 'LipColorConfig'],
+  ['featureColors.topAccent', 'AccentBandConfig'],
+  ['featureColors.bottomAccent', 'AccentBandConfig'],
+  ['textDefaults', 'TextStyleDefaults'],
+  ['textDefaults.offset', 'TextOffset'],
+  ['surfaceText', 'SurfaceTextConfig'],
+  ...TEXT_STYLES.flatMap((style): [string, DefName][] => [
+    [`surfaceText.${style}`, 'TextStyleOverride'],
+    [`surfaceText.${style}.offset`, 'TextOffset'],
+  ]),
+  ['lid', 'LidConfig'],
+  ['lid.clickRails', 'SideFlags'],
+  ['lid.retentionMagnet', 'LidMagnetConfig'],
+  ['lid.tray', 'LidTrayConfig'],
+  ['lid.grip', 'LidGripConfig'],
+  ['lid.grip.sides', 'SideFlags'],
+  ['lid.slide', 'LidSlideConfig'],
+  ['lid.hinge', 'LidHingeConfig'],
+  ['knifeRest', 'KnifeRestConfig'],
+  ['wallLabelSlots', 'WallLabelSlotsConfig'],
+  ['wallLabelSlots.sides', 'WallPatternSides'],
+  ['overhang', 'OverhangConfig'],
+  ['overhang.taper', 'WallTaperConfig'],
+  ['slant', 'SlantConfig'],
+  ['pullTab', 'PullTabConfig'],
+]);
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
 function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
   const next = patch.compartments;
@@ -185,6 +250,10 @@ export function designRules(options: {
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
+    keys: (path) => {
+      const def = OBJECT_DEFS.get(path.replace(/\.\d+(?=\.|$)/g, '.*'));
+      return def === undefined ? null : SCHEMA_KEYS[def];
+    },
     write: (params, patch) => {
       const base = asParams(params);
       const written = paramsAfterSet(base, withGrid(base, patch));
