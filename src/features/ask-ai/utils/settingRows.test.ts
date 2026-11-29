@@ -40,8 +40,23 @@ describe('designRows', () => {
     );
     expect(groups.map((group) => [group.group, group.rows.map((row) => row.label)])).toEqual([
       ['shape', ['Wall thickness']],
-      ['interior', ['Compartments']],
-      ['features', ['Lid › enabled']],
+      ['interior', ['compartments']],
+      ['features', ['lid › enabled']],
     ]);
+  });
+});
+
+describe('designRows labels', () => {
+  it("uses the designer panel's labels in the reader's language", () => {
+    const de = (key: string): string =>
+      ({ 'binDesigner.labelTabs': 'Beschriftungslaschen', 'common.height': 'Höhe' })[key] ?? key;
+    const rows = designRows(
+      [
+        { path: 'height', from: 3, to: 6 },
+        { path: 'label.enabled', from: false, to: true },
+      ],
+      de
+    ).flatMap((group) => group.rows.map((row) => row.label));
+    expect(rows).toEqual(['Höhe', 'Beschriftungslaschen › enabled']);
   });
 });

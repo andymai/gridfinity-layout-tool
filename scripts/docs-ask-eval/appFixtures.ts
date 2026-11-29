@@ -71,6 +71,7 @@ interface DesignChangeCode {
       migrate(params: Settings): Settings;
       check(params: Settings): { path: string | null; reason: string } | null;
       defaults(): Settings;
+      write(params: Settings, patch: Settings): Settings;
     }
   ): PreparedDesign;
 }
@@ -103,6 +104,7 @@ const DESIGN_CHANGES = [
   'src/features/bin-designer/utils/designJson.ts',
   'src/features/bin-designer/utils/validation.ts',
   'src/i18n/locales/en.ts',
+  'src/features/bin-designer/utils/paramWrite.ts',
 ];
 const DESIGNS = [
   'src/agent/reader/designs.ts',
@@ -156,6 +158,7 @@ export function appCode(): Promise<AppCode> {
       designJson,
       validation,
       en,
+      paramWrite,
     ] = (await Promise.all(
       [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES].map(
         (file) => import(new URL(file, root).href)
@@ -173,6 +176,7 @@ export function appCode(): Promise<AppCode> {
       Pick<DesignCheckCode, 'validateImportedBinParams'>,
       Pick<DesignCheckCode, 'validateBinParams'>,
       { default: Readonly<Record<string, string>> },
+      { paramsAfterSet(params: Settings, patch: Settings): Settings },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (key: string, vars?: Record<string, unknown>): string =>
@@ -190,6 +194,7 @@ export function appCode(): Promise<AppCode> {
           : { path: ranged.error.field ?? null, reason: ranged.error.message };
       },
       defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
+      write: (params: Settings, patch: Settings) => paramWrite.paramsAfterSet(params, patch),
     };
     type Plain = { baseplateParams?: unknown; drawer?: unknown };
     const params = (design: AppDesign): unknown =>

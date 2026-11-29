@@ -153,11 +153,34 @@ const DESIGN_PAGE_OF: Readonly<Record<string, (typeof DESIGN_PAGES)[number]>> = 
   splitToFitBed: 'print',
 };
 
-// A design setting's key in words: wallThickness › left reads "Wall thickness › left".
-function designLabel(path: string): string {
+/** The designer panel's own label for a top-level setting, where it has one. */
+const DESIGN_LABELS: Readonly<Partial<Record<string, string>>> = {
+  width: 'common.width',
+  depth: 'common.depth',
+  height: 'common.height',
+  wallThickness: 'binDesigner.wallThickness',
+  gridUnitMm: 'binDesigner.gridUnit',
+  base: 'binDesigner.group.base',
+  label: 'binDesigner.labelTabs',
+  handles: 'binDesigner.handles',
+  pullTab: 'binDesigner.pullTab.title',
+  slide: 'binDesigner.slideTray.title',
+  slotConfig: 'binDesigner.slottedInteriorSummary',
+  knifeRest: 'binDesigner.knifeRest.title',
+  interiorFilletMm: 'binDesigner.interiorFillet.label',
+  extraWallHeightMm: 'binDesigner.extraWallHeight',
+  floorPattern: 'binDesigner.base.floorPattern',
+  overhang: 'binDesigner.overhang.title',
+  slant: 'binDesigner.slant.title',
+  splitConnectors: 'binDesigner.splitConnectors',
+  splitToFitBed: 'binDesigner.splitToFitBed',
+};
+
+/** A design setting by the panel's label, in the reader's language, or by its path. */
+function designLabel(path: string, t: TFunction): string {
   const [key, ...rest] = path.split('.');
-  const words = key.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
-  const head = words.charAt(0).toUpperCase() + words.slice(1);
+  const own = DESIGN_LABELS[key];
+  const head = own === undefined ? key : t(own);
   return rest.length > 0 ? `${head} › ${rest.join(' › ')}` : head;
 }
 
@@ -167,7 +190,7 @@ export function designRows(changes: readonly SettingDiff[], t: TFunction): Setti
     changes,
     DESIGN_PAGES,
     (key) => DESIGN_PAGE_OF[key] ?? 'shape',
-    designLabel,
+    (path) => designLabel(path, t),
     (group) => t(`binDesigner.category.${group}`),
     t
   );

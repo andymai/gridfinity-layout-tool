@@ -2,21 +2,45 @@ import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from './designChanges';
 import type { DesignRules } from './designChanges';
 
-const DEFAULTS = { width: 1, depth: 1, height: 3, label: { enabled: false, width: 100 } };
+const DEFAULTS = {
+  width: 1,
+  depth: 1,
+  height: 3,
+  style: 'standard',
+  base: { solid: false },
+  label: { enabled: false, width: 100 },
+  lid: { enabled: false, cutouts: [] as unknown[] },
+  cutoutConfig: { topOffset: 0 },
+};
 
-// A designer that fills missing settings, caps the height at 20 and refuses a width over 8.
+// A designer that fills missing settings, caps the height at 20, refuses a
+// width over 8, turns a solid base into the solid style, and holds a cutout
+// fill 7 mm under the rim, as the designer's own write does.
 const rules: DesignRules = {
   migrate: (params) => ({
     ...DEFAULTS,
     ...params,
     height: Math.min(Number(params.height ?? DEFAULTS.height), 20),
+    style: (params.base as { solid?: boolean } | undefined)?.solid ? 'solid' : params.style,
   }),
   check: (params) =>
     Number(params.width) > 8 ? { path: 'width', reason: 'Width goes up to 8 units.' } : null,
   defaults: () => DEFAULTS,
+  write: (params, patch) => {
+    const next = { ...params, ...patch };
+    return next.height === params.height
+      ? next
+      : { ...next, cutoutConfig: { topOffset: Number(next.height) * 7 - 7 } };
+  },
 };
 
-const open = { width: 2, depth: 1, height: 6, label: { enabled: false, width: 100 } };
+const open = {
+  ...DEFAULTS,
+  width: 2,
+  height: 6,
+  lid: { enabled: true, cutouts: [{ id: 'c1' }] },
+  cutoutConfig: { topOffset: 35 },
+};
 const run = (set: { path: string; value: unknown }[], target: 'open' | 'new' = 'open') =>
   prepareDesignChanges(
     open,
@@ -26,17 +50,36 @@ const run = (set: { path: string; value: unknown }[], target: 'open' | 'new' = '
 
 describe('prepareDesignChanges', () => {
   it('sets each path on the open design, and lists what moves', () => {
-    const prepared = run([
-      { path: 'height', value: 9 },
-      { path: 'label.enabled', value: true },
-    ]);
+    const prepared = run([{ path: 'label.enabled', value: true }]);
     expect(prepared).toMatchObject({
       kind: 'preview',
       target: 'open',
-      params: { height: 9, label: { enabled: true, width: 100 } },
+      params: { label: { enabled: true, width: 100 } },
+      patch: { label: { enabled: true, width: 100 } },
+      changes: [{ path: 'label.enabled', from: false, to: true }],
+    });
+  });
+
+  it('shows the design as the designer writes it, with the settings that the write moves too', () => {
+    const prepared = run([{ path: 'height', value: 9 }]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      params: { height: 9, cutoutConfig: { topOffset: 56 } },
       changes: [
         { path: 'height', from: 6, to: 9 },
-        { path: 'label.enabled', from: false, to: true },
+        { path: 'cutoutConfig.topOffset', from: 35, to: 56 },
+      ],
+    });
+  });
+
+  it('writes every setting that the migration moves, not only the paths asked for', () => {
+    const prepared = run([{ path: 'base.solid', value: true }]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      patch: { base: { solid: true }, style: 'solid' },
+      changes: [
+        { path: 'base.solid', from: false, to: true },
+        { path: 'style', from: 'standard', to: 'solid' },
       ],
     });
   });
@@ -49,6 +92,31 @@ describe('prepareDesignChanges', () => {
     expect(run([{ path: 'drawer', value: 1 }])).toMatchObject({
       kind: 'refused',
       data: { reason: 'drawer is not a bin design setting.' },
+    });
+  });
+
+  it("refuses the lid's cutouts, set at their path or through the whole lid", () => {
+    expect(run([{ path: 'lid.cutouts.0.id', value: 'c2' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'lid.cutouts.0.id' },
+    });
+    expect(run([{ path: 'lid', value: { enabled: true } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'lid.cutouts' },
+    });
+    expect(
+      run([{ path: 'lid', value: { enabled: false, cutouts: [{ id: 'c1' }] } }])
+    ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses a value of another kind than the setting holds', () => {
+    expect(run([{ path: 'label.enabled', value: 'false' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.enabled' },
+    });
+    expect(run([{ path: 'label', value: { enabled: 1 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label' },
     });
   });
 

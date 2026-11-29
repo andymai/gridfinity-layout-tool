@@ -24,7 +24,9 @@ import {
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
 import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
+import { paramsAfterSet } from '@/features/bin-designer/utils/paramWrite';
 import { validateBinParams } from '@/features/bin-designer/utils/validation';
+import { STAGING_ID } from '@/core/constants';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { resizeOrder } from '@/features/design-linking/domain/resizeSupport';
 import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
@@ -34,6 +36,7 @@ import type { Mutations } from '@/shared/contexts';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
+import { canPlaceBin } from '@/shared/utils/validationPlacement';
 
 type Settings = Record<string, unknown>;
 
@@ -61,6 +64,8 @@ export const DESIGN_RULES: DesignRules = {
     return { path: ranged.error.field ?? null, reason: ranged.error.message };
   },
   defaults: () => defaultsForNewDesign() as unknown as Settings,
+  write: (params, patch) =>
+    paramsAfterSet(params as unknown as BinParams, patch) as unknown as Settings,
 };
 
 const refusal = (path: string | null, reason: string): ProposeDesignChangesData => ({
@@ -84,10 +89,41 @@ const sizeOf = (params: Settings) => ({
   height: Number(params.height),
 });
 
+type Size = ReturnType<typeof sizeOf>;
+
 /**
- * What a change does to the placed bins that link to the design, by the
- * design-linking rules: those that resize, those that stay locked, and those
- * that would unlink because their new size does not fit where they stand.
+ * Resizes the bins one by one on a copy of the layout, in the order that the
+ * resize runs, with the placement checks of `bin.update`: the drawer, its
+ * height, the bins stacked on top and the blocked areas. A bin that does not
+ * fit unlinks, as the sync dialog does.
+ */
+function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout) {
+  const update = createBinSyncUpdate(size);
+  let bins = layout.bins;
+  const resize: Bin[] = [];
+  const unlink: Bin[] = [];
+  for (const bin of resizeOrder(syncable, size, layout)) {
+    // A resize drops an explicit overhang, as bin.update does.
+    const { overhang: _dropped, ...moved } = { ...bin, ...update };
+    const rect = { x: moved.x, y: moved.y, width: moved.width, depth: moved.depth };
+    const fits =
+      bin.layerId === STAGING_ID ||
+      canPlaceBin({ ...rect, height: moved.height }, bin.layerId, { ...layout, bins }, bin.id)
+        .valid;
+    if (!fits) {
+      unlink.push(bin);
+      continue;
+    }
+    resize.push(bin);
+    bins = bins.map((other) => (other.id === bin.id ? moved : other));
+  }
+  return { resize, unlink };
+}
+
+/**
+ * What a change does to the placed bins that link to the design: those that
+ * resize, those that stay size-locked, and those that unlink because their new
+ * size does not fit where they stand.
  */
 function linkedPlan(id: string | null, before: Settings, after: Settings, variantBins: number) {
   const plan: DesignPlan = { resize: 0, locked: 0, unlink: 0, variantBins: 0, collab: false };
@@ -100,11 +136,7 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   const { layout } = useLayoutStore.getState();
   const linked = layout.bins.filter((bin) => bin.linkedDesignId === id);
   const cascade = planSiblingCascade(linked, size, layout);
-  const eligible = new Set(
-    cascade.eligibility.filter((entry) => entry.canSync).map((entry) => entry.binId)
-  );
-  const resize = cascade.syncable.filter((bin) => eligible.has(bin.id));
-  const unlink = cascade.syncable.filter((bin) => !eligible.has(bin.id));
+  const { resize, unlink } = placementPlan(cascade.syncable, size, layout);
   return {
     plan: {
       ...plan,
@@ -250,21 +282,23 @@ const undos = new Map<string, DesignUndo>();
 
 function resizeLinked(
   mutations: Mutations,
-  size: { width: number; depth: number; height: number },
+  size: Size,
   resize: readonly Bin[],
   unlink: readonly Bin[]
 ): { resized: number; unlinked: number } {
   let resized = 0;
   let unlinked = 0;
-  const { layout } = useLayoutStore.getState();
   const update = createBinSyncUpdate(size);
+  const unlinkBin = (bin: Bin): void => {
+    if (isOk(mutations.updateBin(bin.id, { linkedDesignId: null }))) unlinked += 1;
+  };
   batch(() => {
-    for (const bin of resizeOrder([...resize], size, layout)) {
+    for (const bin of resize) {
+      // A bin that the layout refuses at its new size does not keep a link to a size it lacks.
       if (isOk(mutations.updateBin(bin.id, update))) resized += 1;
+      else unlinkBin(bin);
     }
-    for (const bin of unlink) {
-      if (isOk(mutations.updateBin(bin.id, { linkedDesignId: null }))) unlinked += 1;
-    }
+    for (const bin of unlink) unlinkBin(bin);
   });
   return { resized, unlinked };
 }
@@ -272,7 +306,12 @@ function resizeLinked(
 async function createDesign(name: string, params: Settings): Promise<ProposeDesignChangesData> {
   // The open design shows the new one as a preview; the new design opens in its place.
   clearDesignCallPreview();
-  await settleDesignSaves();
+  if (!(await settleDesignSaves())) {
+    return refusal(
+      null,
+      'The edits to the open design did not save, so the app made no new design. Nothing changed.'
+    );
+  }
   const saved = await saveDesign({
     name,
     params: params as unknown as BinParams,
@@ -303,21 +342,20 @@ export async function applyDesignCall(
   if (open === null || open.id !== data.designId) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
+  if (prepared.changes.length === 0) return SAME;
+  const linked = linkedPlan(open.id, open.params, prepared.params, 0);
   const before = useDesignerStore.getState().params;
-  const keys = [...new Set(prepared.changes.map((change) => change.path.split('.')[0]))];
-  const patch = Object.fromEntries(keys.map((key) => [key, prepared.params[key]]));
   const write = (): void => {
     const store = useDesignerStore.getState();
+    if (store.currentDesignId !== open.id || store.itemKind !== 'bin') return;
     store.startTransaction();
-    store.setParams(patch);
+    store.setParams(prepared.patch);
     store.commitTransaction();
   };
   if (!applyDesignPreview(write)) write();
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
-  const variants = await variantsOf(open.id);
-  const linked = linkedPlan(open.id, open.params, prepared.params, variants.variantBins);
   const moved = linked.plan.collab
     ? { resized: 0, unlinked: 0 }
     : resizeLinked(mutations, sizeOf(prepared.params), linked.resize, linked.unlink);
@@ -368,9 +406,12 @@ export const designOwner: ChangeOwner = {
     const record = undos.get(callId);
     if (record === undefined) return false;
     const state = useDesignerStore.getState();
+    // One Undo reverts both steps, so both must still be the last of their histories.
     return (
       (record.designId === null || state.currentDesignId === record.designId) &&
-      state.history.past.at(-1)?.params === record.paramsBefore
+      state.history.past.at(-1)?.params === record.paramsBefore &&
+      (record.layoutStep === null ||
+        useHistoryStore.getState().past.at(-1)?.layout === record.layoutStep)
     );
   },
   undo(callId: string): void {
@@ -378,12 +419,7 @@ export const designOwner: ChangeOwner = {
     if (record === undefined || !designOwner.canUndo(callId)) return;
     useDesignerStore.getState().undo();
     // The linked bins resized in the same Apply, so they go back with it.
-    if (
-      record.layoutStep !== null &&
-      useHistoryStore.getState().past.at(-1)?.layout === record.layoutStep
-    ) {
-      useHistoryStore.getState().undo();
-    }
+    if (record.layoutStep !== null) useHistoryStore.getState().undo();
   },
 };
 

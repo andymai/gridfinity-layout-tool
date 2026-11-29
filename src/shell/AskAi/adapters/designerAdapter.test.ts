@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
@@ -12,7 +12,19 @@ const state = (ui: Partial<Place['ui']>, style: Place['params']['style'] = 'stan
   return { params: { ...live.params, style }, ui: { ...live.ui, ...ui } };
 };
 
-beforeEach(() => resetAllStores());
+const controller = vi.hoisted(() => ({ started: 0 }));
+vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  startDesignPreview: () => {
+    controller.started += 1;
+    return true;
+  },
+}));
+
+beforeEach(() => {
+  controller.started = 0;
+  resetAllStores();
+});
 
 describe('designerPlace', () => {
   it('names the settings section on screen', () => {
@@ -86,5 +98,41 @@ describe('checkDesign', () => {
     expect(checkDesign({ ...params, width: 40 })).toContainEqual(
       expect.objectContaining({ code: 'sizeOutOfRange', key: 'width' })
     );
+  });
+});
+
+describe('the design preview', () => {
+  const change = {
+    id: 'd',
+    kind: 'change' as const,
+    title: 'Taller',
+    preview: null,
+    data: {
+      tool: 'design',
+      input: {
+        summary: 'Taller',
+        target: 'new',
+        name: 'Tall',
+        set: [{ path: 'height', value: 9 }],
+      },
+      target: 'new',
+      designId: null,
+      name: 'Tall',
+      changes: [],
+      plan: null,
+    },
+    unavailable: false,
+  };
+
+  it('starts once the change code loads', async () => {
+    designerAdapter.preview?.(change);
+    await vi.waitFor(() => expect(controller.started).toBe(1));
+  });
+
+  it('does not start when the card ends before the change code loads', async () => {
+    designerAdapter.preview?.(change);
+    designerAdapter.clearPreview?.();
+    await designerAdapter.prepareChange?.({ id: 'x', name: 'other', input: {} });
+    expect(controller.started).toBe(0);
   });
 });

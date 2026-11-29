@@ -1,9 +1,10 @@
 /**
  * Core bin-param actions: whole-`params` writes, reset-to-defaults, and the
- * custom-shape `cellMask`. Owns `reshapeOrClearMask`, shared by every path
- * that changes the footprint.
+ * custom-shape `cellMask`. `setParams` writes through `paramsAfterSet`, which
+ * Ask AI also uses to preview the same write.
  */
 
+import { castDraft, current } from 'immer';
 import type { BinParams } from '@/features/bin-designer/types';
 import { isErr } from '@/core/result';
 import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
@@ -14,10 +15,10 @@ import {
   paramsNeedHalfGridMode,
   pushHistoryEntry,
 } from '@/features/bin-designer/store/helpers';
+import { paramsAfterSet, reshapeOrClearMask } from '@/features/bin-designer/utils/paramWrite';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
-  resizeMask,
   isAllFilled,
   validateMask,
 } from '@/shared/utils/cellMask';
@@ -91,19 +92,7 @@ export function createCoreParamActions(set: Set, get: Get) {
 
       set((state) => {
         pushHistoryEntry(state);
-        const heldFill = captureCutoutFill(state);
-        Object.assign(state.params, partial);
-        // Keep cellMask aligned with the resulting width/depth. Matters for
-        // the dimension-swap button and share-load, both of which route
-        // through setParams without going via setParam('width'|'depth').
-        if (state.params.cellMask) {
-          state.params.cellMask = reshapeOrClearMask(
-            state.params.cellMask,
-            state.params.width,
-            state.params.depth
-          );
-        }
-        applyCutoutFillAnchor(state, heldFill);
+        state.params = castDraft(paramsAfterSet(current(state.params), partial));
       });
     },
 
@@ -153,25 +142,4 @@ export function createCoreParamActions(set: Set, get: Get) {
       });
     },
   };
-}
-
-/**
- * Resize a cellMask to match new `width × depth` (in grid units). If the
- * resized mask turns out to be structurally invalid (very rare — the caller
- * changed dimensions in a way that disconnects the shape) or if it now
- * covers the full footprint, return `undefined` so the generator drops back
- * to the rectangle fast-path.
- */
-function reshapeOrClearMask(
-  mask: CellMask,
-  widthUnits: number,
-  depthUnits: number
-): CellMask | undefined {
-  const cols = Math.round(widthUnits * MASK_CELLS_PER_UNIT);
-  const rows = Math.round(depthUnits * MASK_CELLS_PER_UNIT);
-  if (mask.cols === cols && mask.rows === rows) return mask;
-  const resized = resizeMask(mask, cols, rows);
-  if (isAllFilled(resized)) return undefined;
-  if (validateMask(resized) !== null) return undefined;
-  return resized;
 }

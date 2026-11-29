@@ -14,6 +14,10 @@ import { applyDesignCall, designOwner, prepareDesignCall } from './designerChang
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
 
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
+const gate = vi.hoisted(() => ({ saved: true }));
+vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({
+  settleDesignSaves: () => Promise.resolve(gate.saved),
+}));
 vi.mock('@/shared/hooks/useCollabMode', async (importOriginal) => ({
   ...(await importOriginal<typeof CollabMode>()),
   resolveCollabMode: () => ({
@@ -50,6 +54,7 @@ const linked = (id: string, x: number) =>
 
 beforeEach(async () => {
   collab.isCollaborative = false;
+  gate.saved = true;
   resetAllStores();
   useHistoryStore.getState().clear();
   localStorage.clear();
@@ -189,5 +194,66 @@ describe('applyDesignCall', () => {
     });
     expect(window.location.pathname).toBe('/designer');
     expect(new URLSearchParams(window.location.search).get('id')).toBeTruthy();
+  });
+});
+
+describe('the design that Apply stores', () => {
+  it('is the design that the card and the preview show, with what the migration moves', async () => {
+    const card = await prepared(call([{ path: 'base.solid', value: true }]));
+    expect((card.data as DesignCallData).changes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: 'style', to: 'solid' })])
+    );
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params).toMatchObject({
+      style: 'solid',
+      base: { solid: true },
+    });
+  });
+
+  it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {
+    const card = await prepared(call([{ path: 'height', value: 9 }]));
+    useDesignerStore.getState().setParams({ height: 9 });
+    const steps = useDesignerStore.getState().history.past.length;
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().history.past).toHaveLength(steps);
+  });
+
+  it('makes no new design when the edits to the open design did not save', async () => {
+    gate.saved = false;
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(window.location.search).not.toContain('Spice');
+  });
+});
+
+describe('the linked bins at Apply', () => {
+  it('unlinks a bin that the layout refuses at its new size, as the plan says', async () => {
+    // The drawer is 12 units tall, so a 15-unit bin does not fit in it.
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'height', value: 15 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 0, unlink: 1 });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      resized: 0,
+      unlinked: 1,
+    });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ height: heightUnits(3) });
+    expect(useLayoutStore.getState().layout.bins[0]?.linkedDesignId ?? null).toBeNull();
+  });
+
+  it('offers the combined Undo only while both steps are the last of their histories', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    createCqrsMutations(commandBus).updateBin(binId('a'), { label: 'Moved by hand' });
+    expect(designOwner.canUndo(card.id)).toBe(false);
   });
 });
