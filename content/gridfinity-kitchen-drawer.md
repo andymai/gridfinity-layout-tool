@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-kitchen-drawer
 navCta:
   label: Plan Your Kitchen Drawer
-  href: /
+  href: /?tool=layout
 howTo:
   name: How to Organize a Kitchen Drawer with Gridfinity
   description: Measure the drawer, plan a layout of utensil and cutlery bins in your browser, and print bins that fit the drawer exactly.

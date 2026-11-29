@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-calculator
 navCta:
   label: Open the Layout Planner
-  href: /
+  href: /?tool=layout
 softwareApplication:
   name: Gridfinity Calculator
   alternateName:

@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/schema
 navCta:
   label: Open the Layout Planner
-  href: /
+  href: /?tool=layout
 faqs:
   - q: Can I edit a Gridfinity layout file by hand?
     a: 'Yes. Export Layout produces plain JSON, and the published schema describes every field. Add a $schema key pointing at the schema URL and most editors will offer completion and flag mistakes as you type.'

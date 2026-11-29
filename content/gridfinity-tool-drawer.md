@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-tool-drawer
 navCta:
   label: Plan Your Tool Drawer
-  href: /
+  href: /?tool=layout
 howTo:
   name: How to Organize a Tool Drawer with Gridfinity
   description: Measure the drawer, plan the bin layout in your browser, generate custom bins for your tools, and print the result.

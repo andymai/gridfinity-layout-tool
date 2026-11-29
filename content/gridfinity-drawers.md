@@ -11,7 +11,7 @@ breadcrumbs:
     url: https://gridfinitylayouttool.com/gridfinity-drawers
 navCta:
   label: Open the planner
-  href: /
+  href: /?tool=layout
 faqs:
   - q: Is my drawer listed?
     a: IKEA Alex 5-drawer, IKEA Alex 9-drawer, IKEA Alex on castors, the IKEA Kallax 2-drawer insert, the IKEA Malm 4-drawer chest, IKEA Helmer (28x69 and 28x65), and Milwaukee Packout 3-drawer tool box are listed. For anything else, measure the drawer and use the calculator.
