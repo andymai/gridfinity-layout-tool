@@ -14,7 +14,7 @@
  * the pad, every piece must carry the same taller slab or the assembled plate is
  * stepped.
  *
- * Every slot carries a `target` in piece-centred mm, whatever its site. A margin
+ * Every slot carries a `target` in grid-centred mm, whatever its site. A margin
  * or junction target IS the hole centre. A floor target is the IDEAL point, and
  * the geometry layer snaps it to the nearest legal `magnetPositionsForCell`
  * position. Stating the snap as one rule ("nearest magnet position to the
@@ -86,7 +86,7 @@ export interface ScrewSlot {
   readonly anchor: ScrewAnchor;
   readonly site: ScrewSite;
   /**
-   * Piece-centred mm. Exact hole centre for a margin or junction slot; for a
+   * Grid-centred mm. Exact hole centre for a margin or junction slot; for a
    * floor slot the ideal point that the geometry layer snaps to the nearest
    * magnet position.
    */
@@ -115,12 +115,19 @@ export interface ScrewPieceInput {
   /** Full printed footprint of the piece in mm. */
   readonly widthMm: number;
   readonly depthMm: number;
+  /**
+   * Centre of the footprint in the frame the junctions, the floor candidates
+   * and the cutters use, which puts the GRID's centre on the origin. Uneven
+   * padding moves the footprint off it, and a margin position is measured from
+   * the footprint. Absent ⇒ the two centres coincide.
+   */
+  readonly center?: readonly [x: number, y: number];
   readonly bands: ScrewMarginBands;
   /** Outer rounding, so a hole is not placed in material the arc removes. */
   readonly cornerRadii?: ScrewCornerRadii;
   /**
    * True when a disc of `radius` at (x, y) lies wholly inside a custom
-   * perimeter. Piece-centred mm. Absent ⇒ the piece is a plain rectangle.
+   * perimeter. Footprint-centred mm. Absent ⇒ the piece is a plain rectangle.
    *
    * Consulted while ASSIGNING sites, not while pruning, because an outline is
    * resolved-param data known exactly as early as padding is. A shaped plate
@@ -139,7 +146,7 @@ export interface ScrewPieceInput {
   readonly junctions?: readonly ScrewJunctionSite[];
   /**
    * True when a candidate collides with something that owns that material: a
-   * connector tongue or groove, or a seam. Piece-centred mm; `radius` is the
+   * connector tongue or groove, or a seam. Grid-centred mm; `radius` is the
    * head radius.
    *
    * Consulted only while PRUNING. Unlike the perimeter, connector geometry is
@@ -551,6 +558,7 @@ function assignAnchorSites(params: ScrewHoleParams, input: ScrewPieceInput): rea
   const headRadius = headDiameterMm / 2;
   const halfW = input.widthMm / 2;
   const halfD = input.depthMm / 2;
+  const [centerX, centerY] = input.center ?? [0, 0];
   const junctions = [...(input.junctions ?? [])];
 
   return SCREW_ANCHORS.map((anchor): ScrewSlot => {
@@ -561,7 +569,7 @@ function assignAnchorSites(params: ScrewHoleParams, input: ScrewPieceInput): rea
       discFitsRoundedRect(margin[0], margin[1], halfW, halfD, cornerR, headRadius) &&
       input.isInsidePerimeter?.(margin[0], margin[1], headRadius) !== false
     ) {
-      return { anchor, site: 'margin', target: margin };
+      return { anchor, site: 'margin', target: [margin[0] + centerX, margin[1] + centerY] };
     }
     const junction = takeJunction(anchor, junctions, halfW, halfD);
     if (junction !== undefined) {

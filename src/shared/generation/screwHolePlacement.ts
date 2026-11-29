@@ -37,7 +37,12 @@ import {
   floorReliefReachesCorners,
   magnetPositionsForCell,
 } from './magnetPositions';
-import { baseplateCellClassifier, plateCornerRadii, plateFootprintMm } from './baseplateFrame';
+import {
+  baseplateCellClassifier,
+  plateCenterMm,
+  plateCornerRadii,
+  plateFootprintMm,
+} from './baseplateFrame';
 import { screwJunctions } from './screwJunctionPlan';
 
 export interface ResolvedScrewHole {
@@ -154,6 +159,8 @@ export interface ScrewPlacementInput {
   /** Padded printed footprint of the piece in mm. */
   readonly totalWidthMm: number;
   readonly totalDepthMm: number;
+  /** Centre of that footprint in the grid-centred frame the holes are cut in. */
+  readonly center: readonly [x: number, y: number];
   /**
    * The radii the rounding cut will actually use — `resolveCornerRadii`'s
    * output, never the raw `params.cornerRadii` (absent in the linked mode, so
@@ -169,8 +176,8 @@ export interface ScrewPlacementInput {
   readonly magnetRadius: number;
   readonly magnetAnchor?: MagnetAnchor;
   /**
-   * Restricts floor candidates and junctions to the cells a shaped plate
-   * actually keeps and the edge inset allows.
+   * Restricts floor candidates to the cells a shaped plate actually keeps and
+   * the edge inset allows.
    */
   readonly cellFilter?: (cell: CellInfo) => boolean;
   /** Junctions whose post holds the head; see {@link screwPlacementFor}. */
@@ -198,14 +205,29 @@ export function screwAwareHoleRadius(
 const INSET_EPSILON_MM = 1e-6;
 
 /**
- * Cells lying wholly `insetCells` grid units or more inside every edge of a
- * piece's grid, or undefined when there is no inset. Measured from the grid,
- * not the padded footprint: the inset counts cells, and padding holds none.
- *
- * Junctions go through the same filter, and one survives only when all four of
- * its cells do, so a junction on the inset boundary is dropped with the ring it
- * touches. The test is symmetric about the grid centre, which is what keeps it
+ * Half-extents of the region `insetCells` grid units or more inside every edge
+ * of a piece's grid, or undefined when there is no inset. Measured from the
+ * grid, not the padded footprint: the inset counts cells, and padding holds
+ * none. The region is symmetric about the grid centre, which is what keeps it
  * invariant under the half-turn a rotated identical piece is built with.
+ */
+function insetLimits(
+  insetCells: number,
+  gridW: number,
+  gridD: number,
+  pitch: GridPitch
+): { readonly x: number; readonly y: number } | undefined {
+  if (insetCells <= 0) return undefined;
+  return {
+    x: (gridW / 2 - insetCells) * pitch.x + INSET_EPSILON_MM,
+    y: (gridD / 2 - insetCells) * pitch.y + INSET_EPSILON_MM,
+  };
+}
+
+/**
+ * Cells lying wholly inside the inset region, or undefined when there is no
+ * inset. A floor screw sits inside its cell, so the whole cell must clear the
+ * band.
  */
 export function screwInsetCellFilter(
   insetCells: number,
@@ -213,12 +235,29 @@ export function screwInsetCellFilter(
   gridD: number,
   pitch: GridPitch
 ): ((cell: CellInfo) => boolean) | undefined {
-  if (insetCells <= 0) return undefined;
-  const limitX = (gridW / 2 - insetCells) * pitch.x + INSET_EPSILON_MM;
-  const limitY = (gridD / 2 - insetCells) * pitch.y + INSET_EPSILON_MM;
+  const limit = insetLimits(insetCells, gridW, gridD, pitch);
+  if (limit === undefined) return undefined;
   return (cell) =>
-    Math.abs(cell.centerX) + (cell.widthUnits * pitch.x) / 2 <= limitX &&
-    Math.abs(cell.centerY) + (cell.depthUnits * pitch.y) / 2 <= limitY;
+    Math.abs(cell.centerX) + (cell.widthUnits * pitch.x) / 2 <= limit.x &&
+    Math.abs(cell.centerY) + (cell.depthUnits * pitch.y) / 2 <= limit.y;
+}
+
+/**
+ * Junctions inside the inset region, or undefined when there is no inset. A
+ * junction screw sits ON the corner its four cells share, so the point is what
+ * must clear the band, and the crossing exactly N units in is the first that
+ * does. Requiring its four cells to clear the band would put every junction
+ * screw one grid unit further in than the inset asks for.
+ */
+export function screwInsetJunctionFilter(
+  insetCells: number,
+  gridW: number,
+  gridD: number,
+  pitch: GridPitch
+): ((junction: ScrewJunctionSite) => boolean) | undefined {
+  const limit = insetLimits(insetCells, gridW, gridD, pitch);
+  if (limit === undefined) return undefined;
+  return (junction) => Math.abs(junction.x) <= limit.x && Math.abs(junction.y) <= limit.y;
 }
 
 /**
@@ -249,22 +288,32 @@ export function screwPlacementFor(
     params.outline !== undefined
       ? (cell: CellInfo): boolean => classify(cell) === 'inside'
       : undefined;
-  const insetFilter = screwInsetCellFilter(
-    screwParams.edgeInsetCells ?? 0,
-    params.width,
-    params.depth,
-    pitch
-  );
+  const insetCells = screwParams.edgeInsetCells ?? 0;
+  const insetFilter = screwInsetCellFilter(insetCells, params.width, params.depth, pitch);
   const cellFilter =
     outlineFilter !== undefined && insetFilter !== undefined
       ? (cell: CellInfo): boolean => outlineFilter(cell) && insetFilter(cell)
       : (outlineFilter ?? insetFilter);
+  const junctionInset = screwInsetJunctionFilter(insetCells, params.width, params.depth, pitch);
   const profileHeight = plateProfileHeightMm(params.lowProfileBase);
   const floorBeforeScrews = baseplateFloorDepthBeforeScrews(params);
   const reliefRadius = screwAwareHoleRadius(params.magnetDiameter / 2, screwParams);
+  const junctions = screwJunctions(
+    screwParams,
+    params.width,
+    params.depth,
+    profileHeight + floorBeforeScrews,
+    profileHeight,
+    socketHeightMm(params.lowProfileBase),
+    cellOpts,
+    outlineFilter,
+    (cell) => floorReliefReachesCorners(params, cell, reliefRadius, pitch.x, pitch.y, () => false),
+    (params.screwPadThicknessMm ?? 0) > 0 && floorBeforeScrews <= 0
+  );
   return {
     totalWidthMm: widthMm,
     totalDepthMm: depthMm,
+    center: plateCenterMm(params),
     resolvedCornerRadii: plateCornerRadii(params),
     gridW: params.width,
     gridD: params.depth,
@@ -273,19 +322,7 @@ export function screwPlacementFor(
     magnetRadius: params.magnetDiameter / 2,
     magnetAnchor: params.magnetAnchor,
     cellFilter,
-    junctions: screwJunctions(
-      screwParams,
-      params.width,
-      params.depth,
-      profileHeight + floorBeforeScrews,
-      profileHeight,
-      socketHeightMm(params.lowProfileBase),
-      cellOpts,
-      cellFilter,
-      (cell) =>
-        floorReliefReachesCorners(params, cell, reliefRadius, pitch.x, pitch.y, () => false),
-      (params.screwPadThicknessMm ?? 0) > 0 && floorBeforeScrews <= 0
-    ),
+    junctions: junctionInset === undefined ? junctions : junctions.filter(junctionInset),
   };
 }
 
@@ -307,6 +344,7 @@ export function planBaseplateScrewHoles(
     planPieceScrews(screwParams, {
       widthMm: input.totalWidthMm,
       depthMm: input.totalDepthMm,
+      center: input.center,
       bands: effectiveMarginBands(params),
       cornerRadii: input.resolvedCornerRadii,
       junctions: input.junctions,
