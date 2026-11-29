@@ -37,6 +37,11 @@ function openChanges(event: MouseEvent): void {
   answerChanges(true);
 }
 
+// A middle click opens the link in a new tab through auxclick, not click.
+function openChangesAux(event: MouseEvent): void {
+  if (event.button === 1) openChanges(event);
+}
+
 function answerChanges(open: boolean): void {
   emit('answer', {
     ...(readable.value ? { reads: readsAnswer.value === true } : {}),
@@ -104,6 +109,7 @@ function answerChanges(open: boolean): void {
             rel="noopener"
             :aria-disabled="busy"
             @click="openChanges"
+            @auxclick="openChangesAux"
           >
             Open in the app
           </a>
