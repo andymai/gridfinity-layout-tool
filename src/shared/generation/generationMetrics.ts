@@ -107,8 +107,9 @@ export function browserFamily(userAgent: string): 'chromium' | 'firefox' | 'safa
   return 'other';
 }
 
-/** Cutouts, inserts, and each optional feature that is on. */
+/** Cutouts (the lid's too, when it is on), inserts, and each optional feature that is on. */
 export function binComplexity(params: BinParams): number {
+  const lidCutouts = params.lid.enabled ? (params.lid.cutouts?.length ?? 0) : 0;
   const features = [
     params.wallPattern.enabled,
     params.floorPattern?.enabled,
@@ -124,7 +125,9 @@ export function binComplexity(params: BinParams): number {
     hasDetachableFeet(params.base),
     new Set(params.compartments.cells).size > 1,
   ];
-  return params.cutouts.length + params.inserts.length + features.filter(Boolean).length;
+  return (
+    params.cutouts.length + lidCutouts + params.inserts.length + features.filter(Boolean).length
+  );
 }
 
 export function baseplateComplexity(params: ResolvedBaseplateParams): number {

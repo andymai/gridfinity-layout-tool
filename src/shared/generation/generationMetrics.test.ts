@@ -153,6 +153,20 @@ describe('binComplexity', () => {
     );
   });
 
+  it("counts the lid's cutouts only while the lid is on", () => {
+    const lidWith = (enabled: boolean, cutouts: Cutout[]): BinParams => ({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled, cutouts },
+    });
+
+    expect(binComplexity(lidWith(true, [cutout, cutout, cutout]))).toBe(
+      binComplexity(lidWith(true, [])) + 3
+    );
+    expect(binComplexity(lidWith(false, [cutout, cutout, cutout]))).toBe(
+      binComplexity(lidWith(false, []))
+    );
+  });
+
   it('counts a feature only while it is on', () => {
     const on: BinParams = {
       ...DEFAULT_BIN_PARAMS,
