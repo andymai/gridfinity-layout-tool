@@ -1,0 +1,219 @@
+src/main.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 33,70,161
+src/agent/tools/planLayout.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 144-170
+src/shared/utils/labelTabPlan.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 38,139-141,148,150,159-160,573-623,673
+src/App.lazyComponents.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 30-31
+src/features/baseplate/types/shapeEditor.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-8
+src/agent/contract/tool.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 16-20
+src/features/bin-designer/constants/gridfinity.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 102-105
+src/features/generation/worker/generators/lidLabelTabClearance.scenario.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 46-49,152-170,189,193,209,249,281-298
+  s_cbdce95362cca9::t_1c74bcc0f632c0 299-302
+src/shared/plan/drawerPlan.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 5,27-28,73-92
+apps/docs/.vitepress/theme/components/PlanDrawerButton.vue
+  s_cbdce95362cca9::t_cd9e172421a5ef 22,24
+api/lib/docsAsk/tools.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 98-106,110-112
+api/lib/designerTextValidation.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 417-420
+src/agent/tools/drawerFit.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 5,11,15-22,56,65,86
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 292-412
+src/features/generation/worker/generators/labelSocketKeepouts.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 10,83,85,90
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/features/generation/worker/generators/binGenerator.scenario.largeMagnets.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 13-19,23-27,34-35,91-96,102,105-106,112-150,180-336
+  s_cbdce95362cca9::t_3c0aa6e59ac0ac 337
+src/features/generation/worker/generators/interiorFilletBuilder.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 390-392
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 9,62-64,138-148
+  s_cbdce95362cca9::t_c4e4948568951f 149-150
+src/features/generation/worker/generators/__kernel-tests__/holeProbes.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 71-73,75,79-81,95-116,119-135
+api/lib/mcp/server.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 36-40,60,66-73
+src/features/drawer-shape/components/DrawerShapeActionsMenu/DrawerShapeActionsMenu.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 86
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 131,352,3400
+skills/gridfinity-layout-tool/references/tools.md
+  s_cbdce95362cca9::t_cd9e172421a5ef 17
+src/features/bin-designer/types/labelTabs.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 73-80
+  s_cbdce95362cca9::t_34cc3f1756661b 72
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 39
+src/features/drawer-shape/index.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 2
+public/schema/bin-design.schema.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 1858,1865-1867
+  s_cbdce95362cca9::t_c78f12b91b55f1 1868
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 228-246
+src/features/drawer-shape/components/DrawerShapeEditButton/DrawerShapeEditButton.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-126
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/agent/tools/drawerFit.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 2-4,19-56
+  s_cbdce95362cca9::t_b9c3e3efffaf71 57
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 5094,5100,6462
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 4098,4102,5155
+src/features/generation/worker/generators/labelSocketKeepouts.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 115-126
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 131,352,3400
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 140,373,3595
+src/shared/hooks/useDrawerFitSuggestion.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 12-14,58-61,69,116-121,129-130,150-152,177-185,230-231,306
+src/shared/utils/labelTabPlan.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 62-131
+apps/docs/baseplates/odd-shaped-drawers.md
+  s_cbdce95362cca9::t_cd9e172421a5ef 23,25-35,98-102
+  s_cbdce95362cca9::t_d07f2b1c62591d 103
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 315
+src/shared/analytics/posthog/identity.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 28-29
+src/features/drawer-shape/README.md
+  s_cbdce95362cca9::t_cd9e172421a5ef 31-35
+src/shell/defaultLanding.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-145
+src/shell/Mobile/MobileSettingsPanel/MobileSettingsPanel.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 62,178
+src/shared/hooks/useDrawerSettings.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 24-25,50,233,452
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 131,352,3400
+src/agent/tools/drawerFit.fitGridCard.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-59
+src/features/generation/worker/generators/labelTabPlanDims.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 32-36
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+api/lib/designerValidation.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 1046-1083
+api/lib/mcp/server.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 83-99
+src/shared/utils/drawerFit.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 3,6,9,81-126
+  s_cbdce95362cca9::t_352eee6b55801b 127
+src/features/bin-designer/store/slices/paramSlice/scopedUpdaters.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 90-96
+src/features/bin-designer/constants/gridfinity.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 93-95
+src/features/bin-designer/store/slices/paramSlice/compartmentActions.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 165-171
+src/App.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 39,306
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 307-311
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 98-99,165
+src/shared/components/DrawerDimensionsSummary/DrawerDimensionsSummary.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 6,26,60,161-169
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 53,66-70,281
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/shared/constants/labelPlates.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 341-346,348-353
+src/shell/Sidebar/Sidebar.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 84,364
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 52,55-66,97-103,169-194,326-386,495-496,498,500-502,530-558
+apps/docs/.vitepress/theme/components/DrawerCalculator.vue
+  s_cbdce95362cca9::t_cd9e172421a5ef 6,61-65,69-70
+src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 22,107,109-110,116-128,134-137,163,168,210,216,322,326
+src/features/drawer-shape/components/DrawerShapeEditButton/DrawerShapeEditButton.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-92
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 137,366,3530
+src/shared/components/DrawerDimensionsSummary/DrawerDimensionsSummary.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 19,78-91
+  s_cbdce95362cca9::t_fef830afc4c066 92-93
+src/shared/utils/drawerLink.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 7,109-111
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/shared/utils/drawerFit.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 49-98
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+api/lib/designerValidationConstants.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 80,82
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 140,373,3595
+docs/schemas/constraints.md
+  s_cbdce95362cca9::t_cd9e172421a5ef 63
+src/shell/defaultLanding.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-66
+src/features/baseplate/components/BaseplatePanel/ShapeControls.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-41
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 30,98
+src/features/bin-designer/store/slices/paramSlice/coreParamActions.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 61-65
+src/features/baseplate/components/BaseplatePanel/DimensionsSection.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 29,37,52-56,440
+src/features/bin-designer/store/designer.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 104-165
+src/shared/schema/binDesignKeys.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 271
+docs/schemas/bin-design.md
+  s_cbdce95362cca9::t_cd9e172421a5ef 399-418
+src/shell/BaseplateRoute/BaseplateRoute.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-22
+src/features/baseplate/components/BaseplatePanel/DimensionsSection.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 52-56
+src/shared/plan/drawerPlan.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 5,20-23,59-64,82-83,95,97-105
+src/features/baseplate/components/BaseplatePanel/BaseplatePanel.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 35,42-46,91
+src/shell/BaseplateRoute/BaseplateRoute.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-7
+src/features/generation/worker/generators/labelTabCollar.scenario.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-97
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_cd9e172421a5ef 134,359,3465
+src/features/baseplate/components/BaseplatePanel/ShapeControls.test.tsx
+  s_cbdce95362cca9::t_cd9e172421a5ef 1-73
+src/shared/hooks/useDrawerSettings.test.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 16,537-582
+  s_cbdce95362cca9::t_295b82968b75c2 583
+src/features/generation/worker/generators/dividerPatterns.ts
+  s_cbdce95362cca9::t_cd9e172421a5ef 25,207,209,215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db0675f55893d8899a736695f7ea2ecd79d01039",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
