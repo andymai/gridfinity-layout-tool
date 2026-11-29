@@ -3,6 +3,7 @@ import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { isErr } from '@/core/result';
 import { leaveOpenLayout } from '@/core/store';
+import { clearCloudShareFromURL } from '@/core/storage';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
@@ -32,6 +33,9 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
         return false;
       }
       const left = await leaveOpenLayout(() => {
+        // The importer loads a cloud share from its /l/{id} address again
+        // when the app remounts it, which would replace the plan.
+        if (useSharedPreviewStore.getState().sharedPreview?.cloudShareId) clearCloudShareFromURL();
         activateLayout(layout, SHARED_PREVIEW_ID, t('askAi.plan.opened', { name: layout.name }));
         setSharedLayoutPreview(
           layout,

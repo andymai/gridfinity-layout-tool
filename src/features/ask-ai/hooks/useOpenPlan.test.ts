@@ -83,6 +83,32 @@ describe('useOpenPlan', () => {
     expect(getCollabMode()).toEqual({ isCollaborative: false, canEdit: true, shareId: null });
   });
 
+  it('drops the address of a cloud share, so the share does not load again over the plan', async () => {
+    useLayoutStore.getState().importLayout(desk, SHARED_PREVIEW_ID, 'init');
+    useSharedPreviewStore
+      .getState()
+      .setSharedLayoutPreview(desk, 'Desk', 'Ann', 'Abc123def456', 'edit');
+    window.history.replaceState(null, '', '/l/Abc123def456');
+    const { result } = renderHook(() => useOpenPlan());
+    await act(async () => {
+      await result.current(plan);
+    });
+    expect(window.location.pathname).toBe('/');
+    expect(useSharedPreviewStore.getState().sharedPreview).toMatchObject({ source: 'plan' });
+  });
+
+  it('keeps the address of the reader own layout', async () => {
+    vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, _layout, library) =>
+      Promise.resolve(ok({ library } as SaveResult))
+    );
+    window.history.replaceState(null, '', '/l/Abc123def456/desk');
+    const { result } = renderHook(() => useOpenPlan());
+    await act(async () => {
+      await result.current(plan);
+    });
+    expect(window.location.pathname).toBe('/l/Abc123def456/desk');
+  });
+
   it('keeps the open layout when its save fails', async () => {
     vi.mocked(saveLayoutWithMetadata).mockResolvedValue(err(storageQuotaExceeded()));
     const { result } = renderHook(() => useOpenPlan());
