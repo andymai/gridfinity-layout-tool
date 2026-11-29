@@ -36,7 +36,7 @@ The tool switcher at the top left of each page has three tabs. Each tab opens on
 
 Each tool also has its own address, so you can bookmark the one you use most:
 
-- Layout editor: [gridfinitylayouttool.com](https://gridfinitylayouttool.com/)
+- Layout editor: [gridfinitylayouttool.com/?tool=layout](https://gridfinitylayouttool.com/?tool=layout)
 - Bin designer: [gridfinitylayouttool.com/designer](https://gridfinitylayouttool.com/designer)
 - Baseplate generator: [gridfinitylayouttool.com/baseplate](https://gridfinitylayouttool.com/baseplate)
 

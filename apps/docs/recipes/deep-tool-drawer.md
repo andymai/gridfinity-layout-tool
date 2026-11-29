@@ -43,7 +43,7 @@ Each tray has the same footprint as the bin under it. Its feet drop into the sta
 
 The button opens a new layout at the size of the example drawer. To use your own drawer instead:
 
-1. In the [layout editor](https://gridfinitylayouttool.com/), click <Ui k="drawerDims.addMeasured" /> in the <Ui k="sidebar.gridSize" /> group.
+1. In the [layout editor](https://gridfinitylayouttool.com/?tool=layout), click <Ui k="drawerDims.addMeasured" /> in the <Ui k="sidebar.gridSize" /> group.
 2. Type your width, depth and height, and press <kbd>Enter</kbd>.
 3. If a card shows, click <Ui k="drawerDims.suggestionUse" />.
 

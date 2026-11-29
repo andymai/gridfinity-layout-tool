@@ -38,7 +38,7 @@ Ask AI, at the side of this page, can plan a first layout for you. Tell it the d
 
 ## Step 1: Open the layout editor
 
-Open the [layout editor](https://gridfinitylayouttool.com/) in your browser. If the bin designer opens instead, click <Ui k="toolSwitcher.layout" /> in the tool switcher at the top left.
+Open the [layout editor](https://gridfinitylayouttool.com/?tool=layout) in your browser.
 
 When you have no layouts of your own yet, you get an empty layout. On a desktop screen, the grid is 10 grid units wide and 8 grid units deep. An animated hint on the grid says <Ui k="onboarding.drawTutorial.hint" />, and it stays until you draw your first bin.
 

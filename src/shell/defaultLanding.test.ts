@@ -233,6 +233,67 @@ describe('applyDefaultLanding', () => {
   });
 });
 
+describe('tool links', () => {
+  beforeEach(() => {
+    pruneAnalyticsData();
+    localStorage.removeItem(LANDING_STORAGE_KEY);
+    settings.analyticsEnabled = true;
+    settings.startIn = 'last';
+    openNewTab('/');
+  });
+
+  it.each([
+    ['layout', '/'],
+    ['bins', '/designer'],
+    ['baseplate', '/baseplate'],
+  ])('opens %s and keeps the other params', (value, path) => {
+    visit(`/?tool=${value}&utm_source=docs#top`);
+    applyDefaultLanding(false);
+    expect(currentUrl() + window.location.hash).toBe(`${path}?utm_source=docs#top`);
+  });
+
+  it('drops the param when it is the only one', () => {
+    visit('/?tool=bins');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/designer');
+  });
+
+  it('comes before the new-visitor default', () => {
+    visit('/?tool=layout');
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/');
+    expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBeNull();
+  });
+
+  it('comes before a pinned tool and the last tool', () => {
+    settings.startIn = 'baseplate';
+    recordLastTool('designer');
+    visit('/?tool=layout');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/');
+  });
+
+  it('opens on a later load in the tab', () => {
+    applyDefaultLanding(false);
+    visit('/?tool=baseplate');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/baseplate');
+  });
+
+  it('ignores an unknown tool and skips the default landing', () => {
+    visit('/?tool=garage');
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/?tool=garage');
+    expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBeNull();
+  });
+
+  it('applies only at the root', () => {
+    visit('/designer?tool=layout');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/designer?tool=layout');
+  });
+});
+
 describe('recordLastTool', () => {
   it('replaces the record with the tool the tab shows', () => {
     recordLastTool('designer');

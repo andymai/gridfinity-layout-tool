@@ -12,6 +12,13 @@ const TOOL_PATHS: Record<AppTool, string> = {
   baseplate: '/baseplate',
 };
 
+/** `/?tool=<name>` links, named the way the tool switcher labels them. */
+const LINKED_TOOLS = new Map<string, AppTool>([
+  ['layout', 'layout'],
+  ['bins', 'designer'],
+  ['baseplate', 'baseplate'],
+]);
+
 const NEUTRAL_PARAMS = new Set(['gclid', 'fbclid', 'msclkid', 'ref']);
 const AUTOMATED_AGENT = /bot|crawl|spider|slurp|lighthouse|headless|prerender/i;
 
@@ -66,12 +73,26 @@ function resolveStartTool(lastTool: AppTool | null, firstVisit: boolean): AppToo
   return 'designer';
 }
 
+function openLinkedTool(url: URL): boolean {
+  if (url.pathname !== '/') return false;
+  const tool = LINKED_TOOLS.get(url.searchParams.get('tool') ?? '');
+  if (tool === undefined) return false;
+  url.searchParams.delete('tool');
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${TOOL_PATHS[tool]}${url.search}${url.hash}`
+  );
+  return true;
+}
+
 /**
  * Open the start tool when a tab first loads the bare root: the tool the
  * "Start in" setting names, else the tool this browser showed last. With no
  * last tool, a new visitor gets the bin designer and a browser that used the
- * app before keeps the planner. Run before the first render: the routes read
- * the path once, when they mount.
+ * app before keeps the planner. A `/?tool=` link opens its tool on any load
+ * instead. Run before the first render: the routes read the path once, when
+ * they mount.
  *
  * Only the first load in a tab lands. The planner's own URL is the bare root,
  * so a reload there must not move the tab to another tool.
@@ -85,9 +106,12 @@ export function applyDefaultLanding(firstVisit: boolean): void {
       lastTool = 'designer';
       localStorage.setItem(LANDING_STORAGE_KEY, lastTool);
     }
-    if (sessionStorage.getItem(TAB_LANDED_KEY) !== null) return;
+    const firstLoad = sessionStorage.getItem(TAB_LANDED_KEY) === null;
     sessionStorage.setItem(TAB_LANDED_KEY, '1');
-    if (!isBareRoot(new URL(window.location.href)) || isAutomated()) return;
+    const url = new URL(window.location.href);
+    if (openLinkedTool(url) || !firstLoad) return;
+    // A `tool` param that names no tool still makes the URL not bare.
+    if (!isBareRoot(url) || isAutomated()) return;
     const tool = resolveStartTool(lastTool, firstVisit);
     if (tool === 'layout') return;
     window.history.replaceState(
