@@ -11,7 +11,7 @@
 // @vitest-environment node
 import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs, getGenerateBin } from './__kernel-tests__/wasmInit';
-import { boundingBox, columnCrossings } from './__kernel-tests__/meshAssertions';
+import { boundingBox, columnCrossings, meshVolume } from './__kernel-tests__/meshAssertions';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import type { BinParams, LabelTabConfig } from '@/features/bin-designer/types';
@@ -75,6 +75,19 @@ describe('label shelf under an extra wall height', () => {
   it('leaves a design saved before the shelf followed the collar where it was', () => {
     const top = tabTopZ(reporterBin({}));
     expect(top).toBeCloseTo(RAISED_CEILING_Z - COLLAR_MM, 1);
+  }, 300000);
+
+  it('keeps the interior fillet when the raised shelf sits above its top', () => {
+    // A 2.7mm collar and a 1mm rim put the shelf top 1mm over the nominal wall
+    // top, which is where the fillet's keep-out cutter ends.
+    const bin = (interiorFilletMm: number): BinParams => ({
+      ...reporterBin({ followsExtraWallHeight: true, lip: true, lipHeight: 1 }),
+      extraWallHeightMm: 2.7,
+      interiorFilletMm,
+    });
+    const plain = meshVolume(getGenerateBin()(bin(0), undefined, true));
+    const filleted = meshVolume(getGenerateBin()(bin(4), undefined, true));
+    expect(filleted - plain).toBeGreaterThan(100);
   }, 300000);
 
   it('does not grow the bin', () => {
