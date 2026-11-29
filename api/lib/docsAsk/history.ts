@@ -9,6 +9,8 @@ import {
   clientRun,
   overClientLimit,
 } from './clientTools.js';
+import { askCommand } from '../agent/index.js';
+import type { AskCommand } from '../agent/index.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { contextMessage } from './prompt.js';
@@ -35,6 +37,7 @@ const sessionIdField = z.string().regex(/^[A-Za-z0-9-]{8,64}$/);
 const doorField = z.enum(['docs', 'app']).default('docs');
 const pageField = clean(z.string().max(200));
 const localeField = clean(z.string().max(10));
+const commandField = askCommand.optional();
 
 const storedBlock = z.discriminatedUnion('type', [
   z.object({ type: z.literal('text'), text: z.string().max(MAX_BLOCK_CHARS) }),
@@ -67,6 +70,8 @@ const turnSchema = z.object({
   messages: z.array(z.array(z.unknown()).max(64)).max(MAX_MESSAGES_PER_TURN),
   /** What the reader's browser returned for the turn's browser tool calls. */
   results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS).optional(),
+  /** The task command that the reader asked with, from the app panel. */
+  command: commandField,
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type StoredTurn = z.infer<typeof turnSchema>;
@@ -78,6 +83,7 @@ const pendingSchema = z.object({
   messages: z.array(z.array(z.unknown()).max(64)).min(1).max(MAX_MESSAGES_PER_TURN),
   results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS),
   rounds: z.number().int().min(1).max(64),
+  command: commandField,
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
@@ -92,6 +98,7 @@ export const askRequestSchema = z.object({
   page: pageField,
   locale: localeField,
   turns: z.array(turnSchema).max(MAX_TURNS),
+  command: commandField,
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
 });
@@ -120,6 +127,7 @@ export interface TurnFields {
   readonly locale: string;
   readonly messages: readonly unknown[];
   readonly results?: readonly ClientResult[];
+  readonly command?: AskCommand;
 }
 
 /**
@@ -132,6 +140,8 @@ export function turnSignature(key: string, turn: TurnFields): string {
   const fields: unknown[] = [turn.question, turn.page, turn.locale, turn.messages];
   // A turn without browser results hashes as it did before they existed.
   if (turn.results !== undefined && turn.results.length > 0) fields.push(turn.results);
+  // A turn without a command hashes as it did before commands existed.
+  if (turn.command !== undefined) fields.push({ command: turn.command });
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
 }
 
@@ -292,11 +302,12 @@ export function userTurn(
   question: string,
   page: string,
   locale: string,
-  door: Door = 'docs'
+  door: Door = 'docs',
+  command?: AskCommand
 ): MessageParam[] {
   return [
     { role: 'user', content: question },
-    { role: 'system', content: contextMessage(corpus, page, locale, door) },
+    { role: 'system', content: contextMessage(corpus, page, locale, door, command) },
   ];
 }
 
@@ -321,7 +332,10 @@ export function rebuildMessages(
     const locale = localeOf(turn.locale);
     const answer = turnMessages(turn, run, locale, clientTools);
     if (answer.length === 0) continue;
-    messages.push(...userTurn(corpus, turn.question, turn.page, locale, door), ...answer);
+    messages.push(
+      ...userTurn(corpus, turn.question, turn.page, locale, door, turn.command),
+      ...answer
+    );
   }
   return messages;
 }
@@ -363,5 +377,8 @@ export function pendingMessages(
     ...results,
   ]);
   if (answer === null) return null;
-  return [...userTurn(corpus, pending.question, pending.page, pending.locale, door), ...answer];
+  return [
+    ...userTurn(corpus, pending.question, pending.page, pending.locale, door, pending.command),
+    ...answer,
+  ];
 }

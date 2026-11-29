@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
+import type { AskCommand } from '@/agent/contract';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
@@ -129,10 +130,10 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
     chatSession().newChat();
   }
 
-  function ask(question: string): void {
+  function ask(question: string, command?: AskCommand): void {
     setHelpOpen(false);
     setDraft('');
-    void chatSession().ask(question, page);
+    void chatSession().ask(question, page, command);
   }
 
   function submit(question: string = draft): void {
@@ -159,6 +160,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
         setDraft('');
         setHelpOpen(true);
       },
+      ask,
     });
     if (failed !== null) setCommandError(t(failed));
   }

@@ -257,6 +257,38 @@ describe('createSession', () => {
     expect(state.exchanges.at(-1)?.page).toBe('app/designer');
   });
 
+  it('sends a command with its question, keeps it signed in the turn, and asks it again on Retry', async () => {
+    const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'Planned.' }] }],
+        [
+          'done',
+          {
+            turn: {
+              question: '/plan 6x4',
+              page: 'app/layout',
+              locale: 'en',
+              command,
+              signature: 'a'.repeat(64),
+            },
+          },
+        ],
+      ])
+    );
+    await session.ask('/plan 6x4', 'app/layout', command);
+    expect(bodyOf(0)).toMatchObject({ question: '/plan 6x4', command });
+    expect(state.exchanges[0]).toMatchObject({ command });
+    const kept = JSON.parse(storage.getItem(KEY) ?? '{}') as { turns: { command?: unknown }[] };
+    expect(kept.turns[0].command).toEqual(command);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/layout');
+    expect(bodyOf(1)).toMatchObject({ command });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/layout');
+    expect(bodyOf(2)).not.toHaveProperty('command');
+  });
+
   it('keeps the signed turn whole, so a field that a newer server adds goes back with it', async () => {
     fetchMock.mockResolvedValueOnce(
       sse([

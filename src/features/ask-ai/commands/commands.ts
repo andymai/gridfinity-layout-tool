@@ -1,9 +1,11 @@
+import type { AskCommand } from '@/agent/contract';
 import type { AskAiMode } from '../utils/askAiMode';
 
 /** What a command may do in the panel. */
 export interface CommandHost {
   readonly newChat: () => void;
   readonly showHelp: () => void;
+  readonly ask: (question: string, command?: AskCommand) => void;
 }
 
 export interface AskAiCommand {
@@ -20,6 +22,23 @@ export interface AskAiCommand {
 }
 
 const EVERY_TOOL: readonly AskAiMode[] = ['layout', 'designer', 'baseplate'];
+
+const SIZE = /^(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|in|u)?(?:\s+|$)([\s\S]*)$/i;
+// Without a unit, a size that a grid could have is in grid units, and a larger one in mm.
+const LARGEST_GRID = 30;
+
+/** The drawer of /plan, from what the reader typed after it, or null when it names no size. */
+export function planArgs(args: string): AskCommand | null {
+  const match = SIZE.exec(args.trim());
+  if (!match) return null;
+  const width = Number(match[1].replace(',', '.'));
+  const depth = Number(match[2].replace(',', '.'));
+  if (!(width > 0 && depth > 0)) return null;
+  const typed = match.at(3)?.toLowerCase() as AskCommand['unit'] | undefined;
+  const unit = typed ?? (width <= LARGEST_GRID && depth <= LARGEST_GRID ? 'u' : 'mm');
+  const holds = match[4].trim().slice(0, 200);
+  return { name: 'plan', width, depth, unit, ...(holds === '' ? {} : { holds }) };
+}
 
 export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
   {
@@ -39,6 +58,19 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
     descriptionKey: 'askAi.command.help',
     run: (_args, _typed, host) => {
       host.showHelp();
+      return null;
+    },
+  },
+  {
+    name: 'plan',
+    modes: ['layout'],
+    kind: 'task',
+    argsKey: 'askAi.command.planArgs',
+    descriptionKey: 'askAi.command.plan',
+    run: (args, typed, host) => {
+      const command = planArgs(args);
+      if (command === null) return 'askAi.command.planNeedsSize';
+      host.ask(typed, command);
       return null;
     },
   },

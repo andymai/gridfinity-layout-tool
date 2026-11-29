@@ -151,6 +151,25 @@ describe('AskAiPanel', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it('sends /plan with its drawer, and says what it needs without a size', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/plan spices' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByRole('alert')).toHaveTextContent('Give the drawer size after /plan');
+    expect(fetchMock).not.toHaveBeenCalled();
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Planned.' }] }]])
+    );
+    fireEvent.change(field, { target: { value: '/plan 6x4 screws' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('/plan 6x4 screws');
+    expect(bodyOf(0)).toMatchObject({
+      question: '/plan 6x4 screws',
+      command: { name: 'plan', width: 6, depth: 4, unit: 'u', holds: 'screws' },
+    });
+  });
+
   it('keeps an unsent question when the panel closes, and clears it on send', async () => {
     const first = render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {

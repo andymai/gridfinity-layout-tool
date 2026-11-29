@@ -7,6 +7,7 @@ export {
   PLAN_LINK_VERSION,
   PROPOSE_CHANGES,
   READER_TOOL_NAMES,
+  askCommand,
   binSizeForInput,
   drawerFitInput,
   formatMyLayouts,
@@ -31,6 +32,7 @@ export {
   splitPlanInput,
 } from './_generated/server.js';
 export type {
+  AskCommand,
   DrawerFitInput,
   DrawerFitOutput,
   MyLayoutData,

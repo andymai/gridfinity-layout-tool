@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { AskCommand } from './lib/agent/index.js';
 import { runAgent } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult, RoundBudget } from './lib/docsAsk/agent.js';
 import { CLIENT_TOOLS } from './lib/docsAsk/clientTools.js';
@@ -152,6 +153,8 @@ interface TurnRequest {
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
   readonly locale: string;
+  /** A task command from the app panel's command menu. */
+  readonly command?: AskCommand;
   readonly source: DocsSource;
   readonly run: ToolRunner;
   readonly messages: Parameters<typeof runAgent>[0]['messages'];
@@ -240,7 +243,12 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
     });
-    const fields = { question: turn.question, page: turn.page, locale: turn.locale };
+    const fields = {
+      question: turn.question,
+      page: turn.page,
+      locale: turn.locale,
+      ...(turn.command === undefined ? {} : { command: turn.command }),
+    };
     const results = turn.earlier.results;
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
@@ -321,7 +329,11 @@ async function handleAsk(
   if (await resting(door)) {
     return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
   }
-  const { sessionId, question, page, turns, analytics } = body.data;
+  const { sessionId, question, page, turns, analytics, command } = body.data;
+  // Commands come from the app panel's menu; the docs door takes none, so its requests stay as they were.
+  if (command !== undefined && door !== 'app') {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
+  }
   const { source, run, history } = await prepare(turns, body.data.locale, door);
   const locale = source.locale(body.data.locale);
   return streamTurn(res, {
@@ -331,9 +343,10 @@ async function handleAsk(
     question,
     page,
     locale,
+    ...(command === undefined ? {} : { command }),
     source,
     run,
-    messages: [...history, ...userTurn(source.corpus, question, page, locale, door)],
+    messages: [...history, ...userTurn(source.corpus, question, page, locale, door, command)],
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -392,6 +405,7 @@ async function handleResume(
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
+    ...(pending.command === undefined ? {} : { command: pending.command }),
     source,
     run,
     messages: [...history, ...current],

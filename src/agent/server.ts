@@ -26,6 +26,8 @@ export type {
   ReaderToolName,
 } from './contract/reader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
+export { askCommand } from './contract/commands';
+export type { AskCommand } from './contract/commands';
 export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './contract/calculators';
 export { runBinSizeFor, runPrintEstimate, runSplitPlan } from './tools/calculators';
 export {

@@ -7051,6 +7051,10 @@ const en: Record<string, string> = {
   'askAi.command.menu': 'Commands',
   'askAi.command.new': 'Start a new chat',
   'askAi.command.help': 'Show what Ask AI can do here',
+  'askAi.command.plan': 'Plan a drawer and open it as a preview',
+  'askAi.command.planArgs': '<W>x<D> [what it holds]',
+  'askAi.command.planNeedsSize':
+    'Give the drawer size after /plan, for example /plan 450x380 spices.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',

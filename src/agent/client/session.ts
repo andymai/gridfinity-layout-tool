@@ -14,6 +14,7 @@ import {
   withTurn,
   withoutLastTurn,
 } from './history';
+import type { AskCommand } from '@/agent/contract';
 import type { Conversation, StoredTurn } from './history';
 import { readEvents } from './stream';
 import type {
@@ -72,11 +73,12 @@ function isCall(value: unknown): value is BrowserCall {
 const sendable = (turns: readonly StoredTurn[]): unknown[] =>
   turns.map(({ traceId: _local, plans: _drawn, ...turn }) => turn);
 
-function exchange(id: number, question: string, page: string): Exchange {
+function exchange(id: number, question: string, page: string, command?: AskCommand): Exchange {
   return {
     id,
     question,
     page,
+    ...(command === undefined ? {} : { command }),
     text: '',
     thinking: '',
     steps: [],
@@ -148,8 +150,8 @@ export function createSession(host: SessionHost): Session {
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
-  function push(question: string, page: string): Exchange {
-    state.exchanges.push(exchange(nextId++, question, page));
+  function push(question: string, page: string, command?: AskCommand): Exchange {
+    state.exchanges.push(exchange(nextId++, question, page, command));
     return state.exchanges[state.exchanges.length - 1];
   }
 
@@ -288,11 +290,11 @@ export function createSession(host: SessionHost): Session {
     if (next !== null) void answerRequest(next, {});
   }
 
-  async function ask(question: string, page: string): Promise<void> {
+  async function ask(question: string, page: string, command?: AskCommand): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
     abandonRequests();
-    const current = push(text, page);
+    const current = push(text, page, command);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
@@ -310,6 +312,7 @@ export function createSession(host: SessionHost): Session {
           page,
           locale,
           turns: sendable(before.turns),
+          ...(command === undefined ? {} : { command }),
           analytics,
         },
         abort.signal
@@ -466,7 +469,7 @@ export function createSession(host: SessionHost): Session {
     if (last.applied) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page);
+    await ask(last.question, page, last.command);
   }
 
   function newChat(): void {

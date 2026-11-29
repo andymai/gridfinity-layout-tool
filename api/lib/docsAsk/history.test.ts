@@ -262,6 +262,30 @@ describe('browser tool results', () => {
     expect(turnSignature(KEY, { ...fields, results: [shared] })).not.toBe(before);
   });
 
+  it('signs a task command into the turn, and puts its guidance after the question again', () => {
+    const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
+    const fields = {
+      question: '/plan 6x4',
+      page: 'app/layout',
+      locale: 'en',
+      messages: [[answer]],
+    };
+    const plain = turnSignature(KEY, fields);
+    const planned = turnSignature(KEY, { ...fields, command });
+    expect(planned).not.toBe(plain);
+    expect(turnSignature(KEY, { ...fields, command: { ...command, width: 7 } })).not.toBe(planned);
+    const rebuilt = rebuildMessages(
+      corpus,
+      [{ ...fields, command, signature: planned }],
+      run,
+      localeOf,
+      signed,
+      clientTools,
+      'app'
+    );
+    expect(JSON.stringify(rebuilt[1])).toContain('The reader used the /plan command');
+  });
+
   it('answers a browser call from its stored result, and a server call by running it', () => {
     run.mockClear();
     const messages = rebuildMessages(

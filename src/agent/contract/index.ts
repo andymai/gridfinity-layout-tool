@@ -24,6 +24,8 @@ export type {
   ReaderToolName,
 } from './reader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
+export { askCommand } from './commands';
+export type { AskCommand } from './commands';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
