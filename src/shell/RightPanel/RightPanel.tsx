@@ -1,7 +1,6 @@
 import React, { Suspense, useState, useRef, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useViewStore } from '@/core/store/view';
-import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
@@ -37,15 +36,7 @@ const SnapshotHistory = lazyWithRetry(() =>
 
 type RightPanelTab = 'inspector' | 'history';
 
-export interface RightPanelProps {
-  /**
-   * Desktop: the Ask AI dock takes this panel's place while it is open, and
-   * the collapsed strip brings Inspector and History back beside it.
-   */
-  readonly askAiDock?: boolean;
-}
-
-export function RightPanel({ askAiDock = false }: RightPanelProps = {}) {
+export function RightPanel() {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<RightPanelTab>('inspector');
   const [printListExpanded, setPrintListExpanded] = useState(true);
@@ -60,21 +51,15 @@ export function RightPanel({ askAiDock = false }: RightPanelProps = {}) {
     }
   }, []);
 
-  const view = useViewStore(
+  const { collapsed, docked, toggle, setLayoutExportOpen } = useViewStore(
     useShallow((state) => ({
-      collapsed: state.rightPanelCollapsed,
+      // A dock in the panel's place hides it until the reader brings it back.
+      collapsed: state.rightPanelYielded ? !state.rightPanelPeek : state.rightPanelCollapsed,
+      docked: state.rightPanelYielded,
       toggle: state.toggleRightPanel,
       setLayoutExportOpen: state.setLayoutExportOpen,
     }))
   );
-  const { setLayoutExportOpen } = view;
-  const docked = useAskAiStore((s) => askAiDock && s.open);
-  const inspectorShown = useAskAiStore((s) => s.inspectorShown);
-  // The reader's own collapse choice stays as it was for when Ask AI closes.
-  const collapsed = docked ? !inspectorShown : view.collapsed;
-  const toggle = docked
-    ? () => useAskAiStore.getState().setInspectorShown(!inspectorShown)
-    : view.toggle;
 
   // Use shared inspector hook
   const inspector = useBinInspector();

@@ -6,6 +6,7 @@ import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { MutationsContext } from '@/shared/contexts';
+import { useViewStore } from '@/core/store/view';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { AskAiMount } from '../AskAiMount';
@@ -74,7 +75,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   const { isMobile, isTablet, viewportWidth } = useResponsive();
   const variant = askAiVariant(isMobile, isTablet, viewportWidth);
   const open = useAskAiStore((s) => s.open);
-  const inspectorShown = useAskAiStore((s) => s.inspectorShown);
+  const inspectorShown = useViewStore((s) => s.rightPanelPeek);
   const mutations = useMutationsRelay((s) => s.mutations);
   // The portal's own element passes its box through, so the wrapper inside lays it out.
   const [dock] = useState(() => {
@@ -84,6 +85,12 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   });
   const desktop = variant === 'dock' || variant === 'side';
   const side = variant === 'side';
+
+  // In the layout editor the open dock holds the right panel's place.
+  const yields = variant === 'dock' && mode === 'layout' && open;
+  useEffect(() => {
+    useViewStore.getState().setRightPanelYielded(yields);
+  }, [yields]);
 
   // Only the dock changes the grid's room, so the drawer fits to it again.
   const refits = variant === 'dock' && mode === 'layout';

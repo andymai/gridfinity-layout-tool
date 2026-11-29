@@ -27,8 +27,6 @@ interface AskAiState {
   /** The day's spend cap is reached: the panel says so and takes no question. */
   readonly resting: boolean;
   readonly open: boolean;
-  /** Layout: the reader brought Inspector and History back beside the open dock. */
-  readonly inspectorShown: boolean;
   readonly draft: string;
   /** Counts the requests to focus the question field, such as the shortcut's. */
   readonly focusTick: number;
@@ -36,7 +34,6 @@ interface AskAiState {
   /** Opens Ask AI and puts the cursor in its question field. */
   readonly focusQuestion: () => void;
   readonly toggle: () => void;
-  readonly setInspectorShown: (shown: boolean) => void;
   readonly setDraft: (draft: string) => void;
 }
 
@@ -44,18 +41,14 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   available: false,
   resting: false,
   open: false,
-  inspectorShown: false,
   focusTick: 0,
   draft: typeof window === 'undefined' ? '' : readDraft(),
-  // Closing Ask AI gives the right panel back, so the next open starts without it.
-  setOpen: (open) =>
-    set({ open: open && get().available, ...(open ? {} : { inspectorShown: false }) }),
+  setOpen: (open) => set({ open: open && get().available }),
   toggle: () => get().setOpen(!get().open),
   focusQuestion: () => {
     if (!get().available) return;
     set({ open: true, focusTick: get().focusTick + 1 });
   },
-  setInspectorShown: (inspectorShown) => set({ inspectorShown }),
   setDraft: (draft) => {
     keepDraft(draft);
     set({ draft });
@@ -93,7 +86,6 @@ export function resetAskAiAvailability(): void {
     available: false,
     resting: false,
     open: false,
-    inspectorShown: false,
     focusTick: 0,
   });
 }

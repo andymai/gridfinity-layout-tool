@@ -35,6 +35,14 @@ interface ViewState {
   // Desktop panel states
   leftPanelCollapsed: boolean;
   rightPanelCollapsed: boolean;
+  /**
+   * A dock, such as Ask AI's, holds the right panel's place. The reader's
+   * own collapse setting then stays as it is, and a toggle shows the panel
+   * beside the dock or hides it again.
+   */
+  rightPanelYielded: boolean;
+  /** The right panel shows beside the dock that holds its place. */
+  rightPanelPeek: boolean;
 
   contextMenu: ContextMenuState | null;
 
@@ -70,6 +78,8 @@ interface ViewActions {
   // Panels
   toggleLeftPanel: () => void;
   toggleRightPanel: () => void;
+  /** A dock takes or gives back the right panel's place; either way the panel starts hidden beside it. */
+  setRightPanelYielded: (yielded: boolean) => void;
 
   // Context menu (backwards compatible - accepts single ID or array)
   showContextMenu: (
@@ -110,6 +120,8 @@ export const INITIAL_VIEW_STATE = {
   showOtherLayers: true,
   leftPanelCollapsed: false,
   rightPanelCollapsed: false,
+  rightPanelYielded: false,
+  rightPanelPeek: false,
   contextMenu: null as ContextMenuState | null,
   highlightedCategoryId: null as CategoryId | null,
   highlightedRowLabel: null as number | null,
@@ -160,9 +172,13 @@ export const useViewStore = create<ViewStore>((set) => ({
     })),
 
   toggleRightPanel: () =>
-    set((state) => ({
-      rightPanelCollapsed: !state.rightPanelCollapsed,
-    })),
+    set((state) =>
+      state.rightPanelYielded
+        ? { rightPanelPeek: !state.rightPanelPeek }
+        : { rightPanelCollapsed: !state.rightPanelCollapsed }
+    ),
+
+  setRightPanelYielded: (yielded) => set({ rightPanelYielded: yielded, rightPanelPeek: false }),
 
   // Context menu actions
   showContextMenu: (binIdsOrId, position, source = 'grid') => {

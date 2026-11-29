@@ -1,7 +1,6 @@
 import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, render, screen, fireEvent, within } from '@testing-library/react';
-import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { RightPanel } from '@/shell/RightPanel';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
@@ -250,24 +249,25 @@ describe('RightPanel', () => {
 
   describe('beside the Ask AI dock', () => {
     it('gives the dock its place, brings Inspector and History back, and keeps the reader choice', () => {
-      useAskAiStore.setState({ available: true });
-      useAskAiStore.getState().setOpen(true);
-      const { container } = render(<RightPanel askAiDock />);
+      useViewStore.getState().setRightPanelYielded(true);
+      const { container } = render(<RightPanel />);
       expect(container.querySelector('aside')).toHaveStyle({ width: '48px' });
       fireEvent.click(screen.getByRole('button', { name: 'Show Inspector and History' }));
-      expect(useAskAiStore.getState().inspectorShown).toBe(true);
+      expect(useViewStore.getState().rightPanelPeek).toBe(true);
       expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse right panel' }));
+      expect(container.querySelector('aside')).toHaveStyle({ width: '48px' });
       expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
-      act(() => useAskAiStore.getState().setOpen(false));
-      expect(useAskAiStore.getState().inspectorShown).toBe(false);
+      act(() => useViewStore.getState().setRightPanelYielded(false));
       expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
     });
 
-    it('stays as it is where Ask AI is not a dock', () => {
-      useAskAiStore.setState({ available: true });
-      useAskAiStore.getState().setOpen(true);
+    it('lets a toggle from elsewhere, such as Edit in a bin menu, act on the dock and not the setting', () => {
+      useViewStore.getState().setRightPanelYielded(true);
       const { container } = render(<RightPanel />);
+      act(() => useViewStore.getState().toggleRightPanel());
       expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
     });
   });
 

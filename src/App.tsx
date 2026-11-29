@@ -454,7 +454,7 @@ export default function App() {
 
           {/* Right panel - Selection & Actions */}
           <PanelErrorBoundary panelName="Inspector">
-            <RightPanel askAiDock={askAi.docked} />
+            <RightPanel />
           </PanelErrorBoundary>
           {askAi.slots.askAiDock}
         </div>

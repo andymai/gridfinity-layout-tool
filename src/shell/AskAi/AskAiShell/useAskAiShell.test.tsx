@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
+import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
@@ -127,6 +128,18 @@ describe('useAskAiShell', () => {
     expect(room()).toBe('0px');
   });
 
+  it('holds the place of the right panel in the layout editor while the dock is open', () => {
+    const { rerender } = render(<App mode="layout" />);
+    expect(useViewStore.getState().rightPanelYielded).toBe(false);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(useViewStore.getState().rightPanelYielded).toBe(true);
+    rerender(<App mode="designer" />);
+    expect(useViewStore.getState().rightPanelYielded).toBe(false);
+    rerender(<App mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(useViewStore.getState().rightPanelYielded).toBe(false);
+  });
+
   it('picks a dock from 1280 px, a side sheet below it, then the overlay and the sheet', () => {
     const forms: AskAiShellVariant[] = [
       askAiVariant(false, false, 1280),
@@ -166,7 +179,7 @@ describe('useAskAiShell', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     vi.advanceTimersByTime(300);
     expect(fit).toHaveBeenCalledTimes(1);
-    act(() => useAskAiStore.getState().setInspectorShown(true));
+    act(() => useViewStore.getState().toggleRightPanel());
     vi.advanceTimersByTime(300);
     expect(fit).toHaveBeenCalledTimes(2);
     window.removeEventListener('fit-to-screen', fit);
