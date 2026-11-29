@@ -1,0 +1,19 @@
+src/features/ask-ai/utils/askAiChat.ts
+  s_cbdce95362cca9::t_2f03ac4dff6c8f 10-11,103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0259b0ed880987b307d489f07bfecf0793672c02",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
