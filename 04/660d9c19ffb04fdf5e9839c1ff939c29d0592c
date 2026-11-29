@@ -1,0 +1,59 @@
+src/features/ask-ai/utils/changeGroups.test.ts
+  s_cbdce95362cca9::t_0b31801e45c395 64-79,84-117
+  s_cbdce95362cca9::t_141da27b4a39f5 118-120
+src/shell/Tablet/TabletPanelOverlay/TabletPanelOverlay.test.tsx
+  s_cbdce95362cca9::t_258c2f64b572a9 2-4,42-72
+  s_cbdce95362cca9::t_d47f710aaac8ec 73
+src/features/ask-ai/store/askAiDecisions.ts
+  s_cbdce95362cca9::t_38ad00dc7864cb 3,44-47,52,55-56,62-63
+src/shell/Modals/HelpModal/HelpModal.tsx
+  s_cbdce95362cca9::t_c65bdaf59cf05e 73-76
+src/features/ask-ai/utils/changeGroups.ts
+  s_cbdce95362cca9::t_0b31801e45c395 12-14,16-17,51-60,86-94,96-104,133,135
+src/shell/AskAi/askAiPanelLoader.ts
+  s_cbdce95362cca9::t_ccbf483ec3aec5 1-2,4-6
+  s_cbdce95362cca9::t_d10214c72cfd14 3,7-20
+src/shell/Tablet/TabletPanelOverlay/TabletPanelOverlay.tsx
+  s_cbdce95362cca9::t_258c2f64b572a9 16-18,21,23-27,30-33
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.tsx
+  s_cbdce95362cca9::t_38ad00dc7864cb 24
+src/shell/Modals/HelpModal/shellShortcuts.ts
+  s_cbdce95362cca9::t_c65bdaf59cf05e 14-17
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_cbdce95362cca9::t_0b31801e45c395 98-100,103-117
+src/features/ask-ai/components/AskAiDecisionRow/AskAiDecisionRow.test.tsx
+  s_cbdce95362cca9::t_38ad00dc7864cb 6,45,49-71
+  s_cbdce95362cca9::t_bb5ace11bb8b42 72
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_cbdce95362cca9::t_99fcb6c860844b 117
+  s_cbdce95362cca9::t_d10214c72cfd14 6,11-14,144,152
+  s_cbdce95362cca9::t_8a535ce965a791 5,9-10,15-21,137-143,145-151
+  s_cbdce95362cca9::t_79542c8fe10cfc 153
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_cbdce95362cca9::t_d10214c72cfd14 12,45-46
+  s_cbdce95362cca9::t_ccbf483ec3aec5 132
+src/shell/AskAi/AskAiOfflineBoundary/AskAiOfflineBoundary.tsx
+  s_cbdce95362cca9::t_ccbf483ec3aec5 10-11,33-34
+  s_cbdce95362cca9::t_8ec8af2f2670d2 35-36
+src/shell/Modals/HelpModal/helpEntryAggregator.ts
+  s_cbdce95362cca9::t_c65bdaf59cf05e 30,32
+src/shell/Modals/HelpModal/HelpModal.test.tsx
+  s_cbdce95362cca9::t_ecb9ff8e2ab4d0 2-3,63-72
+  s_cbdce95362cca9::t_22336375d736b7 73-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04660d9c19ffb04fdf5e9839c1ff939c29d0592c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
