@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { PathPoint } from '@/shared/types/bin';
 import { polylineCrosses } from '@/shared/utils/outlineSegments';
-import { cuttablePolyline } from '@/shared/utils/pathCutoutOutline';
+import { cuttablePolyline, flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import {
   cleanOutline,
@@ -61,6 +61,78 @@ function cleaned(name: string, region: Region, settings: CleanupSettings) {
   return found;
 }
 
+/** Points along each cubic of a ring, from the curve's own formula, at most 0.005 mm apart. */
+function curvePoints(ring: readonly PathPoint[]): Pt[] {
+  const out: Pt[] = [];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    const c1 = { x: a.x + (a.handleOut?.dx ?? 0), y: a.y + (a.handleOut?.dy ?? 0) };
+    const c2 = { x: b.x + (b.handleIn?.dx ?? 0), y: b.y + (b.handleIn?.dy ?? 0) };
+    const reach = Math.hypot(c1.x - a.x, c1.y - a.y) + Math.hypot(c2.x - c1.x, c2.y - c1.y);
+    const n = Math.max(1, Math.ceil((reach + Math.hypot(b.x - c2.x, b.y - c2.y)) / 0.005));
+    for (let k = 0; k < n; k++) {
+      const t = k / n;
+      const u = 1 - t;
+      out.push({
+        x: u ** 3 * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t ** 3 * b.x,
+        y: u ** 3 * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t ** 3 * b.y,
+      });
+    }
+  });
+  return out;
+}
+
+function inRing(p: Pt, ring: readonly Pt[]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[i];
+    const b = ring[j];
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+function toRing(p: Pt, ring: readonly Pt[]): number {
+  let best = Infinity;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2));
+    best = Math.min(best, Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t));
+  }
+  return best;
+}
+
+/**
+ * The shortfall found by brute force, apart from `inwardDeviation`: each
+ * point of the original against the cleaned rings drawn from the cubics'
+ * own formula and as the builder cuts them, by ray casting, and each point of
+ * those rings against the original.
+ */
+function bruteShortfall(held: CleanedOutline, original: Region): number {
+  const inPocket = (p: Pt, rings: readonly (readonly Pt[])[]) =>
+    inRing(p, rings[0]) && !rings.slice(1).some((hole) => inRing(p, hole));
+  const originalRings = [original.outline, ...original.holes];
+  const near = (p: Pt, rings: readonly (readonly Pt[])[]) =>
+    Math.min(...rings.map((ring) => toRing(p, ring)));
+  let worst = 0;
+  for (const flatten of [curvePoints, flattenPathToPolyline]) {
+    const rings = [held.path, ...held.holes].map((ring) => flatten(ring));
+    for (const p of originalRings.flat()) {
+      if (!inPocket(p, rings)) worst = Math.max(worst, near(p, rings));
+    }
+    for (const q of rings.flat()) {
+      if (inPocket(q, originalRings)) worst = Math.max(worst, near(q, originalRings));
+    }
+  }
+  return worst;
+}
+
 describe('cleanOutline, never inward', () => {
   it('strays inside the original by default, so the tests below can fail', () => {
     let worst = 0;
@@ -98,6 +170,24 @@ describe('cleanOutline, never inward', () => {
       }
     });
   });
+
+  // A check that shares no code with the gauge, on a spread of fits.
+  it.each(OUTLINES)(
+    'holds %s by a brute-force check from the curves themselves',
+    (name, region) => {
+      const spread = FITS.filter(
+        (s) =>
+          (s.simplify === 0.1 && s.curves && !s.straighten) ||
+          (s.simplify === 0.5 && !s.curves && !s.straighten) ||
+          (s.simplify === 1 && s.curves && s.straighten) ||
+          (s.simplify === 2 && s.curves && !s.straighten)
+      );
+      for (const settings of spread) {
+        const { held } = cleaned(name, region, settings);
+        if (held) expect(bruteShortfall(held, region)).toBeLessThan(NONE_MM);
+      }
+    }
+  );
 
   it('holds the original through rounding', () => {
     const rounded: CleanupSettings = {
