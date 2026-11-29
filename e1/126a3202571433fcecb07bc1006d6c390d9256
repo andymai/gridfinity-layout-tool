@@ -1,0 +1,41 @@
+scripts/route-generators.ts
+  s_cbdce95362cca9::t_9317aa48a8456a 1-5,8-12,14-16,32-36
+  s_cbdce95362cca9::t_19a8ad82d7d537 6-7,13,17-31
+scripts/route-generators.core.ts
+  s_cbdce95362cca9::t_c9d9c9714620ae 1-77,79-120,126-143,146-154,156-180
+  s_cbdce95362cca9::t_a1ef6c1f0e17b2 78,121-125,144-145,155
+tsconfig.scripts.json
+  s_cbdce95362cca9::t_c0a438a7ad7002 26
+scripts/ci-generator-routing.test.ts
+  s_cbdce95362cca9::t_a5f2379daa391e 1-80,82-84,86-93,95-97,99-101,103-105,107-109,111-117,120-122,124-136
+  s_cbdce95362cca9::t_1bf46490542dd1 81,85,94,98,102,106,110,118-119,123
+scripts/route-generators.core.test.ts
+  s_cbdce95362cca9::t_c164e57df484ff 1-174,179-183,188-269
+  s_cbdce95362cca9::t_532679f0c42268 175-178,184-187
+.claude/skills/release-and-ci/SKILL.md
+  s_cbdce95362cca9::t_b98d979cd97793 21
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_b98d979cd97793 21
+  s_cbdce95362cca9::t_675cbd661e3631 3
+.github/workflows/ci.yml
+  s_cbdce95362cca9::t_2f3991b6a0e834 153-233,235-236,272-277,280,282
+  s_cbdce95362cca9::t_73b70ead9da637 72-77,91-92
+  s_cbdce95362cca9::t_6e8731e8541950 393,399-401,403,405
+  s_cbdce95362cca9::t_05ed4a041ab674 436-461,463-471
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1126a3202571433fcecb07bc1006d6c390d9256",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
