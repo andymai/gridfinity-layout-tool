@@ -1,0 +1,278 @@
+src/features/bin-designer/components/DesignPreviewLayer/DesignPreviewLayer.tsx
+  s_cbdce95362cca9::t_3a4405ad856b17 41
+  s_cbdce95362cca9::t_7cb8d23e87de45 68
+  s_cbdce95362cca9::t_5909c46f4d1320 69
+  s_cbdce95362cca9::t_d8b9d4dbeeb4b4 1-40,42-67,70-74
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 1992-1993
+src/features/bin-designer/components/panel/pages/PrintPage/PrintPage.test.tsx
+  s_cbdce95362cca9::t_f58cd698f661ba 102-108
+  s_cbdce95362cca9::t_5496329c114dc9 5-10,81-101,109-113
+  s_cbdce95362cca9::t_3cd88dec490bef 114
+src/features/bin-designer/components/preview/OverhangHighlight/OverhangHighlight.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 15,40
+src/features/bin-designer/components/VersionHistory/VersionHistory.tsx
+  s_cbdce95362cca9::t_abeb722e655b5e 11-14,47-50,117,139,224-230,235-239,265,287
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.test.ts
+  s_cbdce95362cca9::t_a0d6d970c2bf15 2,21-22,243-292
+  s_cbdce95362cca9::t_71b27db4f6f757 293
+src/features/bin-designer/components/preview/BinSplitLines/BinSplitLines.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 15,45
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 1992-1993
+src/features/bin-designer/utils/splitPieces.ts
+  s_cbdce95362cca9::t_d1e78858a8325f 1-42
+src/features/bin-designer/hooks/useGeneration.ts
+  s_cbdce95362cca9::t_7198d61204b004 26-33
+  s_cbdce95362cca9::t_33660568a1371c 95,128-130,144,146,205,207,212,225,250,282,284,291,304,315,318,320,323
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/components/PreviewCanvas/useCanvasViewState.test.ts
+  s_cbdce95362cca9::t_0cab854424f01f 1-8,10-148
+  s_cbdce95362cca9::t_d9989d69ff4129 9
+src/features/bin-designer/utils/buildPolicy.test.ts
+  s_cbdce95362cca9::t_2a725f86820025 1-32
+  s_cbdce95362cca9::t_bf6532b33e4e4c 33-34
+src/features/bin-designer/components/preview/LabelPlateMeshes/LabelPlateMeshes.tsx
+  s_cbdce95362cca9::t_dd7e8918ced319 96-106
+  s_cbdce95362cca9::t_d5d8bbb85aad90 20
+src/features/bin-designer/utils/generationPayload.test.ts
+  s_cbdce95362cca9::t_fd581f08d6f279 1-38
+src/features/bin-designer/store/displayedDesign.ts
+  s_cbdce95362cca9::t_cc5d0301484d74 1-125
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_cbdce95362cca9::t_189967dc3f3a5f 32,93-94
+  s_cbdce95362cca9::t_c6cb3dd9fdd5b8 95
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/store/slices/historySlice.ts
+  s_cbdce95362cca9::t_92d0bbf538144c 175-180
+src/features/bin-designer/hooks/useSplitPreview.ts
+  s_cbdce95362cca9::t_c933dab825ac31 32,34
+  s_cbdce95362cca9::t_463bc1745478e9 35,199,247
+src/features/bin-designer/components/preview/GhostSlotLines/GhostSlotLines.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 13,43
+src/features/bin-designer/utils/designPreview.ts
+  s_cbdce95362cca9::t_3acce63e8d7abd 36,99,103-110,124,126-131,138-144,150,153
+  s_cbdce95362cca9::t_96d87bf6d620e9 1-35,37-98,100-102,111-123,125,132-137,145-149,151-152,154-253
+src/features/bin-designer/components/preview/GhostDividerPieces/GhostDividerPieces.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 21,86
+src/features/bin-designer/components/preview/GhostWireframe/GhostWireframe.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 14,26
+src/features/bin-designer/components/preview/LidMesh/LidMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 24,67
+src/features/bin-designer/components/preview/GhostDividerPieces/useDividerBedFit.ts
+  s_cbdce95362cca9::t_d5d8bbb85aad90 3,14
+src/features/bin-designer/hooks/useGeneration.test.ts
+  s_cbdce95362cca9::t_c5eb8721cf29a8 895-1013
+src/features/bin-designer/utils/editorIdle.ts
+  s_cbdce95362cca9::t_c5230b9e736a6d 4,8-11,14,28-29,35-36
+  s_cbdce95362cca9::t_3fd8fc5c0166fc 37-39
+src/features/bin-designer/components/preview/SlideTrayMesh/SlideTrayMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 19,49
+src/features/bin-designer/components/PreviewCanvas/canvasViews.ts
+  s_cbdce95362cca9::t_bc089d74b1c491 1-73
+src/features/bin-designer/components/preview/LidGuideLine/LidGuideLine.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 14,34-35
+src/features/bin-designer/components/preview/GhostAuthoredDividers/GhostAuthoredDividers.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 13,37
+src/features/bin-designer/utils/designPreviewBuild.ts
+  s_cbdce95362cca9::t_c1ccda7600f080 1-39,42-57,61-79,81-93,95-103,105-109,111-121,123-137,139-142,144-155
+  s_cbdce95362cca9::t_3a4405ad856b17 40-41,58-60,80,94,104,110,122,138,143
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 22,52
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_cbdce95362cca9::t_a8e2f5d336fbce 171-174,486-497,501-512,519,521-523,534,536,538,556,565,572,723,812-813,820,841,845,848
+  s_cbdce95362cca9::t_a223ba7448bec4 272-329,423,425-427,431-432,434
+  s_cbdce95362cca9::t_d5d8bbb85aad90 203,252,402-403,409-410,413
+  s_cbdce95362cca9::t_a8aeddbfa8bce8 378,386
+  s_cbdce95362cca9::t_3a34fe4100eefc 20-23,89-90,141-146,148-170,175-194,213,230,232,234
+  s_cbdce95362cca9::t_3a4405ad856b17 147,208-211
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2088-2089
+src/features/bin-designer/types/designerState.ts
+  s_cbdce95362cca9::t_1e6223f44dcb8e 461-462
+src/features/bin-designer/hooks/useAssembledHeight.ts
+  s_cbdce95362cca9::t_d5d8bbb85aad90 16,42
+src/features/bin-designer/components/preview/GhostCompartmentPreview/GhostCompartmentPreview.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 15,35
+src/features/bin-designer/components/preview/GhostHandles/GhostHandles.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 13,45
+src/features/bin-designer/components/PreviewCanvas/previewCanvasCamera.tsx
+  s_cbdce95362cca9::t_dd7e8918ced319 96-98,126-127
+  s_cbdce95362cca9::t_2116e4455a6f8f 41
+  s_cbdce95362cca9::t_d946388d5d7c29 16,18,88-95,99-125,128-134,149,160-165,226-233,284-294
+src/features/bin-designer/components/preview/StackPlateMesh/StackPlateMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 17,53
+src/features/bin-designer/components/preview/GhostLidCutouts/GhostLidCutouts.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 24-25,43
+src/features/bin-designer/utils/generationPayload.ts
+  s_cbdce95362cca9::t_67526dbc597627 1-72
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 16-17,44
+src/features/bin-designer/components/preview/GhostKnives/GhostKnives.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 19,31
+src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
+  s_cbdce95362cca9::t_ba61113b425634 77,105,138,181,200,205,241,248
+  s_cbdce95362cca9::t_dd7e8918ced319 25-28
+  s_cbdce95362cca9::t_2536ce2e606fb0 131,157,277-287
+  s_cbdce95362cca9::t_d5d8bbb85aad90 66,73-76
+src/features/bin-designer/components/preview/GhostWallCutouts/GhostWallCutouts.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 14,48
+src/features/bin-designer/utils/designPreview.test.ts
+  s_cbdce95362cca9::t_23d3706003f509 160-163,208-211,378-381
+  s_cbdce95362cca9::t_cd8080aaf04755 17,394-439
+  s_cbdce95362cca9::t_a7f1f69404646f 1-16,18-159,164-207,212-377,382-393,440-441
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2342-2343
+src/features/bin-designer/hooks/useCommunityPublish.ts
+  s_cbdce95362cca9::t_03c107d910c9c5 28,95-101,199-203
+src/features/bin-designer/index.ts
+  s_cbdce95362cca9::t_5a679947dcfaa3 29-45
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_cbdce95362cca9::t_95e5eeb99ee916 241-312
+  s_cbdce95362cca9::t_c594e7bfcf49e4 47
+  s_cbdce95362cca9::t_db8a6ac2c8a7ff 1,5
+src/features/bin-designer/components/preview/BinMesh/BinMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 18,53
+eslint.config.js
+  s_cbdce95362cca9::t_f10d18bda560aa 688-729
+src/features/bin-designer/components/DesignPreviewLayer/DesignPreviewLayer.test.tsx
+  s_cbdce95362cca9::t_c1061b7135a027 1-115
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 21,46
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2961-2962
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/components/VersionHistory/VersionHistory.test.tsx
+  s_cbdce95362cca9::t_5496329c114dc9 2,11,267-272,274-289
+  s_cbdce95362cca9::t_f58cd698f661ba 273
+  s_cbdce95362cca9::t_70a376d15473c6 290-291
+src/features/bin-designer/components/preview/DetachableFeetMesh/DetachableFeetMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 15,41
+src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 16,25,32-34
+src/features/bin-designer/components/DesignerPage/DesignerMainContent.tsx
+  s_cbdce95362cca9::t_189967dc3f3a5f 15,90,107,124,146
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
+  s_cbdce95362cca9::t_e5f40477180428 10-13,39-43,70-71,84,87,90,93,96-101,214,219,229
+src/features/bin-designer/utils/bridgeLease.ts
+  s_cbdce95362cca9::t_98aaf94569d174 1-15,20-138
+  s_cbdce95362cca9::t_cf4e852ee874dc 16-19
+src/features/bin-designer/hooks/useCommunityPublish.test.ts
+  s_cbdce95362cca9::t_5496329c114dc9 1,18,525-561
+  s_cbdce95362cca9::t_794a15a24cba5b 562
+src/features/bin-designer/components/preview/GhostSurfaceText/GhostSurfaceText.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 19,30-31
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 1992-1993
+src/features/bin-designer/hooks/useActiveColorZones.ts
+  s_cbdce95362cca9::t_d5d8bbb85aad90 3,13
+src/features/bin-designer/components/preview/SlantSupportMesh/SlantSupportMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 12,34
+src/features/bin-designer/components/preview/SplitBinMeshes/SplitBinMeshes.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 12,137
+src/features/bin-designer/store/displayedDesign.test.tsx
+  s_cbdce95362cca9::t_ebb62161fca902 1-4,6-76,85-116,118-141
+  s_cbdce95362cca9::t_eec4240d03348d 5,77-84,117
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_cbdce95362cca9::t_dd7e8918ced319 82
+  s_cbdce95362cca9::t_e2629c053e9dce 14,78-81,89-93,99,118,123-127,152,154,185,187,189,205,213,363-364,366,386
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_cbdce95362cca9::t_7f09e32c7087d5 79
+  s_cbdce95362cca9::t_60a6274f27bacb 239-252,256-264
+  s_cbdce95362cca9::t_cb0bfe1c278d08 253-255
+src/features/bin-designer/components/preview/GhostDividers/GhostDividers.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 14,26
+src/features/bin-designer/store/designPreview.ts
+  s_cbdce95362cca9::t_b6cd394824098e 1-48
+src/features/bin-designer/components/PreviewCanvas/useCanvasViewState.ts
+  s_cbdce95362cca9::t_ef86de6aeecd65 1-185
+  s_cbdce95362cca9::t_9ff77040124cad 186-188
+  s_18acbce49192dc::t_1521da07a22e1e 189-190
+src/features/bin-designer/types/generation.ts
+  s_cbdce95362cca9::t_334845d42ecacd 95-97
+  s_cbdce95362cca9::t_7e46019ce4cb57 98-99
+  s_cbdce95362cca9::t_0ce049b4dab087 94
+src/features/bin-designer/constants/defaults.ts
+  s_cbdce95362cca9::t_cd5f3a003a4b28 279
+src/features/bin-designer/components/preview/KnifeRestMesh/KnifeRestMesh.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 16,43
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/components/VersionHistory/VersionEntry.tsx
+  s_cbdce95362cca9::t_abeb722e655b5e 16-17,35,112-113,185
+src/features/bin-designer/components/panel/pages/PrintPage/PrintPage.tsx
+  s_cbdce95362cca9::t_abeb722e655b5e 4,29,64-65,70-74
+src/features/bin-designer/utils/bridgeLease.test.ts
+  s_cbdce95362cca9::t_98ddfad0b7c994 1-146
+src/features/bin-designer/components/DesignPreviewLayer/index.ts
+  s_cbdce95362cca9::t_e2be1c9fce1abc 1
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2056-2057
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2088-2089
+src/features/bin-designer/hooks/useSplitPreview.test.ts
+  s_cbdce95362cca9::t_1e48babdd96975 13
+  s_cbdce95362cca9::t_5fdc8f97e4f401 252-271
+src/features/bin-designer/utils/buildPolicy.ts
+  s_cbdce95362cca9::t_f3a8b20a447bcf 1-30
+  s_cbdce95362cca9::t_ca2a2ab541d081 31-33
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_cbdce95362cca9::t_c6696032940bdf 13-28,265-279,281-287,646-702,707-722,743-783
+  s_cbdce95362cca9::t_7da2a56d7a066e 723-728,733,735-741
+  s_cbdce95362cca9::t_290aaf998d9839 742
+  s_cbdce95362cca9::t_347a1c850fbaad 729-732,734
+  s_cbdce95362cca9::t_f58cd698f661ba 703-706
+  s_cbdce95362cca9::t_d58693edfbc1df 784
+src/features/bin-designer/store/designPreview.test.ts
+  s_cbdce95362cca9::t_6a7e6d2bd9e3c0 1-44
+src/features/bin-designer/components/preview/GhostScoops/GhostScoops.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 20,56
+.claude/skills/bin-designer/SKILL.md
+  s_cbdce95362cca9::t_80be56f52f9e56 272-289
+src/features/bin-designer/hooks/useZoneColoredMesh.ts
+  s_cbdce95362cca9::t_d5d8bbb85aad90 13,69,77,83
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_0bc0d45333d6c0 2024-2025
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_cbdce95362cca9::t_024374a8cd2c96 17,65-67,112-121
+src/features/bin-designer/components/PreviewCanvas/ColorToolOverlay.tsx
+  s_cbdce95362cca9::t_d5d8bbb85aad90 18,74
+  s_cbdce95362cca9::t_daecb5bd29ca00 26
+  s_cbdce95362cca9::t_dd7e8918ced319 214
+src/features/bin-designer/utils/editorIdle.test.ts
+  s_cbdce95362cca9::t_746b93246001ec 42-81
+  s_cbdce95362cca9::t_24788b3150570b 3-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a250a67d4f428c13580862cd8ae96c462d311574",
+  "prompts": {},
+  "sessions": {
+    "s_18acbce49192dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "agent-a866322430bb2fadc",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
