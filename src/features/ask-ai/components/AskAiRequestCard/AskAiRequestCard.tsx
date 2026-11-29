@@ -479,7 +479,7 @@ export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRe
               </Button>
               <Button
                 variant="ghost"
-                className="flex-none whitespace-nowrap"
+                className="basis-full"
                 disabled={busy}
                 onClick={() => answerReads(false)}
               >
