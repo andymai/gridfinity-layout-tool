@@ -25,6 +25,10 @@ export {
   loadRegistry,
   subscribeToRegistry,
 } from './store';
+// Ghost pockets on the cutout board: a proposed change shown without touching
+// the design, for Ask AI's cutout preview to drive from the shell.
+export { showGhostPockets, clearGhostPockets, useGhostPockets } from './store';
+export type { GhostPockets } from './store';
 
 // --- Constants ---
 // The client copy of the dimension limits that api/lib/designerValidationConstants.ts enforces.

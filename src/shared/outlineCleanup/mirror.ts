@@ -133,6 +133,26 @@ function keepHalf(region: Region, axis: MirrorAxis, keep: 'low' | 'high'): Regio
   return onePocket(joined);
 }
 
+/**
+ * `region` joined to its mirror image about `axis`: the smallest symmetric
+ * pocket that holds all of it. An island stays only where it and its mirror
+ * image overlap. Null when the two fall apart into several pockets.
+ */
+export function mirrorUnion(region: Region, axis: MirrorAxis): Region | null {
+  const shape: Polygon = [toRing(region.outline), ...region.holes.map(toRing)];
+  const mirrored: Polygon = shape.map((ring) =>
+    ring.map(([x, y]) => {
+      const r = reflect({ x, y }, axis);
+      return [r.x, r.y] as [number, number];
+    })
+  );
+  try {
+    return onePocket(polygonClipping.union(shape, mirrored));
+  } catch {
+    return null;
+  }
+}
+
 function resample(ring: readonly Pt[]): Pt[] {
   let perimeter = 0;
   for (let i = 0; i < ring.length; i++) {

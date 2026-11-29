@@ -1,0 +1,154 @@
+import { describe, it, expect } from 'vitest';
+import type { PathPoint } from '@/shared/types/bin';
+import { polylineCrosses } from '@/shared/utils/outlineSegments';
+import { cuttablePolyline } from '@/shared/utils/pathCutoutOutline';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import {
+  cleanOutline,
+  NO_CLEANUP,
+  type CleanedOutline,
+  type CleanupSettings,
+} from './cleanOutline';
+import { inwardDeviation } from './inwardDeviation';
+import { mirrorAxis, type Region } from './mirror';
+import type { Pt } from './runs';
+import { handMadeOutlines, tracedOutlines } from './testing/cleanupFixtures';
+
+/** What still counts as no inward deviation at all, in mm: rounding, not a fit. */
+const NONE_MM = 1e-3;
+
+const OUTLINES: [string, Region][] = [...tracedOutlines(), ...handMadeOutlines()];
+
+/** Every fit the controls can ask for, rounding and mirroring aside. */
+const FITS: CleanupSettings[] = [0, 0.1, 0.3, 0.5, 1, 2].flatMap((simplify) =>
+  [false, true].flatMap((curves) =>
+    [false, true].map((straighten) => ({ ...NO_CLEANUP, simplify, curves, straighten }))
+  )
+);
+
+const corners = (ring: readonly Pt[]): PathPoint[] =>
+  ring.map((p) => ({ x: p.x, y: p.y, handleIn: null, handleOut: null, symmetric: false }));
+
+/** How far, in mm, the cleaned pocket reaches outside the original. */
+function outwardDeviation(cleaned: CleanedOutline, original: Region): number {
+  return inwardDeviation(
+    { path: corners(original.outline), holes: original.holes.map(corners) },
+    {
+      outline: flattenPath(cleaned.path, 0.002),
+      holes: cleaned.holes.map((h) => flattenPath(h, 0.002)),
+    }
+  );
+}
+
+/** No ring crosses itself, as drawn or as the builder cuts it. */
+const simple = (cleaned: CleanedOutline): boolean =>
+  [cleaned.path, ...cleaned.holes].every(
+    (ring) => !polylineCrosses(flattenPath(ring)) && cuttablePolyline(ring) !== null
+  );
+
+/** Each outline cleaned once per setting, by default and holding the original. */
+const cleanings = new Map<string, { plain: CleanedOutline | null; held: CleanedOutline | null }>();
+function cleaned(name: string, region: Region, settings: CleanupSettings) {
+  const key = `${name}|${JSON.stringify(settings)}`;
+  let found = cleanings.get(key);
+  if (!found) {
+    found = {
+      plain: cleanOutline(region, settings),
+      held: cleanOutline(region, { ...settings, neverInward: true }),
+    };
+    cleanings.set(key, found);
+  }
+  return found;
+}
+
+describe('cleanOutline, never inward', () => {
+  it('strays inside the original by default, so the tests below can fail', () => {
+    let worst = 0;
+    for (const [name, region] of OUTLINES) {
+      for (const settings of FITS) {
+        const { plain } = cleaned(name, region, settings);
+        if (plain) worst = Math.max(worst, inwardDeviation(plain, region));
+      }
+    }
+    expect(worst).toBeGreaterThan(0.5);
+  });
+
+  describe.each(OUTLINES)('on %s', (name, region) => {
+    it.each(FITS)(
+      'holds the whole original at simplify $simplify, curves $curves, straighten $straighten',
+      (settings) => {
+        const { plain, held } = cleaned(name, region, settings);
+        // A fit that crosses itself has no inside to hold anything; one that
+        // does not, holding the original, does not either.
+        if (plain && simple(plain)) expect(held).not.toBeNull();
+        if (!held) return;
+        expect(simple(held)).toBe(true);
+        expect(inwardDeviation(held, region)).toBeLessThan(NONE_MM);
+      }
+    );
+
+    // Squaring a slanted edge leaves a wedge as wide as the slant, so only
+    // fits that square nothing have a bound: the push takes up what the fit
+    // fell short, and a spike's tip, which reaches out further, is capped.
+    it('grows the pocket by little more than the simplify setting, unless edges are squared', () => {
+      for (const settings of FITS.filter((s) => !s.straighten)) {
+        const { held } = cleaned(name, region, settings);
+        if (!held) continue;
+        expect(outwardDeviation(held, region)).toBeLessThan(settings.simplify + 0.75);
+      }
+    });
+  });
+
+  it('holds the original through rounding', () => {
+    const rounded: CleanupSettings = {
+      ...NO_CLEANUP,
+      simplify: 0.3,
+      curves: true,
+      straighten: true,
+      roundInside: 2,
+      neverInward: true,
+    };
+    for (const [, region] of OUTLINES.slice(0, 4)) {
+      const held = cleanOutline(region, rounded);
+      if (!held) throw new Error('nothing left');
+      expect(inwardDeviation(held, region)).toBeLessThan(NONE_MM);
+    }
+  });
+
+  // Keeping one half would cut into the other, so the mirror holds both the
+  // original and its mirror image, whichever half the setting names.
+  it('mirrors to a pocket that holds the original and its mirror image', () => {
+    for (const [, region] of OUTLINES.slice(0, 4)) {
+      const axis = mirrorAxis(region.outline, 'detected');
+      const c = Math.cos(2 * axis.angle);
+      const s2 = Math.sin(2 * axis.angle);
+      const reflect = (ring: readonly Pt[]) =>
+        ring.map((p) => {
+          const dx = p.x - axis.origin.x;
+          const dy = p.y - axis.origin.y;
+          return { x: axis.origin.x + dx * c + dy * s2, y: axis.origin.y + dx * s2 - dy * c };
+        });
+      const mirrored = { outline: reflect(region.outline), holes: region.holes.map(reflect) };
+      for (const keep of ['low', 'high', 'average'] as const) {
+        const held = cleanOutline(region, {
+          ...NO_CLEANUP,
+          simplify: 0.3,
+          curves: true,
+          mirror: { axis: 'detected', keep },
+          neverInward: true,
+        });
+        if (!held) throw new Error('nothing left');
+        expect(inwardDeviation(held, region)).toBeLessThan(NONE_MM);
+        expect(inwardDeviation(held, mirrored)).toBeLessThan(NONE_MM);
+      }
+    }
+  });
+
+  it('keeps today’s fit when the option is off', () => {
+    const [, region] = OUTLINES[0];
+    const settings = { ...NO_CLEANUP, simplify: 0.5, curves: true };
+    expect(cleanOutline(region, { ...settings, neverInward: false })).toEqual(
+      cleanOutline(region, settings)
+    );
+  });
+});

@@ -1,0 +1,266 @@
+/**
+ * How far a cleaned pocket falls inside the pocket it was cleaned from: the
+ * most that any part of the original lies outside the cleaned one, or any
+ * part of the cleaned outline reaches into the original. Zero when the
+ * cleaned pocket holds the whole original.
+ */
+
+import type { PathPoint } from '@/shared/types/bin';
+import { flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import type { Region } from './mirror';
+import type { Pt } from './runs';
+
+export interface CleanedRings {
+  readonly path: readonly PathPoint[];
+  readonly holes: readonly (readonly PathPoint[])[];
+}
+
+/** Spacing, in mm, of the points measured along every ring. */
+const SAMPLE_MM = 0.02;
+/** Chord tolerance, in mm, for the cleaned outline's curves as drawn. */
+const DRAWN_TOLERANCE_MM = 0.002;
+
+function signedArea(ring: readonly Pt[]): number {
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return area / 2;
+}
+
+/** `ring` with coincident neighbours dropped, wound so that the pocket lies on its left. */
+function pocketOnLeft(ring: readonly Pt[], isHole: boolean): Pt[] {
+  const out: Pt[] = [];
+  for (const p of ring) {
+    const last = out.at(-1);
+    if (!last || last.x !== p.x || last.y !== p.y) out.push(p);
+  }
+  while (out.length > 1 && out[0].x === out.at(-1)?.x && out[0].y === out.at(-1)?.y) out.pop();
+  const positive = signedArea(out) > 0;
+  return positive === !isHole ? out : out.reverse();
+}
+
+/** Points along `ring` no further apart than `SAMPLE_MM`, its corners among them. */
+function samples(ring: readonly Pt[]): Pt[] {
+  const out: Pt[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / SAMPLE_MM));
+    for (let k = 0; k < steps; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps });
+    }
+  }
+  return out;
+}
+
+const STRIDE = 1 << 20;
+
+/**
+ * A pocket's rings on a grid, for the signed distance from any point to the
+ * pocket's edge: positive outside the pocket, negative inside.
+ */
+class PocketIndex {
+  private readonly xs: Float64Array;
+  private readonly ys: Float64Array;
+  /** Each vertex's next and previous vertex on its own ring. */
+  private readonly next: Int32Array;
+  private readonly prev: Int32Array;
+  /** The pocket turns left at the vertex: inside it is inside both edges there. */
+  private readonly convex: Uint8Array;
+  private readonly cells = new Map<number, number[]>();
+  private readonly size: number;
+  private readonly minX: number;
+  private readonly minY: number;
+  private readonly spanX: number;
+  private readonly spanY: number;
+
+  constructor(rings: readonly (readonly Pt[])[]) {
+    const wound = rings
+      .map((ring, i) => pocketOnLeft(ring, i > 0))
+      .filter((ring) => ring.length >= 3);
+    const n = wound.reduce((sum, ring) => sum + ring.length, 0);
+    this.xs = new Float64Array(n);
+    this.ys = new Float64Array(n);
+    this.next = new Int32Array(n);
+    this.prev = new Int32Array(n);
+    this.convex = new Uint8Array(n);
+    let base = 0;
+    let perimeter = 0;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const ring of wound) {
+      const m = ring.length;
+      ring.forEach((p, k) => {
+        const i = base + k;
+        this.xs[i] = p.x;
+        this.ys[i] = p.y;
+        this.next[i] = base + ((k + 1) % m);
+        this.prev[i] = base + ((k - 1 + m) % m);
+        const a = ring[(k - 1 + m) % m];
+        const b = ring[(k + 1) % m];
+        this.convex[i] = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) > 0 ? 1 : 0;
+        perimeter += Math.hypot(b.x - p.x, b.y - p.y);
+        minX = Math.min(minX, p.x);
+        minY = Math.min(minY, p.y);
+        maxX = Math.max(maxX, p.x);
+        maxY = Math.max(maxY, p.y);
+      });
+      base += m;
+    }
+    this.minX = minX;
+    this.minY = minY;
+    this.size = Math.max(0.05, (4 * perimeter) / Math.max(1, n));
+    this.spanX = Math.ceil((maxX - minX) / this.size) + 1;
+    this.spanY = Math.ceil((maxY - minY) / this.size) + 1;
+    for (let e = 0; e < n; e++) {
+      const f = this.next[e];
+      const x0 = this.cell(Math.min(this.xs[e], this.xs[f]), minX);
+      const x1 = this.cell(Math.max(this.xs[e], this.xs[f]), minX);
+      const y0 = this.cell(Math.min(this.ys[e], this.ys[f]), minY);
+      const y1 = this.cell(Math.max(this.ys[e], this.ys[f]), minY);
+      for (let ix = x0; ix <= x1; ix++) {
+        for (let iy = y0; iy <= y1; iy++) {
+          const key = ix * STRIDE + iy;
+          const list = this.cells.get(key);
+          if (list) list.push(e);
+          else this.cells.set(key, [e]);
+        }
+      }
+    }
+  }
+
+  private cell(v: number, origin: number): number {
+    return Math.floor((v - origin) / this.size);
+  }
+
+  /** Squared distance from `p` to edge `e`, and where along it the nearest point lies. */
+  private toEdge(px: number, py: number, e: number): { d2: number; t: number } {
+    const f = this.next[e];
+    const ax = this.xs[e];
+    const ay = this.ys[e];
+    const dx = this.xs[f] - ax;
+    const dy = this.ys[f] - ay;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+    const qx = ax + dx * t - px;
+    const qy = ay + dy * t - py;
+    return { d2: qx * qx + qy * qy, t };
+  }
+
+  /** Whether `p` lies left of edge `e`, the pocket's side. */
+  private leftOf(px: number, py: number, e: number): boolean {
+    const f = this.next[e];
+    const cross =
+      (this.xs[f] - this.xs[e]) * (py - this.ys[e]) - (this.ys[f] - this.ys[e]) * (px - this.xs[e]);
+    return cross > 0;
+  }
+
+  signedDistance(p: Pt): number {
+    let best = -1;
+    let bestD2 = Infinity;
+    let bestT = 0;
+    const consider = (e: number) => {
+      const { d2, t } = this.toEdge(p.x, p.y, e);
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = e;
+        bestT = t;
+      }
+    };
+    const cx = this.cell(p.x, this.minX);
+    const cy = this.cell(p.y, this.minY);
+    const visit = (ix: number, iy: number) => {
+      if (ix < 0 || iy < 0 || ix >= this.spanX || iy >= this.spanY) return;
+      const list = this.cells.get(ix * STRIDE + iy);
+      if (list) for (const e of list) consider(e);
+    };
+    // Square rings of cells outward from the point's own, from the first that
+    // reaches the grid, until no cell further out can hold a nearer edge.
+    const first = Math.max(0, -cx, cx - this.spanX + 1, -cy, cy - this.spanY + 1);
+    const last = first + Math.max(this.spanX, this.spanY);
+    for (let r = first; r <= last; r++) {
+      if (r === 0) visit(cx, cy);
+      for (let k = -r; k <= r && r > 0; k++) {
+        visit(cx + k, cy - r);
+        visit(cx + k, cy + r);
+        if (k > -r && k < r) {
+          visit(cx - r, cy + k);
+          visit(cx + r, cy + k);
+        }
+      }
+      if (best >= 0 && Math.sqrt(bestD2) <= r * this.size) break;
+    }
+    if (best < 0) return Infinity;
+    const d = Math.sqrt(bestD2);
+    if (d === 0) return 0;
+    let inside: boolean;
+    if (bestT > 0 && bestT < 1) {
+      inside = this.leftOf(p.x, p.y, best);
+    } else {
+      // Nearest at a vertex: inside both edges at a convex one, either at a reflex one.
+      const v = bestT === 0 ? best : this.next[best];
+      const before = this.leftOf(p.x, p.y, this.prev[v]);
+      const after = this.leftOf(p.x, p.y, v);
+      inside = this.convex[v] === 1 ? before && after : before || after;
+    }
+    return inside ? -d : d;
+  }
+}
+
+function ringsOf(region: Region): Pt[][] {
+  return [region.outline, ...region.holes].map((ring) => [...ring]);
+}
+
+/** The rings of a cleaned outline, as drawn and as the builder cuts them. */
+function cleanedRingSets(cleaned: CleanedRings): Pt[][][] {
+  const rings = [cleaned.path, ...cleaned.holes];
+  return [
+    rings.map((ring) => flattenPath(ring, DRAWN_TOLERANCE_MM)),
+    rings.map((ring) => flattenPathToPolyline(ring)),
+  ];
+}
+
+/**
+ * Measures cleaned outlines against one original, which is indexed and
+ * sampled once however many outlines it measures.
+ */
+export class InwardGauge {
+  private readonly original: PocketIndex;
+  private readonly originalSamples: Pt[];
+
+  constructor(original: Region) {
+    const rings = ringsOf(original);
+    this.original = new PocketIndex(rings);
+    this.originalSamples = rings.flatMap(samples);
+  }
+
+  /** Measured against a set of rings, the first the outline and the rest its islands. */
+  private shortfall(rings: readonly (readonly Pt[])[]): number {
+    const cleaned = new PocketIndex(rings);
+    let worst = 0;
+    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p));
+    for (const p of rings.flatMap(samples)) {
+      worst = Math.max(worst, -this.original.signedDistance(p));
+    }
+    return worst;
+  }
+
+  /** How far, in mm, the cleaned pocket falls inside the original, drawn or cut. */
+  measure(cleaned: CleanedRings): number {
+    return Math.max(...cleanedRingSets(cleaned).map((rings) => this.shortfall(rings)));
+  }
+}
+
+/**
+ * How far, in mm, `cleaned` falls inside `original`, as drawn or as the
+ * builder cuts it: 0 when the cleaned pocket holds the whole original.
+ */
+export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
+  return new InwardGauge(original).measure(cleaned);
+}

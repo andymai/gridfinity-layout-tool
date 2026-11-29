@@ -75,6 +75,7 @@ import { useTranslation } from '@/i18n';
 import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import { useCutoutWorkspaceCamera } from './useCutoutWorkspaceCamera';
 import { useCutoutWorkspacePointer } from './useCutoutWorkspacePointer';
+import { useGhostPocketMarks } from './useGhostPocketMarks';
 import { usePhotoDropAndPaste, type PhotoArrival } from './usePhotoDropAndPaste';
 import { ScanToolIcon } from '@/design-system/Icon';
 import { buildCutoutContextActions } from './cutoutWorkspaceContextActions';
@@ -203,6 +204,7 @@ export function CutoutWorkspace() {
   // boss is a hole the cut must leave intact. Both are the same question, so
   // both feed one flagged set, one banner and one clamp.
   const meshAssets = useLoadedMeshAssets(params.meshAssets);
+  const ghostMarks = useGhostPocketMarks(cutoutTarget, cutouts, meshAssets);
   const cutoutBoard = useMemo(
     () => ({
       width: binWidth,
@@ -937,6 +939,7 @@ export function CutoutWorkspace() {
                 rulerMeasurement={rulerMeasurement}
                 rulerZoomRef={rulerZoomRef}
                 sceneOverlay={library.sceneOverlay}
+                ghostMarks={ghostMarks}
               />
               {library.hint}
             </div>

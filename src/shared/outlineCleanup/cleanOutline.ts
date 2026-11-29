@@ -1,13 +1,18 @@
 import { MAX_PATH_POINTS, MIN_PATH_POINTS, type PathPoint } from '@/shared/types/bin';
+import { polylineCrosses } from '@/shared/utils/outlineSegments';
+import { flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { closeRegion, type ClosedRegion } from './closeRegion';
+import { InwardGauge } from './inwardDeviation';
 import {
   mirrorAxis,
   mirrorRegion,
+  mirrorUnion,
   type MirrorAxisKind,
   type MirrorKeep,
   type Region,
 } from './mirror';
+import { offsetPath } from './offsetPath';
 import { fitRing, type Pt } from './runs';
 
 export interface MirrorSetting {
@@ -25,6 +30,15 @@ export interface CleanupSettings {
   readonly mirror: MirrorSetting | null;
   /** Radius, in mm, every inside corner is rounded to; 0 leaves them. */
   readonly roundInside: number;
+  /**
+   * The cleaned pocket holds the whole original: no outline moves inside it
+   * and no island grows into it, as drawn or as cut, so a pocket never gets
+   * tighter than its clearance. The fit then strays only outward, by about
+   * `simplify`, and a squared edge sits on the outermost point it squares. A
+   * mirror joins the pocket to its mirror image, whichever half
+   * `mirror.keep` names, since keeping one half could cut into the other.
+   */
+  readonly neverInward?: boolean;
 }
 
 export const NO_CLEANUP: CleanupSettings = {
@@ -60,7 +74,8 @@ function fitWithin(
   ring: readonly Pt[],
   tolerance: number,
   settings: CleanupSettings,
-  axisAngle: number
+  axisAngle: number,
+  keep: 'outside' | 'inside' | undefined
 ): PathPoint[] | null {
   let t = tolerance;
   for (let i = 0; i <= MAX_LOOSENINGS; i++) {
@@ -69,6 +84,8 @@ function fitWithin(
       curves: settings.curves,
       axisAngle: settings.straighten ? axisAngle : null,
       window: Math.max(1, 3 * t),
+      keep,
+      loopFree: keep !== undefined,
     });
     if (path.length <= MAX_PATH_POINTS) return path.length >= MIN_PATH_POINTS ? path : null;
     t *= LOOSEN;
@@ -88,12 +105,92 @@ function fitRegion(
   settings: CleanupSettings,
   axisAngle: number
 ): CleanedOutline | null {
-  const path = fitWithin(region.outline, tolerance, settings, axisAngle);
+  // Holding the original, a squared edge keeps to the pocket's side of what
+  // it squares: out past an outline, in past an island.
+  const hold = settings.neverInward === true;
+  const path = fitWithin(
+    region.outline,
+    tolerance,
+    settings,
+    axisAngle,
+    hold ? 'outside' : undefined
+  );
   if (!path) return null;
   const holes = region.holes
-    .map((hole) => fitWithin(hole, tolerance, settings, axisAngle))
+    .map((hole) => fitWithin(hole, tolerance, settings, axisAngle, hold ? 'inside' : undefined))
     .filter((hole): hole is PathPoint[] => hole !== null);
   return { path, holes };
+}
+
+/** Shortfall, in mm, that still counts as holding the original: rounding, not a fit. */
+const HOLD_MM = 1e-4;
+/** Pushes out before a cleaned pocket that still falls short gives up. */
+const MAX_PUSHES = 12;
+/** Least share of a push assumed to come through, which caps the next push at 8 times the shortfall. */
+const MIN_THROUGH = 0.125;
+/** Shares of `simplify` a fit that holds the original is tried at, in turn. */
+const HOLD_FIT_SHARES = [0.5, 1];
+
+function polygonArea(ring: readonly Pt[]): number {
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return area / 2;
+}
+
+/** `cleaned` grown by `d` mm: its outline out, its islands in, an island that closes up gone. */
+function grown(cleaned: CleanedOutline, d: number): CleanedOutline {
+  const holes = cleaned.holes.flatMap((hole) => {
+    const shrunk = offsetPath(hole, -d);
+    const before = polygonArea(flattenPath(hole));
+    const after = polygonArea(flattenPath(shrunk));
+    return Math.sign(after) === Math.sign(before) && Math.abs(after) > 1e-6 ? [shrunk] : [];
+  });
+  return { path: offsetPath(cleaned.path, d), holes };
+}
+
+/** Whether a ring crosses itself as drawn or as the builder cuts it. */
+const crosses = (ring: readonly PathPoint[]): boolean =>
+  polylineCrosses(flattenPath(ring)) || polylineCrosses(flattenPathToPolyline(ring));
+
+/**
+ * `cleaned` pushed out just far enough to hold all of `original`. The push is
+ * the same everywhere, so squared edges stay square and every curve keeps its
+ * shape. An offset curve can fall short of the true offset, so the push grows
+ * by what is still short, scaled by how much of the last push came through,
+ * each time from the fitted outline.
+ *
+ * An island that crosses itself is dropped, which only grows the pocket.
+ * Null when it cannot get there: an outline that crosses itself has no
+ * inside to measure, and a push that leaves more short than before means it
+ * folds over itself somewhere, where pushing further only folds it more.
+ */
+function holding(fitted: CleanedOutline, original: Region): CleanedOutline | null {
+  const cleaned = { path: fitted.path, holes: fitted.holes.filter((hole) => !crosses(hole)) };
+  if (crosses(cleaned.path)) return null;
+  const gauge = new InwardGauge(original);
+  let push = 0;
+  let before = { push: 0, short: Infinity };
+  for (let i = 0; i <= MAX_PUSHES; i++) {
+    const current = push > 0 ? grown(cleaned, push) : cleaned;
+    const short = gauge.measure(current);
+    if (short <= HOLD_MM) {
+      if (crosses(current.path)) return null;
+      return { path: current.path, holes: current.holes.filter((hole) => !crosses(hole)) };
+    }
+    if (short >= before.short) return null;
+    // Of the last push, the share that the shortfall went down by.
+    const through =
+      Number.isFinite(before.short) && push > before.push
+        ? (before.short - short) / (push - before.push)
+        : 1;
+    before = { push, short };
+    push += short / Math.min(1, Math.max(MIN_THROUGH, through)) + HOLD_MM;
+  }
+  return null;
 }
 
 /**
@@ -103,7 +200,8 @@ function fitRegion(
  * comes after the fit so it rounds the outline's real corners, not every dip
  * in a traced edge's noise. Every step starts from the rings it is given, so
  * a caller that keeps the original and re-runs on each change never
- * compounds one fit on another. Null when the steps leave no pocket.
+ * compounds one fit on another. Null when the steps leave no pocket, or,
+ * with `neverInward`, when no outline that holds the original comes out.
  *
  * `rounded` keeps the roundings already made of this one `region`, for a
  * caller re-running on every step of a slider: the raster close is slow.
@@ -114,17 +212,50 @@ export function cleanOutline(
   axisAngle = 0,
   rounded?: RoundingCache
 ): CleanedOutline | null {
+  if (!settings.neverInward) return cleanSteps(region, settings, axisAngle, rounded, 1).cleaned;
+  // Holding the original, the fit strays half as far either way first, and
+  // the push that follows takes up the inward half, so the outline ends up
+  // between the original and `simplify` outside it. A finer fit to a noisy
+  // outline can fold where a coarser one does not, so the full fit follows.
+  let tried = -1;
+  for (const share of HOLD_FIT_SHARES) {
+    const tolerance = Math.max(settings.simplify * share, FLOOR_MM);
+    if (tolerance === tried) continue;
+    tried = tolerance;
+    const steps = cleanSteps(region, settings, axisAngle, rounded, share);
+    const held = steps.cleaned && holding(steps.cleaned, steps.target);
+    if (held) return held;
+  }
+  return null;
+}
+
+/**
+ * The steps, and the region they started fitting from: the original, or its
+ * union with its mirror image, which holds the original too.
+ */
+function cleanSteps(
+  region: Region,
+  settings: CleanupSettings,
+  axisAngle: number,
+  rounded: RoundingCache | undefined,
+  share: number
+): { cleaned: CleanedOutline | null; target: Region } {
+  const hold = settings.neverInward === true;
   let current = region;
   if (settings.mirror) {
     const axis = mirrorAxis(current.outline, settings.mirror.axis);
-    const mirrored = mirrorRegion(current, axis, settings.mirror.keep);
-    if (!mirrored) return null;
+    const mirrored = hold
+      ? mirrorUnion(current, axis)
+      : mirrorRegion(current, axis, settings.mirror.keep);
+    if (!mirrored) return { cleaned: null, target: region };
     current = mirrored;
   }
-  const fitted = fitRegion(current, Math.max(settings.simplify, FLOOR_MM), settings, axisAngle);
-  if (!fitted || settings.roundInside <= 0) return fitted;
+  const done = (cleaned: CleanedOutline | null) => ({ cleaned, target: current });
+  const simplify = settings.simplify * share;
+  const fitted = fitRegion(current, Math.max(simplify, FLOOR_MM), settings, axisAngle);
+  if (!fitted || settings.roundInside <= 0) return done(fitted);
 
-  const key = JSON.stringify({ ...settings, axisAngle });
+  const key = JSON.stringify({ ...settings, axisAngle, share });
   let closed = rounded?.get(key);
   if (closed === undefined) {
     const dense = {
@@ -134,6 +265,6 @@ export function cleanOutline(
     closed = closeRegion(dense, settings.roundInside);
     rounded?.set(key, closed);
   }
-  if (!closed) return null;
-  return fitRegion(closed.region, Math.max(settings.simplify, closed.pixel), settings, axisAngle);
+  if (!closed) return done(null);
+  return done(fitRegion(closed.region, Math.max(simplify, closed.pixel), settings, axisAngle));
 }

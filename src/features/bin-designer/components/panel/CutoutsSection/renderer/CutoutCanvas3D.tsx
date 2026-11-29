@@ -31,6 +31,8 @@ import type { TransformHandle } from '../handlers/pointTransform';
 import type { AlignmentGuide } from '../geometry';
 import { selectionVisualBounds } from '../cutoutGroups';
 import { SceneContent } from './SceneContent';
+import { GhostPockets3D } from './GhostPockets3D';
+import type { GhostMarks } from './ghostPocketMarks';
 
 /** Read the user's selected bin preview color */
 const PREVIEW_COLOR_KEY = 'gridfinity-designer-preview-color';
@@ -152,6 +154,8 @@ export interface CutoutCanvas3DProps {
   readonly sceneOverlay?: ReactNode;
   /** Active insertion-fit cue to draw on the single-selected cutout. */
   readonly fitCue?: FitCue;
+  /** A proposed change's pockets, drawn over the board without touching the design. */
+  readonly ghostMarks?: GhostMarks | null;
 }
 
 export function CutoutCanvas3D({
@@ -196,6 +200,7 @@ export function CutoutCanvas3D({
   rulerMeasurement,
   rulerZoomRef,
   sceneOverlay,
+  ghostMarks = null,
 }: CutoutCanvas3DProps) {
   const groupContext = useCutoutSelection((state) => state.groupContext);
   const binColor = useBinPreviewColor();
@@ -393,6 +398,7 @@ export function CutoutCanvas3D({
         rulerMeasurement={rulerMeasurement}
         rulerZoomRef={rulerZoomRef}
       />
+      <GhostPockets3D marks={ghostMarks} boardColour={binColor} />
       {sceneOverlay}
     </Canvas>
   );
