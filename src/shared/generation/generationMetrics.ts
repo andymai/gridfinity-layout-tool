@@ -10,6 +10,7 @@ import type { BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { interiorFilletRadiusMm } from '@/shared/utils/interiorFillet';
 import { resolveSlant } from '@/shared/utils/slantPlan';
+import { engravedCaptions } from '@/shared/utils/placedCaption';
 import type { KernelName } from '@/shared/generation/bridge';
 import { recordMetric } from '@/shared/analytics/posthog/recordMetric';
 
@@ -121,6 +122,7 @@ function captionCount(params: BinParams): number {
     text?.floorText,
     params.lid.enabled ? text?.lidText : undefined,
     ...Object.values(text?.walls ?? {}),
+    ...engravedCaptions(params),
   ];
   return captions.filter((caption) => (caption?.trim() ?? '') !== '').length;
 }

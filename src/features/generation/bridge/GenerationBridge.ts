@@ -455,9 +455,9 @@ export class GenerationBridge {
    * reset the new worker under that request, and one that waits for its
    * debounce would take the new kernel's memory.
    */
-  resetWorker(reason: string): void {
+  resetWorker(reason: string, resetReason: WorkerResetReason = 'fresh_kernel'): void {
     this.holdPreview();
-    this.hardResetWorker(reason, 'fresh_kernel');
+    this.hardResetWorker(reason, resetReason);
   }
 
   /**

@@ -184,6 +184,22 @@ describe('binComplexity', () => {
     expect(binComplexity(captioned)).toBe(base + 2);
   });
 
+  it("counts the label tabs' captions only while the tabs are on", () => {
+    const captioned = (enabled: boolean): BinParams => ({
+      ...DEFAULT_BIN_PARAMS,
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled, rowTexts: ['Bolts'] },
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['Bolts'] },
+    });
+    const blank = (enabled: boolean): BinParams => ({
+      ...DEFAULT_BIN_PARAMS,
+      label: { ...DEFAULT_BIN_PARAMS.label, enabled, rowTexts: [] },
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: [] },
+    });
+
+    expect(binComplexity(captioned(true))).toBe(binComplexity(blank(true)) + 1);
+    expect(binComplexity(captioned(false))).toBe(binComplexity(blank(false)));
+  });
+
   it('counts a slant that the generator applies', () => {
     const slanted: BinParams = {
       ...DEFAULT_BIN_PARAMS,

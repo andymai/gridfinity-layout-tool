@@ -11,6 +11,7 @@ import type { MeshCacheKind } from '@/shared/generation/meshCacheMetric';
 import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 import type * as SinkModule from './requestMetricsSink';
 import type { KernelName, WorkerMessage } from './types';
+import { WorkerRequestError } from './bridgeTypes';
 
 let sink: Promise<typeof SinkModule> | null = null;
 
@@ -22,6 +23,13 @@ function report(use: (loaded: typeof SinkModule) => void): void {
   } catch {
     // Telemetry never breaks generation.
   }
+}
+
+/** A combined export that ran out of memory on a part resolves with the parts it did not build. */
+function ranOutOfMemoryOnAPart(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || !('unfinished' in value)) return false;
+  const { unfinished } = value;
+  return Array.isArray(unfinished) && unfinished.length > 0;
 }
 
 function cacheKind(message: WorkerMessage): MeshCacheKind | null {
@@ -87,7 +95,11 @@ export class RequestRun {
   track<T>(promise: Promise<T>): Promise<T> {
     return promise.then(
       (value) => {
-        this.finish(false, undefined);
+        if (ranOutOfMemoryOnAPart(value)) {
+          this.finish(true, new WorkerRequestError('A part ran out of memory', 'OUT_OF_MEMORY'));
+        } else {
+          this.finish(false, undefined);
+        }
         return value;
       },
       (error: unknown) => {

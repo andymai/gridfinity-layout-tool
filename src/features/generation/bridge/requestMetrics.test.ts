@@ -323,6 +323,59 @@ describe('bridge generation metrics', () => {
   });
 });
 
+describe('combined export metrics', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mocks.recordMetric.mockReset();
+    mocks.analyticsActive = true;
+    worker = null;
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function answerCombined(unfinished?: ('lid' | 'feet')[]): void {
+    const message = currentWorker().messages.find((m) => m.type === 'EXPORT_COMBINED');
+    if (message?.type !== 'EXPORT_COMBINED') throw new Error('No EXPORT_COMBINED message');
+    currentWorker().respond({
+      type: 'COMBINED_EXPORT_RESULT',
+      requestId: message.payload.requestId,
+      pieces: [{ data: new ArrayBuffer(84), label: 'part' }],
+      format: 'stl',
+      ...(unfinished ? { unfinished } : {}),
+    });
+  }
+
+  it('counts an attempt that ran out of memory on a part, and its first reset, as oom', async () => {
+    const combinedBridge = await readyBridge();
+    try {
+      const done = combinedBridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl');
+      await vi.advanceTimersByTimeAsync(0);
+      answerCombined(['lid', 'feet']);
+      await vi.advanceTimersByTimeAsync(10);
+      answerCombined();
+      await vi.advanceTimersByTimeAsync(10);
+      answerCombined();
+      await done;
+      await flushed();
+
+      expect(samples('generation.duration').map((s) => s.attributes.outcome)).toEqual([
+        'oom',
+        'ok',
+        'ok',
+      ]);
+      expect(samples('generation.failures').map((s) => s.attributes.error_class)).toEqual(['oom']);
+      expect(samples('generation.worker.resets').map((s) => s.attributes.reason)).toEqual([
+        'oom',
+        'fresh_kernel',
+      ]);
+    } finally {
+      combinedBridge.destroy();
+    }
+  });
+});
+
 describe('RequestRun', () => {
   beforeEach(() => {
     mocks.recordMetric.mockReset();

@@ -49,6 +49,7 @@ import type {
   PendingExportMap,
 } from './bridgeTypes';
 import type { RequestMetrics } from './requestMetrics';
+import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export interface BridgeExportContext {
   /** Claim `slot` for a new call; the answer says whether that call is still the latest. */
@@ -61,7 +62,7 @@ export interface BridgeExportContext {
   ) => Promise<Result<PreparedMeshes, StorageMeshMissingError>>;
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Replace the worker with a new one, which has a new kernel and an empty heap. */
-  resetWorker: (reason: string) => void;
+  resetWorker: (reason: string, resetReason?: WorkerResetReason) => void;
   /** Hold the preview, in flight or in its debounce, as `resetWorker` does. */
   holdPreview: () => void;
   /** Send a held preview to the current worker. */
@@ -236,7 +237,11 @@ export async function exportCombined(
     for (const [index, companion] of unfinished.entries()) {
       // A newer export owns the worker now; a reset would kill its request.
       if (!isLatest()) throw new Error('Export superseded');
-      ctx.resetWorker('Worker was reset to export the next part on a new kernel');
+      // The first reset replaces the worker whose heap ran out.
+      ctx.resetWorker(
+        'Worker was reset to export the next part on a new kernel',
+        index === 0 ? 'oom' : 'fresh_kernel'
+      );
       const part = await request(companion);
       pieces.push(...part.pieces);
       lidFaceGroups ??= part.lidFaceGroups;
