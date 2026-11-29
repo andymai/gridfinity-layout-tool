@@ -1,5 +1,7 @@
-import type Anthropic from '@anthropic-ai/sdk';
+import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
+import { estimateTokens } from './size.js';
+import { costUsd } from './spend.js';
 import { SUMMARY_PROMPT, transcriptOf, writeSummary } from './summary.js';
 
 describe('transcriptOf', () => {
@@ -33,8 +35,13 @@ describe('transcriptOf', () => {
 });
 
 describe('writeSummary', () => {
-  // A stream that counts its input first, as the API does, and can fail before its end.
-  function client(message: Partial<Anthropic.Beta.BetaMessage>, fail?: Error) {
+  // A stream that counts its input first, as the API does, and can fail at any point.
+  type FailAt = 'start' | 'middle' | 'final';
+  function client(
+    message: Partial<Anthropic.Beta.BetaMessage>,
+    fail?: Error,
+    at: FailAt = 'middle'
+  ) {
     const final = {
       model: 'claude-opus-5-5',
       stop_reason: 'end_turn',
@@ -44,14 +51,15 @@ describe('writeSummary', () => {
     };
     const stream = vi.fn((_params: unknown, _options?: { signal?: AbortSignal }) => ({
       async *[Symbol.asyncIterator]() {
+        if (fail && at === 'start') throw fail;
         yield {
           type: 'message_start',
           message: { model: final.model, usage: { ...final.usage, output_tokens: 1 } },
         };
-        if (fail) throw fail;
+        if (fail && at === 'middle') throw fail;
         yield { type: 'message_delta', usage: { output_tokens: final.usage.output_tokens } };
       },
-      finalMessage: () => Promise.resolve(final),
+      finalMessage: () => (fail && at === 'final' ? Promise.reject(fail) : Promise.resolve(final)),
     }));
     return { stream, client: { beta: { messages: { stream } } } as unknown as Anthropic };
   }
@@ -77,14 +85,43 @@ describe('writeSummary', () => {
     );
   });
 
-  it('ends the call when the reader stops it, and prices what the stream counted so far', async () => {
-    const stopped = client({}, new Error('Request was aborted.'));
+  // The input the call reads and every output token it may write, at the model's price.
+  const estimate = costUsd('claude-opus-5-5', {
+    input_tokens: estimateTokens([SUMMARY_PROMPT, 'Reader: Hi?']),
+    output_tokens: 8000,
+  });
+  const failure = async (at: FailAt, fail = new Error('Request was aborted.')) => {
+    const fake = client({}, fail, at);
     const abort = new AbortController();
-    const error = (await writeSummary(stopped.client, 'Reader: Hi?', undefined, abort.signal).catch(
+    const error = (await writeSummary(fake.client, 'Reader: Hi?', undefined, abort.signal).catch(
       (caught: unknown) => caught
     )) as { costUsd?: number };
-    expect(stopped.stream.mock.calls[0]?.[1]).toEqual({ signal: abort.signal });
-    expect(error.costUsd).toBeCloseTo((1000 * 4 + 1 * 20) / 1_000_000);
+    expect(fake.stream.mock.calls[0]?.[1]).toEqual({ signal: abort.signal });
+    return error.costUsd;
+  };
+
+  it('charges the estimate for a call that stops before its stream starts', async () => {
+    expect(await failure('start')).toBeGreaterThanOrEqual(estimate);
+  });
+
+  it('charges at least the estimate for a call that stops in the middle of its stream', async () => {
+    expect(await failure('middle')).toBeGreaterThanOrEqual(estimate);
+  });
+
+  it('charges at least the estimate for a stream that ends with no final usage', async () => {
+    expect(
+      await failure('final', new Error('stream ended without message_stop'))
+    ).toBeGreaterThanOrEqual(estimate);
+  });
+
+  it('charges nothing for a call that the API refused before it started', async () => {
+    const refused = new Anthropic.APIError(
+      529,
+      { type: 'overloaded_error' },
+      'Overloaded',
+      new Headers()
+    );
+    expect(await failure('start', refused)).toBeUndefined();
   });
 
   it('fails on a summary cut at max_tokens, or one past the cap, with the cost of the call', async () => {

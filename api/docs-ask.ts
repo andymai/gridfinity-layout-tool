@@ -90,6 +90,11 @@ const turnKey = (door: Door): string | null =>
 const pendingKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask pending signature' : 'docs-ask pending signature');
 
+// The function stops at 120 s (vercel.json). A summary call that the reader
+// left runs on, so that its true usage is charged, and ends before that limit
+// so that its charge still lands.
+const SUMMARY_DEADLINE_MS = 100_000;
+
 const tooLong = (res: VercelResponse): VercelResponse =>
   sendError(
     res,
@@ -491,11 +496,6 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
   }
   const verified = chain.turns;
   const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
-  const abort = new AbortController();
-  // The request ended when its body was read; only the response closes when the reader leaves.
-  res.on('close', () => {
-    if (!res.writableEnded) abort.abort();
-  });
   const result = await condenseChat({
     client: new Anthropic(),
     key,
@@ -510,7 +510,7 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     previous: chain.summary,
     focus: body.data.focus || undefined,
     budget: roundBudget(door),
-    signal: abort.signal,
+    signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {
     if (result.reason === 'resting') return resting429(res);

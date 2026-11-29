@@ -10,6 +10,7 @@ import type { AgentEvent, AgentOptions, AgentProgress, RoundBudget } from './age
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { requestTokens } from './size.js';
+import { costUsd } from './spend.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
 import { z } from 'zod';
 import type { ClientTool } from './clientTools.js';
@@ -423,7 +424,50 @@ describe('runAgent', () => {
     expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
   });
 
-  it('charges a round that fails after the stream started', async () => {
+  // What a first round of `options` can cost: its input and every output token it may write.
+  const firstRoundEstimate = (): number =>
+    costUsd(MODEL, {
+      input_tokens: requestTokens(corpus, toolDefinitions(corpus), [
+        { role: 'user', content: 'How do layers work?' },
+      ]),
+      output_tokens: 16_000,
+    });
+  const failing = (error: Error) =>
+    ({
+      beta: {
+        messages: {
+          stream: () => ({
+            async *[Symbol.asyncIterator]() {
+              yield* [];
+              throw error;
+            },
+            finalMessage: () => Promise.reject(error),
+          }),
+        },
+      },
+    }) as unknown as Anthropic;
+
+  it('charges the estimate for a round that the reader stops before its stream starts', async () => {
+    const held = budget();
+    const stopped = new Anthropic.APIUserAbortError();
+    await expect(runAgent(options(failing(stopped), [], held))).rejects.toThrow();
+    expect(held.charge).toHaveBeenCalledTimes(1);
+    expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
+  });
+
+  it('charges nothing for a round that the API refused before it started', async () => {
+    const held = budget();
+    const refused = new Anthropic.APIError(
+      529,
+      { type: 'overloaded_error' },
+      'Overloaded',
+      new Headers()
+    );
+    await expect(runAgent(options(failing(refused), [], held))).rejects.toThrow();
+    expect(held.charge).not.toHaveBeenCalled();
+  });
+
+  it('charges at least the estimate for a round that fails after the stream started', async () => {
     const started = {
       type: 'message_start',
       message: { model: MODEL, usage: { ...usage, output_tokens: 0 } },
@@ -449,7 +493,7 @@ describe('runAgent', () => {
     const held = budget();
     await expect(runAgent(options(client, [], held))).rejects.toThrow('reset');
     expect(held.charge).toHaveBeenCalledTimes(1);
-    expect(held.charge.mock.calls[0]?.[0]).toBeCloseTo((1500 * 4 + 40 * 20) / 1_000_000);
+    expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
     expect(held.release).toHaveBeenCalledTimes(1);
   });
 

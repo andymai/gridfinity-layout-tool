@@ -321,23 +321,21 @@ describe('compaction in place', () => {
     expect((await compact({ turns: chat(5), padding: far })).statusCode).toBe(413);
   });
 
-  it('stops the summary call when the reader leaves, and charges what it used', async () => {
+  it('finishes the summary call when the reader leaves, so it charges what the call used', async () => {
     let signal: AbortSignal | undefined;
     mocks.writeSummary.mockImplementationOnce(
       (_client: unknown, _transcript: string, _focus: unknown, given: AbortSignal) => {
         signal = given;
         closeResponse();
-        return Promise.reject(Object.assign(new Error('Request was aborted.'), { costUsd: 0.05 }));
+        return Promise.resolve({ text: 'Drawer 412 x 318 mm.', costUsd: 0.2, generation });
       }
     );
-    await compact({ turns: chat(5) });
-    expect(signal?.aborted).toBe(true);
-    expect(mocks.addSpend).toHaveBeenCalledWith(
-      expect.anything(),
-      0.05,
-      expect.any(String),
-      'docs'
-    );
+    const res = await compact({ turns: chat(5) });
+    // Only a deadline under the function's time limit stops it.
+    expect(signal).toBeInstanceOf(AbortSignal);
+    expect(signal?.aborted).toBe(false);
+    expect(res.statusCode).toBe(200);
+    expect(mocks.addSpend).toHaveBeenCalledWith(expect.anything(), 0.2, expect.any(String), 'docs');
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {

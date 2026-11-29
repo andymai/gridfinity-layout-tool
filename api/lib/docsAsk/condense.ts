@@ -35,7 +35,7 @@ export interface CondenseInput {
   readonly previous: ChatSummary | undefined;
   readonly focus?: string;
   readonly budget: RoundBudget;
-  /** Aborts when the reader leaves, which ends the summary call. */
+  /** Ends the summary call at a deadline; the reader leaving does not end it. */
   readonly signal?: AbortSignal;
 }
 
@@ -92,11 +92,9 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
   } catch (caught) {
     const spent = (caught as { costUsd?: unknown }).costUsd;
     if (typeof spent === 'number') await input.budget.charge(spent);
-    if (!input.signal?.aborted) {
-      logger.error('Docs ask compaction failed', {
-        error: caught instanceof Error ? caught.message : String(caught),
-      });
-    }
+    logger.error('Docs ask compaction failed', {
+      error: caught instanceof Error ? caught.message : String(caught),
+    });
     return { ok: false, reason: 'failed' };
   } finally {
     await input.budget.release();

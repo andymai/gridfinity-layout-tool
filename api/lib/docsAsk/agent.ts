@@ -4,7 +4,7 @@ import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
-import { costUsd } from './spend.js';
+import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation } from './traces.js';
@@ -196,12 +196,13 @@ async function streamRound(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
-  shown: { visible: boolean }
+  shown: { visible: boolean },
+  inputTokens: number
 ): Promise<RoundResult> {
   const started = performance.now();
   let firstToken: number | null = null;
   // A round that fails or that the reader stops is billed too, so the spend
-  // counter takes what the stream reported before it ended.
+  // counter takes at least the round's estimate.
   let partial: PartialUsage | null = null;
   let outputTokens = 0;
   let charged = false;
@@ -248,23 +249,30 @@ async function streamRound(
       firstTokenSeconds: firstToken === null ? null : (firstToken - started) / 1000,
       latencySeconds: (performance.now() - started) / 1000,
     };
-  } finally {
-    if (!charged && partial) {
-      const usage = { ...partial, output_tokens: Math.max(outputTokens, partial.output_tokens) };
-      await options.budget.charge(costUsd(partial.model, usage)).catch(() => undefined);
+  } catch (error) {
+    if (!charged && !refusedBeforeStart(error, partial !== null)) {
+      const counted = partial && {
+        ...partial,
+        output_tokens: Math.max(outputTokens, partial.output_tokens),
+      };
+      const model = partial?.model ?? options.model ?? MODEL;
+      const usd = unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
+      await options.budget.charge(usd).catch(() => undefined);
     }
+    throw error;
   }
 }
 
 async function roundWithRetries(
   options: AgentOptions,
   messages: MessageParam[],
-  lastRound: boolean
+  lastRound: boolean,
+  inputTokens: number
 ): Promise<RoundResult> {
   const shown = { visible: false };
   for (let attempt = 0; ; attempt++) {
     try {
-      return await streamRound(options, messages, lastRound, shown);
+      return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
       // A failed stream is worth another try only while the reader has seen
       // nothing of the round, or the retry would repeat what they saw. An API
@@ -321,7 +329,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     const lastRound = round === MAX_ROUNDS - 1;
     let result: RoundResult;
     try {
-      result = await roundWithRetries(options, messages, lastRound);
+      result = await roundWithRetries(options, messages, lastRound, size);
     } finally {
       await options.budget.release();
     }

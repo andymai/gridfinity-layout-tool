@@ -1,7 +1,8 @@
 import { randomUUID } from 'crypto';
 import type Anthropic from '@anthropic-ai/sdk';
 import { EFFORT, MODEL } from './agent.js';
-import { costUsd } from './spend.js';
+import { estimateTokens } from './size.js';
+import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import type { Generation } from './traces.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -67,8 +68,8 @@ export interface WrittenSummary {
 }
 
 /**
- * One summary call. It streams, so a call that the reader stops still has the
- * counts of what it used: a failure carries them as `costUsd`.
+ * One summary call. A failure carries what the call costs as `costUsd`: at
+ * least the reserved estimate when it ended without its final usage.
  */
 export async function writeSummary(
   client: Anthropic,
@@ -104,10 +105,14 @@ export async function writeSummary(
     message = await stream.finalMessage();
   } catch (caught) {
     const error = caught instanceof Error ? caught : new Error(String(caught));
-    if (opened === null) throw error;
-    const { model, usage } = opened;
-    const output = Math.max(outputTokens, usage.output_tokens);
-    throw Object.assign(error, { costUsd: costUsd(model, { ...usage, output_tokens: output }) });
+    if (refusedBeforeStart(caught, opened !== null)) throw error;
+    const counted = opened && {
+      ...opened.usage,
+      output_tokens: Math.max(outputTokens, opened.usage.output_tokens),
+    };
+    const input = estimateTokens([SUMMARY_PROMPT, ask]);
+    const usd = unfinishedCostUsd(opened?.model ?? MODEL, input, MAX_TOKENS, counted);
+    throw Object.assign(error, { costUsd: usd });
   }
   const cost = costUsd(message.model, message.usage);
   const text = blockText(message.content).trim();

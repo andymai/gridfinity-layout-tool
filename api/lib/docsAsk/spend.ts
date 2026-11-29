@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import type { Redis } from 'ioredis';
 import { appAskSpendKey, docsAskSpendKey } from '../redisKeys.js';
 import type { Door } from './tools.js';
@@ -67,6 +68,28 @@ export function costUsd(model: string, usage: Usage): number {
       (usage.cache_creation_input_tokens ?? 0) * p.cacheWrite) /
     1_000_000
   );
+}
+
+/**
+ * What a call that ended without its final usage costs. The API bills a call
+ * that stops early, and a client could start calls and leave to spend past
+ * the cap, so the charge is at least the reserved estimate: the input and
+ * every output token that the call may write. A larger count from the
+ * stream wins.
+ */
+export function unfinishedCostUsd(
+  model: string,
+  inputTokens: number,
+  maxTokens: number,
+  counted: Usage | null
+): number {
+  const estimate = costUsd(model, { input_tokens: inputTokens, output_tokens: maxTokens });
+  return Math.max(estimate, counted ? costUsd(model, counted) : 0);
+}
+
+/** The API answered with an error status before the stream began, so it bills nothing. */
+export function refusedBeforeStart(error: unknown, started: boolean): boolean {
+  return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
 export function dailyCapUsd(door: Door = 'docs'): number {
