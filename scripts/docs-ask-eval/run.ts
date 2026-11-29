@@ -256,7 +256,8 @@ async function condense(
   turns: readonly StoredTurn[],
   previous: ChatSummary | null,
   runner: ToolRunner,
-  door: 'docs' | 'app'
+  door: 'docs' | 'app',
+  budget: RoundBudget
 ): Promise<{ summary: ChatSummary; turns: StoredTurn[] }> {
   const earlier = turns.slice(0, -KEEP_TURNS);
   const kept = turns.slice(-KEEP_TURNS);
@@ -264,11 +265,15 @@ async function condense(
     previous?.text ?? null,
     rebuildMessages(corpus, earlier, runner, source.locale, () => true, CLIENT_TOOLS, door)
   );
-  const usd = roundReserveUsd(estimateTokens(transcript));
-  if (!hold(usd)) throw new Error('cap reached before compaction');
+  if (!(await budget.reserve(estimateTokens(transcript))))
+    throw new Error('cap reached before compaction');
   try {
-    const written = await writeSummary(client, transcript);
-    spent += written.costUsd;
+    const written = await writeSummary(client, transcript).catch(async (caught: unknown) => {
+      const usd = (caught as { costUsd?: unknown }).costUsd;
+      if (typeof usd === 'number') await budget.charge(usd);
+      throw caught;
+    });
+    await budget.charge(written.costUsd);
     return {
       summary: { text: written.text, signature: '' },
       turns: kept.map(({ tokens: _old, ...turn }) => ({
@@ -277,7 +282,7 @@ async function condense(
       })),
     };
   } finally {
-    held -= usd;
+    await budget.release();
   }
 }
 
@@ -409,7 +414,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         signature: stored.length.toString(16).padStart(64, '0'),
       } as StoredTurn);
       if (results.length + 1 === golden.compactAfter && stored.length > KEEP_TURNS) {
-        ({ summary, turns: stored } = await condense(stored, summary, runner, door));
+        ({ summary, turns: stored } = await condense(stored, summary, runner, door, turnBudget));
         notices.push('compacted');
       }
       results.push({

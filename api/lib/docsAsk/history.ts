@@ -253,8 +253,12 @@ export function checkChain(
   if (new Set(signatures).size !== signatures.length) return 'repeated';
   if (summary && !summarySigned(key, summary, sessionId)) return 'broken';
   let previous = summary?.signature ?? sessionId;
+  // A turn from before the chain binds nothing, so it may only open a chat.
+  let chained = summary !== undefined;
   for (const turn of turns) {
+    if (chained && turn.v !== TURN_VERSION) return 'broken';
     if (!turnSigned(key, turn, previous)) return 'broken';
+    chained ||= turn.v === TURN_VERSION;
     previous = turn.signature;
   }
   return 'ok';

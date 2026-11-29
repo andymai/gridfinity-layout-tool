@@ -42,6 +42,8 @@ export interface EarlierTurn {
   readonly question: string;
   readonly text: string;
   readonly plans?: Readonly<Record<string, PlanView>>;
+  /** The chat held the reader's data by this answer, so it links only to this site. */
+  readonly personal?: true;
 }
 
 export interface Conversation {
@@ -147,7 +149,8 @@ function isEarlier(value: unknown): value is EarlierTurn {
     isRecord(value) &&
     typeof value.question === 'string' &&
     typeof value.text === 'string' &&
-    (value.plans === undefined || isRecord(value.plans))
+    (value.plans === undefined || isRecord(value.plans)) &&
+    (value.personal === undefined || value.personal === true)
   );
 }
 
@@ -221,6 +224,7 @@ export function condensed(conversation: Conversation, next: Condensed): Conversa
     return { ...turn, ...(traceId ? { traceId } : {}), ...(plans ? { plans } : {}) };
   });
   const shared = conversation.summary?.shared === true || gone.some(sharedData);
+  const earlier = earlierTurns(conversation, gone);
   const { text, tokens, signature } = next.summary;
   return {
     sessionId: conversation.sessionId,
@@ -231,7 +235,7 @@ export function condensed(conversation: Conversation, next: Condensed): Conversa
       ...(shared ? { shared } : {}),
     },
     turns: kept,
-    earlier: [...(conversation.earlier ?? []), ...gone.map(earlierTurn)],
+    earlier,
     ...(next.size ? { size: next.size } : {}),
   };
 }
@@ -244,16 +248,26 @@ export function restarted(conversation: Conversation): Conversation {
   return {
     sessionId: conversation.sessionId,
     turns: [],
-    earlier: [...(conversation.earlier ?? []), ...conversation.turns.map(earlierTurn)],
+    earlier: earlierTurns(conversation, conversation.turns),
   };
 }
 
-function earlierTurn(turn: StoredTurn): EarlierTurn {
-  return {
-    question: turn.question,
-    text: answerText(turn),
-    ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
-  };
+// Shared data stays in the model's context for the rest of the chat, so each
+// answer after it is personal, from the summary's flag on.
+function earlierTurns(conversation: Conversation, gone: readonly StoredTurn[]): EarlierTurn[] {
+  let shared = conversation.summary?.shared === true;
+  return [
+    ...(conversation.earlier ?? []),
+    ...gone.map((turn) => {
+      shared ||= sharedData(turn);
+      return {
+        question: turn.question,
+        text: answerText(turn),
+        ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
+        ...(shared ? { personal: true as const } : {}),
+      };
+    }),
+  ];
 }
 
 export function withoutLastTurn(conversation: Conversation): Conversation {

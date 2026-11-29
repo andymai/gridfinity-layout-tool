@@ -32,6 +32,7 @@ interface Round {
   readonly events: unknown[];
   readonly content: unknown[];
   readonly stopReason: string;
+  readonly usage?: typeof usage;
 }
 
 const usage = {
@@ -92,7 +93,7 @@ function scripted(rounds: (Round | Error)[]) {
         Promise.resolve({
           id: `msg_${next}`,
           model: MODEL,
-          usage,
+          usage: round.usage ?? usage,
           content: round.content,
           stop_reason: round.stopReason,
         }),
@@ -305,6 +306,23 @@ describe('runAgent', () => {
     expect(calls[1]?.messages.at(-1)).toMatchObject({
       content: [{ type: 'tool_result', tool_use_id: 'toolu_1' }],
     });
+  });
+
+  it('stops a turn when the last round reported more than the size budget leaves', async () => {
+    const big = { ...usage, cache_read_input_tokens: 149_000, output_tokens: 900 };
+    const { client, calls } = scripted([{ ...toolRound, usage: big }, answerRound]);
+    const events: AgentEvent[] = [];
+    await runAgent({ ...options(client, events), sizeBudget: 150_000 });
+    expect(calls).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+  });
+
+  it('starts from the size that the handler counted for the chat', async () => {
+    const { client, calls } = scripted([answerRound]);
+    const events: AgentEvent[] = [];
+    await runAgent({ ...options(client, events), sizeBudget: 150_000, sizeFloor: 150_001 });
+    expect(calls).toHaveLength(0);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
   });
 
   it('stops a turn before a round that would pass the size budget', async () => {

@@ -453,6 +453,30 @@ describe('the chat size', () => {
     ).toEqual([['C?', 2]]);
   });
 
+  it('keeps a condensed answer after shared data linking only to this site, after a reload', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sized(1_000, 'A?', { results: [{ callId: 'c', status: 'shared', data: {} }] })
+    );
+    await session.ask('A?', '/');
+    await chat(['B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"code":"UNVERIFIED"}', {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await session.compact();
+    state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+    start().restore();
+    expect(state.earlier.map((e) => [e.question, e.personal])).toEqual([
+      ['A?', true],
+      ['B?', true],
+      ['C?', true],
+      ['D?', true],
+      ['E?', true],
+    ]);
+  });
+
   it('starts a new chain when the server cannot verify the chat that it would condense', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(

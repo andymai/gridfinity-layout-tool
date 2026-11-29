@@ -377,6 +377,28 @@ describe('a signed chat', () => {
     expect(checkChain(KEY, SESSION, undefined, [{ ...old, compact: true }])).toBe('broken');
   });
 
+  it('takes turns from before the chain only at the start of a chat with no summary', () => {
+    const legacy = (question: string): StoredTurn => {
+      const fields = { question, page: '/a', locale: 'en', messages: [[answer]] };
+      const signature = createHmac('sha256', KEY)
+        .update(JSON.stringify([question, '/a', 'en', [[answer]]]))
+        .digest('hex');
+      return { ...fields, signature };
+    };
+    const old = [legacy('L0?'), legacy('L1?')];
+    expect(
+      checkChain(KEY, SESSION, undefined, [...old, ...chat(2, SESSION, old[1]?.signature)])
+    ).toBe('ok');
+    // A chain from chat A, then a turn from before the chain with chat B's follow-ups.
+    const mine = chat(2);
+    const theirs = legacy('B?');
+    const follow = chat(1, 'other-chat-1', theirs.signature);
+    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs, ...follow])).toBe('broken');
+    const fields = { text: 'Earlier.', tokens: 900 };
+    const summary = { ...fields, signature: summarySignature(KEY, fields, SESSION) };
+    expect(checkChain(KEY, SESSION, summary, [legacy('S?')])).toBe('broken');
+  });
+
   it('caps a chat at 60 turns', () => {
     expect(MAX_CHAT_TURNS).toBe(60);
   });

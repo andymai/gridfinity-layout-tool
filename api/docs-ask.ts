@@ -145,6 +145,8 @@ interface TurnRequest {
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
   readonly messages: Messages;
+  /** The request's size as the handler counted it, a floor for each round's check. */
+  readonly floor: number;
   /** What the turn holds from before a resume. */
   readonly earlier: {
     readonly messages: readonly unknown[];
@@ -236,6 +238,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,
+      sizeFloor: turn.floor,
     });
     const fields = { question: turn.question, page: turn.page, locale: turn.locale };
     const results = turn.earlier.results;
@@ -339,7 +342,8 @@ async function handleAsk(
   const locale = chat.source.locale(body.data.locale);
   const asked = userTurn(chat.source.corpus, question, page, locale, door);
   // The model never sees a chat past the budget; the panel condenses it first.
-  if (chat.tokens + estimateTokens(asked) > SIZE_BUDGET_TOKENS) return tooLong(res);
+  const floor = chat.tokens + estimateTokens(asked);
+  if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   return streamTurn(res, {
     door,
     sessionId,
@@ -349,6 +353,7 @@ async function handleAsk(
     locale,
     chat,
     messages: [...chat.history, ...asked],
+    floor,
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -415,6 +420,7 @@ async function handleResume(
     locale: pending.locale,
     chat,
     messages: [...chat.history, ...current],
+    floor: chat.tokens + estimateTokens(current),
     earlier: {
       messages: pending.messages,
       results: [...pending.results, ...results],

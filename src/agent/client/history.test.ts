@@ -141,9 +141,10 @@ describe('the conversation store', () => {
       ['E?', 'e'.repeat(64), 'trace-4'],
       ['F?', 'e'.repeat(64), 'trace-5'],
     ]);
+    // A? shared the reader's data, so it and every answer after it link only to this site.
     expect(after.earlier).toEqual([
-      { question: 'A?', text: 'Yes. Two.' },
-      { question: 'B?', text: 'Yes. Two.' },
+      { question: 'A?', text: 'Yes. Two.', personal: true },
+      { question: 'B?', text: 'Yes. Two.', personal: true },
     ]);
     expect(after.size).toEqual(size);
   });
@@ -164,6 +165,29 @@ describe('the conversation store', () => {
         { question: 'B?', text: 'Yes. Two.' },
       ],
     });
+  });
+
+  it('marks condensed answers that came after shared data, so they keep linking only to this site', () => {
+    const shared = { ...turn('A?'), results: [{ callId: 'c', status: 'shared', data: {} }] };
+    const chat = { sessionId: 'id', turns: [turn('Z?'), shared, turn('B?')] };
+    expect(restarted(chat).earlier).toEqual([
+      { question: 'Z?', text: 'Yes. Two.' },
+      { question: 'A?', text: 'Yes. Two.', personal: true },
+      { question: 'B?', text: 'Yes. Two.', personal: true },
+    ]);
+    const storage = memory();
+    saveConversation(storage, KEY, restarted(chat));
+    expect(loadConversation(storage, KEY, () => 'new').earlier?.[2]).toMatchObject({
+      personal: true,
+    });
+    const afterSummary = {
+      sessionId: 'id',
+      summary: { text: 'S.', signature: 'f'.repeat(64), shared: true },
+      turns: [turn('C?')],
+    };
+    expect(restarted(afterSummary).earlier).toEqual([
+      { question: 'C?', text: 'Yes. Two.', personal: true },
+    ]);
   });
 
   it('keeps a trace id through a reload, and drops one that is not a string', () => {

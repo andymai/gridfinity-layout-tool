@@ -3,7 +3,7 @@ import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { requestTokens } from './size.js';
+import { estimateTokens, requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
@@ -72,6 +72,8 @@ export interface AgentOptions {
    * after the check before its first round, so each round checks again.
    */
   readonly sizeBudget?: number;
+  /** The size that the handler counted for the request, which the first round cannot be under. */
+  readonly sizeFloor?: number;
 }
 
 /**
@@ -303,8 +305,11 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let answer = '';
   let stopReason: string | null = null;
 
+  // What the API reported for the last round, plus the results sent after it:
+  // the estimate alone can count a chat lower than the API does.
+  let floor = options.sizeFloor ?? 0;
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    const size = requestTokens(options.corpus, options.tools, messages);
+    const size = Math.max(floor, requestTokens(options.corpus, options.tools, messages));
     if (options.sizeBudget !== undefined && size > options.sizeBudget) {
       options.send({ type: 'notice', code: 'tooLong' });
       break;
@@ -423,10 +428,15 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       return { answer, steps, links, generations, stopReason, pending };
     }
     messages.push({ role: 'assistant', content });
-    messages.push({
-      role: 'user',
-      content: results.filter((result) => result !== null),
-    });
+    const answered = results.filter((result) => result !== null);
+    messages.push({ role: 'user', content: answered });
+    const used = message.usage;
+    floor =
+      used.input_tokens +
+      (used.cache_read_input_tokens ?? 0) +
+      (used.cache_creation_input_tokens ?? 0) +
+      used.output_tokens +
+      estimateTokens(answered);
   }
   return { answer, steps, links, generations, stopReason, pending: null };
 }

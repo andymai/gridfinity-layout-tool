@@ -485,7 +485,7 @@ export function createSession(host: SessionHost): Session {
       ...exchange(nextId++, turn.question),
       text: turn.text,
       plans: { ...turn.plans },
-      personal: shared,
+      personal: turn.personal === true,
       status: 'done' as const,
     }));
     state.exchanges = restored.turns.map((turn) => ({
