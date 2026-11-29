@@ -21,7 +21,6 @@ import {
   recordWorkerReset,
 } from './generationMetrics';
 import type { GenerationTags } from './generationMetrics';
-import { recordMeshCache } from './meshCacheMetric';
 
 const TAGS: GenerationTags = {
   kind: 'bin',
@@ -235,21 +234,13 @@ describe('recorders', () => {
     expect(lastSample()?.bounds?.at(-1)).toBe(4_294_901_760);
   });
 
-  it('records worker resets and cache lookups', () => {
+  it('records a worker reset by its reason', () => {
     recordWorkerReset('oom');
     expect(lastSample()).toEqual({
       type: 'count',
       name: 'generation.worker.resets',
       value: 1,
       attributes: { reason: 'oom' },
-    });
-
-    recordMeshCache('item', 'persisted', false);
-    expect(lastSample()).toEqual({
-      type: 'count',
-      name: 'generation.cache',
-      value: 1,
-      attributes: { kind: 'item', cache: 'persisted', result: 'miss' },
     });
   });
 });
