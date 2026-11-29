@@ -12,6 +12,8 @@ import {
   EDGE_HANDLE_HEIGHT,
   ROTATION_HANDLE_OFFSET_PX,
   ROTATION_HANDLE_RADIUS_PX,
+  Z_LAYER_MAX,
+  Z_LAYER_RENDER_STEP,
 } from './constants';
 
 describe('constants', () => {
@@ -27,6 +29,27 @@ describe('constants', () => {
       expect(RENDER_ORDER.HANDLES).toBe(40);
       expect(RENDER_ORDER.ROTATION_HANDLE).toBe(41);
       expect(RENDER_ORDER.MARQUEE).toBe(50);
+    });
+  });
+
+  describe('ghost pocket band', () => {
+    // A group's renderOrder sorts its whole subtree, so the ghosts' group has
+    // to sit above every pocket's group, however high it stacks, and under
+    // what the user draws and grabs.
+    it('sits above every pocket and its overlays, and under previews and handles', () => {
+      const topPocket = RENDER_ORDER.SHAPES + Z_LAYER_MAX * Z_LAYER_RENDER_STEP;
+      for (const below of [
+        topPocket,
+        RENDER_ORDER.GROUP_STROKE,
+        RENDER_ORDER.LEAN_OPENING,
+        RENDER_ORDER.OFF_BOARD,
+        RENDER_ORDER.SMART_GUIDES,
+      ]) {
+        expect(RENDER_ORDER.GHOST_POCKET_FILL).toBeGreaterThan(below);
+      }
+      expect(RENDER_ORDER.GHOST_POCKET_LINES).toBeGreaterThan(RENDER_ORDER.GHOST_POCKET_FILL);
+      expect(RENDER_ORDER.GHOST_POCKET_LINES).toBeLessThan(RENDER_ORDER.DRAWING_PREVIEW);
+      expect(RENDER_ORDER.GHOST_POCKET_LINES).toBeLessThan(RENDER_ORDER.HANDLES);
     });
   });
 

@@ -22,6 +22,8 @@ const SAMPLE_MM = 0.02;
 const DRAWN_TOLERANCE_MM = 0.002;
 /** A corner this close to an edge counts as on it. */
 const ON_EDGE_MM = 1e-9;
+/** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
+const PROBE_MM = 1e-6;
 
 function signedArea(ring: readonly Pt[]): number {
   let area = 0;
@@ -176,6 +178,24 @@ class PocketIndex {
     ]);
   }
 
+  /**
+   * The middle of every edge, moved `by` mm square to it: into the pocket for
+   * a positive `by`, out of it for a negative one.
+   */
+  probes(by: number): Pt[] {
+    return Array.from(this.xs, (x, e) => {
+      const f = this.next[e];
+      const dx = this.xs[f] - x;
+      const dy = this.ys[f] - this.ys[e];
+      const length = Math.hypot(dx, dy);
+      // The pocket lies on each edge's left.
+      return {
+        x: (x + this.xs[f]) / 2 - (by * dy) / length,
+        y: (this.ys[e] + this.ys[f]) / 2 + (by * dx) / length,
+      };
+    });
+  }
+
   /** Whether the segment from `a` to `b` crosses an edge, through both, not at an end. */
   crosses(a: Pt, b: Pt): boolean {
     const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
@@ -284,20 +304,29 @@ export class InwardGauge {
     }
     // Along an edge, the distance changes no faster than the edge runs, so a
     // shortfall between two points is at most half their spacing more than
-    // theirs. Below that, only an exact test tells whether there is one.
+    // theirs. Below that, only an exact test tells whether there is one; it
+    // also catches outlines that meet edge on edge with the pocket on
+    // opposite sides, which no distance shows.
     if (worst > SAMPLE_MM / 2 || this.holds(cleaned)) return worst;
     return worst + SAMPLE_MM / 2;
   }
 
   /**
-   * Whether `cleaned` holds the whole original, exactly: no corner of the
-   * original outside it, no corner of it inside the original, and no edge of
-   * one crossing an edge of the other.
+   * Whether `cleaned` holds the whole original, exactly: no edge of one
+   * crosses an edge of the other, no corner of the original or point just
+   * inside its edges lies outside the cleaned pocket, and no corner of the
+   * cleaned pocket or point just outside its edges lies inside the original.
+   * The points beside the edges tell which side two edges that meet edge on
+   * edge keep the pocket on.
    */
   private holds(cleaned: PocketIndex): boolean {
+    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p) > ON_EDGE_MM;
+    const insideOriginal = (p: Pt) => this.original.signedDistance(p) < -ON_EDGE_MM;
     return (
-      this.original.corners().every((p) => cleaned.signedDistance(p) <= ON_EDGE_MM) &&
-      cleaned.corners().every((p) => this.original.signedDistance(p) >= -ON_EDGE_MM) &&
+      !this.original.corners().some(outsideCleaned) &&
+      !this.original.probes(PROBE_MM).some(outsideCleaned) &&
+      !cleaned.corners().some(insideOriginal) &&
+      !cleaned.probes(-PROBE_MM).some(insideOriginal) &&
       !this.original.edges().some(([a, b]) => cleaned.crosses(a, b))
     );
   }
@@ -311,8 +340,9 @@ export class InwardGauge {
 /**
  * How far, in mm, `cleaned` falls inside `original`, as drawn or as the
  * builder cuts it: 0 when the cleaned pocket holds the whole original. The
- * distance is measured at points 0.02 mm apart; where the two cross between
- * those points, it is the most that a shortfall there can be.
+ * distance is measured at points 0.02 mm apart. When those find nothing but
+ * an exact test finds the pocket does not hold the original, the result is
+ * half that spacing added to what they found: a shortfall they cannot size.
  */
 export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
   return new InwardGauge(original).measure(cleaned);

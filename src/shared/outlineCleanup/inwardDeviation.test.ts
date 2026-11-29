@@ -107,6 +107,48 @@ describe('inwardDeviation', () => {
     expect(measured).toBeLessThanOrEqual(0.02);
   });
 
+  it('counts a pocket that holds the original only in an island, edge on edge', () => {
+    // The boundaries meet everywhere, but the original lies in the island.
+    const square = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const islanded = { path: box(-1, -1, 21, 11), holes: [box(0, 0, 20, 10)] };
+    expect(inwardDeviation({ path: box(0, 0, 20, 10), holes: [] }, square)).toBeLessThan(1e-9);
+    expect(inwardDeviation(islanded, square)).toBeGreaterThan(1e-3);
+  });
+
+  it('counts a short edge between two shared corners that cuts across the original', () => {
+    // The original pokes 0.008 mm out between two corners the cleaned one
+    // shares, closer together than the measured points.
+    const spiked = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 5, y: 0 },
+        { x: 5.005, y: -0.008 },
+        { x: 5.01, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const cut = [
+      corner(0, 0),
+      corner(5, 0),
+      corner(5.01, 0),
+      corner(20, 0),
+      corner(20, 10),
+      corner(0, 10),
+    ];
+    expect(inwardDeviation({ path: cut, holes: [] }, spiked)).toBeGreaterThan(0.007);
+  });
+
   it('measures curves as the builder cuts them, where chords cut inside the curve', () => {
     // A circle of radius 10 drawn as four cubics, the standard approximation
     // that never dips inside the true circle; the dense original lies on it.

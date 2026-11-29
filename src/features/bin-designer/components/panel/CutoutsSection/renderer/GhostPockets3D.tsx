@@ -137,8 +137,10 @@ export function GhostPockets3D({ marks, board, boardColour }: GhostPockets3DProp
     </mesh>
   );
 
+  // The group's own order places the whole overlay over the pockets' groups;
+  // each nested group sorts its children from its own order, not the scene's.
   return (
-    <group>
+    <group renderOrder={RENDER_ORDER.GHOST_POCKET_FILL}>
       {drawn.scrims.map((g, i) => area(g, boardColour, SCRIM_OPACITY, `scrim-${i}`))}
       {drawn.fills.map((g, i) => area(g, amber, FILL_OPACITY, `fill-${i}`))}
       {drawn.outlines.map((points, i) => (
