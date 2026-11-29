@@ -5819,6 +5819,7 @@
   "askAi.command.planGridSize": "Uma grade tem de 0,5 a 50 unidades por lado, em unidades inteiras ou meias, por exemplo /plan 6x4.",
   "askAi.command.check": "Execute as verificações desta ferramenta e explique o que encontram",
   "askAi.command.checkFailed": "Não foi possível executar as verificações. Verifique se você está online e tente /check de novo.",
+  "askAi.command.checkNothing": "Não há nada para verificar aqui. Abra um dos seus layouts ou bins e tente /check de novo.",
   "askAi.command.unknown": "Não há nenhum comando /{name} aqui. Digite / para ver os comandos.",
   "askAi.help.title": "O que o Ask AI pode fazer aqui",
   "askAi.help.shortcut": "Abre o Ask AI em cada ferramenta",

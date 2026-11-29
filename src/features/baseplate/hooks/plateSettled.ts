@@ -38,3 +38,23 @@ export function waitForPlateSettled(isCancelled: () => boolean): Promise<void> {
     check();
   });
 }
+
+const FRAME_DELAY_MS = 150;
+
+/**
+ * Resolves when a thumbnail may capture the plate: settled, the layout's own,
+ * and still so after a frame delay that lets the renderer draw it. A preview
+ * that starts during the delay sends it back to waiting, and nothing async
+ * runs between this check and the capture that follows it.
+ */
+export async function waitForPlateCapture(isCancelled: () => boolean): Promise<void> {
+  for (;;) {
+    await waitForPlateSettled(isCancelled);
+    if (isCancelled()) return;
+    await new Promise((resolve) => setTimeout(resolve, FRAME_DELAY_MS));
+    if (isCancelled()) return;
+    const { previewParams, generation } = useBaseplatePageStore.getState();
+    const settled = generation.status === 'complete' || generation.status === 'error';
+    if (previewParams === null && settled) return;
+  }
+}

@@ -5819,6 +5819,7 @@
   "askAi.command.planGridSize": "Een raster is 0,5 tot 50 eenheden per zijde, in hele of halve eenheden, bijvoorbeeld /plan 6x4.",
   "askAi.command.check": "Voer de controles van deze tool uit en leg uit wat ze vinden",
   "askAi.command.checkFailed": "De controles konden niet draaien. Controleer of je online bent en probeer /check opnieuw.",
+  "askAi.command.checkNothing": "Hier valt niets te controleren. Open een van je layouts of bins en probeer /check opnieuw.",
   "askAi.command.unknown": "Er is hier geen opdracht /{name}. Typ / om de opdrachten te zien.",
   "askAi.help.title": "Wat Ask AI hier kan",
   "askAi.help.shortcut": "Opent Ask AI in elke tool",

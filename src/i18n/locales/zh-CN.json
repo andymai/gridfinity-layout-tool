@@ -5658,6 +5658,7 @@
   "askAi.command.planGridSize": "网格每边为 0.5 到 50 个单位，按整数或半个单位，例如 /plan 6x4。",
   "askAi.command.check": "运行此工具的检查并说明结果",
   "askAi.command.checkFailed": "无法运行检查。请确认你已联网，然后重试 /check。",
+  "askAi.command.checkNothing": "这里没有可检查的内容。请打开你自己的布局或收纳盒，然后重试 /check。",
   "askAi.command.unknown": "这里没有 /{name} 命令。输入 / 查看命令。",
   "askAi.help.title": "Ask AI 在这里能做什么",
   "askAi.help.shortcut": "在每个工具中打开 Ask AI",

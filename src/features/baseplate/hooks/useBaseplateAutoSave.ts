@@ -27,7 +27,7 @@ import {
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
-import { waitForPlateSettled } from './plateSettled';
+import { waitForPlateCapture } from './plateSettled';
 import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
 import {
   captureBaseplateThumbnailAtPreset,
@@ -165,9 +165,7 @@ export function useBaseplateAutoSave(): SaveStatus {
 
       // Wait for the mesh to settle, then let R3F flush the final frame, so the
       // capture reads the finished geometry rather than a ghost wireframe.
-      await waitForPlateSettled(superseded);
-      if (superseded()) return;
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitForPlateCapture(superseded);
       if (superseded()) return;
 
       // `null` (capture unavailable — e.g. WebGL context lost) leaves the stored
@@ -206,9 +204,7 @@ export function useBaseplateAutoSave(): SaveStatus {
       const existing = await loadDesign(designId);
       if (stale() || !isOk(existing) || existing.value.thumbnail) return;
 
-      await waitForPlateSettled(stale);
-      if (stale()) return;
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitForPlateCapture(stale);
       if (stale()) return;
 
       const stored = useLayoutStore.getState().layout.baseplateParams;

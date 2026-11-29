@@ -3,6 +3,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useLayoutStore } from '@/core/store';
 import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import { checkDesign, designerAdapter, designerPlace } from './designerAdapter';
 
 type Place = Parameters<typeof designerPlace>[0];
@@ -48,6 +49,13 @@ describe('designerAdapter', () => {
     });
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
+  });
+});
+
+describe('the designer check', () => {
+  it('has nothing to check for an item that is not a bin', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    await expect(designerAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);
   });
 });
 

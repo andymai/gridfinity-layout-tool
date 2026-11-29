@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useBaseplatePageStore } from '../store/baseplatePageStore';
-import { waitForPlateSettled } from './plateSettled';
+import { waitForPlateCapture, waitForPlateSettled } from './plateSettled';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -9,6 +9,24 @@ beforeEach(() => {
   useBaseplatePageStore.getState().setGenerationStatus('complete');
 });
 afterEach(() => vi.useRealTimers());
+
+describe('waitForPlateCapture', () => {
+  it('waits again when a preview starts during the frame delay', async () => {
+    let ready = false;
+    void waitForPlateCapture(() => false).then(() => {
+      ready = true;
+    });
+    await vi.advanceTimersByTimeAsync(10);
+    useBaseplatePageStore
+      .getState()
+      .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(ready).toBe(false);
+    useBaseplatePageStore.getState().setPreviewParams(null);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(ready).toBe(true);
+  });
+});
 
 describe('waitForPlateSettled', () => {
   it('waits while a preview shows, however long, then for the live plate to settle', async () => {

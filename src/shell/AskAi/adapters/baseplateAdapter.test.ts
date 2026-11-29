@@ -5,6 +5,7 @@ import { gridUnits, heightUnits, layoutId, mm } from '@/core/types';
 import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
 import type { BaseplateTiling } from '@/features/baseplate/types/tiling';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import { baseplateAdapter, checkBaseplate } from './baseplateAdapter';
 
 beforeEach(() => {
@@ -39,6 +40,11 @@ describe('the baseplate adapter', () => {
     const findings = checkBaseplate();
     expect(findings[0]).toMatchObject({ code: 'pieceOverBed', severity: 'problem', count: 1 });
     expect(findings[1]).toEqual({ code: 'plateOverDrawer', severity: 'problem', mm: 8 });
+  });
+
+  it('has nothing to check without a layout of the reader', async () => {
+    useLayoutStore.setState({ activeLayoutId: null });
+    await expect(baseplateAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);
   });
 
   it('checks the live settings while a preview shows other ones', () => {

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { lazyAdapter } from './lazyAdapter';
@@ -13,7 +14,7 @@ const layoutAdapter: AskAiAdapter = {
   // The checks load with /check, so their code stays out of the startup chunk.
   check: async () => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
-    if (!isRealLayoutId(activeLayoutId)) return [];
+    if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();
     const { checkLayout } = await import('@/agent/reader/layoutChecks');
     return checkLayout(layout);
   },

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { AskCommand } from '@/agent/contract';
 import { createSession } from './session';
 import type { BrowserCall, PreparedCall, Session, SessionHost, SessionState } from './session';
 
@@ -255,6 +256,24 @@ describe('createSession', () => {
     await session.retry('app/designer');
     expect(bodyOf(1)).toMatchObject({ page: 'app/designer' });
     expect(state.exchanges.at(-1)?.page).toBe('app/designer');
+  });
+
+  it("counts /check findings that name the reader's bins as shared data, now and after a reload", async () => {
+    const command: AskCommand = {
+      name: 'check',
+      mode: 'layout',
+      findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }],
+    };
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('/check', 'app/layout', command);
+    expect(state.exchanges[0]?.personal).toBe(true);
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('/check', 'app/layout', {
+      name: 'check',
+      mode: 'layout',
+      findings: [],
+    });
+    expect(state.exchanges[1]?.personal).toBe(true);
   });
 
   it('asks a restored command again on Retry, after a reload', async () => {

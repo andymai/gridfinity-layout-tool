@@ -2,6 +2,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { currentBaseplateChange, isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -56,5 +57,9 @@ export const baseplateAdapter: AskAiAdapter = {
     if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params);
   },
   clearPreview: () => setBaseplatePreview(null),
-  check: () => Promise.resolve(checkBaseplate()),
+  check: () => {
+    const { activeLayoutId } = useLayoutStore.getState();
+    if (!isRealLayoutId(activeLayoutId)) return Promise.reject(new CheckUnavailable());
+    return Promise.resolve(checkBaseplate());
+  },
 };

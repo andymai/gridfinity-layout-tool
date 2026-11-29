@@ -2,6 +2,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
@@ -70,7 +71,8 @@ export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
   check: () => {
     const state = useDesignerStore.getState();
-    return Promise.resolve(state.itemKind === 'bin' ? checkDesign(state.params) : []);
+    if (state.itemKind !== 'bin') return Promise.reject(new CheckUnavailable());
+    return Promise.resolve(checkDesign(state.params));
   },
   openDesign: () => {
     const state = useDesignerStore.getState();

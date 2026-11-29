@@ -8,6 +8,7 @@ import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useChangePreview } from '../../hooks/useChangePreview';
@@ -157,6 +158,8 @@ export function AskAiPanel({
   }
 
   function ask(question: string, command?: AskCommand): void {
+    // A newer question passes a /check that still waits for its findings.
+    checkToken.current++;
     setHelpOpen(false);
     setDraft('');
     void chatSession().ask(question, placeNow(), command);
@@ -195,11 +198,17 @@ export function AskAiPanel({
             const findings = (await adapter?.check?.()) ?? [];
             if (token !== checkToken.current) return;
             ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
-          } catch {
+          } catch (error) {
             if (token !== checkToken.current) return;
             // A failed check asks nothing: no findings would read as a clean result.
             setDraft(typed);
-            setCommandError(t('askAi.command.checkFailed'));
+            setCommandError(
+              t(
+                error instanceof CheckUnavailable
+                  ? 'askAi.command.checkNothing'
+                  : 'askAi.command.checkFailed'
+              )
+            );
           }
         })();
       },
