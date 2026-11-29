@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout, ResolvedBaseplateParams } from '@/shared/types/bin';
-import type { MetricSample } from '@/shared/analytics/posthog/init';
+import type { MetricSample } from '@/shared/analytics/posthog/recordMetric';
 
 const recordMetric = vi.hoisted(() => vi.fn<(sample: MetricSample) => void>());
-vi.mock('@/shared/analytics/posthog/init', () => ({ recordMetric }));
+vi.mock('@/shared/analytics/posthog/recordMetric', () => ({ recordMetric }));
 
 import {
   areaBucket,
@@ -17,11 +17,11 @@ import {
   recordGenerationDuration,
   recordGenerationFailure,
   recordHeapPeak,
-  recordMeshCache,
   recordQueueWait,
   recordWorkerReset,
 } from './generationMetrics';
 import type { GenerationTags } from './generationMetrics';
+import { recordMeshCache } from './meshCacheMetric';
 
 const TAGS: GenerationTags = {
   kind: 'bin',

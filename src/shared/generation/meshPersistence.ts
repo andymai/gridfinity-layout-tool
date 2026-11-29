@@ -23,7 +23,7 @@ import type { GridfinityItem } from '@/shared/types/item';
 import type { KernelName } from '@/shared/generation/bridge';
 import type { MeshData } from '@/shared/types/generation';
 import { meshDataByteSize } from './meshBytes';
-import { recordMeshCache } from './generationMetrics';
+import { recordMeshCache } from './meshCacheMetric';
 import { createLogger } from '@/core/logger';
 
 const logger = createLogger('MeshPersistence');

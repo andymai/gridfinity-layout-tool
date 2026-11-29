@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { MetricSample } from './init';
+import type { MetricSample } from './recordMetric';
 
 const mocks = vi.hoisted(() => ({
   init: vi.fn(),
@@ -45,12 +45,23 @@ const FAILURE: MetricSample = {
   attributes: { kind: 'bin', error_class: 'oom' },
 };
 
-async function startedInit() {
+async function loaded() {
   const init = await import('./init');
-  init.initAnalytics();
+  const { recordMetric } = await import('./recordMetric');
+  return { init, recordMetric };
+}
+
+async function started() {
+  const modules = await loaded();
+  modules.init.initAnalytics();
   await vi.waitFor(() => expect(mocks.init).toHaveBeenCalled());
-  await init.whenPosthogReady();
-  return init;
+  await modules.init.whenPosthogReady();
+  return modules;
+}
+
+/** Lets the sends that wait on whenPosthogReady run. */
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, 0));
 }
 
 describe('recordMetric', () => {
@@ -68,7 +79,7 @@ describe('recordMetric', () => {
   });
 
   it('names the service gridfinity-web', async () => {
-    await startedInit();
+    await started();
 
     expect(mocks.init.mock.calls[0]?.[1]).toMatchObject({
       metrics: { serviceName: 'gridfinity-web' },
@@ -76,8 +87,9 @@ describe('recordMetric', () => {
   });
 
   it('sends a histogram with its unit, bounds and attributes', async () => {
-    const { recordMetric } = await startedInit();
+    const { recordMetric } = await started();
     recordMetric(DURATION);
+    await settle();
 
     expect(mocks.histogram).toHaveBeenCalledWith('generation.duration', 420, {
       unit: 'ms',
@@ -87,18 +99,19 @@ describe('recordMetric', () => {
   });
 
   it('sends a counter with its attributes', async () => {
-    const { recordMetric } = await startedInit();
+    const { recordMetric } = await started();
     recordMetric(FAILURE);
+    await settle();
 
     expect(mocks.count).toHaveBeenCalledWith('generation.failures', 1, {
       attributes: { kind: 'bin', error_class: 'oom' },
     });
   });
 
-  it('holds samples recorded before posthog-js loads, then sends them', async () => {
-    const init = await import('./init');
+  it('sends a sample recorded before posthog-js loads once it has loaded', async () => {
+    const { init, recordMetric } = await loaded();
     init.initAnalytics();
-    init.recordMetric(FAILURE);
+    recordMetric(FAILURE);
     expect(mocks.count).not.toHaveBeenCalled();
 
     await init.whenPosthogReady();
@@ -106,31 +119,36 @@ describe('recordMetric', () => {
   });
 
   it('records nothing when the user turned analytics off', async () => {
-    const { recordMetric } = await startedInit();
+    const { recordMetric } = await started();
     mocks.analyticsEnabled = false;
     recordMetric(DURATION);
     recordMetric(FAILURE);
+    await settle();
 
     expect(mocks.histogram).not.toHaveBeenCalled();
     expect(mocks.count).not.toHaveBeenCalled();
   });
 
-  it('records nothing in dev', async () => {
-    const { recordMetric } = await startedInit();
+  it('records nothing in dev, where PostHog never starts', async () => {
     vi.stubEnv('DEV', true);
+    const { init, recordMetric } = await loaded();
+    init.initAnalytics();
     recordMetric(DURATION);
     recordMetric(FAILURE);
+    await settle();
 
+    expect(mocks.init).not.toHaveBeenCalled();
     expect(mocks.histogram).not.toHaveBeenCalled();
     expect(mocks.count).not.toHaveBeenCalled();
   });
 
   it('never throws when the SDK throws', async () => {
-    const { recordMetric } = await startedInit();
+    const { recordMetric } = await started();
     mocks.count.mockImplementation(() => {
       throw new Error('sdk failure');
     });
 
     expect(() => recordMetric(FAILURE)).not.toThrow();
+    await settle();
   });
 });

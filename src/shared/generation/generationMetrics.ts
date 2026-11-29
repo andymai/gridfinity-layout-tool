@@ -1,5 +1,6 @@
 /**
- * PostHog metrics for geometry generation, recorded on the main thread.
+ * PostHog metrics for geometry generation, recorded on the main thread. The
+ * bridge loads this module lazily, and only while analytics is on.
  *
  * Every attribute value comes from a closed set, because each distinct
  * combination is its own series. Never add an id, a name, a URL or a raw size.
@@ -8,7 +9,7 @@
 import type { BinParams, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import type { KernelName } from '@/shared/generation/bridge';
-import { recordMetric } from '@/shared/analytics/posthog/init';
+import { recordMetric } from '@/shared/analytics/posthog/recordMetric';
 
 export type GenerationMetricKind =
   'bin' | 'baseplate' | 'item' | 'divider' | 'connector' | 'label_plate' | 'fit_sample';
@@ -28,8 +29,6 @@ export type GenerationFailureClass =
   | 'mesh_unavailable';
 
 export type WorkerResetReason = 'timeout' | 'kernel_crash' | 'oom' | 'worker_error';
-
-export type MeshCacheLayer = 'memory' | 'persisted';
 
 export interface GenerationTags {
   readonly kind: GenerationMetricKind;
@@ -225,18 +224,5 @@ export function recordWorkerReset(reason: WorkerResetReason): void {
     name: 'generation.worker.resets',
     value: 1,
     attributes: { reason },
-  });
-}
-
-export function recordMeshCache(
-  kind: GenerationMetricKind,
-  cache: MeshCacheLayer,
-  hit: boolean
-): void {
-  recordMetric({
-    type: 'count',
-    name: 'generation.cache',
-    value: 1,
-    attributes: { kind, cache, result: hit ? 'hit' : 'miss' },
   });
 }

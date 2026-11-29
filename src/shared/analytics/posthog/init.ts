@@ -16,20 +16,6 @@ let posthogInstance: PostHog | null = null;
 let initPromise: Promise<void> | null = null;
 let readyPromise: Promise<PostHog | null> = Promise.resolve(null);
 let eventQueue: Array<{ name: string; properties: Record<string, unknown> }> = [];
-
-export interface MetricSample {
-  readonly type: 'count' | 'histogram';
-  readonly name: string;
-  readonly value: number;
-  readonly unit?: 'ms' | 'bytes';
-  /** PostHog fixes a histogram's buckets from its first sample, so every caller passes the same bounds. */
-  readonly bounds?: readonly number[];
-  readonly attributes: Readonly<Record<string, string>>;
-}
-
-// A cold start can finish several builds before posthog-js has loaded.
-const METRIC_QUEUE_LIMIT = 200;
-let metricQueue: MetricSample[] = [];
 /**
  * Supplies layout context to natively-captured exceptions.
  *
@@ -172,11 +158,6 @@ export function initAnalytics(): void {
         posthog.capture(event.name, event.properties);
       }
       eventQueue = [];
-      const queuedMetrics = metricQueue;
-      metricQueue = [];
-      for (const sample of queuedMetrics) {
-        recordMetric(sample);
-      }
     })
     .catch(() => {
       initPromise = null;
@@ -226,35 +207,4 @@ export function capture(name: string, properties: Record<string, unknown>): void
     eventQueue.push({ name, properties });
   }
   // If no initPromise, analytics is disabled (dev mode or missing env vars)
-}
-
-function sendMetric(instance: PostHog, sample: MetricSample): void {
-  const attributes = { ...sample.attributes };
-  if (sample.type === 'count') {
-    instance.metrics.count(sample.name, sample.value, { attributes });
-  } else {
-    instance.metrics.histogram(sample.name, sample.value, {
-      unit: sample.unit,
-      bounds: sample.bounds ? [...sample.bounds] : undefined,
-      attributes,
-    });
-  }
-}
-
-/**
- * Records one metric sample through `posthog.metrics`, queued like events
- * until posthog-js loads. Sends nothing in dev or with analytics turned off.
- */
-export function recordMetric(sample: MetricSample): void {
-  try {
-    if (import.meta.env.DEV) return;
-    if (!useSettingsStore.getState().settings.analyticsEnabled) return;
-    if (posthogInstance) {
-      sendMetric(posthogInstance, sample);
-    } else if (initPromise && metricQueue.length < METRIC_QUEUE_LIMIT) {
-      metricQueue.push(sample);
-    }
-  } catch {
-    // Analytics never breaks the app.
-  }
 }

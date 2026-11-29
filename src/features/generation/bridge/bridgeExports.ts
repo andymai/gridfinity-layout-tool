@@ -80,7 +80,7 @@ function runExport<T>(
   onProgress?: (progress: number) => void
 ): Promise<T> {
   const draft = buildMessage('');
-  const run = ctx.requestMetrics.begin(ctx.requestMetrics.describe(draft));
+  const run = ctx.requestMetrics.begin(draft);
   run?.sent();
   const exported = postExport<T>(ctx, slot, timeoutMs, draft, buildMessage, run, onProgress);
   return run ? run.track(exported) : exported;

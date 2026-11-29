@@ -229,11 +229,11 @@ function dispatchGeneration(
     return Promise.reject(new Error('Bridge has been destroyed'));
   }
 
-  const tags = ctx.requestMetrics.describe(dispatch.message(''));
+  const draft = dispatch.message('');
   const { dedup } = dispatch;
   if (dedup) {
     const cached = dedup.cache.get(dedup.fingerprint);
-    ctx.requestMetrics.cacheLookup(tags, cached !== null);
+    ctx.requestMetrics.cacheLookup(draft, cached !== null);
     if (cached) return Promise.resolve(cached);
   }
 
@@ -245,7 +245,7 @@ function dispatchGeneration(
   ctx.cancelCurrentRequest();
   ctx.onProgress = dispatch.onProgress ?? null;
 
-  const run = ctx.requestMetrics.begin(tags);
+  const run = ctx.requestMetrics.begin(draft);
   const pending = new Promise<GenerationResult>((resolve, reject) => {
     ctx.pendingResolve = resolve;
     ctx.pendingReject = reject;

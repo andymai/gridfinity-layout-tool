@@ -14,7 +14,7 @@ import {
 } from './meshPersistence';
 
 const recordMeshCache = vi.hoisted(() => vi.fn());
-vi.mock('./generationMetrics', () => ({ recordMeshCache }));
+vi.mock('./meshCacheMetric', () => ({ recordMeshCache }));
 
 const DB_NAME = 'gridfinity-mesh-cache';
 

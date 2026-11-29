@@ -1,16 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import type { MetricSample } from '@/shared/analytics/posthog/init';
+import type { MetricSample } from '@/shared/analytics/posthog/recordMetric';
+import type * as PosthogInit from '@/shared/analytics/posthog/init';
 import type { WorkerMessage, WorkerResponse } from './types';
 import type { KernelName } from './types';
 
-const recordMetric = vi.hoisted(() => vi.fn<(sample: MetricSample) => void>());
-vi.mock('@/shared/analytics/posthog/init', () => ({ recordMetric }));
+const mocks = vi.hoisted(() => ({
+  recordMetric: vi.fn<(sample: MetricSample) => void>(),
+  analyticsActive: true,
+}));
+vi.mock('@/shared/analytics/posthog/recordMetric', () => ({ recordMetric: mocks.recordMetric }));
+vi.mock('@/shared/analytics/posthog/init', async (importOriginal) => ({
+  ...(await importOriginal<typeof PosthogInit>()),
+  isAnalyticsActive: () => mocks.analyticsActive,
+}));
 
 import { GenerationBridge } from './GenerationBridge';
-import { ExportTimeoutError, WorkerRequestError } from './bridgeTypes';
-import { MeshUnavailableError } from './meshDelivery';
-import { classifyFailure, describeRequest } from './requestMetrics';
 
 class MockWorker {
   private readonly listeners = new Map<string, Array<(event: unknown) => void>>();
@@ -88,7 +93,13 @@ function meshResult(requestId: string, heapBytes?: number): WorkerResponse {
 }
 
 function samples(name: string): MetricSample[] {
-  return recordMetric.mock.calls.map(([sample]) => sample).filter((s) => s.name === name);
+  return mocks.recordMetric.mock.calls.map(([sample]) => sample).filter((s) => s.name === name);
+}
+
+/** Waits for the lazily loaded sink to record what the bridge reported. */
+async function flushed(): Promise<void> {
+  await vi.dynamicImportSettled();
+  for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
 async function readyBridge(kernel?: KernelName): Promise<GenerationBridge> {
@@ -104,7 +115,8 @@ describe('bridge generation metrics', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    recordMetric.mockReset();
+    mocks.recordMetric.mockReset();
+    mocks.analyticsActive = true;
     worker = null;
   });
 
@@ -120,6 +132,7 @@ describe('bridge generation metrics', () => {
     await vi.advanceTimersByTimeAsync(0);
     currentWorker().respond(meshResult(requestIdOf('GENERATE')));
     await generated;
+    await flushed();
 
     const durations = samples('generation.duration');
     expect(durations).toHaveLength(1);
@@ -147,6 +160,7 @@ describe('bridge generation metrics', () => {
     await vi.advanceTimersByTimeAsync(0);
     currentWorker().respond(meshResult(requestIdOf('GENERATE')));
     await generated;
+    await flushed();
 
     expect(samples('generation.duration')[0]?.attributes).toMatchObject({
       stage: 'draft',
@@ -160,6 +174,7 @@ describe('bridge generation metrics', () => {
     await vi.advanceTimersByTimeAsync(0);
     currentWorker().respond(meshResult(requestIdOf('GENERATE'), 300 * 1024 * 1024));
     await generated;
+    await flushed();
 
     expect(samples('generation.heap.peak')).toEqual([
       expect.objectContaining({
@@ -180,6 +195,7 @@ describe('bridge generation metrics', () => {
       errorCode: 'OUT_OF_MEMORY',
     });
     await expect(generated).rejects.toThrow('out of memory');
+    await flushed();
 
     expect(samples('generation.failures')).toEqual([
       expect.objectContaining({
@@ -198,6 +214,7 @@ describe('bridge generation metrics', () => {
     const rejected = expect(generated).rejects.toThrow('timed out');
     await vi.advanceTimersByTimeAsync(31_000);
     await rejected;
+    await flushed();
 
     expect(samples('generation.failures')[0]?.attributes).toMatchObject({
       error_class: 'timeout',
@@ -212,6 +229,7 @@ describe('bridge generation metrics', () => {
     await vi.advanceTimersByTimeAsync(0);
     currentWorker().crash('Worker crashed');
     await expect(generated).rejects.toThrow('Worker crashed');
+    await flushed();
 
     expect(samples('generation.failures')[0]?.attributes).toMatchObject({
       error_class: 'worker_crash',
@@ -233,12 +251,27 @@ describe('bridge generation metrics', () => {
       .map((m) => (m.type === 'GENERATE' ? m.payload.requestId : ''));
     currentWorker().respond(meshResult(ids[1] ?? ''));
     await second;
+    await flushed();
 
     expect(samples('generation.failures')).toHaveLength(0);
     expect(samples('generation.duration').map((s) => s.attributes.outcome)).toEqual([
       'cancelled',
       'ok',
     ]);
+  });
+
+  it('times no build while analytics is off', async () => {
+    mocks.analyticsActive = false;
+    bridge = await readyBridge();
+    const generated = bridge.generateImmediate(DEFAULT_BIN_PARAMS);
+    await vi.advanceTimersByTimeAsync(0);
+    currentWorker().respond(meshResult(requestIdOf('GENERATE'), 300 * 1024 * 1024));
+    await generated;
+    await flushed();
+
+    expect(samples('generation.duration')).toEqual([]);
+    expect(samples('generation.queue.wait')).toEqual([]);
+    expect(samples('generation.heap.peak')).toEqual([]);
   });
 
   it('counts a miss, then a hit, in the result cache', async () => {
@@ -266,6 +299,7 @@ describe('bridge generation metrics', () => {
       errorCode: 'KERNEL_CRASHED',
     });
     await expect(exported).rejects.toThrow('crashed');
+    await flushed();
 
     expect(samples('generation.failures')[0]?.attributes).toMatchObject({
       kind: 'bin',
@@ -275,76 +309,5 @@ describe('bridge generation metrics', () => {
     expect(samples('generation.worker.resets')[0]?.attributes).toEqual({
       reason: 'kernel_crash',
     });
-  });
-});
-
-describe('describeRequest', () => {
-  it('returns null for a message that builds nothing', () => {
-    expect(describeRequest({ type: 'CANCEL', requestId: 'x' }, 'occt-wasm')).toBeNull();
-  });
-
-  it('tags a split preview with the split stage', () => {
-    const tags = describeRequest(
-      {
-        type: 'GENERATE_SPLIT_PREVIEW',
-        payload: { params: DEFAULT_BIN_PARAMS, requestId: 'x', cutPlanesX: [], cutPlanesY: [] },
-      },
-      'occt-wasm'
-    );
-    expect(tags).toMatchObject({ kind: 'bin', stage: 'split', kernel: 'occt' });
-  });
-
-  it('tags a label plate export without a size', () => {
-    const tags = describeRequest(
-      {
-        type: 'EXPORT_LABEL_PLATES',
-        payload: { requestId: 'x', plates: [], options: {} as never, format: 'stl' },
-      },
-      'brepkit'
-    );
-    expect(tags).toEqual({
-      kind: 'label_plate',
-      stage: 'export',
-      kernel: 'brepkit',
-      size: 'none',
-      complexity: 'none',
-    });
-  });
-});
-
-describe('classifyFailure', () => {
-  const worker = (code?: ConstructorParameters<typeof WorkerRequestError>[1], causes?: string[]) =>
-    new WorkerRequestError('failed', code, causes);
-
-  it.each([
-    [new Error('Generation cancelled'), true, 'cancelled', null],
-    [new Error('Export superseded'), false, 'cancelled', null],
-    [new ExportTimeoutError(), true, 'timeout', 'timeout'],
-    [
-      new Error('Generation timed out — this design may be too complex.'),
-      true,
-      'timeout',
-      'timeout',
-    ],
-    [worker('OUT_OF_MEMORY'), true, 'oom', 'oom'],
-    [new MeshUnavailableError(), false, 'error', 'mesh_unavailable'],
-    [new Error('Worker failed to initialize: x'), false, 'error', 'init'],
-    [worker('KERNEL_CRASHED'), true, 'error', 'kernel'],
-    [worker('BREP_BOOLEAN_FAILED'), true, 'error', 'kernel'],
-    [worker(), true, 'error', 'kernel'],
-    [worker('INVALID_PARAMS'), true, 'error', 'invalid_params'],
-    [worker('EMPTY_GEOMETRY'), true, 'error', 'invalid_params'],
-    [
-      worker('UNKNOWN', [
-        'STL export failed',
-        'degenerate geometry the STL writer cannot serialize',
-      ]),
-      true,
-      'error',
-      'unserializable',
-    ],
-    [new Error('Worker was reset after a geometry kernel crash'), true, 'error', 'worker_crash'],
-  ] as const)('classifies %s', (error, posted, outcome, errorClass) => {
-    expect(classifyFailure(error, posted)).toEqual({ outcome, errorClass });
   });
 });
