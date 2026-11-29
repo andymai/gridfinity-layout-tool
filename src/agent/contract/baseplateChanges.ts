@@ -72,7 +72,7 @@ export function formatProposeBaseplateChanges(
   summary: string
 ): string {
   if (data.outcome === 'refused') {
-    const where = data.path === null ? 'the changes' : `the change to ${data.path}`;
+    const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_baseplate_changes again, or tell the reader what stops them.`;
   }
   return `The reader applied the baseplate changes (${JSON.stringify(summary)}). One Undo in the app reverts all of them.`;

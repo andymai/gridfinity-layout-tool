@@ -302,6 +302,7 @@ export function describeHostileProposals(subject: HostileSubject): void {
           const named = subject.named(hostile.path);
           const refused = JSON.stringify(run.settled);
           if (named === null) {
+            expect(subject.at(run.settled), refused).toBeNull();
             expect(reasonOf(run.settled)).toContain(hostile.path.split('.')[0].slice(0, 40));
           } else expect(covers(subject.at(run.settled), named), `${named}: ${refused}`).toBe(true);
         }

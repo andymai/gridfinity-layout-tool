@@ -152,9 +152,24 @@ const settingsInput =
     ...extra,
   });
 
+let stopWatch: (() => void) | null = null;
+
+/** Zero counts, and count each change of the layout or the design from now on, whoever makes it. */
 function resetCounts(): void {
   counts.writes = 0;
   counts.previews = 0;
+  stopWatch?.();
+  const stops = [
+    useLayoutStore.subscribe((state, before) => {
+      if (state.layout !== before.layout) counts.writes += 1;
+    }),
+    useDesignerStore.subscribe((state, before) => {
+      if (state.params !== before.params) counts.writes += 1;
+    }),
+  ];
+  stopWatch = () => {
+    for (const stop of stops) stop();
+  };
 }
 
 const addBin = {
@@ -311,10 +326,7 @@ function deleteDb(name: string): Promise<void> {
   });
 }
 
-let stopDesignWrites: (() => void) | null = null;
-
 async function openDesign(): Promise<void> {
-  stopDesignWrites?.();
   resetAllStores();
   useHistoryStore.getState().clear();
   closeDesignerDb();
@@ -338,9 +350,6 @@ async function openDesign(): Promise<void> {
   });
   useDesignerStore.setState({ history: { past: [], future: [] } });
   resetCounts();
-  stopDesignWrites = useDesignerStore.subscribe((state, before) => {
-    if (state.params !== before.params) counts.writes += 1;
-  });
 }
 
 const label = {
@@ -354,22 +363,20 @@ const label = {
   rowTexts: ['Front'],
 };
 
-/** Why a case waits, or null for one that must refuse now. */
 function designTodo(hostile: HostileCase): string | null {
   const [edit] = hostile.edits ?? [];
   if (hostile.edits?.length !== 1 || edit === undefined) return null;
   if (edit.value === null) {
-    return 'null on a required design setting resets it to the designer default; refusing it instead is a product call';
+    return 'null on a required design setting resets it to the designer default; a refusal instead is a product call';
   }
-  // A label that is off: the designer and cloud sync check its sizes only while it is on.
   if (
     edit.path === 'label.width' &&
     typeof edit.value === 'number' &&
     Number.isFinite(edit.value)
   ) {
-    return 'the designer and cloud sync check label sizes only while the label is on; checking an unused label is a product call';
+    return 'the designer and cloud sync check label sizes only while the label is on; a check of an unused label is a product call';
   }
-  if (/\.(notASetting|prototype)(\.|$)/.test(edit.path)) {
+  if (/\.notASetting(\.|$)/.test(edit.path) || edit.path.endsWith('.prototype')) {
     return 'a key that the setting does not have is stored as given; the check against the key manifests follows in its own PR';
   }
   return null;

@@ -38,7 +38,6 @@ export function prepareChanges(open: OpenLayout | null, input: unknown): Prepare
     const issue = parsed.error.issues.at(0);
     const at = issue?.path[0] === 'ops' ? issue.path[1] : undefined;
     const op = typeof at === 'number' ? at + 1 : null;
-    // Where the issue is: in the op, or in the input as a whole.
     const where = (issue?.path.slice(op === null ? 0 : 2) ?? []).map(String).join('.');
     const message = issue?.message ?? 'The changes are malformed.';
     return refused(op, where === '' ? message : `${where}: ${message}`);

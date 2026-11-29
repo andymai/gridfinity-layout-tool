@@ -95,11 +95,11 @@ const {
 
 // Numbers that the designer's controls bound but its checks do not. A slot
 // pitch divides the bin, so a tiny one would build billions of slots.
-const RANGES: readonly (readonly [string, number, number, boolean])[] = [
-  ['slotConfig.x.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, false],
-  ['slotConfig.y.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, false],
-  ['handles.count', MIN_HANDLE_COUNT, MAX_HANDLE_COUNT, true],
-  ['scoop.autoMaxHeight', MIN_SCOOP_RADIUS, MAX_SCOOP_HEIGHT, false],
+const RANGES: readonly (readonly [string, number, number, 'mm' | 'whole'])[] = [
+  ['slotConfig.x.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
+  ['slotConfig.y.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
+  ['handles.count', MIN_HANDLE_COUNT, MAX_HANDLE_COUNT, 'whole'],
+  ['scoop.autoMaxHeight', MIN_SCOOP_RADIUS, MAX_SCOOP_HEIGHT, 'mm'],
 ];
 
 /**
@@ -130,10 +130,12 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
       };
     }
   }
-  for (const [path, min, max, whole] of RANGES) {
+  for (const [path, min, max, unit] of RANGES) {
     const value = valueAt(params, path);
-    if (value !== undefined && !within(value, min, max, whole)) {
-      return { path, reason: `${path} is ${whole ? 'a whole number ' : ''}from ${min} to ${max}.` };
+    if (value !== undefined && !within(value, min, max, unit === 'whole')) {
+      const range =
+        unit === 'whole' ? `a whole number from ${min} to ${max}` : `from ${min} to ${max} mm`;
+      return { path, reason: `${path} is ${range}.` };
     }
   }
   return null;
