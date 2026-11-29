@@ -1,0 +1,41 @@
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_a9ad7405822f25 151
+src/features/ask-ai/utils/stepText.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 28
+src/agent/reader/cutouts.test.ts
+  s_cbdce95362cca9::t_94c852a2cdc11f 19,22-23,73-103,105-106,120-128
+  s_cbdce95362cca9::t_dcedbe49075c2a 104
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 157
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 68-72,88-92,102,111-113
+src/agent/reader/cutouts.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 3,43-60,67-68,74,82,84,87
+src/agent/reader/designs.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 34-40
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 107-112
+src/features/ask-ai/utils/stepText.test.ts
+  s_cbdce95362cca9::t_94c852a2cdc11f 36-42
+  s_cbdce95362cca9::t_09fbad5885d8ca 49-53
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_a9ad7405822f25 223-228,290-291
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_cbdce95362cca9::t_1a1a6b83575f36 331
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e753552c9e2a33891cf257ecd189dfb49b8fff4",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
