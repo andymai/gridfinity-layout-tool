@@ -1,0 +1,65 @@
+src/shared/analytics/posthog/init.metrics.test.ts
+  s_cbdce95362cca9::t_258b157ec013a0 1-136
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_cbdce95362cca9::t_40d942200cb62c 346
+src/features/generation/bridge/requestMetrics.test.ts
+  s_cbdce95362cca9::t_89a847f2ddc263 1-118,120-133,135-322,329-337,342-350
+  s_cbdce95362cca9::t_ea30a21e318176 119,134,323-328,338-341
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_cbdce95362cca9::t_d1ffe2e436574f 405
+src/features/generation/bridge/GenerationBridge.ts
+  s_cbdce95362cca9::t_ff76015ce1aef3 89-90,168-169,172,417-420,422
+src/shared/generation/generationMetrics.test.ts
+  s_cbdce95362cca9::t_ff4f969f7ba8c8 1-250
+  s_cbdce95362cca9::t_0a41b2cc0dedd0 251-255
+src/features/generation/worker/handlers/workerContext.ts
+  s_cbdce95362cca9::t_c666d1ead9c884 97-102,322,479,573,588
+src/shared/analytics/posthog/init.ts
+  s_cbdce95362cca9::t_7eb626a074b24b 107-108
+  s_cbdce95362cca9::t_10f78394f88d4b 19-32
+  s_cbdce95362cca9::t_226886511ba9e4 175
+  s_cbdce95362cca9::t_96af4599583245 174,176-178
+  s_cbdce95362cca9::t_5bfdc0c8203fb1 231-239,248-257
+  s_cbdce95362cca9::t_941ad668f2c7cb 229-230,240-247,258-259
+src/features/generation/worker/handlers/workerContext.test.ts
+  s_cbdce95362cca9::t_c41dc789a88609 31,156-160,164-219
+  s_cbdce95362cca9::t_d74a0587b83545 220
+src/features/generation/bridge/requestMetrics.ts
+  s_cbdce95362cca9::t_672fbe4e92138a 168-170,177-181,242-248
+  s_cbdce95362cca9::t_8fa43d3c6de9a8 46-50,57
+  s_cbdce95362cca9::t_cdcf98de6ce4bb 211,215,221,228
+  s_cbdce95362cca9::t_788933b15a266b 250,252-256
+  s_cbdce95362cca9::t_32418711aad5e4 1-45,51-56,58-167,171-176,182-210,212-214,216-220,222-227,229-241,249,251,257-275
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_cc45c53d8730b1 48,60,75,81-96,99,105,116
+src/shared/generation/meshPersistence.test.ts
+  s_cbdce95362cca9::t_7668258cff4a01 2,16-18,173-191
+  s_cbdce95362cca9::t_ed901d26404559 192-193
+src/features/generation/bridge/bridgeGeneration.ts
+  s_cbdce95362cca9::t_0951dae932b7a7 278
+  s_cbdce95362cca9::t_0c62c24545d691 28,56,88-89,113,232,236,248-249,256-257,259-266
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_40d942200cb62c 26,303-312
+src/shared/generation/generationMetrics.ts
+  s_cbdce95362cca9::t_b242a0eccfa90d 1-242
+src/features/generation/bridge/bridgeMessageHandler.ts
+  s_cbdce95362cca9::t_ff76015ce1aef3 26-27,55-56,81,103-105,319,321-324
+src/features/generation/bridge/responses.ts
+  s_cbdce95362cca9::t_a7d3a5b7e628db 127-135,213,223,233,246,267,279,332,355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3103b153b228ad231973cda2770d3bba63d36179",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
