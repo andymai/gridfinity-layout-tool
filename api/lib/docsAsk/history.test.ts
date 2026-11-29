@@ -560,6 +560,41 @@ describe('browser tool results', () => {
     expect(turnSignature(KEY, { ...fields, results: [shared] }, AT_0)).not.toBe(before);
   });
 
+  it('signs a task command into the turn, and puts its guidance after the question again', () => {
+    const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
+    const fields = {
+      question: '/plan 6x4',
+      page: 'app/layout',
+      locale: 'en',
+      messages: [[answer]],
+      v: 2 as const,
+    };
+    const plain = turnSignature(KEY, fields, AT_0);
+    const planned = turnSignature(KEY, { ...fields, command }, AT_0);
+    expect(turnSignature(KEY, { ...fields, command: undefined }, AT_0)).toBe(plain);
+    expect(planned).not.toBe(plain);
+    expect(turnSignature(KEY, { ...fields, command: { ...command, width: 7 } }, AT_0)).not.toBe(
+      planned
+    );
+    // A turn with a command chains like any other turn.
+    const next = { ...fields, question: 'And 7x4?' };
+    const chained = [
+      { ...fields, command, signature: planned },
+      { ...next, signature: turnSignature(KEY, next, planned) },
+    ];
+    expect(checkChain(KEY, SESSION, undefined, chained)).toMatchObject({ dropped: 0 });
+    const rebuilt = rebuildMessages(
+      corpus,
+      [{ ...fields, command, signature: planned }],
+      run,
+      localeOf,
+      signed,
+      clientTools,
+      'app'
+    );
+    expect(JSON.stringify(rebuilt[1])).toContain('The reader used the /plan command');
+  });
+
   it('answers a browser call from its stored result, and a server call by running it', () => {
     run.mockClear();
     const messages = rebuildMessages(

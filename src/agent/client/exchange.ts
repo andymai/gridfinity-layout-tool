@@ -1,3 +1,5 @@
+import { askCommand } from '@/agent/contract/commands';
+import type { AskCommand } from '@/agent/contract/commands';
 import { answerText, appliedChanges, changeCalls, sharedData } from './history';
 import type { Conversation, StoredTurn } from './history';
 import type { BrowserCall, Exchange, NoticeCode } from './sessionTypes';
@@ -54,11 +56,17 @@ export function signedTurn(
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>
   turns.map(({ traceId: _local, plans: _drawn, personal: _private, ...turn }) => turn);
 
-export function exchange(id: number, question: string, page: string): Exchange {
+export function exchange(
+  id: number,
+  question: string,
+  page: string,
+  command?: AskCommand
+): Exchange {
   return {
     id,
     question,
     page,
+    ...(command === undefined ? {} : { command }),
     text: '',
     thinking: '',
     steps: [],
@@ -80,6 +88,12 @@ export function settleSteps(current: Exchange): void {
   );
 }
 
+// A stored command that no longer parses asks again as a plain question.
+function storedCommand(value: unknown): AskCommand | undefined {
+  const parsed = askCommand.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
 /** What a stored chat shows after a reload: the condensed exchanges, then the kept turns. */
 export function restoredExchanges(
   chat: Conversation,
@@ -95,7 +109,7 @@ export function restoredExchanges(
     status: 'done' as const,
   }));
   const exchanges = chat.turns.map((turn) => ({
-    ...exchange(nextId(), turn.question, turn.page),
+    ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
     text: answerText(turn),
     steps: changeCalls(turn).map(({ id, summary }) => ({
       id,

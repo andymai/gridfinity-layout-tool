@@ -2,6 +2,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSettingsStore } from '@/core/store/settings';
+import type { AskAiAdapter } from '../adapter';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { chatSnapshot, setChatBridge, subscribeChat } from '../utils/askAiChat';
@@ -22,7 +23,7 @@ export function useAskAiChat(): ChatSnapshot {
  * analytics switch, the stores for reads, and the mutations for Apply. A
  * request that arrives after the panel closes still finds the last bridge.
  */
-export function useChatBridge(): void {
+export function useChatBridge(adapter: AskAiAdapter | null = null): void {
   const t = useTranslation();
   const locale = useCurrentLocale();
   const mutations = useMutations();
@@ -32,7 +33,7 @@ export function useChatBridge(): void {
         analytics: useSettingsStore.getState().settings.analyticsEnabled,
         locale,
       }),
-      prepareCalls: (calls) => prepareCalls(calls, t),
+      prepareCalls: (calls) => prepareCalls(calls, t, () => adapter?.openDesign() ?? null),
       apply: async (call: PreparedCall) => {
         // The map of the layout after the set, taken before it applies, for the row that stays.
         const preview = previewChanges(
@@ -59,5 +60,5 @@ export function useChatBridge(): void {
       declinedLabel: (call) =>
         call.kind === 'change' ? t('askAi.step.notApplied') : t('askAi.step.notShared'),
     });
-  }, [t, locale, mutations]);
+  }, [t, locale, mutations, adapter]);
 }

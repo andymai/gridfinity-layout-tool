@@ -10,14 +10,29 @@ export function stepText(step: Step, t: TFunction): string {
   return text === key ? step.label : text;
 }
 
-type Did = Exclude<StepKind, 'read' | 'search'> | 'docs';
+type Did = Exclude<StepKind, 'read' | 'search'> | 'docs' | 'design' | 'baseplate';
 
 const DONE: Record<Exclude<Did, 'docs'>, string> = {
   check: 'askAi.did.check',
   plan: 'askAi.did.plan',
   yours: 'askAi.did.yours',
+  design: 'askAi.did.design',
+  baseplate: 'askAi.did.baseplate',
   change: 'askAi.did.change',
 };
+
+// A read of the reader's data says what it read, by the step's key.
+const YOURS: Readonly<Record<string, Did>> = {
+  listDesigns: 'design',
+  readDesign: 'design',
+  readBaseplate: 'baseplate',
+};
+
+function didOf(step: Step): Did {
+  if (step.kind === 'read' || step.kind === 'search') return 'docs';
+  if (step.kind === 'yours' && step.key !== undefined) return YOURS[step.key] ?? 'yours';
+  return step.kind;
+}
 
 /**
  * What Ask AI did, in one line such as "Searched the docs, checked the
@@ -31,7 +46,7 @@ export function stepSentence(steps: readonly Step[], t: TFunction, locale: strin
   for (const step of steps) {
     if (step.state === 'error') failed++;
     if (step.state !== 'done') continue;
-    const kind = step.kind === 'read' || step.kind === 'search' ? 'docs' : step.kind;
+    const kind = didOf(step);
     if (step.kind === 'search') searched = true;
     if (!did.includes(kind)) did.push(kind);
   }

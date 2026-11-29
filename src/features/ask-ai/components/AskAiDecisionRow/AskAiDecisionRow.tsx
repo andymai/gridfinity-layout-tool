@@ -1,6 +1,7 @@
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import type { Decision } from '../../store/askAiDecisions';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
@@ -22,6 +23,9 @@ export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
   const decision = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const step = undoStepOf(callId);
   const onTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
+  // In a shared live room a restore can drop the others' edits, which skip the
+  // command bus, so the row offers no Undo there.
+  const { isCollaborative } = useCollabMode();
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   return (
@@ -63,7 +67,7 @@ export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
         </p>
         <p className="mt-0.5 truncate text-sm font-medium text-content">{decision.summary}</p>
       </div>
-      {applied && onTop && (
+      {applied && onTop && !isCollaborative && (
         <Button
           size="sm"
           variant="secondary"

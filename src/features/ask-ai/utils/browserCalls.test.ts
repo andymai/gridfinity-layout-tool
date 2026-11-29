@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
@@ -6,6 +6,9 @@ import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import type { Mutations } from '@/shared/contexts';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { registerDesignStorePort, resetDesignStorePort } from '@/core/storage/designStorePort';
+import type { DesignStorePort } from '@/core/storage/designStorePort';
+import { designId } from '@/core/types';
 import { applyChange, prepareCalls } from './browserCalls';
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
@@ -181,5 +184,64 @@ describe('applyChange', () => {
         }),
     } as unknown as Mutations;
     expect(await applyChange(call, mutations)).toMatchObject({ outcome: 'refused', change: null });
+  });
+});
+
+describe('the design and baseplate reads', () => {
+  const port = {
+    listDesignSummaries: () =>
+      Promise.resolve(
+        ok([
+          {
+            id: designId('tray'),
+            name: 'Tray',
+            createdAt: '2026-11-01T00:00:00.000Z',
+            updatedAt: '2026-11-02T00:00:00.000Z',
+            params: { width: 3, depth: 2, height: 3 },
+            thumbnail: null,
+            remixed: false,
+            untouched: false,
+            versionDates: [],
+          },
+        ])
+      ),
+  } as unknown as DesignStorePort;
+
+  beforeEach(() => registerDesignStorePort(port));
+  afterEach(() => resetDesignStorePort());
+
+  it('reads the open design from the adapter and the saved ones from the store', async () => {
+    const open = () => ({ id: null, name: 'Untitled', params: { width: 1, depth: 1, height: 6 } });
+    const [current, listed, plate] = await prepareCalls(
+      [
+        { id: 'd', name: 'read_my_design', input: {} },
+        { id: 'l', name: 'list_my_designs', input: {} },
+        { id: 'b', name: 'read_my_baseplate', input: {} },
+      ],
+      t,
+      open
+    );
+    expect(current).toMatchObject({
+      unavailable: false,
+      title: 'askAi.read.design {"name":"Untitled"}',
+      data: { design: { id: null, open: true, settings: { width: 1, depth: 1, height: 6 } } },
+    });
+    expect(current.preview).toContain(
+      'Bin design "Untitled" (open in the bin designer, not saved yet)'
+    );
+    expect(listed).toMatchObject({ title: 'askAi.read.designs {"count":1}' });
+    expect(plate).toMatchObject({
+      title: 'askAi.read.baseplate {"name":"Desk"}',
+      data: { baseplate: { layout: 'Desk' } },
+    });
+  });
+
+  it('says that no design is open outside the bin designer', async () => {
+    const [read] = await prepareCalls([{ id: 'd', name: 'read_my_design', input: {} }], t);
+    expect(read).toMatchObject({
+      unavailable: false,
+      title: 'askAi.read.noDesign',
+      data: { design: null, missing: 'notOpen' },
+    });
   });
 });

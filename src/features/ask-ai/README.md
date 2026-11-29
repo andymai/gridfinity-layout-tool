@@ -8,6 +8,7 @@ The Ask AI panel in Layout, Bins and Baseplate. It runs the same session as the 
 - `utils/browserCalls.ts`: runs the browser calls. `propose_changes` runs `prepareChanges` on the open layout, and Apply runs the set again before `layout.applyChangeSet`, so one Undo reverts it.
 - `utils/changePreview.ts` and `utils/changeGroups.ts`: the change card's map and its summary by kind.
 - `store/askAiDecisions.ts`: what became of each change card, for the row that stays.
+- `adapter.ts`: what each tool gives the panel (its place, its open design), from one adapter per tool in `src/shell/AskAi/adapters`.
 
 ## Gotchas
 

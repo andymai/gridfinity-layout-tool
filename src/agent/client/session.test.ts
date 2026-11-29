@@ -257,6 +257,64 @@ describe('createSession', () => {
     expect(state.exchanges.at(-1)?.page).toBe('app/designer');
   });
 
+  it('asks a restored command again on Retry, after a reload', async () => {
+    const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'kept-0001',
+        turns: [
+          {
+            question: '/plan 6x4',
+            page: 'app/layout',
+            locale: 'en',
+            command,
+            signature: 'b'.repeat(64),
+            messages: [[{ type: 'text', text: 'Planned.' }]],
+          },
+        ],
+      })
+    );
+    session = start({ door: 'app' });
+    session.restore();
+    expect(state.exchanges[0]).toMatchObject({ command });
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/layout');
+    expect(bodyOf(0)).toMatchObject({ question: '/plan 6x4', command });
+  });
+
+  it('sends a command with its question, keeps it signed in the turn, and asks it again on Retry', async () => {
+    const command = { name: 'plan', width: 6, depth: 4, unit: 'u' } as const;
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'Planned.' }] }],
+        [
+          'done',
+          {
+            turn: {
+              question: '/plan 6x4',
+              page: 'app/layout',
+              locale: 'en',
+              command,
+              signature: 'a'.repeat(64),
+            },
+          },
+        ],
+      ])
+    );
+    await session.ask('/plan 6x4', 'app/layout', command);
+    expect(bodyOf(0)).toMatchObject({ question: '/plan 6x4', command });
+    expect(state.exchanges[0]).toMatchObject({ command });
+    const kept = JSON.parse(storage.getItem(KEY) ?? '{}') as { turns: { command?: unknown }[] };
+    expect(kept.turns[0].command).toEqual(command);
+    fetchMock.mockResolvedValueOnce(answer(undefined, 'Again.'));
+    await session.retry('app/layout');
+    expect(bodyOf(1)).toMatchObject({ command });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', 'app/layout');
+    expect(bodyOf(2)).not.toHaveProperty('command');
+  });
+
   it('keeps the signed turn whole, so a field that a newer server adds goes back with it', async () => {
     fetchMock.mockResolvedValueOnce(
       sse([
@@ -978,6 +1036,90 @@ describe('the app door', () => {
     const current = state.exchanges[0];
     if (current) session.sendFeedback(current, 1);
     expect(bodyOf(1)).toMatchObject({ op: 'feedback', door: 'app', value: 1 });
+  });
+
+  it('keeps an answer that arrives while the asking stream is still open, and sends it after', async () => {
+    prepareCalls = () =>
+      Promise.resolve([
+        {
+          id: 'toolu_r',
+          title: 'Your layout',
+          preview: 'Desk',
+          data: { n: 1 },
+          unavailable: false,
+        },
+      ]);
+    session = start({ door: 'app' });
+    const encoder = new TextEncoder();
+    let close: () => void = () => undefined;
+    fetchMock.mockImplementationOnce(() => {
+      const body = new ReadableStream<Uint8Array>({
+        start(stream) {
+          stream.enqueue(
+            encoder.encode(
+              `event: message\ndata: ${JSON.stringify({ content: [call] })}\n\n` +
+                `event: pending\ndata: ${JSON.stringify({ calls: [{ id: 'toolu_r', name: 'read_my_layout', input: {} }], pending: {} })}\n\n`
+            )
+          );
+          close = () => stream.close();
+        },
+      });
+      return Promise.resolve(new Response(body));
+    });
+    fetchMock.mockResolvedValueOnce(answer());
+    const asked = session.ask('Mine?', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    if (current) void session.answerRequest(current, { reads: true });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    close();
+    await asked;
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(bodyOf(1)).toMatchObject({
+      op: 'resume',
+      results: [{ callId: 'toolu_r', status: 'shared', data: { n: 1 } }],
+    });
+  });
+
+  it('takes no answer for a request whose stream the reader stopped', async () => {
+    prepareCalls = () =>
+      Promise.resolve([
+        {
+          id: 'toolu_r',
+          title: 'Your layout',
+          preview: 'Desk',
+          data: { n: 1 },
+          unavailable: false,
+        },
+      ]);
+    session = start({ door: 'app' });
+    const encoder = new TextEncoder();
+    fetchMock.mockImplementationOnce((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(stream) {
+          stream.enqueue(
+            encoder.encode(
+              `event: message\ndata: ${JSON.stringify({ content: [call] })}\n\n` +
+                `event: pending\ndata: ${JSON.stringify({ calls: [{ id: 'toolu_r', name: 'read_my_layout', input: {} }], pending: {} })}\n\n`
+            )
+          );
+          init?.signal?.addEventListener('abort', () =>
+            stream.error(new DOMException('Stopped', 'AbortError'))
+          );
+        },
+      });
+      return Promise.resolve(new Response(body));
+    });
+    const asked = session.ask('Mine?', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    if (current) void session.answerRequest(current, { reads: true });
+    session.stop();
+    await asked;
+    if (current) await session.answerRequest(current, { reads: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null });
   });
 
   it('does not resume on its own after Stop', async () => {

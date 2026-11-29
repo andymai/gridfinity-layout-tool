@@ -24,6 +24,7 @@ import {
   withoutLastTurn,
 } from './history';
 import type { Conversation } from './history';
+import type { AskCommand } from '@/agent/contract/commands';
 import {
   STREAM_NOTICES,
   errorNotice,
@@ -76,8 +77,9 @@ export function createSession(host: SessionHost): Session {
   let conversation: Conversation | null = null;
   let controller: AbortController | null = null;
   let nextId = 1;
-  // A request that needs no decision, held until the request that brought it ends.
-  let settledRequest: Exchange | null = null;
+  // An answer that arrives while the stream that asked is still open waits
+  // for that stream to settle, because one request runs at a time.
+  let queued: { readonly target: Exchange; readonly answer: RequestAnswer } | null = null;
   // Stop and New chat end every preparation and queued resume that is still
   // out, so none can restart the model or answer into another chat.
   let generation = 0;
@@ -129,6 +131,7 @@ export function createSession(host: SessionHost): Session {
   // Condensing signs the chain again, which moves the head that a waiting
   // request or a saved envelope signed, so neither can go on after it.
   function abandonOpen(): void {
+    queued = null;
     abandonRequests();
     for (const id of unanswered.keys()) {
       const target = state.exchanges.find((item) => item.id === id);
@@ -190,8 +193,8 @@ export function createSession(host: SessionHost): Session {
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
-  function push(question: string, page: string): Exchange {
-    state.exchanges.push(exchange(nextId++, question, page));
+  function push(question: string, page: string, command?: AskCommand): Exchange {
+    state.exchanges.push(exchange(nextId++, question, page, command));
     return state.exchanges[state.exchanges.length - 1];
   }
 
@@ -217,8 +220,7 @@ export function createSession(host: SessionHost): Session {
     request.state = 'asking';
     changed();
     if (prepared.length > 0 && prepared.every((call) => call.settled !== undefined)) {
-      if (controller) settledRequest = current;
-      else void answerRequest(current, {});
+      void answerRequest(current, {});
     }
   }
 
@@ -313,13 +315,16 @@ export function createSession(host: SessionHost): Session {
   // hears back, and its envelope expires.
   function abandonRequests(): void {
     for (const earlier of state.exchanges) {
-      if (earlier.status !== 'asking') continue;
-      earlier.status = 'stopped';
-      earlier.request = null;
-      earlier.steps = earlier.steps.map((step) =>
-        step.state === 'waiting' ? { ...step, state: 'error' } : step
-      );
+      if (earlier.status === 'asking') dropRequest(earlier);
     }
+  }
+
+  function dropRequest(target: Exchange): void {
+    target.status = 'stopped';
+    target.request = null;
+    target.steps = target.steps.map((step) =>
+      step.state === 'waiting' ? { ...step, state: 'error' } : step
+    );
   }
 
   async function failed(target: Exchange, response: Response, expired: boolean): Promise<void> {
@@ -334,12 +339,12 @@ export function createSession(host: SessionHost): Session {
     settleSteps(target);
     controller = null;
     changed();
-    const next = settledRequest;
-    settledRequest = null;
-    if (next !== null) void answerRequest(next, {});
+    const next = queued;
+    queued = null;
+    if (next !== null) void answerRequest(next.target, next.answer);
   }
 
-  async function ask(question: string, page: string): Promise<void> {
+  async function ask(question: string, page: string, command?: AskCommand): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
@@ -348,7 +353,7 @@ export function createSession(host: SessionHost): Session {
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return;
     abandonRequests();
-    const current = push(text, page);
+    const current = push(text, page, command);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
@@ -370,6 +375,7 @@ export function createSession(host: SessionHost): Session {
           locale,
           ...summaryField(now),
           turns: sendable(now.turns),
+          ...(command === undefined ? {} : { command }),
           analytics,
         },
         abort.signal
@@ -386,7 +392,9 @@ export function createSession(host: SessionHost): Session {
       }
       await consume(current, response.body, []);
     } catch {
-      current.status = abort.signal.aborted ? 'stopped' : 'error';
+      // A stopped question takes no answer for a request that it had asked.
+      if (abort.signal.aborted) dropRequest(current);
+      else current.status = 'error';
       if (current.status === 'error') current.notice = errorNotice(0, null);
     } finally {
       settle(current);
@@ -395,7 +403,18 @@ export function createSession(host: SessionHost): Session {
 
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
-    if (request === null || request.state !== 'asking' || controller || !inChat(target)) return;
+    if (
+      request === null ||
+      request.state !== 'asking' ||
+      target.status !== 'asking' ||
+      !inChat(target)
+    ) {
+      return;
+    }
+    if (controller) {
+      queued = { target, answer };
+      return;
+    }
     request.state = 'sending';
     const abort = new AbortController();
     controller = abort;
@@ -490,7 +509,7 @@ export function createSession(host: SessionHost): Session {
 
   function stop(): void {
     generation++;
-    settledRequest = null;
+    queued = null;
     controller?.abort();
   }
 
@@ -518,7 +537,7 @@ export function createSession(host: SessionHost): Session {
     if (last.applied) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page);
+    await ask(last.question, page, last.command);
   }
 
   function newChat(): void {

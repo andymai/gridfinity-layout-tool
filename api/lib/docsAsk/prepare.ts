@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { CLIENT_TOOLS } from './clientTools.js';
+import { clientToolsFor } from './clientTools.js';
 import {
   TURN_VERSION,
   chainHead,
@@ -88,9 +88,17 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
   const { source, run } = await toolRunner(turns, input.locale);
   const history = [
     ...summaryMessages(summary),
-    ...rebuildMessages(source.corpus, turns, run, source.locale, () => true, CLIENT_TOOLS, door),
+    ...rebuildMessages(
+      source.corpus,
+      turns,
+      run,
+      source.locale,
+      () => true,
+      clientToolsFor(door),
+      door
+    ),
   ];
-  const tools = toolDefinitions(source.corpus, input.changes);
+  const tools = toolDefinitions(source.corpus, input.changes, door);
   // A turn from before the chain signed no count; its size comes from its bytes.
   const newest = turns.at(-1);
   const signed = (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;

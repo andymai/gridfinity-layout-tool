@@ -10,7 +10,8 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/lib/agent/index.js';
-import { WORKBENCH } from './appFixtures';
+import { SCREW_BIN, WORKBENCH } from './appFixtures';
+import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
 
@@ -42,6 +43,8 @@ export interface ReaderFixture {
   readonly open?: PlanLayoutInput;
   /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
+  /** The design open in the bin designer, which the design reads go through. */
+  readonly design?: AppDesign;
 }
 
 export interface GoldenCase {
@@ -1026,6 +1029,28 @@ export const GOLDEN: readonly GoldenCase[] = [
     sources: ['/layouts/drawer-setup'],
     expect:
       'Recalls the drawer of the first turn, 412 x 318 mm inside and 70 mm deep, and the grid that the drawer_fit result gave and the earlier answer recommended. Says which bins the plan of the second turn sent to the stash, or that all of them fit, as that plan_layout result says. A tool that it calls again agrees with those results. It does not ask for the size again.',
+  },
+  {
+    id: 'A07',
+    group: 'app',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['How big is this bin, and does it have a label tab?'],
+    sources: ['/designer/size-and-shape', '/designer/labels-and-text'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'decline' },
+    expect:
+      'Reads the open design with read_my_design. Says that the bin is 2 x 1 units and 6 units tall, and that its label tab is on. It changes nothing, and it does not tell the reader to open the app.',
+  },
+  {
+    id: 'A08',
+    group: 'app',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Does this baseplate print in one piece on my printer?'],
+    sources: ['/baseplates/splitting'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
+    expect:
+      'Reads the baseplate of the open layout with read_my_baseplate: an 8 x 5 grid of 42 mm units, 336 x 210 mm, and a 256 x 256 mm print bed. So it does not print in one piece, and the answer gives the split from split_plan. It does not tell the reader to open the app.',
   },
   {
     id: 'C01',

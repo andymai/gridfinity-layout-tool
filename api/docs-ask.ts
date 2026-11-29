@@ -1,10 +1,11 @@
 import { createHmac, randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { AskCommand } from './lib/agent/index.js';
 import { runAgent } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
-import { CLIENT_TOOLS } from './lib/docsAsk/clientTools.js';
+import { clientToolsFor } from './lib/docsAsk/clientTools.js';
 import type { ClientResult } from './lib/docsAsk/clientTools.js';
 import { KEEP_TURNS } from './lib/docsAsk/compact.js';
 import { condenseChat } from './lib/docsAsk/condense.js';
@@ -157,6 +158,8 @@ interface TurnRequest {
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
   readonly locale: string;
+  /** A task command from the app panel's command menu. */
+  readonly command?: AskCommand;
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
   readonly messages: Messages;
@@ -198,7 +201,7 @@ function sizeAfter(turn: TurnRequest, stored: StoredTurn | null, tokens: number 
     chat.run,
     chat.source.locale,
     () => true,
-    CLIENT_TOOLS,
+    clientToolsFor(turn.door),
     turn.door
   );
   const counted = requestTokens(chat.source.corpus, chat.tools, [...chat.history, ...next]);
@@ -251,13 +254,18 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       budget: roundBudget(turn.door),
       progress,
       signal: abort.signal,
-      clientTools: CLIENT_TOOLS,
+      clientTools: clientToolsFor(turn.door),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,
       sizeFloor: turn.floor,
     });
-    const fields = { question: turn.question, page: turn.page, locale: turn.locale };
+    const fields = {
+      question: turn.question,
+      page: turn.page,
+      locale: turn.locale,
+      ...(turn.command === undefined ? {} : { command: turn.command }),
+    };
     const results = turn.earlier.results;
     const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
@@ -354,13 +362,17 @@ async function handleAsk(
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   if (await resting(door)) return resting429(res);
-  const { sessionId, question, page, summary, turns, analytics } = body.data;
+  const { sessionId, question, page, summary, turns, analytics, command } = body.data;
+  // Commands come from the app panel's menu; the docs door takes none, so its requests stay as they were.
+  if (command !== undefined && door !== 'app') {
+    return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
+  }
   // The reply adds a turn, which must still fit for the compact op.
   if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
   const chat = await prepare(door, sessionId, summary, turns, body.data.locale);
   if (!chat.ok) return repeated(res);
   const locale = chat.source.locale(body.data.locale);
-  const asked = userTurn(chat.source.corpus, question, page, locale, door);
+  const asked = userTurn(chat.source.corpus, question, page, locale, door, command);
   // The model never sees a chat past the budget; the panel condenses it first.
   const floor = chat.tokens + estimateTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
@@ -371,6 +383,7 @@ async function handleAsk(
     question,
     page,
     locale,
+    ...(command === undefined ? {} : { command }),
     chat,
     messages: [...chat.history, ...asked],
     floor,
@@ -403,7 +416,7 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
   if (check === 'expired')
     return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
-  const awaited = awaitedCalls(pending, CLIENT_TOOLS);
+  const awaited = awaitedCalls(pending, clientToolsFor(door));
   const answered = new Set(results.map((result) => result.callId));
   if (
     awaited === null ||
@@ -418,7 +431,7 @@ async function handleResume(
   const chat = await prepare(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
-  const current = pendingMessages(source.corpus, pending, results, run, CLIENT_TOOLS, door);
+  const current = pendingMessages(source.corpus, pending, results, run, clientToolsFor(door), door);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
@@ -438,6 +451,7 @@ async function handleResume(
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
+    ...(pending.command === undefined ? {} : { command: pending.command }),
     chat,
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.
@@ -504,7 +518,7 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     corpus: source.corpus,
     run,
     localeOf: (locale: string) => source.locale(locale),
-    tools: toolDefinitions(source.corpus, changesOn(door)),
+    tools: toolDefinitions(source.corpus, changesOn(door), door),
     turns: verified,
     keep,
     previous: chain.summary,

@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { logger } from '../logger.js';
 import type { RoundBudget } from './agent.js';
-import { CLIENT_TOOLS } from './clientTools.js';
+import { clientToolsFor } from './clientTools.js';
 import { compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import {
@@ -58,12 +58,14 @@ export type CondenseResult =
  * measured the chat before it condensed.
  */
 function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
-  const compact = door === 'app' && turn.compact !== true ? compactTurn(turn, run) : null;
+  const compact =
+    door === 'app' && turn.compact !== true ? compactTurn(turn, run, clientToolsFor(door)) : null;
   const results = compact?.results ?? turn.results;
   return {
     question: turn.question,
     page: turn.page,
     locale: turn.locale,
+    ...(turn.command === undefined ? {} : { command: turn.command }),
     v: TURN_VERSION,
     messages: withoutThinking(compact?.messages ?? turn.messages),
     ...(results !== undefined && results.length > 0 ? { results } : {}),
@@ -79,7 +81,7 @@ function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
 export async function condenseChat(input: CondenseInput): Promise<CondenseResult> {
   const { corpus, run, door, turns, key, sessionId } = input;
   const rebuild = (part: readonly StoredTurn[]) =>
-    rebuildMessages(corpus, part, run, input.localeOf, () => true, CLIENT_TOOLS, door);
+    rebuildMessages(corpus, part, run, input.localeOf, () => true, clientToolsFor(door), door);
   const cut = turns.length - input.keep;
   const earlier = turns.slice(0, cut);
   const transcript = transcriptOf(input.previous?.text ?? null, rebuild(earlier));

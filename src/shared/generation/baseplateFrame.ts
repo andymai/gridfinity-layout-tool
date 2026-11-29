@@ -40,6 +40,19 @@ export function plateFootprintMm(params: FrameParams): { widthMm: number; depthM
 }
 
 /**
+ * Centre of the padded footprint in the grid frame, which puts the grid's
+ * centre on the origin. Uneven padding moves the footprint off the origin.
+ */
+export function plateCenterMm(
+  params: Pick<FrameParams, 'paddingLeft' | 'paddingRight' | 'paddingFront' | 'paddingBack'>
+): readonly [x: number, y: number] {
+  return [
+    (params.paddingRight - params.paddingLeft) / 2,
+    (params.paddingBack - params.paddingFront) / 2,
+  ];
+}
+
+/**
  * Corner radii the rounding cut applies. Half a grid unit plus padding lets the
  * arc enter the corner cell but never pass its centre; half the slab keeps it
  * from going degenerate.
@@ -70,8 +83,7 @@ export function baseplateCellClassifier(params: FrameParams): (cell: CellInfo) =
   if (outline === undefined) return () => 'inside';
   const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
   const { widthMm, depthMm } = plateFootprintMm(params);
-  const slabOffsetX = (params.paddingRight - params.paddingLeft) / 2;
-  const slabOffsetY = (params.paddingBack - params.paddingFront) / 2;
+  const [slabOffsetX, slabOffsetY] = plateCenterMm(params);
   return (cell) => {
     const w = cell.widthUnits * params.gridUnitMm;
     const d = cell.depthUnits * gridUnitMmY;
