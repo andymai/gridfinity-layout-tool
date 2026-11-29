@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
 import { AskAiMount } from './AskAiMount';
@@ -64,6 +64,28 @@ describe('AskAiMount', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
     expect(useAskAiStore.getState().open).toBe(false);
     expect(onShowSidebar).not.toHaveBeenCalled();
+  });
+
+  it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {
+    render(
+      <>
+        <button type="button">Opener</button>
+        <AskAiMount variant="tablet" />
+      </>
+    );
+    const opener = screen.getByRole('button', { name: 'Opener' });
+    opener.focus();
+    act(() => useAskAiStore.getState().setOpen(true));
+    const dialog = await screen.findByRole('dialog', { name: 'Ask AI' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    const last = within(dialog).getByRole('button', { name: 'Show me' });
+    last.focus();
+    const tab = createEvent.keyDown(last, { key: 'Tab' });
+    fireEvent(last, tab);
+    expect(tab.defaultPrevented).toBe(true);
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
   });
 
   it('closes the inspector when it opens on a tablet', async () => {

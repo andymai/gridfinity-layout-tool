@@ -1,7 +1,7 @@
-import { Suspense, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { BREAKPOINTS } from '@/core/constants';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
-import { Dialog } from '@/design-system';
+import { Dialog, useFocusTrap } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -50,6 +50,20 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     if (open) onOpen?.();
   }, [open, onOpen]);
 
+  // The overlay covers the editor, so it is a modal dialog, as the phone's sheet is.
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const overlay = open && !docked && variant !== 'phone';
+  // Before the trap's effect, which moves the focus into the panel.
+  useEffect(() => {
+    if (!overlay) return;
+    const opener = document.activeElement;
+    return () => {
+      // Show me moves the focus to a control; otherwise it goes back to the opener.
+      if (opener instanceof HTMLElement && document.activeElement === document.body) opener.focus();
+    };
+  }, [overlay]);
+  useFocusTrap(overlayRef, overlay, 'container');
+
   const findControl = useMemo(() => {
     if (variant === 'phone') return undefined;
     const targets = layoutLabelTargets();
@@ -80,7 +94,18 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
   if (variant !== 'phone') {
     return (
       <TabletPanelOverlay isOpen={open} onClose={close} side="right">
-        {open && panel('overlay')}
+        {open && (
+          <div
+            ref={overlayRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('askAi.title')}
+            tabIndex={-1}
+            className="h-full outline-none"
+          >
+            {panel('overlay')}
+          </div>
+        )}
       </TabletPanelOverlay>
     );
   }
