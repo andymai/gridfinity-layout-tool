@@ -5,6 +5,8 @@ import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
+import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
+import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { TabletPanelOverlay } from '@/shell/Tablet/TabletPanelOverlay';
@@ -118,13 +120,18 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     };
   }, [variant, mode, t]);
 
+  const { navigateToPlanner: leaveDesigner } = useDesignerRouting();
+  const { navigateToPlanner: leaveBaseplate } = useBaseplateRouting();
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
+      // A plan opens as a preview in the layout editor, so the reader goes there to see it.
+      if (to === 'plan' && mode === 'designer') leaveDesigner();
+      if (to === 'plan' && mode === 'baseplate') leaveBaseplate();
       if (variant === 'desktop' || variant === 'side') return;
       close();
       if (to === 'control' && variant === 'tablet' && mode === 'layout') onShowSidebar?.();
     },
-    [variant, mode, close, onShowSidebar]
+    [variant, mode, close, onShowSidebar, leaveDesigner, leaveBaseplate]
   );
 
   const panel = (kind: 'docked' | 'side' | 'overlay' | 'sheet') => (

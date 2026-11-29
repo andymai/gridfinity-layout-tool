@@ -37,6 +37,9 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
       <button type="button" onClick={() => onLeave('control')}>
         Show me
       </button>
+      <button type="button" onClick={() => onLeave('plan')}>
+        Open as preview
+      </button>
     </div>
   ),
 }));
@@ -81,7 +84,7 @@ describe('AskAiMount', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     // The panel's own focus stays; Shift+Tab from the dialog itself wraps to its end.
     expect(within(dialog).getByRole('textbox', { name: 'Your question' })).toHaveFocus();
-    const last = within(dialog).getByRole('button', { name: 'Show me' });
+    const last = within(dialog).getByRole('button', { name: 'Open as preview' });
     dialog.focus();
     const back = createEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
     fireEvent(dialog, back);
@@ -151,4 +154,19 @@ describe('AskAiMount', () => {
     expect(await screen.findByTestId('panel')).toBeInTheDocument();
     expect(reloadAskAiPanel).toHaveBeenCalledOnce();
   });
+
+  it.each([
+    ['designer', '/designer'],
+    ['baseplate', '/baseplate'],
+  ] as const)(
+    'opens a plan from %s in the layout editor, and keeps the dock open',
+    async (mode, path) => {
+      window.history.pushState(null, '', path);
+      render(<AskAiMount variant="desktop" mode={mode} />);
+      act(() => useAskAiStore.getState().setOpen(true));
+      fireEvent.click(await screen.findByRole('button', { name: 'Open as preview' }));
+      expect(window.location.pathname).toBe('/');
+      expect(useAskAiStore.getState().open).toBe(true);
+    }
+  );
 });

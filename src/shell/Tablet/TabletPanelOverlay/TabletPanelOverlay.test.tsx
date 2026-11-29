@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useState } from 'react';
-import { act, fireEvent, render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
 import { TabletPanelOverlay } from './TabletPanelOverlay';
 import { resetAllStores } from '@/test/testUtils';
@@ -40,8 +40,7 @@ describe('TabletPanelOverlay', () => {
     expect(container).toHaveClass('fixed', 'top-0', 'bottom-0', 'flex');
   });
 
-  it('leaves Escape to an open command menu inside, and closes on an Escape that nothing took', () => {
-    vi.useFakeTimers();
+  it('leaves Escape to an open command menu inside, and closes on the next one', () => {
     const onClose = vi.fn();
     function Composer() {
       const [value, setValue] = useState('/');
@@ -63,12 +62,23 @@ describe('TabletPanelOverlay', () => {
       </TabletPanelOverlay>
     );
     fireEvent.keyDown(getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
-    act(() => vi.runAllTimers());
     expect(queryByRole('listbox')).not.toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
-    act(() => vi.runAllTimers());
     expect(onClose).toHaveBeenCalledOnce();
-    vi.useRealTimers();
+  });
+
+  it('closes on Escape from a button inside, also when a background shortcut takes the key', () => {
+    const onClose = vi.fn();
+    const shortcut = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener('keydown', shortcut);
+    const { getByRole } = render(
+      <TabletPanelOverlay isOpen onClose={onClose} side="left">
+        <button type="button">Layers</button>
+      </TabletPanelOverlay>
+    );
+    fireEvent.keyDown(getByRole('button', { name: 'Layers' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', shortcut);
   });
 });
