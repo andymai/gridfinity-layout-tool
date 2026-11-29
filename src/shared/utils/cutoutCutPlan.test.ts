@@ -99,6 +99,49 @@ describe('unitCopies', () => {
       { dx: 0, dy: 0, isMaster: true },
     ]);
   });
+
+  it("moves a path member's points with each copy of its group, under the copy's own id", () => {
+    const point = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: true,
+    });
+    const [u] = planCutoutCuts(
+      [
+        cut('box', { groupId: 'g', array: grid(2, 1, 30, 0) }),
+        cut('outline', {
+          shape: 'path',
+          groupId: 'g',
+          x: 10,
+          y: 0,
+          width: 10,
+          depth: 10,
+          path: [point(10, 0), point(20, 0), point(15, 10)],
+          holes: [[point(14, 2), point(16, 2), point(15, 4)]],
+        }),
+      ],
+      PARAMS,
+      { through: true }
+    );
+    const copies = unitCopies(u);
+    expect(copies.map((copy) => copy.map((c) => c.id))).toEqual([
+      ['box::a0', 'outline::a0'],
+      ['box::a1', 'outline::a1'],
+    ]);
+    const outline = copies[1][1];
+    expect(outline.path?.map((p) => [p.x, p.y])).toEqual([
+      [40, 0],
+      [50, 0],
+      [45, 10],
+    ]);
+    expect(outline.holes?.[0].map((p) => [p.x, p.y])).toEqual([
+      [44, 2],
+      [46, 2],
+      [45, 4],
+    ]);
+  });
 });
 
 describe('subtract groups', () => {
@@ -122,6 +165,20 @@ describe('subtract groups', () => {
     );
     if (alone.kind !== 'group') throw new Error('no subtract group');
     expect(subtractFront(alone)).toBeNull();
+  });
+
+  it('passes over a front member with no size, as the worker builds no shape for it', () => {
+    const [u] = planCutoutCuts(
+      [
+        cut('base', { groupId: 'g', groupOp: 'subtract' }),
+        cut('mid', { groupId: 'g', groupOp: 'subtract', zIndex: 1 }),
+        cut('flat', { groupId: 'g', groupOp: 'subtract', zIndex: 2, width: 0 }),
+      ],
+      PARAMS,
+      { through: true }
+    );
+    if (u.kind !== 'group') throw new Error('no subtract group');
+    expect(subtractFront(u)?.id).toBe('mid');
   });
 });
 

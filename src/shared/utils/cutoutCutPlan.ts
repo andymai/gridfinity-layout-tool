@@ -36,11 +36,8 @@ export function cutsCavityTool(cutout: Cutout): boolean {
 /**
  * The units in the order the worker pushes their tools: single cutouts in list
  * order, then each group in the order of its first member. Tool indices, color
- * tags and floor labels all key off that order.
- *
- * A through cut is a single unit even inside a group, because it leaves the
- * group's boolean (`isThroughCut` refuses a grouped cutout, so this is moot
- * for any design the editor makes).
+ * tags and floor labels all key off that order. A unit whose cutout has no
+ * size ({@link hasCutSize}) stays in the plan and builds nothing.
  */
 export function planCutoutCuts(
   cutouts: readonly Cutout[],
@@ -64,15 +61,17 @@ export function planCutoutCuts(
     else groups.set(cutout.groupId, [cutout]);
   }
   for (const [groupId, members] of groups) {
-    // Keyed off the first member, so a stored group whose members disagree
-    // cuts with the operation the editor shows for it.
+    // The first member's, as `buildGroupSolid` reads it, also when a stored
+    // group's members disagree.
     units.push({ kind: 'group', groupId, members, op: members[0].groupOp ?? DEFAULT_GROUP_OP });
   }
   return units;
 }
 
 export interface GroupCopyOffset {
+  /** Offset from the master copy, in mm. */
   readonly dx: number;
+  /** Offset from the master copy, in mm. */
   readonly dy: number;
   readonly isMaster: boolean;
 }
@@ -99,32 +98,54 @@ export function subtractOrder(members: readonly Pick<Cutout, 'zIndex'>[]): numbe
     .map((entry) => entry.i);
 }
 
+/** Whether a cutout has the size that its tool needs. Without it, the worker builds no shape. */
+export function hasCutSize(cutout: Pick<Cutout, 'cutDepth' | 'width' | 'depth'>): boolean {
+  return !(cutout.cutDepth <= 0 || cutout.width <= 0 || cutout.depth <= 0);
+}
+
 /**
  * The member that a subtract group carves away, or null when nothing is
  * carved. The worker picks it from the members that built a shape, which are
- * the ones with depth here unless the kernel fails on one.
+ * the ones with {@link hasCutSize} unless the kernel fails on one.
  */
 export function subtractFront(unit: Extract<CutoutCutUnit, { kind: 'group' }>): Cutout | null {
   if (unit.op !== 'subtract') return null;
-  const built = unit.members.filter((m) => m.cutDepth > 0);
+  const built = unit.members.filter(hasCutSize);
   if (built.length < 2) return null;
   return built[subtractOrder(built)[0]];
 }
 
-function placed(cutout: Cutout, dx: number, dy: number): Cutout {
+// Path and hole points are absolute, so they move with the copy, as in
+// `expandCutoutArray`.
+function placed(cutout: Cutout, index: number, { dx, dy }: GroupCopyOffset): Cutout {
   const { array: _array, ...rest } = cutout;
-  return { ...rest, x: cutout.x + dx, y: cutout.y + dy };
+  const move = <P extends { readonly x: number; readonly y: number }>(p: P): P => ({
+    ...p,
+    x: p.x + dx,
+    y: p.y + dy,
+  });
+  return {
+    ...rest,
+    id: `${cutout.id}::a${index}`,
+    x: cutout.x + dx,
+    y: cutout.y + dy,
+    ...(cutout.path ? { path: cutout.path.map(move) } : {}),
+    ...(cutout.holes ? { holes: cutout.holes.map((hole) => hole.map(move)) } : {}),
+  };
 }
 
 /**
  * Each copy that a unit cuts, as the cutouts placed where that copy cuts them,
  * the master copy first. A single cutout copies by `expandCutoutArray`; a
  * group copies as a whole by {@link groupCopyOffsets}.
+ *
+ * A copy keeps the stored `cutDepth`. The tool reaches {@link cutToolDepth},
+ * the deeper side of a split, and a through unit cuts out of the underside.
  */
 export function unitCopies(unit: CutoutCutUnit): Cutout[][] {
   if (unit.kind === 'single') return expandCutoutArray(unit.cutout).map((copy) => [copy]);
-  return groupCopyOffsets(unit.members).map(({ dx, dy }) =>
-    unit.members.map((member) => placed(member, dx, dy))
+  return groupCopyOffsets(unit.members).map((offset, i) =>
+    unit.members.map((member) => placed(member, i, offset))
   );
 }
 

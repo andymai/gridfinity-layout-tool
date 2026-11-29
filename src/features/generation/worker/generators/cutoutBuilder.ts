@@ -70,7 +70,12 @@ import {
   clampPolygonSides,
 } from '@/shared/utils/cutoutPolygon';
 import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
-import { cutToolDepth, groupCopyOffsets, planCutoutCuts } from '@/shared/utils/cutoutCutPlan';
+import {
+  cutToolDepth,
+  groupCopyOffsets,
+  hasCutSize,
+  planCutoutCuts,
+} from '@/shared/utils/cutoutCutPlan';
 import { pointInPolyline } from '@/shared/utils/drawerOutlineGeometry';
 import {
   cutoutLabelPlacement,
@@ -367,7 +372,7 @@ function buildUnrotatedCutoutShape(
   },
   sunk?: SunkMouth
 ): Shape3D | null {
-  if (cutout.cutDepth <= 0 || cutout.width <= 0 || cutout.depth <= 0) return null;
+  if (!hasCutSize(cutout)) return null;
 
   const { clearance, w, d } = clearedProfile(cutout);
   const chamfer = entryChamferWidth(cutout);
