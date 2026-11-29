@@ -5,11 +5,28 @@ import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, mm } from '@/core/types';
 import { buildFullParams } from '../utils/buildFullParams';
+import { useBaseplatePageStore } from '../store/baseplatePageStore';
 import { storedGenerationInput } from './storedGenerationInput';
 
 describe('storedGenerationInput', () => {
   beforeEach(() => {
     resetAllStores();
+    useBaseplatePageStore.getState().setPreviewParams(null);
+  });
+
+  it('resolves a proposed change while it shows as a preview, as the stored plate', () => {
+    const proposed = { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true, paddingLeft: mm(6) };
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, baseplateParams: proposed },
+    }));
+    const asStored = storedGenerationInput();
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, baseplateParams: DEFAULT_BASEPLATE_PARAMS },
+    }));
+    useBaseplatePageStore.getState().setPreviewParams(proposed);
+    expect(storedGenerationInput()).toEqual(asStored);
+    useBaseplatePageStore.getState().setPreviewParams(null);
+    expect(storedGenerationInput()).not.toEqual(asStored);
   });
 
   it('resolves the stored plate exactly as the params-change effect does', () => {

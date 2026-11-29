@@ -1,0 +1,244 @@
+import { describe, it, expect } from 'vitest';
+import type { PathPoint } from '@/shared/types/bin';
+import { inwardDeviation } from './inwardDeviation';
+import type { Pt } from './runs';
+
+const corner = (x: number, y: number): PathPoint => ({
+  x,
+  y,
+  handleIn: null,
+  handleOut: null,
+  symmetric: false,
+});
+
+const box = (x0: number, y0: number, x1: number, y1: number): PathPoint[] => [
+  corner(x0, y0),
+  corner(x1, y0),
+  corner(x1, y1),
+  corner(x0, y1),
+];
+
+/** A dense square ring, a point every quarter millimetre, as a scan delivers one. */
+function denseBox(x0: number, y0: number, x1: number, y1: number): Pt[] {
+  const corners = [
+    { x: x0, y: y0 },
+    { x: x1, y: y0 },
+    { x: x1, y: y1 },
+    { x: x0, y: y1 },
+  ];
+  return corners.flatMap((a, i) => {
+    const b = corners[(i + 1) % 4];
+    const n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 0.25);
+    return Array.from({ length: n }, (_, k) => ({
+      x: a.x + ((b.x - a.x) * k) / n,
+      y: a.y + ((b.y - a.y) * k) / n,
+    }));
+  });
+}
+
+describe('inwardDeviation', () => {
+  const original = { outline: denseBox(0, 0, 20, 10), holes: [] };
+
+  it('is zero for the same pocket and for a larger one', () => {
+    expect(inwardDeviation({ path: box(0, 0, 20, 10), holes: [] }, original)).toBeLessThan(1e-9);
+    expect(inwardDeviation({ path: box(-1, -1, 21, 11), holes: [] }, original)).toBe(0);
+  });
+
+  it('measures a pocket shrunk on one side by how far it shrank', () => {
+    expect(inwardDeviation({ path: box(0, 0, 19.7, 10), holes: [] }, original)).toBeCloseTo(0.3, 6);
+  });
+
+  it('finds a notch that reaches into the pocket between its corners', () => {
+    const notched = [
+      corner(0, 0),
+      corner(9, 0),
+      corner(10, 0.4),
+      corner(11, 0),
+      corner(20, 0),
+      corner(20, 10),
+      corner(0, 10),
+    ];
+    expect(inwardDeviation({ path: notched, holes: [] }, original)).toBeCloseTo(0.4, 6);
+  });
+
+  it('counts an island that grows into the pocket, and not one that shrinks', () => {
+    const holed = { outline: denseBox(0, 0, 20, 10), holes: [denseBox(8, 3, 12, 7)] };
+    const grown = { path: box(0, 0, 20, 10), holes: [box(7.5, 3, 12, 7)] };
+    const shrunk = { path: box(0, 0, 20, 10), holes: [box(8.5, 3.5, 11.5, 6.5)] };
+    expect(inwardDeviation(grown, holed)).toBeCloseTo(0.5, 6);
+    expect(inwardDeviation(shrunk, holed)).toBeLessThan(1e-9);
+  });
+
+  it('counts an island that appears inside the pocket away from its edges', () => {
+    const cleaned = { path: box(0, 0, 20, 10), holes: [box(4, 4, 6, 6)] };
+    expect(inwardDeviation(cleaned, original)).toBeGreaterThan(1);
+  });
+
+  it('finds a crossing narrower than the spacing of the points it measures at', () => {
+    // A fin 0.005 mm wide on the original, and a slot 0.002 mm wide in the
+    // cleaned pocket that cuts across it, both between measured points.
+    const finned = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+        { x: 10, y: 10 },
+        { x: 5.008, y: 10 },
+        { x: 5.008, y: 11 },
+        { x: 5.003, y: 11 },
+        { x: 5.003, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const whole = box(-0.5, -0.5, 10.5, 11.5);
+    const slotted = [
+      corner(-0.5, -0.5),
+      corner(10.5, -0.5),
+      corner(10.5, 10.51),
+      corner(4, 10.51),
+      corner(4, 10.512),
+      corner(10.5, 10.512),
+      corner(10.5, 11.5),
+      corner(-0.5, 11.5),
+    ];
+    expect(inwardDeviation({ path: whole, holes: [] }, finned)).toBe(0);
+    const measured = inwardDeviation({ path: slotted, holes: [] }, finned);
+    expect(measured).toBeGreaterThanOrEqual(0.001);
+    expect(measured).toBeLessThanOrEqual(0.02);
+  });
+
+  it('counts a pocket that holds the original only in an island, edge on edge', () => {
+    // The boundaries meet everywhere, but the original lies in the island.
+    const square = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const islanded = { path: box(-1, -1, 21, 11), holes: [box(0, 0, 20, 10)] };
+    expect(inwardDeviation({ path: box(0, 0, 20, 10), holes: [] }, square)).toBeLessThan(1e-9);
+    expect(inwardDeviation(islanded, square)).toBeGreaterThan(1e-3);
+  });
+
+  it('counts a short edge between two shared corners that cuts across the original', () => {
+    // The original pokes 0.008 mm out between two corners the cleaned one
+    // shares, closer together than the measured points.
+    const spiked = {
+      outline: [
+        { x: 0, y: 0 },
+        { x: 5, y: 0 },
+        { x: 5.005, y: -0.008 },
+        { x: 5.01, y: 0 },
+        { x: 20, y: 0 },
+        { x: 20, y: 10 },
+        { x: 0, y: 10 },
+      ],
+      holes: [],
+    };
+    const cut = [
+      corner(0, 0),
+      corner(5, 0),
+      corner(5.01, 0),
+      corner(20, 0),
+      corner(20, 10),
+      corner(0, 10),
+    ];
+    expect(inwardDeviation({ path: cut, holes: [] }, spiked)).toBeGreaterThan(0.007);
+  });
+
+  it('measures a curve, not only its chords, where it bows into the pocket', () => {
+    // The bottom edge bows up to an analytic peak 0.00064 mm above the
+    // original's bottom, while chords at a coarse tolerance pass under it.
+    const bowed: PathPoint[] = [
+      { x: 0, y: 0, handleIn: null, handleOut: { dx: 20 / 3, dy: 1 }, symmetric: false },
+      {
+        x: 20,
+        y: 0,
+        handleIn: { dx: 40 / 3 - 20, dy: 0.3237735849 },
+        handleOut: null,
+        symmetric: false,
+      },
+      corner(20, 2),
+      corner(0, 2),
+    ];
+    const above = {
+      outline: [
+        { x: 0, y: 0.5248386 },
+        { x: 20, y: 0.5248386 },
+        { x: 20, y: 2 },
+        { x: 0, y: 2 },
+      ],
+      holes: [],
+    };
+    // The peak, from the cubic itself rather than from any flattening.
+    let peak = 0;
+    for (let i = 0; i <= 100_000; i++) {
+      const t = i / 100_000;
+      const y = 3 * (1 - t) ** 2 * t * 1 + 3 * (1 - t) * t ** 2 * 0.3237735849;
+      peak = Math.max(peak, y);
+    }
+    const intrusion = peak - 0.5248386;
+    expect(intrusion).toBeGreaterThan(0.0006);
+    expect(inwardDeviation({ path: bowed, holes: [] }, above)).toBeGreaterThanOrEqual(intrusion);
+  });
+
+  it('measures a curve shorter than the spacing at which drawn points count as one', () => {
+    // A cubic 0.02 mm long, from (10, 0) to (10.02, 0), whose bump rises past
+    // a line the flattened points stay under.
+    const tiny: PathPoint[] = [
+      corner(0, 0),
+      { x: 10, y: 0, handleIn: null, handleOut: { dx: 0.02 / 3, dy: 0.1 }, symmetric: false },
+      {
+        x: 10.02,
+        y: 0,
+        handleIn: { dx: -0.02 / 3, dy: 0.034 },
+        handleOut: null,
+        symmetric: false,
+      },
+      corner(20, 0),
+      corner(20, 2),
+      corner(0, 2),
+    ];
+    let peak = 0;
+    for (let i = 0; i <= 100_000; i++) {
+      const t = i / 100_000;
+      peak = Math.max(peak, 3 * (1 - t) ** 2 * t * 0.1 + 3 * (1 - t) * t ** 2 * 0.034);
+    }
+    const line = 0.052902097;
+    expect(peak - line).toBeGreaterThan(1e-4);
+    const above = {
+      outline: [
+        { x: 0, y: line },
+        { x: 20, y: line },
+        { x: 20, y: 2 },
+        { x: 0, y: 2 },
+      ],
+      holes: [],
+    };
+    expect(inwardDeviation({ path: tiny, holes: [] }, above)).toBeGreaterThanOrEqual(peak - line);
+  });
+
+  it('measures curves as the builder cuts them, where chords cut inside the curve', () => {
+    // A circle of radius 10 drawn as four cubics, the standard approximation
+    // that never dips inside the true circle; the dense original lies on it.
+    const k = 0.5523 * 10;
+    const circle: PathPoint[] = [
+      { x: 10, y: 0, handleIn: { dx: 0, dy: -k }, handleOut: { dx: 0, dy: k }, symmetric: true },
+      { x: 0, y: 10, handleIn: { dx: k, dy: 0 }, handleOut: { dx: -k, dy: 0 }, symmetric: true },
+      { x: -10, y: 0, handleIn: { dx: 0, dy: k }, handleOut: { dx: 0, dy: -k }, symmetric: true },
+      { x: 0, y: -10, handleIn: { dx: -k, dy: 0 }, handleOut: { dx: k, dy: 0 }, symmetric: true },
+    ];
+    const dense = Array.from({ length: 720 }, (_, i) => ({
+      x: 10 * Math.cos((i * Math.PI) / 360),
+      y: 10 * Math.sin((i * Math.PI) / 360),
+    }));
+    // Twelve chords a quarter turn sag 10 (1 - cos 3.75°) inside the circle.
+    const sag = 10 * (1 - Math.cos((3.75 * Math.PI) / 180));
+    const measured = inwardDeviation({ path: circle, holes: [] }, { outline: dense, holes: [] });
+    expect(measured).toBeGreaterThan(0.8 * sag);
+    expect(measured).toBeLessThan(1.2 * sag);
+  });
+});

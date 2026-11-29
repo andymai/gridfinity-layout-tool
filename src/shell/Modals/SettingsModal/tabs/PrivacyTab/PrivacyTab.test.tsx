@@ -6,6 +6,7 @@ import { PrivacyTab } from './PrivacyTab';
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
 const mockOptIn = vi.hoisted(() => vi.fn());
 const mockOptOut = vi.hoisted(() => vi.fn());
+const mockClearEmailContact = vi.hoisted(() => vi.fn());
 const mockPruneAnalytics = vi.hoisted(() => vi.fn());
 const mockIsTrackingOptOut = vi.hoisted(() => vi.fn(() => false));
 const mockState = vi.hoisted(() => ({ analyticsEnabled: true }));
@@ -38,6 +39,7 @@ vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
   optInAnalytics: mockOptIn,
   optOutAnalytics: mockOptOut,
+  clearEmailContact: mockClearEmailContact,
   pruneAnalyticsData: mockPruneAnalytics,
   isTrackingOptOut: mockIsTrackingOptOut,
 }));
@@ -47,6 +49,7 @@ describe('PrivacyTab', () => {
     mockUpdateSetting.mockClear();
     mockOptIn.mockClear();
     mockOptOut.mockClear();
+    mockClearEmailContact.mockClear();
     mockPruneAnalytics.mockClear();
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
@@ -76,6 +79,15 @@ describe('PrivacyTab', () => {
     expect(mockUpdateSetting).toHaveBeenCalledWith('analyticsEnabled', false);
     expect(mockOptOut).toHaveBeenCalled();
     expect(mockOptIn).not.toHaveBeenCalled();
+  });
+
+  it('removes the product email contact before analytics stops', () => {
+    render(<PrivacyTab />);
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.toggleUsageData' }));
+    expect(mockClearEmailContact).toHaveBeenCalled();
+    expect(mockClearEmailContact.mock.invocationCallOrder[0]).toBeLessThan(
+      mockOptOut.mock.invocationCallOrder[0]
+    );
   });
 
   it('prunes analytics data when disabling analytics', () => {

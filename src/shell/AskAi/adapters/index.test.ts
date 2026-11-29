@@ -20,7 +20,8 @@ describe('useAskAiAdapter', () => {
     expect(result.current?.openDesign()).toBeNull();
     rerender({ mode: 'designer' });
     // The designer's store loads with its adapter, which takes a while in a full run.
-    await waitFor(() => expect(result.current?.place()).toMatch(/^app\/designer\//), {
+    await result.current.ready?.();
+    await waitFor(() => expect(result.current.place()).toMatch(/^app\/designer\//), {
       timeout: 15_000,
     });
   });

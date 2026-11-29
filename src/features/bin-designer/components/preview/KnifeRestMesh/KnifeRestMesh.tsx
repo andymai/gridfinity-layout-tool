@@ -13,7 +13,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { knifeRestGroupPosition } from './knifeRestPlacement';
@@ -40,7 +40,7 @@ export function KnifeRestMesh({
 }: KnifeRestMeshProps) {
   const { invalidate } = useThree();
 
-  const { restMesh, params } = useDesignerStore(
+  const { restMesh, params } = useDisplayedDesigner(
     useShallow((s) => ({
       restMesh: s.generation.mesh?.knifeRestMesh ?? null,
       params: s.params,

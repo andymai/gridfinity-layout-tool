@@ -8,7 +8,9 @@ import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { MeshUnavailableError } from './meshDelivery';
 import { FeatureTag } from '@/shared/types/generation';
+import { KERNEL_CRASHED_REFUSAL } from './types';
 import type { WorkerResponse, MeshResultResponse } from './types';
+import type { CombinedExportResult } from './bridgeTypes';
 
 /**
  * Mock Worker that simulates the generation worker's message protocol.
@@ -666,6 +668,395 @@ describe('GenerationBridge', () => {
       const result = await combinedPromise;
       expect(result.faceGroups).toEqual(faceGroups);
       expect(result.lidFaceGroups).toEqual(lidFaceGroups);
+    });
+
+    type CombinedRequest = { type: string; payload: { requestId: string; only?: string } };
+
+    function combinedRequests(worker: MockWorker): CombinedRequest[] {
+      return worker.messages.filter(
+        (m) => (m as { type: string }).type === 'EXPORT_COMBINED'
+      ) as CombinedRequest[];
+    }
+
+    function onlyCombinedRequest(worker: MockWorker): CombinedRequest {
+      const requests = combinedRequests(worker);
+      expect(requests).toHaveLength(1);
+      return requests[0];
+    }
+
+    /** Wrapped, so awaiting the start does not await the export. */
+    async function startCombined(
+      onProgress?: (progress: number) => void
+    ): Promise<{ readonly done: Promise<unknown> }> {
+      const initPromise = bridge.init();
+      await vi.advanceTimersByTimeAsync(10);
+      await initPromise;
+      const done = bridge
+        .exportCombined(DEFAULT_BIN_PARAMS, 'stl', { onProgress })
+        .catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      return { done };
+    }
+
+    const piece = (label: string) => ({ data: new ArrayBuffer(84), label });
+
+    it('exports the parts left after the kernel ran out of memory, each on a new worker', async () => {
+      const onProgress = vi.fn();
+      const { done } = await startCombined(onProgress);
+      const first = getWorker();
+      const firstRequest = onlyCombinedRequest(first);
+      expect(firstRequest.payload.only).toBeUndefined();
+
+      const faceGroups = [{ start: 0, count: 3, tag: FeatureTag.BASE }];
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: firstRequest.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        faceGroups,
+        unfinished: ['lid', 'feet'],
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const lidWorker = getWorker();
+      expect(lidWorker).not.toBe(first);
+      expect(first.terminated).toBe(true);
+      const lidRequest = onlyCombinedRequest(lidWorker);
+      expect(lidRequest.payload.only).toBe('lid');
+      const lidFaceGroups = [{ start: 0, count: 3, tag: FeatureTag.TEXT }];
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: lidRequest.payload.requestId,
+        pieces: [piece('lid'), piece('lid-baseplate')],
+        format: 'stl',
+        lidFaceGroups,
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const feetWorker = getWorker();
+      expect(feetWorker).not.toBe(lidWorker);
+      expect(lidWorker.terminated).toBe(true);
+      const feetRequest = onlyCombinedRequest(feetWorker);
+      expect(feetRequest.payload.only).toBe('feet');
+      feetWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: feetRequest.payload.requestId,
+        pieces: [piece('feet')],
+        format: 'stl',
+      });
+
+      const result = (await done) as CombinedExportResult;
+      expect(result.pieces.map((p) => p.label)).toEqual(['bin', 'lid', 'lid-baseplate', 'feet']);
+      expect(result.faceGroups).toEqual(faceGroups);
+      expect(result.lidFaceGroups).toEqual(lidFaceGroups);
+      expect(result).not.toHaveProperty('unfinished');
+      expect(onProgress).toHaveBeenLastCalledWith(1);
+      expect(feetWorker.terminated).toBe(false);
+    });
+
+    const outOfMemory = (worker: MockWorker): void =>
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: onlyCombinedRequest(worker).payload.requestId,
+        error: 'Combined export failed: Geometry kernel ran out of memory',
+        errorCode: 'OUT_OF_MEMORY',
+      });
+
+    // The worker that ran out may hold the heap of earlier previews.
+    it('runs the whole export once more on a new worker when the bin runs out', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(300);
+
+      outOfMemory(first);
+      await vi.advanceTimersByTimeAsync(10);
+
+      // The crash reply already replaced the worker; a second reset would
+      // orphan that worker's start.
+      expect(workersCreated).toBe(2);
+      const second = getWorker();
+      expect(second).not.toBe(first);
+      // The generation that ran on the old worker waits, and runs again on the
+      // new worker once the export is done.
+      expect(generateRequests(second)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+      const request = onlyCombinedRequest(second);
+      expect(request.payload.only).toBeUndefined();
+      second.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: request.payload.requestId,
+        pieces: [piece('bin'), piece('lid')],
+        format: 'stl',
+      });
+
+      const result = (await done) as CombinedExportResult;
+      expect(result.pieces.map((p) => p.label)).toEqual(['bin', 'lid']);
+      expect(workersCreated).toBe(2);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(generateRequests(second)).toHaveLength(1);
+    });
+
+    const generateRequests = (worker: MockWorker): unknown[] =>
+      worker.messages.filter((m) => (m as { type: string }).type === 'GENERATE');
+
+    /** Settles to 'pending' while `promise` has not settled. */
+    const stateOf = (promise: Promise<unknown>): Promise<unknown> =>
+      Promise.race([promise, Promise.resolve('pending')]);
+
+    // The preview hook ignores a cancelled generation, so a cancel would leave
+    // the preview on its loading state until the next edit.
+    it('holds a preview in its debounce while the bin runs again, then runs it', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+
+      outOfMemory(first);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      const second = getWorker();
+      expect(generateRequests(second)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      second.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(second).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(second)).toHaveLength(1);
+      expect(await stateOf(generation)).toBe('pending');
+    });
+
+    it('holds a preview in its debounce while a part runs, then runs it', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      const lidWorker = getWorker();
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(lidWorker).payload.requestId,
+        pieces: [piece('lid')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
+    });
+
+    /** Start an export whose bin answers with a part left, and wait for that part's request. */
+    async function startPartRecovery() {
+      const { done } = await startCombined();
+      const first = getWorker();
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      await vi.advanceTimersByTimeAsync(10);
+      return { done, lidWorker: getWorker() };
+    }
+
+    it('holds a preview that an edit requests while a part runs, then runs it', async () => {
+      const { done, lidWorker } = await startPartRecovery();
+
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(lidWorker).payload.requestId,
+        pieces: [piece('lid')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
+    });
+
+    it('leaves a held preview to the newer export that supersedes the one that held it', async () => {
+      const { done: older, lidWorker } = await startPartRecovery();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+
+      const newerRequest = combinedRequests(lidWorker).find((r) => r.payload.only === undefined);
+      if (!newerRequest) throw new Error('the newer export sent no request');
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: newerRequest.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+      await newer;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
+      expect(await stateOf(generation)).toBe('pending');
+    });
+
+    // A newer export sent before the older one's answer lands on a worker
+    // that the older one's parts left crashed, and the worker refuses it.
+    it('runs a newer export again when the crashed worker refuses it', async () => {
+      const { done: older } = await startCombined();
+      const worker = getWorker();
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      const [olderRequest, newerRequest] = combinedRequests(worker);
+
+      worker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: olderRequest.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: newerRequest.payload.requestId,
+        error: KERNEL_CRASHED_REFUSAL,
+        errorCode: 'KERNEL_CRASHED',
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const replacement = getWorker();
+      expect(replacement).not.toBe(worker);
+      const retry = onlyCombinedRequest(replacement);
+      expect(retry.payload.only).toBeUndefined();
+      replacement.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: retry.payload.requestId,
+        pieces: [piece('bin'), piece('lid')],
+        format: 'stl',
+      });
+
+      expect(((await newer) as CombinedExportResult).pieces.map((p) => p.label)).toEqual([
+        'bin',
+        'lid',
+      ]);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
+    });
+
+    // The older request's crash reply resets the worker under the newer one,
+    // which waited in the worker's queue and did no work.
+    it('runs a newer export again when an older one runs out of memory under it', async () => {
+      const { done: older } = await startCombined();
+      const worker = getWorker();
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      const [olderRequest] = combinedRequests(worker);
+
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: olderRequest.payload.requestId,
+        error: 'Combined export failed: Geometry kernel ran out of memory',
+        errorCode: 'OUT_OF_MEMORY',
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const replacement = getWorker();
+      expect(replacement).not.toBe(worker);
+      const retry = onlyCombinedRequest(replacement);
+      replacement.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: retry.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+
+      expect(((await newer) as CombinedExportResult).pieces.map((p) => p.label)).toEqual(['bin']);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
+    });
+
+    it('keeps the out-of-memory error when the bin runs out on a new worker too', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+
+      outOfMemory(first);
+      await vi.advanceTimersByTimeAsync(10);
+      const second = getWorker();
+      expect(second).not.toBe(first);
+      outOfMemory(second);
+
+      expect(await done).toMatchObject({ code: 'OUT_OF_MEMORY' });
+      await vi.advanceTimersByTimeAsync(10);
+      expect(combinedRequests(getWorker())).toHaveLength(0);
+    });
+
+    it('rejects when a part runs out of memory on its own worker', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid', 'feet'],
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const lidWorker = getWorker();
+      lidWorker.simulateResponse({
+        type: 'ERROR',
+        requestId: onlyCombinedRequest(lidWorker).payload.requestId,
+        error: 'Combined export failed: Geometry kernel ran out of memory',
+        errorCode: 'OUT_OF_MEMORY',
+      });
+
+      expect(await done).toMatchObject({ code: 'OUT_OF_MEMORY' });
+      await vi.advanceTimersByTimeAsync(10);
+      expect(combinedRequests(getWorker())).toHaveLength(0);
+    });
+
+    it('stops, and leaves the worker alone, when a newer combined export starts', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid', 'feet'],
+      });
+      await vi.advanceTimersByTimeAsync(10);
+      const lidWorker = getWorker();
+      onlyCombinedRequest(lidWorker);
+
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl');
+      void newer.catch(() => undefined);
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(await done).toMatchObject({ message: 'Export superseded' });
+      expect(getWorker()).toBe(lidWorker);
+      expect(lidWorker.terminated).toBe(false);
+      const requests = combinedRequests(lidWorker);
+      expect(requests).toHaveLength(2);
+      expect(requests[1].payload.only).toBeUndefined();
     });
   });
 

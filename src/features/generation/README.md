@@ -292,6 +292,23 @@ them there rather than restating them here. `EXPORT_TIMEOUT_MULTIPLIER` widens t
 user-initiated export over a live preview. Baseplates keep the flat
 `BASEPLATE_MAX_TIMEOUT_MS` ceiling.
 
+## Metrics
+
+`bridge/requestMetrics.ts` times each build request and lazily loads
+`bridge/requestMetricsSink.ts`, which records these PostHog metrics (service
+`gridfinity-web`) through `recordMetric`:
+
+- `generation.duration` (ms): kind, stage, kernel, outcome, size, complexity, browser, cores
+- `generation.failures`: kind, stage, kernel, error_class, browser
+- `generation.queue.wait` (ms), `generation.heap.peak` (bytes): kind, stage
+- `generation.worker.resets`: reason
+- `generation.cache`: kind, cache, result
+
+The values and bucket edges are the unions and constants in
+`src/shared/generation/generationMetrics.ts`. Extend those, and never add an
+id, a name or a raw size. Keep each histogram's bounds: PostHog reads every
+client against one set.
+
 ## 3MF Multi-color Compatibility
 
 Multi-color exports target three slicers (BambuStudio, OrcaSlicer, PrusaSlicer) with overlapping but conflicting expectations. The exporter (`export/threemfExporter.ts`) uses two mechanisms and deliberately leaves out a third; verify any change in a real slicer, including the print time, before merging.

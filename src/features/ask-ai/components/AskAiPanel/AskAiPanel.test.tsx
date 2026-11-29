@@ -6,6 +6,8 @@ import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
+import type { CheckFinding } from '@/agent/contract';
+import { CheckUnavailable } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiPanel } from './AskAiPanel';
 
@@ -228,6 +230,117 @@ describe('AskAiPanel', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
     await screen.findAllByText('How deep?');
     expect(bodyOf(0)).toMatchObject({ page: 'app/designer/interior' });
+  });
+
+  it('runs the tool checks for /check and sends their findings with the question', async () => {
+    const finding: CheckFinding = {
+      code: 'pieceOverBed',
+      severity: 'problem',
+      count: 1,
+      names: ['A1'],
+    };
+    const adapter = {
+      place: () => 'app/baseplate',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.resolve([finding])),
+    };
+    render(
+      <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+    );
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'One piece is too big.' }] }]])
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('/check');
+    expect(adapter.check).toHaveBeenCalledOnce();
+    expect(bodyOf(0)).toMatchObject({
+      question: '/check',
+      command: { name: 'check', mode: 'baseplate', findings: [finding] },
+    });
+  });
+
+  it('drops a check that ends after New chat, and sends nothing', async () => {
+    let finish: (findings: CheckFinding[]) => void = () => undefined;
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => new Promise<CheckFinding[]>((resolve) => (finish = resolve))),
+    };
+    useAskAiPrefs.getState().allowReadsForChat();
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Hi.' }] }]])
+    );
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('Hello?');
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    finish([{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when there is nothing to check here, and sends nothing', async () => {
+    const adapter = {
+      place: () => 'app/designer',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.reject(new CheckUnavailable())),
+    };
+    render(
+      <AskAiPanel variant="docked" mode="designer" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('There is nothing to check here');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('drops a check that a newer question passes', async () => {
+    let finish: (findings: CheckFinding[]) => void = () => undefined;
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => new Promise<CheckFinding[]>((resolve) => (finish = resolve))),
+    };
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Hi.' }] }]])
+    );
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.change(field, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('Hello?');
+    finish([]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('says when the checks could not run, and sends nothing', async () => {
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.reject(new Error('offline'))),
+    };
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The checks could not run');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it('asks before reads again after New chat, unless the reader chose Always allow', async () => {

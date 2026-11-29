@@ -151,16 +151,23 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
   if (!hasIndexedDb()) return null;
   try {
     const hash = await sha256Hex(bytes);
-    const database = await db().get();
-    if (!database) return null;
-    const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
-    const files = tx.objectStore(FILES_STORE);
-    const arrived = (await files.getKey(hash)) === undefined;
-    if (arrived) void files.put({ hash, bytes } satisfies StoredMeshFile);
-    void tx
-      .objectStore(META_STORE)
-      .put({ hash, size: bytes.byteLength, touchedAt: Date.now() } satisfies MeshFileMeta);
-    await tx.done;
+    const arrived = await db().run(async (database) => {
+      if (!database) return null;
+      const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
+      const files = tx.objectStore(FILES_STORE);
+      const isNew = (await files.getKey(hash)) === undefined;
+      const writes: Promise<unknown>[] = [];
+      if (isNew) writes.push(files.put({ hash, bytes } satisfies StoredMeshFile));
+      writes.push(
+        tx
+          .objectStore(META_STORE)
+          .put({ hash, size: bytes.byteLength, touchedAt: Date.now() } satisfies MeshFileMeta),
+        tx.done
+      );
+      await Promise.all(writes);
+      return isNew;
+    });
+    if (arrived === null) return null;
     lastUseWritten.set(hash, Date.now());
     remember(hash, bytes);
     if (arrived) announceArrival(hash);
@@ -177,29 +184,33 @@ export async function putMeshFile(bytes: Uint8Array<ArrayBuffer>): Promise<strin
  */
 async function writeUse(hashes: readonly string[], now: number): Promise<void> {
   if (hashes.length === 0 || !hasIndexedDb()) return;
-  const database = await db().get();
-  if (!database) return;
-  // Read and write in one transaction, so another tab's sweep lands wholly
-  // before it (the file reads as missing and is stored again) or after it.
-  const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
-  const files = tx.objectStore(FILES_STORE);
-  const meta = tx.objectStore(META_STORE);
-  const [keys, metas] = await Promise.all([
-    Promise.all(hashes.map((hash) => files.getKey(hash))),
-    Promise.all(hashes.map((hash) => meta.get(hash) as Promise<MeshFileMeta | undefined>)),
-  ]);
-  const restored: string[] = [];
-  hashes.forEach((hash, i) => {
-    const bytes = memory.get(hash);
-    if (keys[i] === undefined) {
-      if (!bytes) return;
-      void files.put({ hash, bytes } satisfies StoredMeshFile);
-      restored.push(hash);
-    }
-    const size = bytes?.byteLength ?? metas[i]?.size ?? 0;
-    void meta.put({ hash, size, touchedAt: now } satisfies MeshFileMeta);
+  const restored = await db().run(async (database) => {
+    if (!database) return null;
+    // Read and write in one transaction, so another tab's sweep lands wholly
+    // before it (the file reads as missing and is stored again) or after it.
+    const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
+    const files = tx.objectStore(FILES_STORE);
+    const meta = tx.objectStore(META_STORE);
+    const [keys, metas] = await Promise.all([
+      Promise.all(hashes.map((hash) => files.getKey(hash))),
+      Promise.all(hashes.map((hash) => meta.get(hash) as Promise<MeshFileMeta | undefined>)),
+    ]);
+    const stored: string[] = [];
+    const writes: Promise<unknown>[] = [];
+    hashes.forEach((hash, i) => {
+      const bytes = memory.get(hash);
+      if (keys[i] === undefined) {
+        if (!bytes) return;
+        writes.push(files.put({ hash, bytes } satisfies StoredMeshFile));
+        stored.push(hash);
+      }
+      const size = bytes?.byteLength ?? metas[i]?.size ?? 0;
+      writes.push(meta.put({ hash, size, touchedAt: now } satisfies MeshFileMeta));
+    });
+    await Promise.all([...writes, tx.done]);
+    return stored;
   });
-  await tx.done;
+  if (!restored) return;
   for (const hash of hashes) lastUseWritten.set(hash, now);
   for (const hash of restored) announceArrival(hash);
 }
@@ -279,18 +290,22 @@ export async function sweepMeshFiles(
 ): Promise<string[]> {
   if (!hasIndexedDb()) return [];
   try {
-    const database = await db().get();
-    if (!database) return [];
-    const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
-    const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
-    const doomed = metas
-      .filter((m) => !referenced.has(m.hash) && now - m.touchedAt > MESH_SWEEP_GRACE_MS)
-      .map((m) => m.hash);
-    for (const hash of doomed) {
-      void tx.objectStore(FILES_STORE).delete(hash);
-      void tx.objectStore(META_STORE).delete(hash);
-    }
-    await tx.done;
+    const doomed = await db().run(async (database) => {
+      if (!database) return [];
+      const tx = database.transaction([FILES_STORE, META_STORE], 'readwrite');
+      const metas = (await tx.objectStore(META_STORE).getAll()) as MeshFileMeta[];
+      const hashes = metas
+        .filter((m) => !referenced.has(m.hash) && now - m.touchedAt > MESH_SWEEP_GRACE_MS)
+        .map((m) => m.hash);
+      await Promise.all([
+        ...hashes.flatMap((hash) => [
+          tx.objectStore(FILES_STORE).delete(hash),
+          tx.objectStore(META_STORE).delete(hash),
+        ]),
+        tx.done,
+      ]);
+      return hashes;
+    });
     for (const hash of doomed) forget(hash);
     return doomed;
   } catch (e) {

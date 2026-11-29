@@ -49,6 +49,10 @@ vi.mock('../../hooks/useBaseplateAutoSave', () => ({
   useBaseplateAutoSave: vi.fn(),
 }));
 
+vi.mock('../../hooks/useEndPreviewOnRestore', () => ({
+  useEndPreviewOnRestore: vi.fn(),
+}));
+
 vi.mock('../../hooks/useBaseplateExport', () => ({
   useBaseplateExport: () => ({
     isExporting: false,

@@ -36,6 +36,11 @@ export function getLibraryDb(): Promise<IDBPDatabase | null> {
   return libraryDb.get();
 }
 
+/** Run `operation` once more on a new connection if the connection is lost during it. */
+export function runOnLibraryDb<T>(operation: (db: IDBPDatabase | null) => Promise<T>): Promise<T> {
+  return libraryDb.run(operation);
+}
+
 export function closeLibraryDb(): void {
   libraryDb.close();
 }

@@ -17,7 +17,7 @@ import {
 import * as THREE from 'three';
 import { useGhostMeshMaterial } from '../useGhostMeshMaterial';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { getCompartmentBounds } from '@/features/bin-designer/utils/compartments';
 import {
@@ -53,7 +53,7 @@ export function GhostScoops() {
     lid,
     floorThickness,
     generationStatus,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,
       height: s.params.height,

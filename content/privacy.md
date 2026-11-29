@@ -19,6 +19,7 @@ Gridfinity Layout Tool is a free, open-source web application maintained by Andy
 - Layouts you create are stored **locally in your browser** unless you choose to share them or sign in
 - When you share a layout, it's stored on our servers with a shareable link
 - **Sign-in is optional.** If you sign in to sync across devices, we collect your name and email from Google or GitHub
+- **Product emails are optional.** If you sign in and turn them on, we send your email address and name to PostHog so it can send you tips and product news. They are off until you turn them on
 - **Publishing is optional.** If you publish a bin design to the community showcase, the design and the public display name you choose become public under a CC BY 4.0 license
 - We don't sell your data or use it for advertising
 
@@ -33,9 +34,9 @@ We use [PostHog](https://posthog.com) to understand how people use the app. This
 - Anonymous usage patterns (drawer sizes, bin counts)
 - Errors and performance metrics
 
-**Analytics is optional.** You can disable it in Settings > Privacy > "Help improve this tool."
+**Analytics is optional.** You can disable it in Settings > Privacy > "Help improve suggestions."
 
-When analytics is disabled, the app sends no data to PostHog.
+When analytics is disabled, the app sends no data to PostHog. Analytics is anonymous unless you turn on product emails (see below).
 
 We also respect your browser's privacy settings. If your browser sends a [Global Privacy Control](https://globalprivacycontrol.org/) (GPC) or Do Not Track signal, analytics is disabled by default. You can still enable it manually in Settings if you choose.
 
@@ -94,7 +95,23 @@ We use this information solely to:
 - Display your name in the in-app account UI
 - Associate designs you publish, likes you give, and reports you submit with your account
 
-We do not use your email for marketing and do not share your account information with third parties.
+We use your email for product emails only if you turn them on (see Product Emails below). We do not share your account information with third parties, except the service providers listed in Third-Party Services.
+
+### Product Emails (Optional)
+
+If you sign in, you can turn on **Settings > Account > Emails > "Send me tips and product news."** It is off by default. Product emails need analytics to be enabled, because PostHog sends them.
+
+When you turn product emails on, the app adds these details to your analytics profile in PostHog:
+
+- Your email address
+- Your display name
+- That you opted in
+
+PostHog then links the analytics from this browser to your email address. We use this link to send emails at a useful time, for example print tips after your first export, and to stop emails that do not apply to you. PostHog records when an email is delivered, opened or clicked.
+
+Emails come in separate topics: product updates, collaboration activity, community and inspiration, tips and guides, and research and feedback. Each email has a link to a preferences page, where you can stop one topic or all of them.
+
+To stop product emails everywhere at once, use the link in any email. The setting, the analytics switch and signing out act on one browser only: the app removes your email address and name from the analytics profile of that browser in PostHog. If you turned product emails on in more than one browser, turn them off in each one, or use the link in an email. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the app there.
 
 #### Synced layouts and designs
 
@@ -145,13 +162,13 @@ Signed-in users can report a published design, whether or not they have publishe
 - Precise location
 - Contacts, calendar, files, or anything outside the OAuth scopes listed above
 - Cookies for advertising or tracking across sites
-- Personal information (name, email) **unless you sign in for cloud sync or publish to the community showcase**
+- Personal information (name, email) **unless you sign in for cloud sync, publish to the community showcase, or turn on product emails**
 
 ## Third-Party Services
 
 | Service    | Purpose                                               | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| PostHog    | Analytics & server error logs                         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
+| PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
 | Anthropic  | Answers to Ask AI questions in the docs               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Vercel     | Hosting, storage & page view counts                   | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
@@ -163,6 +180,7 @@ Signed-in users can report a published design, whether or not they have publishe
 You can:
 
 - **Opt out of analytics** in Settings > Privacy
+- **Stop product emails** from the link in any email, or in Settings > Account
 - **Use your browser's privacy setting** (Global Privacy Control or Do Not Track) to disable analytics automatically
 - **Delete your shared layouts** using the share modal
 - **Unpublish your published designs** from the community showcase at any time
@@ -179,6 +197,7 @@ You can:
 - **Page view counts:** Retained by Vercel per their data retention policy
 - **Server error logs:** 14 days, then PostHog deletes them
 - **Ask AI questions:** We keep no copy. Anthropic, and PostHog if analytics is enabled, retain them per their policies
+- **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account

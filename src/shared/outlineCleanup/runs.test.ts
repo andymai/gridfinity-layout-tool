@@ -123,6 +123,31 @@ describe('fitRing', () => {
     });
   });
 
+  it('squares an edge onto the outermost or innermost point it squares, when asked', () => {
+    const ring = wobble(dense(rotate(SQUARE, 3)));
+    const square = (keep?: 'outside' | 'inside') =>
+      fitRing(ring, { tolerance: 0.3, curves: false, axisAngle: 0, window: 1, keep });
+    const xs = ring.map((p) => p.x);
+    const ys = ring.map((p) => p.y);
+    const box = (path: readonly { x: number; y: number }[]) => ({
+      minX: Math.min(...path.map((p) => p.x)),
+      maxX: Math.max(...path.map((p) => p.x)),
+      minY: Math.min(...path.map((p) => p.y)),
+      maxY: Math.max(...path.map((p) => p.y)),
+    });
+    // A squared box held outside reaches every point; held inside, none past it.
+    const outer = box(square('outside'));
+    expect(outer.minX).toBeCloseTo(Math.min(...xs), 9);
+    expect(outer.maxX).toBeCloseTo(Math.max(...xs), 9);
+    expect(outer.minY).toBeCloseTo(Math.min(...ys), 9);
+    expect(outer.maxY).toBeCloseTo(Math.max(...ys), 9);
+    const inner = box(square('inside'));
+    const middle = box(square());
+    expect(inner.minX).toBeGreaterThan(middle.minX);
+    expect(inner.maxX).toBeLessThan(middle.maxX);
+    expect(middle.maxX).toBeLessThan(Math.max(...xs));
+  });
+
   it('squares to a tool’s own axes when given its angle', () => {
     const path = fitRing(dense(rotate(SQUARE, 32)), {
       tolerance: 0.3,

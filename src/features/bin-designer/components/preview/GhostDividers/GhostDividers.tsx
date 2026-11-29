@@ -11,7 +11,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
@@ -23,7 +23,7 @@ const GHOST_OPACITY = 0.75;
 const LINE_WIDTH = 2;
 
 export function GhostDividers() {
-  const { params, height, heightUnitMm, cols, rows, generationStatus } = useDesignerStore(
+  const { params, height, heightUnitMm, cols, rows, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,
       height: s.params.height,

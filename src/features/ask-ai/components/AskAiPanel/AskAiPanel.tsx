@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { AskCommand } from '@/agent/contract';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
@@ -7,8 +8,10 @@ import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { CheckUnavailable } from '../../adapter';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
+import { useChangePreview } from '../../hooks/useChangePreview';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -72,6 +75,7 @@ export function AskAiPanel({
   const t = useTranslation();
   useChatBridge(adapter);
   const chat = useAskAiChat();
+  useChangePreview(chat.exchanges, adapter, mode);
   const openPlan = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const resting = useAskAiStore((s) => s.resting) || chat.resting;
@@ -80,6 +84,15 @@ export function AskAiPanel({
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
+  // A /check that waits for its findings sends them only if nothing ended it meanwhile.
+  const checkToken = useRef(0);
+  useEffect(() => {
+    checkToken.current++;
+    const tokens = checkToken;
+    return () => {
+      tokens.current++;
+    };
+  }, [mode]);
   const scroller = useRef<HTMLDivElement>(null);
   // Stop also ends a compaction, which holds the chat until it ends.
   const working = chat.exchanges.some(isLive) || chat.compacting;
@@ -150,6 +163,7 @@ export function AskAiPanel({
   const [commandError, setCommandError] = useState<string | null>(null);
 
   function newChat(): void {
+    checkToken.current++;
     setHelpOpen(false);
     setShowEarlier(false);
     useAskAiPrefs.getState().newChat();
@@ -157,6 +171,8 @@ export function AskAiPanel({
   }
 
   function ask(question: string, command?: AskCommand): void {
+    // A newer question passes a /check that still waits for its findings.
+    checkToken.current++;
     setHelpOpen(false);
     setDraft('');
     void chatSession().ask(question, placeNow(), command);
@@ -193,6 +209,28 @@ export function AskAiPanel({
         return true;
       },
       ask,
+      check: (typed) => {
+        setDraft('');
+        const token = ++checkToken.current;
+        void (async () => {
+          try {
+            const findings = (await adapter?.check?.()) ?? [];
+            if (token !== checkToken.current) return;
+            ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
+          } catch (error) {
+            if (token !== checkToken.current) return;
+            // A failed check asks nothing: no findings would read as a clean result.
+            setDraft(typed);
+            setCommandError(
+              t(
+                error instanceof CheckUnavailable
+                  ? 'askAi.command.checkNothing'
+                  : 'askAi.command.checkFailed'
+              )
+            );
+          }
+        })();
+      },
     });
     if (failed !== null) setCommandError(t(failed));
   }

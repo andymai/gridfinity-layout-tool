@@ -14,9 +14,11 @@ sources:
   - src/shared/analytics/VercelAnalytics.tsx
   - apps/docs/.vitepress/theme/index.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
+  - src/shell/Modals/SettingsModal/tabs/AccountTab/
   - src/core/api/share.ts
   - api/auth/providers/github.ts
   - api/lib/posthogLogSink.ts
+  - api/lib/serverEvents.ts
   - api/docs-ask.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
@@ -94,7 +96,7 @@ Search engines can find them, and anyone can download and remix the design under
 
 ## Usage analytics
 
-To find bugs and choose what to improve, the Layout Tool sends usage events to an analytics service (PostHog). The events tell which features people use, the device type, whether the Layout Tool runs as an installed app or in a browser tab, errors, speed, and patterns such as drawer sizes and bin counts. A random ID in your browser groups your events. The events don't hold your name or your email address.
+To find bugs and choose what to improve, the Layout Tool sends usage events to an analytics service (PostHog). The events tell which features people use, the device type, whether the Layout Tool runs as an installed app or in a browser tab, errors, speed, and patterns such as drawer sizes and bin counts. A random ID in your browser groups your events. The events don't hold your name or your email address, unless you turn on [product emails](#product-emails). The analytics service also gets the time that each 3D build takes and whether it failed, with the browser type and a range for the number of processor cores.
 
 The analytics service also runs tests that compare two versions of a page. On your first visit, the random ID picks the version that you see, and the events record which one it was. With the switch below off, you always see the standard version.
 
@@ -108,6 +110,18 @@ With the switch off, the Layout Tool doesn't start the analytics service, and it
 
 Your browser can also make this choice for you. If your browser sends a Global Privacy Control or Do Not Track signal, the switch starts off. The <Ui k="settings.tabs.privacy" /> tab then shows a note about the signal. You can still turn the switch on.
 
+### Product emails
+
+When you sign in, you can get emails with print tips, new features and gallery picks. They are off until you turn them on:
+
+1. Click <Ui k="sidebar.settings" /> in the header.
+2. Click <Ui k="settings.tabs.account" />.
+3. Turn on <Ui k="account.emails.label" />.
+
+The switch needs <Ui k="settings.helpImprove" />, because the analytics service (PostHog) sends the emails. When you turn it on, the Layout Tool adds your email address and display name to the usage events of this browser. Then an email can come at a useful time, for example print tips after your first export.
+
+Each email has a link to a page where you can stop one kind of email or all of them. To stop the emails everywhere at once, use the link in an email. The switch, <Ui k="settings.helpImprove" /> and signing out act on this browser only: the Layout Tool removes your email address and name from the analytics service for this browser. If you turned on emails in another browser, turn them off there too. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the Layout Tool there.
+
 ### Page view counts
 
 The Layout Tool and these docs also count page views with Vercel Web Analytics, a service of the company that hosts the site. Each page view records the page address, the page that linked to it, your approximate location, and your browser and device type.
@@ -120,6 +134,12 @@ The Layout Tool's server sends its warning and error logs to PostHog. A log hold
 
 The <Ui k="settings.helpImprove" /> switch doesn't stop these logs, because the server can't see the switch. The self-hosted Docker image has no server, so it sends no logs.
 
+### Server request counts
+
+The server counts its sync requests and its AI assistant requests, and it records the time that each request takes. It sends these counts and times to PostHog. A count holds the type of request, the result and the type of data, such as a layout or a design. It doesn't hold an ID, your name or your email address.
+
+The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because the server can't see the switch. The self-hosted Docker image has no server, so it sends no counts.
+
 ## Ask AI
 
 These docs have Ask AI, a chat that answers questions about the Layout Tool from these pages. When you ask a question, the Layout Tool's server sends it to Anthropic, the company that runs the Claude model that writes the answer. The server sends your question, the docs page you are on, your language and the chat so far. It doesn't send your name or your email address.
@@ -129,6 +149,8 @@ Ask AI can read one of your saved layouts or your printer settings, but only whe
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
 Ask AI in the app can also read your bin designs and the baseplate settings of the open layout, with the same choice. A design read sends the design's name, its settings and how many bins in the open layout link to it. It doesn't send the design's 3D models or its picture. A baseplate read sends the layout's name, its grid, the measured drawer, the print bed and the baseplate settings. In the app, you choose **Allow for this chat**, **Always allow** or **Not now**. **Allow for this chat** lasts until **New chat**. **Always allow** lasts in this browser until you choose **Ask first** in a new chat.
+
+The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins or baseplate pieces.
 
 When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
 

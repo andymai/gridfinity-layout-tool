@@ -30,6 +30,10 @@ import {
   markPublishNudgeSeen,
 } from '@/features/bin-designer/utils/publishNudge';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
+import {
+  blockedByDesignPreview,
+  useDesignPreviewActive,
+} from '@/features/bin-designer/store/designPreview';
 import { loadDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
@@ -74,6 +78,7 @@ export function ExportDialog() {
       }))
     );
   const { canPublish, openPublish } = useCommunityPublishEntry();
+  const previewActive = useDesignPreviewActive();
   const setExportDialogOpen = useDesignerStore((s) => s.setExportDialogOpen);
   const setExportFileNameConfig = useDesignerStore((s) => s.setExportFileNameConfig);
 
@@ -269,6 +274,7 @@ export function ExportDialog() {
   }, [closeDialog, offerPublish]);
 
   const handleDownloadPlates = useCallback(() => {
+    if (blockedByDesignPreview()) return;
     const started = session.current;
     void downloadPlates(activeFormat).then((succeeded) => {
       if (!succeeded) return;
@@ -354,7 +360,8 @@ export function ExportDialog() {
       onFileNameConfigChange={setExportFileNameConfig}
       fileName={fileName}
       displayExtension={displayExtension}
-      canExport={canExport && engineReady}
+      // A design preview covers the scene the 3MF thumbnail captures.
+      canExport={canExport && engineReady && !previewActive}
       isExporting={isExporting || isExportingPlates}
       exportProgress={
         isExportingBin
@@ -390,21 +397,23 @@ export function ExportDialog() {
       }
       formatStates={formatStates}
       warningBanner={
-        keptWhole
-          ? {
-              message: t('binDesigner.printFit.keptWhole', {
-                width: printBedSize,
-                depth: printBedDepth ?? printBedSize,
-              }),
-            }
-          : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
+        previewActive
+          ? { message: t('binDesigner.preview.applyOrDiscardFirst') }
+          : keptWhole
             ? {
-                message: t('binDesigner.printFit.fitsDiagonally', {
+                message: t('binDesigner.printFit.keptWhole', {
                   width: printBedSize,
                   depth: printBedDepth ?? printBedSize,
                 }),
               }
-            : null
+            : slantFitsDiagonally || (fitsDiagonally && !offerSplit)
+              ? {
+                  message: t('binDesigner.printFit.fitsDiagonally', {
+                    width: printBedSize,
+                    depth: printBedDepth ?? printBedSize,
+                  }),
+                }
+              : null
       }
       extras={
         showHandoff || hingePins.length > 0 ? (

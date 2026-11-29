@@ -10,6 +10,7 @@ import {
   saveConversation,
   withTurn,
   withoutLastTurn,
+  sharedData,
 } from './history';
 import type { StoredTurn } from './history';
 
@@ -39,6 +40,19 @@ const turn = (question: string): StoredTurn => ({
       { type: 'text', text: ' Two.' },
     ],
   ],
+});
+
+describe('sharedData', () => {
+  it("counts a turn whose /check findings name the reader's things", () => {
+    const named = {
+      name: 'check',
+      mode: 'layout',
+      findings: [{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }],
+    };
+    expect(sharedData({ command: named })).toBe(true);
+    expect(sharedData({ command: { ...named, findings: [] } })).toBe(false);
+    expect(sharedData({})).toBe(false);
+  });
 });
 
 describe('the conversation store', () => {

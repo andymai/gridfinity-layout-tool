@@ -1,12 +1,17 @@
 /**
  * Whether the designer is building its preview, for background renders that
  * share its generation bridge: a new bridge request cancels the one before it.
+ * A design preview that is building counts too.
  */
 
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import {
+  previewBuilding,
+  useDesignPreviewStore,
+} from '@/features/bin-designer/store/designPreview';
 
 export function editorBuilding(): boolean {
-  return useDesignerStore.getState().generation.status === 'generating';
+  return useDesignerStore.getState().generation.status === 'generating' || previewBuilding();
 }
 
 /**
@@ -20,15 +25,18 @@ export function untilEditorIdle(signal?: AbortSignal, maxWaitMs = 15_000): Promi
   if (signal?.aborted) return Promise.resolve(false);
   return new Promise((resolve) => {
     const finish = (idle: boolean) => {
-      stop();
+      stopLive();
+      stopPreview();
       clearTimeout(timer);
       signal?.removeEventListener('abort', onAbort);
       resolve(idle);
     };
     const onAbort = () => finish(false);
-    const stop = useDesignerStore.subscribe((state) => {
-      if (state.generation.status !== 'generating') finish(true);
-    });
+    const check = () => {
+      if (!editorBuilding()) finish(true);
+    };
+    const stopLive = useDesignerStore.subscribe(check);
+    const stopPreview = useDesignPreviewStore.subscribe(check);
     const timer = setTimeout(() => finish(false), maxWaitMs);
     signal?.addEventListener('abort', onAbort);
   });

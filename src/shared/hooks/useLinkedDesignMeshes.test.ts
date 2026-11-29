@@ -402,7 +402,7 @@ describe('useLinkedDesignMeshes', () => {
     expect(generateItemImmediate).toHaveBeenCalledWith(
       expect.objectContaining({ structure: expect.objectContaining({ kind: 'assembly' }) })
     );
-    expect(mockLoadPersistedBinMesh).toHaveBeenCalledWith('item-key-occt-wasm');
+    expect(mockLoadPersistedBinMesh).toHaveBeenCalledWith('item-key-occt-wasm', 'item');
     expect(mockSavePersistedBinMesh).toHaveBeenCalledWith('item-key-occt-wasm', mesh);
     expect(result.current.get(B1)).toMatchObject({ width: 2, depth: 1 });
     expect(mockRelease).toHaveBeenCalledTimes(1);

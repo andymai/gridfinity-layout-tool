@@ -16,7 +16,7 @@
 
 import { useMemo } from 'react';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
@@ -28,7 +28,7 @@ const GHOST_OPACITY = 0.55;
 const LINE_WIDTH = 2;
 
 export function GhostKnives() {
-  const params = useDesignerStore((s) => s.params);
+  const params = useDisplayedDesigner((s) => s.params);
 
   // No rest to plan means no open-ended slot on a solid host, so there is no
   // knife lying anywhere for this design.

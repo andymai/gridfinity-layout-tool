@@ -1,6 +1,8 @@
 import { useShallow } from 'zustand/react/shallow';
-import { Button } from '@/design-system';
+import { Button, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useSettingsStore } from '@/core/store';
+import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore } from '@/core/sync/status';
@@ -27,13 +29,19 @@ export function AccountTab() {
     }))
   );
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
+  const analyticsEnabled = useSettingsStore((s) => s.settings.analyticsEnabled);
+  const emailConsentUserId = useEmailConsentUserId();
 
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
   const addToast = useToastStore((s) => s.addToast);
 
   const handleDeleteAccount = async () => {
+    const deletedUserId = user?.userId;
     const result = await deleteAccount();
+    if (result.status === 'deleted' && deletedUserId === emailConsentUserId) {
+      setEmailConsentUserId('');
+    }
     if (result.status === 'error') {
       addToast({
         message: t('account.deleteAccount.errorToast', { message: result.message }),
@@ -97,6 +105,30 @@ export function AccountTab() {
           <div className="rounded-md border border-stroke-subtle p-4 h-[3.5rem]" aria-busy="true" />
         )}
       </section>
+
+      {status === 'authenticated' && user && (
+        <section>
+          <h3 className="text-base font-semibold text-content mb-3">
+            {t('account.emails.heading')}
+          </h3>
+          <div className="rounded-md border border-stroke-subtle p-4 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-sm text-content">{t('account.emails.label')}</span>
+              <p className="mt-0.5 text-xs text-content-tertiary">
+                {analyticsEnabled
+                  ? t('account.emails.hint', { email: user.email })
+                  : t('account.emails.needsAnalytics')}
+              </p>
+            </div>
+            <Switch
+              checked={analyticsEnabled && emailConsentUserId === user.userId}
+              onChange={(enabled) => setEmailConsentUserId(enabled ? user.userId : '')}
+              disabled={!analyticsEnabled}
+              aria-label={t('account.emails.label')}
+            />
+          </div>
+        </section>
+      )}
 
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>

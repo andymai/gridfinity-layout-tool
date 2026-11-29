@@ -1,3 +1,4 @@
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
@@ -38,6 +39,7 @@ const tiling = (bedOverages: BaseplateTiling['bedOverages']): BaseplateTiling =>
 describe('useBaseplateExport', () => {
   beforeEach(() => {
     resetAllStores();
+    useBaseplatePageStore.getState().setPreviewParams(null);
     useBaseplatePageStore.setState({
       generation: {
         ...useBaseplatePageStore.getState().generation,
@@ -59,6 +61,16 @@ describe('useBaseplateExport', () => {
   // A user-drawn seam can leave a piece larger than the bed. The preview
   // keeps rendering it (mid-edit feedback is the point) but exporting would ship
   // an STL the slicer refuses, so the button goes dead until the plan is fixed.
+  it('blocks export while a proposed change shows as a preview', () => {
+    useBaseplatePageStore.getState().setTiling(tiling([]));
+    useBaseplatePageStore
+      .getState()
+      .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    const { result } = renderHook(() => useBaseplateExport());
+    expect(result.current.canExport).toBe(false);
+    expect(result.current.previewShowing).toBe(true);
+  });
+
   it('blocks export while any piece exceeds the bed', () => {
     useBaseplatePageStore
       .getState()

@@ -4,6 +4,7 @@ import { clearAllAppData } from './clearAppData';
 
 const mockClearIndexedDB = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockPruneAnalyticsData = vi.hoisted(() => vi.fn());
+const mockClearEmailContact = vi.hoisted(() => vi.fn());
 const mockClearLabelSizesCache = vi.hoisted(() => vi.fn());
 
 vi.mock('./backends/indexedDB', () => ({
@@ -13,6 +14,7 @@ vi.mock('./backends/indexedDB', () => ({
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
   pruneAnalyticsData: mockPruneAnalyticsData,
+  clearEmailContact: mockClearEmailContact,
 }));
 
 vi.mock('@/shared/analytics/purposeInference', () => ({
@@ -23,6 +25,7 @@ describe('clearAllAppData', () => {
   beforeEach(() => {
     mockClearIndexedDB.mockClear();
     mockPruneAnalyticsData.mockClear();
+    mockClearEmailContact.mockClear();
     mockClearLabelSizesCache.mockClear();
     localStorage.clear();
   });
@@ -40,6 +43,14 @@ describe('clearAllAppData', () => {
     it('calls pruneAnalyticsData', async () => {
       await clearAllAppData();
       expect(mockPruneAnalyticsData).toHaveBeenCalledTimes(1);
+    });
+
+    it('removes the product email contact before the analytics ID is pruned', async () => {
+      await clearAllAppData();
+      expect(mockClearEmailContact).toHaveBeenCalledTimes(1);
+      expect(mockClearEmailContact.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPruneAnalyticsData.mock.invocationCallOrder[0]
+      );
     });
 
     it('calls clearLabelSizesCache', async () => {

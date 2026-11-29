@@ -14,7 +14,7 @@
  */
 
 import { clearAllData as clearIndexedDB } from './backends/indexedDB';
-import { pruneAnalyticsData } from '@/shared/analytics/posthog';
+import { clearEmailContact, pruneAnalyticsData } from '@/shared/analytics/posthog';
 import { clearLabelSizesCache } from '@/shared/analytics/purposeInference';
 import { SETTINGS_STORAGE_KEY, BASEPLATE_EXPORT_DB_NAME } from './storageKeys';
 
@@ -40,6 +40,9 @@ const PRESERVED_KEYS = new Set([SETTINGS_STORAGE_KEY]);
 export async function clearAllAppData(): Promise<void> {
   // Sync operations first so they always complete regardless of IDB timing.
 
+  // Before the consent and analytics ID go: after that, nothing on this
+  // device knows the PostHog person still holds the email.
+  clearEmailContact();
   pruneAnalyticsData();
 
   clearLabelSizesCache();

@@ -37,7 +37,15 @@ function noteEdit(): void {
   dismissBaseplateQuickstartOnEdit();
 }
 
+// A hand edit ends a preview of proposed settings, so the plate shows the edit.
+function endPreview(): void {
+  if (useBaseplatePageStore.getState().previewParams !== null) {
+    useBaseplatePageStore.getState().setPreviewParams(null);
+  }
+}
+
 function commitParams(params: StoredBaseplateParams): void {
+  endPreview();
   batch(() => {
     const result = commandBus.dispatch(createCommand('layout.setBaseplateParams', { params }));
     // The command checks bounds that the store action never checked, so a
@@ -68,6 +76,7 @@ export function finishBaseplateParamsDrag(): void {
 
 /** Show a slider frame on the plate. The undo step waits for `finishBaseplateParamsDrag`. */
 export function previewBaseplateParams(patch: Partial<StoredBaseplateParams>): void {
+  endPreview();
   const { layout } = useLayoutStore.getState();
   const open = drag?.lastFrame === layout ? drag : { start: captureUndoStart(), lastFrame: layout };
   useLayoutStore.getState().setBaseplateParams({ ...currentParams(), ...patch });
@@ -151,7 +160,7 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
     drawerGridShiftY,
     gridUnitMm,
     gridUnitMmY,
-    baseplateParams,
+    baseplateParams: storedParams,
   } = useLayoutStore(
     useShallow((state) => ({
       drawerWidth: state.layout.drawer.width,
@@ -166,6 +175,9 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
     }))
   );
+  // The panel shows and edits the layout's own settings, even while the plate
+  // shows a preview: its edits derive whole patches from these values.
+  const baseplateParams = storedParams;
   const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
 
   const synced = baseplateParams.syncWithLayout !== false;

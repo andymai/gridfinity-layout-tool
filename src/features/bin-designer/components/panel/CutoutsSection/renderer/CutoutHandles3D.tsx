@@ -106,7 +106,14 @@ export function CutoutHandles3D({ cutout, onResizeStart, zoom: nextZoom }: Cutou
         }
 
         return (
-          <group key={handle} position={[offsetX, offsetY, 0]} scale={[hoverScale, hoverScale, 1]}>
+          // Its own order: a nested group sorts its subtree at its renderOrder,
+          // which defaults to 0, under the pockets and the ghost overlay.
+          <group
+            key={handle}
+            position={[offsetX, offsetY, 0]}
+            scale={[hoverScale, hoverScale, 1]}
+            renderOrder={RENDER_ORDER.HANDLES}
+          >
             {/* Amber fill */}
             <mesh
               renderOrder={RENDER_ORDER.HANDLES}

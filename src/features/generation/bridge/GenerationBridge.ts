@@ -42,6 +42,7 @@ import {
 } from './bridgeGeneration';
 import {
   ExportTimeoutError,
+  WorkerResetError,
   type ProgressCallback,
   type GenerationResult,
   type ExportResult,
@@ -86,6 +87,8 @@ import {
   exportFitTest as exportFitTestImpl,
 } from './bridgeExports';
 import type { KernelName } from './types';
+import { RequestMetrics } from './requestMetrics';
+import type { WorkerResetReason } from '@/shared/generation/generationMetrics';
 
 export type {
   ProgressCallback,
@@ -122,6 +125,12 @@ export class GenerationBridge {
   generationTimer: ReturnType<typeof setTimeout> | null = null;
   pendingResolve: ((result: GenerationResult) => void) | null = null;
   pendingReject: ((error: Error) => void) | null = null;
+  pendingSend: (() => void) | null = null;
+  /**
+   * Set by an export while it recovers, and kept through generation cleanup:
+   * every generation waits for `resumePreview`, an edit's new one too.
+   */
+  previewsHeld = false;
   onProgress: ProgressCallback | null = null;
   private requestCounter = 0;
   private destroyed = false;
@@ -163,8 +172,11 @@ export class GenerationBridge {
   /** Latest call per export slot, counted at call time. */
   private readonly exportCalls = new Map<ExportSlot, number>();
 
+  readonly requestMetrics: RequestMetrics;
+
   constructor(kernel: KernelName = 'occt-wasm') {
     this.kernel = kernel;
+    this.requestMetrics = new RequestMetrics(kernel);
   }
 
   /**
@@ -409,8 +421,12 @@ export class GenerationBridge {
    * generation queues behind it and times out in turn. A replacement worker is
    * started eagerly so the next generation doesn't pay the full init latency.
    */
-  hardResetWorker(reason = 'Worker was reset after a generation timeout'): void {
+  hardResetWorker(
+    reason = 'Worker was reset after a generation timeout',
+    resetReason: WorkerResetReason = 'timeout'
+  ): void {
     if (this.destroyed) return;
+    this.requestMetrics.workerReset(resetReason);
     this.isWarming = false;
     if (this.worker) {
       this.worker.terminate();
@@ -421,7 +437,7 @@ export class GenerationBridge {
     // so its caller fails fast instead of hanging until its own export timeout.
     for (const pending of this.pendingExports.values()) {
       this.clearExportTimer(pending);
-      pending.reject(new Error(reason));
+      pending.reject(new WorkerResetError(reason));
     }
     this.pendingExports.clear();
     for (const pending of this.pendingImports.values()) {
@@ -431,6 +447,42 @@ export class GenerationBridge {
     // Errors here surface on the next generation's init() await; swallow the
     // unhandled rejection from this eager warm-up.
     void this.init().catch(() => {});
+  }
+
+  /**
+   * Replace the worker so the next request runs on a new kernel. The preview
+   * is held first: a generation in flight would otherwise time out later and
+   * reset the new worker under that request, and one that waits for its
+   * debounce would take the new kernel's memory.
+   */
+  resetWorker(reason: string, resetReason: WorkerResetReason = 'fresh_kernel'): void {
+    this.holdPreview();
+    this.hardResetWorker(reason, resetReason);
+  }
+
+  /**
+   * Stop the pending generation, in flight or in its debounce, but keep its
+   * promise: the preview hook ignores a cancelled generation, so a cancel
+   * would leave the preview loading until the next edit. Until
+   * `resumePreview`, a newer generation replaces it as usual but waits too.
+   */
+  holdPreview(): void {
+    this.previewsHeld = true;
+    if (!this.pendingSend) return;
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.clearGenerationTimer();
+    // A late answer to the old request belongs to no one now.
+    this.currentRequestId = null;
+  }
+
+  /** Send the generation that waits, if any, to the current worker. */
+  resumePreview(): void {
+    if (!this.previewsHeld) return;
+    this.previewsHeld = false;
+    this.pendingSend?.();
   }
 
   /** Terminate the worker and clean up all resources */
@@ -775,6 +827,7 @@ export class GenerationBridge {
     this.clearGenerationTimer();
     this.pendingResolve = null;
     this.pendingReject = null;
+    this.pendingSend = null;
     this.currentRequestId = null;
     this.onProgress = null;
     this.binCache.clearPending();

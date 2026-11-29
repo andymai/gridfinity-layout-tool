@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk, ok } from '@/core/result';
 import type { DesignSummary } from '@/core/storage/designStorePort';
@@ -54,9 +54,18 @@ const saved = [
   }),
 ];
 
+let loads: string[] = [];
+beforeEach(() => {
+  loads = [];
+});
+
 function source(open: OpenDesign | null): DesignReaderSource {
   return {
     designs: () => Promise.resolve(ok(saved)),
+    design: (id) => {
+      loads.push(id);
+      return Promise.resolve(ok(saved.find((design) => design.id === id) ?? null));
+    },
     openDesign: () => open,
     openLayout: () => layout,
   };
@@ -99,6 +108,7 @@ describe('the design reads', () => {
       modified: '2026-11-20',
       settings: { width: 2, height: 9 },
     });
+    expect(loads).toEqual(['screws']);
     const tray = await read(open, 'tray');
     expect(tray.design).toMatchObject({ id: 'tray', open: false, linkedBins: 0 });
     expect(tray.design?.settings).not.toHaveProperty('meshAssets');

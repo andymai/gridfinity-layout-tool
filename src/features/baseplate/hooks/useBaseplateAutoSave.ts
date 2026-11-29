@@ -27,7 +27,7 @@ import {
   setActiveDesignId,
 } from '@/features/baseplate/storage/BaseplateStorage';
 import { upsertRegistryEntry } from '@/features/baseplate/store/baseplateRegistry';
-import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { waitForPlateCapture } from './plateSettled';
 import { buildFullParams } from '@/features/baseplate/utils/buildFullParams';
 import {
   captureBaseplateThumbnailAtPreset,
@@ -35,9 +35,6 @@ import {
 } from '@/features/baseplate/utils/thumbnail';
 
 const AUTO_SAVE_DELAY_MS = 1000;
-
-/** Cap on how long a save waits for the mesh to settle before capturing. */
-const GENERATION_WAIT_MAX_MS = 5000;
 
 /**
  * Resolve the plate framing (grid units + per-side mm padding) the thumbnail
@@ -71,26 +68,6 @@ function resolveThumbnailFraming(stored: StoredBaseplateParams): BaseplateThumbn
     paddingFront: full.paddingFront,
     paddingBack: full.paddingBack,
   };
-}
-
-/**
- * Resolve once mesh generation reaches a terminal state (`complete`/`error`) so
- * the thumbnail captures the settled geometry, not a mid-edit draft. `idle` is
- * treated as non-terminal (pre-generation); the timeout captures anyway if the
- * worker is stuck. Bails early via `isCancelled` when the active design changes.
- */
-function waitForGenerationSettled(isCancelled: () => boolean): Promise<void> {
-  return new Promise((resolve) => {
-    const start = Date.now();
-    const check = (): void => {
-      if (isCancelled()) return resolve();
-      const status = useBaseplatePageStore.getState().generation.status;
-      if (status === 'complete' || status === 'error') return resolve();
-      if (Date.now() - start > GENERATION_WAIT_MAX_MS) return resolve();
-      setTimeout(check, 150);
-    };
-    check();
-  });
 }
 
 export function useBaseplateAutoSave(): SaveStatus {
@@ -188,9 +165,7 @@ export function useBaseplateAutoSave(): SaveStatus {
 
       // Wait for the mesh to settle, then let R3F flush the final frame, so the
       // capture reads the finished geometry rather than a ghost wireframe.
-      await waitForGenerationSettled(superseded);
-      if (superseded()) return;
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitForPlateCapture(superseded);
       if (superseded()) return;
 
       // `null` (capture unavailable — e.g. WebGL context lost) leaves the stored
@@ -229,9 +204,7 @@ export function useBaseplateAutoSave(): SaveStatus {
       const existing = await loadDesign(designId);
       if (stale() || !isOk(existing) || existing.value.thumbnail) return;
 
-      await waitForGenerationSettled(stale);
-      if (stale()) return;
-      await new Promise((resolve) => setTimeout(resolve, 150));
+      await waitForPlateCapture(stale);
       if (stale()) return;
 
       const stored = useLayoutStore.getState().layout.baseplateParams;

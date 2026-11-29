@@ -7,8 +7,9 @@
  * dedup. Split out of the planner to keep that file focused on the search.
  */
 
-/** Threshold for detecting a fractional half-unit (avoids floating-point noise). */
-export const FRACTIONAL_THRESHOLD = 0.49;
+import { FRACTIONAL_THRESHOLD } from '@/shared/utils/splitOverrideShape';
+
+export { FRACTIONAL_THRESHOLD };
 
 export function isFractional(value: number): boolean {
   return value - Math.floor(value) >= FRACTIONAL_THRESHOLD;

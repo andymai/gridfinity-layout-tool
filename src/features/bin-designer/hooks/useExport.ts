@@ -65,6 +65,7 @@ import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesi
 import { useTranslation } from '@/i18n';
 import { usePlannerBridge } from './usePlannerBridge';
 import { useLayoutPrintBed } from './useLayoutPrintBed';
+import { blockedByDesignPreview } from '../store/designPreview';
 
 interface UseExportReturn {
   /** Whether a main bin or split export is currently in progress */
@@ -358,6 +359,7 @@ export function useExport(): UseExportReturn {
       config: ExportFileNameConfig,
       designName?: string
     ): Promise<boolean> => {
+      if (blockedByDesignPreview()) return false;
       primeExportFolder();
       // Engine not ready: queue the click and bail. The readiness effect above
       // will replay it once `engineReady` flips. Returning `false` lets the
@@ -481,6 +483,7 @@ export function useExport(): UseExportReturn {
       config: ExportFileNameConfig,
       designName?: string
     ): Promise<boolean> => {
+      if (blockedByDesignPreview()) return false;
       primeExportFolder();
       if (!engineReady || !getActiveBridge()) {
         pendingExportRef.current = { kind: 'split', format, config, designName };
@@ -548,12 +551,10 @@ export function useExport(): UseExportReturn {
         // body is already covered by the split pieces.
         const companionPieces: { data: ArrayBuffer; label: string }[] = [];
         let lidFaceGroups: readonly FaceGroupData[] | undefined;
-        // Feet belong in this gate for the same reason dividers and the lid do.
-        // Third copy of it in the codebase; the other two are the worker's
-        // combined export and the layout planner, and all three dropped the
-        // feet the same way — an archive of bins that cannot stand. The knife
-        // block's handle rest is in all three for the same reason.
-        if (hasDividers || hasLid || hasFeet || hasKnifeRest) {
+        // Every extra part the combined export ships belongs in this gate. A
+        // slanted bin never splits, so its end support is not here. A slide tray
+        // only has to be asked for: the worker drops one its rail cannot carry.
+        if (hasDividers || hasLid || hasFeet || hasKnifeRest || params.slide.enabled) {
           // Companion retries roll into the totals, on top of what the split
           // export itself already spent.
           const splitAttempts = { retryCount, restartCount };

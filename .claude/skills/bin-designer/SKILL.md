@@ -218,6 +218,9 @@ opened, so settings never compound, and on the outline as drawn:
 its smallest box and fits it at `EDIT_FIT_MM` before it lands. A shape traced
 in another's island turns and packs with that host.
 
+`neverInward` pushes the fit out until `inwardDeviation` is 0. Ghost pockets
+(`store/ghostPockets.ts`) never write the design.
+
 ## Point editing
 
 `getRotatedBounds` is the one footprint function: it reads a path by its
@@ -269,3 +272,21 @@ a batch that stops at the first rejection strands the bins already written.
 Hiding the affordance is not enough, and neither is trusting the command. The guard
 compares against the bin's current values, so re-sending an unchanged dimension is
 deliberately allowed.
+
+## Design preview
+
+A proposed design shows in a second `PreviewCanvas` (`canvasRole="preview"`)
+over the live one, under a `DisplayedDesignProvider`. Four rules hold it:
+
+1. The canvas folders and their hooks read the design through
+   `useDisplayedDesigner` or `useGetDisplayed` (`store/displayedDesign.ts`).
+   ESLint refuses `useDesignerStore` there, because a direct read draws the
+   live design in the preview.
+2. A preview writes nothing to the designer store. Its build result goes to
+   `store/designPreview.ts`, never through `setGenerationResult`.
+3. A preview or background build sends on the shared bridge only while it
+   holds `acquireBridgeLease` and `liveBuilding()` is false in the same tick.
+   A send at any other time cancels the live build.
+4. After `applyDesignPreview`, the preview stays until `generation.builtEpoch`
+   reaches the applied epoch. A change of `params` identity that Apply did not
+   make ends it at once.

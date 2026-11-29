@@ -343,7 +343,7 @@ async function resolveDesignMesh(
     // Content-addressed like the bin path, so a returning user's drawer shows
     // the holder instantly without a worker round-trip.
     const persistKey = itemMeshCacheKey(item, getActiveKernel());
-    const persisted = await loadPersistedBinMesh(persistKey);
+    const persisted = await loadPersistedBinMesh(persistKey, 'item');
     if (persisted) {
       return { sig, mesh: persisted, width: design.envelope.width, depth: design.envelope.depth };
     }

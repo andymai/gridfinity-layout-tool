@@ -7,6 +7,7 @@
  */
 
 import type { WorkerResponse, MeshData, KernelName, ExportErrorCode } from '../../bridge/types';
+import { KERNEL_CRASHED_REFUSAL } from '../../bridge/types';
 import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
 import { clearMeshImprintCache } from '../generators/meshImprint';
@@ -81,8 +82,6 @@ function maybeRecoverPoisonedKernel(errorMsg: string): void {
   }
 }
 
-const KERNEL_CRASHED_MESSAGE = 'Geometry kernel crashed and must be restarted';
-
 /** occt-wasm links with MAXIMUM_MEMORY at the wasm32 ceiling. */
 const WASM32_HEAP_CEILING_BYTES = 4 * 1024 * 1024 * 1024;
 
@@ -93,6 +92,12 @@ const WASM32_HEAP_CEILING_BYTES = 4 * 1024 * 1024 * 1024;
 const WASM_PAGE_BYTES = 64 * 1024;
 
 type KernelCrashCode = Extract<ExportErrorCode, 'KERNEL_CRASHED' | 'OUT_OF_MEMORY'>;
+
+/** Read at each answer: the heap only grows, so this is the worker's peak so far. */
+function heapReading(): { heapBytes?: number } {
+  const heapBytes = getKernelHeapBytes();
+  return heapBytes === null ? {} : { heapBytes };
+}
 
 function heapAtCeiling(): boolean {
   const heapBytes = getKernelHeapBytes();
@@ -114,6 +119,14 @@ function noteKernelCrash(e: unknown): KernelCrashCode | null {
   return heapAtCeiling() ? 'OUT_OF_MEMORY' : 'KERNEL_CRASHED';
 }
 
+/**
+ * Latch `e` as {@link noteKernelCrash} does, for a handler that answers the
+ * request itself, and tell whether the kernel ran out of memory.
+ */
+export function latchOutOfMemory(e: unknown): boolean {
+  return noteKernelCrash(e) === 'OUT_OF_MEMORY';
+}
+
 function describeCrash(code: KernelCrashCode, e: unknown): string {
   return code === 'OUT_OF_MEMORY'
     ? `Geometry kernel ran out of memory at the ${WASM32_HEAP_CEILING_BYTES / 1048576} MB WebAssembly limit (${formatError(e)})`
@@ -126,7 +139,7 @@ function requireKernel(requestId: string): boolean {
     respond({
       type: 'ERROR',
       requestId,
-      error: KERNEL_CRASHED_MESSAGE,
+      error: KERNEL_CRASHED_REFUSAL,
       errorCode: 'KERNEL_CRASHED',
     });
     return false;
@@ -223,6 +236,8 @@ export function runGeneration(
           indices: maybeCopy(meshData.slideTrayMesh.indices),
           edgeVertices: maybeCopy(meshData.slideTrayMesh.edgeVertices),
           triangleCount: meshData.slideTrayMesh.triangleCount,
+          restX: meshData.slideTrayMesh.restX,
+          restY: meshData.slideTrayMesh.restY,
           restZ: meshData.slideTrayMesh.restZ,
         }
       : undefined;
@@ -313,6 +328,7 @@ export function runGeneration(
       faceGroups: meshData.faceGroups,
       coarseLOD,
       perfSnapshot,
+      ...heapReading(),
       ...(lid
         ? {
             lidVertices: lid.vertices,
@@ -339,6 +355,8 @@ export function runGeneration(
             slideTrayIndices: slideTray.indices,
             slideTrayEdgeVertices: slideTray.edgeVertices,
             slideTrayTriangleCount: slideTray.triangleCount,
+            slideTrayRestX: slideTray.restX,
+            slideTrayRestY: slideTray.restY,
             slideTrayRestZ: slideTray.restZ,
           }
         : {}),
@@ -469,6 +487,7 @@ export function runGeneration(
       requestId,
       error: crash ? describeCrash(crash, e) : errorMsg,
       ...(crash ? { errorCode: crash } : {}),
+      ...heapReading(),
     });
   } finally {
     if (activeRequestId === requestId) {
@@ -562,7 +581,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
 
   try {
     const payload = await exportFn();
-    const response = { type: responseType, requestId, ...payload };
+    const response = { type: responseType, requestId, ...payload, ...heapReading() };
     self.postMessage(response, { transfer: transferFn(payload) });
   } catch (e) {
     // Recreate the kernel if this export stranded brepkit's borrow flag, so the
@@ -577,6 +596,7 @@ export async function runExport<TPayload extends Record<string, unknown>>(
       error: `${errorPrefix}: ${crash ? describeCrash(crash, e) : formatError(e)}`,
       ...(errorCode ? { errorCode } : {}),
       ...(causes.length > 0 ? { causes } : {}),
+      ...heapReading(),
     });
   }
 }

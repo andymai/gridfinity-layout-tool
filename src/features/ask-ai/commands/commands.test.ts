@@ -6,6 +6,7 @@ const host = () => ({
   showHelp: vi.fn(),
   compact: vi.fn(() => true),
   ask: vi.fn(),
+  check: vi.fn(),
 });
 const named = (name: string) => {
   const command = ASK_AI_COMMANDS.find((entry) => entry.name === name);
@@ -13,17 +14,23 @@ const named = (name: string) => {
   return command;
 };
 
+describe('/check', () => {
+  it('runs in every tool and hands the typed question to the host', () => {
+    for (const mode of ['layout', 'designer', 'baseplate'] as const) {
+      expect(menuCommands('/ch', mode).map((command) => command.name)).toEqual(['check']);
+    }
+    const commands = host();
+    expect(named('check').run('', '/check', commands)).toBeNull();
+    expect(commands.check).toHaveBeenCalledWith('/check');
+  });
+});
+
 describe('/plan grid sizes', () => {
   it('takes a grid only from 0.5 to 50 units in half steps, and says so', () => {
     const run = (args: string) => {
       const ask = vi.fn();
       const command = ASK_AI_COMMANDS.find((entry) => entry.name === 'plan');
-      const failed = command?.run(args, `/plan ${args}`, {
-        newChat: vi.fn(),
-        showHelp: vi.fn(),
-        compact: vi.fn(() => true),
-        ask,
-      });
+      const failed = command?.run(args, `/plan ${args}`, { ...host(), ask });
       return { failed, ask };
     };
     expect(run('6.2x4').failed).toBe('askAi.command.planGridSize');
@@ -41,14 +48,19 @@ describe('the command registry', () => {
       'compact',
       'help',
       'plan',
+      'check',
     ]);
     expect(commandsFor('designer').map((command) => command.name)).toEqual([
       'new',
       'compact',
       'help',
+      'check',
     ]);
-    expect(menuCommands('/', 'layout')).toHaveLength(4);
-    expect(menuCommands('/c', 'layout').map((command) => command.name)).toEqual(['compact']);
+    expect(menuCommands('/', 'layout')).toHaveLength(5);
+    expect(menuCommands('/c', 'layout').map((command) => command.name)).toEqual([
+      'compact',
+      'check',
+    ]);
     expect(menuCommands('/p', 'layout').map((command) => command.name)).toEqual(['plan']);
     expect(menuCommands('/P', 'layout').map((command) => command.name)).toEqual(['plan']);
     expect(menuCommands('/plan 6x4', 'layout')).toEqual([]);

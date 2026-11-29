@@ -1,6 +1,7 @@
 import { useTranslation } from '@/i18n';
 import { Button } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { SplitOptionsSection } from '../../SplitOptionsSection';
 import { useSplitOptionsSection } from '../../SplitOptionsSection/useSplitOptionsSection';
@@ -25,6 +26,7 @@ export function PrintPage() {
       s.generation.mesh.vertices !== null &&
       s.generation.mesh.normals !== null
   );
+  const previewActive = useDesignPreviewActive();
   return (
     <div className="divide-y divide-stroke-subtle/50">
       <PanelSection helpTarget="bd-print-fit" className="space-y-3">
@@ -59,11 +61,17 @@ export function PrintPage() {
           variant="secondary"
           size="sm"
           className="w-full"
-          disabled={!canExport}
+          disabled={!canExport || previewActive}
+          aria-describedby={previewActive ? 'print-page-preview-blocked' : undefined}
           onClick={() => setExportDialogOpen(true)}
         >
           {t('common.export')}
         </Button>
+        {previewActive && (
+          <p id="print-page-preview-blocked" className="mt-1 text-label text-content-tertiary">
+            {t('binDesigner.preview.applyOrDiscardFirst')}
+          </p>
+        )}
       </PanelSection>
       <SetDefaultFooter />
     </div>

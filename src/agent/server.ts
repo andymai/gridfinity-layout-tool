@@ -47,9 +47,24 @@ export type {
   ReadMyBaseplateData,
   ReadMyDesignData,
 } from './contract/designReader';
+export {
+  BASEPLATE_CHANGES_DECLINED,
+  BASEPLATE_CHANGES_UNAVAILABLE,
+  PROPOSE_BASEPLATE_CHANGES,
+  formatProposeBaseplateChanges,
+  proposeBaseplateChangesData,
+  proposeBaseplateChangesInput,
+} from './contract/baseplateChanges';
+export type {
+  ProposeBaseplateChangesData,
+  ProposeBaseplateChangesInput,
+  SettingChange,
+} from './contract/baseplateChanges';
+export { checkRules } from './contract/checks';
+export type { CheckFinding } from './contract/checks';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
 export { askCommand } from './contract/commands';
-export type { AskCommand } from './contract/commands';
+export type { AskCommand, CheckCommand, PlanCommand } from './contract/commands';
 export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './contract/calculators';
 export { runBinSizeFor, runPrintEstimate, runSplitPlan } from './tools/calculators';
 export {

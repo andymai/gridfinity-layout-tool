@@ -21,7 +21,10 @@
 
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore, useCutoutSelection } from '@/features/bin-designer/store';
+import {
+  useDisplayedCutoutSelection,
+  useDisplayedDesigner,
+} from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { lidGroupPosition } from '../LidMesh/lidAnchorZ';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
@@ -39,11 +42,10 @@ interface GhostLidCutoutsProps {
 }
 
 export function GhostLidCutouts({ lidOffsetMm }: GhostLidCutoutsProps) {
-  const { params, generationStatus } = useDesignerStore(
+  const { params, generationStatus } = useDisplayedDesigner(
     useShallow((s) => ({ params: s.params, generationStatus: s.generation.status }))
   );
-  const selectedIds = useCutoutSelection((s) => s.selectedIds);
-  const previewOverrides = useCutoutSelection((s) => s.previewOverrides);
+  const { selectedIds, previewOverrides } = useDisplayedCutoutSelection();
 
   // Null whenever a gate refuses the lid its cutouts, so a design that cannot
   // carry them draws nothing rather than drawing them somewhere plausible.

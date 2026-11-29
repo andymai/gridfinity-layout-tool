@@ -19,6 +19,7 @@ import {
   newConversation,
   restarted,
   saveConversation,
+  commandShares,
   sharedData,
   withTurn,
   withoutLastTurn,
@@ -364,6 +365,7 @@ export function createSession(host: SessionHost): Session {
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
     current.personal =
+      commandShares(command) ||
       before.turns.some(sharedData) ||
       before.summary?.shared === true ||
       state.exchanges.some((earlier) => earlier.personal);
@@ -512,9 +514,8 @@ export function createSession(host: SessionHost): Session {
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
     if (sent) {
-      const abort = new AbortController();
-      controller = abort;
-      await resume(last, sent, abort);
+      controller = new AbortController();
+      await resume(last, sent, controller);
       return;
     }
     // Its question asked again could propose the same changes again.

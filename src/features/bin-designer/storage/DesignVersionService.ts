@@ -24,7 +24,7 @@ import type {
   DesignVersionSummary,
 } from '@/features/bin-designer/types';
 import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
-import { getDb, DESIGN_VERSIONS_STORE } from './designerDb';
+import { getDb, runOnDb, DESIGN_VERSIONS_STORE } from './designerDb';
 import { emit as announce } from '@/features/bin-designer/sync/designVersionEvents';
 import { generateUUID } from '@/shared/utils/uuid';
 import { isoStampAfter } from '@/shared/utils/editStamp';
@@ -247,14 +247,16 @@ export async function listDesignVersionDates(): Promise<
   Result<{ readonly designId: DesignId; readonly createdAt: string }[], StorageError>
 > {
   try {
-    const db = await getDb();
-    const dates: { designId: DesignId; createdAt: string }[] = [];
-    let cursor = await db.transaction(DESIGN_VERSIONS_STORE).store.openCursor();
-    while (cursor) {
-      const version = cursor.value as DesignVersion;
-      dates.push({ designId: version.designId, createdAt: version.createdAt });
-      cursor = await cursor.continue();
-    }
+    const dates = await runOnDb(async (db) => {
+      const read: { designId: DesignId; createdAt: string }[] = [];
+      let cursor = await db.transaction(DESIGN_VERSIONS_STORE).store.openCursor();
+      while (cursor) {
+        const version = cursor.value as DesignVersion;
+        read.push({ designId: version.designId, createdAt: version.createdAt });
+        cursor = await cursor.continue();
+      }
+      return read;
+    });
     return ok(dates);
   } catch (e) {
     return err(storageUnavailable('indexedDB', e));

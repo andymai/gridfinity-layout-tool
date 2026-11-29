@@ -9,7 +9,7 @@
 import { useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
 import { getAccentHex } from '@/shared/utils/color';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
@@ -134,7 +134,7 @@ export function SplitBinMeshes({
   xray = false,
   onZoneClick,
 }: SplitBinMeshesProps) {
-  const { splitPieceMeshes, splitViewMode, params } = useDesignerStore(
+  const { splitPieceMeshes, splitViewMode, params } = useDisplayedDesigner(
     useShallow((s) => ({
       splitPieceMeshes: s.ui.splitPieceMeshes,
       splitViewMode: s.ui.splitViewMode,

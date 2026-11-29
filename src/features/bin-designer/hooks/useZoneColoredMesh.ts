@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useActiveColorZones } from '@/features/bin-designer/hooks/useActiveColorZones';
 import { planCompartmentColors } from '@/features/bin-designer/utils/compartmentColorUnits';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
@@ -66,7 +66,7 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
   const { onZoneClick } = input;
   const { invalidate } = useThree();
 
-  const { featureColors, cutouts, hoveredColorZone, colorTool } = useDesignerStore(
+  const { featureColors, cutouts, hoveredColorZone, colorTool } = useDisplayedDesigner(
     useShallow((s) => ({
       featureColors: s.params.featureColors,
       cutouts: s.params.cutouts,
@@ -74,13 +74,13 @@ export function useZoneColoredMesh(input: ZoneColoredMeshInput): ZoneColoredMesh
       colorTool: s.ui.colorTool,
     }))
   );
-  const setHoveredColorZone = useDesignerStore((s) => s.setHoveredColorZone);
+  const setHoveredColorZone = useDisplayedDesigner((s) => s.setHoveredColorZone);
   const multiColorEnabled = featureColors.enabled;
   const cutoutUnits = useMemo(() => enumerateCutoutColorUnits(cutouts), [cutouts]);
   // Compartment colours are classified by position, so the plan needs the whole
   // param tree (interior size, overhang offset, floor plane). It returns null
   // the moment no compartment is coloured, which is the common case.
-  const params = useDesignerStore((s) => s.params);
+  const params = useDisplayedDesigner((s) => s.params);
   const compartmentPlan = useMemo(() => planCompartmentColors(params), [params]);
   // A colored cutout or compartment makes the design multi-color even if the
   // user never opened the Multi-Color panel.

@@ -7,7 +7,7 @@
  */
 
 import type { MeshAsset, MeshImportErrorReason } from '@/shared/generation/meshAsset';
-import type { KernelName, ExportFormat } from './messages';
+import type { CombinedCompanion, KernelName, ExportFormat } from './messages';
 import type { LabelPlatesMeshData, LabelTextOverflow, TypeStem } from './meshData';
 /** Coarse LOD mesh data for distance-based rendering (preview only). */
 export interface CoarseLODData {
@@ -124,7 +124,15 @@ export interface ProgressResponse {
   readonly progress: number; // 0-1
 }
 
-export interface MeshResultResponse {
+/**
+ * The kernel's WASM heap when the worker answered. occt-wasm reports it; the
+ * other kernels leave it out.
+ */
+export interface HeapReading {
+  readonly heapBytes?: number;
+}
+
+export interface MeshResultResponse extends HeapReading {
   readonly type: 'MESH_RESULT';
   readonly requestId: string;
   readonly vertices: Float32Array;
@@ -152,12 +160,14 @@ export interface MeshResultResponse {
   readonly stackPlateEdgeVertices?: Float32Array;
   readonly stackPlateTriangleCount?: number;
   /** Sliding-tray mesh — the companion part that rides the bin's rail. All
-   *  six fields land or are absent together. */
+   *  eight fields land or are absent together. */
   readonly slideTrayVertices?: Float32Array;
   readonly slideTrayNormals?: Float32Array;
   readonly slideTrayIndices?: Uint32Array;
   readonly slideTrayEdgeVertices?: Float32Array;
   readonly slideTrayTriangleCount?: number;
+  readonly slideTrayRestX?: number;
+  readonly slideTrayRestY?: number;
   readonly slideTrayRestZ?: number;
   /** Seated snap-clip connector mesh — present only for split snap-clip plates. */
   readonly connectorKeyVertices?: Float32Array;
@@ -202,7 +212,7 @@ export interface MeshResultResponse {
   readonly perfSnapshot?: PerfSnapshot;
 }
 
-export interface ExportResultResponse {
+export interface ExportResultResponse extends HeapReading {
   readonly type: 'EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -212,7 +222,7 @@ export interface ExportResultResponse {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface BaseplateExportResultResponse {
+export interface BaseplateExportResultResponse extends HeapReading {
   readonly type: 'BASEPLATE_EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -222,7 +232,7 @@ export interface BaseplateExportResultResponse {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface DividersExportResultResponse {
+export interface DividersExportResultResponse extends HeapReading {
   readonly type: 'DIVIDERS_EXPORT_RESULT';
   readonly requestId: string;
   readonly data: ArrayBuffer;
@@ -235,7 +245,7 @@ export interface CombinedExportPiece {
   readonly label: string;
 }
 
-export interface CombinedExportResultResponse {
+export interface CombinedExportResultResponse extends HeapReading {
   readonly type: 'COMBINED_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly CombinedExportPiece[];
@@ -244,6 +254,11 @@ export interface CombinedExportResultResponse {
   readonly faceGroups?: readonly FaceGroupData[];
   /** Face groups for the lid piece, so its own lip can be painted. */
   readonly lidFaceGroups?: readonly FaceGroupData[];
+  /**
+   * The parts the worker did not build because the kernel ran out of memory
+   * after the bin. The worker refuses every later request.
+   */
+  readonly unfinished?: readonly CombinedCompanion[];
 }
 
 /** A single piece from a split export */
@@ -256,7 +271,7 @@ export interface SplitExportPiece {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface SplitExportResultResponse {
+export interface SplitExportResultResponse extends HeapReading {
   readonly type: 'SPLIT_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitExportPiece[];
@@ -268,7 +283,7 @@ export interface FitTestExportPiece {
   readonly label: string;
 }
 
-export interface FitTestExportResultResponse {
+export interface FitTestExportResultResponse extends HeapReading {
   readonly type: 'FIT_TEST_EXPORT_RESULT';
   readonly requestId: string;
   readonly pieces: readonly FitTestExportPiece[];
@@ -321,7 +336,7 @@ export interface SplitPreviewPiece {
   readonly faceGroups?: readonly FaceGroupData[];
 }
 
-export interface SplitPreviewResultResponse {
+export interface SplitPreviewResultResponse extends HeapReading {
   readonly type: 'SPLIT_PREVIEW_RESULT';
   readonly requestId: string;
   readonly pieces: readonly SplitPreviewPiece[];
@@ -344,7 +359,7 @@ export type ExportErrorCode =
   | 'KERNEL_CRASHED'
   | 'UNKNOWN';
 
-export interface ErrorResponse {
+export interface ErrorResponse extends HeapReading {
   readonly type: 'ERROR';
   readonly requestId: string;
   readonly error: string;

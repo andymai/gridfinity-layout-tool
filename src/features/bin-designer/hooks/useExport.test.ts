@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useExport } from '@/features/bin-designer/hooks/useExport';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { mm } from '@/core/types';
 import {
@@ -116,6 +118,51 @@ describe('useExport', () => {
 
     const { result } = renderHook(() => useExport());
     expect(result.current.canExport).toBe(true);
+  });
+
+  it('refuses a download while a design preview shows, and says why', async () => {
+    useDesignerStore.setState({
+      generation: {
+        ...DEFAULT_GENERATION_STATE,
+        status: 'complete',
+        mesh: {
+          vertices: new Float32Array(9),
+          normals: new Float32Array(9),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          error: null,
+          timingMs: 10,
+        },
+        progress: 1,
+      },
+    });
+    useDesignPreviewStore.setState({
+      session: {
+        id: 1,
+        phase: 'open',
+        error: null,
+        params: DEFAULT_BIN_PARAMS,
+        proposal: DEFAULT_BIN_PARAMS,
+        generation: { status: 'complete', mesh: null, isDraft: false },
+        splitPieceMeshes: [],
+      },
+    });
+
+    const { result } = renderHook(() => useExport());
+    let succeeded = true;
+    await act(async () => {
+      succeeded = await result.current.downloadBin('stl', {
+        style: 'descriptive',
+        customName: '',
+        format: 'stl',
+      });
+    });
+    expect(succeeded).toBe(false);
+    expect(mockExportCombined).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+      'Apply or discard the preview first'
+    );
+    useDesignPreviewStore.setState({ session: null });
   });
 
   it('canExport is false when mesh has an error', () => {
@@ -658,6 +705,39 @@ describe('useExport', () => {
         'step',
         expect.objectContaining({ separatePieces: true })
       );
+
+      dom.restore();
+    });
+
+    it('puts the slide tray in the ZIP when it is the only extra part', async () => {
+      setOversizedBin({
+        height: 6,
+        slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true },
+      });
+      mockExportSplitBin.mockResolvedValue({
+        pieces: [{ data: new ArrayBuffer(50), label: 'piece-1x1', col: 1, row: 1 }],
+      });
+      mockExportCombined.mockResolvedValue({
+        pieces: [
+          { data: new ArrayBuffer(30), label: 'bin' },
+          { data: new ArrayBuffer(20), label: 'slide-tray' },
+        ],
+        faceGroups: [],
+      });
+      const dom = mockDownloadDom();
+
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadSplit('stl', {
+          style: 'descriptive',
+          customName: '',
+          format: 'stl',
+        });
+      });
+
+      expect(mockExportCombined).toHaveBeenCalledTimes(1);
+      const blob = mockCreateObjectURL.mock.calls[0][0] as Blob;
+      expect(await blob.text()).toContain('slide-tray.stl');
 
       dom.restore();
     });

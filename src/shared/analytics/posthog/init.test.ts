@@ -8,6 +8,7 @@ const posthog = vi.hoisted(() => ({
   init: vi.fn(),
   capture: vi.fn(),
   identify: vi.fn(),
+  opt_in_capturing: vi.fn(),
 }));
 const displayMode = vi.hoisted(() => ({ current: 'standalone' }));
 
@@ -22,6 +23,7 @@ vi.mock('./events', () => ({
   listenForPwaInstall: vi.fn(),
   listenForDisplayModeChanges: vi.fn(),
   captureUtmParameters: vi.fn(),
+  noteCurrentDisplayMode: vi.fn(),
 }));
 
 import { initAnalytics } from './init';
@@ -65,5 +67,29 @@ describe('whenPosthogReady', () => {
 
     await expect(fresh.whenPosthogReady()).resolves.toBe(posthog);
     expect(posthog.identify).toHaveBeenCalledWith('stable-user');
+  });
+});
+
+describe('optInAnalytics', () => {
+  it('identifies the new stable ID that opting out left behind', async () => {
+    vi.resetModules();
+    localStorage.setItem('gridfinity-analytics-v1', JSON.stringify({ userId: 'old-user' }));
+    const fresh = await import('./init');
+    fresh.initAnalytics();
+    await fresh.whenPosthogReady();
+    posthog.identify.mockClear();
+
+    const { pruneAnalyticsData } = await import('./identity');
+    pruneAnalyticsData();
+    fresh.optInAnalytics();
+
+    const newId = (
+      JSON.parse(localStorage.getItem('gridfinity-analytics-v1') ?? '{}') as {
+        userId?: string;
+      }
+    ).userId;
+    expect(newId).toBeTruthy();
+    expect(newId).not.toBe('old-user');
+    expect(posthog.identify).toHaveBeenCalledWith(newId);
   });
 });

@@ -12,7 +12,7 @@ import { holderMeshHashes, storeHolderMeshes } from '@/shared/generation/meshRef
 import type { MeshHolder } from '@/shared/generation/meshRefs';
 import { sweepMeshFiles } from '@/shared/generation/meshStore';
 import { compressString, decompressString } from '@/shared/utils/compression';
-import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb } from './designerDb';
+import { DESIGNS_STORE, DESIGN_VERSIONS_STORE, getDb, runOnDb } from './designerDb';
 import { listItems } from '@/features/bin-designer/library/CutoutLibraryService';
 
 function versionBody(version: DesignVersion): MeshHolder | null {
@@ -38,13 +38,13 @@ async function rewriteMeshFields<T extends { readonly id: string }>(
   meshFields: Partial<T>,
   sameMeshes: (stored: T, previous: T) => boolean
 ): Promise<boolean> {
-  const db = await getDb();
-  const tx = db.transaction(storeName, 'readwrite');
-  const stored = (await tx.store.get(previous.id)) as T | undefined;
-  const write = stored !== undefined && sameMeshes(stored, previous);
-  if (write) void tx.store.put({ ...stored, ...meshFields });
-  await tx.done;
-  return write;
+  return runOnDb(async (db) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const stored = (await tx.store.get(previous.id)) as T | undefined;
+    const write = stored !== undefined && sameMeshes(stored, previous);
+    await Promise.all([write && tx.store.put({ ...stored, ...meshFields }), tx.done]);
+    return write;
+  });
 }
 
 function sameDesignMeshes(stored: SavedDesign, previous: SavedDesign): boolean {

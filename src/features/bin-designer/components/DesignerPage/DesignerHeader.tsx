@@ -11,6 +11,7 @@ import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
+import { useDesignPreviewActive } from '@/features/bin-designer/store/designPreview';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
@@ -74,19 +75,28 @@ export function DesignerHeader({
   const undo = useDesignerStore((s) => s.undo);
   const redo = useDesignerStore((s) => s.redo);
   const { canPublish, openPublish } = useCommunityPublishEntry();
+  // Export and publish capture the live scene, which a design preview covers.
+  const previewActive = useDesignPreviewActive();
+  const previewBlocked = t('binDesigner.preview.applyOrDiscardFirst');
+  const exportDisabled = !canExport || previewActive;
+  const publishHint = previewActive ? previewBlocked : t('community.publish.form.preparingPreview');
 
   // A phone header has room for the name and four buttons. Export is also on
   // the panel's Print page and the name opens the design list, so on a phone
   // these fold into the menu.
   const phoneMenuItems = (
     <>
-      <Menu.Item onClick={() => setExportDialogOpen(true)} disabled={!canExport}>
+      <Menu.Item
+        onClick={() => setExportDialogOpen(true)}
+        disabled={exportDisabled}
+        title={previewActive ? previewBlocked : undefined}
+      >
         {t('common.export')}
       </Menu.Item>
       <Menu.Item
         onClick={openPublish}
         disabled={!canPublish}
-        title={t('community.publishButtonAria')}
+        title={previewActive ? previewBlocked : t('community.publishButtonAria')}
       >
         {t('community.publishButton')}
       </Menu.Item>
@@ -105,10 +115,16 @@ export function DesignerHeader({
     handleNameTouchStart,
     handleNameTouchEnd,
     startEditing,
+    firstSaveBlocked,
   } = nameEditor;
 
   return (
     <header className="h-12 flex items-center justify-between px-4 bg-surface-secondary border-b border-stroke-subtle">
+      {previewActive && (
+        <span id="design-preview-blocked-hint" className="sr-only">
+          {previewBlocked}
+        </span>
+      )}
       {isDesktop ? (
         /* ---- Desktop action bar ---- */
         <>
@@ -133,8 +149,9 @@ export function DesignerHeader({
               <Button
                 variant="ghost"
                 onClick={handleNameClick}
+                disabled={firstSaveBlocked}
                 className="inline-block px-3 py-1.5 text-sm font-normal rounded-md transition-all hover:scale-[1.02] text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content truncate max-w-[200px]"
-                title={t('binDesigner.clickToRename')}
+                title={firstSaveBlocked ? previewBlocked : t('binDesigner.clickToRename')}
               >
                 {designName}
               </Button>
@@ -165,10 +182,11 @@ export function DesignerHeader({
             <Button
               variant="ghost"
               onClick={() => setExportDialogOpen(true)}
-              disabled={!canExport}
+              disabled={exportDisabled}
               className="px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
-              title={t('binDesigner.exportSTL')}
+              title={previewActive ? previewBlocked : t('binDesigner.exportSTL')}
               aria-label={t('binDesigner.exportBinAsStl')}
+              aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path
@@ -184,7 +202,7 @@ export function DesignerHeader({
             {/* Publish button (community showcase) */}
             {!canPublish && (
               <span id="community-publish-disabled-hint" className="sr-only">
-                {t('community.publish.form.preparingPreview')}
+                {publishHint}
               </span>
             )}
             <Button
@@ -192,7 +210,7 @@ export function DesignerHeader({
               onClick={openPublish}
               disabled={!canPublish}
               className="relative px-2 py-1.5 text-sm font-normal rounded-md transition-all text-content-secondary bg-transparent hover:bg-surface-hover hover:text-content flex items-center gap-1.5"
-              title={t('community.publishButtonAria')}
+              title={previewActive ? previewBlocked : t('community.publishButtonAria')}
               aria-label={t('community.publishButtonAria')}
               aria-describedby={canPublish ? undefined : 'community-publish-disabled-hint'}
             >
@@ -342,8 +360,10 @@ export function DesignerHeader({
                 <IconButton
                   variant="ghost"
                   onClick={() => setExportDialogOpen(true)}
-                  disabled={!canExport}
+                  disabled={exportDisabled}
+                  title={previewActive ? previewBlocked : undefined}
                   aria-label={t('binDesigner.exportBinAsStl')}
+                  aria-describedby={previewActive ? 'design-preview-blocked-hint' : undefined}
                 >
                   <svg
                     className="h-4 w-4"
@@ -363,7 +383,7 @@ export function DesignerHeader({
                 {/* Publish button (community showcase) */}
                 {!canPublish && (
                   <span id="community-publish-disabled-hint" className="sr-only">
-                    {t('community.publish.form.preparingPreview')}
+                    {publishHint}
                   </span>
                 )}
                 <IconButton

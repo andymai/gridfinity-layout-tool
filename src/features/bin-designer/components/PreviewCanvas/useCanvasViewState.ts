@@ -1,0 +1,194 @@
+/**
+ * A designer canvas's view state (projection, wireframe, x-ray, camera preset
+ * and explode offsets), registered under its role so the two canvases can
+ * hand the view to each other. A preview canvas opens with the live canvas's
+ * view.
+ */
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import type { CameraPreset, Projection } from '../preview';
+import { LID_OFFSET_DEFAULT } from '../preview';
+import {
+  canvasView,
+  registerCanvasView,
+  type CanvasRole,
+  type CanvasView,
+  type CanvasViewCommands,
+} from './canvasViews';
+import {
+  REFRAME_THRESHOLD,
+  applyCameraPose,
+  readCameraPose,
+  scaleCameraPose,
+} from './previewCanvasCamera';
+
+interface CanvasViewStateArgs {
+  readonly role: CanvasRole;
+  readonly controlsRef: React.RefObject<OrbitControlsType | null>;
+  readonly invalidateRef: React.RefObject<(() => void) | null>;
+  /** Drops the canvas's auto-frame animation in flight; see `CameraController`. */
+  readonly stopFramingRef: React.RefObject<(() => void) | null>;
+  /** The eye distance that frames this canvas's design. */
+  readonly framedDistance: number;
+  /** Animates the camera to a preset. */
+  readonly moveToPreset: (preset: CameraPreset) => void;
+}
+
+function viewportHeight(controls: OrbitControlsType): number {
+  return controls.domElement?.clientHeight ?? 0;
+}
+
+export function useCanvasViewState({
+  role,
+  controlsRef,
+  invalidateRef,
+  stopFramingRef,
+  framedDistance,
+  moveToPreset,
+}: CanvasViewStateArgs) {
+  const [initialView] = useState<CanvasView | null>(() =>
+    role === 'preview' ? (canvasView('live')?.read() ?? null) : null
+  );
+  const [wireframe, setWireframe] = useState(initialView?.wireframe ?? false);
+  const [xray, setXray] = useState(initialView?.xray ?? false);
+  const [projection, setProjection] = useState<Projection>(
+    initialView?.projection ?? 'perspective'
+  );
+  const [activePreset, setActivePreset] = useState<CameraPreset | null>(
+    initialView ? initialView.activePreset : 'isometric'
+  );
+  // Lid explode slider (mm above the snapped position). Default = mid-explode
+  // so both the lid and the bin's interior are visible when a lid is enabled.
+  const [lidOffsetMm, setLidOffsetMm] = useState<number>(
+    initialView?.lidOffsetMm ?? LID_OFFSET_DEFAULT
+  );
+  // Feet get their own offset, starting attached: a lid opens so you can see
+  // inside, but feet are what the bin stands on. Sharing the lid's value also
+  // stranded them 30mm down on a bin with no lid, where the slider that set it
+  // is never rendered.
+  const [feetOffsetMm, setFeetOffsetMm] = useState<number>(initialView?.feetOffsetMm ?? 0);
+  // The knife rest starts mated at its planned gap: that gap IS the design
+  // decision the preview is showing, so opening it by default would show a
+  // spacing nobody chose.
+  const [restOffsetMm, setRestOffsetMm] = useState<number>(initialView?.restOffsetMm ?? 0);
+
+  const setCameraPreset = useCallback(
+    (preset: CameraPreset) => {
+      moveToPreset(preset);
+      setActivePreset(preset);
+    },
+    [moveToPreset]
+  );
+  const resetView = useCallback(() => setCameraPreset('isometric'), [setCameraPreset]);
+  const toggleWireframe = useCallback(() => setWireframe((w) => !w), []);
+  const toggleXray = useCallback(() => setXray((x) => !x), []);
+  const toggleProjection = useCallback(
+    () => setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective')),
+    []
+  );
+  // Clear active preset when user manually orbits
+  const handleOrbitStart = useCallback(() => setActivePreset(null), []);
+
+  // The handle outlives renders, so it reads the latest values through a ref.
+  const latestRef = useRef({
+    projection,
+    wireframe,
+    xray,
+    activePreset,
+    lidOffsetMm,
+    feetOffsetMm,
+    restOffsetMm,
+    framedDistance,
+  });
+  useEffect(() => {
+    latestRef.current = {
+      projection,
+      wireframe,
+      xray,
+      activePreset,
+      lidOffsetMm,
+      feetOffsetMm,
+      restOffsetMm,
+      framedDistance,
+    };
+  });
+
+  const commandsRef = useRef<CanvasViewCommands>({
+    setCameraPreset,
+    resetView,
+    toggleWireframe,
+    toggleXray,
+    toggleProjection,
+  });
+  useEffect(() => {
+    commandsRef.current = {
+      setCameraPreset,
+      resetView,
+      toggleWireframe,
+      toggleXray,
+      toggleProjection,
+    };
+  }, [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection]);
+
+  useEffect(() => {
+    return registerCanvasView(role, {
+      read: () => {
+        const controls = controlsRef.current;
+        return {
+          ...latestRef.current,
+          pose: controls ? readCameraPose(controls, viewportHeight(controls)) : null,
+        };
+      },
+      write: (view) => {
+        setProjection(view.projection);
+        setWireframe(view.wireframe);
+        setXray(view.xray);
+        setActivePreset(view.activePreset);
+        setLidOffsetMm(view.lidOffsetMm);
+        setFeetOffsetMm(view.feetOffsetMm);
+        setRestOffsetMm(view.restOffsetMm);
+        const controls = controlsRef.current;
+        if (!view.pose || !controls) return;
+        // A view framed for a design of another size keeps its direction and
+        // its zoom relative to that design, so this design is framed the same way.
+        const own = latestRef.current.framedDistance;
+        const change = Math.abs(own - view.framedDistance) / view.framedDistance;
+        const pose =
+          view.framedDistance > 0 && change > REFRAME_THRESHOLD
+            ? scaleCameraPose(view.pose, own / view.framedDistance)
+            : view.pose;
+        stopFramingRef.current?.();
+        applyCameraPose(controls.object, controls, pose, viewportHeight(controls));
+        invalidateRef.current?.();
+      },
+      commands: {
+        setCameraPreset: (preset) => commandsRef.current.setCameraPreset(preset),
+        resetView: () => commandsRef.current.resetView(),
+        toggleWireframe: () => commandsRef.current.toggleWireframe(),
+        toggleXray: () => commandsRef.current.toggleXray(),
+        toggleProjection: () => commandsRef.current.toggleProjection(),
+      },
+    });
+  }, [role, controlsRef, invalidateRef, stopFramingRef]);
+
+  return {
+    initialView,
+    wireframe,
+    xray,
+    projection,
+    activePreset,
+    lidOffsetMm,
+    setLidOffsetMm,
+    feetOffsetMm,
+    setFeetOffsetMm,
+    restOffsetMm,
+    setRestOffsetMm,
+    setCameraPreset,
+    resetView,
+    toggleWireframe,
+    toggleXray,
+    toggleProjection,
+    handleOrbitStart,
+  };
+}

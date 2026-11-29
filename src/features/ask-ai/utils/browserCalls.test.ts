@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
-import { err, ok } from '@/core/result';
+import { err, ok, storageNotFound } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { binId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 import type { Bin } from '@/core/types';
@@ -187,6 +187,26 @@ describe('applyChange', () => {
   });
 });
 
+describe('a request with changes for two tools', () => {
+  it('sends both back at once, since one Apply would approve both', async () => {
+    const prepared = await prepareCalls(
+      [
+        { id: 'l', name: 'propose_changes', input: addAt(3) },
+        {
+          id: 'b',
+          name: 'propose_baseplate_changes',
+          input: { summary: 'Magnets', set: [{ path: 'magnetHoles', value: true }] },
+        },
+      ],
+      t
+    );
+    expect(prepared.map((call) => call.settled)).toEqual([
+      expect.objectContaining({ outcome: 'refused' }),
+      expect.objectContaining({ outcome: 'refused' }),
+    ]);
+  });
+});
+
 describe('the design and baseplate reads', () => {
   const port = {
     listDesignSummaries: () =>
@@ -204,6 +224,17 @@ describe('the design and baseplate reads', () => {
             versionDates: [],
           },
         ])
+      ),
+    loadDesign: (id: string) =>
+      Promise.resolve(
+        id === 'tray'
+          ? ok({
+              id: designId('tray'),
+              name: 'Tray',
+              params: { width: 3, depth: 2, height: 3 },
+              updatedAt: '2026-11-02T00:00:00.000Z',
+            })
+          : err(storageNotFound(`Design '${id}' not found`))
       ),
   } as unknown as DesignStorePort;
 
@@ -234,6 +265,20 @@ describe('the design and baseplate reads', () => {
       title: 'askAi.read.baseplate {"name":"Desk"}',
       data: { baseplate: { layout: 'Desk' } },
     });
+  });
+
+  it('reads a saved design by its id, and says when there is none', async () => {
+    const [tray, gone] = await prepareCalls(
+      [
+        { id: 't', name: 'read_my_design', input: { designId: 'tray' } },
+        { id: 'g', name: 'read_my_design', input: { designId: 'gone' } },
+      ],
+      t
+    );
+    expect(tray).toMatchObject({
+      data: { design: { id: 'tray', open: false, modified: '2026-11-02' }, missing: null },
+    });
+    expect(gone).toMatchObject({ data: { design: null, missing: 'notFound' } });
   });
 
   it('says that no design is open outside the bin designer', async () => {

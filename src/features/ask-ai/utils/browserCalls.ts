@@ -1,5 +1,6 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   READER_TOOL_NAMES,
   formatMyDesigns,
@@ -14,6 +15,7 @@ import type {
   MyDesignsData,
   MyLayoutsData,
   MySettingsData,
+  ProposeBaseplateChangesData,
   ProposeChangesData,
   ReadMyBaseplateData,
   ReadMyDesignData,
@@ -24,10 +26,12 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
+import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
 import { isRealLayoutId } from '@/core/constants';
+import { designId } from '@/core/types';
 import { err, getUserMessage, isOk, ok, storageUnavailable } from '@/core/result';
 import type { Result } from '@/core/result';
 import { readLayout, readPrinterSettings } from '@/core/storage';
@@ -68,6 +72,13 @@ function designSource(openDesign: () => OpenDesign | null): DesignReaderSource {
       const port = getDesignStorePort();
       if (port === null) return err(storageUnavailable('indexedDB'));
       return port.listDesignSummaries({ thumbnails: false });
+    },
+    design: async (id) => {
+      const port = getDesignStorePort();
+      if (port === null) return err(storageUnavailable('indexedDB'));
+      const loaded = await port.loadDesign(designId(id), { meshRefs: true });
+      if (isOk(loaded)) return loaded;
+      return loaded.error.code === 'STORAGE_NOT_FOUND' ? ok(null) : loaded;
     },
     openDesign,
     openLayout: () => {
@@ -136,6 +147,7 @@ async function prepareCall(
     data: null,
     unavailable: true,
   };
+  if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
   if (call.name === PROPOSE_CHANGES) {
     const open = openLayout();
     const data: ChangeCallData = { input: call.input, layoutId: open?.id ?? null };
@@ -171,10 +183,20 @@ export function prepareCalls(
   t: TFunction,
   openDesign: () => OpenDesign | null = () => null
 ): Promise<PreparedCall[]> {
-  const several = calls.filter((call) => call.name === PROPOSE_CHANGES).length > 1;
+  // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
+  const count = (name: string): number => calls.filter((call) => call.name === name).length;
+  const mixed = count(PROPOSE_CHANGES) > 0 && count(PROPOSE_BASEPLATE_CHANGES) > 0;
+  const several: Readonly<Record<string, unknown>> = {
+    ...(mixed || count(PROPOSE_CHANGES) > 1
+      ? { [PROPOSE_CHANGES]: mixed ? MIXED_LAYOUT_SETS : SEVERAL_SETS }
+      : {}),
+    ...(mixed || count(PROPOSE_BASEPLATE_CHANGES) > 1
+      ? { [PROPOSE_BASEPLATE_CHANGES]: mixed ? MIXED_BASEPLATE_SETS : SEVERAL_BASEPLATE_SETS }
+      : {}),
+  };
   return Promise.all(
     calls.map((call) =>
-      several && call.name === PROPOSE_CHANGES
+      Object.hasOwn(several, call.name)
         ? Promise.resolve<PreparedCall>({
             id: call.id,
             kind: 'change',
@@ -182,7 +204,7 @@ export function prepareCalls(
             preview: null,
             data: null,
             unavailable: false,
-            settled: SEVERAL_SETS,
+            settled: several[call.name],
           })
         : prepareCall(call, t, openDesign)
     )
@@ -190,6 +212,15 @@ export function prepareCalls(
 }
 
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
+
+const MIXED =
+  'The layout and the baseplate take their changes in separate cards, each in its own tool. Propose one of them now, and the other in a later answer.';
+const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
+const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: MIXED,
+};
 
 /**
  * Applies a change that the reader approved, on the layout as it is now: the

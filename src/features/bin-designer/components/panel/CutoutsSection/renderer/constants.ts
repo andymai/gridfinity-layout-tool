@@ -19,6 +19,9 @@ export const RENDER_ORDER = {
   LEAN_OPENING: 13,
   OFF_BOARD: 15,
   SMART_GUIDES: 20,
+  /** A proposed change's ghost pockets: over every shape, under what the user is drawing. */
+  GHOST_POCKET_FILL: 22,
+  GHOST_POCKET_LINES: 23,
   DRAWING_PREVIEW: 25,
   GROUP_BOUNDS: 30,
   HANDLES: 40,

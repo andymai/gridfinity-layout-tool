@@ -30,6 +30,8 @@ import { useBaseplatePlannerBridge } from './useBaseplatePlannerBridge';
 interface UseBaseplateExportReturn {
   readonly isExporting: boolean;
   readonly canExport: boolean;
+  /** Ask AI shows proposed settings that the reader has not applied, so export waits. */
+  readonly previewShowing: boolean;
   readonly exportProgress: { current: number; total: number } | null;
   readonly downloadBaseplate: (
     format: ExportFileFormat,
@@ -92,7 +94,10 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
   // when the bed cannot hold a single grid unit at all.
   const overBedPieceCount = tiling?.bedOverages.length ?? 0;
   const engineReady = useEngineReady();
-  const canExport = (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0;
+  // A preview shows settings the reader has not applied, so nothing exports from it.
+  const previewShowing = useBaseplatePageStore((s) => s.previewParams !== null);
+  const canExport =
+    (hasSingleMesh || hasSplitMeshes) && engineReady && overBedPieceCount === 0 && !previewShowing;
 
   const downloadBaseplate = useCallback(
     async (format: ExportFileFormat, splitEnabled = true) => {
@@ -215,6 +220,7 @@ export function useBaseplateExport(): UseBaseplateExportReturn {
   return {
     isExporting,
     canExport,
+    previewShowing,
     exportProgress,
     downloadBaseplate,
   };

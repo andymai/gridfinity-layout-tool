@@ -78,9 +78,10 @@ export function initAnalytics(): void {
         return;
       }
       posthog.init(key, {
-        // Direct host on purpose: proxying through the app domain would bill
-        // every capture and SDK asset fetch as a platform edge request.
-        api_host: 'https://us.i.posthog.com',
+        // PostHog's managed proxy: a DNS-only CNAME to PostHog's Cloudflare, so
+        // captures never reach Vercel. The zone has a wildcard record to Vercel;
+        // if the explicit `f` CNAME goes, every capture bills as a Vercel request.
+        api_host: 'https://f.gridfinitylayouttool.com',
         ui_host: 'https://us.posthog.com',
         capture_pageview: false, // Manual pageview - auto mode fires on every replaceState
         capture_pageleave: true,
@@ -89,6 +90,8 @@ export function initAnalytics(): void {
 
         // Error tracking - auto-capture exceptions
         capture_exceptions: true,
+
+        metrics: { serviceName: 'gridfinity-web' },
 
         // Performance monitoring. $web_vitals bills four events per sampled
         // pageview and the dashboards read percentiles, which survive
@@ -149,6 +152,10 @@ export function initAnalytics(): void {
       captureUtmParameters();
       listenForPwaInstall();
       listenForDisplayModeChanges();
+      // Not awaited: a failure here must not stop the queued events below.
+      void import('./emailContact')
+        .then(({ startEmailContactSync }) => startEmailContactSync(posthog))
+        .catch(() => undefined);
 
       // Flush queued events
       for (const event of eventQueue) {
@@ -173,6 +180,9 @@ export function isAnalyticsActive(): boolean {
 export function optOutAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_out_capturing();
+    // Metric samples wait in memory for up to a minute, and the flush does not
+    // check the opt-out, so drop them here.
+    posthogInstance.metrics.reset();
   }
 }
 
@@ -183,6 +193,10 @@ export function optOutAnalytics(): void {
 export function optInAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_in_capturing();
+    // Opting out deleted the stable ID. Identify the new one now, as the next
+    // load would, so the email contact lands on the person that stays.
+    posthogInstance.identify(getStableUserId());
+    void import('./emailContact').then(({ resyncEmailContact }) => resyncEmailContact());
     // A launch from the installed app while analytics was off went unrecorded.
     void import('./events').then(({ noteCurrentDisplayMode }) => noteCurrentDisplayMode());
   } else {

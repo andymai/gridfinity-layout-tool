@@ -25,6 +25,7 @@ import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
 import { isErr } from '@/core/result';
 import type { Result, StorageMeshMissingError } from '@/core/result';
+import type { RequestMetrics, RequestRun } from './requestMetrics';
 
 export interface BridgeGenerationContext {
   readonly isDestroyed: boolean;
@@ -36,6 +37,10 @@ export interface BridgeGenerationContext {
   generationTimer: ReturnType<typeof setTimeout> | null;
   pendingResolve: ((result: GenerationResult) => void) | null;
   pendingReject: ((error: Error) => void) | null;
+  /** Posts the pending request under a new id; `resumePreview` sends it again. */
+  pendingSend: (() => void) | null;
+  /** While an export recovers, a new request waits for `resumePreview`. */
+  readonly previewsHeld: boolean;
   currentRequestId: string | null;
   onProgress: ProgressCallback | null;
   cancelCurrentRequest: () => void;
@@ -52,6 +57,7 @@ export interface BridgeGenerationContext {
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Terminate the current worker and bring up a fresh one. */
   hardResetWorker: () => void;
+  readonly requestMetrics: RequestMetrics;
 }
 
 /**
@@ -83,7 +89,8 @@ function sendWhenReady(
   requestId: string,
   timeoutMs: number,
   message: WorkerMessage,
-  cache: GenerationResultCache | undefined
+  cache: GenerationResultCache | undefined,
+  run: RequestRun | null
 ): void {
   void ctx
     .init()
@@ -107,6 +114,7 @@ function sendWhenReady(
         }
         startGenerationTimeout(ctx, requestId, timeoutMs);
         ctx.postPrepared(prepared, message);
+        run?.posted();
       },
       (err: unknown) => {
         if (ctx.currentRequestId !== requestId) return;
@@ -225,9 +233,11 @@ function dispatchGeneration(
     return Promise.reject(new Error('Bridge has been destroyed'));
   }
 
+  const draft = dispatch.message('');
   const { dedup } = dispatch;
   if (dedup) {
     const cached = dedup.cache.get(dedup.fingerprint);
+    ctx.requestMetrics.cacheLookup(draft, cached !== null);
     if (cached) return Promise.resolve(cached);
   }
 
@@ -239,17 +249,29 @@ function dispatchGeneration(
   ctx.cancelCurrentRequest();
   ctx.onProgress = dispatch.onProgress ?? null;
 
-  return new Promise<GenerationResult>((resolve, reject) => {
+  const run = ctx.requestMetrics.begin(draft);
+  const pending = new Promise<GenerationResult>((resolve, reject) => {
     ctx.pendingResolve = resolve;
     ctx.pendingReject = reject;
 
     const send = (): void => {
       const requestId = ctx.nextRequestId();
       ctx.currentRequestId = requestId;
+      run?.sent();
+      run?.bind(requestId);
       dedup?.cache.setPending(dedup.fingerprint);
-      sendWhenReady(ctx, requestId, dispatch.timeoutMs, dispatch.message(requestId), dedup?.cache);
+      sendWhenReady(
+        ctx,
+        requestId,
+        dispatch.timeoutMs,
+        dispatch.message(requestId),
+        dedup?.cache,
+        run
+      );
     };
+    ctx.pendingSend = send;
 
+    if (ctx.previewsHeld) return;
     if (dispatch.debounce) {
       ctx.debounceTimer = setTimeout(() => {
         ctx.debounceTimer = null;
@@ -259,6 +281,7 @@ function dispatchGeneration(
       send();
     }
   });
+  return run ? run.track(pending) : pending;
 }
 
 /**

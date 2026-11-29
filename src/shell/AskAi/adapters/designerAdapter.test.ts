@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useLayoutStore } from '@/core/store';
+import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
-import { designerAdapter, designerPlace } from './designerAdapter';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
+import { checkDesign, designerAdapter, designerPlace } from './designerAdapter';
 
 type Place = Parameters<typeof designerPlace>[0];
 const state = (ui: Partial<Place['ui']>, style: Place['params']['style'] = 'standard'): Place => {
@@ -46,5 +49,42 @@ describe('designerAdapter', () => {
     });
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
+  });
+});
+
+describe('the designer check', () => {
+  it('has nothing to check for an item that is not a bin', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    await expect(designerAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);
+  });
+});
+
+describe('checkDesign', () => {
+  it('finds nothing in the default bin, and a split for a bin past the print bed', () => {
+    const params = useDesignerStore.getState().params;
+    expect(checkDesign(params)).toEqual([]);
+    expect(checkDesign({ ...params, width: 16, depth: 16 })).toContainEqual(
+      expect.objectContaining({ code: 'needsSplit', severity: 'warning' })
+    );
+  });
+
+  it('checks the bed of the open layout, and a part that prints whole past it', () => {
+    const params = useDesignerStore.getState().params;
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(180), printBedDepth: mm(180) },
+    }));
+    expect(checkDesign({ ...params, width: 5, depth: 5 })).toContainEqual(
+      expect.objectContaining({ code: 'needsSplit', mm: 180 })
+    );
+    expect(checkDesign({ ...params, width: 8, depth: 8, splitToFitBed: false })).toContainEqual(
+      expect.objectContaining({ code: 'partOverBed', severity: 'problem' })
+    );
+  });
+
+  it('names the setting that is out of range', () => {
+    const params = useDesignerStore.getState().params;
+    expect(checkDesign({ ...params, width: 40 })).toContainEqual(
+      expect.objectContaining({ code: 'sizeOutOfRange', key: 'width' })
+    );
   });
 });

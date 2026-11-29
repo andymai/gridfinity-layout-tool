@@ -201,6 +201,7 @@ export function PathDrawingPreview3D({
       {lastPoint?.handleIn && (
         <group
           position={[lastPoint.x + lastPoint.handleIn.dx, lastPoint.y + lastPoint.handleIn.dy, Z]}
+          renderOrder={RENDER_ORDER.DRAWING_PREVIEW}
         >
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 1}>
             <circleGeometry args={[vOuter * 0.7, CIRCLE_SEGMENTS]} />
@@ -215,6 +216,7 @@ export function PathDrawingPreview3D({
       {lastPoint?.handleOut && (
         <group
           position={[lastPoint.x + lastPoint.handleOut.dx, lastPoint.y + lastPoint.handleOut.dy, Z]}
+          renderOrder={RENDER_ORDER.DRAWING_PREVIEW}
         >
           <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 1}>
             <circleGeometry args={[vOuter * 0.7, CIRCLE_SEGMENTS]} />
@@ -232,7 +234,12 @@ export function PathDrawingPreview3D({
         const isFirst = i === 0;
         const showCloseIndicator = isFirst && canClose && points.length >= MIN_PATH_POINTS;
         return (
-          <group key={i} position={[pt.x, pt.y, Z]} onPointerDown={makeVertexDown(i)}>
+          <group
+            key={i}
+            position={[pt.x, pt.y, Z]}
+            renderOrder={RENDER_ORDER.DRAWING_PREVIEW}
+            onPointerDown={makeVertexDown(i)}
+          >
             {/* Close ring */}
             {showCloseIndicator && (
               <mesh renderOrder={RENDER_ORDER.DRAWING_PREVIEW + 2}>
