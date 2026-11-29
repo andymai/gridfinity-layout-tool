@@ -38,13 +38,38 @@ export function estimateTokens(value: unknown): number {
   return Math.ceil(Buffer.byteLength(JSON.stringify(value)) / BYTES_PER_TOKEN);
 }
 
+// A thinking block's signature is opaque data, not text that the model reads,
+// and it is often far larger than the thinking it signs: counted by its
+// bytes, it would refuse small chats.
+function withoutSignatures(messages: readonly MessageParam[]): unknown[] {
+  return messages.map((message) =>
+    Array.isArray(message.content)
+      ? {
+          ...message,
+          content: message.content.map((block) =>
+            block.type === 'thinking' ? { ...block, signature: '' } : block
+          ),
+        }
+      : message
+  );
+}
+
+/** The estimate for messages alone. */
+export function messageTokens(messages: readonly MessageParam[]): number {
+  return estimateTokens(withoutSignatures(messages));
+}
+
 /** The estimate for a request, which the spend reserve also takes. */
 export function requestTokens(
   corpus: AskCorpus,
   tools: readonly ToolUnion[],
   messages: readonly MessageParam[]
 ): number {
-  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages });
+  return estimateTokens({
+    system: [SYSTEM_PROMPT, corpus.map],
+    tools,
+    messages: withoutSignatures(messages),
+  });
 }
 
 /**

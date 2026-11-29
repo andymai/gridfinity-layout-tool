@@ -20,7 +20,7 @@ import {
   turnSigned,
   userTurn,
 } from './history.js';
-import type { PendingTurn, StoredTurn } from './history.js';
+import type { ChatSummary, PendingTurn, StoredTurn } from './history.js';
 import { contextMessage } from './prompt.js';
 import type { ToolRun } from './tools.js';
 
@@ -191,6 +191,14 @@ describe('askRequestSchema', () => {
       expect(askRequestSchema.safeParse({ ...valid, door, turns }).success).toBe(true);
   });
 
+  it('takes a turn with a signature formula that it does not know, for the chain check to drop', () => {
+    const later = { ...turn([[answer]]), v: 3 };
+    expect(askRequestSchema.safeParse({ ...valid, turns: [later] }).success).toBe(true);
+    expect(askRequestSchema.safeParse({ ...valid, turns: [{ ...later, v: 'x' }] }).success).toBe(
+      false
+    );
+  });
+
   it('takes a signed summary of the earlier chat, and a compaction request with a focus', () => {
     const summary = {
       text: 'The reader has a 10 x 8 drawer.',
@@ -308,48 +316,74 @@ describe('a signed chat', () => {
     }
     return turns;
   }
+  const kept = (summary: ChatSummary | undefined, turns: StoredTurn[], dropped = 0) => ({
+    repeated: false,
+    summary,
+    turns,
+    dropped,
+  });
+  const legacy = (question: string): StoredTurn => {
+    const fields = { question, page: '/a', locale: 'en', messages: [[answer]] };
+    const signature = createHmac('sha256', KEY)
+      .update(JSON.stringify([question, '/a', 'en', [[answer]]]))
+      .digest('hex');
+    return { ...fields, signature };
+  };
 
   it('verifies a chain from the session id, or from a summary that starts it', () => {
-    expect(checkChain(KEY, SESSION, undefined, chat(3))).toBe('ok');
-    expect(checkChain(KEY, SESSION, undefined, [])).toBe('ok');
+    const three = chat(3);
+    expect(checkChain(KEY, SESSION, undefined, three)).toEqual(kept(undefined, three));
+    expect(checkChain(KEY, SESSION, undefined, [])).toEqual(kept(undefined, []));
     const fields = { text: 'Earlier.', tokens: 900 };
-    const summary = { ...fields, signature: summarySignature(KEY, fields, SESSION) };
+    const summary = {
+      ...fields,
+      signature: summarySignature(KEY, fields, SESSION),
+    };
     const after = chat(2, SESSION, summary.signature);
-    expect(checkChain(KEY, SESSION, summary, after)).toBe('ok');
-    expect(checkChain(KEY, SESSION, undefined, after)).toBe('broken');
+    expect(checkChain(KEY, SESSION, summary, after)).toEqual(kept(summary, after));
     expect(chainHead(SESSION, summary, after)).toBe(after[1]?.signature);
     expect(chainHead(SESSION, summary, [])).toBe(summary.signature);
     expect(chainHead(SESSION, undefined, [])).toBe(SESSION);
   });
 
-  it('refuses a reordered history', () => {
-    const [a, b, c] = chat(3);
-    expect(checkChain(KEY, SESSION, undefined, [a, c, b] as StoredTurn[])).toBe('broken');
+  it('checks each turn against the signature before it as sent, and drops and counts the rest', () => {
+    const [a, b, c] = chat(3) as [StoredTurn, StoredTurn, StoredTurn];
+    expect(checkChain(KEY, SESSION, undefined, [a, c, b])).toEqual(kept(undefined, [a], 2));
+    // A turn that does not verify still anchors the next one, so it costs only itself.
+    expect(checkChain(KEY, SESSION, undefined, [a, { ...b, question: 'Edited?' }, c])).toEqual(
+      kept(undefined, [a, c], 1)
+    );
+    expect(checkChain(KEY, SESSION, undefined, [a, c])).toEqual(kept(undefined, [a], 1));
+    expect(checkChain(KEY, SESSION, undefined, [b, c])).toEqual(kept(undefined, [c], 1));
+  });
+
+  it('starts the next turn from the session id once a turn is dropped, as the panel does', () => {
+    const [a, b] = chat(2) as [StoredTurn, StoredTurn];
+    expect(chainHead(SESSION, undefined, [a, b], 1)).toBe(SESSION);
+    expect(chainHead(SESSION, undefined, [a, b], 0)).toBe(b.signature);
   });
 
   it('refuses a duplicate turn', () => {
     const [a, b] = chat(2);
-    expect(checkChain(KEY, SESSION, undefined, [a, b, b] as StoredTurn[])).toBe('repeated');
-    expect(checkChain(KEY, SESSION, undefined, [a, a] as StoredTurn[])).toBe('repeated');
+    expect(checkChain(KEY, SESSION, undefined, [a, b, b] as StoredTurn[])).toEqual({
+      repeated: true,
+    });
+    expect(checkChain(KEY, SESSION, undefined, [a, a] as StoredTurn[])).toEqual({
+      repeated: true,
+    });
   });
 
-  it('refuses a turn from another session', () => {
+  it('drops a turn from another session, or under another key', () => {
     const mine = chat(2);
     const theirs = chat(3, 'other-chat-1');
-    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs[2]] as StoredTurn[])).toBe(
-      'broken'
+    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs[2]] as StoredTurn[])).toEqual(
+      kept(undefined, mine, 1)
     );
-    expect(checkChain(KEY, SESSION, undefined, theirs)).toBe('broken');
+    expect(checkChain('other-key', SESSION, undefined, mine)).toEqual(kept(undefined, [], 2));
   });
 
-  it('refuses a gap in the chain', () => {
-    const [a, , c] = chat(3);
-    expect(checkChain(KEY, SESSION, undefined, [a, c] as StoredTurn[])).toBe('broken');
-    expect(checkChain(KEY, SESSION, undefined, chat(3).slice(1))).toBe('broken');
-  });
-
-  it('refuses a forged count, which the signature covers', () => {
-    const [a, b] = chat(2).map((t) => ({ ...t, tokens: undefined }));
+  it('drops a forged count, which the signature covers', () => {
+    const [a, b] = chat(2).map((t) => ({ ...t, tokens: undefined })) as [StoredTurn, StoredTurn];
     const fields = {
       question: 'Q?',
       page: '/a',
@@ -358,52 +392,72 @@ describe('a signed chat', () => {
       v: 2 as const,
       tokens: 90_000,
     };
-    const counted = { ...fields, signature: turnSignature(KEY, fields, b?.signature ?? '') };
-    expect(checkChain(KEY, SESSION, undefined, [a, b, counted] as StoredTurn[])).toBe('ok');
-    expect(
-      checkChain(KEY, SESSION, undefined, [a, b, { ...counted, tokens: 9 }] as StoredTurn[])
-    ).toBe('broken');
+    const counted = {
+      ...fields,
+      signature: turnSignature(KEY, fields, b.signature),
+    };
+    expect(checkChain(KEY, SESSION, undefined, [a, b, counted])).toMatchObject({ dropped: 0 });
+    expect(checkChain(KEY, SESSION, undefined, [a, b, { ...counted, tokens: 9 }])).toEqual(
+      kept(undefined, [a, b], 1)
+    );
+  });
+
+  it('drops and counts a turn with a signature formula that it does not know', () => {
+    const [a, b, c] = chat(3) as [StoredTurn, StoredTurn, StoredTurn];
+    const later = { ...b, v: 3 };
+    expect(checkChain(KEY, SESSION, undefined, [a, later, c])).toEqual(kept(undefined, [a, c], 1));
+    // A turn from before the chain, sent with a version, still signs nothing that binds it.
+    const old = legacy('L?');
+    expect(checkChain(KEY, SESSION, undefined, [{ ...old, v: 3 }])).toMatchObject({ dropped: 1 });
   });
 
   it('verifies a turn signed before the chain by the old formula, which signed no count', () => {
-    const fields = { question: 'Q?', page: '/a', locale: 'en', messages: [[answer]] };
-    const signature = createHmac('sha256', KEY)
-      .update(JSON.stringify(['Q?', '/a', 'en', [[answer]]]))
-      .digest('hex');
-    const old = { ...fields, signature };
-    const next = chat(1, SESSION, signature);
-    expect(checkChain(KEY, SESSION, undefined, [old, ...next])).toBe('ok');
-    expect(checkChain(KEY, SESSION, undefined, [{ ...old, tokens: 10 }])).toBe('broken');
-    expect(checkChain(KEY, SESSION, undefined, [{ ...old, compact: true }])).toBe('broken');
+    const old = legacy('Q?');
+    const next = chat(1, SESSION, old.signature);
+    expect(checkChain(KEY, SESSION, undefined, [old, ...next])).toMatchObject({ dropped: 0 });
+    expect(checkChain(KEY, SESSION, undefined, [{ ...old, tokens: 10 }])).toMatchObject({
+      dropped: 1,
+    });
+    expect(checkChain(KEY, SESSION, undefined, [{ ...old, compact: true }])).toMatchObject({
+      dropped: 1,
+    });
   });
 
   it('takes turns from before the chain only at the start of a chat with no summary', () => {
-    const legacy = (question: string): StoredTurn => {
-      const fields = { question, page: '/a', locale: 'en', messages: [[answer]] };
-      const signature = createHmac('sha256', KEY)
-        .update(JSON.stringify([question, '/a', 'en', [[answer]]]))
-        .digest('hex');
-      return { ...fields, signature };
-    };
     const old = [legacy('L0?'), legacy('L1?')];
     expect(
       checkChain(KEY, SESSION, undefined, [...old, ...chat(2, SESSION, old[1]?.signature)])
-    ).toBe('ok');
-    // A chain from chat A, then a turn from before the chain with chat B's follow-ups.
+    ).toMatchObject({ dropped: 0 });
+    // A chain from chat A, then a turn from before the chain with chat B's follow-up.
     const mine = chat(2);
     const theirs = legacy('B?');
     const follow = chat(1, 'other-chat-1', theirs.signature);
-    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs, ...follow])).toBe('broken');
+    expect(checkChain(KEY, SESSION, undefined, [...mine, theirs, ...follow])).toEqual(
+      kept(undefined, [...mine, ...follow], 1)
+    );
     const fields = { text: 'Earlier.', tokens: 900 };
-    const summary = { ...fields, signature: summarySignature(KEY, fields, SESSION) };
-    expect(checkChain(KEY, SESSION, summary, [legacy('S?')])).toBe('broken');
+    const summary = {
+      ...fields,
+      signature: summarySignature(KEY, fields, SESSION),
+    };
+    expect(checkChain(KEY, SESSION, summary, [legacy('S?')])).toEqual(kept(summary, [], 1));
+  });
+
+  it('drops a forged summary and keeps the turns that chain from it', () => {
+    const fields = { text: 'Earlier.', tokens: 900 };
+    const summary = {
+      ...fields,
+      signature: summarySignature(KEY, fields, SESSION),
+    };
+    const after = chat(2, SESSION, summary.signature);
+    const forged = { ...summary, text: 'Earlier, and more.' };
+    expect(checkChain(KEY, SESSION, forged, after)).toEqual(kept(undefined, after, 1));
   });
 
   it('caps a chat at 60 turns', () => {
     expect(MAX_CHAT_TURNS).toBe(60);
   });
 });
-
 describe('turn signatures', () => {
   it('replays a turn that the server signed', () => {
     expect(rebuildMessages(corpus, [turn([[answer]])], run, localeOf, signed)).toHaveLength(3);
@@ -551,6 +605,7 @@ describe('browser tool results', () => {
       messages: [[thinking, call, browserCall]],
       results: [],
       rounds: 1,
+      tokens: 1_000,
       issuedAt: 0,
       nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
       signature: 'a'.repeat(64),
@@ -584,6 +639,7 @@ describe('browser tool results', () => {
       messages: [[thinking, call, fallback, browserCall]],
       results: [],
       rounds: 1,
+      tokens: 1_000,
       issuedAt: 0,
       nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
       signature: 'a'.repeat(64),

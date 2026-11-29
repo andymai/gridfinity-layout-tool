@@ -7,7 +7,7 @@ import {
   rebuildMessages,
   summaryMessages,
 } from './history.js';
-import type { ChatSummary, StoredTurn } from './history.js';
+import type { ChatSummary, CheckedChain, StoredTurn } from './history.js';
 import { appOrigin } from './origin.js';
 import { requestTokens } from './size.js';
 import { docsSource } from './source.js';
@@ -71,23 +71,20 @@ export type PreparedChat =
     };
 
 /**
- * The chat that a request carries, checked, rebuilt and measured. A chain
- * that does not verify, such as one from another door or one signed under
- * another salt, is not used at all: the question then starts a new chain.
- * A repeated signature is never benign, so the request fails.
+ * The chat that a request carries, checked, rebuilt and measured. A part that
+ * does not verify, such as a turn from another door or one signed under
+ * another salt, is dropped and counted, and the question then starts a new
+ * chain. A repeated signature is never benign, so the request fails.
  */
 export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
   const { key, door, sessionId } = input;
   const sent = input.turns.length + (input.summary ? 1 : 0);
-  const check =
-    sent === 0
-      ? 'ok'
-      : key === null
-        ? 'broken'
-        : checkChain(key, sessionId, input.summary, input.turns);
-  if (check === 'repeated') return { ok: false };
-  const summary = check === 'ok' ? input.summary : undefined;
-  const turns = check === 'ok' ? input.turns : [];
+  const checked: CheckedChain =
+    key === null
+      ? { repeated: false, summary: undefined, turns: [], dropped: sent }
+      : checkChain(key, sessionId, input.summary, input.turns);
+  if (checked.repeated) return { ok: false };
+  const { summary, turns, dropped } = checked;
   const { source, run } = await toolRunner(turns, input.locale);
   const history = [
     ...summaryMessages(summary),
@@ -104,7 +101,7 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     tools,
     history,
     tokens: Math.max(signed, requestTokens(source.corpus, tools, history)),
-    head: chainHead(sessionId, summary, turns),
-    dropped: check === 'ok' ? 0 : sent,
+    head: chainHead(sessionId, input.summary, input.turns, dropped),
+    dropped,
   };
 }

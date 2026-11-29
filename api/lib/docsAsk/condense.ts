@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { logger } from '../logger.js';
 import type { RoundBudget } from './agent.js';
 import { CLIENT_TOOLS } from './clientTools.js';
-import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
+import { compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import {
   TURN_VERSION,
@@ -19,15 +19,19 @@ import type { Door, ToolRunner } from './tools.js';
 
 export interface CondenseInput {
   readonly client: Anthropic;
+  /** The key and the chat that the summary and the kept turns are signed for. */
   readonly key: string;
-  readonly door: Door;
   readonly sessionId: string;
   readonly corpus: AskCorpus;
   readonly run: ToolRunner;
   readonly localeOf: (locale: string) => string;
   readonly tools: readonly Anthropic.Beta.BetaToolUnion[];
-  /** The verified chat, with more than KEEP_TURNS turns. */
+  /** The door that signed the chat, whose tools and context rebuild it. */
+  readonly door: Door;
+  /** The verified chat, with more turns than it keeps. */
   readonly turns: readonly StoredTurn[];
+  /** The last turns, kept word for word: KEEP_TURNS in place, none for a carry. */
+  readonly keep: number;
   readonly previous: ChatSummary | undefined;
   readonly focus?: string;
   readonly budget: RoundBudget;
@@ -66,15 +70,16 @@ function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
 }
 
 /**
- * All but the last KEEP_TURNS turns go to the summary call. The summary
- * starts a new chain for this chat, and the kept turns chain from it, with
- * one signed count for the whole condensed chat.
+ * All but the kept turns go to the summary call. The summary starts a new
+ * chain for the chat, and the kept turns chain from it, with one signed count
+ * for the whole condensed chat.
  */
 export async function condenseChat(input: CondenseInput): Promise<CondenseResult> {
   const { corpus, run, door, turns, key, sessionId } = input;
   const rebuild = (part: readonly StoredTurn[]) =>
     rebuildMessages(corpus, part, run, input.localeOf, () => true, CLIENT_TOOLS, door);
-  const earlier = turns.slice(0, -KEEP_TURNS);
+  const cut = turns.length - input.keep;
+  const earlier = turns.slice(0, cut);
   const transcript = transcriptOf(input.previous?.text ?? null, rebuild(earlier));
   if (!(await input.budget.reserve(estimateTokens(transcript))))
     return { ok: false, reason: 'resting' };
@@ -92,7 +97,7 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
   } finally {
     await input.budget.release();
   }
-  const copies = turns.slice(-KEEP_TURNS).map((turn) => keptCopy(turn, door, run));
+  const copies = turns.slice(cut).map((turn) => keptCopy(turn, door, run));
   const used = requestTokens(corpus, input.tools, [
     ...summaryMessages({ text: written.text, signature: '' }),
     ...rebuild(copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[]),

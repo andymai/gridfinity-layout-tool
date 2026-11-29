@@ -178,6 +178,20 @@ const questionFor = (door: string) => ({
   turns: [],
 });
 const browserCall = { type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} };
+const generation = {
+  spanId: 's',
+  model: 'claude-opus-5-5',
+  inputTokens: 100,
+  outputTokens: 400,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 400,
+  costUsd: 0,
+  latencySeconds: 1,
+  firstTokenSeconds: null,
+  stopReason: 'tool_use',
+  text: '',
+  toolCalls: ['read_my_layout'],
+};
 
 describe('docs-ask streaming', () => {
   beforeEach(() => {
@@ -214,6 +228,7 @@ describe('docs-ask streaming', () => {
       options.send({ type: 'message', content: [browserCall] } as never);
       return Promise.resolve({
         ...result(''),
+        generations: [{ ...generation, cacheReadTokens: 30_000 }],
         pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
       });
     });
@@ -231,7 +246,13 @@ describe('docs-ask streaming', () => {
       calls: unknown[];
     };
     expect(calls).toEqual([{ id: 'toolu_b', name: 'read_my_layout', input: {} }]);
-    expect(pending).toMatchObject({ messages: [[browserCall]], results: [], rounds: 1 });
+    // The running total of the rounds so far: what the last round read and wrote.
+    expect(pending).toMatchObject({
+      messages: [[browserCall]],
+      results: [],
+      rounds: 1,
+      tokens: 30_900,
+    });
     const { signature, ...fields } = pending;
     expect(signature).toBe(
       pendingSignature(key('docs-ask pending signature'), fields as never, SESSION)
@@ -248,6 +269,7 @@ describe('docs-ask streaming', () => {
         messages: [[browserCall]],
         results: [],
         rounds: 1,
+        tokens: 1_000,
         issuedAt: Date.now(),
         nonce: crypto.randomUUID(),
         ...overrides,
@@ -280,6 +302,37 @@ describe('docs-ask streaming', () => {
         turnSigned(
           key('docs-ask turn signature'),
           { ...turn, messages: [[browserCall], final] },
+          SESSION
+        )
+      ).toBe(true);
+    });
+
+    it('checks a resume against the running total that the envelope signed', async () => {
+      let floor = -1;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        floor = options.sizeFloor ?? -1;
+        return Promise.resolve(result('Fine.'));
+      });
+      await resume(envelope({ tokens: 120_000 }));
+      expect(floor).toBeGreaterThan(120_000);
+    });
+
+    it('ends a turn that the size check stops with its partial answer, signed, and the notice', async () => {
+      const lead = { type: 'text', text: 'I will read your layout first.' };
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'tooLong' });
+        return Promise.resolve(result(''));
+      });
+      const { events } = await resume(
+        envelope({ messages: [[lead, browserCall]], tokens: SIZE_BUDGET_TOKENS })
+      );
+      expect(events.map((e) => e.event)).toEqual(['start', 'notice', 'done']);
+      const turn = events.at(-1)?.data.turn as StoredTurn;
+      expect(turn.signature).toEqual(expect.any(String));
+      expect(
+        turnSigned(
+          key('docs-ask turn signature'),
+          { ...turn, messages: [[lead, browserCall]] },
           SESSION
         )
       ).toBe(true);
@@ -513,7 +566,9 @@ describe('docs-ask streaming', () => {
       });
       const signed = { ...turn, messages: [answer] };
       expect(turnSigned(turnKey, signed, turns[1]?.signature ?? '')).toBe(true);
-      expect(checkChain(turnKey, SESSION, undefined, [...turns, signed])).toBe('ok');
+      expect(checkChain(turnKey, SESSION, undefined, [...turns, signed])).toMatchObject({
+        dropped: 0,
+      });
     });
 
     it("refuses a question that takes the newest turn's count past the budget", async () => {
@@ -538,12 +593,12 @@ describe('docs-ask streaming', () => {
       expect((await askWith(chain(59))).status).toBe(200);
     });
 
-    it('uses none of a reordered history, and says how many turns it dropped', async () => {
+    it('drops each turn of a reordered history that does not verify, and says how many', async () => {
       const [a, b, c] = chain(3);
       const { status, events } = await askWith([a, c, b]);
       expect(status).toBe(200);
-      expect(events[0]?.data).toMatchObject({ dropped: 3 });
-      expect(seen?.messages).toHaveLength(2);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(seen?.messages).toHaveLength(3 + 2);
       // The new turn starts a new chain from the session id.
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       expect(turnSigned(turnKey, { ...turn, messages: [answer] }, SESSION)).toBe(true);
@@ -555,18 +610,26 @@ describe('docs-ask streaming', () => {
       expect(mocks.runAgent).not.toHaveBeenCalled();
     });
 
-    it('uses none of a chat with a turn from another session', async () => {
+    it('drops a turn from another session, and keeps the rest of the chat', async () => {
       const mine = chain(2);
       const theirs = chain(3, { sessionId: 'other-chat-1' });
       const { events } = await askWith([...mine, theirs[2]]);
-      expect(events[0]?.data).toMatchObject({ dropped: 3 });
-      expect(seen?.messages).toHaveLength(2);
+      expect(events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(seen?.messages).toHaveLength(2 * 3 + 2);
     });
 
-    it('uses none of a chat with a gap in its chain', async () => {
+    it('drops the turn after a gap in the chain', async () => {
       const [a, , c] = chain(3);
       const { events } = await askWith([a, c]);
-      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(seen?.messages).toHaveLength(3 + 2);
+    });
+
+    it('answers a chat that no longer verifies at all, such as after a key change', async () => {
+      vi.stubEnv('TOKEN_SALT', 'another-salt');
+      const { status, events } = await askWith(chain(3));
+      expect(status).toBe(200);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
       expect(seen?.messages).toHaveLength(2);
     });
 
@@ -597,6 +660,7 @@ describe('docs-ask streaming', () => {
         messages: [[browserCall]],
         results: [],
         rounds: 1,
+        tokens: 1_000,
         issuedAt: Date.now(),
         nonce: crypto.randomUUID(),
       };

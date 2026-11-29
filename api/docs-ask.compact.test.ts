@@ -173,7 +173,7 @@ describe('compaction in place', () => {
     expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(true);
     expect(body.summary.text).toBe('Drawer 412 x 318 mm; grid 9 x 7.');
     // The kept turns chain from the summary, without their thinking or their old counts.
-    expect(checkChain(DOCS_KEY, SESSION, body.summary, body.turns)).toBe('ok');
+    expect(checkChain(DOCS_KEY, SESSION, body.summary, body.turns)).toMatchObject({ dropped: 0 });
     expect(body.turns.map((t) => t.question)).toEqual(turns.slice(3).map((t) => t.question));
     for (const kept of body.turns) {
       expect(JSON.stringify(kept.messages)).not.toContain('thinking');
@@ -213,28 +213,89 @@ describe('compaction in place', () => {
     expect(mocks.releaseSpend).toHaveBeenCalled();
   });
 
-  it('folds an earlier summary into the new one, and refuses a forged one', async () => {
+  it('folds an earlier summary into the new one, and leaves out a forged one', async () => {
     const fields = { text: 'Earlier: the reader prints on a 180 x 180 mm bed.', tokens: 900 };
     const signature = summarySignature(DOCS_KEY, fields, SESSION);
     const turns = chat(5, DOCS_KEY, signature);
     expect((await compact({ turns, summary: { ...fields, signature } })).statusCode).toBe(200);
     expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(fields.text);
     const forged = { ...fields, text: `${fields.text} And 3 colors.`, signature };
-    expect((await compact({ turns, summary: forged })).statusCode).toBe(409);
-    expect(mocks.writeSummary).toHaveBeenCalledTimes(1);
+    const without = await compact({ turns, summary: forged });
+    expect(without.statusCode).toBe(200);
+    expect(without.body).toMatchObject({ dropped: 1 });
+    expect(mocks.writeSummary.mock.calls[1]?.[1]).not.toContain('3 colors');
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.compact');
   });
 
-  it('has nothing to condense in a short chat, and refuses a chain that does not verify', async () => {
+  it('condenses the turns that verify, and says how many it dropped', async () => {
+    const [a, b, c, d, e, f] = chat(6);
+    const res = await compact({ turns: [a, b, { ...c, question: 'Edited?' }, d, e, f] });
+    expect(res.statusCode).toBe(200);
+    const body = res.body as Compacted & { dropped: number };
+    expect(body.dropped).toBe(1);
+    expect(body.turns.map((t) => t.question)).toEqual([b, d, e, f].map((t) => t?.question));
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).not.toContain('Edited?');
+  });
+
+  it('has nothing to condense in a short chat, and says so when no turn verifies', async () => {
     const short = await compact({ turns: chat(4) });
     expect(short.statusCode).toBe(409);
     expect(short.body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
     const [a, b, c, d, e] = chat(5) as [StoredTurn, StoredTurn, StoredTurn, StoredTurn, StoredTurn];
     const reordered = await compact({ turns: [a, c, b, d, e] });
-    expect(reordered.statusCode).toBe(409);
-    expect(reordered.body).toMatchObject({ code: 'UNVERIFIED' });
+    expect(reordered.body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
+    const otherKey = await compact({ turns: chat(5, key('another salt')) });
+    expect(otherKey.statusCode).toBe(409);
+    expect(otherKey.body).toMatchObject({ code: 'UNVERIFIED' });
     expect((await compact({ turns: [a, b, b, c, d, e] })).statusCode).toBe(400);
     expect(mocks.writeSummary).not.toHaveBeenCalled();
+  });
+
+  it('condenses a chat past the size budget, which only the questions must stay under', async () => {
+    const big = chat(6).map((turn) => ({ ...turn }));
+    const fields = {
+      question: 'Q6?',
+      page: '/layouts/layers',
+      locale: 'en',
+      v: 2 as const,
+      messages: [[{ type: 'text', text: 'Answer 6.' }]],
+      tokens: SIZE_BUDGET_TOKENS * 2,
+    };
+    const last = { ...fields, signature: turnSignature(DOCS_KEY, fields, big[5]?.signature ?? '') };
+    expect((await compact({ turns: [...big, last] })).statusCode).toBe(200);
+  });
+
+  it('carries a chat from the other door into a new chat: all of it in one summary', async () => {
+    const NEW_SESSION = 'new12345-tab';
+    const res = await compact({
+      door: 'app',
+      sessionId: NEW_SESSION,
+      from: { door: 'docs', sessionId: SESSION },
+      turns: chat(3),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.body as Compacted;
+    expect(body.turns).toEqual([]);
+    expect(summarySigned(APP_KEY, body.summary, NEW_SESSION)).toBe(true);
+    expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(false);
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 2.');
+    expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'app.compact');
+    // The source chat verifies with its own door's key, and its first turn with its own root.
+    const wrongDoor = await compact({
+      door: 'app',
+      sessionId: NEW_SESSION,
+      from: { door: 'app', sessionId: SESSION },
+      turns: chat(3),
+    });
+    expect(wrongDoor.body).toMatchObject({ code: 'UNVERIFIED' });
+    const wrongRoot = await compact({
+      door: 'app',
+      sessionId: NEW_SESSION,
+      from: { door: 'docs', sessionId: 'other-chat-1' },
+      turns: chat(3),
+    });
+    expect(wrongRoot.body).toMatchObject({ dropped: 1 });
+    expect(mocks.writeSummary.mock.calls[1]?.[1]).not.toContain('Answer 0.');
   });
 
   it('condenses a chat of 60 turns, the most that a reply can leave', async () => {

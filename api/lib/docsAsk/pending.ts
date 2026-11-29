@@ -9,9 +9,9 @@ const NONCE_TTL_SECONDS = Math.ceil(PENDING_TTL_MS / 1000) + 60;
 
 /**
  * A turn that waits for the reader's browser: what the model said so far,
- * the browser results that earlier rounds of the turn got, and the rounds
- * used. The server keeps no state, so the panel holds this signed copy and
- * sends it back with the new results.
+ * the browser results that earlier rounds of the turn got, the rounds used,
+ * and the running total of the turn's size. The server keeps no state, so
+ * the panel holds this signed copy and sends it back with the new results.
  */
 export interface PendingFields {
   readonly question: string;
@@ -20,6 +20,8 @@ export interface PendingFields {
   readonly messages: readonly unknown[];
   readonly results: readonly ClientResult[];
   readonly rounds: number;
+  /** What the last round read and wrote, as the API counted it. */
+  readonly tokens: number;
   readonly issuedAt: number;
   readonly nonce: string;
 }
@@ -38,6 +40,7 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         pending.messages,
         pending.results,
         pending.rounds,
+        pending.tokens,
         pending.issuedAt,
         pending.nonce,
       ])

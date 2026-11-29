@@ -383,6 +383,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           messages: sent.map((content) => content as unknown[]),
           results: shared,
           rounds: result.pending.rounds,
+          tokens: roundTokens(result.generations.at(-1)) ?? 0,
           issuedAt: 0,
           nonce: '00000000-0000-4000-8000-000000000000',
           signature: '0'.repeat(64),

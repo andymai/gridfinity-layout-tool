@@ -74,8 +74,12 @@ const turnSchema = z.object({
   messages: z.array(z.array(z.unknown()).max(64)).max(MAX_MESSAGES_PER_TURN),
   /** What the reader's browser returned for the turn's browser tool calls. */
   results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS).optional(),
-  /** The signature formula: 2 chains each turn to the one before it. */
-  v: z.literal(2).optional(),
+  /**
+   * The signature formula: 2 chains each turn to the one before it. A formula
+   * that this server does not know parses, so that the chain check can drop
+   * and count its turn instead of refusing the chat.
+   */
+  v: z.number().int().positive().optional(),
   /** The server's compact copy: its server results replay trimmed. */
   compact: z.literal(true).optional(),
   /** What the turn's last round read and wrote, as the API counted it. */
@@ -103,6 +107,8 @@ const pendingSchema = z.object({
   messages: z.array(z.array(z.unknown()).max(64)).min(1).max(MAX_MESSAGES_PER_TURN),
   results: z.array(clientResultSchema).max(MAX_CLIENT_RESULTS),
   rounds: z.number().int().min(1).max(64),
+  /** What the turn's last round read and wrote, a floor for the size check of the resume. */
+  tokens: z.number().int().min(0).max(10_000_000),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
@@ -133,11 +139,16 @@ export const resumeRequestSchema = z.object({
   analytics: z.boolean().default(false),
 });
 
-/** Condenses all but the last turns into one signed summary. */
+/**
+ * Condenses all but the last turns into one signed summary. A carry names the
+ * chat that it comes from, its door and its root, and condenses all of it
+ * into a summary that starts the new chat of `sessionId`.
+ */
 export const compactRequestSchema = z.object({
   op: z.literal('compact'),
   door: doorField,
   sessionId: sessionIdField,
+  from: z.object({ door: z.enum(['docs', 'app']), sessionId: sessionIdField }).optional(),
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
   /** What the reader asked the summary to keep in focus, as in /compact <focus>. */
@@ -161,7 +172,7 @@ export interface TurnFields {
   readonly locale: string;
   readonly messages: readonly unknown[];
   readonly results?: readonly ClientResult[];
-  readonly v?: typeof TURN_VERSION;
+  readonly v?: number;
   readonly compact?: true;
   readonly tokens?: number;
 }
@@ -190,8 +201,8 @@ export function turnSignature(key: string, turn: TurnFields, previous: string): 
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
 }
 
-// TODO: remove this formula after 2027-01-15, when no chat signed before the
-// chain can still be open.
+// TODO: remove this formula 30 days after the chained signatures reach
+// production, when no chat signed before the chain can still be open.
 function unchainedSignature(key: string, turn: TurnFields): string {
   const fields: unknown[] = [turn.question, turn.page, turn.locale, turn.messages];
   if (turn.results !== undefined && turn.results.length > 0) fields.push(turn.results);
@@ -206,8 +217,9 @@ function sameHex(given: string, expected: string): boolean {
 
 export function turnSigned(key: string, turn: StoredTurn, previous: string): boolean {
   if (turn.v === TURN_VERSION) return sameHex(turn.signature, turnSignature(key, turn, previous));
-  // The old formula signed no count and no compact copy, so a turn with either is forged.
+  // The old formula signed no version, count or compact copy, so a turn with any is forged.
   return (
+    turn.v === undefined &&
     turn.tokens === undefined &&
     turn.compact === undefined &&
     sameHex(turn.signature, unchainedSignature(key, turn))
@@ -230,38 +242,60 @@ export function summarySigned(key: string, summary: ChatSummary, sessionId: stri
   return sameHex(summary.signature, summarySignature(key, summary, sessionId));
 }
 
-/** The signature that the next turn of the chat chains from. */
+/**
+ * The signature that the next turn of the chat chains from. Once a request
+ * drops part of a chat, the panel starts a new chain, so the next turn
+ * chains from the session id.
+ */
 export function chainHead(
   sessionId: string,
   summary: ChatSummary | undefined,
-  turns: readonly StoredTurn[]
+  turns: readonly StoredTurn[],
+  dropped = 0
 ): string {
+  if (dropped > 0) return sessionId;
   return turns.at(-1)?.signature ?? summary?.signature ?? sessionId;
 }
 
+export type CheckedChain =
+  | { readonly repeated: true }
+  | {
+      readonly repeated: false;
+      readonly summary: ChatSummary | undefined;
+      readonly turns: StoredTurn[];
+      /** The summary and turns that did not verify. */
+      readonly dropped: number;
+    };
+
 /**
  * Checks the chat that a request carries: no signature twice, then the
- * summary from the session id and each turn from the one before it.
+ * summary from the session id and each turn from the one before it. Each
+ * link checks against the signature before it as sent, so a part that does
+ * not verify, such as one signed under another salt or by a formula this
+ * server does not know, is dropped and counted and costs only itself.
  */
 export function checkChain(
   key: string,
   sessionId: string,
   summary: ChatSummary | undefined,
   turns: readonly StoredTurn[]
-): 'ok' | 'repeated' | 'broken' {
+): CheckedChain {
   const signatures = [...(summary ? [summary.signature] : []), ...turns.map((t) => t.signature)];
-  if (new Set(signatures).size !== signatures.length) return 'repeated';
-  if (summary && !summarySigned(key, summary, sessionId)) return 'broken';
+  if (new Set(signatures).size !== signatures.length) return { repeated: true };
+  const verifiedSummary = summary && summarySigned(key, summary, sessionId) ? summary : undefined;
+  let dropped = summary && !verifiedSummary ? 1 : 0;
+  const verified: StoredTurn[] = [];
   let previous = summary?.signature ?? sessionId;
   // A turn from before the chain binds nothing, so it may only open a chat.
   let chained = summary !== undefined;
   for (const turn of turns) {
-    if (chained && turn.v !== TURN_VERSION) return 'broken';
-    if (!turnSigned(key, turn, previous)) return 'broken';
-    chained ||= turn.v === TURN_VERSION;
+    const formula = turn.v === TURN_VERSION || (turn.v === undefined && !chained);
+    if (formula && turnSigned(key, turn, previous)) verified.push(turn);
+    else dropped++;
+    chained ||= turn.v !== undefined;
     previous = turn.signature;
   }
-  return 'ok';
+  return { repeated: false, summary: verifiedSummary, turns: verified, dropped };
 }
 
 const SUMMARY_LEAD =

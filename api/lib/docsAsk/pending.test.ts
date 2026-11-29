@@ -10,6 +10,7 @@ const fields = {
   messages: [[{ type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} }]],
   results: [],
   rounds: 1,
+  tokens: 42_000,
   issuedAt: 1_000_000,
   nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
 };
@@ -24,6 +25,10 @@ describe('the pending envelope', () => {
     );
     expect(pendingCheck(KEY, signed, fields.issuedAt - 1, SESSION)).toBe('expired');
     expect(pendingCheck(KEY, { ...signed, rounds: 0 }, fields.issuedAt, SESSION)).toBe('forged');
+    // The running total is signed, so a panel cannot lower the size check of a resume.
+    expect(pendingCheck(KEY, { ...signed, tokens: 1_000 }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
     expect(pendingCheck(KEY, { ...signed, question: 'Other?' }, fields.issuedAt, SESSION)).toBe(
       'forged'
     );

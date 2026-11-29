@@ -6,6 +6,7 @@ import {
   SIZE_BUDGET_TOKENS,
   chatSize,
   estimateTokens,
+  messageTokens,
   requestTokens,
   roundTokens,
 } from './size.js';
@@ -23,6 +24,22 @@ describe('the chat size', () => {
     expect(bare).toBeGreaterThan(SYSTEM_PROMPT.length / 3);
     const messages = [{ role: 'user' as const, content: 'x'.repeat(3000) }];
     expect(requestTokens(corpus, [], messages)).toBeGreaterThan(bare + 999);
+  });
+
+  it('leaves out the signatures of thinking blocks, which are opaque data and not text', () => {
+    const thinking = (signature: string) => [
+      {
+        role: 'assistant' as const,
+        content: [
+          { type: 'thinking' as const, thinking: 'Check the drawer.', signature },
+          { type: 'text' as const, text: 'It fits.' },
+        ],
+      },
+    ];
+    expect(requestTokens(corpus, [], thinking('s'.repeat(90_000)))).toBe(
+      requestTokens(corpus, [], thinking(''))
+    );
+    expect(messageTokens(thinking('s'.repeat(90_000)))).toBe(messageTokens(thinking('')));
   });
 
   it('counts all that the last round read and wrote, which the next request sends again', () => {

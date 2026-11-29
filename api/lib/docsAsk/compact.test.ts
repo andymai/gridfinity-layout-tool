@@ -274,7 +274,7 @@ describe('a long chat of compact turns', () => {
   );
 
   it('verifies as one chain', () => {
-    expect(checkChain(KEY, SESSION, undefined, turns)).toBe('ok');
+    expect(checkChain(KEY, SESSION, undefined, turns)).toMatchObject({ dropped: 0 });
   });
 
   it('still holds the facts of its first turn: the bin ids, labels and sizes', () => {
