@@ -1,0 +1,89 @@
+api/lib/docsAsk/history.test.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 265-288
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_a94c1f0c666a27 154-172
+api/lib/docsAsk/history.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 12-13,40,73-74,86,101,130,143-144,305-306,310,335-338,380-383
+api/lib/docsAsk/prompt.test.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 84-106
+api/docs-ask.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 4,156-157,246-251,332-336,346,349,408
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5654-5656
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 6137-6139
+src/agent/client/history.ts
+  s_cbdce95362cca9::t_de3135cf0d0b83 11-12,84
+src/agent/server.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 29-30
+src/agent/client/session.test.ts
+  s_cbdce95362cca9::t_de3135cf0d0b83 260-291
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5654-5656
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/agent/client/sessionTypes.ts
+  s_cbdce95362cca9::t_de3135cf0d0b83 1,82-83,145-146
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_cbdce95362cca9::t_a94c1f0c666a27 3,133,136,163
+src/agent/contract/commands.ts
+  s_cbdce95362cca9::t_07fc4791da13a4 1-21
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 6137-6139
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 27-28
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/agent/client/session.ts
+  s_cbdce95362cca9::t_de3135cf0d0b83 17,76,81,153-154,293,297,315,472
+src/features/ask-ai/commands/commands.test.ts
+  s_cbdce95362cca9::t_f067baddd0447d 2,4,12-13,15-18,23,34-62
+src/features/ask-ai/commands/commands.ts
+  s_cbdce95362cca9::t_e57fc0d22a2cea 37
+  s_cbdce95362cca9::t_f067baddd0447d 1,8,26-36,38-42,64-73
+  s_cbdce95362cca9::t_9375a23d5c570b 74-76
+api/docs-ask.test.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 128-133
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5654-5656
+api/lib/docsAsk/pending.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 5,26,42-43
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5978-5980
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_a94c1f0c666a27 7054-7057
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 10,35
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_db03e2806ea5a4 1,87-111,126-127,143-146
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_a94c1f0c666a27 5815-5817
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "213fd2319d567f48e622c8293fbbc214e3c24224",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
