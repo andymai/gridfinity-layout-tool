@@ -26,6 +26,16 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     action: { kind: 'yearReview' },
   },
   {
+    id: 'start-where-you-left-off',
+    date: '2026-11-28',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'The app opens where you left off' },
+    body: {
+      en: 'Open the app in a new tab or window, and it shows the tool you used last: Layout, Bins or Baseplate. To always start in one tool, pick it in Settings > General > Start in.',
+    },
+  },
+  {
     id: 'cutout-cradle',
     date: '2026-11-23',
     kind: 'new',

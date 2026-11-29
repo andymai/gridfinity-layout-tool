@@ -36,6 +36,7 @@ The <Ui k="settings.tabs.general" /> tab:
 
 | Setting                                         | What it does                                                                                                                                                                                     |
 | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| <Ui k="settings.general.startIn" />             | The tool that opens when you open the app in a new tab or window. <Ui k="settings.general.startIn.last" /> opens the tool that you used last.                                                    |
 | <Ui k="settings.language" />                    | <Ui k="settings.autoDetect" /> follows your browser. You can also pick one of 16 languages.                                                                                                      |
 | <Ui k="settings.measureUnit" />                 | The unit for the drawer and baseplate sizes that you type: millimeters, centimeters or inches. See [Type sizes in centimeters or inches](../concepts/units#type-sizes-in-centimeters-or-inches). |
 | <Ui k="settings.general.showUpdateSummaries" /> | Shows a short summary of the changes after an update. The sidebar marks new items either way.                                                                                                    |
