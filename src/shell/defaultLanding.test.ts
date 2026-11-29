@@ -19,6 +19,11 @@ function visit(url: string): void {
   window.history.replaceState(null, '', url);
 }
 
+function openNewTab(url: string): void {
+  sessionStorage.clear();
+  visit(url);
+}
+
 function currentUrl(): string {
   return window.location.pathname + window.location.search;
 }
@@ -34,7 +39,7 @@ describe('applyDefaultLanding', () => {
     pruneAnalyticsData();
     localStorage.removeItem(LANDING_STORAGE_KEY);
     settings.analyticsEnabled = true;
-    visit('/');
+    openNewTab('/');
   });
 
   afterEach(() => {
@@ -47,9 +52,9 @@ describe('applyDefaultLanding', () => {
     expect(currentUrl()).toBe('/designer?utm_source=reddit');
   });
 
-  it('keeps opening the designer on later loads of / in that browser', () => {
+  it('keeps opening the designer in a new tab of that browser', () => {
     applyDefaultLanding(true);
-    visit('/');
+    openNewTab('/');
     applyDefaultLanding(false);
     expect(currentUrl()).toBe('/designer');
   });
@@ -83,9 +88,17 @@ describe('applyDefaultLanding', () => {
     applyDefaultLanding(true);
     settings.analyticsEnabled = false;
     pruneAnalyticsData();
-    visit('/');
+    openNewTab('/');
     applyDefaultLanding(true);
     expect(currentUrl()).toBe('/designer');
+  });
+
+  it('keeps the planner on a reload after the tab switched to it', () => {
+    applyDefaultLanding(true);
+    expect(currentUrl()).toBe('/designer');
+    visit('/');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/');
   });
 
   it.each([

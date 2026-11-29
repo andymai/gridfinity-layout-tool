@@ -2,6 +2,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { ANALYTICS_STORAGE_KEY, loadAnalyticsData } from '@/shared/analytics/posthog/identity';
 
 export const LANDING_STORAGE_KEY = 'gridfinity-landing-v1';
+const TAB_LANDED_KEY = 'gridfinity-landing-tab';
 const DESIGNER = 'designer';
 
 const NEUTRAL_PARAMS = new Set(['gclid', 'fbclid', 'msclkid', 'ref']);
@@ -37,9 +38,14 @@ function isAutomated(): boolean {
  * later load of `/` in that browser. A browser that used the app before keeps
  * the planner. Run before the first render: the routes read the path once,
  * when they mount.
+ *
+ * Only the first load in a tab lands. The planner's own URL is the bare root,
+ * so a reload there must not move the tab to the designer.
  */
 export function applyDefaultLanding(firstVisit: boolean): void {
   try {
+    if (sessionStorage.getItem(TAB_LANDED_KEY) !== null) return;
+    sessionStorage.setItem(TAB_LANDED_KEY, '1');
     if (!isBareRoot(new URL(window.location.href)) || isAutomated()) return;
     if (localStorage.getItem(LANDING_STORAGE_KEY) !== DESIGNER) {
       // An analytics opt-out deletes the analytics record, so a returning
