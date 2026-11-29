@@ -5,6 +5,7 @@ import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
+import { unitList } from './listFormat';
 
 export interface PreviewBin {
   readonly label: string;
@@ -25,6 +26,8 @@ export type ChangePreview =
       readonly grid: { readonly width: number; readonly depth: number };
       readonly bins: readonly PreviewBin[];
       readonly stashed: number;
+      /** The layout that the set makes. */
+      readonly after: Layout;
     }
   | { readonly kind: 'refused'; readonly lines: readonly string[]; readonly reason: string }
   | { readonly kind: 'unavailable'; readonly lines: readonly string[] };
@@ -37,6 +40,91 @@ type Target = { readonly id: string } | { readonly ref: string };
 const keyOf = (target: Target): string =>
   'id' in target ? `id:${target.id}` : `ref:${target.ref}`;
 
+type ChangeOp = ProposeChangesInput['ops'][number];
+
+/**
+ * What the ops of one set name, as the reader knows it: the labels, sizes,
+ * categories and layers of the layout, and those that earlier ops add or
+ * change. Walk the ops in order with `note`, so a later op sees what an
+ * earlier one did.
+ */
+export function opNames(input: ProposeChangesInput, layout: Layout, t: TFunction, locale: string) {
+  const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
+  const sizes = new Map<string, readonly [number, number]>(
+    layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
+  );
+  const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
+  const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
+  const values = unitList(locale);
+  const names = new Intl.ListFormat(locale, { type: 'conjunction' });
+  const label = (target: Target): string => labels.get(keyOf(target))?.trim() ?? '';
+  const items = (list: readonly string[]): string =>
+    list.length === 0
+      ? t('askAi.change.noItems')
+      : t('askAi.change.items', { items: names.format(list) });
+  const category = (target: Target): string =>
+    t('askAi.change.category', {
+      name: categories.get(keyOf(target)) ?? ('id' in target ? target.id : target.ref),
+    });
+  return {
+    values,
+    names,
+    // A layout with one layer leaves the layer out of every line.
+    layered: layout.layers.length + input.ops.filter((op) => op.op === 'addLayer').length > 1,
+    /** The bin's label, or "a bin" when it has none. */
+    name: (target: Target): string => label(target) || t('askAi.change.aBin'),
+    /** The bin's label, or an empty string. */
+    label,
+    layer: (target: Target): string => {
+      const number = layers.get(keyOf(target));
+      return number === undefined ? '?' : n(number);
+    },
+    category,
+    items,
+    inStash: (target: Target): boolean => 'id' in target && target.id === STAGING_ID,
+    /** Each value that an update sets, in the reader's words. */
+    updateValues(op: Extract<ChangeOp, { op: 'updateBin' }>): string[] {
+      const key = keyOf(op.bin);
+      const { set } = op;
+      const changes: string[] = [];
+      if (set.width !== undefined || set.depth !== undefined) {
+        const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+        const size = [set.width ?? width, set.depth ?? depth] as const;
+        changes.push(t('askAi.change.size', { width: shown(size[0]), depth: shown(size[1]) }));
+      }
+      if (set.height !== undefined) {
+        changes.push(t('askAi.change.height', { height: n(set.height) }));
+      }
+      if (set.label !== undefined) {
+        changes.push(
+          set.label === ''
+            ? t('askAi.change.noName')
+            : t('askAi.change.rename', { label: set.label })
+        );
+      }
+      if (set.category !== undefined) changes.push(category(set.category));
+      if (set.items !== undefined) changes.push(items(set.items));
+      return changes;
+    },
+    /** Records what the op adds or renames, for the ops after it. */
+    note(op: ChangeOp): void {
+      if (op.op === 'addBin' && op.ref) {
+        labels.set(`ref:${op.ref}`, op.label ?? '');
+        sizes.set(`ref:${op.ref}`, [op.width, op.depth]);
+      } else if (op.op === 'updateBin') {
+        const key = keyOf(op.bin);
+        const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
+        sizes.set(key, [op.set.width ?? width, op.set.depth ?? depth]);
+        if (op.set.label !== undefined) labels.set(key, op.set.label);
+      } else if (op.op === 'addCategory') {
+        categories.set(`ref:${op.ref}`, op.name);
+      } else if (op.op === 'addLayer') {
+        layers.set(`ref:${op.ref}`, layers.size + 1);
+      }
+    },
+  };
+}
+
 /**
  * Each op in the reader's words, with bins, layers and categories named as
  * the reader knows them, and every value that an op sets. The map shows no
@@ -48,106 +136,58 @@ export function describeOps(
   t: TFunction,
   locale: string
 ): string[] {
-  const labels = new Map(layout.bins.map((bin) => [`id:${bin.id}`, bin.label]));
-  const sizes = new Map<string, readonly [number, number]>(
-    layout.bins.map((bin) => [`id:${bin.id}`, [bin.width, bin.depth]])
-  );
-  const categories = new Map(layout.categories.map((c) => [`id:${c.id}`, c.name]));
-  const layers = new Map(layout.layers.map((layer, i) => [`id:${layer.id}`, i + 1]));
-  // A layout with one layer leaves the layer out of every line.
-  const layered = layout.layers.length + input.ops.filter((op) => op.op === 'addLayer').length > 1;
-  const values = new Intl.ListFormat(locale, { type: 'unit' });
-  const names = new Intl.ListFormat(locale, { type: 'conjunction' });
-  const name = (target: Target): string => {
-    const label = labels.get(keyOf(target));
-    return label && label.trim() !== '' ? label : t('askAi.change.aBin');
-  };
-  const layerOf = (target: Target): string => {
-    const number = layers.get(keyOf(target));
-    return number === undefined ? '?' : n(number);
-  };
-  const category = (target: Target): string =>
-    t('askAi.change.category', {
-      name: categories.get(keyOf(target)) ?? ('id' in target ? target.id : target.ref),
-    });
-  const items = (list: readonly string[]): string =>
-    list.length === 0
-      ? t('askAi.change.noItems')
-      : t('askAi.change.items', { items: names.format(list) });
-  const inStash = (target: Target): boolean => 'id' in target && target.id === STAGING_ID;
-
+  const on = opNames(input, layout, t, locale);
   return input.ops.map((op) => {
-    switch (op.op) {
-      case 'addBin': {
-        if (op.ref) {
-          labels.set(`ref:${op.ref}`, op.label ?? '');
-          sizes.set(`ref:${op.ref}`, [op.width, op.depth]);
-        }
-        const [width, depth] = [n(op.width), n(op.depth)];
-        const stash = inStash(op.layer);
-        const details = values.format([
-          stash
-            ? t('askAi.change.placeStash', { width, depth })
-            : t('askAi.change.place', { width, depth, x: n(op.x), y: n(op.y) }),
-          ...(layered && !stash ? [t('askAi.change.layer', { layer: layerOf(op.layer) })] : []),
-          t('askAi.change.height', { height: n(op.height) }),
-          ...(op.category ? [category(op.category)] : []),
-          ...(op.items && op.items.length > 0 ? [items(op.items)] : []),
-        ]);
-        return op.label
-          ? t('askAi.change.addBin', { label: op.label, details })
-          : t('askAi.change.addBinUnlabeled', { details });
-      }
-      case 'updateBin': {
-        const key = keyOf(op.bin);
-        const label = name(op.bin);
-        const { set } = op;
-        const changes: string[] = [];
-        if (set.width !== undefined || set.depth !== undefined) {
-          const [width, depth] = sizes.get(key) ?? [Number.NaN, Number.NaN];
-          const size = [set.width ?? width, set.depth ?? depth] as const;
-          sizes.set(key, size);
-          changes.push(t('askAi.change.size', { width: shown(size[0]), depth: shown(size[1]) }));
-        }
-        if (set.height !== undefined) {
-          changes.push(t('askAi.change.height', { height: n(set.height) }));
-        }
-        if (set.label !== undefined) {
-          labels.set(key, set.label);
-          changes.push(
-            set.label === ''
-              ? t('askAi.change.noName')
-              : t('askAi.change.rename', { label: set.label })
-          );
-        }
-        if (set.category !== undefined) changes.push(category(set.category));
-        if (set.items !== undefined) changes.push(items(set.items));
-        return t('askAi.change.updateBin', { label, changes: values.format(changes) });
-      }
-      case 'moveBin': {
-        const label = name(op.bin);
-        const [x, y] = [n(op.x), n(op.y)];
-        if (inStash(op.layer)) return t('askAi.change.stashBin', { label });
-        return layered
-          ? t('askAi.change.moveBinLayer', { label, x, y, layer: layerOf(op.layer) })
-          : t('askAi.change.moveBin', { label, x, y });
-      }
-      case 'stashBin':
-        return t('askAi.change.stashBin', { label: name(op.bin) });
-      case 'deleteBin':
-        return t('askAi.change.deleteBin', { label: name(op.bin) });
-      case 'addCategory':
-        categories.set(`ref:${op.ref}`, op.name);
-        return t('askAi.change.addCategory', { name: op.name });
-      case 'addLayer':
-        layers.set(`ref:${op.ref}`, layers.size + 1);
-        return t('askAi.change.addLayer');
-      default: {
-        const _exhaustive: never = op;
-        return String(_exhaustive);
-      }
-    }
+    const line = describeOp(op, on, t);
+    on.note(op);
+    return line;
   });
+}
+
+function describeOp(op: ChangeOp, on: ReturnType<typeof opNames>, t: TFunction): string {
+  switch (op.op) {
+    case 'addBin': {
+      const [width, depth] = [n(op.width), n(op.depth)];
+      const stash = on.inStash(op.layer);
+      const details = on.values.format([
+        stash
+          ? t('askAi.change.placeStash', { width, depth })
+          : t('askAi.change.place', { width, depth, x: n(op.x), y: n(op.y) }),
+        ...(on.layered && !stash ? [t('askAi.change.layer', { layer: on.layer(op.layer) })] : []),
+        t('askAi.change.height', { height: n(op.height) }),
+        ...(op.category ? [on.category(op.category)] : []),
+        ...(op.items && op.items.length > 0 ? [on.items(op.items)] : []),
+      ]);
+      return op.label
+        ? t('askAi.change.addBin', { label: op.label, details })
+        : t('askAi.change.addBinUnlabeled', { details });
+    }
+    case 'updateBin':
+      return t('askAi.change.updateBin', {
+        label: on.name(op.bin),
+        changes: on.values.format(on.updateValues(op)),
+      });
+    case 'moveBin': {
+      const label = on.name(op.bin);
+      const [x, y] = [n(op.x), n(op.y)];
+      if (on.inStash(op.layer)) return t('askAi.change.stashBin', { label });
+      return on.layered
+        ? t('askAi.change.moveBinLayer', { label, x, y, layer: on.layer(op.layer) })
+        : t('askAi.change.moveBin', { label, x, y });
+    }
+    case 'stashBin':
+      return t('askAi.change.stashBin', { label: on.name(op.bin) });
+    case 'deleteBin':
+      return t('askAi.change.deleteBin', { label: on.name(op.bin) });
+    case 'addCategory':
+      return t('askAi.change.addCategory', { name: op.name });
+    case 'addLayer':
+      return t('askAi.change.addLayer');
+    default: {
+      const _exhaustive: never = op;
+      return String(_exhaustive);
+    }
+  }
 }
 
 // What the card outlines: a set that clears or replaces the items changes the bin too.
@@ -203,5 +243,6 @@ export function previewChanges(
         changed: before.get(bin.id) !== placeOf(bin),
       })),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
+    after,
   };
 }

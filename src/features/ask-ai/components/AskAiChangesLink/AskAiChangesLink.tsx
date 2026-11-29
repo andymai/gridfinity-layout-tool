@@ -108,12 +108,9 @@ export function AskAiChangesLink() {
                   grid={preview.grid}
                   bins={preview.bins}
                   label={t('askAi.change.mapLabel')}
+                  tone="change"
                 />
-                <p className="text-xs text-content-tertiary">
-                  {preview.stashed > 0
-                    ? t('askAi.change.undoWithStash', { count: preview.stashed })
-                    : t('askAi.change.undo')}
-                </p>
+                <p className="text-xs text-content-tertiary">{t('askAi.change.undoNote')}</p>
               </>
             )}
             {preview?.kind === 'refused' && (

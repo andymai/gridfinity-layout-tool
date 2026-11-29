@@ -11,6 +11,7 @@ import {
 import {
   answerText,
   appliedChanges,
+  changeCalls,
   changedLayout,
   condensed,
   hasToolCall,
@@ -177,8 +178,8 @@ export function createSession(host: SessionHost): Session {
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
-  function push(question: string): Exchange {
-    state.exchanges.push(exchange(nextId++, question));
+  function push(question: string, page: string): Exchange {
+    state.exchanges.push(exchange(nextId++, question, page));
     return state.exchanges[state.exchanges.length - 1];
   }
 
@@ -270,8 +271,11 @@ export function createSession(host: SessionHost): Session {
         const sized = (next: Conversation): Conversation => (size ? { ...next, size } : next);
         if (turn && typeof turn.signature === 'string') {
           keep(
+            // The turn goes back whole, as the server signed it, so a field that a newer
+            // server adds survives a page that an older deploy loaded.
             sized(
               withTurn(chat(), {
+                ...turn,
                 ...signedTurn(turn, turn.signature, messages),
                 ...(current.traceId ? { traceId: current.traceId } : {}),
                 ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
@@ -331,7 +335,7 @@ export function createSession(host: SessionHost): Session {
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return;
     abandonRequests();
-    const current = push(text);
+    const current = push(text, page);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
@@ -484,15 +488,21 @@ export function createSession(host: SessionHost): Session {
     // Shared data stays in the model's context for the rest of the chat.
     let shared = restored.summary?.shared === true;
     state.earlier = (restored.earlier ?? []).map((turn) => ({
-      ...exchange(nextId++, turn.question),
+      ...exchange(nextId++, turn.question, turn.page ?? ''),
       text: turn.text,
       plans: { ...turn.plans },
       personal: turn.personal === true,
       status: 'done' as const,
     }));
     state.exchanges = restored.turns.map((turn) => ({
-      ...exchange(nextId++, turn.question),
+      ...exchange(nextId++, turn.question, turn.page),
       text: answerText(turn),
+      steps: changeCalls(turn).map(({ id, summary }) => ({
+        id,
+        kind: 'change' as const,
+        state: 'done' as const,
+        label: summary,
+      })),
       plans: { ...turn.plans },
       personal: (shared ||= sharedData(turn)),
       applied: appliedChanges(turn),

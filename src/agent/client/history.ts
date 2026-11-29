@@ -40,6 +40,8 @@ export interface ChatSize {
 /** A condensed exchange, kept in this tab for display only and never sent again. */
 export interface EarlierTurn {
   readonly question: string;
+  /** Where the reader asked it, as the page value sent with it. */
+  readonly page?: string;
   readonly text: string;
   readonly plans?: Readonly<Record<string, PlanView>>;
   /** The chat held the reader's data by this answer, so it links only to this site. */
@@ -148,6 +150,7 @@ function isEarlier(value: unknown): value is EarlierTurn {
   return (
     isRecord(value) &&
     typeof value.question === 'string' &&
+    (value.page === undefined || typeof value.page === 'string') &&
     typeof value.text === 'string' &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true)
@@ -262,6 +265,7 @@ function earlierTurns(conversation: Conversation, gone: readonly StoredTurn[]): 
       shared ||= sharedData(turn);
       return {
         question: turn.question,
+        page: turn.page,
         text: answerText(turn),
         ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
         ...(shared ? { personal: true as const } : {}),
@@ -284,6 +288,18 @@ export function messageText(content: unknown): string {
       block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
     )
     .join('');
+}
+
+/** The change sets that a stored turn proposed, so a reload can show what became of each. */
+export function changeCalls(turn: Pick<StoredTurn, 'messages'>): { id: string; summary: string }[] {
+  return turn.messages.flatMap((content) =>
+    contentBlocks(content).flatMap((block) => {
+      if (block.type !== 'tool_use' || block.name !== 'propose_changes') return [];
+      if (typeof block.id !== 'string') return [];
+      const summary = isRecord(block.input) ? block.input.summary : undefined;
+      return [{ id: block.id, summary: typeof summary === 'string' ? summary : '' }];
+    })
+  );
 }
 
 export function answerText(turn: StoredTurn): string {

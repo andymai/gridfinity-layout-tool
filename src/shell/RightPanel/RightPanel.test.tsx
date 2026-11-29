@@ -1,6 +1,6 @@
 import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { RightPanel } from '@/shell/RightPanel';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
@@ -244,6 +244,30 @@ describe('RightPanel', () => {
 
       const aside = container.querySelector('aside');
       expect(aside).toHaveStyle({ width: '48px' });
+    });
+  });
+
+  describe('beside the Ask AI dock', () => {
+    it('gives the dock its place, brings Inspector and History back, and keeps the reader choice', () => {
+      useViewStore.getState().setRightPanelYielded(true);
+      const { container } = render(<RightPanel />);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '48px' });
+      fireEvent.click(screen.getByRole('button', { name: 'Show Inspector and History' }));
+      expect(useViewStore.getState().rightPanelPeek).toBe(true);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+      fireEvent.click(screen.getByRole('button', { name: 'Collapse right panel' }));
+      expect(container.querySelector('aside')).toHaveStyle({ width: '48px' });
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
+      act(() => useViewStore.getState().setRightPanelYielded(false));
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+    });
+
+    it('lets a toggle from elsewhere, such as Edit in a bin menu, act on the dock and not the setting', () => {
+      useViewStore.getState().setRightPanelYielded(true);
+      const { container } = render(<RightPanel />);
+      act(() => useViewStore.getState().toggleRightPanel());
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
     });
   });
 

@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ParameterPanel } from '@/features/bin-designer/components/ParameterPanel';
 import { PreviewCanvas } from '@/features/bin-designer/components/PreviewCanvas';
 import { CutoutWorkspace } from '@/features/bin-designer/components/CutoutWorkspace';
@@ -24,6 +25,8 @@ import { useVariantContext } from '@/features/bin-designer/hooks/useVariantConte
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 
 interface DesignerMainContentProps {
+  /** Ask AI's desktop panel, at the right end of the main row. */
+  dock?: ReactNode;
   isDesktop: boolean;
   isMobile: boolean;
   isLandscape: boolean;
@@ -32,6 +35,7 @@ interface DesignerMainContentProps {
 }
 
 export function DesignerMainContent({
+  dock,
   isDesktop,
   isMobile,
   isLandscape,
@@ -74,15 +78,19 @@ export function DesignerMainContent({
     /* Desktop: workspace + resizable divider + 3D preview */
     return (
       <main className="flex flex-1 overflow-hidden">
-        <div className="overflow-hidden" style={{ width: `${splitRatio * 100}%` }}>
-          {workspace}
+        {/* The split ratio shares the room left of the dock, not the dock's own. */}
+        <div className="flex min-w-0 flex-1 overflow-hidden">
+          <div className="overflow-hidden" style={{ width: `${splitRatio * 100}%` }}>
+            {workspace}
+          </div>
+          <ResizeDivider ratio={splitRatio} onRatioChange={setSplitRatio} />
+          <div className="relative flex-1 overflow-hidden">
+            <PreviewCanvas />
+            <ExperimentalKernelBadge />
+            <PerfOverlay />
+          </div>
         </div>
-        <ResizeDivider ratio={splitRatio} onRatioChange={setSplitRatio} />
-        <div className="relative flex-1 overflow-hidden">
-          <PreviewCanvas />
-          <ExperimentalKernelBadge />
-          <PerfOverlay />
-        </div>
+        {dock}
       </main>
     );
   }
@@ -97,6 +105,7 @@ export function DesignerMainContent({
           <ExperimentalKernelBadge />
           <PerfOverlay />
         </div>
+        {dock}
       </main>
     );
   }

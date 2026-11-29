@@ -3,6 +3,7 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useMobileStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { DOCS_URL, GITHUB_REPO_URL, KOFI_URL } from '@/shared/constants/links';
@@ -12,7 +13,6 @@ import { Button, IconButton, Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
-import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
 
 // Lazy: presence avatars pull the Liveblocks client; collab is opt-in.
 const PresenceAvatars = lazyWithRetry(() =>
@@ -28,13 +28,14 @@ const SAVE_STATUS_LABEL_KEYS = {
 interface MobileHeaderProps {
   onMenuClick: () => void;
   saveStatus: SaveStatus;
+  AskAiButton?: AskAiSlots['AskAiButton'];
 }
 
 /**
  * Compact header for mobile layout.
  * Shows app title, tip link, layout name (editable) and essential actions.
  */
-export function MobileHeader({ onMenuClick, saveStatus }: MobileHeaderProps) {
+export function MobileHeader({ onMenuClick, saveStatus, AskAiButton }: MobileHeaderProps) {
   const t = useTranslation();
   const layout = useLayoutStore((state) => state.layout);
   const { setName } = useMutations();
@@ -269,7 +270,7 @@ export function MobileHeader({ onMenuClick, saveStatus }: MobileHeaderProps) {
               />
             </svg>
           </IconButton>
-          <AskAiButton />
+          {AskAiButton && <AskAiButton iconOnly />}
           <IconButton
             onClick={onMenuClick}
             aria-label={t('sidebar.openSettings')}

@@ -52,6 +52,16 @@ describe('DesignerMainContent', () => {
     expect(screen.queryByTestId('parameter-panel')).not.toBeInTheDocument();
   });
 
+  it('puts the Ask AI dock outside the split, so the split shares only the room left of it', () => {
+    render(<DesignerMainContent {...base} cutoutEditorOpen dock={<aside data-testid="dock" />} />);
+    const main = screen.getByRole('main');
+    expect(screen.getByTestId('dock').parentElement).toBe(main);
+    const split = screen.getByTestId('cutout-workspace').parentElement?.parentElement;
+    expect(split?.parentElement).toBe(main);
+    expect(split).toContainElement(screen.getByTestId('preview-canvas'));
+    expect(split).not.toContainElement(screen.getByTestId('dock'));
+  });
+
   it('prefers the cutout workspace if both flags somehow stand', () => {
     // The store keeps them mutually exclusive; this pins the tie-break so a
     // regression there cannot render two workspaces into one pane.

@@ -1,5 +1,6 @@
-import type { Exchange, Step, StepKind } from '@/agent/client/session';
+import type { Step, StepKind } from '@/agent/client/session';
 import type { TFunction } from '@/i18n';
+import { startOfSentence, unitList } from './listFormat';
 
 /** A step in the reader's language, or the server's English label when the panel has no text for it. */
 export function stepText(step: Step, t: TFunction): string {
@@ -9,19 +10,34 @@ export function stepText(step: Step, t: TFunction): string {
   return text === key ? step.label : text;
 }
 
-const KINDS: readonly StepKind[] = ['read', 'search', 'check', 'plan', 'yours', 'change'];
+type Did = Exclude<StepKind, 'read' | 'search'> | 'docs';
 
-/** The folded steps of an answer, such as "2 pages read · 1 check". */
-export function stepSummary(exchange: Exchange, t: TFunction): string {
-  const counts = new Map<StepKind, number>();
+const DONE: Record<Exclude<Did, 'docs'>, string> = {
+  check: 'askAi.did.check',
+  plan: 'askAi.did.plan',
+  yours: 'askAi.did.yours',
+  change: 'askAi.did.change',
+};
+
+/**
+ * What Ask AI did, in one line such as "Searched the docs, checked the
+ * drawer, planned it": each kind once, in the order it first did it. Searches
+ * and page reads are both the docs.
+ */
+export function stepSentence(steps: readonly Step[], t: TFunction, locale: string): string {
+  const did: Did[] = [];
+  let searched = false;
   let failed = 0;
-  for (const step of exchange.steps) {
-    if (step.state === 'done') counts.set(step.kind, (counts.get(step.kind) ?? 0) + 1);
-    else if (step.state === 'error') failed++;
+  for (const step of steps) {
+    if (step.state === 'error') failed++;
+    if (step.state !== 'done') continue;
+    const kind = step.kind === 'read' || step.kind === 'search' ? 'docs' : step.kind;
+    if (step.kind === 'search') searched = true;
+    if (!did.includes(kind)) did.push(kind);
   }
-  const parts = KINDS.filter((kind) => counts.has(kind)).map((kind) =>
-    t(`askAi.count.${kind}`, { count: counts.get(kind) ?? 0 })
+  const parts = did.map((kind) =>
+    kind === 'docs' ? t(searched ? 'askAi.did.search' : 'askAi.did.read') : t(DONE[kind])
   );
   if (failed > 0) parts.push(t('askAi.count.failed', { count: failed }));
-  return parts.join(' · ');
+  return startOfSentence(unitList(locale).format(parts), locale);
 }

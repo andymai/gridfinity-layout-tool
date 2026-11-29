@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { HelpModal } from './HelpModal';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -57,6 +58,18 @@ describe('HelpModal', () => {
 
     fireEvent.click(screen.getByRole('radio', { name: 'help.tipsInfo' }));
     expect(screen.queryByText('help.commandPaletteTip')).not.toBeInTheDocument();
+  });
+
+  it('finds the Ask AI shortcut in search once Ask AI turns on while Help is open', () => {
+    useAskAiStore.setState({ available: false });
+    render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+    fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
+      target: { value: 'help.shortcut.askAi' },
+    });
+    expect(screen.queryByText('help.shortcut.askAi')).not.toBeInTheDocument();
+    act(() => useAskAiStore.setState({ available: true }));
+    expect(screen.getAllByText('help.shortcut.askAi').length).toBeGreaterThan(0);
+    act(() => useAskAiStore.setState({ available: false }));
   });
 
   it('clears a search on Escape before it closes the dialog', () => {

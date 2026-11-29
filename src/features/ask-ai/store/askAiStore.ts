@@ -28,7 +28,11 @@ interface AskAiState {
   readonly resting: boolean;
   readonly open: boolean;
   readonly draft: string;
+  /** Counts the requests to focus the question field, such as the shortcut's. */
+  readonly focusTick: number;
   readonly setOpen: (open: boolean) => void;
+  /** Opens Ask AI and puts the cursor in its question field. */
+  readonly focusQuestion: () => void;
   readonly toggle: () => void;
   readonly setDraft: (draft: string) => void;
 }
@@ -37,9 +41,14 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   available: false,
   resting: false,
   open: false,
+  focusTick: 0,
   draft: typeof window === 'undefined' ? '' : readDraft(),
   setOpen: (open) => set({ open: open && get().available }),
-  toggle: () => set({ open: !get().open && get().available }),
+  toggle: () => get().setOpen(!get().open),
+  focusQuestion: () => {
+    if (!get().available) return;
+    set({ open: true, focusTick: get().focusTick + 1 });
+  },
   setDraft: (draft) => {
     keepDraft(draft);
     set({ draft });
@@ -73,5 +82,10 @@ export function checkAskAiAvailability(): Promise<void> {
 /** Test seam: forget the check, so that a test can run it again. */
 export function resetAskAiAvailability(): void {
   checked = null;
-  useAskAiStore.setState({ available: false, resting: false, open: false });
+  useAskAiStore.setState({
+    available: false,
+    resting: false,
+    open: false,
+    focusTick: 0,
+  });
 }

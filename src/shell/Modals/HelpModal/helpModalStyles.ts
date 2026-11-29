@@ -42,6 +42,8 @@ export interface ShortcutItem {
   descriptionKey: string; // Translation key
   modifier?: boolean; // Whether to show Ctrl/⌘ prefix
   shift?: boolean; // Whether to show Shift prefix
+  /** Listed only while Ask AI in the app is on. */
+  askAi?: boolean;
 }
 
 export interface ShortcutCategory {

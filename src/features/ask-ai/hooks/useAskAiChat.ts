@@ -1,11 +1,16 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSettingsStore } from '@/core/store/settings';
 import { useCurrentLocale, useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts';
 import { chatSnapshot, setChatBridge, subscribeChat } from '../utils/askAiChat';
 import type { ChatSnapshot } from '../utils/askAiChat';
-import { applyChange, prepareCalls } from '../utils/browserCalls';
+import { useAskAiDecisions } from '../store/askAiDecisions';
+import { useAskAiPrefs } from '../store/askAiPrefs';
+import { applyChange, openLayout, prepareCalls } from '../utils/browserCalls';
+import type { ChangeCallData } from '../utils/browserCalls';
+import { previewChanges } from '../utils/changePreview';
 
 /** The chat as it is now. Each change gives a new snapshot. */
 export function useAskAiChat(): ChatSnapshot {
@@ -28,7 +33,29 @@ export function useChatBridge(): void {
         locale,
       }),
       prepareCalls: (calls) => prepareCalls(calls, t),
-      apply: (call: PreparedCall) => applyChange(call, mutations),
+      apply: async (call: PreparedCall) => {
+        // The map of the layout after the set, taken before it applies, for the row that stays.
+        const preview = previewChanges(
+          openLayout(),
+          (call.data as ChangeCallData | null)?.input,
+          t,
+          locale
+        );
+        const result = await applyChange(call, mutations);
+        if (result.outcome === 'applied') {
+          useAskAiPrefs.getState().markApplied();
+          useAskAiDecisions.getState().record(
+            call.id,
+            {
+              outcome: 'applied',
+              summary: call.title,
+              ...(preview.kind === 'preview' ? { grid: preview.grid, bins: preview.bins } : {}),
+            },
+            useHistoryStore.getState().past.at(-1)
+          );
+        }
+        return result;
+      },
       declinedLabel: (call) =>
         call.kind === 'change' ? t('askAi.step.notApplied') : t('askAi.step.notShared'),
     });

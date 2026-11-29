@@ -91,7 +91,7 @@ describe('the conversation store', () => {
       sessionId: 'id-1',
       summary,
       turns: [{ ...turn('B?'), v: 2, compact: true as const, tokens: 84_000 }],
-      earlier: [{ question: 'A?', text: 'Yes.', plans }],
+      earlier: [{ question: 'A?', page: 'app/layout', text: 'Yes.', plans }],
       size,
     };
     saveConversation(storage, KEY, chat);
@@ -107,6 +107,20 @@ describe('the conversation store', () => {
       })
     );
     expect(loadConversation(storage, KEY, () => 'new')).toEqual({ sessionId: 'id-2', turns: [] });
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'id-3',
+        turns: [],
+        earlier: [
+          { question: 'A?', text: 'Yes.' },
+          { question: 'B?', page: 7, text: 'Yes.' },
+        ],
+      })
+    );
+    expect(loadConversation(storage, KEY, () => 'new').earlier).toEqual([
+      { question: 'A?', text: 'Yes.' },
+    ]);
   });
 
   it('condenses the chat: the summary, the kept turns signed again, and the rest for display', () => {
@@ -143,8 +157,8 @@ describe('the conversation store', () => {
     ]);
     // A? shared the reader's data, so it and every answer after it link only to this site.
     expect(after.earlier).toEqual([
-      { question: 'A?', text: 'Yes. Two.', personal: true },
-      { question: 'B?', text: 'Yes. Two.', personal: true },
+      { question: 'A?', page: '/layouts/layers', text: 'Yes. Two.', personal: true },
+      { question: 'B?', page: '/layouts/layers', text: 'Yes. Two.', personal: true },
     ]);
     expect(after.size).toEqual(size);
   });
@@ -161,8 +175,8 @@ describe('the conversation store', () => {
       turns: [],
       earlier: [
         { question: 'Z?', text: 'Old.' },
-        { question: 'A?', text: 'Yes. Two.' },
-        { question: 'B?', text: 'Yes. Two.' },
+        { question: 'A?', page: '/layouts/layers', text: 'Yes. Two.' },
+        { question: 'B?', page: '/layouts/layers', text: 'Yes. Two.' },
       ],
     });
   });
@@ -171,9 +185,9 @@ describe('the conversation store', () => {
     const shared = { ...turn('A?'), results: [{ callId: 'c', status: 'shared', data: {} }] };
     const chat = { sessionId: 'id', turns: [turn('Z?'), shared, turn('B?')] };
     expect(restarted(chat).earlier).toEqual([
-      { question: 'Z?', text: 'Yes. Two.' },
-      { question: 'A?', text: 'Yes. Two.', personal: true },
-      { question: 'B?', text: 'Yes. Two.', personal: true },
+      { question: 'Z?', page: '/layouts/layers', text: 'Yes. Two.' },
+      { question: 'A?', page: '/layouts/layers', text: 'Yes. Two.', personal: true },
+      { question: 'B?', page: '/layouts/layers', text: 'Yes. Two.', personal: true },
     ]);
     const storage = memory();
     saveConversation(storage, KEY, restarted(chat));
@@ -186,7 +200,7 @@ describe('the conversation store', () => {
       turns: [turn('C?')],
     };
     expect(restarted(afterSummary).earlier).toEqual([
-      { question: 'C?', text: 'Yes. Two.', personal: true },
+      { question: 'C?', page: '/layouts/layers', text: 'Yes. Two.', personal: true },
     ]);
   });
 

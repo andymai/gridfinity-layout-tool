@@ -46,6 +46,8 @@ export interface ShowMe {
   readonly showMe: (label: string) => boolean;
   /** The button's tooltip, in the reader's language. */
   readonly title: string;
+  /** Markup from the host, never from the answer, that follows the label inside the button. */
+  readonly icon?: string;
 }
 
 function uiChip(chips: ShowMe | null) {
@@ -63,7 +65,7 @@ function uiChip(chips: ShowMe | null) {
     renderer: (token: Tokens.Generic) => {
       const label = escapeHtml(String(token.label));
       return chips?.showMe(String(token.label))
-        ? `<button type="button" class="ui-label ui-label-show" data-show-me="${label}" title="${escapeHtml(chips.title)}">${label}</button>`
+        ? `<button type="button" class="ui-label ui-label-show" data-show-me="${label}" title="${escapeHtml(chips.title)}">${label}${chips.icon ?? ''}</button>`
         : `<span class="ui-label">${label}</span>`;
     },
   };

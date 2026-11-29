@@ -1,4 +1,4 @@
-import type { FeatureHelpEntry, HelpTarget } from '@/shared/help/helpEntry';
+import type { FeatureHelpEntry, HelpRoute, HelpTarget } from '@/shared/help/helpEntry';
 import { getAllHelpEntries } from '@/shell/Modals/HelpModal/helpEntryAggregator';
 
 /**
@@ -24,13 +24,18 @@ export interface LabelTarget {
   readonly target: HelpTarget;
 }
 
-/** Every label key with a target on the layout editor: the table above and the help entries. */
-export function layoutLabelTargets(): LabelTarget[] {
-  const entries = getAllHelpEntries('layout').filter(
+/**
+ * Every label key with a target in a tool: its help entries, and for the
+ * layout editor the table above too.
+ */
+export function labelTargetsFor(tool: HelpRoute): LabelTarget[] {
+  const entries = getAllHelpEntries(tool).filter(
     (entry): entry is FeatureHelpEntry => entry.kind === 'feature'
   );
   return [
-    ...Object.entries(LAYOUT_LABEL_TARGETS).map(([key, target]) => ({ key, target })),
+    ...(tool === 'layout'
+      ? Object.entries(LAYOUT_LABEL_TARGETS).map(([key, target]) => ({ key, target }))
+      : []),
     ...entries.map((entry) => ({ key: entry.titleKey, target: entry.target })),
   ];
 }

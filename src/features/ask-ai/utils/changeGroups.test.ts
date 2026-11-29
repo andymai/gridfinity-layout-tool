@@ -1,0 +1,208 @@
+import { describe, expect, it } from 'vitest';
+import { binId, categoryId, gridUnits, heightUnits, layerId } from '@/core/types';
+import type { Bin, Layout } from '@/core/types';
+import en from '@/i18n/locales/en';
+import { createTestLayout } from '@/test/testUtils';
+import { changeGroups } from './changeGroups';
+
+const english = (key: string, vars?: Record<string, unknown>): string =>
+  (en[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name]));
+const base = createTestLayout();
+const bin = (id: string, x: number, label: string): Bin => ({
+  id: binId(id),
+  layerId: layerId('layer1'),
+  x: gridUnits(x),
+  y: gridUnits(0),
+  width: gridUnits(1),
+  depth: gridUnits(1),
+  height: heightUnits(3),
+  category: base.categories[0].id,
+  label,
+  notes: '',
+});
+const layout = createTestLayout({
+  bins: [bin('a', 0, 'Pliers'), bin('b', 1, 'Glue'), bin('c', 2, '')],
+});
+const add = (label: string, width = 2, depth = 2) => ({
+  op: 'addBin' as const,
+  layer: { id: 'layer1' },
+  x: 0,
+  y: 0,
+  width,
+  depth,
+  height: 6,
+  label,
+  category: { ref: 'spices' },
+});
+
+describe('changeGroups', () => {
+  it('groups added bins by size, with their names, and names a new category with its color', () => {
+    const after: Layout = {
+      ...layout,
+      categories: [
+        ...layout.categories,
+        { id: categoryId('cat-9'), name: 'Spices', color: '#2dd4bf' },
+      ],
+    };
+    const groups = changeGroups(
+      {
+        summary: 'Spices',
+        ops: [
+          { op: 'addCategory', ref: 'spices', name: 'Spices' },
+          add('Paprika'),
+          add('Cumin'),
+          add('Big jar', 3, 2),
+          add(''),
+        ],
+      },
+      layout,
+      after,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      {
+        kind: 'add',
+        count: 3,
+        size: '2 × 2 × 6u',
+        details: ['category “Spices”'],
+        names: ['Paprika', 'Cumin'],
+        contents: [],
+      },
+      {
+        kind: 'add',
+        count: 1,
+        size: '3 × 2 × 6u',
+        details: ['category “Spices”'],
+        names: ['Big jar'],
+        contents: [],
+      },
+      { kind: 'category', count: 1, categories: [{ name: 'Spices', color: '#2dd4bf' }] },
+    ]);
+  });
+
+  it('keeps the category, the layer and the contents of each added bin, so Apply hides nothing', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Hardware',
+        ops: [
+          { op: 'addLayer', ref: 'top' },
+          { ...add('M3 screws', 1, 1), category: { id: 'cat1' }, items: ['M3 x 8', 'M3 x 12'] },
+          { ...add('M4 screws', 1, 1), category: { id: 'cat1' } },
+          { ...add('Washers', 1, 1), layer: { ref: 'top' }, category: { id: 'cat1' } },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      {
+        kind: 'add',
+        count: 2,
+        size: '1 × 1 × 6u',
+        details: ['category “General”', 'layer 1'],
+        names: ['M3 screws', 'M4 screws'],
+        contents: [{ name: 'M3 screws', holds: 'holds M3 x 8 and M3 x 12' }],
+      },
+      {
+        kind: 'add',
+        count: 1,
+        size: '1 × 1 × 6u',
+        details: ['category “General”', 'layer 2'],
+        names: ['Washers'],
+        contents: [],
+      },
+      { kind: 'layer', count: 1 },
+    ]);
+  });
+
+  it('counts each bin once, by where it ends, however many ops name it', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Shuffle',
+        ops: [
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 4, y: 0 },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 5, y: 0 },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4 } },
+          { op: 'updateBin', bin: { id: 'b' }, set: { label: 'Glue sticks' } },
+          { op: 'updateBin', bin: { id: 'c' }, set: { height: 5 } },
+          { op: 'stashBin', bin: { id: 'c' } },
+          { op: 'deleteBin', bin: { id: 'c' } },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      { kind: 'move', count: 1, details: [], names: ['Pliers'] },
+      {
+        kind: 'update',
+        count: 1,
+        items: [{ name: 'Glue', values: 'height 4u, name “Glue sticks”' }],
+      },
+      { kind: 'delete', count: 1, names: [] },
+    ]);
+  });
+
+  it('keeps a bin added to the stash apart, and says where each move goes', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Sort',
+        ops: [
+          add('Paprika'),
+          { ...add('Spare jar'), layer: { id: '__staging__' } },
+          { op: 'addLayer', ref: 'top' },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { ref: 'top' }, x: 0, y: 0 },
+          { op: 'moveBin', bin: { id: 'b' }, layer: { id: 'layer1' }, x: 3, y: 0 },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups.filter((group) => group.kind === 'add').map((group) => group.details)).toEqual([
+      ['category “spices”', 'layer 1'],
+      ['in the stash', 'category “spices”'],
+    ]);
+    expect(groups.filter((group) => group.kind === 'move')).toEqual([
+      { kind: 'move', count: 1, details: ['layer 2'], names: ['Pliers'] },
+      { kind: 'move', count: 1, details: ['layer 1'], names: ['Glue'] },
+    ]);
+  });
+
+  it('groups moves, updates, the stash and deletes, with names and values but no places', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Tidy up',
+        ops: [
+          { op: 'addLayer', ref: 'top' },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { ref: 'top' }, x: 4, y: 2 },
+          { op: 'updateBin', bin: { id: 'b' }, set: { height: 4, label: 'Glue sticks' } },
+          { op: 'stashBin', bin: { id: 'c' } },
+          { op: 'moveBin', bin: { id: 'b' }, layer: { id: '__staging__' }, x: 0, y: 0 },
+          { op: 'deleteBin', bin: { id: 'a' } },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    // The pliers move and then go: they count once, as deleted.
+    expect(groups).toEqual([
+      { kind: 'layer', count: 1 },
+      {
+        kind: 'update',
+        count: 1,
+        items: [{ name: 'Glue', values: 'height 4u, name “Glue sticks”' }],
+      },
+      { kind: 'stash', count: 2, names: ['Glue sticks'] },
+      { kind: 'delete', count: 1, names: ['Pliers'] },
+    ]);
+  });
+});

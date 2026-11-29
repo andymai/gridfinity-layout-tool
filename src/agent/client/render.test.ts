@@ -148,6 +148,11 @@ describe('show me', () => {
     );
   });
 
+  it('puts the host icon after the label of a button', () => {
+    const html = render('Click [[ui:Fit grid]].', { ...showMe, icon: '<svg class="arrow"></svg>' });
+    expect(html).toContain('>Fit grid<svg class="arrow"></svg></button>');
+  });
+
   it('escapes the label in the attribute, and words the copy button', () => {
     const html = render('[[ui:"><img src=x>]]', { showMe: () => true, title: 'x' });
     expect(html).not.toContain('<img');

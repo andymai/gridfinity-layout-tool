@@ -2,52 +2,62 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
+import type * as Loader from '../askAiPanelLoader';
+import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
+import { useAskAiShell } from '../AskAiShell';
 import { AskAiMount } from './AskAiMount';
+
+const screenSize = vi.hoisted(() => ({ isMobile: false, isTablet: false, viewportWidth: 1440 }));
+vi.mock('@/shared/hooks/useResponsive', () => ({ useResponsive: () => screenSize }));
+
+vi.mock('../askAiPanelLoader', async (importOriginal) => {
+  const real = await importOriginal<typeof Loader>();
+  return {
+    askAiPanel: vi.fn(real.askAiPanel),
+    reloadAskAiPanel: vi.fn(real.reloadAskAiPanel),
+  };
+});
+vi.mock('@/shared/pwa/staleRecovery', () => ({
+  isChunkLoadError: (error: unknown) =>
+    error instanceof Error && error.message.includes('dynamically imported module'),
+  recoverStaleBundle: vi.fn(() => Promise.resolve(false)),
+}));
 
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
+    mode,
     findControl,
     onLeave,
   }: {
     variant: string;
+    mode: string;
     findControl?: (label: string) => (() => void) | null;
     onLeave: (to: 'control' | 'plan') => void;
   }) => (
-    <div data-testid="panel" data-variant={variant}>
+    <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
       <textarea aria-label="Your question" ref={(field) => field?.focus()} />
       {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
       <button type="button" onClick={() => onLeave('control')}>
         Show me
       </button>
+      <button type="button" onClick={() => onLeave('plan')}>
+        Open as preview
+      </button>
     </div>
   ),
 }));
 
-// The test window matches no media query unless a test says so.
-function wideWindow(): void {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    matches: query === '(min-width: 1280px)',
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: () => false,
-  }));
-}
-
 beforeEach(() => {
   resetAllStores();
+  Object.assign(screenSize, { isMobile: false, isTablet: false, viewportWidth: 1440 });
   vi.restoreAllMocks();
   useAskAiStore.setState({ available: true, open: false });
 });
 
 describe('AskAiMount', () => {
-  it('docks the panel beside the editor on a wide desktop, once it is open', async () => {
-    wideWindow();
-    render(<AskAiMount variant="desktop" />);
+  it('docks the panel at the right edge on a desktop, once it is open', async () => {
+    render(<AskAiMount variant="desktop" mode="layout" />);
     expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
@@ -55,23 +65,21 @@ describe('AskAiMount', () => {
     expect(panel).toHaveTextContent('jumps');
   });
 
-  it('opens over the editor on a narrow desktop, where a dock leaves no room, and Show me closes it', async () => {
-    const onShowSidebar = vi.fn();
-    render(<AskAiMount variant="desktop" onShowSidebar={onShowSidebar} />);
+  it('shows the controls of the tool on screen, and stays open after Show me', async () => {
+    render(<AskAiMount variant="desktop" mode="designer" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
-    expect(panel).toHaveAttribute('data-variant', 'overlay');
-    expect(panel).toHaveTextContent('jumps');
+    expect(panel).toHaveAttribute('data-mode', 'designer');
+    expect(panel).toHaveTextContent('plain');
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
-    expect(useAskAiStore.getState().open).toBe(false);
-    expect(onShowSidebar).not.toHaveBeenCalled();
+    expect(useAskAiStore.getState().open).toBe(true);
   });
 
   it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {
     render(
       <>
         <button type="button">Opener</button>
-        <AskAiMount variant="tablet" />
+        <AskAiMount variant="tablet" mode="layout" />
       </>
     );
     const opener = screen.getByRole('button', { name: 'Opener' });
@@ -81,7 +89,7 @@ describe('AskAiMount', () => {
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     // The panel's own focus stays; Shift+Tab from the dialog itself wraps to its end.
     expect(within(dialog).getByRole('textbox', { name: 'Your question' })).toHaveFocus();
-    const last = within(dialog).getByRole('button', { name: 'Show me' });
+    const last = within(dialog).getByRole('button', { name: 'Open as preview' });
     dialog.focus();
     const back = createEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
     fireEvent(dialog, back);
@@ -107,31 +115,118 @@ describe('AskAiMount', () => {
   it('keeps keys in the overlay from the editor shortcuts behind it, and Escape still closes it', async () => {
     const editor = vi.fn();
     window.addEventListener('keydown', editor);
-    render(<AskAiMount variant="tablet" />);
+    render(<AskAiMount variant="tablet" mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const dialog = await screen.findByRole('dialog', { name: 'Ask AI' });
     fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Show me' }), { key: 'Delete' });
     fireEvent.keyDown(document.body, { key: 'Delete' });
     expect(editor).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(useAskAiStore.getState().open).toBe(false);
+    await vi.waitFor(() => expect(useAskAiStore.getState().open).toBe(false));
     window.removeEventListener('keydown', editor);
   });
 
   it('closes the inspector when it opens on a tablet', async () => {
     const onOpen = vi.fn();
-    render(<AskAiMount variant="tablet" onOpen={onOpen} />);
+    render(<AskAiMount variant="tablet" mode="layout" onOpen={onOpen} />);
     act(() => useAskAiStore.getState().setOpen(true));
     expect(await screen.findByTestId('panel')).toHaveAttribute('data-variant', 'overlay');
     expect(onOpen).toHaveBeenCalled();
   });
 
   it('opens as a sheet on a phone, where labels stay plain', async () => {
-    render(<AskAiMount variant="phone" />);
+    render(<AskAiMount variant="phone" mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-variant', 'sheet');
     expect(panel).toHaveTextContent('plain');
     expect(screen.getByRole('dialog', { name: 'Ask AI' })).toBeInTheDocument();
+  });
+
+  it('loads the panel again after an offline miss, once the reader is back online', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const missing = () => {
+      throw new Error('Failed to fetch dynamically imported module: /assets/AskAiPanel.js');
+    };
+    vi.mocked(askAiPanel).mockImplementationOnce(() => missing as never);
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(false));
+    online.mockReturnValue(true);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByTestId('panel')).toBeInTheDocument();
+    expect(reloadAskAiPanel).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['designer', '/designer'],
+    ['baseplate', '/baseplate'],
+  ] as const)(
+    'opens a plan from %s in the layout editor, and keeps the dock open',
+    async (mode, path) => {
+      window.history.pushState(null, '', path);
+      render(<AskAiMount variant="desktop" mode={mode} />);
+      act(() => useAskAiStore.getState().setOpen(true));
+      fireEvent.click(await screen.findByRole('button', { name: 'Open as preview' }));
+      expect(window.location.pathname).toBe('/');
+      expect(useAskAiStore.getState().open).toBe(true);
+    }
+  );
+
+  // The shell's shortcut with each real presentation of the panel around a focused button.
+  function Shell() {
+    const askAi = useAskAiShell({
+      isDesignerRoute: false,
+      isBaseplateRoute: false,
+      isNonLayoutRoute: false,
+    });
+    return <>{askAi.mount}</>;
+  }
+
+  it.each([
+    ['the tablet overlay', { isTablet: true, viewportWidth: 820 }],
+    ['the phone sheet', { isMobile: true, viewportWidth: 390 }],
+  ])('takes Ctrl or Cmd with I from a button inside %s', async (_name, size) => {
+    Object.assign(screenSize, size);
+    render(<Shell />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    const button = await screen.findByRole('button', { name: 'Show me' });
+    button.focus();
+    const before = useAskAiStore.getState().focusTick;
+    fireEvent.keyDown(button, { key: 'i', ctrlKey: true });
+    expect(useAskAiStore.getState().focusTick).toBe(before + 1);
+  });
+
+  it('leaves Ctrl or Cmd with I to another dialog', () => {
+    render(
+      <>
+        <Shell />
+        <div role="dialog" aria-modal="true" aria-label="Settings">
+          <button type="button">Theme</button>
+        </div>
+      </>
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Theme' }), { key: 'i', ctrlKey: true });
+    expect(useAskAiStore.getState().open).toBe(false);
+  });
+
+  it('keeps the offline message when the reader comes back online with Ask AI open, and loads on Retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const missing = () => {
+      throw new Error('Failed to fetch dynamically imported module: /assets/AskAiPanel.js');
+    };
+    vi.mocked(askAiPanel).mockImplementationOnce(() => missing as never);
+    const { rerender } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    online.mockReturnValue(true);
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    expect(screen.getByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('panel')).toBeInTheDocument();
   });
 });

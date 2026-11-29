@@ -24,6 +24,7 @@ import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { useBaseplateFirstRun } from '../../hooks/useBaseplateFirstRun';
 import { BaseplateQuickstartCard } from './BaseplateQuickstartCard';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { SaveStatusIndicator } from '@/shared/components/SaveStatusIndicator';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
@@ -63,11 +64,11 @@ const FORMAT_EXTENSIONS: Record<ExportFileFormat, string> = {
   '3mf': '.3mf',
 };
 
-interface BaseplatePageProps {
+interface BaseplatePageProps extends AskAiSlots {
   shapeEditor?: ShapeEditorSlot;
 }
 
-export function BaseplatePage({ shapeEditor }: BaseplatePageProps = {}) {
+export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: BaseplatePageProps = {}) {
   const t = useTranslation();
   const { isDesktop, isLandscape, isMobile, isTablet } = useResponsive();
   const { shouldShowQuickstart, markQuickstartSeen } = useBaseplateFirstRun();
@@ -378,6 +379,7 @@ export function BaseplatePage({ shapeEditor }: BaseplatePageProps = {}) {
               </svg>
             </IconButton>
           </div>
+          {AskAiButton && <AskAiButton iconOnly={isMobile} />}
           {/* A phone has no room for the plate name and its buttons, so the
               library and New baseplate fold into the header menu. */}
           <HeaderSupportLinks
@@ -398,6 +400,7 @@ export function BaseplatePage({ shapeEditor }: BaseplatePageProps = {}) {
             {preview}
             <ExperimentalKernelBadge />
           </main>
+          {askAiDock}
         </div>
       ) : isLandscape ? (
         /* Landscape tablet/mobile: side-by-side, panel right */

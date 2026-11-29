@@ -8,6 +8,7 @@
 import { Button, IconButton, Input, Menu } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
 import { useShallow } from 'zustand/react/shallow';
@@ -24,6 +25,7 @@ interface DesignerHeaderProps {
   isDesktop: boolean;
   isMobile: boolean;
   nameEditor: DesignNameEditor;
+  AskAiButton?: AskAiSlots['AskAiButton'];
 }
 
 /**
@@ -44,7 +46,12 @@ function VersionsIcon() {
   );
 }
 
-export function DesignerHeader({ isDesktop, isMobile, nameEditor }: DesignerHeaderProps) {
+export function DesignerHeader({
+  isDesktop,
+  isMobile,
+  nameEditor,
+  AskAiButton,
+}: DesignerHeaderProps) {
   const t = useTranslation();
   const saveStatus = useDesignerStore((s) => s.saveStatus);
   const designName = useDesignerStore((s) => s.designName);
@@ -252,6 +259,7 @@ export function DesignerHeader({ isDesktop, isMobile, nameEditor }: DesignerHead
                 <VersionsIcon />
               </IconButton>
             </div>
+            {AskAiButton && <AskAiButton />}
 
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
             <HeaderSupportLinks />
@@ -423,6 +431,7 @@ export function DesignerHeader({ isDesktop, isMobile, nameEditor }: DesignerHead
                 <VersionsIcon />
               </IconButton>
             )}
+            {AskAiButton && <AskAiButton iconOnly={isMobile} />}
             <HeaderSupportLinks
               compact
               showLanguage={!isMobile}

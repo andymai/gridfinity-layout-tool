@@ -363,8 +363,7 @@
     "askAi.title",
     "askAi.beta",
     "askAi.send",
-    "askAi.count.plan_one",
-    "askAi.count.plan_other"
+    "askAi.change.group.size"
   ],
   "valuePatterns": [
     "^\\{[\\w,\\s]+\\}$",
