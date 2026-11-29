@@ -25,8 +25,8 @@ export interface AnalyticsData {
   onceTraitsSent: boolean;
   /** UTC day (YYYY-MM-DD) of the last `pwa_install_available` event. */
   pwaInstallAvailableDay: string;
-  /** Default-landing experiment arm, empty when not enrolled. Lives in this
-   *  record so an analytics opt-out, which prunes it, also ends enrollment. */
+  /** Default-landing experiment arm, empty when not enrolled. Nothing writes
+   *  it now; `applyDefaultLanding` keeps `test` browsers in the designer. */
   landingVariant: '' | 'control' | 'test';
 }
 
