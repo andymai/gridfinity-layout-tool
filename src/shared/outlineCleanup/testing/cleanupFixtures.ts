@@ -65,6 +65,10 @@ const box = (w: number, d: number): Pt[] => [
   { x: 0, y: d },
 ];
 
+/** A `width` by `depth` box walked a point every quarter millimetre, each point thrown off by up to `noise` mm. */
+export const noisyBox = (width: number, depth: number, noise: number, seed: number): Pt[] =>
+  jagged(box(width, depth), 0.25, noise, random(seed));
+
 /** Hand-made outlines a fit can stray inside: noise, teeth, spikes, slants and islands. */
 export function handMadeOutlines(): [string, Region][] {
   const rand = random(7);
