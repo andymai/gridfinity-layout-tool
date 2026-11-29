@@ -110,6 +110,23 @@ describe('useAskAiShell', () => {
     expect(screen.getByTestId('mount').parentElement).toHaveClass('w-[392px]', 'flex-none');
   });
 
+  it('moves toasts left of the open panel on a desktop and a tablet, and not on a phone', () => {
+    const room = () => document.documentElement.style.getPropertyValue('--ask-ai-dock');
+    useAskAiStore.getState().setOpen(true);
+    const { rerender } = render(<App mode="layout" />);
+    expect(room()).toBe('392px');
+    Object.assign(width, { value: 820, tablet: true });
+    rerender(<App mode="layout" />);
+    expect(room()).toBe('400px');
+    Object.assign(width, { value: 390, tablet: false, mobile: true });
+    rerender(<App mode="layout" />);
+    expect(room()).toBe('0px');
+    act(() => useAskAiStore.getState().setOpen(false));
+    Object.assign(width, { value: 1440, mobile: false });
+    rerender(<App mode="layout" />);
+    expect(room()).toBe('0px');
+  });
+
   it('picks a dock from 1280 px, a side sheet below it, then the overlay and the sheet', () => {
     const forms: AskAiShellVariant[] = [
       askAiVariant(false, false, 1280),

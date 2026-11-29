@@ -50,6 +50,8 @@ const REFIT_DELAY_MS = 250;
 // The dock holds its width while the panel's code loads, so the grid fits once, to the final room.
 const DOCK_CLASS = 'flex h-full w-[392px] flex-none';
 const DOCK_WIDTH = '392px';
+// The tablet overlay's panel is 400 px wide.
+const OVERLAY_WIDTH = '400px';
 const SIDE_CLASS = 'absolute inset-y-0 right-0 z-30 flex shadow-[var(--shadow-floating)]';
 
 export function askAiVariant(
@@ -120,8 +122,11 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool]);
 
-  // Toasts and other fixed parts at the bottom right move left of the open panel.
-  const room = desktop && open && tool ? DOCK_WIDTH : '0px';
+  // Toasts and other fixed parts at the bottom right move left of the open
+  // panel: the dock, the side sheet, and the tablet overlay. A phone shows
+  // its toasts at the top.
+  const room =
+    !open || !tool ? '0px' : desktop ? DOCK_WIDTH : variant === 'tablet' ? OVERLAY_WIDTH : '0px';
   useEffect(() => {
     document.documentElement.style.setProperty('--ask-ai-dock', room);
   }, [room]);
