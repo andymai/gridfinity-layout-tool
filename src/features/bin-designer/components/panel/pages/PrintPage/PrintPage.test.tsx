@@ -103,6 +103,7 @@ describe('PrintPage', () => {
         phase: 'open',
         error: null,
         params: DEFAULT_BIN_PARAMS,
+        proposal: DEFAULT_BIN_PARAMS,
         generation: { status: 'complete', mesh: null, isDraft: false },
         splitPieceMeshes: [],
       },

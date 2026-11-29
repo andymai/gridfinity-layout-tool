@@ -13,7 +13,8 @@ import {
   DEFAULT_UI_STATE,
 } from '../constants/defaults';
 import type { BinParams, GenerationResult, SavedDesign } from '../types';
-import { _resetBridgeLease } from './bridgeLease';
+import { _resetBridgeLease, acquireBridgeLease } from './bridgeLease';
+import { setLiveExactSplit } from './splitPieces';
 import { registerCanvasView, type CanvasView } from '../components/PreviewCanvas/canvasViews';
 import {
   applyDesignPreview,
@@ -36,11 +37,19 @@ const workerMesh = (marker: number) => ({
 const { bridge, draftBridge, manager } = vi.hoisted(() => {
   const bridge = {
     isDestroyed: false,
+    currentRequestId: null as string | null,
     estimateGenerate: vi.fn(),
     generateImmediate: vi.fn(),
     generateSplitPreview: vi.fn(),
+    cancel: vi.fn(),
   };
-  const draftBridge = { isDestroyed: false, generateImmediate: vi.fn() };
+  const draftBridge = {
+    isDestroyed: false,
+    currentRequestId: null as string | null,
+    generateImmediate: vi.fn(),
+    generateSplitPreview: vi.fn(),
+    cancel: vi.fn(),
+  };
   const manager = {
     acquire: vi.fn(() => Promise.resolve(bridge)),
     release: vi.fn(),
@@ -54,6 +63,15 @@ vi.mock('@/shared/generation/bridge', () => ({
   bridgeManager: manager,
   MAX_TIMEOUT_MS: 180_000,
   PREVIEW_TIMEOUT_SAFETY: 1.5,
+}));
+
+const { arrivals } = vi.hoisted(() => ({ arrivals: new Set<(hash: string) => void>() }));
+vi.mock('@/shared/generation/meshStore', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  subscribeMeshFileArrivals: (listener: (hash: string) => void) => {
+    arrivals.add(listener);
+    return () => arrivals.delete(listener);
+  },
 }));
 
 // The instant draft has its own tests; here every mesh comes from the bridge.
@@ -104,11 +122,30 @@ function setLiveStatus(status: 'generating' | 'complete' | 'error'): void {
 describe('design preview', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // A queued answer a test never used must not leak into the next one.
+    for (const fn of [
+      bridge.estimateGenerate,
+      bridge.generateImmediate,
+      bridge.generateSplitPreview,
+      bridge.cancel,
+      draftBridge.generateImmediate,
+      draftBridge.generateSplitPreview,
+      draftBridge.cancel,
+    ]) {
+      fn.mockReset();
+    }
     _resetBridgeLease();
     _resetDesignPreview();
     _resetPendingMeshCache();
     bridge.estimateGenerate.mockResolvedValue(null);
-    bridge.generateImmediate.mockResolvedValue(workerMesh(1));
+    bridge.currentRequestId = null;
+    draftBridge.currentRequestId = null;
+    let requests = 0;
+    bridge.generateImmediate.mockImplementation(() => {
+      bridge.currentRequestId = `preview-${++requests}`;
+      return Promise.resolve(workerMesh(1));
+    });
+    setLiveExactSplit(null);
     bridge.generateSplitPreview.mockResolvedValue({ pieces: [] });
     draftBridge.generateImmediate.mockResolvedValue(workerMesh(2));
     manager.acquirePreview.mockResolvedValue(null);
@@ -344,7 +381,11 @@ describe('design preview', () => {
       useDesignerStore.getState().setBuiltEpoch(epoch);
       expect(preview()?.phase, 'the live canvas still shows the old pieces').toBe('applied');
 
+      // Draft pieces land first; the preview waits for the exact cut.
       useDesignerStore.getState().setSplitPieceMeshes([]);
+      expect(preview()?.phase).toBe('applied');
+
+      setLiveExactSplit(useDesignerStore.getState().params);
       expect(preview()?.phase).toBe('leaving');
     });
 
@@ -436,6 +477,154 @@ describe('design preview', () => {
       expect(liveWrite).toHaveBeenCalledWith(view);
       stopLive();
       stopPreview();
+    });
+  });
+
+  describe('a revision', () => {
+    it('keeps the shown mesh with the params it was built from until the new mesh lands', async () => {
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+      const revision = { ...PROPOSED, width: 5 };
+      const pending = deferred<ReturnType<typeof workerMesh>>();
+      bridge.generateImmediate.mockReturnValueOnce(pending.promise);
+      startDesignPreview(revision);
+
+      expect(preview()?.proposal).toBe(revision);
+      expect(preview()?.params, 'the old mesh shows with its own params').toBe(PROPOSED);
+      expect(preview()?.generation.mesh?.vertices?.[0]).toBe(1);
+
+      pending.resolve(workerMesh(7));
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+      expect(preview()?.params).toBe(revision);
+      expect(preview()?.generation.mesh?.vertices?.[0]).toBe(7);
+    });
+
+    it('ends at Apply when the shown mesh belongs to the proposal before it', async () => {
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+      bridge.generateImmediate.mockReturnValueOnce(new Promise(() => {}));
+      const revision = { ...PROPOSED, width: 5 };
+      startDesignPreview(revision);
+
+      expect(applyDesignPreview(() => useDesignerStore.getState().setParams(revision))).toBe(true);
+      expect(useDesignerStore.getState().params.width).toBe(5);
+      expect(preview(), 'no old mesh held over the applied design').toBeNull();
+    });
+  });
+
+  describe('inputs outside the design', () => {
+    it('builds again when the nozzle changes', async () => {
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+      const nozzleBefore = nozzle();
+
+      useSettingsStore.setState((s) => ({
+        settings: {
+          ...s.settings,
+          printSettings: { ...s.settings.printSettings, nozzleSizeMm: nozzleBefore + 0.2 },
+        },
+      }));
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(2));
+      expect(bridge.generateImmediate).toHaveBeenLastCalledWith(
+        withSocketNozzle(PROPOSED, nozzleBefore + 0.2),
+        undefined,
+        true,
+        0
+      );
+      useSettingsStore.setState((s) => ({
+        settings: {
+          ...s.settings,
+          printSettings: { ...s.settings.printSettings, nozzleSizeMm: nozzleBefore },
+        },
+      }));
+    });
+
+    it('builds again when the print bed changes', async () => {
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+      useLayoutStore.getState().setPrintBedSize(220);
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(2));
+    });
+
+    it('builds again when a mesh file the proposal names arrives, and not for another', async () => {
+      const withMesh: BinParams = {
+        ...PROPOSED,
+        meshAssets: { m1: { hash: 'hash-1' } } as unknown as BinParams['meshAssets'],
+      };
+      startDesignPreview(withMesh);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+      arrivals.forEach((listener) => listener('another-hash'));
+      await flush();
+      expect(bridge.generateImmediate).toHaveBeenCalledTimes(1);
+
+      arrivals.forEach((listener) => listener('hash-1'));
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(2));
+    });
+  });
+
+  it('cuts split pieces on the draft path too', async () => {
+    useLayoutStore.getState().setPrintBedSize(100);
+    manager.acquirePreview.mockResolvedValue(draftBridge);
+    bridge.estimateGenerate.mockResolvedValue(200_000);
+    draftBridge.generateSplitPreview.mockResolvedValue({
+      pieces: [
+        {
+          col: 0,
+          row: 0,
+          label: 'A',
+          widthUnits: 2,
+          depthUnits: 2,
+          offsetX: 0,
+          offsetY: 0,
+          vertices: new Float32Array(9),
+          normals: new Float32Array(9),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+        },
+      ],
+    });
+    startDesignPreview({ ...DEFAULT_BIN_PARAMS, width: 6, depth: 2 });
+    await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+    expect(draftBridge.generateSplitPreview).toHaveBeenCalled();
+    expect(preview()?.generation.isDraft).toBe(true);
+    expect(preview()?.splitPieceMeshes).toHaveLength(1);
+  });
+
+  describe('a discarded build', () => {
+    it('cancels its own request and frees the bridge at once', async () => {
+      const pending = deferred<ReturnType<typeof workerMesh>>();
+      bridge.generateImmediate.mockImplementationOnce(() => {
+        bridge.currentRequestId = 'preview-own';
+        return pending.promise;
+      });
+      bridge.cancel.mockImplementation(() => pending.reject(new Error('Generation cancelled')));
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(1));
+
+      clearDesignPreview();
+      expect(bridge.cancel).toHaveBeenCalledTimes(1);
+      const next = await acquireBridgeLease('background', undefined, 50);
+      expect(next, 'the bridge is free for the next build').not.toBeNull();
+      next?.release();
+    });
+
+    it('leaves alone a live request that took the bridge over', async () => {
+      const pending = deferred<ReturnType<typeof workerMesh>>();
+      bridge.generateImmediate.mockImplementationOnce(() => {
+        bridge.currentRequestId = 'preview-own';
+        return pending.promise;
+      });
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(1));
+
+      // The live build's request replaced the preview's.
+      bridge.currentRequestId = 'live-1';
+      clearDesignPreview();
+      expect(bridge.cancel).not.toHaveBeenCalled();
     });
   });
 });

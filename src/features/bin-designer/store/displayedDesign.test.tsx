@@ -11,9 +11,11 @@ import {
   DisplayedDesignProvider,
   createDisplayedDesignerApi,
   useDisplayedDesigner,
+  useDisplayedCutoutSelection,
   useGetDisplayed,
   type DisplayedOverride,
 } from './displayedDesign';
+import { useCutoutSelection } from './cutoutSelection';
 
 const MESH: GenerationResult = {
   vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
@@ -128,6 +130,21 @@ describe('useDisplayedDesigner', () => {
     // A live edit never reaches the displayed params.
     act(() => useDesignerStore.getState().setParam('width', 1));
     expect(result.current).toBe('6:Drawer:complete');
+  });
+
+  it('keeps the cutout editor selection on the live design', () => {
+    useCutoutSelection.setState({
+      selectedIds: new Set(['c1']),
+      previewOverrides: new Map([['c1', { x: 4 }]]),
+    });
+    const live = renderHook(() => useDisplayedCutoutSelection());
+    expect([...live.result.current.selectedIds]).toEqual(['c1']);
+
+    const { wrapper } = overrideSource(proposed);
+    const shown = renderHook(() => useDisplayedCutoutSelection(), { wrapper });
+    expect(shown.result.current.selectedIds.size).toBe(0);
+    expect(shown.result.current.previewOverrides.size).toBe(0);
+    useCutoutSelection.setState({ selectedIds: new Set(), previewOverrides: new Map() });
   });
 
   it('serves imperative reads from the same merged state', () => {

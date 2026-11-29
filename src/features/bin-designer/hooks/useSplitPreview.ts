@@ -31,7 +31,7 @@ import {
 } from '@/shared/generation/bridge';
 import type { GenerationBridge } from '@/shared/generation/bridge';
 import { useLayoutPrintBed } from './useLayoutPrintBed';
-import { computeSplitInputs, toMeshEntries } from '../utils/splitPieces';
+import { computeSplitInputs, setLiveExactSplit, toMeshEntries } from '../utils/splitPieces';
 import { markLiveSplitBuild } from '../utils/bridgeLease';
 
 export function useSplitPreview(): void {
@@ -138,6 +138,7 @@ export function useSplitPreview(): void {
         .then((result) => {
           // Dropped if a newer edit started or this edit's exact result landed.
           if (token !== genTokenRef.current || token <= finalizedTokenRef.current) return;
+          setLiveExactSplit(null);
           useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result));
         })
         .catch(() => {
@@ -181,6 +182,7 @@ export function useSplitPreview(): void {
       if (current.length > 0) {
         useDesignerStore.getState().setSplitPieceMeshes([]);
       }
+      setLiveExactSplit(null);
       return;
     }
 
@@ -238,6 +240,7 @@ export function useSplitPreview(): void {
         if (token !== genTokenRef.current) return;
         finalizedTokenRef.current = token;
         useDesignerStore.getState().setSplitPieceMeshes(toMeshEntries(result));
+        setLiveExactSplit(params);
       })
       .catch(() => {
         // Silently ignore errors (e.g., superseded requests)

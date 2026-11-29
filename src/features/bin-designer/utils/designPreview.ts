@@ -12,19 +12,27 @@
  * mesh, which leaves the epoch as it was), another design, or another kind of
  * item. After Apply it stays on top until the live canvas has built the
  * applied epoch, so the old design never shows in between, then fades.
+ *
+ * An open preview builds again when an input outside the design changes: the
+ * print nozzle, the print bed, or the arrival of a mesh file it names.
  */
 
+import { useSettingsStore } from '@/core/store/settings';
+import { useLayoutStore } from '@/core/store/layout';
+import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
+import { holderMeshHashes } from '@/shared/generation/meshRefs';
 import { useDesignerStore } from '../store/designer';
 import { useDesignPreviewStore, type DesignPreviewSession } from '../store/designPreview';
 import { copyPreviewViewToLive } from '../components/PreviewCanvas/canvasViews';
-import type { BinParams, DesignerState, GenerationResult, SplitPieceMeshEntry } from '../types';
+import type { BinParams, DesignerState, GenerationResult } from '../types';
+import { liveExactSplitParams, subscribeLiveExactSplit } from './splitPieces';
 
 /** How long the preview takes to fade out over the live canvas. */
 export const DESIGN_PREVIEW_LEAVE_MS = 220;
 /**
- * After the applied mesh lands, how long the preview waits for the live split
- * pieces before it goes anyway. A failed split build reports nothing, and the
- * preview must not stay up for good.
+ * After the applied mesh lands, how long the preview waits for the live exact
+ * split pieces before it goes anyway. A failed split build reports nothing, and
+ * the preview must not stay up for good.
  */
 const SPLIT_WAIT_MS = 20_000;
 
@@ -36,8 +44,6 @@ interface Watch {
   designId: string | null;
   readonly itemKind: DesignerState['itemKind'];
   appliedEpoch: number | null;
-  /** The live split pieces when Apply ran; the new ones replace this array. */
-  appliedSplitPieces: readonly SplitPieceMeshEntry[] | null;
   splitTimer: ReturnType<typeof setTimeout> | null;
   leaveTimer: ReturnType<typeof setTimeout> | null;
   stop: () => void;
@@ -87,7 +93,9 @@ function appliedMeshShown(w: Watch, live: DesignerState): boolean {
   if (live.generation.status === 'error') return true;
   const current = session();
   const showsPieces = (current?.splitPieceMeshes.length ?? 0) > 0;
-  if (!showsPieces || live.ui.splitPieceMeshes !== w.appliedSplitPieces) return true;
+  // Draft pieces can land before the exact cut, so only the exact cut of the
+  // applied params counts.
+  if (!showsPieces || liveExactSplitParams() === live.params) return true;
   w.splitTimer ??= setTimeout(() => {
     if (watch === w) beginLeave(w);
   }, SPLIT_WAIT_MS);
@@ -125,6 +133,7 @@ function startBuild(w: Watch, params: BinParams): void {
     if (signal.aborted) return;
     // A mesh of the proposal before this one would show under these params.
     update(w.id, {
+      params,
       generation: { status: 'error', mesh: null, isDraft: false },
       splitPieceMeshes: [],
       error: message,
@@ -137,11 +146,17 @@ function startBuild(w: Watch, params: BinParams): void {
         signal,
         onDraft: (mesh: GenerationResult) => {
           if (signal.aborted) return;
-          update(w.id, { generation: { status: 'generating', mesh, isDraft: true } });
+          // The pieces belong to the params before this draft.
+          update(w.id, {
+            params,
+            generation: { status: 'generating', mesh, isDraft: true },
+            splitPieceMeshes: [],
+          });
         },
         onBuilt: (mesh, built) => {
           if (signal.aborted) return;
           update(w.id, {
+            params,
             generation: { status: 'complete', mesh, isDraft: built.isDraft },
             splitPieceMeshes: built.splitPieceMeshes,
             error: null,
@@ -154,9 +169,45 @@ function startBuild(w: Watch, params: BinParams): void {
 }
 
 /**
+ * Build again when an input outside the design changes. Only an open preview
+ * rebuilds: after Apply, the live build reads the same inputs.
+ */
+function watchInputs(w: Watch, proposal: BinParams): () => void {
+  const rebuild = (): void => {
+    if (watch === w && session()?.phase === 'open') startDesignPreview(proposal);
+  };
+  // Compared with the values this build read, not with the store's previous
+  // state: a rebuild subscribes anew while the store still notifies, and a
+  // listener added then hears the same change again.
+  const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+  const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
+  const stopSettings = useSettingsStore.subscribe((now) => {
+    if (now.settings.printSettings.nozzleSizeMm !== nozzle) rebuild();
+  });
+  const stopLayout = useLayoutStore.subscribe((now) => {
+    if (now.layout.printBedSize !== printBedSize || now.layout.printBedDepth !== printBedDepth) {
+      rebuild();
+    }
+  });
+  const hashes = new Set(holderMeshHashes({ params: proposal }));
+  const stopArrivals =
+    hashes.size > 0
+      ? subscribeMeshFileArrivals((hash) => {
+          // After the arrival's own listeners run, for the reason above.
+          if (hashes.has(hash)) queueMicrotask(rebuild);
+        })
+      : () => {};
+  return () => {
+    stopSettings();
+    stopLayout();
+    stopArrivals();
+  };
+}
+
+/**
  * Show `params` as a proposal over the live design. A new proposal replaces
- * the one shown, which stays on screen until the new mesh lands. Refused
- * (false) for anything but a bin.
+ * the one shown, whose mesh stays on screen with its own params until the new
+ * mesh lands. Refused (false) for anything but a bin.
  */
 export function startDesignPreview(params: BinParams): boolean {
   const live = useDesignerStore.getState();
@@ -172,21 +223,28 @@ export function startDesignPreview(params: BinParams): boolean {
     designId: live.currentDesignId,
     itemKind: live.itemKind,
     appliedEpoch: null,
-    appliedSplitPieces: null,
     splitTimer: null,
     leaveTimer: null,
     stop: () => {},
   };
-  w.stop = useDesignerStore.subscribe((state) => onDesignerChange(w, state));
+  const stopDesigner = useDesignerStore.subscribe((state) => onDesignerChange(w, state));
+  const stopSplit = subscribeLiveExactSplit(() => onDesignerChange(w, useDesignerStore.getState()));
+  const stopInputs = watchInputs(w, params);
+  w.stop = () => {
+    stopDesigner();
+    stopSplit();
+    stopInputs();
+  };
   watch = w;
 
-  const keep = previous?.phase === 'open' ? previous : null;
+  const keep = previous?.phase === 'open' && previous.generation.mesh ? previous : null;
   useDesignPreviewStore.setState({
     session: {
       id,
       phase: 'open',
       error: null,
-      params,
+      proposal: params,
+      params: keep?.params ?? params,
       generation: {
         status: 'generating',
         mesh: keep?.generation.mesh ?? null,
@@ -216,7 +274,6 @@ export function applyDesignPreview(mutate: () => void): boolean {
   const w = watch;
   const current = session();
   if (!w || !current || current.id !== w.id || current.phase !== 'open') return false;
-  const splitBefore = useDesignerStore.getState().ui.splitPieceMeshes;
   applying = true;
   try {
     mutate();
@@ -227,15 +284,14 @@ export function applyDesignPreview(mutate: () => void): boolean {
 
   // The live build of the same params takes over; this one would only race it.
   w.controller.abort();
-  if (!current.generation.mesh) {
-    // Nothing on screen to hold over the live canvas.
+  if (!current.generation.mesh || current.params !== current.proposal) {
+    // Nothing of the applied proposal is on screen to hold over the live canvas.
     end();
     return true;
   }
   const live = useDesignerStore.getState();
   w.params = live.params;
   w.appliedEpoch = live.generation.epoch;
-  w.appliedSplitPieces = splitBefore;
   update(w.id, { phase: 'applied' });
   if (appliedMeshShown(w, live)) beginLeave(w);
   return true;

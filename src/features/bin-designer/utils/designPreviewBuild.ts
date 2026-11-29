@@ -47,6 +47,33 @@ function assertLiveIdle(): void {
   if (liveBuilding()) throw new LiveBuildTookBridge();
 }
 
+/**
+ * Send `request` on `target`. When `signal` aborts while the request is still
+ * the bridge's current one, cancel it and free the lease. A request that a
+ * live build replaced is the live build's now, and stays.
+ */
+async function sendOwned<T>(
+  target: GenerationBridge,
+  request: () => Promise<T>,
+  signal: AbortSignal,
+  release: () => void
+): Promise<T> {
+  const pending = request();
+  // A send claims the bridge's current request id in the same tick, unless the
+  // result cache answered it.
+  const own = target.currentRequestId;
+  const onAbort = (): void => {
+    if (own !== null && target.currentRequestId === own) target.cancel();
+    release();
+  };
+  signal.addEventListener('abort', onAbort, { once: true });
+  try {
+    return await pending;
+  } finally {
+    signal.removeEventListener('abort', onAbort);
+  }
+}
+
 function needsSplitPieces(params: BinParams): { width: number; depth: number } | null {
   const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
   const maxGrid = binSplitChunkUnits(params, printBedSize, printBedDepth);
@@ -95,10 +122,30 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
     return;
   }
   const draftBridge = await bridgeManager.acquirePreview().catch(() => null);
+
+  /** The split pieces of `params`, cut on `target`, when the design is larger than the bed. */
+  const splitPieces = async (target: GenerationBridge): Promise<readonly SplitPieceMeshEntry[]> => {
+    const maxGrid = needsSplitPieces(params);
+    if (!maxGrid) return [];
+    const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
+      params,
+      maxGrid,
+      nozzleSizeMm
+    );
+    assertLiveIdle();
+    return toMeshEntries(
+      await target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig })
+    );
+  };
+
   try {
     for (;;) {
       const lease = await acquireBridgeLease('preview', signal);
       if (!lease) return;
+      // A discarded build frees the bridge at once, so the next proposal or a
+      // background render does not wait for a result nobody will show.
+      const send = <T>(target: GenerationBridge, request: () => Promise<T>): Promise<T> =>
+        sendOwned(target, request, signal, lease.release);
       try {
         const predictedMs = await bridge.estimateGenerate(genParams);
         if (aborted()) return;
@@ -106,38 +153,22 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
 
         if (draft && buildsDraftOnly(predictedMs, draft)) {
           assertLiveIdle();
-          const result = await draft.generateImmediate(genParams, () => {});
+          const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
-          job.onBuilt(toMeshPayload(result), { isDraft: true, splitPieceMeshes: [] });
+          const pieces = await splitPieces(draft);
+          if (aborted()) return;
+          job.onBuilt(toMeshPayload(result), { isDraft: true, splitPieceMeshes: pieces });
           return;
         }
 
         assertLiveIdle();
-        const result = await bridge.generateImmediate(
-          genParams,
-          undefined,
-          true,
-          exactTimeoutFloorMs(predictedMs)
+        const result = await send(bridge, () =>
+          bridge.generateImmediate(genParams, undefined, true, exactTimeoutFloorMs(predictedMs))
         );
         if (aborted()) return;
-
-        let splitPieceMeshes: readonly SplitPieceMeshEntry[] = [];
-        const maxGrid = needsSplitPieces(params);
-        if (maxGrid) {
-          const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
-            params,
-            maxGrid,
-            nozzleSizeMm
-          );
-          assertLiveIdle();
-          splitPieceMeshes = toMeshEntries(
-            await bridge.generateSplitPreview(params, cutPlanesX, cutPlanesY, {
-              splitConnectorConfig,
-            })
-          );
-          if (aborted()) return;
-        }
-        job.onBuilt(toMeshPayload(result), { isDraft: false, splitPieceMeshes });
+        const pieces = await splitPieces(bridge);
+        if (aborted()) return;
+        job.onBuilt(toMeshPayload(result), { isDraft: false, splitPieceMeshes: pieces });
         return;
       } catch (e) {
         if (aborted()) return;

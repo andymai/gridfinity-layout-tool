@@ -26,6 +26,7 @@ function setPreviewStatus(status: GenerationStatus | null): void {
             phase: 'open',
             error: null,
             params: DEFAULT_BIN_PARAMS,
+            proposal: DEFAULT_BIN_PARAMS,
             generation: { status, mesh: null, isDraft: false },
             splitPieceMeshes: [],
           },

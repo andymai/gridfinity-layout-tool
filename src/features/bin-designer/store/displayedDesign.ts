@@ -10,8 +10,15 @@ import { createContext, useContext } from 'react';
 import { useStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { DEFAULT_UI_STATE } from '../constants';
-import type { BinParams, DesignerState, GenerationState, SplitPieceMeshEntry } from '../types';
+import type {
+  BinParams,
+  Cutout,
+  DesignerState,
+  GenerationState,
+  SplitPieceMeshEntry,
+} from '../types';
 import { useDesignerStore } from './designer';
+import { useCutoutSelection } from './cutoutSelection';
 
 export type DisplayedDesignerApi = Pick<
   StoreApi<DesignerState>,
@@ -31,6 +38,27 @@ export const DisplayedDesignProvider = DisplayedDesignContext.Provider;
 
 export function useDisplayedDesigner<T>(selector: (state: DesignerState) => T): T {
   return useStore(useContext(DisplayedDesignContext), selector);
+}
+
+interface DisplayedCutoutSelection {
+  readonly selectedIds: ReadonlySet<string>;
+  readonly previewOverrides: ReadonlyMap<string, Partial<Cutout>>;
+}
+
+const NO_CUTOUT_SELECTION: DisplayedCutoutSelection = {
+  selectedIds: new Set(),
+  previewOverrides: new Map(),
+};
+
+/**
+ * The cutout editor's selection and drag overrides, for the live design only.
+ * They name live cutout ids, which a proposal can reuse for other pockets.
+ */
+export function useDisplayedCutoutSelection(): DisplayedCutoutSelection {
+  const showsLive = useContext(DisplayedDesignContext) === useDesignerStore;
+  const selectedIds = useCutoutSelection((s) => s.selectedIds);
+  const previewOverrides = useCutoutSelection((s) => s.previewOverrides);
+  return showsLive ? { selectedIds, previewOverrides } : NO_CUTOUT_SELECTION;
 }
 
 /** For reads inside event handlers, which must not capture a render's value. */

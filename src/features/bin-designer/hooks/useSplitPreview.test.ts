@@ -11,6 +11,7 @@ import {
 } from '@/features/bin-designer/constants/defaults';
 import type { GenerationStatus } from '@/features/bin-designer/types';
 import { liveBuilding } from '../utils/bridgeLease';
+import { liveExactSplitParams } from '../utils/splitPieces';
 
 // ── Bridge mock ──────────────────────────────────────────────────────────────
 
@@ -267,6 +268,19 @@ describe('useSplitPreview', () => {
     resolveSplit(makeSplitResult(2));
     await flush();
     expect(liveBuilding()).toBe(false);
+  });
+
+  it('names the params of exact pieces, and nothing for draft ones', async () => {
+    mockPreviewBridge = { generateSplitPreview: mockDraftGenerateSplitPreview, isDestroyed: false };
+    setOversizedExplodedState();
+    renderHook(() => useSplitPreview());
+    await flush();
+    expect(mockDraftGenerateSplitPreview).toHaveBeenCalled();
+    expect(liveExactSplitParams(), 'draft pieces are not the exact cut').toBeNull();
+
+    completeMainGeneration();
+    await flush();
+    expect(liveExactSplitParams()).toBe(useDesignerStore.getState().params);
   });
 
   it('calls bridge after main generation completes (depth split)', async () => {

@@ -247,6 +247,7 @@ describe('regenerateThumbnail', () => {
       phase: 'open' as const,
       error: null,
       params: makeParams(),
+      proposal: makeParams(),
       generation: { status: 'generating' as const, mesh: null, isDraft: false },
       splitPieceMeshes: [],
     };

@@ -42,6 +42,7 @@ function session(patch: Partial<DesignPreviewSession> = {}): DesignPreviewSessio
     phase: 'open',
     error: null,
     params: { ...DEFAULT_BIN_PARAMS, width: 5 },
+    proposal: { ...DEFAULT_BIN_PARAMS, width: 5 },
     generation: { status: 'complete', mesh: MESH, isDraft: false },
     splitPieceMeshes: [],
     ...patch,

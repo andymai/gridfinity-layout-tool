@@ -40,3 +40,26 @@ export function toMeshEntries(result: SplitPreviewResult): SplitPieceMeshEntry[]
     })
   );
 }
+
+/**
+ * The params whose exact split pieces the live canvas shows, by identity, or
+ * null while it shows draft pieces or none. A proposal that shows pieces holds
+ * over the live canvas until this names the applied params.
+ */
+let liveExactSplit: BinParams | null = null;
+const liveExactSplitListeners = new Set<() => void>();
+
+export function setLiveExactSplit(params: BinParams | null): void {
+  if (liveExactSplit === params) return;
+  liveExactSplit = params;
+  for (const listener of liveExactSplitListeners) listener();
+}
+
+export function liveExactSplitParams(): BinParams | null {
+  return liveExactSplit;
+}
+
+export function subscribeLiveExactSplit(listener: () => void): () => void {
+  liveExactSplitListeners.add(listener);
+  return () => liveExactSplitListeners.delete(listener);
+}

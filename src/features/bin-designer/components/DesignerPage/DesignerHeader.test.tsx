@@ -253,6 +253,7 @@ describe('DesignerHeader', () => {
           phase: 'open',
           error: null,
           params: DEFAULT_BIN_PARAMS,
+          proposal: DEFAULT_BIN_PARAMS,
           generation: { status: 'complete', mesh: readyMesh, isDraft: false },
           splitPieceMeshes: [],
         },

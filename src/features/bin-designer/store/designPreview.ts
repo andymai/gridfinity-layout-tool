@@ -5,6 +5,7 @@
  */
 
 import { create } from 'zustand';
+import type { BinParams } from '../types';
 import type { DisplayedOverride } from './displayedDesign';
 
 /**
@@ -18,6 +19,12 @@ export type DesignPreviewPhase = 'open' | 'applied' | 'leaving';
 export interface DesignPreviewSession extends DisplayedOverride {
   readonly id: number;
   readonly phase: DesignPreviewPhase;
+  /**
+   * The design asked for. `params` is the design the shown mesh belongs to: a
+   * revision keeps the last proposal's params and mesh together until its own
+   * mesh lands.
+   */
+  readonly proposal: BinParams;
   /** Why the build failed, when `generation.status` is `error`. */
   readonly error: string | null;
 }
