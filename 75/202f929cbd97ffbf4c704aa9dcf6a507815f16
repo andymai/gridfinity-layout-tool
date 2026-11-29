@@ -1,0 +1,66 @@
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 6270
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/features/layout-library/hooks/useLayoutRouting.test.ts
+  s_cbdce95362cca9::t_61238fbaa414c7 231-240
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.test.tsx
+  s_cbdce95362cca9::t_21de30a89ad0f9 99-101
+  s_cbdce95362cca9::t_1981dbc27eebff 1,81-98,102
+  s_cbdce95362cca9::t_246eafd1e6c079 8,63-67
+  s_cbdce95362cca9::t_7b84cfb1335ab1 103
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 6270
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5757
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_246eafd1e6c079 7170-7171
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5757
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 6101
+src/shared/changes/changeLinkFragment.ts
+  s_cbdce95362cca9::t_f36e41c984a5bf 12-14,21,23,26,32-43
+  s_cbdce95362cca9::t_b5b3bac92a00d9 16-20
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/features/ask-ai/components/AskAiChangesLink/AskAiChangesLink.tsx
+  s_cbdce95362cca9::t_246eafd1e6c079 12-16,40-45,68-70,118,171,179
+  s_cbdce95362cca9::t_21de30a89ad0f9 123
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5757
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_c27d4d24eaa372 5928
+src/shared/changes/changeLinkFragment.test.ts
+  s_cbdce95362cca9::t_f36e41c984a5bf 3-8,11,13,18-20
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_cbdce95362cca9::t_b5b3bac92a00d9 9,94-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75202f929cbd97ffbf4c704aa9dcf6a507815f16",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
