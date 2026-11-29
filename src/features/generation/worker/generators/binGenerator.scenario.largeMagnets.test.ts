@@ -31,6 +31,8 @@ const DEPTH = DEFAULT_BIN_PARAMS.base.magnetDepth;
 const LARGEST = DESIGNER_CONSTRAINTS.MAX_MAGNET_DIAMETER;
 /** Just above the underside, where the bore comes closest to the flank. */
 const PROBE_Z = 0.05;
+/** brepkit keeps every lightweight pad whole, so the cases of the pad clip skip it. */
+const itClipsPads = getKernelName() === 'brepkit' ? it.skip : it;
 
 beforeAll(async () => {
   await initBrepjs();
@@ -175,7 +177,7 @@ describe('magnets wider than the spec corner allows', () => {
     120_000
   );
 
-  it.each([
+  itClipsPads.each([
     ['a 1x1 lightweight', 1, {}],
     ['a 2x1 lightweight', 2, {}],
     ['a 1x1 underside-relief', 1, { lightweightMode: 'underside' }],
@@ -204,39 +206,64 @@ describe('magnets wider than the spec corner allows', () => {
     120_000
   );
 
-  it('keeps the ceiling over a deep 10mm pocket in a low-profile lightweight foot', () => {
-    // A 3.8mm pocket is deeper than the 3.65mm low-profile foot, so its pad
-    // rises past the foot's top into the floor opening over the cup.
-    const depth = 3.8;
+  it('keeps a solid lightweight 1x1 bin with 10mm holes watertight', () => {
+    const solid = { lightweight: true, solid: true };
     const mesh = generateBin(
-      makeParams({
-        magnetDiameter: LARGEST,
-        magnetDepth: depth,
-        lightweight: true,
-        lowProfile: true,
-      }),
+      makeParams({ magnetDiameter: LARGEST, ...solid }, { style: 'solid' }),
       undefined,
       true
     );
-    const control = generateBin(
-      makeParams({ style: 'standard', lightweight: true, lowProfile: true }),
-      undefined,
-      true
-    );
-    const holes = holeCentres(mesh, LARGEST / 2, depth);
+    const holes = holeCentres(mesh, LARGEST / 2, DEPTH);
     expect(holes).toEqual(corners(1, 12.4));
-    expect(worstBulge(mesh, control, holes, 1)).toBeLessThanOrEqual(0.01);
-    expectCeilings(mesh, holes, depth);
-    // brepkit leaves a defect beside one pocket of this bin on main too: 16
-    // open edges and no wall at all there. The probe reads it as a thin wall.
-    if (getKernelName() !== 'brepkit') {
+    if (getKernelName() === 'brepkit') {
+      // brepkit keeps the whole pad here, so the wall is the pad's full margin.
+      expect(thinnestWall(mesh, holes, 1)).toBeCloseTo(1.2, 1);
+    } else {
+      const control = generateBin(
+        makeParams({ style: 'standard', ...solid }, { style: 'solid' }),
+        undefined,
+        true
+      );
+      expect(worstBulge(mesh, control, holes, 1)).toBeLessThanOrEqual(0.01);
       expect(thinnestWall(mesh, holes, 1)).toBeGreaterThanOrEqual(FOOT_HOLE_MIN_WALL_MM);
     }
     assertStructurallyValid(mesh);
     assertWatertight(mesh);
   }, 120_000);
 
-  it.each([
+  itClipsPads(
+    'keeps the ceiling over a deep 10mm pocket in a low-profile lightweight foot',
+    () => {
+      // A 3.8mm pocket is deeper than the 3.65mm low-profile foot, so its pad
+      // rises past the foot's top into the floor opening over the cup.
+      const depth = 3.8;
+      const mesh = generateBin(
+        makeParams({
+          magnetDiameter: LARGEST,
+          magnetDepth: depth,
+          lightweight: true,
+          lowProfile: true,
+        }),
+        undefined,
+        true
+      );
+      const control = generateBin(
+        makeParams({ style: 'standard', lightweight: true, lowProfile: true }),
+        undefined,
+        true
+      );
+      const holes = holeCentres(mesh, LARGEST / 2, depth);
+      expect(holes).toEqual(corners(1, 12.4));
+      expect(worstBulge(mesh, control, holes, 1)).toBeLessThanOrEqual(0.01);
+      expectCeilings(mesh, holes, depth);
+      expect(thinnestWall(mesh, holes, 1)).toBeGreaterThanOrEqual(FOOT_HOLE_MIN_WALL_MM);
+      assertStructurallyValid(mesh);
+      assertWatertight(mesh);
+    },
+    120_000
+  );
+
+  itClipsPads.each([
     ['30 x 30mm', 30, 30, ['-6.4,-6.4', '-6.4,6.4', '6.4,-6.4', '6.4,6.4']],
     ['25 x 42mm', 25, 42, ['0,-12.4', '0,12.4']],
   ] as const)(

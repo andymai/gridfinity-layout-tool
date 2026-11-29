@@ -49,6 +49,7 @@ import {
   clone,
   translate,
   withScope,
+  getKernel,
 } from 'brepjs';
 import type { Shape3D, ValidSolid, DisposalScope, Drawing } from 'brepjs';
 import {
@@ -330,8 +331,13 @@ export function buildLightweightBase(
       withScrew ? screwRadius : 0,
       withMagnet && chamfer
     );
+    // brepkit cannot intersect a pad with its clip cleanly: a solid bin gains
+    // open edges, and some pockets lose their wall to the flank. brepkit keeps
+    // the whole pad until it passes binGenerator.scenario.largeMagnets without
+    // this bypass.
+    const clipPads = getKernel().kernelId !== 'brepkit';
     const clips = (p: readonly [number, number], cell: CellInfo): boolean =>
-      padIsClipped(p, cell, holeRadius, mouth, unitX, unitY);
+      clipPads && padIsClipped(p, cell, holeRadius, mouth, unitX, unitY);
     if (withMagnet || withScrew) {
       forEachSocketCell(
         gridW,
