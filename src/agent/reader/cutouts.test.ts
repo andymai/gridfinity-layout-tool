@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams } from '@/shared/types/bin';
+import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
+import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
 import { readCutouts } from './cutouts';
 
 const pocket = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -16,10 +21,17 @@ const pocket = (id: string, extra: Record<string, unknown> = {}) => ({
   ...extra,
 });
 
+const settings = (cutouts: unknown[], lid: unknown[] = [], lidOn = lid.length > 0) => ({
+  ...DEFAULT_BIN_PARAMS,
+  cutoutConfig: { topOffset: 0 },
+  cutouts,
+  lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: lidOn, cutouts: lid },
+});
+
 const open = (cutouts: unknown[], lid: unknown[] = [], solid = true) => ({
   id: 'd1',
   name: 'Tool tray',
-  params: { cutouts, lid: { enabled: lid.length > 0, cutouts: lid } },
+  params: settings(cutouts, lid),
   board: { width: 81.5, depth: 39.5, shaped: false, solid },
 });
 
@@ -58,6 +70,17 @@ describe('readCutouts', () => {
     ]);
   });
 
+  it('lists the stored pockets, with no fill depth, when the generator cannot plan the settings', () => {
+    const broken = {
+      ...open([pocket('c1')]),
+      params: { ...settings([pocket('c1')]), cutoutConfig: null },
+    };
+    const data = readCutouts(broken);
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.cutouts).toMatchObject({ fillMm: null, total: 1, pockets: [{ id: 'c1' }] });
+    expect(formatReadMyCutouts(data)).not.toContain('The fill above the floor');
+  });
+
   it('cuts a long list at 100 pockets and says how many there are', () => {
     const many = Array.from({ length: 130 }, (_, i) => pocket(`c${i}`));
     const data = readCutouts(open(many));
@@ -80,7 +103,7 @@ describe('readCutouts', () => {
   it('counts the lid pockets only on a lid that is on', () => {
     const off = {
       ...open([pocket('c1')]),
-      params: { cutouts: [pocket('c1')], lid: { enabled: false, cutouts: [pocket('l1')] } },
+      params: settings([pocket('c1')], [pocket('l1')], false),
     };
     expect(readCutouts(off).cutouts?.lidPockets).toBe(0);
   });
@@ -131,13 +154,13 @@ describe('formatReadMyCutouts', () => {
     const text = formatReadMyCutouts(
       readCutouts(
         open([
-          pocket('f1', { depthMode: 'floor', cutDepth: 17.5 }),
+          pocket('f1', { depthMode: 'floor', cutDepth: 12.5 }),
           pocket('e1', { shape: 'circle', width: 20, depth: 40 }),
           pocket('r1', { shape: 'circle', width: 20, depth: 20 }),
         ])
       )
     );
-    expect(text).toContain('17.5 mm deep, held to the floor');
+    expect(text).toContain('12.5 mm deep, held to the floor');
     expect(text).toContain('circle "Pliers", an ellipse 20 x 40 mm');
     expect(text).toContain('circle "Pliers", 20 mm across');
   });
@@ -231,5 +254,89 @@ describe('grouped pockets', () => {
       ['a', 3],
       ['b', 3],
     ]);
+  });
+});
+
+describe('the read follows the generator', () => {
+  const params = settings([...MIXED_CUTOUTS]) as unknown as BinParams;
+  const data = readCutouts({ ...open([]), params });
+
+  it('lists each copy that the cut plan cuts, at the place and depth of that copy', () => {
+    const fill = cutoutDepthFrame(params).fillDepthMm;
+    const planned = planCutoutCuts(params.cutouts, params, { through: true }).flatMap((unit) =>
+      unitCopies(unit).flatMap((copy) =>
+        copy.map((c, j) => {
+          const id = unit.kind === 'single' ? unit.cutout.id : unit.members[j].id;
+          const through = unit.kind === 'single' && unit.through;
+          return `${id} ${c.x},${c.y} ${through ? 'through' : Math.min(c.cutDepth, fill)}`;
+        })
+      )
+    );
+    const cut = (data.cutouts?.pockets ?? [])
+      .filter((p) => !p.hidden && p.shape !== 'text' && p.shape !== 'mesh')
+      .map((p) => `${p.id} ${p.x},${p.y} ${p.depthMode === 'through' ? 'through' : p.cutDepth}`);
+    expect(cut.sort()).toEqual(planned.sort());
+    expect(data.cutouts?.total).toBe(15);
+  });
+
+  it('reads the group rules as the plan does: the subtract front, and the repeat one member stores', () => {
+    const pockets = data.cutouts?.pockets ?? [];
+    expect(pockets.filter((p) => p.front).map((p) => p.id)).toEqual(['hole']);
+    expect(pockets.filter((p) => p.id === 'c').map((p) => [p.y, p.repeat?.index])).toEqual([
+      [2, 1],
+      [14, 2],
+      [26, 3],
+    ]);
+    expect(pockets.find((p) => p.id === 'caption')).toMatchObject({ groupOp: null, repeat: null });
+  });
+
+  it('cuts a grouped through cut as a pocket, since a group cannot open the floor', () => {
+    const grouped = readCutouts(
+      open([
+        pocket('a', { groupId: 'g', depthMode: 'through', cutDepth: 10 }),
+        pocket('b', { groupId: 'g', x: 40 }),
+      ])
+    );
+    expect(grouped.cutouts?.pockets.map((p) => p.depthMode)).toEqual(['fixed', 'fixed']);
+  });
+
+  it('reads a mesh imprint in a group as it cuts: alone, outside the boolean', () => {
+    const mixed = readCutouts(
+      open([
+        pocket('a', { groupId: 'g', groupOp: 'subtract' }),
+        pocket('m', { shape: 'mesh', groupId: 'g', zIndex: 5, meshId: 'm1' }),
+        pocket('b', { groupId: 'g', groupOp: 'subtract', x: 40, zIndex: 1 }),
+      ])
+    );
+    expect(mixed.cutouts?.pockets.map((p) => [p.id, p.groupOp, p.front])).toEqual([
+      ['a', 'subtract', false],
+      ['b', 'subtract', true],
+      ['m', null, false],
+    ]);
+  });
+});
+
+describe('cut facts in the read', () => {
+  it('names the fill depth, a split depth, the fit clearance and how an exclude group cuts', () => {
+    const text = formatReadMyCutouts(
+      readCutouts(
+        open([
+          pocket('s1', {
+            width: 20,
+            depth: 10,
+            cutDepth: 4,
+            cornerRadius: 0,
+            split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 9 },
+          }),
+          pocket('c1', { shape: 'circle', width: 10, depth: 10, clearance: 0.4 }),
+          pocket('x1', { groupId: 'gx', groupOp: 'exclude', x: 40 }),
+          pocket('x2', { groupId: 'gx', groupOp: 'exclude', x: 45 }),
+        ])
+      )
+    );
+    expect(text).toMatch(/The fill above the floor is \d+(\.\d)? mm deep\./);
+    expect(text).toContain('9 mm deep on one side of its split line and 4 mm on the other');
+    expect(text).toContain('cut 0.4 mm larger across for fit');
+    expect(text).toContain('which cuts where some, but not all, of its shapes are');
   });
 });

@@ -1,12 +1,21 @@
-import { CUTOUT_READER_LIMITS, GROUP_OPS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
+import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
-import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import type { BinParams, Cutout } from '@/shared/types/bin';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import {
+  cutToolDepth,
+  planCutoutCuts,
+  subtractFront,
+  unitCopies,
+} from '@/shared/utils/cutoutCutPlan';
+import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
+import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { clearedProfile } from '@/shared/utils/cutoutFit';
+import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import type { OpenDesign } from './designs';
 
-type Cutout = Parameters<typeof expandCutoutArray>[0];
 type Raw = Record<string, unknown>;
-type GroupOp = NonNullable<PocketSummary['groupOp']>;
 
 const round = (value: number): number => Math.round(value * 10) / 10;
 
@@ -19,128 +28,109 @@ const bounded = (value: unknown, min: number, max: number): number =>
 const isShape = (value: unknown): value is PocketSummary['shape'] =>
   (POCKET_SHAPES as readonly unknown[]).includes(value);
 
+const isCutout = (raw: unknown): raw is Cutout =>
+  raw !== null &&
+  typeof raw === 'object' &&
+  typeof (raw as Raw).id === 'string' &&
+  isShape((raw as Raw).shape);
+
 interface Facts {
   readonly id: string;
-  readonly shape: PocketSummary['shape'];
   readonly repeat: PocketSummary['repeat'];
+  readonly through: boolean;
   readonly groupOp: PocketSummary['groupOp'];
   readonly front: boolean;
+  /** The fill above the floor, which no tool reaches past; null when the copy cuts no tool. */
+  readonly fill: number | null;
 }
 
-function pocketOf(cutout: Raw, facts: Facts): PocketSummary {
+function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
+  const { fill } = facts;
+  const deep = fill === null ? copy.cutDepth : facts.through ? fill : cutToolDepth(copy, fill);
+  const shallow = fill === null || facts.through ? deep : Math.min(shallowerDepth(copy), fill);
   return {
     id: facts.id.slice(0, 64),
-    shape: facts.shape,
-    x: bounded(cutout.x, -10_000, 10_000),
-    y: bounded(cutout.y, -10_000, 10_000),
-    width: bounded(cutout.width, 0, 10_000),
-    depth: bounded(cutout.depth, 0, 10_000),
-    rotation: bounded(cutout.rotation, -360, 360),
-    cutDepth: bounded(cutout.cutDepth, 0, 10_000),
-    depthMode:
-      cutout.depthMode === 'floor' || cutout.depthMode === 'through' ? cutout.depthMode : 'fixed',
-    label:
-      typeof cutout.label === 'string' ? cutout.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
-    group: typeof cutout.groupId === 'string' ? cutout.groupId.slice(0, 64) : null,
-    hidden: cutout.hidden === true,
+    shape: copy.shape,
+    x: bounded(copy.x, -10_000, 10_000),
+    y: bounded(copy.y, -10_000, 10_000),
+    width: bounded(copy.width, 0, 10_000),
+    depth: bounded(copy.depth, 0, 10_000),
+    rotation: bounded(copy.rotation, -360, 360),
+    cutDepth: bounded(deep, 0, 10_000),
+    splitDepth: shallow < deep ? bounded(shallow, 0, 10_000) : null,
+    depthMode: facts.through ? 'through' : copy.depthMode === 'floor' ? 'floor' : 'fixed',
+    clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
+    label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
+    group: typeof copy.groupId === 'string' ? copy.groupId.slice(0, 64) : null,
+    hidden: copy.hidden === true,
     repeat: facts.repeat,
     groupOp: facts.groupOp,
     front: facts.front,
   };
 }
 
-const isCutout = (raw: unknown): raw is Raw =>
-  raw !== null &&
-  typeof raw === 'object' &&
-  typeof (raw as Raw).id === 'string' &&
-  isShape((raw as Raw).shape);
+const repeatOf = (index: number, of: number): PocketSummary['repeat'] =>
+  of > 1 ? { index: index + 1, of } : null;
 
-// The app caps the copies of a repeat, and a throw on broken data keeps the stored pocket.
-function copiesOf<T>(expand: () => T[], fallback: T[]): T[] {
-  try {
-    return expand();
-  } catch {
-    return fallback;
+/** A unit of the generator's own cut plan, copy by copy, each copy under its stored id. */
+function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
+  const copies = unitCopies(unit);
+  if (unit.kind === 'single') {
+    return copies.map(([copy], i) =>
+      pocketOf(copy, {
+        id: unit.cutout.id,
+        repeat: repeatOf(i, copies.length),
+        through: unit.through,
+        groupOp: null,
+        front: false,
+        fill,
+      })
+    );
   }
-}
-
-const opOf = (members: readonly Raw[]): GroupOp => {
-  const op = members[0]?.groupOp;
-  return (GROUP_OPS as readonly unknown[]).includes(op) ? (op as GroupOp) : 'union';
-};
-
-/**
- * The member that a subtract group cuts away from the rest, as the generator
- * picks it: the highest z-index, and on a tie the latest in the list.
- */
-function frontOf(members: readonly Raw[]): Raw | null {
-  let front: Raw | null = null;
-  let frontZ = -Infinity;
-  for (const member of members) {
-    const z =
-      typeof member.zIndex === 'number' && Number.isFinite(member.zIndex) ? member.zIndex : 0;
-    if (z >= frontZ) {
-      front = member;
-      frontZ = z;
-    }
-  }
-  return front;
-}
-
-/** An ungrouped cutout as its pockets: one, or each copy of its repeat. */
-function loosePockets(cutout: Raw): PocketSummary[] {
-  const facts = { id: cutout.id as string, shape: cutout.shape as PocketSummary['shape'] };
-  const copies = cutout.array
-    ? copiesOf(() => expandCutoutArray(cutout as unknown as Cutout), [cutout as unknown as Cutout])
-    : [cutout as unknown as Cutout];
-  return copies.map((copy, i) =>
-    pocketOf(copy as unknown as Raw, {
-      ...facts,
-      repeat: copies.length > 1 ? { index: i + 1, of: copies.length } : null,
-      groupOp: null,
-      front: false,
-    })
-  );
-}
-
-/** A group's pockets, copy by copy, with the repeat that the worker gives the whole group. */
-function groupPockets(members: readonly Raw[]): PocketSummary[] {
-  // The generator leaves hidden shapes and text out of the boolean, so a
-  // hidden front shape stops subtracting and the next one takes its place.
-  const cuts = members.filter((m) => m.hidden !== true && m.shape !== 'text');
-  const op = opOf(cuts);
-  const front = op === 'subtract' && cuts.length > 1 ? frontOf(cuts) : null;
-  const typed = members as unknown as Cutout[];
-  const copies = copiesOf(() => expandCutoutGroup(typed), [typed]);
+  const front = subtractFront(unit);
   return copies.flatMap((copy, i) =>
     copy.map((placed, j) =>
-      pocketOf(placed as unknown as Raw, {
-        id: members[j].id as string,
-        shape: members[j].shape as PocketSummary['shape'],
-        repeat: copies.length > 1 ? { index: i + 1, of: copies.length } : null,
-        groupOp: op,
-        front: members[j] === front,
+      pocketOf(placed, {
+        id: unit.members[j].id,
+        repeat: repeatOf(i, copies.length),
+        through: false,
+        groupOp: unit.op,
+        front: unit.members[j] === front,
+        fill,
       })
     )
   );
 }
 
-/** The pockets in list order, each group at the place of its first member. */
-function pocketsOf(list: readonly unknown[]): PocketSummary[] {
-  const cutouts = list.filter(isCutout);
-  const groups = new Map<string, Raw[]>();
-  for (const cutout of cutouts) {
-    if (typeof cutout.groupId !== 'string') continue;
-    const members = groups.get(cutout.groupId);
-    if (members) members.push(cutout);
-    else groups.set(cutout.groupId, [cutout]);
+const loose = (cutout: Cutout): Facts => ({
+  id: cutout.id,
+  repeat: null,
+  through: false,
+  groupOp: null,
+  front: false,
+  fill: null,
+});
+
+/**
+ * The pockets in list order, each group at its first member that cuts. The
+ * cut ones come from the generator's plan; a hidden cutout and a caption list
+ * as stored, and a mesh imprint repeats as the mesh stage cuts it, alone.
+ */
+function pocketsOf(params: BinParams, cutouts: readonly Cutout[]): PocketSummary[] {
+  const fill = cutoutDepthFrame(params).fillDepthMm;
+  const units = new Map<Cutout, CutoutCutUnit>();
+  for (const unit of planCutoutCuts(cutouts, params, { through: true })) {
+    units.set(unit.kind === 'single' ? unit.cutout : unit.members[0], unit);
   }
-  const done = new Set<string>();
   return cutouts.flatMap((cutout) => {
-    if (typeof cutout.groupId !== 'string') return loosePockets(cutout);
-    if (done.has(cutout.groupId)) return [];
-    done.add(cutout.groupId);
-    return groupPockets(groups.get(cutout.groupId) ?? [cutout]);
+    const unit = units.get(cutout);
+    if (unit) return unitPockets(unit, fill);
+    if (cutout.hidden === true || cutout.shape === 'text') return [pocketOf(cutout, loose(cutout))];
+    if (cutout.shape !== 'mesh') return [];
+    const copies = expandCutoutArray(cutout);
+    return copies.map((copy, i) =>
+      pocketOf(copy, { ...loose(cutout), repeat: repeatOf(i, copies.length), fill })
+    );
   });
 }
 
@@ -172,9 +162,21 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   }
   // The pockets of a bin that is not solid stay stored, but the print has none.
   if (!open.board.solid) return { cutouts: null, missing: 'notSolid' };
-  const params = open.params as Raw;
-  const pockets = pocketsOf(listOf(params.cutouts));
-  const lid = params.lid !== null && typeof params.lid === 'object' ? (params.lid as Raw) : {};
+  const params = open.params as BinParams;
+  const cutouts = listOf(params.cutouts).filter(isCutout);
+  let pockets: PocketSummary[];
+  let fillMm: number | null;
+  try {
+    pockets = pocketsOf(params, cutouts);
+    fillMm = cutoutDepthFrame(params).fillDepthMm;
+  } catch {
+    // Settings that the generator cannot plan cut nothing that a read could
+    // name, so the read lists the stored pockets as they are.
+    pockets = cutouts.map((cutout) => pocketOf(cutout, loose(cutout)));
+    fillMm = null;
+  }
+  const lid = params.lid as unknown;
+  const lidOn = lid !== null && typeof lid === 'object' && (lid as Raw).enabled === true;
   return withinBudget({
     cutouts: {
       design: open.name.slice(0, 64),
@@ -182,10 +184,11 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
         width: bounded(open.board.width, 0, 10_000),
         depth: bounded(open.board.depth, 0, 10_000),
       },
+      fillMm: fillMm === null ? null : bounded(fillMm, 0, 10_000),
       shapedFloor: open.board.shaped,
       total: count(pockets.length),
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
-      lidPockets: lid.enabled === true ? count(listOf(lid.cutouts).length) : 0,
+      lidPockets: lidOn ? count(listOf((lid as Raw).cutouts).length) : 0,
     },
     missing: null,
   });

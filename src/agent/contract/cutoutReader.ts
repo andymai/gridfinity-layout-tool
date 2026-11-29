@@ -40,9 +40,14 @@ const pocket = z
     width: mm,
     depth: mm,
     rotation: z.number().min(-360).max(360),
+    /** How deep the tool cuts at its deepest point, in mm. */
     cutDepth: mm,
+    /** The depth on the shallow side of a split line, in mm; null for a pocket with one depth. */
+    splitDepth: mm.nullable(),
     /** fixed: cutDepth from the top; floor: down to the floor; through: through the bottom. */
     depthMode: z.enum(['fixed', 'floor', 'through']),
+    /** Fit clearance that the cut adds across the stored size, in mm. */
+    clearance: mm,
     label: z.string().max(CUTOUT_READER_LIMITS.LABEL),
     group: z.string().max(64).nullable(),
     hidden: z.boolean(),
@@ -66,6 +71,11 @@ export const myCutoutsData = z
     design: z.string().max(64),
     /** The floor that the pockets sit on, inside the walls, in mm. */
     floorMm: z.object({ width: mm, depth: mm }).strict(),
+    /**
+     * The fill above the floor, in mm. No pocket cuts deeper, except a through
+     * cut. Null when the generator cannot plan the settings.
+     */
+    fillMm: mm.nullable(),
     /** The floor follows a custom footprint, not a plain rectangle. */
     shapedFloor: z.boolean(),
     total: z.number().int().min(0).max(100_000),
@@ -95,8 +105,11 @@ const n = (value: number): string => String(Math.round(value * 10) / 10);
 
 function depthOf(p: PocketSummary): string {
   if (p.depthMode === 'through') return 'cut through the floor';
-  if (p.depthMode === 'floor') return `${n(p.cutDepth)} mm deep, held to the floor`;
-  return `${n(p.cutDepth)} mm deep`;
+  const deep =
+    p.splitDepth === null
+      ? `${n(p.cutDepth)} mm deep`
+      : `${n(p.cutDepth)} mm deep on one side of its split line and ${n(p.splitDepth)} mm on the other`;
+  return p.depthMode === 'floor' ? `${deep}, held to the floor` : deep;
 }
 
 function cutOf(p: PocketSummary): string {
@@ -111,7 +124,7 @@ const GROUP_CUTS: Record<NonNullable<PocketSummary['groupOp']>, string> = {
   union: 'which cuts all its shapes as one pocket',
   subtract: 'which cuts its other shapes less its front shape',
   intersect: 'which cuts only where all its shapes overlap',
-  exclude: 'which cuts where its shapes do not overlap',
+  exclude: 'which cuts where some, but not all, of its shapes are',
 };
 
 function groupOf(p: PocketSummary): string {
@@ -132,11 +145,19 @@ function pocketLine(p: PocketSummary): string {
     `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
+    p.clearance === 0 ? '' : `cut ${n(p.clearance)} mm larger across for fit`,
     cutOf(p),
     groupOf(p),
   ].filter((part) => part !== '');
   const copy = p.repeat === null ? '' : ` (copy ${p.repeat.index} of ${p.repeat.of} of a repeat)`;
   return `- id ${quote(p.id)}${copy}: ${parts.join(', ')}.`;
+}
+
+function fillOf(fill: number | null): string {
+  if (fill === null) return '';
+  return fill === 0
+    ? 'The fill above the floor has no depth, so no pocket cuts. '
+    : `The fill above the floor is ${n(fill)} mm deep. `;
 }
 
 export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
@@ -151,7 +172,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   }
   const lines = [
     FRAME,
-    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls. A repeat lists each copy under the id of the pocket that it repeats.`,
+    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. ${fillOf(cut.fillMm)}Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls. A repeat lists each copy under the id of the pocket that it repeats.`,
   ];
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {
