@@ -1,8 +1,16 @@
 import {
-  MAX_TURNS,
+  AUTO_COMPACT_FILL,
+  KEEP_TURNS,
+  chatFill,
+  condensedOf,
+  splitEarlier,
+  summaryField,
+} from './condense';
+import {
   answerText,
   appliedChanges,
   changedLayout,
+  condensed,
   hasToolCall,
   isPlanView,
   loadConversation,
@@ -10,13 +18,22 @@ import {
   newConversation,
   saveConversation,
   sharedData,
+  sizeOf,
   withTurn,
   withoutLastTurn,
 } from './history';
-import type { Conversation, StoredTurn } from './history';
+import type { Conversation } from './history';
+import {
+  STREAM_NOTICES,
+  errorNotice,
+  exchange,
+  isCall,
+  sendable,
+  settleSteps,
+  statusOf,
+} from './exchange';
 import { readEvents } from './stream';
 import type {
-  BrowserCall,
   CallResult,
   Exchange,
   NoticeCode,
@@ -43,58 +60,7 @@ export type {
   StepKind,
 } from './sessionTypes';
 
-const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
-
-export function isLive(exchange: Exchange): boolean {
-  return exchange.status === 'waiting' || exchange.status === 'streaming';
-}
-
-const STREAM_NOTICES: ReadonlySet<string> = new Set(['refusal', 'truncated', 'resting']);
-
-function errorNotice(status: number, code: unknown): NoticeCode {
-  if (code === 'RESTING') return 'resting';
-  if (status === 429) return 'rateLimited';
-  if (status === 413) return 'tooLong';
-  if (code === 'busy') return 'busy';
-  return 'failed';
-}
-
-function isCall(value: unknown): value is BrowserCall {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { id?: unknown }).id === 'string' &&
-    typeof (value as { name?: unknown }).name === 'string'
-  );
-}
-
-const sendable = (turns: readonly StoredTurn[]): unknown[] =>
-  turns.map(({ traceId: _local, plans: _drawn, ...turn }) => turn);
-
-function exchange(id: number, question: string): Exchange {
-  return {
-    id,
-    question,
-    text: '',
-    thinking: '',
-    steps: [],
-    plans: {},
-    status: 'waiting',
-    request: null,
-    personal: false,
-    notice: null,
-    applied: false,
-    traceId: null,
-    feedback: null,
-    stored: false,
-  };
-}
-
-function settleSteps(current: Exchange): void {
-  current.steps = current.steps.map((step) =>
-    step.state === 'running' ? { ...step, state: 'error' } : step
-  );
-}
+export { isLive } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -141,8 +107,61 @@ export function createSession(host: SessionHost): Session {
 
   function keep(next: Conversation): void {
     conversation = next;
-    state.full = next.turns.length >= MAX_TURNS;
+    state.fill = chatFill(next);
     saveConversation(host.storage(), host.storageKey, next);
+  }
+
+  const canCompact = (): boolean => chat().turns.length > KEEP_TURNS;
+  // A function, so a check after an await reads the controller as it is then.
+  const busy = (): boolean => controller !== null;
+
+  async function condense(focus: string | undefined, signal: AbortSignal): Promise<boolean> {
+    const started = generation;
+    const before = chat();
+    const { analytics } = host.settings();
+    const wanted = focus?.trim();
+    state.compacting = true;
+    changed();
+    try {
+      const response = await post(
+        {
+          op: 'compact',
+          sessionId: before.sessionId,
+          ...summaryField(before),
+          turns: sendable(before.turns),
+          ...(wanted ? { focus: wanted } : {}),
+          analytics,
+        },
+        signal
+      );
+      const next = response.ok ? condensedOf(await response.json().catch(() => null)) : null;
+      if (next === null || started !== generation || chat() !== before) return false;
+      const { moved, live } = splitEarlier(
+        state.exchanges,
+        before.turns.length - next.summary.keeps.length
+      );
+      state.earlier = [...state.earlier, ...moved];
+      state.exchanges = live;
+      keep(condensed(before, next));
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state.compacting = false;
+      changed();
+    }
+  }
+
+  async function compact(focus?: string): Promise<boolean> {
+    if (controller || !canCompact()) return false;
+    const abort = new AbortController();
+    controller = abort;
+    try {
+      return await condense(focus, abort.signal);
+    } finally {
+      controller = null;
+      changed();
+    }
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
@@ -229,20 +248,29 @@ export function createSession(host: SessionHost): Session {
         // A reload shows only the last message, so the live view does too.
         if (messages.length > 0) current.text = messageText(messages.at(-1));
         const turn = payload.turn as Record<string, unknown> | undefined;
+        const size = sizeOf(payload.size);
+        const sized = (next: Conversation): Conversation => (size ? { ...next, size } : next);
         if (turn && typeof turn.signature === 'string') {
           keep(
-            withTurn(chat(), {
-              question: String(turn.question),
-              page: String(turn.page),
-              locale: String(turn.locale),
-              signature: turn.signature,
-              messages,
-              ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
-              ...(current.traceId ? { traceId: current.traceId } : {}),
-              ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
-            })
+            sized(
+              withTurn(chat(), {
+                question: String(turn.question),
+                page: String(turn.page),
+                locale: String(turn.locale),
+                signature: turn.signature,
+                // The server's compact copy, when it sends one, is what it signed.
+                messages: Array.isArray(turn.messages) ? (turn.messages as unknown[]) : messages,
+                ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
+                ...(turn.compact === true ? { compact: true as const } : {}),
+                ...(typeof turn.tokens === 'number' ? { tokens: turn.tokens } : {}),
+                ...(current.traceId ? { traceId: current.traceId } : {}),
+                ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
+              })
+            )
           );
           current.stored = true;
+        } else if (size) {
+          keep(sized(chat()));
         }
       }
       changed();
@@ -287,29 +315,41 @@ export function createSession(host: SessionHost): Session {
   async function ask(question: string, page: string): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
+    if ((state.fill ?? 0) > AUTO_COMPACT_FILL && canCompact()) await compact();
+    if (busy()) return;
     abandonRequests();
     const current = push(text);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
     current.personal =
-      before.turns.some(sharedData) || state.exchanges.some((earlier) => earlier.personal);
+      before.turns.some(sharedData) ||
+      before.summary?.shared === true ||
+      state.exchanges.some((earlier) => earlier.personal);
     const abort = new AbortController();
     controller = abort;
     changed();
-    try {
-      const response = await post(
+    const send = (): Promise<Response> => {
+      const now = chat();
+      return post(
         {
           op: 'ask',
-          sessionId: before.sessionId,
+          sessionId: now.sessionId,
           question: text,
           page,
           locale,
-          turns: sendable(before.turns),
+          ...summaryField(now),
+          turns: sendable(now.turns),
           analytics,
         },
         abort.signal
       );
+    };
+    try {
+      let response = await send();
+      // A chat that grew past the budget in one turn condenses, and the question goes again once.
+      if (response.status === 413 && canCompact() && (await condense(undefined, abort.signal)))
+        response = await send();
       if (!response.ok || !response.body) {
         await failed(current, response, false);
         return;
@@ -368,6 +408,7 @@ export function createSession(host: SessionHost): Session {
           sessionId: before.sessionId,
           pending: sent.pending,
           results: sent.results,
+          ...summaryField(before),
           turns: sendable(before.turns),
           analytics,
         },
@@ -426,9 +467,16 @@ export function createSession(host: SessionHost): Session {
   function restore(): void {
     if (state.exchanges.length > 0) return;
     const restored = chat();
-    state.full = restored.turns.length >= MAX_TURNS;
+    state.fill = chatFill(restored);
     // Shared data stays in the model's context for the rest of the chat.
-    let shared = false;
+    let shared = restored.summary?.shared === true;
+    state.earlier = (restored.earlier ?? []).map((turn) => ({
+      ...exchange(nextId++, turn.question),
+      text: turn.text,
+      plans: { ...turn.plans },
+      personal: shared,
+      status: 'done' as const,
+    }));
     state.exchanges = restored.turns.map((turn) => ({
       ...exchange(nextId++, turn.question),
       text: answerText(turn),
@@ -463,6 +511,7 @@ export function createSession(host: SessionHost): Session {
     stop();
     unanswered.clear();
     keep(newConversation(host.newId));
+    state.earlier = [];
     state.exchanges = [];
     changed();
   }
@@ -488,7 +537,9 @@ export function createSession(host: SessionHost): Session {
     stop,
     retry,
     newChat,
+    compact,
+    canCompact,
     sendFeedback,
-    busy: () => controller !== null,
+    busy,
   };
 }

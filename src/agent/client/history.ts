@@ -12,15 +12,50 @@ export interface StoredTurn {
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
   readonly plans?: Readonly<Record<string, PlanView>>;
+  /** The server's compact copy, sent back as it came. */
+  readonly compact?: true;
+  /** The tokens of the turn's last round, as the server signed them. */
+  readonly tokens?: number;
+}
+
+/** The earlier part of the chat, as the server condensed and signed it. */
+export interface ChatSummary {
+  readonly text: string;
+  /** The signatures of the turns that the summary stands before. */
+  readonly keeps: readonly string[];
+  readonly signature: string;
+  /** A condensed turn held the reader's data. Kept in this tab only; never sent back. */
+  readonly shared?: boolean;
+}
+
+/** The server's count of the chat, in tokens, and the body cap in bytes. */
+export interface ChatSize {
+  readonly used: number;
+  readonly budget: number;
+  readonly bodyLimit: number;
+}
+
+/** A condensed exchange, kept in this tab for display only and never sent again. */
+export interface EarlierTurn {
+  readonly question: string;
+  readonly text: string;
+  readonly plans?: Readonly<Record<string, PlanView>>;
 }
 
 export interface Conversation {
   readonly sessionId: string;
+  readonly summary?: ChatSummary;
   readonly turns: readonly StoredTurn[];
+  readonly earlier?: readonly EarlierTurn[];
+  /** The server's last count of the chat. */
+  readonly size?: ChatSize;
 }
 
-// The server's MAX_TURNS: it refuses a request with more.
-export const MAX_TURNS = 8;
+/** What the server sends back when it condenses a chat. */
+export interface Condensed {
+  readonly summary: ChatSummary;
+  readonly size: ChatSize | null;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
@@ -70,7 +105,7 @@ function withValidPlans(turn: StoredTurn): StoredTurn {
   };
 }
 
-function isTurn(value: unknown): value is StoredTurn {
+export function isTurn(value: unknown): value is StoredTurn {
   return (
     isRecord(value) &&
     typeof value.question === 'string' &&
@@ -80,8 +115,45 @@ function isTurn(value: unknown): value is StoredTurn {
     Array.isArray(value.messages) &&
     (value.results === undefined || Array.isArray(value.results)) &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
+    (value.plans === undefined || isRecord(value.plans)) &&
+    (value.compact === undefined || value.compact === true) &&
+    (value.tokens === undefined || isNumber(value.tokens))
+  );
+}
+
+export function isSummary(value: unknown): value is ChatSummary {
+  return (
+    isRecord(value) &&
+    typeof value.text === 'string' &&
+    Array.isArray(value.keeps) &&
+    value.keeps.every((signature) => typeof signature === 'string') &&
+    typeof value.signature === 'string' &&
+    (value.shared === undefined || typeof value.shared === 'boolean')
+  );
+}
+
+export function sizeOf(value: unknown): ChatSize | null {
+  if (!isRecord(value)) return null;
+  const { used, budget, bodyLimit } = value;
+  if (!isNumber(used) || !isNumber(budget) || !isNumber(bodyLimit)) return null;
+  return used >= 0 && budget > 0 && bodyLimit > 0 ? { used, budget, bodyLimit } : null;
+}
+
+function isEarlier(value: unknown): value is EarlierTurn {
+  return (
+    isRecord(value) &&
+    typeof value.question === 'string' &&
+    typeof value.text === 'string' &&
     (value.plans === undefined || isRecord(value.plans))
   );
+}
+
+function withValidEarlierPlans(turn: EarlierTurn): EarlierTurn {
+  if (turn.plans === undefined) return turn;
+  return {
+    ...turn,
+    plans: Object.fromEntries(Object.entries(turn.plans).filter(([, plan]) => isPlanView(plan))),
+  };
 }
 
 export function newConversation(newId: () => string): Conversation {
@@ -102,9 +174,18 @@ export function loadConversation(
   newId: () => string
 ): Conversation {
   const stored = readStored(storage, key);
-  if (isRecord(stored) && typeof stored.sessionId === 'string' && Array.isArray(stored.turns))
-    return { sessionId: stored.sessionId, turns: stored.turns.filter(isTurn).map(withValidPlans) };
-  return newConversation(newId);
+  if (!isRecord(stored) || typeof stored.sessionId !== 'string' || !Array.isArray(stored.turns))
+    return newConversation(newId);
+  const size = sizeOf(stored.size);
+  return {
+    sessionId: stored.sessionId,
+    ...(isSummary(stored.summary) ? { summary: stored.summary } : {}),
+    turns: stored.turns.filter(isTurn).map(withValidPlans),
+    ...(Array.isArray(stored.earlier)
+      ? { earlier: stored.earlier.filter(isEarlier).map(withValidEarlierPlans) }
+      : {}),
+    ...(size ? { size } : {}),
+  };
 }
 
 export function saveConversation(
@@ -120,7 +201,33 @@ export function saveConversation(
 }
 
 export function withTurn(conversation: Conversation, turn: StoredTurn): Conversation {
-  return { ...conversation, turns: [...conversation.turns, turn].slice(-MAX_TURNS) };
+  return { ...conversation, turns: [...conversation.turns, turn] };
+}
+
+/**
+ * The chat after the server condensed it: the signed summary, then the turns
+ * that it keeps, as this tab holds them. The rest stay for display only.
+ */
+export function condensed(conversation: Conversation, next: Condensed): Conversation {
+  const keeps = new Set(next.summary.keeps);
+  const kept = conversation.turns.filter((turn) => keeps.has(turn.signature));
+  const gone = conversation.turns.filter((turn) => !keeps.has(turn.signature));
+  const shared = conversation.summary?.shared === true || gone.some(sharedData);
+  const { text, signature } = next.summary;
+  return {
+    sessionId: conversation.sessionId,
+    summary: { text, keeps: [...next.summary.keeps], signature, ...(shared ? { shared } : {}) },
+    turns: kept,
+    earlier: [
+      ...(conversation.earlier ?? []),
+      ...gone.map((turn) => ({
+        question: turn.question,
+        text: answerText(turn),
+        ...(turn.plans && Object.keys(turn.plans).length > 0 ? { plans: turn.plans } : {}),
+      })),
+    ],
+    ...(next.size ? { size: next.size } : {}),
+  };
 }
 
 export function withoutLastTurn(conversation: Conversation): Conversation {

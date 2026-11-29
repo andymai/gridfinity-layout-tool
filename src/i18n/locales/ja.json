@@ -5654,7 +5654,6 @@
   "askAi.stop": "停止",
   "askAi.fine": "回答が間違っている場合があります。適用する前に各変更を確認してください。",
   "askAi.resting": "Ask AI は明日まで利用できません。",
-  "askAi.full": "このチャットは上限に達しました。",
   "askAi.thinking": "考えています…",
   "askAi.working": "処理しています…",
   "askAi.steps": "ステップ",

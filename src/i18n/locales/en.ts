@@ -7054,7 +7054,6 @@ const en: Record<string, string> = {
   'askAi.stop': 'Stop',
   'askAi.fine': 'Answers can be wrong. Check each change before you apply it.',
   'askAi.resting': 'Ask AI is off until tomorrow.',
-  'askAi.full': 'This chat is full.',
   'askAi.thinking': 'Thinking…',
   'askAi.working': 'Working on it…',
   'askAi.steps': 'Steps',

@@ -78,7 +78,7 @@ beforeEach(() => {
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
   storage = memory();
-  state = { resting: false, full: false, exchanges: [] };
+  state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
   changes = 0;
   prepareCalls = (calls) =>
     Promise.resolve(
@@ -261,6 +261,169 @@ describe('createSession', () => {
       value: 1,
     });
     expect(current.feedback).toBe(1);
+  });
+});
+
+describe('the chat size', () => {
+  const BODY_LIMIT = 512 * 1024;
+  // Each turn gets its own signature, so a summary can name the turns that it keeps.
+  const signatureOf = (question: string): string =>
+    Buffer.from(question).toString('hex').padEnd(64, '0');
+  const sized = (used: number, question = 'Q?', extra: Record<string, unknown> = {}): Response =>
+    sse([
+      ['message', { content: [{ type: 'text', text: `About ${question}` }] }],
+      [
+        'done',
+        {
+          turn: {
+            question,
+            page: '/',
+            locale: 'en',
+            tokens: used,
+            signature: signatureOf(question),
+            ...extra,
+          },
+          size: { used, budget: 200_000, bodyLimit: BODY_LIMIT },
+        },
+      ],
+    ]);
+  const condensedChat = (kept: string[], used = 40_000): Response =>
+    new Response(
+      JSON.stringify({
+        summary: {
+          text: 'The reader has a 412 x 318 mm drawer.',
+          keeps: kept.map(signatureOf),
+          signature: 'f'.repeat(64),
+        },
+        size: { used, budget: 200_000, bodyLimit: BODY_LIMIT },
+      }),
+      { headers: { 'content-type': 'application/json' } }
+    );
+  async function chat(questions: string[], used = 10_000): Promise<void> {
+    for (const question of questions) {
+      fetchMock.mockResolvedValueOnce(sized(used, question));
+      await session.ask(question, '/');
+    }
+  }
+
+  it('counts how full the chat is from the size that the server sends, through a reload', async () => {
+    expect(state.fill).toBeNull();
+    await chat(['A?'], 50_000);
+    expect(state.fill).toBe(0.25);
+    state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+    start().restore();
+    expect(state.fill).toBe(0.25);
+  });
+
+  it('keeps the compact copy that the done event carries, and sends it back', async () => {
+    const copy = [[{ type: 'text', text: 'About A?' }]];
+    fetchMock.mockResolvedValueOnce(sized(1000, 'A?', { compact: true, messages: copy }));
+    await session.ask('A?', '/');
+    fetchMock.mockResolvedValueOnce(sized(2000, 'B?'));
+    await session.ask('B?', '/');
+    expect((bodyOf(1).turns as unknown[])[0]).toMatchObject({ compact: true, messages: copy });
+  });
+
+  it('condenses all but the last four turns, and keeps the rest on the device for display', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
+    fetchMock.mockResolvedValueOnce(condensedChat(['C?', 'D?', 'E?', 'F?']));
+    expect(await session.compact('the drawer')).toBe(true);
+    expect(bodyOf(6)).toMatchObject({ op: 'compact', focus: 'the drawer' });
+    expect((bodyOf(6).turns as unknown[]).length).toBe(6);
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
+    expect(state.exchanges.map((e) => e.question)).toEqual(['C?', 'D?', 'E?', 'F?']);
+    expect(state.fill).toBe(0.2);
+    expect(state.compacting).toBe(false);
+    // The next question sends the signed summary and the kept turns, never the condensed ones.
+    fetchMock.mockResolvedValueOnce(sized(45_000, 'G?'));
+    await session.ask('G?', '/');
+    expect(bodyOf(7).summary).toEqual({
+      text: 'The reader has a 412 x 318 mm drawer.',
+      keeps: ['C?', 'D?', 'E?', 'F?'].map(signatureOf),
+      signature: 'f'.repeat(64),
+    });
+    // The signed token count goes back with its turn.
+    expect((bodyOf(7).turns as { tokens?: number }[])[0]?.tokens).toBe(10_000);
+    expect((bodyOf(7).turns as { question: string }[]).map((t) => t.question)).toEqual([
+      'C?',
+      'D?',
+      'E?',
+      'F?',
+    ]);
+    // A reload shows the condensed messages behind the divider again.
+    state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+    start().restore();
+    expect(state.earlier.map((e) => [e.question, e.text])).toEqual([
+      ['A?', 'About A?'],
+      ['B?', 'About B?'],
+    ]);
+    expect(state.exchanges.map((e) => e.question)).toEqual(['C?', 'D?', 'E?', 'F?', 'G?']);
+  });
+
+  it('condenses by itself past 90% before it sends the next question', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?'], 181_000);
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(50_000, 'F?'));
+    await session.ask('F?', '/');
+    expect(bodyOf(5).op).toBe('compact');
+    expect(bodyOf(6)).toMatchObject({ op: 'ask', question: 'F?' });
+    expect(state.fill).toBe(0.25);
+  });
+
+  it('asks without condensing a short chat, and when condensing fails', async () => {
+    await chat(['A?'], 190_000);
+    fetchMock.mockResolvedValueOnce(sized(195_000, 'B?'));
+    await session.ask('B?', '/');
+    expect(bodyOf(1).op).toBe('ask');
+    expect(await session.compact()).toBe(false);
+    await chat(['C?', 'D?', 'E?'], 190_000);
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
+    fetchMock.mockResolvedValueOnce(sized(199_000, 'F?'));
+    await session.ask('F?', '/');
+    expect(bodyOf(6)).toMatchObject({ op: 'ask', question: 'F?' });
+    expect(state.earlier).toEqual([]);
+  });
+
+  it('condenses and sends the question again once when the server finds the chat too long', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(30_000, 'F?'));
+    await session.ask('F?', '/');
+    expect([bodyOf(5).op, bodyOf(6).op, bodyOf(7).op]).toEqual(['ask', 'compact', 'ask']);
+    expect(state.exchanges.at(-1)).toMatchObject({ question: 'F?', status: 'done', notice: null });
+  });
+
+  it('keeps a change card that waits for Apply in the live chat while it condenses', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('Show me?', '/');
+    await asking();
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    expect(await session.compact()).toBe(true);
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?']);
+    expect(state.exchanges.at(-1)).toMatchObject({ question: 'Show me?', status: 'asking' });
+  });
+
+  it('shows the nearer limit: the body cap when the turns weigh more than their tokens', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sized(2_000, 'A?', { messages: [[{ type: 'text', text: 'x'.repeat(BODY_LIMIT / 2) }]] })
+    );
+    await session.ask('A?', '/');
+    expect(state.fill).toBeGreaterThan(0.5);
+    expect(state.fill).toBeLessThan(0.51);
+  });
+
+  it('starts a new chat with no fill and nothing condensed', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    await session.compact();
+    session.newChat();
+    expect(state).toMatchObject({ fill: null, earlier: [], exchanges: [] });
+    expect(JSON.parse(storage.getItem(KEY) ?? '{}')).toEqual({
+      sessionId: 'session-0001',
+      turns: [],
+    });
   });
 });
 

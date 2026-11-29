@@ -128,6 +128,8 @@ Ask AI can read one of your saved layouts or your printer settings, but only whe
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
 
+When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
+
 A plan that Ask AI draws travels in its link, after the `#`. The browser never sends that part to a server.
 
 The chat stays in this browser tab, and it ends when you close the tab.

@@ -1,0 +1,62 @@
+import type Anthropic from '@anthropic-ai/sdk';
+import type { AskCorpus } from './corpus.js';
+import { SYSTEM_PROMPT } from './prompt.js';
+import type { Generation } from './traces.js';
+
+type MessageParam = Anthropic.Beta.BetaMessageParam;
+type ToolUnion = Anthropic.Beta.BetaToolUnion;
+
+/**
+ * The tokens that a chat may hold when a question comes in. It is a fifth of
+ * the model's 1M context window: the rest is room for the turn's six rounds
+ * of answer and thinking and for its tool results, and a cold round stays
+ * well inside the daily cap and the function's time limit. Compaction in
+ * place starts at 90%.
+ */
+export const SIZE_BUDGET_TOKENS = 200_000;
+
+/** The second limit: the request body, which holds every signed turn. */
+export const MAX_BODY_BYTES = 512 * 1024;
+
+// English text runs about four bytes of JSON to a token; three keeps the
+// estimate high for other scripts and for signatures.
+const BYTES_PER_TOKEN = 3;
+
+export interface ChatSize {
+  /** Tokens: the last round's real count, or an estimate where none is known. */
+  readonly used: number;
+  readonly budget: number;
+  /** The body cap in bytes, for the panel to weigh the turns that it sends. */
+  readonly bodyLimit: number;
+}
+
+export function estimateTokens(value: unknown): number {
+  return Math.ceil(Buffer.byteLength(JSON.stringify(value)) / BYTES_PER_TOKEN);
+}
+
+/** The estimate for a request, which the spend reserve also takes. */
+export function requestTokens(
+  corpus: AskCorpus,
+  tools: readonly ToolUnion[],
+  messages: readonly MessageParam[]
+): number {
+  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages });
+}
+
+/**
+ * Everything that the last round read and wrote: its input, cache reads and
+ * writes, and its output, which the next request sends back.
+ */
+export function roundTokens(generation: Generation | undefined): number | undefined {
+  if (generation === undefined) return undefined;
+  return (
+    generation.inputTokens +
+    generation.cacheReadTokens +
+    generation.cacheWriteTokens +
+    generation.outputTokens
+  );
+}
+
+export function chatSize(used: number): ChatSize {
+  return { used, budget: SIZE_BUDGET_TOKENS, bodyLimit: MAX_BODY_BYTES };
+}

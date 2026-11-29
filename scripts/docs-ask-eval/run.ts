@@ -29,10 +29,20 @@ import {
 import type { PlanView } from '../../api/lib/agent/index.js';
 import { CLIENT_TOOLS, clientRun } from '../../api/lib/docsAsk/clientTools.js';
 import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
-import { pendingMessages, rebuildMessages, userTurn } from '../../api/lib/docsAsk/history.js';
-import type { PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
+import { KEEP_TURNS } from '../../api/lib/docsAsk/compact.js';
+import { signedCopy } from '../../api/lib/docsAsk/copies.js';
+import {
+  afterSummary,
+  pendingMessages,
+  rebuildMessages,
+  summaryMessages,
+  userTurn,
+} from '../../api/lib/docsAsk/history.js';
+import type { ChatSummary, PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
+import { estimateTokens, roundTokens } from '../../api/lib/docsAsk/size.js';
 import { docsSource } from '../../api/lib/docsAsk/source.js';
-import { ROUND_RESERVE_USD } from '../../api/lib/docsAsk/spend.js';
+import { roundReserveUsd } from '../../api/lib/docsAsk/spend.js';
+import { transcriptOf, writeSummary } from '../../api/lib/docsAsk/summary.js';
 import { createToolRunner, toolDefinitions } from '../../api/lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/lib/docsAsk/tools.js';
 import { OPEN_LAYOUT_ID, appCode } from './appFixtures';
@@ -102,17 +112,30 @@ function hold(usd: number): boolean {
   held += usd;
   return true;
 }
-const budget: RoundBudget = {
-  reserve: () => Promise.resolve(hold(ROUND_RESERVE_USD)),
-  charge: (usd) => {
-    spent += usd;
-    return Promise.resolve();
-  },
-  release: () => {
-    held -= ROUND_RESERVE_USD;
-    return Promise.resolve();
-  },
-};
+// Rounds of one turn run one at a time, so each budget holds one reservation.
+function caseBudget(): RoundBudget & { readonly usd: () => number } {
+  let reserved = 0;
+  let charged = 0;
+  return {
+    reserve: (inputTokens = 0) => {
+      const usd = roundReserveUsd(inputTokens);
+      const ok = hold(usd);
+      if (ok) reserved = usd;
+      return Promise.resolve(ok);
+    },
+    charge: (usd) => {
+      spent += usd;
+      charged += usd;
+      return Promise.resolve();
+    },
+    release: () => {
+      held -= reserved;
+      reserved = 0;
+      return Promise.resolve();
+    },
+    usd: () => charged,
+  };
+}
 
 const client = new Anthropic();
 const source = await docsSource();
@@ -225,6 +248,33 @@ async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | n
   return { layout: built.value.layout };
 }
 
+/**
+ * Compaction in place, as the compact op runs it: all but the last turns go
+ * to the summary call, and the summary keeps the rest word for word.
+ */
+async function condense(
+  turns: readonly StoredTurn[],
+  previous: ChatSummary | null,
+  runner: ToolRunner,
+  door: 'docs' | 'app'
+): Promise<ChatSummary> {
+  const earlier = turns.slice(0, -KEEP_TURNS);
+  const kept = turns.slice(-KEEP_TURNS);
+  const transcript = transcriptOf(
+    previous?.text ?? null,
+    rebuildMessages(corpus, earlier, runner, source.locale, () => true, CLIENT_TOOLS, door)
+  );
+  const usd = roundReserveUsd(estimateTokens(transcript));
+  if (!hold(usd)) throw new Error('cap reached before compaction');
+  try {
+    const written = await writeSummary(client, transcript);
+    spent += written.costUsd;
+    return { text: written.text, keeps: kept.map((turn) => turn.signature), signature: '' };
+  } finally {
+    held -= usd;
+  }
+}
+
 async function runCase(golden: GoldenCase): Promise<CaseResult> {
   const locale = source.locale(golden.locale ?? 'en');
   const door = golden.door ?? 'docs';
@@ -236,7 +286,8 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
   ]);
   const labelsFor = (code: string) => tables.get(code) ?? source.english;
   const runner = createToolRunner(corpus, labelsFor, source.english, PRODUCTION_ORIGIN);
-  const stored: StoredTurn[] = [];
+  let stored: StoredTurn[] = [];
+  let summary: ChatSummary | null = null;
   const results: TurnResult[] = [];
   const plans: PlanView[] = [];
   const caseResult = (outcome: Omit<CaseResult, 'id' | 'group' | 'turns'>): CaseResult => ({
@@ -260,15 +311,18 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         if (result.plan) plans.push(result.plan);
         return result;
       };
-      const prior = rebuildMessages(
-        corpus,
-        stored,
-        runner,
-        source.locale,
-        () => true,
-        clientTools,
-        door
-      );
+      const prior = [
+        ...summaryMessages(summary),
+        ...rebuildMessages(
+          corpus,
+          afterSummary(summary, stored),
+          runner,
+          source.locale,
+          () => true,
+          clientTools,
+          door
+        ),
+      ];
       let messages = [...prior, ...userTurn(corpus, question, golden.page, locale, door)];
       let shared: ClientResult[] = [];
       let firstRound = 0;
@@ -278,16 +332,8 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
       const started = performance.now();
       // Every charge counts, a failed attempt's partial usage too, which
       // never reaches progress.generations.
-      let turnUsd = 0;
-      const turnBudget: RoundBudget = {
-        reserve: () => budget.reserve(),
-        charge: (usd) => {
-          turnUsd += usd;
-          return budget.charge(usd);
-        },
-        release: () => budget.release(),
-      };
-      pending = { question, started, usd: () => turnUsd };
+      const turnBudget = caseBudget();
+      pending = { question, started, usd: turnBudget.usd };
       let result: AgentResult;
       // A read ends the request; the reader's answer goes back as the panel's
       // resume does, through the server's own rebuild of the pending turn.
@@ -344,20 +390,35 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         messages = [...prior, ...current];
         firstRound = result.pending.rounds;
       }
+      // The same copy that the server signs, under a stand-in signature that a summary can keep.
+      const tokens = roundTokens(result.generations.at(-1));
+      const copy = signedCopy(
+        {
+          question,
+          page: golden.page,
+          locale,
+          messages: sent,
+          ...(shared.length > 0 ? { results: shared } : {}),
+          ...(tokens === undefined ? {} : { tokens }),
+        },
+        door,
+        runner
+      );
       stored.push({
-        question,
-        page: golden.page,
-        locale,
-        signature: '',
-        messages: sent,
-        ...(shared.length > 0 ? { results: shared } : {}),
+        ...copy,
+        signature: stored.length.toString(16).padStart(64, '0'),
       } as StoredTurn);
+      if (results.length + 1 === golden.compactAfter && stored.length > KEEP_TURNS) {
+        summary = await condense(stored, summary, runner, door);
+        stored = stored.filter((turn) => summary?.keeps.includes(turn.signature));
+        notices.push('compacted');
+      }
       results.push({
         question,
         answer: result.answer,
         checks,
         reads,
-        costUsd: turnUsd,
+        costUsd: turnBudget.usd(),
         seconds: (performance.now() - started) / 1000,
         tools,
         notices,

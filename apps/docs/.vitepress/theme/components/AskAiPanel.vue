@@ -5,7 +5,9 @@ import {
   askAi,
   ask,
   busy,
+  canCompact,
   closeAskAi,
+  compact,
   isLive,
   newChat,
   noticeText,
@@ -31,8 +33,32 @@ const starters = computed<string[]>(() => {
 });
 const working = computed(() => askAi.exchanges.some(isLive));
 const plans = computed(() =>
-  Object.assign({}, ...askAi.exchanges.map((exchange) => exchange.plans))
+  Object.assign({}, ...[...askAi.earlier, ...askAi.exchanges].map((exchange) => exchange.plans))
 );
+const showEarlier = ref(false);
+
+// The meter turns amber here; the session condenses the chat by itself past 90%.
+const METER_WARN = 80;
+const percent = computed(() =>
+  askAi.fill === null ? null : Math.min(100, Math.round(askAi.fill * 100))
+);
+const meterOpen = ref(false);
+const meter = ref<HTMLElement | null>(null);
+const meterButton = ref<HTMLButtonElement | null>(null);
+
+function closeMeter(focusButton = false): void {
+  meterOpen.value = false;
+  if (focusButton) meterButton.value?.focus();
+}
+
+function onPointerDown(event: PointerEvent): void {
+  if (meterOpen.value && !meter.value?.contains(event.target as Node)) closeMeter();
+}
+
+async function compactNow(): Promise<void> {
+  closeMeter(true);
+  await compact();
+}
 // A live region over the chat would read each streamed chunk out again, and a
 // status element that mounts with its text is often not read at all. This one
 // line, always mounted, says when an answer starts and ends, and why it failed.
@@ -42,24 +68,13 @@ const ANNOUNCEMENTS: Readonly<Record<string, string>> = {
   asking: 'Ask AI wants to read your saved data. Allow it or not in the answer.',
 };
 const announcement = computed(() => {
+  if (askAi.compacting) return 'Ask AI is condensing the earlier messages.';
   const last = askAi.exchanges.at(-1);
   if (!last) return '';
   if (isLive(last)) return 'Ask AI is answering.';
   return noticeText(last.notice) ?? ANNOUNCEMENTS[last.status] ?? '';
 });
 
-// The composer gives way to the full-chat prompt and back. Focus that was in
-// the panel follows; a restore at page load takes none from the page.
-watch(
-  () => askAi.full,
-  async (full) => {
-    const inPanel = panel.value?.contains(document.activeElement) ?? false;
-    await nextTick();
-    if (!inPanel) return;
-    if (full) panel.value?.querySelector<HTMLElement>('.panel-footer button')?.focus();
-    else input.value?.focus();
-  }
-);
 // Below the dock width the panel covers the page, so it acts as a modal view.
 const covering = computed(() => !askAi.docked && askAi.open);
 
@@ -101,6 +116,10 @@ function wrapTab(event: KeyboardEvent): void {
 }
 
 function onGlobalKey(event: KeyboardEvent): void {
+  if (meterOpen.value && event.key === 'Escape') {
+    closeMeter(true);
+    return;
+  }
   // A capture's zoom dialog handles its own Escape and Tab.
   if (!covering.value || document.querySelector('dialog[open]')) return;
   if (event.key === 'Escape') void closeAskAi();
@@ -185,9 +204,11 @@ onMounted(() => {
   // A panel that first showed docked stays mounted when the window narrows.
   askAi.opened = true;
   window.addEventListener('keydown', onGlobalKey);
+  document.addEventListener('pointerdown', onPointerDown);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onGlobalKey);
+  document.removeEventListener('pointerdown', onPointerDown);
   setCovering(false);
 });
 </script>
@@ -212,10 +233,10 @@ onBeforeUnmount(() => {
           Ask AI <span class="beta">Beta</span>
         </h2>
         <button
-          v-if="askAi.exchanges.length > 0"
+          v-if="askAi.exchanges.length > 0 || askAi.earlier.length > 0"
           class="header-button"
           type="button"
-          :disabled="working"
+          :disabled="working || askAi.compacting"
           @click="newChat"
         >
           New chat
@@ -235,7 +256,32 @@ onBeforeUnmount(() => {
 
       <p class="sr-only" role="status">{{ announcement }}</p>
       <div ref="scroller" class="panel-scroll" @click="onClick">
-        <div v-if="askAi.exchanges.length === 0" class="empty">
+        <template v-if="askAi.earlier.length > 0">
+          <div v-if="showEarlier" id="ask-ai-earlier" class="earlier">
+            <AskAiAnswer
+              v-for="exchange in askAi.earlier"
+              :key="exchange.id"
+              :exchange="exchange"
+              :last="false"
+              :plans="plans"
+              @feedback="(value) => sendFeedback(exchange, value)"
+            />
+          </div>
+          <p class="condensed">
+            <span>Earlier messages condensed</span>
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              aria-controls="ask-ai-earlier"
+              :aria-expanded="showEarlier"
+              @click="showEarlier = !showEarlier"
+            >
+              {{ showEarlier ? 'Hide' : 'Show' }}
+            </button>
+          </p>
+        </template>
+        <p v-if="askAi.compacting" class="condensing">Condensing the earlier messages…</p>
+        <div v-if="askAi.exchanges.length === 0 && askAi.earlier.length === 0" class="empty">
           <p class="intro">
             Tell it about your drawer, your tools or your printer. It sizes the grid for a drawer
             and plans bins across features. Answers come from these docs, with links to each step.
@@ -264,10 +310,6 @@ onBeforeUnmount(() => {
           Ask AI is off until tomorrow.
           <button type="button" @click="openSearch">Search the docs</button>
         </div>
-        <div v-else-if="askAi.full && !working" class="resting">
-          This chat is full.
-          <button type="button" @click="newChat">Start a new chat</button>
-        </div>
         <form v-else class="composer" @submit.prevent="submit()">
           <textarea
             ref="input"
@@ -279,9 +321,62 @@ onBeforeUnmount(() => {
             @keydown="onKeydown"
           />
           <button v-if="working" class="send" type="button" @click="stop">Stop</button>
-          <button v-else class="send" type="submit" :disabled="!draft.trim()">Send</button>
+          <button v-else class="send" type="submit" :disabled="!draft.trim() || askAi.compacting">
+            Send
+          </button>
         </form>
-        <p class="fine">Answers can be wrong. Check the linked sections.</p>
+        <div class="footer-line">
+          <div
+            v-if="percent !== null"
+            ref="meter"
+            class="meter"
+            :class="{ warn: percent >= METER_WARN }"
+          >
+            <span
+              class="meter-bar"
+              role="progressbar"
+              aria-label="Chat size"
+              :aria-valuenow="percent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              @click="meterOpen = !meterOpen"
+            >
+              <span class="meter-fill" :style="{ width: `${percent}%` }" />
+            </span>
+            <button
+              ref="meterButton"
+              class="meter-label"
+              type="button"
+              aria-haspopup="dialog"
+              aria-controls="ask-ai-meter"
+              :aria-expanded="meterOpen"
+              @click="meterOpen = !meterOpen"
+            >
+              Chat {{ percent }}% full
+            </button>
+            <div
+              v-if="meterOpen"
+              id="ask-ai-meter"
+              class="meter-popover"
+              role="dialog"
+              aria-label="Chat size"
+            >
+              <p>
+                Ask AI rereads the whole chat with each question. When the chat is almost full, it
+                condenses the earlier messages into a short summary and keeps your last four
+                questions word for word.
+              </p>
+              <button
+                type="button"
+                :disabled="working || askAi.compacting || !canCompact()"
+                @click="compactNow"
+              >
+                Compact now
+              </button>
+            </div>
+          </div>
+          <p class="fine">Answers can be wrong. Check the linked sections.</p>
+        </div>
       </footer>
     </aside>
   </Teleport>
@@ -472,9 +567,90 @@ onBeforeUnmount(() => {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.footer-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
 .fine {
-  margin: 6px 0 0;
+  margin: 0;
   font-size: 12px;
   color: var(--vp-c-text-3);
+}
+.meter {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--vp-c-text-3);
+}
+.meter.warn {
+  color: var(--vp-c-warning-1);
+}
+.meter-bar {
+  position: relative;
+  width: 56px;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--vp-c-default-soft);
+  cursor: pointer;
+}
+.meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: currentColor;
+}
+.meter-label {
+  font-size: 12px;
+  color: inherit;
+  white-space: nowrap;
+}
+.meter-label:hover {
+  color: var(--vp-c-text-1);
+}
+.meter-popover {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 1;
+  width: min(280px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  background: var(--vp-c-bg-elv);
+  box-shadow: var(--vp-shadow-3);
+  color: var(--vp-c-text-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.meter-popover p {
+  margin: 0 0 8px;
+}
+.meter-popover button {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.meter-popover button:disabled {
+  color: var(--vp-c-text-3);
+}
+.condensed,
+.condensing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 4px 0 16px;
+  font-size: 12px;
+  color: var(--vp-c-text-3);
+}
+.condensed button {
+  color: var(--vp-c-brand-1);
+  font-weight: 600;
+}
+.earlier {
+  opacity: 0.85;
 }
 </style>

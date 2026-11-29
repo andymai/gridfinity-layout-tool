@@ -49,6 +49,7 @@ graph TB
 | `/api/ml-telemetry`             | POST           | 100/min    | Aggregated ML training data                                      |
 | `/api/docs-ask`                 | GET            | none       | Ask AI status: `{ enabled, resting }`                            |
 | `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'ask' }` streams an answer as server-sent events          |
+| `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'compact' }` condenses a chat into a signed summary       |
 | `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb on an answer's trace          |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |
@@ -90,7 +91,9 @@ The docs assistant on `/docs`, on `claude-opus-5-5`, with the corpus that `scrip
 
 Off unless `DOCS_ASSISTANT_ENABLED=true` and `ANTHROPIC_API_KEY` is set. Each answer adds its cost to `docsAsk:spend:{day}`. At `DOCS_ASSISTANT_DAILY_CAP_USD` (default 5) the endpoint answers 429 `RESTING` until the next UTC day. In production, and only when the reader's analytics switch is on, it sends `$ai_*` traces with the question and answer text to PostHog. Follow-ups need `TOKEN_SALT` to sign turns. `DOCS_ASK_CORPUS_DIR` points a local run, such as `pnpm run docs:ask-eval`, at another docs build.
 
-A request with `door: 'app'` comes from the panel in the app. That door lists `propose_changes` (`CLIENT_TOOLS`); the docs door lists it only while the app door is on, as a `#changes=` link. The app door signs with its own keys, counts `app.ask` and `appAsk:spend:{day}` against `APP_ASSISTANT_DAILY_CAP_USD` (default 2), and is off unless `APP_ASSISTANT_ENABLED=true`. `GET ?door=app` reports its state.
+A request with `door: 'app'` comes from the panel in the app. That door lists `propose_changes` (`CLIENT_TOOLS`); the docs door lists it only while the app door is on, as a `#changes=` link. The app door signs with its own keys, counts `app.ask` (60/hour) and `appAsk:spend:{day}` against `APP_ASSISTANT_DAILY_CAP_USD` (default 5), and is off unless `APP_ASSISTANT_ENABLED=true`. `GET ?door=app` reports its state. Its `done` event carries a compact copy of the turn, which the panel keeps: large browser data trimmed by each tool's `compact` rule, images as notes, and page reads trimmed on rebuild (`api/lib/docsAsk/compact.ts`).
+
+Neither door limits the number of questions. Each signed turn records `tokens`, what its last round read and wrote. The server adds an estimate for the new question (three bytes of JSON to a token) and answers 413 past `SIZE_BUDGET_TOKENS` (200,000, a fifth of the 1M window, which leaves room for six rounds of answer, thinking and tool results); the 512 KiB body cap is the second limit (`api/lib/docsAsk/size.ts`). `done` sends `size: { used, budget, bodyLimit }`, and the meter shows the larger ratio. Past 90% the panel sends `op: 'compact'`: Opus 5.5 summarizes all but the last 4 turns into one signed summary turn, whose `keeps` names the turns that stay and replay without thinking. It counts against `docs.compact` or `app.compact` and the door's cap.
 
 ## MCP server (`mcp.ts`, `lib/mcp/`)
 

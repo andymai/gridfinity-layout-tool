@@ -3,6 +3,7 @@ import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
+import { requestTokens } from './size.js';
 import { costUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
@@ -70,12 +71,13 @@ export interface AgentOptions {
 
 /**
  * The daily cap, held round by round. reserve() sets money aside before a
- * round and answers false at the cap, so concurrent questions cannot all
- * start paid rounds on one reading of the spend. charge() takes each model
- * call's cost, and release() returns the reservation when the round ends.
+ * round, scaled by the round's estimated input tokens, and answers false at
+ * the cap, so concurrent questions cannot all start paid rounds on one
+ * reading of the spend. charge() takes each model call's cost, and release()
+ * returns the reservation when the round ends.
  */
 export interface RoundBudget {
-  reserve(): Promise<boolean>;
+  reserve(inputTokens?: number): Promise<boolean>;
   charge(usd: number): Promise<void>;
   release(): Promise<void>;
 }
@@ -297,7 +299,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let stopReason: string | null = null;
 
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    if (!(await options.budget.reserve())) {
+    if (!(await options.budget.reserve(requestTokens(options.corpus, options.tools, messages)))) {
       options.send({ type: 'notice', code: 'resting' });
       break;
     }

@@ -5,11 +5,15 @@ import { DECLINED_CONTENT, OVER_LIMIT_CONTENT } from './clientTools.js';
 import type { ClientResult, ClientTool } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import {
-  MAX_TURNS,
+  afterSummary,
   askRequestSchema,
   awaitedCalls,
+  compactRequestSchema,
   pendingMessages,
   rebuildMessages,
+  summaryMessages,
+  summarySignature,
+  summarySigned,
   turnSignature,
   turnSigned,
   userTurn,
@@ -165,11 +169,106 @@ describe('askRequestSchema', () => {
     expect(askRequestSchema.safeParse(valid).success).toBe(true);
   });
 
-  it('refuses an empty question, a bad session id and too many turns', () => {
+  it('refuses an empty question and a bad session id', () => {
     expect(askRequestSchema.safeParse({ ...valid, question: '   ' }).success).toBe(false);
     expect(askRequestSchema.safeParse({ ...valid, sessionId: 'x' }).success).toBe(false);
-    const turns = Array.from({ length: MAX_TURNS + 1 }, () => turn([[answer]]));
-    expect(askRequestSchema.safeParse({ ...valid, turns }).success).toBe(false);
+  });
+
+  it('takes a chat of any length on either door: only its size limits it', () => {
+    const turns = Array.from({ length: 50 }, () => turn([[answer]]));
+    for (const door of ['docs', 'app'])
+      expect(askRequestSchema.safeParse({ ...valid, door, turns }).success).toBe(true);
+  });
+
+  it('takes a signed summary of the earlier chat, and a compaction request with a focus', () => {
+    const summary = {
+      text: 'The reader has a 10 x 8 drawer.',
+      keeps: ['b'.repeat(64)],
+      signature: 'a'.repeat(64),
+    };
+    expect(askRequestSchema.parse({ ...valid, summary }).summary).toEqual(summary);
+    const compact = { op: 'compact', sessionId: valid.sessionId, turns: [], focus: 'the drawer' };
+    expect(compactRequestSchema.parse(compact).focus).toBe('the drawer');
+    expect(compactRequestSchema.safeParse({ ...compact, focus: 'x'.repeat(201) }).success).toBe(
+      false
+    );
+  });
+});
+
+describe('compact turns', () => {
+  const page = {
+    type: 'tool_use',
+    id: 'toolu_p',
+    name: 'read_page',
+    input: { link: '/layouts/layers' },
+  };
+
+  it('signs the tokens that a turn records, so a panel cannot shrink its count', () => {
+    const fields = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[answer]],
+      tokens: 41_000,
+    };
+    const stored = { ...fields, signature: turnSignature(KEY, fields) };
+    expect(turnSigned(KEY, stored)).toBe(true);
+    expect(turnSigned(KEY, { ...stored, tokens: 1_000 })).toBe(false);
+    expect(turnSigned(KEY, { ...stored, tokens: undefined })).toBe(false);
+  });
+
+  it('signs a compact turn apart from the same turn in full', () => {
+    const fields = { question: 'Q?', page: '/a', locale: 'en', messages: [[answer]] };
+    const compact = { ...fields, compact: true as const };
+    expect(turnSignature(KEY, compact)).not.toBe(turnSignature(KEY, fields));
+    const stored = { ...compact, signature: turnSignature(KEY, compact) };
+    expect(turnSigned(KEY, stored)).toBe(true);
+    expect(turnSigned(KEY, { ...stored, compact: undefined })).toBe(false);
+  });
+
+  it('answers the server calls of a compact turn with their compact results', () => {
+    run.mockImplementationOnce(() => ({
+      isError: false,
+      label: 'Reading',
+      content: `# Work in layers {#layers}\n\n${'Long text. '.repeat(400)}`,
+    }));
+    const fields = {
+      question: 'Q?',
+      page: '/a',
+      locale: 'en',
+      messages: [[page], [answer]],
+      compact: true as const,
+    };
+    const messages = rebuildMessages(
+      corpus,
+      [{ ...fields, signature: turnSignature(KEY, fields) }],
+      run,
+      localeOf,
+      signed
+    );
+    const result = JSON.stringify(messages.at(-2));
+    expect(result).toContain('# Work in layers {#layers}');
+    expect(result).not.toContain('Long text.');
+  });
+});
+
+describe('summaries', () => {
+  it('signs a summary apart from any turn, and replays it before the kept turns', () => {
+    const text = 'The reader measured a 412 x 318 mm drawer and chose the 9 x 7 grid.';
+    const kept = turn([[thinking, answer]]);
+    const summary = { text, keeps: [kept.signature], signature: '' };
+    const signed = { ...summary, signature: summarySignature(KEY, summary) };
+    expect(summarySigned(KEY, signed)).toBe(true);
+    expect(summarySigned(KEY, { ...signed, text: `${text} And a 2 x 2 bin.` })).toBe(false);
+    expect(summarySigned(KEY, { ...signed, keeps: [] })).toBe(false);
+    expect(summarySigned('other-key', signed)).toBe(false);
+    const [message] = summaryMessages(signed);
+    expect(message?.role).toBe('user');
+    expect(message?.content).toContain(text);
+    // A kept turn's thinking was bound to the turns that the summary replaced.
+    const other = turn([[thinking, answer]], 'de');
+    expect(afterSummary(signed, [kept, other])).toEqual([{ ...kept, messages: [[answer]] }, other]);
+    expect(afterSummary(null, [kept])).toEqual([kept]);
   });
 });
 

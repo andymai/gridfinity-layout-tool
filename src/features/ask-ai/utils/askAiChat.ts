@@ -23,7 +23,11 @@ export interface ChatBridge {
 
 export interface ChatSnapshot {
   readonly resting: boolean;
-  readonly full: boolean;
+  /** How full the chat is, from 0 to 1; null before its first answer. */
+  readonly fill: number | null;
+  readonly compacting: boolean;
+  /** The condensed exchanges, for display behind the divider. */
+  readonly earlier: readonly Exchange[];
   readonly exchanges: readonly Exchange[];
 }
 
@@ -34,22 +38,30 @@ export function setChatBridge(next: ChatBridge | null): void {
   bridge = next;
 }
 
-const state: SessionState = { resting: false, full: false, exchanges: [] };
+const state: SessionState = {
+  resting: false,
+  fill: null,
+  compacting: false,
+  earlier: [],
+  exchanges: [],
+};
+
+const copyExchange = (exchange: Exchange): Exchange => ({
+  ...exchange,
+  steps: [...exchange.steps],
+  plans: { ...exchange.plans },
+  request: exchange.request ? { ...exchange.request, calls: [...exchange.request.calls] } : null,
+});
 
 // The session writes into `state` in place. React needs a new object for
 // each change, or a memoized child keeps showing the old one.
 function copy(): ChatSnapshot {
   return {
     resting: state.resting,
-    full: state.full,
-    exchanges: state.exchanges.map((exchange) => ({
-      ...exchange,
-      steps: [...exchange.steps],
-      plans: { ...exchange.plans },
-      request: exchange.request
-        ? { ...exchange.request, calls: [...exchange.request.calls] }
-        : null,
-    })),
+    fill: state.fill,
+    compacting: state.compacting,
+    earlier: state.earlier.map(copyExchange),
+    exchanges: state.exchanges.map(copyExchange),
   };
 }
 

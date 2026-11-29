@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import type { MyLayoutData } from '../agent/index.js';
+import { CLIENT_TOOLS } from './clientTools.js';
+import type { ClientResult } from './clientTools.js';
+import { compactImages, compactServerResult, compactTurn, withoutThinking } from './compact.js';
+import type { AskCorpus } from './corpus.js';
+import { rebuildMessages, turnSignature, turnSigned } from './history.js';
+import type { StoredTurn } from './history.js';
+import { requestTokens } from './size.js';
+import { createToolRunner, toolDefinitions } from './tools.js';
+
+const PAGE = [
+  '# Work in layers {#layers}',
+  'Layers stack bins in one drawer. '.repeat(60),
+  '## Add a layer {#add-a-layer}',
+  'Click the plus button. '.repeat(40),
+  '## Move a bin to another layer {#move}',
+  'Drag it. '.repeat(40),
+].join('\n\n');
+
+const corpus: AskCorpus = {
+  version: 'test',
+  map: 'map',
+  pages: {
+    '/layouts/layers': {
+      group: 'Layouts',
+      title: 'Work in layers',
+      url: 'https://gridfinitylayouttool.com/docs/layouts/layers',
+      markdown: PAGE,
+      labels: [],
+    },
+  },
+};
+const run = createToolRunner(corpus, () => ({}), {}, 'https://gridfinitylayouttool.com');
+const KEY = 'test-key';
+
+function layout(bins: number): MyLayoutData {
+  return {
+    name: 'Workbench drawer',
+    modified: '2026-11-29',
+    grid: { width: 10, depth: 8, height: 9 },
+    pitchMm: { x: 42, y: 42, height: 7 },
+    shaped: false,
+    printBedMm: { width: 256, depth: 256 },
+    magnets: true,
+    layers: [{ id: 'layer-1', name: 'Layer 1', height: 9, bins }],
+    categories: [{ id: 'cat-1', name: 'Screws' }],
+    freeCells: 12,
+    bins: Array.from({ length: bins }, (_, i) => ({
+      id: `bin-${i}`,
+      label: `M${i} screws`,
+      layer: 1,
+      x: i % 10,
+      y: Math.floor(i / 10),
+      width: 1,
+      depth: 1,
+      height: 3,
+      category: 'Screws',
+      items: ['Pan head, black oxide', 'Countersunk, stainless', 'Socket cap, zinc'],
+      moreItems: 2,
+    })),
+    moreBins: 0,
+    stashed: [],
+    moreStashed: 0,
+  };
+}
+
+const thinking = (text: string) => ({ type: 'thinking', thinking: text, signature: `sig-${text}` });
+const read = (id: string) => ({ type: 'tool_use', id, name: 'read_my_layout', input: {} });
+const readPage = {
+  type: 'tool_use',
+  id: 'toolu_p',
+  name: 'read_page',
+  input: { link: '/layouts/layers' },
+};
+const answer = (text: string) => ({ type: 'text', text });
+
+describe('compactServerResult', () => {
+  it('keeps only the outline of a page, and says to read it again', () => {
+    const full = run('read_page', { link: '/layouts/layers' }, 'en').content;
+    const compact = compactServerResult('read_page', full);
+    expect(compact.length).toBeLessThan(full.length / 4);
+    expect(compact).toContain('# Work in layers {#layers}');
+    expect(compact).toContain('## Add a layer {#add-a-layer}');
+    expect(compact).not.toContain('Click the plus button.');
+    expect(compact).toMatch(/read_page/);
+  });
+
+  it('keeps each search hit and its link, without the snippets', () => {
+    const hits = Array.from(
+      { length: 6 },
+      (_, i) =>
+        `${i + 1}. Work in layers › Add a layer (/layouts/layers, https://x.test/layers#a${i})\n   ${'snippet text '.repeat(30)}`
+    ).join('\n');
+    const compact = compactServerResult('search_docs', hits);
+    expect(compact).toContain(
+      '6. Work in layers › Add a layer (/layouts/layers, https://x.test/layers#a5)'
+    );
+    expect(compact).not.toContain('snippet text');
+  });
+
+  it('keeps the results of calculators and plans word for word', () => {
+    const long = 'Placed 60 bins: '.repeat(500);
+    for (const name of [
+      'plan_layout',
+      'drawer_fit',
+      'split_plan',
+      'bin_size_for',
+      'print_estimate',
+    ])
+      expect(compactServerResult(name, long)).toBe(long);
+    expect(compactServerResult('search_docs', 'No section matches.')).toBe('No section matches.');
+  });
+
+  it('cuts a large result of a tool that it does not know, with a note', () => {
+    const compact = compactServerResult('future_tool', 'y'.repeat(20_000));
+    expect(compact.length).toBeLessThan(5_000);
+    expect(compact).toMatch(/left out/);
+  });
+});
+
+describe('compactImages', () => {
+  it('turns an image anywhere in the data into a note that names it and keeps its outlines', () => {
+    const data = {
+      photos: [
+        {
+          type: 'image',
+          name: 'drawer.jpg',
+          source: { type: 'base64', media_type: 'image/jpeg', data: 'A'.repeat(50_000) },
+          outlines: [
+            {
+              label: 'Pliers',
+              points: [
+                [0, 0],
+                [10, 0],
+                [10, 4],
+              ],
+            },
+          ],
+        },
+      ],
+      note: 'kept',
+    };
+    const compact = compactImages(data) as { photos: Record<string, unknown>[]; note: string };
+    expect(compact.note).toBe('kept');
+    expect(compact.photos[0]).toEqual({
+      type: 'image_note',
+      name: 'drawer.jpg',
+      note: 'An image, drawer.jpg, was here. It is left out of this earlier turn.',
+      outlines: [
+        {
+          label: 'Pliers',
+          points: [
+            [0, 0],
+            [10, 0],
+            [10, 4],
+          ],
+        },
+      ],
+    });
+    expect(JSON.stringify(compact).length).toBeLessThan(400);
+  });
+
+  it('leaves data without images as it is', () => {
+    const data = { layout: layout(2) };
+    expect(compactImages(data)).toEqual(data);
+  });
+});
+
+describe('compactTurn', () => {
+  const big: ClientResult = { callId: 'toolu_1', status: 'shared', data: { layout: layout(80) } };
+  const small: ClientResult = { callId: 'toolu_1', status: 'shared', data: { layout: layout(4) } };
+
+  it('trims a large layout read to its bins, ids and sizes, and drops the thinking after it', () => {
+    const messages = [
+      [thinking('a'), read('toolu_1')],
+      [thinking('b'), answer('Bin bin-7 holds M7 screws.')],
+    ];
+    const compact = compactTurn({ locale: 'en', messages, results: [big] }, run);
+    const data = compact.results?.[0];
+    expect(data?.status).toBe('shared');
+    const kept = (data as { data: { layout: MyLayoutData } }).data.layout;
+    expect(kept.bins).toHaveLength(80);
+    expect(kept.bins[7]).toMatchObject({
+      id: 'bin-7',
+      label: 'M7 screws',
+      width: 1,
+      depth: 1,
+      items: [],
+      moreItems: 5,
+    });
+    // The first message came before the trimmed result, so its thinking still fits its prefix.
+    expect(compact.messages).toEqual([
+      [thinking('a'), read('toolu_1')],
+      [answer('Bin bin-7 holds M7 screws.')],
+    ]);
+  });
+
+  it('keeps a small turn word for word, its thinking too', () => {
+    const messages = [
+      [thinking('a'), read('toolu_1')],
+      [thinking('b'), answer('Four bins.')],
+    ];
+    expect(compactTurn({ locale: 'en', messages, results: [small] }, run)).toEqual({
+      messages,
+      results: [small],
+      compact: true,
+    });
+  });
+
+  it('drops the thinking after a page read, whose text the compact copy leaves out', () => {
+    const messages = [
+      [thinking('a'), readPage],
+      [thinking('b'), answer('Layers stack bins.')],
+    ];
+    expect(compactTurn({ locale: 'en', messages }, run).messages).toEqual([
+      [thinking('a'), readPage],
+      [answer('Layers stack bins.')],
+    ]);
+  });
+
+  it('drops every thinking block for a turn that a summary now comes before', () => {
+    expect(
+      withoutThinking([
+        [thinking('a'), readPage],
+        [{ type: 'redacted_thinking', data: 'x' }, answer('Hi.')],
+      ])
+    ).toEqual([[readPage], [answer('Hi.')]]);
+  });
+});
+
+function signedCompact(i: number): StoredTurn {
+  const fields = {
+    question: `Question ${i}: where do my M${i} screws go?`,
+    page: 'app/layout',
+    locale: 'en',
+    ...compactTurn(
+      {
+        locale: 'en',
+        messages: [
+          [thinking(`t${i}`), read(`toolu_${i}`), readPage],
+          [thinking(`u${i}`), answer(`Bin bin-${i} holds them.`)],
+        ],
+        results: [{ callId: `toolu_${i}`, status: 'shared', data: { layout: layout(80) } }],
+      },
+      run
+    ),
+  };
+  return { ...fields, signature: turnSignature(KEY, fields) } as StoredTurn;
+}
+
+describe('a long chat of compact turns', () => {
+  const turns = Array.from({ length: 30 }, (_, i) => signedCompact(i));
+  const tools = toolDefinitions(corpus);
+  const rebuilt = rebuildMessages(
+    corpus,
+    turns,
+    run,
+    () => 'en',
+    (t) => turnSigned(KEY, t),
+    CLIENT_TOOLS,
+    'app'
+  );
+
+  it('still holds the facts of its first turn: the bin ids, labels and sizes', () => {
+    const text = JSON.stringify(rebuilt);
+    expect(text).toContain('Question 0: where do my M0 screws go?');
+    expect(text).toContain('\\"M79 screws\\" (id \\"bin-79\\"): 1 x 1 at 9,7, 3u, layer 1');
+    expect(text).toContain('Bin bin-0 holds them.');
+  });
+
+  it('stays smaller than the same chat without compaction', () => {
+    const full = turns.map((turn) => ({
+      ...turn,
+      compact: undefined,
+      results: [
+        {
+          callId: `toolu_${turns.indexOf(turn)}`,
+          status: 'shared' as const,
+          data: { layout: layout(80) },
+        },
+      ],
+    }));
+    const fullMessages = rebuildMessages(
+      corpus,
+      full,
+      run,
+      () => 'en',
+      () => true,
+      CLIENT_TOOLS,
+      'app'
+    );
+    expect(requestTokens(corpus, tools, rebuilt)).toBeLessThan(
+      requestTokens(corpus, tools, fullMessages) * 0.7
+    );
+  });
+
+  it('sends a smaller body than the same chat without compaction', () => {
+    const full = turns.map((turn, i) => ({
+      ...turn,
+      results: [{ callId: `toolu_${i}`, status: 'shared', data: { layout: layout(80) } }],
+    }));
+    expect(Buffer.byteLength(JSON.stringify(turns))).toBeLessThan(
+      Buffer.byteLength(JSON.stringify(full)) * 0.8
+    );
+  });
+});

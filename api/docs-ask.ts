@@ -2,38 +2,45 @@ import { createHmac, randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { runAgent } from './lib/docsAsk/agent.js';
-import type { AgentEvent, AgentProgress, AgentResult, RoundBudget } from './lib/docsAsk/agent.js';
+import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
+import { resting, roundBudget } from './lib/docsAsk/budget.js';
 import { CLIENT_TOOLS } from './lib/docsAsk/clientTools.js';
 import type { ClientResult } from './lib/docsAsk/clientTools.js';
+import { KEEP_TURNS } from './lib/docsAsk/compact.js';
+import { condenseChat } from './lib/docsAsk/condense.js';
+import { signedCopy } from './lib/docsAsk/copies.js';
 import {
+  afterSummary,
   askRequestSchema,
   awaitedCalls,
+  compactRequestSchema,
   feedbackRequestSchema,
   pendingMessages,
   rebuildMessages,
   resumeRequestSchema,
+  summaryMessages,
+  summarySigned,
   turnSignature,
   turnSigned,
   userTurn,
 } from './lib/docsAsk/history.js';
-import type { StoredTurn } from './lib/docsAsk/history.js';
+import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
 import { claimNonce, pendingCheck, pendingSignature } from './lib/docsAsk/pending.js';
 import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
+import {
+  MAX_BODY_BYTES,
+  SIZE_BUDGET_TOKENS,
+  chatSize,
+  estimateTokens,
+  requestTokens,
+  roundTokens,
+} from './lib/docsAsk/size.js';
 import { docsSource } from './lib/docsAsk/source.js';
 import type { DocsSource } from './lib/docsAsk/source.js';
-import {
-  ROUND_RESERVE_USD,
-  addSpend,
-  dailyCapUsd,
-  readSpend,
-  releaseSpend,
-  reserveSpend,
-  spendDay,
-} from './lib/docsAsk/spend.js';
 import { createToolRunner, toolDefinitions } from './lib/docsAsk/tools.js';
 import type { Door, ToolRunner } from './lib/docsAsk/tools.js';
 import { appOrigin } from './lib/docsAsk/origin.js';
-import { sendAskFeedback, sendAskTrace } from './lib/docsAsk/traces.js';
+import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './lib/docsAsk/traces.js';
 import { logger } from './lib/logger.js';
 import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
 import {
@@ -43,8 +50,6 @@ import {
   sendError,
   serviceUnavailable,
 } from './lib/shared.js';
-
-const MAX_BODY_BYTES = 512 * 1024;
 
 // Each door has its own switch: Ask AI in the app stays off until it is set.
 function enabled(door: Door): boolean {
@@ -72,41 +77,6 @@ function originAllowed(req: VercelRequest): boolean {
   }
 }
 
-async function resting(door: Door): Promise<boolean> {
-  const redis = getRedis();
-  if (!redis) return process.env.VERCEL_ENV === 'production';
-  return (await readSpend(redis, spendDay(), door)) >= dailyCapUsd(door);
-}
-
-function logSpendError(caught: unknown): void {
-  logger.error('Docs ask spend write failed', { error: String(caught) });
-}
-
-// Once a round has run, a failed spend write must not fail it, or a retry would
-// ask the model again. A failed reserve fails the question before any call.
-function roundBudget(door: Door): RoundBudget {
-  const redis = getRedis();
-  let held: string | null = null;
-  return {
-    async reserve() {
-      if (!redis) return process.env.VERCEL_ENV !== 'production';
-      const day = spendDay();
-      const ok = await reserveSpend(redis, ROUND_RESERVE_USD, dailyCapUsd(door), day, door);
-      if (ok) held = day;
-      return ok;
-    },
-    async charge(usd) {
-      if (redis) await addSpend(redis, usd, spendDay(), door).catch(logSpendError);
-    },
-    async release() {
-      if (!redis || held === null) return;
-      const day = held;
-      held = null;
-      await releaseSpend(redis, ROUND_RESERVE_USD, day, door).catch(logSpendError);
-    },
-  };
-}
-
 function derivedKey(purpose: string): string | null {
   const salt = process.env.TOKEN_SALT;
   return salt ? createHmac('sha256', salt).update(purpose).digest('hex') : null;
@@ -118,6 +88,21 @@ const turnKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask turn signature' : 'docs-ask turn signature');
 const pendingKey = (door: Door): string | null =>
   derivedKey(door === 'app' ? 'app-ask pending signature' : 'docs-ask pending signature');
+
+const tooLong = (res: VercelResponse): VercelResponse =>
+  sendError(
+    res,
+    413,
+    ErrorCode.SIZE_LIMIT,
+    'The conversation is too long. Condense it or start a new chat.'
+  );
+
+const resting429 = (res: VercelResponse): VercelResponse =>
+  res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
+
+// The docs hand changes to the app, so they offer them only while the app door is on.
+const toolsFor = (source: DocsSource, door: Door) =>
+  toolDefinitions(source.corpus, door === 'app' || enabled('app'));
 
 function bodyBytes(req: VercelRequest): number {
   const declared = Number(req.headers['content-length'] ?? 0);
@@ -144,6 +129,8 @@ async function handleFeedback(req: VercelRequest, res: VercelResponse): Promise<
   return res.status(204).end();
 }
 
+type Messages = Parameters<typeof runAgent>[0]['messages'];
+
 interface TurnRequest {
   readonly door: Door;
   readonly sessionId: string;
@@ -154,7 +141,10 @@ interface TurnRequest {
   readonly locale: string;
   readonly source: DocsSource;
   readonly run: ToolRunner;
-  readonly messages: Parameters<typeof runAgent>[0]['messages'];
+  readonly tools: ReturnType<typeof toolsFor>;
+  /** The chat's tokens before this turn, for a turn that the server does not sign. */
+  readonly before: number;
+  readonly messages: Messages;
   /** What the turn holds from before a resume. */
   readonly earlier: {
     readonly messages: readonly unknown[];
@@ -163,11 +153,10 @@ interface TurnRequest {
   };
 }
 
-async function prepare(
+async function toolRunner(
   turns: readonly StoredTurn[],
-  locale: string,
-  door: Door
-): Promise<{ source: DocsSource; run: ToolRunner; history: TurnRequest['messages'] }> {
+  locale: string
+): Promise<{ source: DocsSource; run: ToolRunner }> {
   const source = await docsSource();
   const locales = new Set([
     source.locale(locale),
@@ -182,17 +171,57 @@ async function prepare(
     source.english,
     appOrigin()
   );
+  return { source, run };
+}
+
+const signedBy =
+  (key: string | null) =>
+  (turn: StoredTurn): boolean =>
+    key !== null && turnSigned(key, turn);
+
+function validSummary(key: string | null, summary: ChatSummary | undefined): ChatSummary | null {
+  return summary !== undefined && key !== null && summarySigned(key, summary) ? summary : null;
+}
+
+interface Prepared {
+  readonly source: DocsSource;
+  readonly run: ToolRunner;
+  readonly tools: ReturnType<typeof toolsFor>;
+  readonly history: Messages;
+  /** The chat's tokens: the last turn's real count, or an estimate without one. */
+  readonly tokens: number;
+}
+
+async function prepare(
+  turns: readonly StoredTurn[],
+  summary: ChatSummary | undefined,
+  locale: string,
+  door: Door
+): Promise<Prepared> {
+  const { source, run } = await toolRunner(turns, locale);
   const key = turnKey(door);
-  const history = rebuildMessages(
-    source.corpus,
-    turns,
-    run,
-    source.locale,
-    (turn) => (key === null ? false : turnSigned(key, turn)),
-    CLIENT_TOOLS,
-    door
-  );
-  return { source, run, history };
+  const verified = turns.filter(signedBy(key));
+  const condensed = validSummary(key, summary);
+  const history = [
+    ...summaryMessages(condensed),
+    ...rebuildMessages(
+      source.corpus,
+      afterSummary(condensed, verified),
+      run,
+      source.locale,
+      () => true,
+      CLIENT_TOOLS,
+      door
+    ),
+  ];
+  const tools = toolsFor(source, door);
+  // A kept turn counted the chat before the summary replaced its start.
+  const last = verified.at(-1);
+  const tokens =
+    last?.tokens !== undefined && !condensed?.keeps.includes(last.signature)
+      ? last.tokens
+      : requestTokens(source.corpus, tools, history);
+  return { source, run, tools, history, tokens };
 }
 
 /**
@@ -224,8 +253,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,
-      // The docs hand changes to the app, so they offer them only while the app door is on.
-      tools: toolDefinitions(source.corpus, turn.door === 'app' || enabled('app')),
+      tools: turn.tools,
       messages: turn.messages,
       locale: turn.locale,
       run: turn.run,
@@ -242,6 +270,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     });
     const fields = { question: turn.question, page: turn.page, locale: turn.locale };
     const results = turn.earlier.results;
+    const tokens = roundTokens(result.generations.at(-1));
     const key = turnKey(turn.door);
     const envelopeKey = pendingKey(turn.door);
     if (result.pending !== null) {
@@ -262,15 +291,24 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     } else {
       // An empty answer, from a refusal or the cap, must not become history.
       const answered = result.answer.trim() !== '';
-      const stored = { ...fields, messages: sent, ...(results.length > 0 ? { results } : {}) };
+      const stored = signedCopy(
+        {
+          ...fields,
+          messages: sent,
+          ...(results.length > 0 ? { results } : {}),
+          ...(tokens === undefined ? {} : { tokens }),
+        },
+        turn.door,
+        turn.run
+      );
+      const signature = key === null || !answered ? null : turnSignature(key, stored);
+      const { messages: storedMessages, ...rest } = stored;
       writeEvent(res, 'done', {
         traceId,
         stopReason: result.stopReason,
-        turn: {
-          ...fields,
-          ...(results.length > 0 ? { results } : {}),
-          signature: key === null || !answered ? null : turnSignature(key, stored),
-        },
+        // A compact copy differs from what streamed, so the panel keeps these messages.
+        turn: { ...rest, ...(stored.compact ? { messages: storedMessages } : {}), signature },
+        size: chatSize(signature !== null && tokens !== undefined ? tokens : turn.before),
       });
     }
   } catch (caught) {
@@ -318,12 +356,18 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
-  if (await resting(door)) {
-    return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
-  }
-  const { sessionId, question, page, turns, analytics } = body.data;
-  const { source, run, history } = await prepare(turns, body.data.locale, door);
+  if (await resting(door)) return resting429(res);
+  const { sessionId, question, page, summary, turns, analytics } = body.data;
+  const { source, run, tools, history, tokens } = await prepare(
+    turns,
+    summary,
+    body.data.locale,
+    door
+  );
   const locale = source.locale(body.data.locale);
+  const asked = userTurn(source.corpus, question, page, locale, door);
+  // The model never sees a chat past the budget; the panel condenses it first.
+  if (tokens + estimateTokens(asked) > SIZE_BUDGET_TOKENS) return tooLong(res);
   return streamTurn(res, {
     door,
     sessionId,
@@ -333,7 +377,9 @@ async function handleAsk(
     locale,
     source,
     run,
-    messages: [...history, ...userTurn(source.corpus, question, page, locale, door)],
+    tools,
+    before: tokens,
+    messages: [...history, ...asked],
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -349,7 +395,7 @@ async function handleResume(
 ): Promise<VercelResponse | undefined> {
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
-  const { door, sessionId, pending, results, turns, analytics } = body.data;
+  const { door, sessionId, pending, results, summary, turns, analytics } = body.data;
   const key = pendingKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
   const check = pendingCheck(key, pending, Date.now());
@@ -368,10 +414,13 @@ async function handleResume(
   ) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
   }
-  if (await resting(door)) {
-    return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
-  }
-  const { source, run, history } = await prepare(turns, pending.locale, door);
+  if (await resting(door)) return resting429(res);
+  const { source, run, tools, history, tokens } = await prepare(
+    turns,
+    summary,
+    pending.locale,
+    door
+  );
   const current = pendingMessages(source.corpus, pending, results, run, CLIENT_TOOLS, door);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
@@ -394,6 +443,8 @@ async function handleResume(
     locale: pending.locale,
     source,
     run,
+    tools,
+    before: tokens,
     messages: [...history, ...current],
     earlier: {
       messages: pending.messages,
@@ -401,6 +452,60 @@ async function handleResume(
       rounds: pending.rounds,
     },
   });
+}
+
+/**
+ * Compaction in place: all but the last KEEP_TURNS signed turns become one
+ * summary turn that the model writes and the server signs, so a panel can
+ * never send a summary of its own. It runs as its own request, apart from any
+ * answer, and counts against its own rate limit and the door's cap.
+ */
+async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+  const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
+  const bucket = door === 'app' ? 'app.compact' : 'docs.compact';
+  const limit = await checkRateLimit(getClientIP(req), bucket);
+  if (!limit.allowed)
+    return rateLimited(res, limit.retryAfterSeconds, 'Too many requests. Try again later.');
+  const body = compactRequestSchema.safeParse(req.body);
+  if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid compaction');
+  const key = turnKey(door);
+  if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
+  if (await resting(door)) return resting429(res);
+  const turns = body.data.turns.filter(signedBy(key));
+  if (turns.length <= KEEP_TURNS) {
+    return res
+      .status(409)
+      .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });
+  }
+  const { source, run } = await toolRunner(turns, turns[turns.length - 1]?.locale ?? 'en');
+  const result = await condenseChat({
+    client: new Anthropic(),
+    key,
+    door,
+    corpus: source.corpus,
+    run,
+    localeOf: source.locale,
+    tools: toolsFor(source, door),
+    turns,
+    previous: validSummary(key, body.data.summary),
+    focus: body.data.focus || undefined,
+    budget: roundBudget(door),
+  });
+  if (!result.ok) {
+    if (result.reason === 'resting') return resting429(res);
+    return sendError(res, 502, ErrorCode.SERVER_ERROR, 'Ask AI could not condense the chat.');
+  }
+  if (body.data.analytics) {
+    sendCompactionTrace({
+      traceId: randomUUID(),
+      door,
+      sessionId: body.data.sessionId,
+      condensed: result.condensed,
+      generation: result.generation,
+    });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json({ summary: result.summary, size: chatSize(result.used) });
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -412,20 +517,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return serviceUnavailable(res, 'Ask AI is not available.');
     }
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
-    if (bodyBytes(req) > MAX_BODY_BYTES) {
-      return sendError(
-        res,
-        413,
-        ErrorCode.SIZE_LIMIT,
-        'The conversation is too long. Start a new chat.'
-      );
-    }
+    if (bodyBytes(req) > MAX_BODY_BYTES) return tooLong(res);
     if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
     const op = (req.body as { op?: unknown } | undefined)?.op;
     if (op === 'feedback') return await handleFeedback(req, res);
     if (op === 'resume') return await handleResume(req, res);
+    if (op === 'compact') return await handleCompact(req, res);
     return await handleAsk(req, res);
   } catch (error) {
     logger.error('Docs ask handler error', {

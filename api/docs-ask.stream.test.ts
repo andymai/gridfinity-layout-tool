@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
-import { turnSigned } from './lib/docsAsk/history.js';
+import { summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
 import { pendingSignature } from './lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
+import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
@@ -414,6 +415,130 @@ describe('docs-ask streaming', () => {
       const replay = { ...docsTurn, messages: [content] };
       expect((await post({ ...questionFor('app'), op: 'ask', turns: [replay] })).status).toBe(200);
       expect(length).toBe(2);
+    });
+
+    it('signs a compact copy and sends its messages, which the panel keeps', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      const think = { type: 'thinking', thinking: 'plan', signature: 'sig' };
+      const final = [think, { type: 'text', text: 'Added.' }];
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: final } as never);
+        return Promise.resolve(result('Added.'));
+      });
+      const { events } = await post({ ...questionFor('app'), op: 'ask' });
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      expect(turn).toMatchObject({ compact: true, messages: [final] });
+      expect(turnSigned(key('app-ask turn signature'), turn)).toBe(true);
+      expect(turnSigned(key('app-ask turn signature'), { ...turn, compact: undefined })).toBe(
+        false
+      );
+    });
+  });
+
+  describe('the chat size', () => {
+    it('sends the size that the chat holds after each answer, against the budget', async () => {
+      const content = [{ type: 'text', text: 'Layers stack bins.' }];
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        options.send({ type: 'message', content } as never);
+        return Promise.resolve(result('Layers stack bins.'));
+      });
+      const first = (await ask()).find((e) => e.event === 'done')?.data;
+      const size = first?.size as { used: number; budget: number };
+      expect(size.budget).toBe(SIZE_BUDGET_TOKENS);
+      const turn = first?.turn as StoredTurn;
+      const { events } = await post({
+        ...questionFor('docs'),
+        op: 'ask',
+        turns: [{ ...turn, messages: [content] }],
+      });
+      const next = events.find((e) => e.event === 'done')?.data.size as { used: number };
+      expect(next.used).toBeGreaterThan(size.used);
+      // The docs turn streamed as it was signed, so its done event carries no copy.
+      expect(turn).not.toHaveProperty('messages');
+      expect(turn).not.toHaveProperty('compact');
+    });
+
+    const usage = (tokens: number) => ({
+      spanId: 's',
+      model: 'claude-opus-5-5',
+      inputTokens: 100,
+      outputTokens: 400,
+      cacheReadTokens: tokens - 600,
+      cacheWriteTokens: 100,
+      costUsd: 0,
+      latencySeconds: 1,
+      firstTokenSeconds: null,
+      stopReason: 'end_turn',
+      text: 'Fine.',
+      toolCalls: [],
+    });
+
+    it('signs what the last round read and wrote, and sends it as the size', async () => {
+      const content = [{ type: 'text', text: 'Fine.' }];
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content } as never);
+        return Promise.resolve({ ...result('Fine.'), generations: [usage(9_000), usage(42_000)] });
+      });
+      const done = (await ask()).find((e) => e.event === 'done')?.data;
+      const turn = done?.turn as StoredTurn;
+      expect(turn.tokens).toBe(42_000);
+      expect(done?.size).toEqual({
+        used: 42_000,
+        budget: SIZE_BUDGET_TOKENS,
+        bodyLimit: 512 * 1024,
+      });
+      expect(turnSigned(key('docs-ask turn signature'), { ...turn, messages: [content] })).toBe(
+        true
+      );
+    });
+
+    it("refuses a question that would take the last turn's count past the budget", async () => {
+      const turnKey = key('docs-ask turn signature');
+      const counted = (tokens: number): StoredTurn => {
+        const fields = {
+          question: 'Q?',
+          page: '/layouts/layers',
+          locale: 'en',
+          messages: [[{ type: 'text', text: 'Fine.' }]],
+          tokens,
+        };
+        return { ...fields, signature: turnSignature(turnKey, fields) };
+      };
+      const { status, body } = await post({
+        ...questionFor('docs'),
+        op: 'ask',
+        turns: [counted(1_000), counted(199_900)],
+      });
+      expect(status).toBe(413);
+      expect(body).toMatchObject({ code: 'SIZE_LIMIT' });
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+      mocks.runAgent.mockResolvedValue(result('Fine.'));
+      const short = await post({ ...questionFor('docs'), op: 'ask', turns: [counted(150_000)] });
+      expect(short.status).toBe(200);
+      // A turn that a summary keeps counted the chat before it was condensed.
+      const kept = counted(199_900);
+      const fields = { text: 'Earlier: a 412 x 318 mm drawer.', keeps: [kept.signature] };
+      const summary = { ...fields, signature: summarySignature(turnKey, fields) };
+      const after = await post({ ...questionFor('docs'), op: 'ask', summary, turns: [kept] });
+      expect(after.status).toBe(200);
+    });
+
+    it('replays a signed summary before the kept turns, and drops a forged one', async () => {
+      const text = 'The reader measured a 412 x 318 mm drawer.';
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('Fine.'));
+      });
+      const fields = { text, keeps: [] };
+      const summary = {
+        ...fields,
+        signature: summarySignature(key('docs-ask turn signature'), fields),
+      };
+      await post({ ...questionFor('docs'), op: 'ask', summary });
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages[0])).toContain(text);
+      await post({ ...questionFor('docs'), op: 'ask', summary: { ...summary, text: `${text}!` } });
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).not.toContain(text);
     });
   });
 });

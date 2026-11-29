@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MAX_TURNS,
   answerText,
+  condensed,
   hasToolCall,
   isPlanView,
   loadConversation,
@@ -59,12 +59,81 @@ describe('the conversation store', () => {
     ]);
   });
 
-  it('keeps the last turns the server takes, and drops the last one for a retry', () => {
+  it('keeps every turn, since only its size limits a chat, and drops the last one for a retry', () => {
     let chat = { sessionId: 'id', turns: [] as readonly StoredTurn[] };
-    for (let i = 0; i < MAX_TURNS + 2; i++) chat = withTurn(chat, turn(`Q${i}?`));
-    expect(chat.turns).toHaveLength(MAX_TURNS);
-    expect(chat.turns[0]?.question).toBe('Q2?');
-    expect(withoutLastTurn(chat).turns.at(-1)?.question).toBe(`Q${MAX_TURNS}?`);
+    for (let i = 0; i < 30; i++) chat = withTurn(chat, turn(`Q${i}?`));
+    expect(chat.turns).toHaveLength(30);
+    expect(chat.turns[0]?.question).toBe('Q0?');
+    expect(withoutLastTurn(chat).turns.at(-1)?.question).toBe('Q28?');
+  });
+
+  it('keeps the summary, the condensed messages and the size through a reload', () => {
+    const storage = memory();
+    const plans = {
+      '0a1b2c3d': {
+        handle: '0a1b2c3d',
+        title: 'Screws',
+        grid: { width: 2, depth: 1 },
+        bins: [],
+        stashed: [],
+        link: 'https://gridfinitylayouttool.com/#plan=v1.abc',
+      },
+    };
+    const summary = {
+      text: 'A 412 x 318 mm drawer.',
+      keeps: ['a'.repeat(64)],
+      signature: 'd'.repeat(64),
+      shared: true,
+    };
+    const size = { used: 84_000, budget: 200_000, bodyLimit: 524_288 };
+    const chat = {
+      sessionId: 'id-1',
+      summary,
+      turns: [{ ...turn('B?'), compact: true as const, tokens: 84_000 }],
+      earlier: [{ question: 'A?', text: 'Yes.', plans }],
+      size,
+    };
+    saveConversation(storage, KEY, chat);
+    expect(loadConversation(storage, KEY, () => 'new')).toEqual(chat);
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'id-2',
+        turns: [{ ...turn('C?'), tokens: 'many' }],
+        summary: { text: 'No keeps.', signature: 'd'.repeat(64) },
+        earlier: 'x',
+        size: { used: 1 },
+      })
+    );
+    expect(loadConversation(storage, KEY, () => 'new')).toEqual({ sessionId: 'id-2', turns: [] });
+  });
+
+  it('condenses the chat: the summary, the turns that it keeps, and the rest for display', () => {
+    const signed = (q: string, i: number) => ({
+      ...turn(q),
+      signature: String(i).repeat(64),
+      traceId: `trace-${i}`,
+      ...(i === 0 ? { results: [{ callId: 'c', status: 'shared', data: {} }] } : {}),
+    });
+    const before = { sessionId: 'id', turns: ['A?', 'B?', 'C?', 'D?', 'E?', 'F?'].map(signed) };
+    const keeps = before.turns.slice(2).map((t) => t.signature);
+    const size = { used: 30_000, budget: 200_000, bodyLimit: 524_288 };
+    const after = condensed(before, {
+      summary: { text: 'Summary.', keeps, signature: 'f'.repeat(64) },
+      size,
+    });
+    expect(after.summary).toEqual({
+      text: 'Summary.',
+      keeps,
+      signature: 'f'.repeat(64),
+      shared: true,
+    });
+    expect(after.turns).toEqual(before.turns.slice(2));
+    expect(after.earlier).toEqual([
+      { question: 'A?', text: 'Yes. Two.' },
+      { question: 'B?', text: 'Yes. Two.' },
+    ]);
+    expect(after.size).toEqual(size);
   });
 
   it('keeps a trace id through a reload, and drops one that is not a string', () => {

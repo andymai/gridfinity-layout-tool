@@ -218,13 +218,6 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
       <footer className="flex-none border-t border-stroke-subtle px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-2">
         {resting ? (
           <p className="text-sm text-content-secondary">{t('askAi.resting')}</p>
-        ) : chat.full && !working ? (
-          <div className="flex items-center justify-between gap-2 text-sm text-content-secondary">
-            {t('askAi.full')}
-            <Button size="sm" variant="ghost" onClick={() => chatSession().newChat()}>
-              {t('askAi.newChat')}
-            </Button>
-          </div>
         ) : (
           <form
             className="flex items-end gap-2"

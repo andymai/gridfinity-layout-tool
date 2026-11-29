@@ -103,7 +103,7 @@ function scripted(rounds: (Round | Error)[]) {
 
 function budget(open: () => boolean = () => true) {
   return {
-    reserve: vi.fn(async () => open()),
+    reserve: vi.fn(async (_inputTokens?: number) => open()),
     charge: vi.fn(async (_usd: number) => {}),
     release: vi.fn(async () => {}),
   } satisfies RoundBudget;
@@ -257,6 +257,10 @@ describe('runAgent', () => {
     expect(held.charge).toHaveBeenCalledTimes(2);
     expect(held.reserve).toHaveBeenCalledTimes(2);
     expect(held.release).toHaveBeenCalledTimes(2);
+    // Each round holds money for the request that it sends, which grows with each tool result.
+    const sizes = held.reserve.mock.calls.map(([tokens]) => tokens ?? 0);
+    expect(sizes[0]).toBeGreaterThan(0);
+    expect(sizes[1]).toBeGreaterThan(sizes[0] ?? 0);
     expect(calls[1]?.messages.at(-1)).toEqual({
       role: 'user',
       content: [
