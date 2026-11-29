@@ -26,6 +26,8 @@ export interface AskAiAnswerProps {
   readonly onOpenPlan: (plan: PlanView) => void;
   /** Tag the question with the tool it was asked in, once a chat spans tools. */
   readonly showMode?: boolean;
+  /** The tool on screen now, where a change card can apply. */
+  readonly toolMode?: AskAiMode;
 }
 
 const TOOL_NAMES: Record<AskAiMode, string> = {
@@ -61,6 +63,7 @@ export function AskAiAnswer({
   onFeedback,
   onOpenPlan,
   showMode = false,
+  toolMode = 'layout',
 }: AskAiAnswerProps) {
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
@@ -199,7 +202,13 @@ export function AskAiAnswer({
         </ol>
       )}
 
-      {exchange.request && <AskAiRequestCard request={exchange.request} onAnswer={onAnswer} />}
+      {exchange.request && (
+        <AskAiRequestCard
+          request={exchange.request}
+          onAnswer={onAnswer}
+          inLayout={toolMode === 'layout'}
+        />
+      )}
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
       {!exchange.request &&
         exchange.steps

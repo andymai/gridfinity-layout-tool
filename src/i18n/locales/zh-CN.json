@@ -5764,6 +5764,7 @@
   "askAi.change.refused": "这些更改目前不适合此布局：{reason}",
   "askAi.change.unavailable": "请打开你自己的布局来应用更改。共享预览不接受更改。",
   "askAi.change.otherLayout": "这些更改是针对另一个布局的。请重新打开那个布局来应用它们。",
+  "askAi.change.layoutOnly": "这些更改是针对布局编辑器的。请切换到{tool}来应用它们。",
   "askAi.change.aBin": "一个收纳盒",
   "askAi.change.addBin": "添加“{label}”：{details}",
   "askAi.change.addBinUnlabeled": "添加一个收纳盒：{details}",

@@ -7176,6 +7176,8 @@ const en: Record<string, string> = {
     'Open one of your own layouts to apply changes. A shared preview takes no changes.',
   'askAi.change.otherLayout':
     'These changes are for another layout. Open that layout again to apply them.',
+  'askAi.change.layoutOnly':
+    'These changes are for the layout editor. Switch to {tool} to apply them.',
   'askAi.change.aBin': 'a bin',
   'askAi.change.addBin': 'Add “{label}”: {details}',
   'askAi.change.addBinUnlabeled': 'Add a bin: {details}',

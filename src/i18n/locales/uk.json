@@ -6250,6 +6250,7 @@
   "askAi.change.refused": "Ці зміни зараз не підходять до розкладки: {reason}",
   "askAi.change.unavailable": "Відкрийте одну зі своїх розкладок, щоб застосувати зміни. Спільний попередній перегляд не приймає змін.",
   "askAi.change.otherLayout": "Ці зміни для іншої розкладки. Відкрийте ту розкладку знову, щоб застосувати їх.",
+  "askAi.change.layoutOnly": "Ці зміни для редактора розкладки. Перейдіть до {tool}, щоб застосувати їх.",
   "askAi.change.aBin": "бін",
   "askAi.change.addBin": "Додати «{label}»: {details}",
   "askAi.change.addBinUnlabeled": "Додати бін: {details}",

@@ -161,6 +161,29 @@ describe('AskAiRequestCard', () => {
     });
   });
 
+  it('applies a layout change only in the layout editor', () => {
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Add a bin',
+            preview: null,
+            data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={vi.fn()}
+        inLayout={false}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(
+      screen.getByText('These changes are for the layout editor. Switch to Layout to apply them.')
+    ).toBeInTheDocument();
+  });
+
   it('waits for the layout that the changes are for before Apply', () => {
     useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
     const onAnswer = vi.fn();

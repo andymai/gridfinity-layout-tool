@@ -19,6 +19,11 @@ import { AskAiDrawerMap } from '../AskAiDrawerMap';
 export interface AskAiRequestCardProps {
   readonly request: ReaderRequest;
   readonly onAnswer: (answer: RequestAnswer) => void;
+  /**
+   * The layout editor is on screen. A layout change applies only there: in a
+   * shared room, only the editor's provider writes edits that the room keeps.
+   */
+  readonly inLayout?: boolean;
 }
 
 const PRIVACY_LINK = '/docs/introduction/your-data#ask-ai';
@@ -297,7 +302,7 @@ const reduceMotion = (): boolean =>
  * Each kind takes its own yes: in a request with both, the reader answers the
  * reads first, so Apply never shares data that they did not allow.
  */
-export function AskAiRequestCard({ request, onAnswer }: AskAiRequestCardProps) {
+export function AskAiRequestCard({ request, onAnswer, inLayout = true }: AskAiRequestCardProps) {
   const t = useTranslation();
   const headingId = useId();
   const card = useRef<HTMLElement>(null);
@@ -310,7 +315,8 @@ export function AskAiRequestCard({ request, onAnswer }: AskAiRequestCardProps) {
   );
   const readable = reads.some((call) => !call.unavailable);
   const change = changeState(changes);
-  const applicable = changes.some((call) => !call.unavailable && layoutOf(call) === activeLayoutId);
+  const applicable =
+    inLayout && changes.some((call) => !call.unavailable && layoutOf(call) === activeLayoutId);
   const busy = request.state !== 'asking';
   const appliedOnce = useAskAiPrefs((s) => s.appliedOnce);
   const [readsAnswer, setReadsAnswer] = useState<boolean | null>(null);
@@ -421,6 +427,11 @@ export function AskAiRequestCard({ request, onAnswer }: AskAiRequestCardProps) {
         </div>
       )}
       <div className="px-3.5 pb-3.5">
+        {change === 'ok' && !inLayout && (
+          <p className="mb-2.5 text-xs text-content-secondary">
+            {t('askAi.change.layoutOnly', { tool: t('toolSwitcher.layout') })}
+          </p>
+        )}
         {change === 'ok' && !appliedOnce && (readsAnswer !== null || !readable) && (
           <p className="mb-2.5 flex items-start gap-2 rounded-lg bg-surface-elevated px-2.5 py-2 text-xs leading-4 text-content-secondary">
             <Glyph

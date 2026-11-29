@@ -242,6 +242,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
               key={exchange.id}
               exchange={exchange}
               showMode={mixedModes}
+              toolMode={mode}
               last={i === chat.exchanges.length - 1}
               plans={plans}
               showMe={showMe}

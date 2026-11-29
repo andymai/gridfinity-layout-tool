@@ -5926,6 +5926,7 @@
   "askAi.change.refused": "De här ändringarna passar inte i layouten nu: {reason}",
   "askAi.change.unavailable": "Öppna en av dina egna layouter för att tillämpa ändringar. En delad förhandsvisning tar inte emot ändringar.",
   "askAi.change.otherLayout": "De här ändringarna gäller en annan layout. Öppna den layouten igen för att tillämpa dem.",
+  "askAi.change.layoutOnly": "De här ändringarna gäller layoutredigeraren. Byt till {tool} för att tillämpa dem.",
   "askAi.change.aBin": "ett fack",
   "askAi.change.addBin": "Lägg till ”{label}”: {details}",
   "askAi.change.addBinUnlabeled": "Lägg till ett fack: {details}",

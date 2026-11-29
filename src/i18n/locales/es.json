@@ -5926,6 +5926,7 @@
   "askAi.change.refused": "Estos cambios no encajan ahora en el diseño: {reason}",
   "askAi.change.unavailable": "Abre uno de tus propios diseños para aplicar cambios. Una vista previa compartida no admite cambios.",
   "askAi.change.otherLayout": "Estos cambios son para otro diseño. Vuelve a abrir ese diseño para aplicarlos.",
+  "askAi.change.layoutOnly": "Estos cambios son para el editor de diseños. Cambia a {tool} para aplicarlos.",
   "askAi.change.aBin": "un bin",
   "askAi.change.addBin": "Agregar «{label}»: {details}",
   "askAi.change.addBinUnlabeled": "Agregar un bin: {details}",

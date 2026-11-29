@@ -5926,6 +5926,7 @@
   "askAi.change.refused": "Ces modifications ne conviennent plus au layout : {reason}",
   "askAi.change.unavailable": "Ouvrez un de vos propres layouts pour appliquer des modifications. Un aperçu partagé n'accepte aucune modification.",
   "askAi.change.otherLayout": "Ces modifications concernent un autre layout. Rouvrez ce layout pour les appliquer.",
+  "askAi.change.layoutOnly": "Ces modifications concernent l’éditeur de layout. Passez à {tool} pour les appliquer.",
   "askAi.change.aBin": "un bin",
   "askAi.change.addBin": "Ajouter « {label} » : {details}",
   "askAi.change.addBinUnlabeled": "Ajouter un bin : {details}",

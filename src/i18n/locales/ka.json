@@ -5926,6 +5926,7 @@
   "askAi.change.refused": "ეს ცვლილებები ახლა განლაგებას არ ერგება: {reason}",
   "askAi.change.unavailable": "ცვლილებების გამოსაყენებლად გახსენით თქვენი ერთ-ერთი განლაგება. გაზიარებული გადახედვა ცვლილებებს არ იღებს.",
   "askAi.change.otherLayout": "ეს ცვლილებები სხვა განლაგებისთვისაა. მათ გამოსაყენებლად ის განლაგება ხელახლა გახსენით.",
+  "askAi.change.layoutOnly": "ეს ცვლილებები განლაგების რედაქტორისთვისაა. მათ გამოსაყენებლად გადადით „{tool}“-ზე.",
   "askAi.change.aBin": "ყუთი",
   "askAi.change.addBin": "„{label}“-ის დამატება: {details}",
   "askAi.change.addBinUnlabeled": "ყუთის დამატება: {details}",
