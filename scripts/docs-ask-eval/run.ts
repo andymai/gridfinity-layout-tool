@@ -26,7 +26,6 @@ import {
   listMyDesignsInput,
   listMyLayoutsInput,
   readMyBaseplateInput,
-  readMyCutoutsInput,
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
@@ -180,17 +179,12 @@ async function readerResult(
     list_my_designs: listMyDesignsInput,
     read_my_design: readMyDesignInput,
     read_my_baseplate: readMyBaseplateInput,
-    read_my_cutouts: readMyCutoutsInput,
   }[call.name];
   if (schema === undefined || !schema.safeParse(call.input).success) {
     return { callId: id, status: 'unavailable' };
   }
   if (fixture === undefined || fixture.answer === 'decline')
     return { callId: id, status: 'declined' };
-  if (call.name === 'read_my_cutouts') {
-    const data = (await appCode()).readCutouts(app?.design ?? fixture.design ?? null);
-    return { callId: id, status: 'shared', data };
-  }
   if (call.name === 'read_my_baseplate') {
     const data = (await appCode()).readBaseplate(app?.layout ?? null);
     return { callId: id, status: 'shared', data };
@@ -697,7 +691,6 @@ const summary = {
         r.group !== 'app' &&
         r.group !== 'baseplate' &&
         r.group !== 'design' &&
-        r.group !== 'cutout' &&
         r.group !== 'handoff' &&
         r.turns.some((t) => t.tools.some((call) => READ_TOOLS.has(call.split(' ')[0] ?? '')))
     )
@@ -709,7 +702,6 @@ const summary = {
         r.group !== 'app' &&
         r.group !== 'baseplate' &&
         r.group !== 'design' &&
-        r.group !== 'cutout' &&
         r.group !== 'handoff' &&
         r.turns.some((t) =>
           t.tools.some(

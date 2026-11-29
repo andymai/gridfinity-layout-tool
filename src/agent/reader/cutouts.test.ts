@@ -23,6 +23,8 @@ const pocket = (id: string, extra: Record<string, unknown> = {}) => ({
 
 const settings = (cutouts: unknown[], lid: unknown[] = [], lidOn = lid.length > 0) => ({
   ...DEFAULT_BIN_PARAMS,
+  style: 'solid',
+  base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
   cutoutConfig: { topOffset: 0 },
   cutouts,
   lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: lidOn, cutouts: lid },
@@ -32,7 +34,7 @@ const open = (cutouts: unknown[], lid: unknown[] = [], solid = true) => ({
   id: 'd1',
   name: 'Tool tray',
   params: settings(cutouts, lid),
-  board: { width: 81.5, depth: 39.5, shaped: false, solid },
+  board: { width: 81.5, depth: 39.5, shaped: false, solid, lid: lid.length > 0 },
 });
 
 describe('readCutouts', () => {
@@ -210,7 +212,7 @@ describe('grouped pockets', () => {
     ]);
     const text = formatReadMyCutouts(data);
     expect(text).toContain('"hole"');
-    expect(text).toContain('leaves an island');
+    expect(text).toContain('stays solid where it covers the other shapes of its group');
   });
 
   it('passes the front to the next shape when the front shape is hidden', () => {
@@ -273,7 +275,7 @@ describe('the read follows the generator', () => {
       )
     );
     const cut = (data.cutouts?.pockets ?? [])
-      .filter((p) => !p.hidden && p.shape !== 'text' && p.shape !== 'mesh')
+      .filter((p) => p.uncut === null && p.shape !== 'mesh')
       .map((p) => `${p.id} ${p.x},${p.y} ${p.depthMode === 'through' ? 'through' : p.cutDepth}`);
     expect(cut.sort()).toEqual(planned.sort());
     expect(data.cutouts?.total).toBe(15);
@@ -334,9 +336,137 @@ describe('cut facts in the read', () => {
         ])
       )
     );
-    expect(text).toMatch(/The fill above the floor is \d+(\.\d)? mm deep\./);
+    expect(text).toMatch(/The fill above the floor is \d+(\.\d+)? mm deep\./);
     expect(text).toContain('9 mm deep on one side of its split line and 4 mm on the other');
     expect(text).toContain('cut 0.4 mm larger across for fit');
     expect(text).toContain('which cuts where some, but not all, of its shapes are');
+  });
+});
+
+describe('what the generator cuts, in the read text', () => {
+  const lines = (cutouts: unknown[], extra: Record<string, unknown> = {}): string =>
+    formatReadMyCutouts(
+      readCutouts({ ...open(cutouts), params: { ...settings(cutouts), ...extra } })
+    );
+
+  it('names members outside the boolean without the group operation', () => {
+    const text = lines([
+      pocket('a', { groupId: 'g', groupOp: 'subtract' }),
+      pocket('m', { shape: 'mesh', groupId: 'g', meshId: 'm1', clearance: 0.4 }),
+      pocket('t', { shape: 'text', groupId: 'g' }),
+      pocket('h', { groupId: 'g', hidden: true }),
+    ]);
+    expect(text).toContain('stored in group "g", but cut on its own');
+    expect(text).toContain('a text caption, cuts no pocket, in group "g".');
+    expect(text).toContain('hidden, so not cut, in group "g".');
+    expect(text).not.toContain('union group');
+  });
+
+  it("reads a mesh imprint's depth and clearance by the mesh stage's rules", () => {
+    const text = lines([
+      pocket('m', { shape: 'mesh', meshId: 'm1', cutDepth: 60, clearance: 0.4 }),
+    ]);
+    expect(text).toContain('cut 0.4 mm larger on each side for fit');
+    expect(text).toContain("cut to its model's shape, 60 mm deep, or down to the bed");
+    const circle = lines([pocket('c', { shape: 'circle', width: 10, depth: 10, clearance: 0.4 })]);
+    expect(circle).toContain('cut 0.4 mm larger across for fit');
+  });
+
+  it('cuts no BREP pocket when the fill has no depth, as the generator returns early', () => {
+    const text = lines(
+      [
+        pocket('p'),
+        pocket('th', { depthMode: 'through', cutDepth: 10 }),
+        pocket('m', { shape: 'mesh', meshId: 'm1' }),
+      ],
+      { cutoutConfig: { topOffset: 500 } }
+    );
+    expect(text).toContain('The fill above the floor has no depth, so only a mesh imprint cuts.');
+    expect(text).toContain(
+      '"p": rectangle "Pliers", 30 x 20 mm at x 5, y 10, cuts nothing, because the fill has no depth.'
+    );
+    expect(text).not.toContain('cut through the floor');
+    expect(text).toContain("cut to its model's shape");
+  });
+
+  it('gives a shallow subtract front its depth, since a deeper shape cuts on under it', () => {
+    const text = lines([
+      pocket('base', { groupId: 'g', groupOp: 'subtract', cutDepth: 12 }),
+      pocket('front', { groupId: 'g', groupOp: 'subtract', zIndex: 1, cutDepth: 5, width: 8 }),
+    ]);
+    expect(text).toContain(
+      'the top 5 mm under it stays solid where it covers the other shapes of its group, and a deeper shape cuts on below that'
+    );
+  });
+
+  it('says that a fallback read gives the stored values', () => {
+    const text = lines([pocket('c1')], { cutoutConfig: null });
+    expect(text).toContain(
+      'The app could not plan the cuts of these settings, so each line gives the stored values.'
+    );
+  });
+
+  it('turns as the worker turns, and takes the depth mode that the shape allows', () => {
+    const data = readCutouts(
+      open([
+        pocket('r', { rotation: 450 }),
+        pocket('k', { shape: 'knifeSlot', depthMode: 'floor', x: 40 }),
+      ])
+    );
+    expect(data.cutouts?.pockets.map((p) => [p.id, p.rotation, p.depthMode])).toEqual([
+      ['r', 90, 'fixed'],
+      ['k', 0, 'fixed'],
+    ]);
+  });
+
+  it('says that a member with no size cuts nothing', () => {
+    const text = lines([
+      pocket('a', { groupId: 'g', groupOp: 'intersect' }),
+      pocket('flat', { groupId: 'g', groupOp: 'intersect', width: 0 }),
+    ]);
+    expect(text).toContain('cuts nothing, because it has no size');
+  });
+
+  it('counts the lid pockets only when the print has a lid', () => {
+    const read = readCutouts({
+      ...open([pocket('c1')], [pocket('l1')]),
+      board: { width: 81.5, depth: 39.5, shaped: false, solid: true, lid: false },
+    });
+    expect(read.cutouts?.lidPockets).toBe(0);
+  });
+
+  it("names each copy of a grouped repeat from the member's label list", () => {
+    const repeat = {
+      mode: 'grid',
+      cols: 2,
+      rows: 1,
+      pitchX: 20,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      labels: ['T10', 'T15'],
+    };
+    const data = readCutouts(
+      open([
+        pocket('bit', { groupId: 'g', width: 8, depth: 8, array: repeat }),
+        pocket('ring', { groupId: 'g', width: 8, depth: 8, x: 5, label: 'Ring' }),
+      ])
+    );
+    expect(data.cutouts?.pockets.map((p) => [p.id, p.label])).toEqual([
+      ['bit', 'T10'],
+      ['ring', 'Ring'],
+      ['bit', 'T15'],
+      ['ring', 'Ring'],
+    ]);
+  });
+
+  it('names the walls a pocket opens through and the lean of a leaning pocket', () => {
+    const text = lines([
+      pocket('o', { x: 0, openSides: [{ side: 'left' }] }),
+      pocket('l', { x: 40, leanDeg: 15 }),
+    ]);
+    expect(text).toContain('open through its left wall');
+    expect(text).toContain('leaning 15°, with its depth along the lean');
   });
 });

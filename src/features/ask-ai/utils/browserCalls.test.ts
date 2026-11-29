@@ -328,7 +328,7 @@ describe('the design and baseplate reads', () => {
       params: {
         cutouts: [{ id: 'c1', shape: 'circle', x: 4, y: 4, width: 20, depth: 20, cutDepth: 10 }],
       },
-      board: { width: 81.5, depth: 39.5, shaped: false, solid: true },
+      board: { width: 81.5, depth: 39.5, shaped: false, solid: true, lid: false },
     });
     const [pockets, none] = await prepareCalls(
       [{ id: 'p', name: 'read_my_cutouts', input: {} }],

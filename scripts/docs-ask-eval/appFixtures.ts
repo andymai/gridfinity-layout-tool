@@ -15,7 +15,6 @@ import type {
   ProposeBaseplateChangesData,
   ProposeChangesData,
   ProposeDesignChangesData,
-  ReadMyCutoutsData,
 } from '../../api/lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
@@ -47,8 +46,6 @@ interface AppCode {
   withBaseplate(layout: AppLayout, params: unknown): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
-  /** The pockets of the open design, as read_my_cutouts reads them. */
-  readCutouts(design: AppDesign | null): ReadMyCutoutsData;
   /** Design changes on the open design, or a new one, with the bin designer's own checks. */
   prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
 }
@@ -94,8 +91,6 @@ const DESIGN_CHANGES = [
   'src/agent/reader/designChanges.ts',
   'src/shell/AskAi/adapters/designRules.ts',
   'src/i18n/locales/en.ts',
-  'src/agent/reader/cutouts.ts',
-  'src/features/bin-designer/utils/binDimensions.ts',
 ];
 const DESIGNS = [
   'src/agent/reader/designs.ts',
@@ -148,8 +143,6 @@ export function appCode(): Promise<AppCode> {
       designChanges,
       shared,
       en,
-      cutouts,
-      dimensions,
     ] = (await Promise.all(
       [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES].map(
         (file) => import(new URL(file, root).href)
@@ -166,8 +159,6 @@ export function appCode(): Promise<AppCode> {
       DesignChangeCode,
       DesignRulesCode,
       { default: Readonly<Record<string, string>> },
-      { readCutouts(open: unknown): ReadMyCutoutsData },
-      { cutoutInterior(params: unknown): { innerW: number; innerD: number } },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (key: string, vars?: Record<string, unknown>): string =>
@@ -211,20 +202,6 @@ export function appCode(): Promise<AppCode> {
       withBaseplate: (layout, params) =>
         ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,
       checkLayout: (layout) => checks.checkLayout(layout),
-      readCutouts: (design) => {
-        if (design === null) return cutouts.readCutouts(null);
-        const settings = params(design);
-        const { innerW, innerD } = dimensions.cutoutInterior(settings);
-        return cutouts.readCutouts({
-          ...open(design),
-          board: {
-            width: innerW,
-            depth: innerD,
-            shaped: false,
-            solid: (settings as { style?: unknown }).style === 'solid',
-          },
-        });
-      },
       prepareDesign: (design, input) =>
         designChanges.prepareDesignChanges(
           design === null ? null : (params(design) as Settings),
@@ -260,36 +237,4 @@ export const SCREW_BIN: AppDesign = {
   id: 'screw-bin',
   name: 'Screw bin',
   settings: { width: 2, depth: 1, height: 6, label: { enabled: true } },
-};
-
-const pocket = (id: string, label: string, x: number, width: number, depth: number) => ({
-  id,
-  shape: 'rectangle',
-  x,
-  y: 6,
-  width,
-  depth,
-  cutDepth: 20,
-  rotation: 0,
-  cornerRadius: 2,
-  label,
-  groupId: null,
-});
-
-/** A three-unit tool tray with three pockets on its floor, open in the bin designer. */
-export const TOOL_TRAY: AppDesign = {
-  id: 'tool-tray',
-  name: 'Tool tray',
-  settings: {
-    width: 3,
-    depth: 1,
-    height: 6,
-    style: 'solid',
-    base: { solid: true },
-    cutouts: [
-      pocket('c1', 'Pliers', 4, 40, 22),
-      pocket('c2', 'Cutters', 48, 32, 22),
-      pocket('c3', 'Tweezers', 84, 12, 26),
-    ],
-  },
 };

@@ -37,6 +37,8 @@ export interface OpenDesign {
     readonly shaped: boolean;
     /** Only a solid bin cuts its pockets. */
     readonly solid: boolean;
+    /** The print has a lid. */
+    readonly lid: boolean;
   };
 }
 

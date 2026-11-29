@@ -8,7 +8,10 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { BinParams } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
-import { checkLidCompatibility } from '@/features/bin-designer/utils/lidCompatibility';
+import {
+  checkLidCompatibility,
+  shouldGenerateLid,
+} from '@/features/bin-designer/utils/lidCompatibility';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
@@ -108,7 +111,9 @@ export const designerAdapter: AskAiAdapter = {
         width: innerW,
         depth: innerD,
         shaped: isPartialMask(state.params.cellMask),
-        solid: state.params.style === 'solid',
+        // The generator fills the body on `base.solid`, not on the style.
+        solid: state.params.base.solid,
+        lid: shouldGenerateLid(state.params),
       },
     };
   },
