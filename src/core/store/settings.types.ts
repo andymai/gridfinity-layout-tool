@@ -227,6 +227,12 @@ export interface UserSettings {
    */
   analyticsEnabled: boolean;
 
+  /**
+   * Consent to tips and product emails. Opt-in only: the privacy policy
+   * promises no marketing use of the sign-in email without this choice.
+   */
+  productEmailsOptIn: boolean;
+
   // Language preference
   /**
    * User's preferred locale. 'auto' means detect from browser.
@@ -396,6 +402,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Privacy - opt-out by default (enabled)
   analyticsEnabled: true,
+  productEmailsOptIn: false,
 
   // Language - auto-detect from browser by default
   locale: 'auto' as const,

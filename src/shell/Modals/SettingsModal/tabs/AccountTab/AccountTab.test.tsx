@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { AccountTab } from './AccountTab';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
+import { useSettingsStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/core/sync/signOut', () => ({
@@ -121,5 +122,35 @@ describe('AccountTab', () => {
     expect(screen.getByText(/sync error/i)).toBeTruthy();
     expect(screen.getByText(/3 pending/i)).toBeTruthy();
     expect(screen.getByText(/quota exceeded/)).toBeTruthy();
+  });
+
+  it('offers product emails off by default, and records the opt-in', () => {
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', provider: 'google', email: 'a@x', displayName: 'A' },
+    });
+    render(<AccountTab />);
+    const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(toggle);
+    expect(useSettingsStore.getState().settings.productEmailsOptIn).toBe(true);
+  });
+
+  it('disables product emails while usage data is off', () => {
+    useSettingsStore.getState().updateSetting('analyticsEnabled', false);
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', provider: 'google', email: 'a@x', displayName: 'A' },
+    });
+    render(<AccountTab />);
+    const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
+    expect((toggle as HTMLInputElement).disabled).toBe(true);
+    expect(screen.getByText(/product emails need usage data/i)).toBeTruthy();
+  });
+
+  it('hides product emails when signed out', () => {
+    useSessionStore.setState({ status: 'anonymous', user: null });
+    render(<AccountTab />);
+    expect(screen.queryByRole('switch', { name: /send me tips and product news/i })).toBeNull();
   });
 });

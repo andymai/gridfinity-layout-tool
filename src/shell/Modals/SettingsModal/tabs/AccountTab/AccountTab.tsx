@@ -1,6 +1,7 @@
 import { useShallow } from 'zustand/react/shallow';
-import { Button } from '@/design-system';
+import { Button, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useSettingsStore } from '@/core/store';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore } from '@/core/sync/status';
@@ -27,6 +28,13 @@ export function AccountTab() {
     }))
   );
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
+  const { analyticsEnabled, productEmailsOptIn, updateSetting } = useSettingsStore(
+    useShallow((s) => ({
+      analyticsEnabled: s.settings.analyticsEnabled,
+      productEmailsOptIn: s.settings.productEmailsOptIn,
+      updateSetting: s.updateSetting,
+    }))
+  );
 
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
@@ -97,6 +105,30 @@ export function AccountTab() {
           <div className="rounded-md border border-stroke-subtle p-4 h-[3.5rem]" aria-busy="true" />
         )}
       </section>
+
+      {status === 'authenticated' && user && (
+        <section>
+          <h3 className="text-base font-semibold text-content mb-3">
+            {t('account.emails.heading')}
+          </h3>
+          <div className="rounded-md border border-stroke-subtle p-4 flex items-center justify-between gap-3">
+            <div>
+              <span className="text-sm text-content">{t('account.emails.label')}</span>
+              <p className="mt-0.5 text-xs text-content-tertiary">
+                {analyticsEnabled
+                  ? t('account.emails.hint', { email: user.email })
+                  : t('account.emails.needsAnalytics')}
+              </p>
+            </div>
+            <Switch
+              checked={analyticsEnabled && productEmailsOptIn}
+              onChange={(enabled) => updateSetting('productEmailsOptIn', enabled)}
+              disabled={!analyticsEnabled}
+              aria-label={t('account.emails.label')}
+            />
+          </div>
+        </section>
+      )}
 
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>

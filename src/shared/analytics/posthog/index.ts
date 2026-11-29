@@ -14,6 +14,7 @@ export { pruneAnalyticsData } from './identity';
 
 // Init
 export { initAnalytics, optOutAnalytics, optInAnalytics } from './init';
+export { clearEmailContact } from './emailContact';
 
 // Privacy signal detection (separate module to avoid circular deps with settings store)
 export { isTrackingOptOut } from './privacy';

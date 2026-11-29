@@ -409,6 +409,12 @@ const en: Record<string, string> = {
   'account.sync.relativeMinutes': '{count}m ago',
   'account.sync.relativeHours': '{count}h ago',
   'account.sync.relativeDays': '{count}d ago',
+  'account.emails.heading': 'Emails',
+  'account.emails.label': 'Send me tips and product news',
+  'account.emails.hint':
+    'Occasional emails to {email} about new features, print tips and gallery picks. Each email has an unsubscribe link.',
+  'account.emails.needsAnalytics':
+    'Product emails need usage data. Turn on "Help improve suggestions" in the Privacy tab.',
   'account.signOut.button': 'Sign out',
   'account.dangerZone.heading': 'Danger zone',
   'account.deleteAccount.button': 'Delete account',

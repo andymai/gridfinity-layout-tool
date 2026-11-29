@@ -152,6 +152,8 @@ export function initAnalytics(): void {
       captureUtmParameters();
       listenForPwaInstall();
       listenForDisplayModeChanges();
+      const { startEmailContactSync } = await import('./emailContact');
+      startEmailContactSync(posthog);
 
       // Flush queued events
       for (const event of eventQueue) {
