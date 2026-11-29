@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 import { useCollabSync } from '@/shared/hooks/useCollabSync';
 import { useLayoutStore } from '@/core/store/layout';
+import { followsRoom } from '@/core/store/openLayoutSaves';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { createDefaultLayout, STAGING_ID } from '@/core/constants';
 import type { Layout, Bin, LayerId } from '@/core/types';
@@ -71,6 +72,21 @@ describe('useCollabSync', () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  describe('the layout the room holds', () => {
+    it('is the open layout once the room storage arrives, until the hook unmounts', () => {
+      const { rerender, unmount } = renderHook(() => useCollabSync());
+      expect(followsRoom('test-layout')).toBe(false);
+
+      const roomLayout = createTestLayout();
+      mockUseStorage.mockImplementation((selector) => selector({ layout: roomLayout }));
+      rerender();
+      expect(followsRoom('test-layout')).toBe(true);
+
+      unmount();
+      expect(followsRoom('test-layout')).toBe(false);
+    });
   });
 
   describe('initial sync', () => {

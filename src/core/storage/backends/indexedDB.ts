@@ -109,6 +109,39 @@ export async function saveLayout(id: string, layout: Layout): Promise<void> {
 }
 
 /**
+ * Writes a layout and the library index in one transaction. `nextIndex` gets
+ * the stored index and returns the index to write, or null to write nothing.
+ * IndexedDB runs one readwrite transaction on these stores at a time across
+ * every tab, so no other tab can save between the read and the writes.
+ *
+ * @returns The index it wrote, or null when it wrote nothing
+ */
+export async function saveLayoutAndIndex(
+  key: string,
+  layout: Layout,
+  nextIndex: (stored: LayoutLibrary | null) => LayoutLibrary | null
+): Promise<LayoutLibrary | null> {
+  const db = await openLayoutDatabase();
+  const compressed = compressLayout(layout);
+  const tx = db.transaction([LAYOUTS_STORE, LIBRARY_STORE], 'readwrite');
+  // idb rejects `done` when a request fails, whether or not it is awaited.
+  void tx.done.catch(() => undefined);
+  const libraryStore = tx.objectStore(LIBRARY_STORE);
+  const stored = ((await libraryStore.get(LIBRARY_KEY)) ?? null) as LayoutLibrary | null;
+  const next = nextIndex(stored);
+  if (!next) {
+    await tx.done;
+    return null;
+  }
+  await Promise.all([
+    tx.objectStore(LAYOUTS_STORE).put(compressed, key),
+    libraryStore.put(next, LIBRARY_KEY),
+    tx.done,
+  ]);
+  return next;
+}
+
+/**
  * Load a layout from IndexedDB.
  * @returns The layout or null if not found
  */

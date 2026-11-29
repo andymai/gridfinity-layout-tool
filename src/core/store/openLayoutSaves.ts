@@ -15,6 +15,12 @@ export interface OpenLayoutRead {
   readonly readAt: number;
   /** `Date.now()` at the read: the clock that sync's `modifiedAt` uses. */
   readonly readTime: number;
+  /**
+   * The library entry's `modifiedAt` at the read: the stored save that this
+   * copy starts from. It stays right after the layout closes, when the entry
+   * can move on to another tab's save.
+   */
+  readonly base: number | null;
 }
 
 interface PulledCopy {
@@ -28,11 +34,24 @@ interface PulledCopy {
 let reads = 0;
 const newestSavedRead = new Map<string, number>();
 const newestPull = new Map<string, PulledCopy>();
+// The copy of each layout that storage holds, as far as this tab knows: the
+// copy it opened, the newest copy it saved, or a copy another writer saved.
+const storedCopies = new Map<string, Layout>();
+let roomLayoutId: string | null = null;
 
 export function readOpenLayout(): OpenLayoutRead {
   const { activeLayoutId, layout } = useLayoutStore.getState();
+  const entry = useLibraryStore
+    .getState()
+    .library.entries.find((candidate) => candidate.id === activeLayoutId);
   reads += 1;
-  return { id: activeLayoutId, layout, readAt: reads, readTime: Date.now() };
+  return {
+    id: activeLayoutId,
+    layout,
+    readAt: reads,
+    readTime: Date.now(),
+    base: entry?.modifiedAt ?? null,
+  };
 }
 
 /**
@@ -44,7 +63,31 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
   if (read.id === null) return;
   if ((newestSavedRead.get(read.id) ?? 0) < read.readAt) {
     newestSavedRead.set(read.id, read.readAt);
+    storedCopies.set(read.id, read.layout);
   }
+}
+
+/** Records `layout` as the copy of layout `id` that storage holds. */
+export function noteStoredCopy(id: string, layout: Layout): void {
+  storedCopies.set(id, layout);
+}
+
+/** The copy of layout `id` that storage holds, as far as this tab knows. */
+export function storedCopyOf(id: string): Layout | undefined {
+  return storedCopies.get(id);
+}
+
+/** Records the layout that a joined collab room holds, or `null` after the room closes. */
+export function noteRoomLayout(id: string | null): void {
+  roomLayoutId = id;
+}
+
+/**
+ * Whether a joined collab room holds layout `id`. The room sends each change
+ * to every tab in it, so those tabs hold one copy whatever storage holds.
+ */
+export function followsRoom(id: string): boolean {
+  return roomLayoutId === id;
 }
 
 /**
@@ -66,6 +109,28 @@ export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
  */
 export function notePulledCopy(id: string, modifiedAt: number, layout: Layout | null = null): void {
   newestPull.set(id, { modifiedAt, afterRead: reads, layout });
+  if (layout) storedCopies.set(id, layout);
+  else storedCopies.delete(id);
+}
+
+/**
+ * Records a copy that another tab saved and this tab put in the store as the
+ * open layout. The tab had no unsaved edits, so every earlier read holds
+ * nothing that this copy lacks, and `savedLaterCopy` drops all of them.
+ */
+export function noteReloadedCopy(id: string, layout: Layout): void {
+  notePulledCopy(id, Number.POSITIVE_INFINITY, layout);
+}
+
+/**
+ * The `modifiedAt` of the stored save that a write of `read` goes over: the
+ * save it read, or a copy that sync pulled after it, which `savedLaterCopy`
+ * weighs against the read by sync's rule.
+ */
+export function baseOf(read: OpenLayoutRead): number | null {
+  if (read.id === null) return read.base;
+  const pull = newestPull.get(read.id);
+  return pull && read.readAt <= pull.afterRead ? pull.modifiedAt : read.base;
 }
 
 /**

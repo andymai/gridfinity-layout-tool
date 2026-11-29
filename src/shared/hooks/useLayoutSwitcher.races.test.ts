@@ -10,12 +10,14 @@ import { LAYOUT_SCHEMA_VERSION } from '@/core/sync/payloadKey';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
 import { useToastStore } from '@/core/store/toast';
+import { useLayoutConflictStore } from '@/core/store/layoutConflict';
 import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import {
   createLayoutEntry,
   layoutCopyName,
   loadLayoutAsync,
   loadLibraryAsync,
+  saveLayoutWithMetadata,
 } from '@/core/storage';
 import { clearAllData, getAllLayoutIds } from '@/core/storage/backends/indexedDB';
 import { createDefaultLayout } from '@/core/constants';
@@ -475,5 +477,33 @@ describe('useLayoutSwitcher library writes that overlap', () => {
 
     expect(await storedName(a)).toBe('A remote');
     expect(await libraryState()).toEqual(everywhere(['A remote', 'B']));
+  });
+  it('stops a new layout and asks first when another tab saved the open one over unsaved edits', async () => {
+    const [a] = await seed('A', 'B');
+    const switcher = renderHook(() => useLayoutSwitcher());
+    act(() => {
+      useLayoutStore.getState().setName('A mine');
+    });
+    const stored = await loadLibraryAsync();
+    if (!stored) throw new Error('no library in storage');
+    expectOk(await saveLayoutWithMetadata(a, namedLayout('A theirs'), stored));
+
+    let created: Awaited<ReturnType<typeof switcher.result.current.createNewLayout>> | undefined;
+    await act(async () => {
+      created = await switcher.result.current.createNewLayout('New');
+    });
+
+    expect(created && !created.ok && created.error.code).toBe('STORAGE_NEWER_COPY');
+    expect(useLayoutStore.getState().activeLayoutId).toBe(a);
+    expect(useLayoutStore.getState().layout.name).toBe('A mine');
+    expect(useLayoutConflictStore.getState().layoutId).toBe(a);
+    expect(useToastStore.getState().toasts).toEqual([]);
+    expect(await storedName(a)).toBe('A theirs');
+    // While the dialog waits, this tab's entry for A stays the save that its edits start from.
+    expect(await libraryState()).toEqual({
+      store: ['A', 'B'],
+      stored: ['A theirs', 'B'],
+      blobs: 2,
+    });
   });
 });

@@ -74,6 +74,41 @@ describe('toast store', () => {
       expect(toasts[2].message).toBe('Fourth');
     });
 
+    it('keeps a toast that waits on the user when newer toasts pass the limit', () => {
+      const { addToast } = useToastStore.getState();
+
+      addToast({
+        message: 'Waits',
+        type: 'error',
+        duration: 0,
+        action: { label: 'Try again', onClick: () => undefined },
+      });
+      addToast('First', 'success');
+      addToast('Second', 'success');
+      addToast('Third', 'success');
+
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        'Waits',
+        'Second',
+        'Third',
+      ]);
+    });
+
+    it('drops the oldest toast when every toast waits on the user', () => {
+      const { addToast } = useToastStore.getState();
+      const action = { label: 'Try again', onClick: () => undefined };
+
+      for (const message of ['One', 'Two', 'Three', 'Four']) {
+        addToast({ message, type: 'error', duration: 0, action });
+      }
+
+      expect(useToastStore.getState().toasts.map((toast) => toast.message)).toEqual([
+        'Two',
+        'Three',
+        'Four',
+      ]);
+    });
+
     it('replaces a showing toast that has the same key', () => {
       const { addToast } = useToastStore.getState();
 

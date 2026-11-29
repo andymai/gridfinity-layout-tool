@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
-import { HalfGridModeBlockedHost } from '@/shell/Modals';
+import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
 import {
   queueLibraryWrite,
   useLayoutStore,
@@ -498,6 +498,8 @@ export default function App() {
         </Suspense>
       </BackgroundMountBoundary>
       {routeContent}
+      {/* Outside routeContent: a conflict can start on any route, and the autosave waits for this dialog. */}
+      <LayoutConflictHost />
       {/* The only reader of liveMessage. It stays outside routeContent so that
           every shell tree and route has exactly one. */}
       <LiveRegion />

@@ -30,6 +30,7 @@
 import { useEffect, useRef } from 'react';
 import { useStorage, useMutation, type LiveblocksStorage } from '@/liveblocks.config';
 import { useLayoutStore } from '@/core/store/layout';
+import { noteRoomLayout } from '@/core/store/openLayoutSaves';
 import type { Layout } from '@/core/types';
 import {
   resolveJoin,
@@ -126,6 +127,7 @@ export function useCollabSync(
     // First time we receive remote data, handle initial sync
     if (syncStateRef.current === 'pending') {
       syncStateRef.current = 'initializing';
+      noteRoomLayout(useLayoutStore.getState().activeLayoutId);
 
       // Read local layout fresh from the store, not from closure — that way
       // this branch doesn't need `localLayout` in the effect's dep array.
@@ -261,6 +263,7 @@ export function useCollabSync(
   // This is intentional - we don't want to cancel the init timeout when deps change
   useEffect(() => {
     return () => {
+      noteRoomLayout(null);
       if (initTimeoutRef.current) {
         clearTimeout(initTimeoutRef.current);
         initTimeoutRef.current = null;

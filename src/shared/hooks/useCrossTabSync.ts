@@ -1,33 +1,62 @@
 import { useEffect } from 'react';
 import {
-  queueLibraryWrite,
+  noteStoredCopy,
+  storedCopyOf,
+  useLayoutConflictStore,
   useLayoutStore,
-  useLibraryStore,
   useLabsStore,
   LABS_STORAGE_KEY,
 } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
-import { loadLayoutAsync, loadLibraryAsync } from '@/core/storage';
+import { loadLayoutAsync } from '@/core/storage';
 import { listenForLibraryChanges } from '@/core/storage/librarySync';
+import { isRealLayoutId } from '@/core/constants';
 import { layoutId as toLayoutId } from '@/core/types';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import { createDefaultLabsPreferences } from '@/core/labs';
 import type { LabsPreferences } from '@/core/labs';
+import type { Layout } from '@/core/types';
+import { keepClosedCopyAside, queueCatchUp } from './openLayoutCatchUp';
 
-/** Syncs layout data modified in another browser tab (storage events are cross-tab only). */
+function catchUp(): void {
+  queueCatchUp().catch((error: unknown) => {
+    console.error('[CrossTabSync] Failed to reload library:', error);
+  });
+}
+
+// Browser Back and Forward switch layouts under the open conflict dialog. The
+// edits that waited on it go to a snapshot, since no save writes them now.
+function leaveConflict(id: string, layout: Layout): void {
+  const conflict = useLayoutConflictStore.getState();
+  if (conflict.layoutId !== id) return;
+  conflict.clear();
+  void keepClosedCopyAside(id, layout);
+}
+
+/**
+ * Syncs layout data modified in another browser tab. Every library save
+ * reaches the other tabs, and a tab whose open layout another tab saved
+ * catches up to that save (`catchUpOpenLayout`).
+ */
 export function useCrossTabSync() {
   useEffect(() => {
-    const cleanupLibraryChannel = listenForLibraryChanges(() => {
-      queueLibraryWrite(async () => {
-        const newLibrary = await loadLibraryAsync();
-        if (newLibrary) {
-          useLibraryStore.getState().setLibrary(newLibrary);
-        }
-      }).catch((error: unknown) => {
-        console.error('[CrossTabSync] Failed to reload library:', error);
-      });
+    // A layout that was just opened is its stored copy until it is edited.
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    if (isRealLayoutId(activeLayoutId) && !storedCopyOf(activeLayoutId)) {
+      noteStoredCopy(activeLayoutId, layout);
+    }
+    const stopNotingOpens = useLayoutStore.subscribe((state, previous) => {
+      if (state.activeLayoutId === previous.activeLayoutId) return;
+      if (previous.activeLayoutId !== null) leaveConflict(previous.activeLayoutId, previous.layout);
+      if (isRealLayoutId(state.activeLayoutId)) {
+        noteStoredCopy(state.activeLayoutId, state.layout);
+      }
     });
+
+    // Another tab can save while this one boots, before it listens.
+    catchUp();
+    const cleanupLibraryChannel = listenForLibraryChanges(catchUp);
 
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === LABS_STORAGE_KEY) {
@@ -90,6 +119,7 @@ export function useCrossTabSync() {
     return () => {
       window.removeEventListener('storage', handleStorageChange);
       cleanupLibraryChannel();
+      stopNotingOpens();
     };
   }, []);
 }

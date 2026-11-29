@@ -30,6 +30,7 @@ import type {
   StorageNetworkError,
   StorageMeshMissingError,
   StorageNotSavedError,
+  StorageNewerCopyError,
   ValidationOutOfBoundsError,
   ValidationCollisionError,
   ValidationInvalidLayerError,
@@ -139,6 +140,10 @@ export function storageMeshMissing(hash: string): StorageMeshMissingError {
 
 export function storageNotSaved(): StorageNotSavedError {
   return createError('StorageError', 'STORAGE_NOT_SAVED', {});
+}
+
+export function storageNewerCopy(key: string): StorageNewerCopyError {
+  return createError('StorageError', 'STORAGE_NEWER_COPY', { key });
 }
 
 // Validation Error Constructors

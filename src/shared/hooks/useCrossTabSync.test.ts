@@ -48,7 +48,13 @@ describe('useCrossTabSync', () => {
     vi.restoreAllMocks();
   });
 
-  it('syncs library when BroadcastChannel notification received', async () => {
+  it('takes the stored library when another tab saves, and keeps its own open layout', async () => {
+    useLibraryStore.setState({
+      library: {
+        ...useLibraryStore.getState().library,
+        activeLayoutId: layoutId('test-layout-id'),
+      },
+    });
     const mockLibrary: LayoutLibrary = {
       version: '1.0',
       activeLayoutId: layoutId('new-layout'),
@@ -83,7 +89,10 @@ describe('useCrossTabSync', () => {
 
     await vi.waitFor(() => {
       expect(storage.loadLibraryAsync).toHaveBeenCalled();
-      expect(setLibrarySpy).toHaveBeenCalledWith(mockLibrary);
+      expect(setLibrarySpy).toHaveBeenCalledWith({
+        ...mockLibrary,
+        activeLayoutId: 'test-layout-id',
+      });
     });
   });
 
@@ -168,8 +177,11 @@ describe('useCrossTabSync', () => {
     expect(importLayoutSpy).not.toHaveBeenCalled();
   });
 
-  it('ignores storage events for unrelated keys', () => {
+  it('ignores storage events for unrelated keys', async () => {
     renderHook(() => useCrossTabSync());
+    // The mount reads the library once, for a save made while this tab booted.
+    await vi.waitFor(() => expect(storage.loadLibraryAsync).toHaveBeenCalledTimes(1));
+    vi.mocked(storage.loadLibraryAsync).mockClear();
 
     act(() => {
       window.dispatchEvent(

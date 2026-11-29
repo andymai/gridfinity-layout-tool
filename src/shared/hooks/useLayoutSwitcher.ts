@@ -44,6 +44,7 @@ import type {
 import { ok, err, OK, layoutLastEntity, layoutInvalidOperation, fromUnknown } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
+import { queueCatchUp } from './openLayoutCatchUp';
 
 type CreateLayoutResult = Result<string, StorageError | UnknownError | LayoutLibraryLimitError>;
 
@@ -88,10 +89,19 @@ export function useLayoutSwitcher() {
   );
 
   /**
-   * Save the current layout to storage and update library entry.
+   * Save the current layout to storage and update library entry. When another
+   * tab saved the open layout first, it catches up and saves once more. It
+   * fails without a toast when the conflict dialog must settle edits first.
    */
-  const saveCurrentLayout = useCallback(async () => {
-    if (isErr(await saveOpenLayout())) addToast(t('toast.layoutSaveFailed'), 'error');
+  const saveCurrentLayout = useCallback(async (): Promise<Result<Unit, StorageError>> => {
+    let saved = await saveOpenLayout();
+    if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') {
+      const caught = await queueCatchUp().catch(() => null);
+      if (caught === 'conflict') return saved;
+      if (caught !== null) saved = await saveOpenLayout();
+    }
+    if (isErr(saved)) addToast(t('toast.layoutSaveFailed'), 'error');
+    return saved;
   }, [addToast, t]);
 
   /**
@@ -167,7 +177,10 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
-      await saveCurrentLayout();
+      // Another tab saved the open layout first, so this tab's copy is not in
+      // storage. Opening a new layout now would drop its edits.
+      const saved = await saveCurrentLayout();
+      if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') return saved;
 
       // Create new layout with user's default settings
       const newLayout = createLayoutWithSettings(settings);

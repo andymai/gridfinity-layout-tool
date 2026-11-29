@@ -21,6 +21,7 @@ import { useMobileStore, INITIAL_MOBILE_STATE } from '@/core/store/mobile';
 import { useHalfGridModeStore, INITIAL_HALF_GRID_MODE_STATE } from '@/core/store/halfGridMode';
 import { useSharedPreviewStore, INITIAL_SHARED_PREVIEW_STATE } from '@/core/store/sharedPreview';
 import { useSharePopoverStore, INITIAL_SHARE_POPOVER_STATE } from '@/core/store/sharePopover';
+import { useLayoutConflictStore, INITIAL_LAYOUT_CONFLICT_STATE } from '@/core/store/layoutConflict';
 import { useSharedWithMeStore, INITIAL_SHARED_WITH_ME_STATE } from '@/core/store/sharedWithMe';
 import { useSnapshotStore, INITIAL_SNAPSHOT_STATE } from '@/core/store/snapshots';
 import { useGapFitStore, INITIAL_GAP_FIT_STATE } from '@/core/store/gapFit';
@@ -99,6 +100,7 @@ export function resetAllStores(): void {
   useSharedPreviewStore.setState(INITIAL_SHARED_PREVIEW_STATE);
 
   useSharePopoverStore.setState(INITIAL_SHARE_POPOVER_STATE);
+  useLayoutConflictStore.setState(INITIAL_LAYOUT_CONFLICT_STATE);
 
   useHistoryStore.setState({
     past: [],

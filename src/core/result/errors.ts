@@ -32,6 +32,7 @@ export type ErrorCode =
   | 'STORAGE_NETWORK_ERROR'
   | 'STORAGE_MESH_MISSING'
   | 'STORAGE_NOT_SAVED'
+  | 'STORAGE_NEWER_COPY'
   | 'VALIDATION_OUT_OF_BOUNDS'
   | 'VALIDATION_COLLISION'
   | 'VALIDATION_INVALID_LAYER'
@@ -168,6 +169,16 @@ export interface StorageNotSavedError extends AppError {
 }
 
 /**
+ * Storage holds a later save of the layout than the copy a save started from,
+ * so the save would write over changes made in another tab.
+ */
+export interface StorageNewerCopyError extends AppError {
+  readonly kind: 'StorageError';
+  readonly code: 'STORAGE_NEWER_COPY';
+  readonly key: string;
+}
+
+/**
  * Union of all storage-related errors.
  */
 export type StorageError =
@@ -177,7 +188,8 @@ export type StorageError =
   | StorageUnavailableError
   | StorageNetworkError
   | StorageMeshMissingError
-  | StorageNotSavedError;
+  | StorageNotSavedError
+  | StorageNewerCopyError;
 
 // Validation Errors
 
