@@ -8,6 +8,7 @@ import type * as Hooks from '@/shared/hooks';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
 import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import * as changePreview from '../../utils/changePreview';
 import { forgetChangeLinkOpening } from '../../utils/openChangeLink';
 import { AskAiChangesLink } from './AskAiChangesLink';
 
@@ -136,6 +137,17 @@ describe('AskAiChangesLink', () => {
     render(<AskAiChangesLink />);
     expect(await screen.findByText('Failed to switch layout')).toBeInTheDocument();
     expect(screen.queryByText(/is not in this browser/)).not.toBeInTheDocument();
+  });
+
+  it('stops running the set on each edit once the reader closes it', async () => {
+    const preview = vi.spyOn(changePreview, 'previewChanges');
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    fireEvent.click(await screen.findByRole('button', { name: "Don't apply" }));
+    preview.mockClear();
+    act(() => useLayoutStore.setState({ layout: { ...layout, name: 'Desk 2' } }));
+    expect(preview).not.toHaveBeenCalled();
+    preview.mockRestore();
   });
 
   it('applies nothing while another layout is open', async () => {

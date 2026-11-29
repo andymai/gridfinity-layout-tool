@@ -67,9 +67,10 @@ export function AskAiChangesLink() {
   );
   // The set runs again on the layout as it is here, which can differ from the
   // copy that the docs read.
+  // A closed dialog stays mounted, so it stops running the set on each edit.
   const preview = useMemo(
-    () => (input ? previewChanges(openLayout, input, t, locale) : null),
-    [input, openLayout, t, locale]
+    () => (open && input ? previewChanges(openLayout, input, t, locale) : null),
+    [open, input, openLayout, t, locale]
   );
 
   function apply(): void {
