@@ -151,7 +151,7 @@ The four corners set the scale from the known size of an A4 or US Letter sheet. 
 
 Move the slider back a little, or click <Ui k="binDesigner.cutouts.outline.reset" />.
 
-Some values don't leave one clean pocket, for example when the new outline would cross itself. The Layout Tool then keeps the outline as it was, and a message tells you so.
+Some values don't leave one clean pocket, for example when a mirror keeps a half that is in two parts, such as the top half of a U. The Layout Tool then keeps the outline as it was, and a message tells you so.
 
 ## Next steps
 

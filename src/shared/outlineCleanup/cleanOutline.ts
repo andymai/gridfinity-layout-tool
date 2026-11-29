@@ -66,10 +66,21 @@ export const EDIT_FIT_MM = 0.1;
 
 /** Finest fit, in mm, once any step has reshaped the outline. */
 const FLOOR_MM = 0.02;
-/** Each retry for a ring over the point limit loosens the fit by this much. */
+/** Each retry for a ring over the point limit, or one that crosses itself, loosens the fit this much. */
 const LOOSEN = 1.5;
 const MAX_LOOSENINGS = 12;
 
+/** Whether a ring crosses itself as drawn or as the builder cuts it. */
+const crosses = (ring: readonly PathPoint[]): boolean =>
+  polylineCrosses(flattenPath(ring)) || polylineCrosses(flattenPathToPolyline(ring));
+
+/**
+ * A curve fitted at a fine tolerance to a noisy edge can loop back over
+ * itself, and the builder cuts a ring that crosses itself as its box. A ring
+ * that crosses is fitted again with lines where its curves could loop, which
+ * keeps the tolerance, and then looser until it does not cross. A fit that
+ * holds the original leaves the check to `holding`.
+ */
 function fitWithin(
   ring: readonly Pt[],
   tolerance: number,
@@ -77,18 +88,28 @@ function fitWithin(
   axisAngle: number,
   keep: 'outside' | 'inside' | undefined
 ): PathPoint[] | null {
+  const hold = keep !== undefined;
+  let loopFree = hold;
   let t = tolerance;
-  for (let i = 0; i <= MAX_LOOSENINGS; i++) {
+  for (let i = 0; i <= MAX_LOOSENINGS;) {
     const path = fitRing(ring, {
       tolerance: t,
       curves: settings.curves,
       axisAngle: settings.straighten ? axisAngle : null,
       window: Math.max(1, 3 * t),
       keep,
-      loopFree: keep !== undefined,
+      loopFree,
     });
-    if (path.length <= MAX_PATH_POINTS) return path.length >= MIN_PATH_POINTS ? path : null;
+    if (path.length <= MAX_PATH_POINTS) {
+      if (path.length < MIN_PATH_POINTS) return null;
+      if (hold || !crosses(path)) return path;
+      if (!loopFree) {
+        loopFree = true;
+        continue;
+      }
+    }
     t *= LOOSEN;
+    i++;
   }
   return null;
 }
@@ -151,10 +172,6 @@ function grown(cleaned: CleanedOutline, d: number): CleanedOutline {
   });
   return { path: offsetPath(cleaned.path, d), holes };
 }
-
-/** Whether a ring crosses itself as drawn or as the builder cuts it. */
-const crosses = (ring: readonly PathPoint[]): boolean =>
-  polylineCrosses(flattenPath(ring)) || polylineCrosses(flattenPathToPolyline(ring));
 
 /**
  * `cleaned` pushed out just far enough to hold all of `original`. The push is
