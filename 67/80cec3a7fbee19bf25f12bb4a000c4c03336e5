@@ -1,0 +1,21 @@
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_7ca179cdb9a13d 25
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_ab77b270b3dd0e 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6780cec3a7fbee19bf25f12bb4a000c4c03336e5",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
