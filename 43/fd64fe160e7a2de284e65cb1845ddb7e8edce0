@@ -1,0 +1,103 @@
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 190-209
+src/features/baseplate/components/BaseplatePanel/panelState.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 178-180
+src/shell/AskAi/adapters/baseplateAdapter.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 42,44,46-47,49-72
+  s_cbdce95362cca9::t_dade9795ec2c4a 29-41
+  s_cbdce95362cca9::t_944a8edbc09398 43
+src/agent/reader/baseplateChanges.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 3,71-90
+  s_cbdce95362cca9::t_f306740e50141b 91
+src/features/ask-ai/utils/browserCalls.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 18,186,188,190-194,216-223
+  s_cbdce95362cca9::t_dd90887ca7e623 224
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_98e2dc8276d067 202-217
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 1-18
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 7062-7063
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 4,13,42-50
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 20-24
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5660
+src/features/baseplate/hooks/plateSettled.ts
+  s_cbdce95362cca9::t_051b719b8a3bd1 4-5
+  s_cbdce95362cca9::t_11417ebdb58ed1 1-3,6-40
+src/shell/AskAi/adapters/baseplateAdapter.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 8-11,16-20,23-26,36,54-58
+src/features/baseplate/hooks/useEndPreviewOnRestore.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 1-35
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_cbdce95362cca9::t_11417ebdb58ed1 37,129
+src/features/baseplate/hooks/useEndPreviewOnRestore.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 1-30
+src/agent/reader/baseplateChanges.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 6-9,76-88,108-109
+  s_cbdce95362cca9::t_479de919dee7b7 110
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5984
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 6143
+src/features/baseplate/hooks/useBaseplateAutoSave.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 168,209
+  s_cbdce95362cca9::t_051b719b8a3bd1 30
+src/features/baseplate/hooks/storedGenerationInput.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 29-32,37
+src/features/baseplate/hooks/plateSettled.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 1-32
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/agent/contract/checks.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 21,79-80
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_cbdce95362cca9::t_11417ebdb58ed1 43-45
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_cbdce95362cca9::t_11417ebdb58ed1 183-190
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_cbdce95362cca9::t_dade9795ec2c4a 52-55
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_98e2dc8276d067 3-4,63-73
+  s_cbdce95362cca9::t_2af9b2b926a363 74-75
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5821
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5660
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 6143
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_11417ebdb58ed1 5660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "43fd64fe160e7a2de284e65cb1845ddb7e8edce0",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
