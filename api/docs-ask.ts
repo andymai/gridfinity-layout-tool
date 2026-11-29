@@ -19,6 +19,7 @@ import {
   checkChain,
   compactRequestSchema,
   feedbackRequestSchema,
+  lastText,
   pendingMessages,
   rebuildMessages,
   resumeRequestSchema,
@@ -116,15 +117,6 @@ const changesOn = (door: Door): boolean => door === 'app' || enabled('app');
 function bodyBytes(req: VercelRequest): number {
   const declared = Number(req.headers['content-length'] ?? 0);
   return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
-}
-
-function lastText(messages: readonly unknown[]): string {
-  const last = messages.at(-1);
-  return (Array.isArray(last) ? (last as { type?: unknown; text?: unknown }[]) : [])
-    .flatMap((block) =>
-      block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-    )
-    .join('');
 }
 
 function writeEvent(res: VercelResponse, event: string, data: unknown): void {

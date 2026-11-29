@@ -31,6 +31,7 @@ import {
   exchange,
   isCall,
   restoredExchanges,
+  resultOf,
   sendable,
   settleSteps,
   signedTurn,
@@ -419,7 +420,9 @@ export function createSession(host: SessionHost): Session {
     const abort = new AbortController();
     controller = abort;
     changed();
-    const results = await Promise.all(request.calls.map((call) => resultOf(call, answer)));
+    const results = await Promise.all(
+      request.calls.map((call) => resultOf(call, answer, host.apply))
+    );
     const declined = new Set(
       results.filter((result) => result.status === 'declined').map((result) => result.callId)
     );
@@ -486,24 +489,6 @@ export function createSession(host: SessionHost): Session {
         target.notice = gone ? 'appliedNoAnswer' : 'appliedRetry';
       }
       settle(target);
-    }
-  }
-
-  // A call that this browser could not run goes as unavailable either way.
-  async function resultOf(call: PreparedCall, answer: RequestAnswer): Promise<CallResult> {
-    if (call.settled !== undefined)
-      return { callId: call.id, status: 'shared', data: call.settled };
-    if (call.unavailable) return { callId: call.id, status: 'unavailable' };
-    const change = call.kind === 'change';
-    if ((change ? answer.changes : answer.reads) !== true) {
-      return { callId: call.id, status: 'declined' };
-    }
-    if (!change) return { callId: call.id, status: 'shared', data: call.data };
-    if (host.apply === undefined) return { callId: call.id, status: 'unavailable' };
-    try {
-      return { callId: call.id, status: 'shared', data: await host.apply(call) };
-    } catch {
-      return { callId: call.id, status: 'unavailable' };
     }
   }
 

@@ -2,7 +2,14 @@ import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
 import { answerText, appliedChanges, changeCalls, sharedData } from './history';
 import type { Conversation, StoredTurn } from './history';
-import type { BrowserCall, Exchange, NoticeCode } from './sessionTypes';
+import type {
+  BrowserCall,
+  CallResult,
+  Exchange,
+  NoticeCode,
+  PreparedCall,
+  RequestAnswer,
+} from './sessionTypes';
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
 
@@ -125,4 +132,25 @@ export function restoredExchanges(
     stored: true,
   }));
   return { earlier, exchanges };
+}
+
+/** What the browser sends for one call. A call that it could not run goes as unavailable either way. */
+export async function resultOf(
+  call: PreparedCall,
+  answer: RequestAnswer,
+  apply: ((call: PreparedCall) => Promise<unknown>) | undefined
+): Promise<CallResult> {
+  if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
+  if (call.unavailable) return { callId: call.id, status: 'unavailable' };
+  const change = call.kind === 'change';
+  if ((change ? answer.changes : answer.reads) !== true) {
+    return { callId: call.id, status: 'declined' };
+  }
+  if (!change) return { callId: call.id, status: 'shared', data: call.data };
+  if (apply === undefined) return { callId: call.id, status: 'unavailable' };
+  try {
+    return { callId: call.id, status: 'shared', data: await apply(call) };
+  } catch {
+    return { callId: call.id, status: 'unavailable' };
+  }
 }
