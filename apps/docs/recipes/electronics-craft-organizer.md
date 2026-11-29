@@ -50,7 +50,7 @@ That's 46 plates: 40 of size 1U (36 × 11 mm) and 6 of size 3U (120 × 11 mm).
 
 The button opens a new layout at the size of an IKEA Alex drawer. To use your own size instead:
 
-1. In the [layout editor](https://gridfinitylayouttool.com/), click <Ui k="drawerDims.addMeasured" />, type your width, depth and height, and press <kbd>Enter</kbd>.
+1. In the [layout editor](https://gridfinitylayouttool.com/?tool=layout), click <Ui k="drawerDims.addMeasured" />, type your width, depth and height, and press <kbd>Enter</kbd>.
 2. Click <Ui k="drawerDims.suggestionUse" /> on the card.
 
 For 295 × 522 mm, the grid is 7 × 12, or 294 × 504 mm. That leaves 1 mm across and 18 mm front to back. If your drawer measures under 294 mm wide, the card offers 6.5 units in half-grid mode instead.
