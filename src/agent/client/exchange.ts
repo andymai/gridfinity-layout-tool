@@ -52,7 +52,7 @@ export function signedTurn(
 }
 
 export const sendable = (turns: readonly StoredTurn[]): unknown[] =>
-  turns.map(({ traceId: _local, plans: _drawn, ...turn }) => turn);
+  turns.map(({ traceId: _local, plans: _drawn, personal: _private, ...turn }) => turn);
 
 export function exchange(id: number, question: string, page: string): Exchange {
   return {

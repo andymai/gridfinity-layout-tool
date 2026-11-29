@@ -227,14 +227,19 @@ describe('compaction in place', () => {
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'docs.compact');
   });
 
-  it('condenses the turns that verify, and says how many it dropped', async () => {
+  it('condenses all the turns that verify of a chat that lost one, and says how many it dropped', async () => {
     const [a, b, c, d, e, f] = chat(6);
     const res = await compact({ turns: [a, b, { ...c, question: 'Edited?' }, d, e, f] });
     expect(res.statusCode).toBe(200);
     const body = res.body as Compacted & { dropped: number };
     expect(body.dropped).toBe(1);
-    expect(body.turns.map((t) => t.question)).toEqual([b, d, e, f].map((t) => t?.question));
-    expect(mocks.writeSummary.mock.calls[0]?.[1]).not.toContain('Edited?');
+    // The kept turns would no longer line up with the panel's, so none stay.
+    expect(body.turns).toEqual([]);
+    const transcript = mocks.writeSummary.mock.calls[0]?.[1] as string;
+    expect(transcript).toContain('Answer 5.');
+    expect(transcript).not.toContain('Edited?');
+    const reordered = await compact({ turns: [a, c, b, d, e, f] });
+    expect(reordered.body).toMatchObject({ turns: [], dropped: 3 });
   });
 
   it('has nothing to condense in a short chat, and says so when no turn verifies', async () => {
@@ -242,8 +247,6 @@ describe('compaction in place', () => {
     expect(short.statusCode).toBe(409);
     expect(short.body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
     const [a, b, c, d, e] = chat(5) as [StoredTurn, StoredTurn, StoredTurn, StoredTurn, StoredTurn];
-    const reordered = await compact({ turns: [a, c, b, d, e] });
-    expect(reordered.body).toMatchObject({ code: 'NOTHING_TO_CONDENSE' });
     const otherKey = await compact({ turns: chat(5, key('another salt')) });
     expect(otherKey.statusCode).toBe(409);
     expect(otherKey.body).toMatchObject({ code: 'UNVERIFIED' });

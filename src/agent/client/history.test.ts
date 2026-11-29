@@ -163,25 +163,6 @@ describe('the conversation store', () => {
     expect(after.size).toEqual(size);
   });
 
-  it('carries no tab fields onto the kept turns when the server dropped a turn, as they may not line up', () => {
-    const before = {
-      sessionId: 'id',
-      turns: ['A?', 'B?', 'C?', 'D?', 'E?', 'F?'].map((q, i) => ({ ...turn(q), traceId: `t${i}` })),
-    };
-    const after = condensed(before, {
-      summary: { text: 'Summary.', signature: 'f'.repeat(64) },
-      turns: ['B?', 'D?', 'E?', 'F?'].map((q) => ({ ...turn(q), v: 2, signature: 'e'.repeat(64) })),
-      size: null,
-      dropped: 1,
-    });
-    expect(after.turns.map((t) => [t.question, t.traceId])).toEqual([
-      ['B?', undefined],
-      ['D?', undefined],
-      ['E?', undefined],
-      ['F?', undefined],
-    ]);
-  });
-
   it('restarts a chat that no longer verifies, and keeps its answers for display', () => {
     const before = {
       sessionId: 'id',

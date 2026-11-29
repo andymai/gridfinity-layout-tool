@@ -45,14 +45,9 @@ export function reportedSize(value: unknown, overBudget: boolean): ChatSize | nu
 
 export function condensedOf(body: unknown): Condensed | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { summary, turns, size, dropped } = body as Record<string, unknown>;
+  const { summary, turns, size } = body as Record<string, unknown>;
   if (!isSummary(summary) || !Array.isArray(turns) || !turns.every(isTurn)) return null;
-  return {
-    summary,
-    turns,
-    size: sizeOf(size),
-    ...(typeof dropped === 'number' && dropped > 0 ? { dropped } : {}),
-  };
+  return { summary, turns, size: sizeOf(size) };
 }
 
 /**

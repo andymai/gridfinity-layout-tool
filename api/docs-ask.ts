@@ -480,8 +480,11 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
       .status(409)
       .json({ error: 'The chat no longer verifies. Start a new chat.', code: 'UNVERIFIED' });
   }
-  const keep = from ? 0 : KEEP_TURNS;
-  if (chain.turns.length <= keep && !(from && chain.summary)) {
+  // A carry, or a chat that lost a turn, condenses all of it: kept turns
+  // would no longer line up with the panel's.
+  const whole = from !== undefined || chain.dropped > 0;
+  const keep = whole ? 0 : KEEP_TURNS;
+  if (chain.turns.length <= keep && !(whole && chain.summary)) {
     return res
       .status(409)
       .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });

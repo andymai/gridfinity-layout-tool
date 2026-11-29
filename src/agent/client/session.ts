@@ -159,6 +159,7 @@ export function createSession(host: SessionHost): Session {
       );
       const body: unknown = await response.json().catch(() => null);
       if (started !== generation || chat() !== before) return false;
+      if ((body as { code?: unknown } | null)?.code === 'RESTING') state.resting = true;
       if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
         restart();
         return false;
@@ -288,6 +289,7 @@ export function createSession(host: SessionHost): Session {
               withTurn(chat(), {
                 ...turn,
                 ...signedTurn(turn, turn.signature, messages),
+                ...(current.personal ? { personal: true as const } : {}),
                 ...(current.traceId ? { traceId: current.traceId } : {}),
                 ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
               })

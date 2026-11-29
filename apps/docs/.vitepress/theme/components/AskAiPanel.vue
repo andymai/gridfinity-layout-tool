@@ -320,7 +320,9 @@ onBeforeUnmount(() => {
             aria-label="Your question"
             @keydown="onKeydown"
           />
-          <button v-if="working" class="send" type="button" @click="stop">Stop</button>
+          <button v-if="working || askAi.compacting" class="send" type="button" @click="stop">
+            Stop
+          </button>
           <button v-else class="send" type="submit" :disabled="!draft.trim() || askAi.compacting">
             Send
           </button>

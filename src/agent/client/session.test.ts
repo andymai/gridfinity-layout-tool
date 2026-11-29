@@ -609,6 +609,80 @@ describe('the chat size', () => {
     expect(state.exchanges).toEqual([]);
   });
 
+  it('shows each exchange once when the server condenses all of a chat that lost a turn', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
+    fetchMock.mockResolvedValueOnce(condensedChat([]));
+    expect(await session.compact()).toBe(true);
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
+    expect(state.exchanges).toEqual([]);
+    state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+    start().restore();
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
+    expect(state.exchanges).toEqual([]);
+  });
+
+  it('says that Ask AI rests when a compaction meets the daily cap', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(
+      new Response('{"code":"RESTING"}', {
+        status: 429,
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    expect(await session.compact()).toBe(false);
+    expect(state.resting).toBe(true);
+  });
+
+  it('ends a compaction on Stop', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError'))
+          );
+        })
+    );
+    const compacting = session.compact();
+    await vi.waitFor(() => expect(state.compacting).toBe(true));
+    session.stop();
+    expect(await compacting).toBe(false);
+    expect(state).toMatchObject({ compacting: false, earlier: [] });
+    expect(session.busy()).toBe(false);
+  });
+
+  it('keeps an answer after shared data linking only to this site when the chat starts again, through a reload', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sized(1_000, 'A?', { results: [{ callId: 'c', status: 'shared', data: {} }] })
+    );
+    await session.ask('A?', '/');
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000004', dropped: 1 }],
+        ['message', { content: [{ type: 'text', text: 'Fresh.' }] }],
+        [
+          'done',
+          {
+            turn: { question: 'B?', page: '/', locale: 'en', v: 2, signature: signatureOf('B?') },
+            size: { used: 2_000, budget: 200_000, bodyLimit: BODY_LIMIT },
+          },
+        ],
+      ])
+    );
+    await session.ask('B?', '/');
+    expect(state.exchanges[0]).toMatchObject({ question: 'B?', personal: true });
+    fetchMock.mockResolvedValueOnce(sized(3_000, 'C?'));
+    await session.ask('C?', '/');
+    // The flag stays on the device.
+    expect((bodyOf(2).turns as Record<string, unknown>[])[0]).not.toHaveProperty('personal');
+    state = { resting: false, fill: null, compacting: false, earlier: [], exchanges: [] };
+    start().restore();
+    expect(state.exchanges.map((e) => [e.question, e.personal])).toEqual([
+      ['B?', true],
+      ['C?', true],
+    ]);
+  });
+
   it('condenses before the next question when a turn stopped at the size budget', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(

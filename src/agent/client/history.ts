@@ -12,6 +12,11 @@ export interface StoredTurn {
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
   readonly plans?: Readonly<Record<string, PlanView>>;
+  /**
+   * The model had the reader's data for this answer, such as from turns that
+   * a dropped turn later moved out of the chain. Kept in this tab only; never sent back.
+   */
+  readonly personal?: true;
   /** The server's signature formula, sent back as it came. */
   readonly v?: number;
   /** The server's compact copy, sent back as it came. */
@@ -62,8 +67,6 @@ export interface Condensed {
   readonly summary: ChatSummary;
   readonly turns: readonly StoredTurn[];
   readonly size: ChatSize | null;
-  /** The turns that the server could not verify and left out. */
-  readonly dropped?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -125,6 +128,7 @@ export function isTurn(value: unknown): value is StoredTurn {
     (value.results === undefined || Array.isArray(value.results)) &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
+    (value.personal === undefined || value.personal === true) &&
     (value.v === undefined || isNumber(value.v)) &&
     (value.compact === undefined || value.compact === true) &&
     (value.tokens === undefined || isNumber(value.tokens))
@@ -218,17 +222,20 @@ export function withTurn(conversation: Conversation, turn: StoredTurn): Conversa
 /**
  * The chat after the server condensed it: the signed summary, then the kept
  * turns as the server signed them again, with this tab's own fields carried
- * over. The server keeps the last turns, so they line up with the end of the
- * chat, unless it dropped a turn that did not verify. The rest stay for
- * display only.
+ * over. The server keeps the last turns only when every turn verified, so
+ * they line up with the end of the chat. The rest stay for display only.
  */
 export function condensed(conversation: Conversation, next: Condensed): Conversation {
   const cut = Math.max(0, conversation.turns.length - next.turns.length);
   const gone = conversation.turns.slice(0, cut);
-  const aligned = (next.dropped ?? 0) === 0;
   const kept = next.turns.map((turn, i) => {
-    const { traceId, plans } = (aligned ? conversation.turns[cut + i] : undefined) ?? {};
-    return { ...turn, ...(traceId ? { traceId } : {}), ...(plans ? { plans } : {}) };
+    const { traceId, plans, personal } = conversation.turns[cut + i] ?? {};
+    return {
+      ...turn,
+      ...(traceId ? { traceId } : {}),
+      ...(plans ? { plans } : {}),
+      ...(personal ? { personal } : {}),
+    };
   });
   const shared = conversation.summary?.shared === true || gone.some(sharedData);
   const earlier = earlierTurns(conversation, gone);
@@ -315,8 +322,11 @@ export function hasToolCall(content: unknown): boolean {
 }
 
 /** The turn holds the reader's own data, so its answer may link only to this site. */
-export function sharedData(turn: Pick<StoredTurn, 'results'>): boolean {
-  return (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared');
+export function sharedData(turn: Pick<StoredTurn, 'results' | 'personal'>): boolean {
+  return (
+    turn.personal === true ||
+    (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared')
+  );
 }
 
 /**
