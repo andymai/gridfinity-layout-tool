@@ -5,6 +5,8 @@
  */
 
 import { create } from 'zustand';
+import { getStaticTranslation } from '@/i18n';
+import { useToastStore } from '@/core/store/toast';
 import type { BinParams } from '../types';
 import type { DisplayedOverride } from './displayedDesign';
 
@@ -37,6 +39,18 @@ export const useDesignPreviewStore = create<DesignPreviewState>()(() => ({ sessi
 
 export function isDesignPreviewActive(): boolean {
   return useDesignPreviewStore.getState().session !== null;
+}
+
+/**
+ * True, after a toast that says why, while a preview shows. For an action that
+ * captures the live scene or replaces the design, checked when it runs.
+ */
+export function blockedByDesignPreview(): boolean {
+  if (!isDesignPreviewActive()) return false;
+  useToastStore
+    .getState()
+    .addToast(getStaticTranslation('binDesigner.preview.applyOrDiscardFirst'), 'info');
+  return true;
 }
 
 /** True while a preview shows or builds; the actions that capture the scene wait for it to go. */

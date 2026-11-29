@@ -612,6 +612,23 @@ describe('design preview', () => {
       next?.release();
     });
 
+    it('frees the bridge when discarded during its split, and cancels nothing', async () => {
+      useLayoutStore.getState().setPrintBedSize(100);
+      const split = deferred<{ pieces: [] }>();
+      bridge.generateSplitPreview.mockReturnValueOnce(split.promise);
+      startDesignPreview({ ...DEFAULT_BIN_PARAMS, width: 6, depth: 2 });
+      await vi.waitFor(() => expect(bridge.generateSplitPreview).toHaveBeenCalledTimes(1));
+
+      clearDesignPreview();
+      expect(
+        bridge.cancel,
+        'a split slot holds no id to tell a live split apart'
+      ).not.toHaveBeenCalled();
+      const next = await acquireBridgeLease('background', undefined, 50);
+      expect(next).not.toBeNull();
+      next?.release();
+    });
+
     it('leaves alone a live request that took the bridge over', async () => {
       const pending = deferred<ReturnType<typeof workerMesh>>();
       bridge.generateImmediate.mockImplementationOnce(() => {

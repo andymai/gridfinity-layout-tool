@@ -25,7 +25,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { loadPendingPublishAction } from '@/shared/utils/communityPendingAction';
 import type { PendingPublishAction } from '@/shared/utils/communityPendingAction';
 import { useDesignerStore } from '../store/designer';
-import { isDesignPreviewActive, useDesignPreviewActive } from '../store/designPreview';
+import { blockedByDesignPreview, useDesignPreviewActive } from '../store/designPreview';
 import type { DesignerState } from '../types';
 import {
   clearDesignPublishedId,
@@ -93,12 +93,7 @@ async function capturePublishAssets(): Promise<void> {
 
 export async function openCommunityPublish(draft: CommunityPublishDraft | null): Promise<void> {
   // The publish captures render the live scene, which a preview covers.
-  if (isDesignPreviewActive()) {
-    useToastStore
-      .getState()
-      .addToast(getStaticTranslation('binDesigner.preview.applyOrDiscardFirst'), 'info');
-    return;
-  }
+  if (blockedByDesignPreview()) return;
   const state = useDesignerStore.getState();
   const assembly =
     state.itemKind === 'assembly' && state.envelope !== null && state.structure?.kind === 'assembly'
@@ -126,6 +121,8 @@ export async function openCommunityPublish(draft: CommunityPublishDraft | null):
     publishedId = saved.value.publishedId ?? null;
     lineage = saved.value.lineage ?? null;
   }
+  // A preview can open while the reads above run.
+  if (blockedByDesignPreview()) return;
 
   useCommunityPublishStore.getState().open(
     {

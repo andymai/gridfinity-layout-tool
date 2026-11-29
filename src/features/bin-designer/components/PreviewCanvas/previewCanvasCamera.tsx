@@ -293,8 +293,12 @@ export function CameraController({
     initialView,
   ]);
 
-  // Update target when bin center changes
+  // Update target when bin center changes. An inherited view keeps its own
+  // target (and the pan in it) until the design's centre actually moves.
+  const centeredOnRef = useRef<Vector3 | null>(initialView ? binCenter : null);
   useEffect(() => {
+    if (centeredOnRef.current?.equals(binCenter)) return;
+    centeredOnRef.current = binCenter;
     if (controlsRef.current && framedCameraRef.current) {
       controlsRef.current.target.copy(binCenter);
       controlsRef.current.update();

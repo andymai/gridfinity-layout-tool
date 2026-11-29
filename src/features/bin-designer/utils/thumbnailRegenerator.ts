@@ -109,13 +109,13 @@ async function renderThumbnail(
     // Checked here, at the head of the queue: a caller's own check went stale
     // while it waited for the renders before it.
     // Loaded here, like three: background renders run only at idle time.
-    const { acquireBridgeLease, liveBuilding } = await import('./bridgeLease');
+    const { acquireBridgeLease, liveGenerating } = await import('./bridgeLease');
     const lease = await acquireBridgeLease('background', signal, EDITOR_IDLE_MAX_WAIT_MS);
     if (!lease) return null;
     let result: Awaited<ReturnType<typeof bridge.generateImmediate>>;
     try {
       // A live build that started in the tick since the grant must not be cancelled.
-      if (liveBuilding()) return null;
+      if (liveGenerating()) return null;
       result = await bridge.generateImmediate(params);
     } finally {
       lease.release();

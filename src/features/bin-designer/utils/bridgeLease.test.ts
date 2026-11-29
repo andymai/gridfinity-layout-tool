@@ -78,6 +78,14 @@ describe('bridge lease', () => {
     (await pending)?.release();
   });
 
+  it('lets a background render past a live split, which runs in its own slot', async () => {
+    const done = markLiveSplitBuild();
+    const background = await acquireBridgeLease('background', undefined, 50);
+    expect(background).not.toBeNull();
+    background?.release();
+    done();
+  });
+
   it('gives the bridge to one holder at a time', async () => {
     const first = await acquireBridgeLease('background');
     const second = acquireBridgeLease('background');

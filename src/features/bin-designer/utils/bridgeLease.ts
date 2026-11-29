@@ -34,9 +34,17 @@ let waiters: Waiter[] = [];
 let liveSplitBuilds = 0;
 let stopWatching: (() => void) | null = null;
 
-/** True while the live design builds its mesh or cuts its split pieces. */
+/** True while the live design builds its mesh. */
+export function liveGenerating(): boolean {
+  return useDesignerStore.getState().generation.status === 'generating';
+}
+
+/**
+ * True while the live design builds its mesh or cuts its split pieces. A
+ * preview waits for both, because its own split would supersede the live one.
+ */
 export function liveBuilding(): boolean {
-  return useDesignerStore.getState().generation.status === 'generating' || liveSplitBuilds > 0;
+  return liveGenerating() || liveSplitBuilds > 0;
 }
 
 /**
@@ -57,15 +65,17 @@ export function markLiveSplitBuild(): () => void {
 
 function nextWaiter(): Waiter | null {
   const preview = waiters.find((w) => w.kind === 'preview');
-  if (preview) return preview;
+  if (preview) return liveBuilding() ? null : preview;
   // A preview between two turns holds no lease, so the background render
-  // also waits for the preview's own status.
-  if (previewBuilding()) return null;
+  // also waits for the preview's own status. A live split runs in its own
+  // slot, which a background render does not touch, so it waits for that only
+  // behind a preview.
+  if (liveGenerating() || previewBuilding()) return null;
   return waiters[0] ?? null;
 }
 
 function grantNext(): void {
-  if (holder !== null || liveBuilding()) return;
+  if (holder !== null) return;
   const waiter = nextWaiter();
   if (!waiter) return;
   waiters = waiters.filter((w) => w !== waiter);

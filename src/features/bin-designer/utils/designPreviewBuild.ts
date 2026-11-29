@@ -48,20 +48,23 @@ function assertLiveIdle(): void {
 }
 
 /**
- * Send `request` on `target`. When `signal` aborts while the request is still
- * the bridge's current one, cancel it and free the lease. A request that a
- * live build replaced is the live build's now, and stays.
+ * Send `request` on `target`, and free the lease when `signal` aborts first.
+ * A generation request that is still the bridge's current one is cancelled
+ * too; one that a live build replaced is the live build's now, and stays. A
+ * split request is never cancelled: its slot holds no id to tell a newer live
+ * split from this one, and that build only runs on in the worker.
  */
 async function sendOwned<T>(
   target: GenerationBridge,
   request: () => Promise<T>,
   signal: AbortSignal,
-  release: () => void
+  release: () => void,
+  kind: 'generation' | 'split' = 'generation'
 ): Promise<T> {
   const pending = request();
   // A send claims the bridge's current request id in the same tick, unless the
   // result cache answered it.
-  const own = target.currentRequestId;
+  const own = kind === 'generation' ? target.currentRequestId : null;
   const onAbort = (): void => {
     if (own !== null && target.currentRequestId === own) target.cancel();
     release();
@@ -124,7 +127,10 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
   const draftBridge = await bridgeManager.acquirePreview().catch(() => null);
 
   /** The split pieces of `params`, cut on `target`, when the design is larger than the bed. */
-  const splitPieces = async (target: GenerationBridge): Promise<readonly SplitPieceMeshEntry[]> => {
+  const splitPieces = async (
+    target: GenerationBridge,
+    release: () => void
+  ): Promise<readonly SplitPieceMeshEntry[]> => {
     const maxGrid = needsSplitPieces(params);
     if (!maxGrid) return [];
     const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
@@ -134,7 +140,13 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
     );
     assertLiveIdle();
     return toMeshEntries(
-      await target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig })
+      await sendOwned(
+        target,
+        () => target.generateSplitPreview(params, cutPlanesX, cutPlanesY, { splitConnectorConfig }),
+        signal,
+        release,
+        'split'
+      )
     );
   };
 
@@ -155,7 +167,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
           assertLiveIdle();
           const result = await send(draft, () => draft.generateImmediate(genParams, () => {}));
           if (aborted()) return;
-          const pieces = await splitPieces(draft);
+          const pieces = await splitPieces(draft, lease.release);
           if (aborted()) return;
           job.onBuilt(toMeshPayload(result), { isDraft: true, splitPieceMeshes: pieces });
           return;
@@ -166,7 +178,7 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
           bridge.generateImmediate(genParams, undefined, true, exactTimeoutFloorMs(predictedMs))
         );
         if (aborted()) return;
-        const pieces = await splitPieces(bridge);
+        const pieces = await splitPieces(bridge, lease.release);
         if (aborted()) return;
         job.onBuilt(toMeshPayload(result), { isDraft: false, splitPieceMeshes: pieces });
         return;

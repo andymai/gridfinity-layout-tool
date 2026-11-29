@@ -548,6 +548,29 @@ describe('useCommunityPublish', () => {
       expect(result.current.canPublish).toBe(false);
     });
 
+    it('stops before the dialog when a preview opens during the reads', async () => {
+      useDesignPreviewStore.setState({ session: null });
+      useDesignerStore.setState({ itemKind: 'bin', currentDesignId: 'design-1' });
+      vi.mocked(loadDesign).mockImplementationOnce(async () => {
+        useDesignPreviewStore.setState({
+          session: {
+            id: 1,
+            phase: 'open',
+            error: null,
+            params: DEFAULT_BIN_PARAMS,
+            proposal: DEFAULT_BIN_PARAMS,
+            generation: { status: 'complete', mesh: null, isDraft: false },
+            splitPieceMeshes: [],
+          },
+        });
+        return err(storageNotFound('design-1'));
+      });
+      await openCommunityPublish(null);
+
+      expect(useCommunityPublishStore.getState().isOpen).toBe(false);
+      expect(captureCommunityThumbnails).not.toHaveBeenCalled();
+    });
+
     it('refuses to open, so no capture renders the covered scene', async () => {
       useDesignerStore.setState({ itemKind: 'bin', currentDesignId: 'd1' });
       await openCommunityPublish(null);

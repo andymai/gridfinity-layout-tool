@@ -157,6 +157,11 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
         'pre-restore'
       );
       if (!backup) return;
+      // A preview can open while the reads and the backup above run.
+      if (isDesignPreviewActive()) {
+        addToast(t('binDesigner.preview.applyOrDiscardFirst'), 'info');
+        return;
+      }
 
       restoreVersion(content);
       addToast(
