@@ -433,6 +433,16 @@ export class GenerationBridge {
     void this.init().catch(() => {});
   }
 
+  /**
+   * Replace the worker so the next request runs on a new kernel. A generation
+   * in flight is cancelled first: its timeout would otherwise fire later and
+   * reset the new worker under that request.
+   */
+  resetWorker(reason: string): void {
+    this.cancelCurrentRequest();
+    this.hardResetWorker(reason);
+  }
+
   /** Terminate the worker and clean up all resources */
   destroy(): void {
     if (this.destroyed) return;

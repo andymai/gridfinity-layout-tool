@@ -114,6 +114,14 @@ function noteKernelCrash(e: unknown): KernelCrashCode | null {
   return heapAtCeiling() ? 'OUT_OF_MEMORY' : 'KERNEL_CRASHED';
 }
 
+/**
+ * Latch `e` as {@link noteKernelCrash} does, for a handler that answers the
+ * request itself, and tell whether the kernel ran out of memory.
+ */
+export function latchOutOfMemory(e: unknown): boolean {
+  return noteKernelCrash(e) === 'OUT_OF_MEMORY';
+}
+
 function describeCrash(code: KernelCrashCode, e: unknown): string {
   return code === 'OUT_OF_MEMORY'
     ? `Geometry kernel ran out of memory at the ${WASM32_HEAP_CEILING_BYTES / 1048576} MB WebAssembly limit (${formatError(e)})`
