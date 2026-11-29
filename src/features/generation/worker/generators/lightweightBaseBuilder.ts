@@ -257,8 +257,10 @@ function padNearsCupCorner(
   const innerW = 2 * (cup.halfW - shellOffset);
   const innerD = 2 * (cup.halfD - shellOffset);
   const cornerR = footCornerRadius(innerW, innerD);
-  const dx = Math.abs(x - cup.centerX);
-  const dy = Math.abs(y - cup.centerY);
+  // Signed toward the corner: a half socket can place its pad inward of its
+  // cup's centre.
+  const dx = sx * (x - cup.centerX);
+  const dy = sy * (y - cup.centerY);
   return insets.some((inset) => {
     const section = safeSectionRect(innerW - 2 * inset, innerD - 2 * inset, cornerR - inset);
     const arcX = section.width / 2 - section.radius;

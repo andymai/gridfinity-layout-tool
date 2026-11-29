@@ -16,7 +16,9 @@ import {
   assertWatertight,
   columnCrossings,
   meshTopologyStats,
+  meshVolume,
 } from './__kernel-tests__/meshAssertions';
+import { clearAllCaches } from './shapeCache';
 import { holeCentres, outboardWallMm, outerFaceMm } from './__kernel-tests__/holeProbes';
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
 import type { BaseConfig, BinParams } from '@/shared/types/bin';
@@ -419,20 +421,24 @@ describe('a lightweight pad that nearly closes the corner of its cup', () => {
     }
   }, 300_000);
 
-  itKeepsCorners(
-    'keeps the corner of the cup solid up to the pad beside a 10mm hole',
-    () => {
-      // The 6.2mm pad leaves a 0.21mm gap to the cup's corner. Probe 6.3mm out
-      // from each hole along the diagonal, inside that gap.
+  // The 6.2mm pad leaves a 0.21mm gap to the cup's corner. Probe 6.3mm out
+  // from each hole along the diagonal, inside that gap. On the 30mm grid each
+  // hole sits 1.1mm inward of its half foot's centre.
+  itKeepsCorners.each([
+    ['a 1x1 bin', {}, {}, 12.4],
+    ['a half-socket 1x1 bin on a 30mm grid', { halfSockets: true }, { gridUnitMm: 30 }, 6.4],
+  ] as const)(
+    'keeps the cup solid up to the pad beside each 10mm hole of %s',
+    (_, base, extra, offset) => {
       const mesh = generateBin(
-        makeParams({ magnetDiameter: LARGEST, lightweight: true }),
+        makeParams({ magnetDiameter: LARGEST, lightweight: true, ...base }, extra),
         undefined,
         true
       );
       let minZ = Infinity;
       for (let i = 2; i < mesh.vertices.length; i += 3) minZ = Math.min(minZ, mesh.vertices[i]);
       const holes = holeCentres(mesh, LARGEST / 2, DEPTH);
-      expect(holes).toEqual(corners(1, 12.4));
+      expect(holes).toEqual(corners(1, offset));
       const out = 6.3 * Math.SQRT1_2;
       for (const site of holes) {
         const [x, y] = parse(site);
@@ -443,4 +449,23 @@ describe('a lightweight pad that nearly closes the corner of its cup', () => {
     },
     120_000
   );
+
+  it('builds the body of each magnet anchor apart when a pad rises past its foot', () => {
+    // On a 50mm grid the edge anchor puts a 9mm hole 16.9mm out, where its pad
+    // nearly closes the cup's corner, and the centre anchor puts it 13mm out.
+    // A 3.8mm pocket lifts the pad past the 3.65mm low-profile foot, so the
+    // kept corner reaches into the body's floor.
+    const params = (magnetAnchor: 'edge' | 'center'): BinParams =>
+      makeParams(
+        { magnetDiameter: 9, magnetDepth: 3.8, lightweight: true, lowProfile: true },
+        { gridUnitMm: 50, magnetAnchor }
+      );
+    clearAllCaches();
+    const fresh = generateBin(params('center'), undefined, true);
+    clearAllCaches();
+    generateBin(params('edge'), undefined, true);
+    const after = generateBin(params('center'), undefined, true);
+    expect(after.triangleCount).toBe(fresh.triangleCount);
+    expect(meshVolume(after)).toBeCloseTo(meshVolume(fresh), 2);
+  }, 120_000);
 });
