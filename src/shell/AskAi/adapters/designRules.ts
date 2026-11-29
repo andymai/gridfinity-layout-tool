@@ -1,6 +1,5 @@
 import type { DesignRules } from '@/agent/reader/designChanges';
 import { valueAt } from '@/agent/reader/settingsPatch';
-import { CONSTRAINTS } from '@/core/constants';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
@@ -19,6 +18,7 @@ import {
 } from '@/features/bin-designer/utils/validation';
 import type { TFunction } from '@/i18n';
 import { validateMask } from '@/shared/utils/cellMask';
+import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
 
 type Settings = Record<string, unknown>;
 type Problem = { readonly path: string | null; readonly reason: string } | null;
@@ -98,8 +98,9 @@ const {
 // pitch divides the bin's length, which the grid unit scales, so a tiny pitch
 // or a huge unit would build billions of slots.
 const RANGES: readonly (readonly [string, number, number, 'mm' | 'whole'])[] = [
-  ['gridUnitMm', CONSTRAINTS.GRID_UNIT_MM_MIN, CONSTRAINTS.GRID_UNIT_MM_MAX, 'mm'],
-  ['heightUnitMm', CONSTRAINTS.HEIGHT_UNIT_MM_MIN, CONSTRAINTS.HEIGHT_UNIT_MM_MAX, 'mm'],
+  // The layout store's clamps, which the designer's controls share, not the sidebar's narrower range.
+  ['gridUnitMm', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX, 'mm'],
+  ['heightUnitMm', 1, 50, 'mm'],
   ['slotConfig.x.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
   ['slotConfig.y.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
   ['handles.count', MIN_HANDLE_COUNT, MAX_HANDLE_COUNT, 'whole'],

@@ -21,7 +21,10 @@ export const settingChange = z
       ),
     value: z
       .unknown()
-      .refine((value) => value !== undefined && isBoundedJson(value, 0), 'A plain JSON value.')
+      .refine(
+        (value) => value !== undefined && isBoundedJson(value, 0),
+        'A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key.'
+      )
       .describe(
         'The new value, in the units that read_my_baseplate names. null removes an optional setting, so it goes back to its default.'
       ),

@@ -392,6 +392,9 @@ const designSubject: HostileSubject = {
   output: proposeDesignChangesData,
   valid: [
     { path: 'width', value: 3 },
+    // The designer takes pitches wider than the layout sidebar does.
+    { path: 'gridUnitMm', value: 100 },
+    { path: 'heightUnitMm', value: 25 },
     { path: 'label', value: label },
   ],
   named: settingNamed,

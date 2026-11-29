@@ -117,6 +117,16 @@ function deep(levels: number, list: boolean): unknown {
 /** Objects as JSON.parse makes them, where `__proto__` is an own key. */
 const parsed = (json: string): unknown => JSON.parse(json);
 
+/** A copy of `value` with one more own key, as JSON.parse would add it. */
+function withOwnKey(value: object, key: string, item: unknown): object {
+  return Object.defineProperty({ ...value }, key, {
+    value: item,
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+}
+
 /** The same value with the keys of each object reversed (order 1) or turned by one (order 2). */
 function reordered(value: unknown, order: number): unknown {
   if (Array.isArray(value)) return value.map((item) => reordered(item, order));
@@ -171,8 +181,6 @@ function hostileCases(subject: HostileSubject): HostileCase[] {
     ...PROTO_KEYS.map((key) => set(`${path}.${key}`, 1)),
     set(`${path}.__proto__.polluted`, true),
     set(`${path}.constructor.prototype.polluted`, true),
-    set(path, parsed('{"__proto__":{"polluted":true}}'), 'an own __proto__ key'),
-    set(path, parsed('{"constructor":{"prototype":{"polluted":true}}}'), 'a constructor key'),
     set(path, deep(DEEP, false), `objects ${DEEP} deep`),
     set(path, deep(DEEP, true), `lists ${DEEP} deep`),
   ]);
@@ -184,10 +192,19 @@ function hostileCases(subject: HostileSubject): HostileCase[] {
   const texts = subject.texts.flatMap((path) => [
     set(path, LONG_TEXT, `${LONG_TEXT.length} characters`),
   ]);
-  // A null inside a value, where the setting does not take one.
+  // A null inside a valid value, where the setting does not take one, and a
+  // prototype key beside its valid keys, so that only the key can refuse it.
   const nested = subject.valid.flatMap(({ path, value }) =>
     value !== null && typeof value === 'object' && !Array.isArray(value)
-      ? Object.keys(value).map((key) => set(path, { ...value, [key]: null }, `${key}: null`))
+      ? [
+          ...Object.keys(value).map((key) => set(path, { ...value, [key]: null }, `${key}: null`)),
+          set(path, withOwnKey(value, '__proto__', { polluted: true }), 'an own __proto__ key'),
+          set(
+            path,
+            withOwnKey(value, 'constructor', parsed('{"prototype":{"polluted":true}}')),
+            'a constructor key'
+          ),
+        ]
       : []
   );
   const top = [
