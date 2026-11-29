@@ -11,6 +11,9 @@ import {
   readMyBaseplateInput,
   readMyDesignInput,
 } from '@/agent/contract';
+import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
+import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { readCutouts } from './cutouts';
 import type {
   DesignReaderToolName,
   MyBaseplateData,
@@ -27,6 +30,8 @@ export interface OpenDesign {
   readonly name: string;
   /** Absent for a design that is not a parametric bin, such as a tool rack. */
   readonly params?: unknown;
+  /** The floor inside the walls that the pockets sit on, in mm, for a parametric bin. */
+  readonly board?: { readonly width: number; readonly depth: number; readonly shaped: boolean };
 }
 
 /** One saved design, as the design store loads it. */
@@ -209,7 +214,8 @@ export function summarizeBaseplate(layout: Layout): MyBaseplateData {
   };
 }
 
-export type DesignReaderData = MyDesignsData | ReadMyDesignData | ReadMyBaseplateData;
+export type DesignReaderData =
+  MyDesignsData | ReadMyDesignData | ReadMyBaseplateData | ReadMyCutoutsData;
 
 async function readDesign(
   source: DesignReaderSource,
@@ -260,6 +266,11 @@ export async function runDesignReaderTool(
     const parsed = readMyDesignInput.safeParse(input);
     if (!parsed.success) return err(validationImportFailed(['Give a designId or nothing.']));
     return readDesign(source, parsed.data.designId);
+  }
+  if (name === 'read_my_cutouts') {
+    if (!readMyCutoutsInput.safeParse(input).success)
+      return err(validationImportFailed(['No input.']));
+    return ok(readCutouts(source.openDesign()));
   }
   if (!readMyBaseplateInput.safeParse(input).success)
     return err(validationImportFailed(['No input.']));

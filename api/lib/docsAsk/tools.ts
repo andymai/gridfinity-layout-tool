@@ -13,6 +13,7 @@ import {
   printEstimateInput,
   proposeChangesInput,
   readMyBaseplateInput,
+  readMyCutoutsInput,
   readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
@@ -150,6 +151,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     name: 'read_my_baseplate',
     description: `Read the baseplate settings of the reader's open layout: the grid, the measured drawer, the print bed, and every setting as the baseplate generator stores it, such as padding, magnets, connectors and the split. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyBaseplateInput),
+  },
+  {
+    name: 'read_my_cutouts',
+    description:
+      "Read the pockets on the floor of the bin design open in the bin designer: each pocket's id, shape, label, position and size in mm, its depth and its group, and the floor's size inside the walls. x and y are a pocket's lower-left corner from the left and the front inner walls. Use it when the reader asks about the pockets or cutouts of the open design, before you suggest where a new one fits.",
+    input_schema: inputSchema(readMyCutoutsInput),
   },
   {
     name: 'propose_baseplate_changes',

@@ -1,0 +1,67 @@
+import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
+import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
+import type { OpenDesign } from './designs';
+
+type Raw = Record<string, unknown>;
+
+const round = (value: number): number => Math.round(value * 10) / 10;
+
+// Stored values reach the model, so each is bounded to what the read's schema takes.
+const bounded = (value: unknown, min: number, max: number): number =>
+  typeof value === 'number' && Number.isFinite(value)
+    ? round(Math.min(max, Math.max(min, value)))
+    : 0;
+
+const isShape = (value: unknown): value is PocketSummary['shape'] =>
+  (POCKET_SHAPES as readonly unknown[]).includes(value);
+
+function pocketOf(raw: unknown): PocketSummary | null {
+  if (raw === null || typeof raw !== 'object') return null;
+  const cutout = raw as Raw;
+  if (typeof cutout.id !== 'string' || !isShape(cutout.shape)) return null;
+  return {
+    id: cutout.id.slice(0, 64),
+    shape: cutout.shape,
+    x: bounded(cutout.x, -10_000, 10_000),
+    y: bounded(cutout.y, -10_000, 10_000),
+    width: bounded(cutout.width, 0, 10_000),
+    depth: bounded(cutout.depth, 0, 10_000),
+    rotation: bounded(cutout.rotation, -360, 360),
+    cutDepth: bounded(cutout.cutDepth, 0, 10_000),
+    depthMode:
+      cutout.depthMode === 'floor' || cutout.depthMode === 'through' ? cutout.depthMode : 'fixed',
+    label:
+      typeof cutout.label === 'string' ? cutout.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
+    group: typeof cutout.groupId === 'string' ? cutout.groupId.slice(0, 64) : null,
+    hidden: cutout.hidden === true,
+  };
+}
+
+const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
+
+/** The pockets on the floor of the design open in the bin designer, for read_my_cutouts. */
+export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
+  if (open === null) return { cutouts: null, missing: 'notOpen' };
+  if (open.params === undefined || open.board === undefined) {
+    return { cutouts: null, missing: 'notBin' };
+  }
+  const params = open.params as Raw;
+  const pockets = listOf(params.cutouts)
+    .map(pocketOf)
+    .filter((pocket): pocket is PocketSummary => pocket !== null);
+  const lid = params.lid !== null && typeof params.lid === 'object' ? (params.lid as Raw) : {};
+  return {
+    cutouts: {
+      design: open.name.slice(0, 64),
+      floorMm: {
+        width: bounded(open.board.width, 0, 10_000),
+        depth: bounded(open.board.depth, 0, 10_000),
+      },
+      shapedFloor: open.board.shaped,
+      total: pockets.length,
+      pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
+      lidPockets: listOf(lid.cutouts).length,
+    },
+    missing: null,
+  };
+}

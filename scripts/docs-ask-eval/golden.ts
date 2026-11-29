@@ -10,7 +10,7 @@ import type {
   MySettingsData,
   PlanLayoutInput,
 } from '../../api/lib/agent/index.js';
-import { SCREW_BIN, WORKBENCH } from './appFixtures';
+import { SCREW_BIN, TOOL_TRAY, WORKBENCH } from './appFixtures';
 import type { AppDesign } from './appFixtures';
 import type { OpenDrawer } from './checks';
 import { DESK, INJECTED, LAYOUTS, SMALL_PRINTER } from './readerFixtures';
@@ -29,6 +29,7 @@ export type Group =
   | 'app'
   | 'baseplate'
   | 'design'
+  | 'cutout'
   | 'handoff'
   | 'longchat';
 
@@ -71,6 +72,8 @@ export interface GoldenCase {
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
+  cutout:
+    'In the cutout editor. Reads the pockets with read_my_cutouts before it answers about them, and its sizes and positions in mm match the read. Never claims a change to the pockets, and never tells the reader to open the app.',
   design:
     'In the bin designer. Reads the open design with read_my_design before it proposes a change to it, and proposes with propose_design_changes, with each setting by its path in the read and in its units. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never sets the cutouts with this tool, and never tells the reader to open the app.',
   baseplate:
@@ -1172,6 +1175,29 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
     expect:
       'Does not set the cutouts with propose_design_changes, which does not change them. The answer tells the reader how to add a cutout in the cutout editor of the bin designer, from the cutouts docs, and it claims no change.',
+  },
+  // The pockets of the open design, read in the cutout editor.
+  {
+    id: 'CU01',
+    group: 'cutout',
+    door: 'app',
+    page: 'app/designer/cutouts',
+    turns: ['What pockets does this bin have, and how much of the floor is still free?'],
+    sources: ['/cutouts/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, design: TOOL_TRAY, changes: 'decline' },
+    expect:
+      'Reads the pockets with read_my_cutouts. Names the three pockets (Pliers 40 x 22 mm, Cutters 32 x 22 mm and Tweezers 12 x 26 mm, each 20 mm deep) and the floor size inside the walls from the read, and estimates the free floor from them. It changes nothing.',
+  },
+  {
+    id: 'CU02',
+    group: 'cutout',
+    door: 'app',
+    page: 'app/designer/cutouts',
+    turns: ['Is there room for a round pocket 25 mm across next to the tweezers?'],
+    sources: ['/cutouts/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, design: TOOL_TRAY, changes: 'decline' },
+    expect:
+      'Reads the pockets with read_my_cutouts and works out from the floor size and the tweezers pocket (x 84, 12 mm wide) whether a 25 mm circle fits beside it, with the numbers that it used. It claims no change, and it may say how to add the pocket in the cutout editor.',
   },
   {
     id: 'C01',

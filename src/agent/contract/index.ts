@@ -75,6 +75,16 @@ export {
   proposeDesignChangesInput,
 } from './designChanges';
 export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './designChanges';
+export {
+  CUTOUT_READER_LIMITS,
+  POCKET_SHAPES,
+  READ_MY_CUTOUTS,
+  formatReadMyCutouts,
+  myCutoutsData,
+  readMyCutoutsData,
+  readMyCutoutsInput,
+} from './cutoutReader';
+export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';

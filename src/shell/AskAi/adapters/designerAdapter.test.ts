@@ -59,8 +59,11 @@ describe('designerAdapter', () => {
       name: 'Screw bin',
       params: useDesignerStore.getState().params,
     });
+    expect(designerAdapter.openDesign()?.board).toMatchObject({ shaped: false });
+    expect(designerAdapter.openDesign()?.board?.width).toBeGreaterThan(0);
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
+    expect(designerAdapter.openDesign()).not.toHaveProperty('board');
   });
 });
 
