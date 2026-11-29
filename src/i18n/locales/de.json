@@ -5919,5 +5919,13 @@
   "askAi.plan.open": "Im Editor öffnen",
   "askAi.plan.openHint": "Er öffnet sich als Vorschau. Speichere ihn, um ihn als neues Layout zu behalten.",
   "askAi.plan.opened": "Plan „{name}“ wird angezeigt",
-  "askAi.plan.failed": "Dieser Plan konnte nicht geöffnet werden."
+  "askAi.plan.failed": "Dieser Plan konnte nicht geöffnet werden.",
+  "askAi.handoff.title": "Änderungen von Ask AI",
+  "askAi.handoff.layout": "Für dein Layout „{name}“ im aktuellen Stand:",
+  "askAi.handoff.update": "Diese Änderungen brauchen eine neuere Version der App. Lade die Seite neu, um sie zu aktualisieren.",
+  "askAi.handoff.damaged": "Dieser Link zu Änderungen ist beschädigt. Frag in der Doku erneut nach den Änderungen.",
+  "askAi.handoff.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist nicht in diesem Browser. Öffne den Link in dem Browser, in dem du das Layout erstellt hast.",
+  "askAi.handoff.applied": "Änderungen von Ask AI angewendet. Ein einziges Rückgängig nimmt sie zurück.",
+  "askAi.handoff.failed": "Die Änderungen konnten nicht angewendet werden. Dein Layout hat sich nicht geändert.",
+  "askAi.handoff.close": "Schließen"
 }

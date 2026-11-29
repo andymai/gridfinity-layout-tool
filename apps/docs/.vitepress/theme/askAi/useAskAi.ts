@@ -5,6 +5,7 @@ import type {
   Exchange,
   NoticeCode,
   PreparedCall,
+  RequestAnswer,
   SessionState,
 } from '@/agent/client/session';
 import { readerSettings } from './consent';
@@ -25,10 +26,11 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   busy: 'Ask AI is busy. Try again in a minute.',
   expired: 'This request waited too long. Ask your question again.',
   failed: 'Ask AI did not answer. Try again.',
+  // The docs only open changes in the app, where the reader applies them.
   appliedRetry:
-    'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
+    'The changes opened in the Layout Tool, but the answer did not arrive. Retry gets the answer without opening them again.',
   appliedNoAnswer:
-    'Ask AI applied the changes, but its answer did not arrive. One Undo reverts the changes.',
+    'The changes opened in the Layout Tool, but the answer did not arrive. Ask again in a new chat for more help.',
 };
 
 export const noticeText = (code: NoticeCode | null): string | null =>
@@ -63,8 +65,8 @@ function unavailable(call: BrowserCall): PreparedCall {
 
 async function prepareCalls(calls: readonly BrowserCall[]): Promise<PreparedCall[]> {
   try {
-    const { prepareRead } = await import('./reads');
-    return await Promise.all(calls.map(prepareRead));
+    const { prepareReads } = await import('./reads');
+    return await prepareReads(calls);
   } catch {
     return calls.map(unavailable);
   }
@@ -79,7 +81,9 @@ const chat = createSession({
   storage: () => store('session'),
   settings: () => readerSettings(store('local')),
   prepareCalls,
-  declinedLabel: () => 'Not shared',
+  // The card's link opens the changes in the app; this chat hears only that.
+  apply: () => Promise.resolve({ outcome: 'opened' }),
+  declinedLabel: (call) => (call.kind === 'change' ? 'Not opened' : 'Not shared'),
   newId: () => crypto.randomUUID(),
 });
 
@@ -182,8 +186,8 @@ export function useAskAiHost(): void {
 
 export const busy = (): boolean => chat.busy();
 export const ask = (question: string, page: string): Promise<void> => chat.ask(question, page);
-export const answerRequest = (target: Exchange, allow: boolean): Promise<void> =>
-  chat.answerRequest(target, { reads: allow });
+export const answerRequest = (target: Exchange, answer: RequestAnswer): Promise<void> =>
+  chat.answerRequest(target, answer);
 export const stop = (): void => chat.stop();
 export const retry = (page: string): Promise<void> => chat.retry(page);
 export const newChat = (): void => chat.newChat();

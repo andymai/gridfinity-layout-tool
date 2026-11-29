@@ -87,7 +87,7 @@ async function copy(): Promise<void> {
       <ReaderRequestCard
         v-if="exchange.request"
         :request="exchange.request"
-        @answer="(allow) => answerRequest(exchange, allow)"
+        @answer="(answer) => answerRequest(exchange, answer)"
       />
 
       <p v-if="live && !exchange.text" class="thinking-line">
@@ -124,7 +124,14 @@ async function copy(): Promise<void> {
         <button v-if="exchange.text" type="button" @click="copy">
           {{ copied ? 'Copied' : 'Copy' }}
         </button>
-        <button v-if="last" type="button" @click="emit('retry')">Retry</button>
+        <!-- Its question asked again could open the same changes again. -->
+        <button
+          v-if="last && (!exchange.applied || exchange.notice === 'appliedRetry')"
+          type="button"
+          @click="emit('retry')"
+        >
+          Retry
+        </button>
         <template v-if="exchange.traceId && exchange.status === 'done'">
           <button
             type="button"

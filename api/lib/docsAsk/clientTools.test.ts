@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  APP_CLIENT_TOOLS,
-  CLIENT_TOOLS,
-  UNAVAILABLE_CONTENT,
-  clientRun,
-  clientToolsFor,
-} from './clientTools.js';
+import { CLIENT_TOOLS, UNAVAILABLE_CONTENT, clientRun } from './clientTools.js';
 import { CHANGES_DECLINED, CHANGES_UNAVAILABLE } from '../agent/index.js';
 import { toolDefinitions } from './tools.js';
 
@@ -84,13 +78,14 @@ describe('the browser read tools', () => {
     );
   });
 
-  it('lists each read to the model with its input schema', () => {
+  it('lists each browser tool to the model with its input schema', () => {
     const corpus = { version: 'test', map: '', pages: {} };
     const tools = toolDefinitions(corpus).filter((t) => 'name' in t && CLIENT_TOOLS.has(t.name));
     expect(tools.map((t) => ('name' in t ? t.name : ''))).toEqual([
       'list_my_layouts',
       'read_my_layout',
       'read_my_settings',
+      'propose_changes',
     ]);
     for (const t of tools) {
       expect(t).toMatchObject({ input_schema: { type: 'object', additionalProperties: false } });
@@ -99,19 +94,26 @@ describe('the browser read tools', () => {
   });
 });
 
-describe('propose_changes, the app door act', () => {
-  const change = APP_CLIENT_TOOLS.get('propose_changes');
+describe('propose_changes, the act on the reader layout', () => {
+  const change = CLIENT_TOOLS.get('propose_changes');
   const input = { summary: 'Add a bin for M3 screws', ops: [] };
 
-  it('is listed only on the app door, last, with the change set schema', () => {
+  it('is listed last, with the change set schema', () => {
     const corpus = { version: 'test', map: '', pages: {} };
-    const names = (door: 'docs' | 'app') =>
-      toolDefinitions(corpus, door).map((t) => ('name' in t ? t.name : ''));
-    expect(names('docs')).not.toContain('propose_changes');
-    expect(names('app')).toEqual([...names('docs'), 'propose_changes']);
-    expect(JSON.stringify(toolDefinitions(corpus, 'app'))).toContain('addBin');
-    expect(clientToolsFor('docs')).toBe(CLIENT_TOOLS);
-    expect(clientToolsFor('app').has('propose_changes')).toBe(true);
+    const names = toolDefinitions(corpus).map((t) => ('name' in t ? t.name : ''));
+    expect(names.at(-1)).toBe('propose_changes');
+    expect(JSON.stringify(toolDefinitions(corpus))).toContain('addBin');
+  });
+
+  it('tells the model that the docs opened the changes in the app, not that they applied', () => {
+    if (!change) throw new Error('no propose_changes');
+    const opened = clientRun(change, input, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'opened' },
+    });
+    expect(opened?.content).toContain('opened the changes ("Add a bin for M3 screws") in the app');
+    expect(opened?.content).toContain('Do not say that the changes are applied.');
   });
 
   it('tells the model what the reader did with the changes', () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { prepareRead } from './reads';
+import { prepareRead, prepareReads } from './reads';
 
 const id = 'a1b2c3d4-0000-4000-8000-000000000001';
 const layout = {
@@ -66,6 +66,45 @@ describe('a read in the docs', () => {
     } finally {
       blocked.mockRestore();
     }
+  });
+
+  it('turns a change that fits the saved layout into a link that opens it in the app', async () => {
+    const add = (x: number) => ({
+      summary: 'Add a bin',
+      ops: [{ op: 'addBin', layer: { id: 'layer1' }, x, y: 0, width: 1, depth: 1, height: 3 }],
+    });
+    const fits = await prepareRead({ id: 'c', name: 'propose_changes', input: add(2) });
+    expect(fits).toMatchObject({ kind: 'change', title: 'Add a bin', unavailable: false });
+    const link = (fits.data as { link: string }).link;
+    expect(link).toMatch(/\/#changes=v1\./);
+    const { decodeChangeLink } = await import('@/shared/changes/changeLink');
+    const decoded = await decodeChangeLink(link.slice(link.indexOf('#changes=') + 9));
+    expect(decoded).toMatchObject({ ok: true, value: { layoutId: id, summary: 'Add a bin' } });
+    // A set that the app refuses goes back to the model with no card.
+    const refused = await prepareRead({ id: 'c', name: 'propose_changes', input: add(0) });
+    expect(refused.settled).toMatchObject({ outcome: 'refused', change: 1 });
+  });
+
+  it('sends back each set of a request with more than one, as one link opens one set', async () => {
+    const add = (x: number) => ({
+      summary: 'Add a bin',
+      ops: [{ op: 'addBin', layer: { id: 'layer1' }, x, y: 0, width: 1, depth: 1, height: 3 }],
+    });
+    const calls = await prepareReads([
+      { id: 'c1', name: 'propose_changes', input: add(2) },
+      { id: 'r', name: 'read_my_layout', input: {} },
+      { id: 'c2', name: 'propose_changes', input: add(3) },
+    ]);
+    const refused = {
+      outcome: 'refused',
+      change: null,
+      reason: expect.stringContaining('one propose_changes call'),
+    };
+    expect(calls).toMatchObject([
+      { id: 'c1', kind: 'change', settled: refused },
+      { id: 'r', unavailable: false },
+      { id: 'c2', kind: 'change', settled: refused },
+    ]);
   });
 
   it('marks a read that it cannot run as unavailable', async () => {

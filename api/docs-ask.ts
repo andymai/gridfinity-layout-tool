@@ -3,7 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { runAgent } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult, RoundBudget } from './lib/docsAsk/agent.js';
-import { clientToolsFor } from './lib/docsAsk/clientTools.js';
+import { CLIENT_TOOLS } from './lib/docsAsk/clientTools.js';
 import type { ClientResult } from './lib/docsAsk/clientTools.js';
 import {
   askRequestSchema,
@@ -189,7 +189,7 @@ async function prepare(
     run,
     source.locale,
     (turn) => (key === null ? false : turnSigned(key, turn)),
-    clientToolsFor(door),
+    CLIENT_TOOLS,
     door
   );
   return { source, run, history };
@@ -224,7 +224,8 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     result = await runAgent({
       client: new Anthropic(),
       corpus: source.corpus,
-      tools: toolDefinitions(source.corpus, turn.door),
+      // The docs hand changes to the app, so they offer them only while the app door is on.
+      tools: toolDefinitions(source.corpus, turn.door === 'app' || enabled('app')),
       messages: turn.messages,
       locale: turn.locale,
       run: turn.run,
@@ -235,7 +236,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       budget: roundBudget(turn.door),
       progress,
       signal: abort.signal,
-      clientTools: clientToolsFor(turn.door),
+      clientTools: CLIENT_TOOLS,
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
     });
@@ -351,13 +352,12 @@ async function handleResume(
   const { door, sessionId, pending, results, turns, analytics } = body.data;
   const key = pendingKey(door);
   if (key === null) return serviceUnavailable(res, 'Ask AI is not available.');
-  const clientTools = clientToolsFor(door);
   const check = pendingCheck(key, pending, Date.now());
   if (check === 'forged')
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
   if (check === 'expired')
     return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
-  const awaited = awaitedCalls(pending, clientTools);
+  const awaited = awaitedCalls(pending, CLIENT_TOOLS);
   const answered = new Set(results.map((result) => result.callId));
   if (
     awaited === null ||
@@ -372,7 +372,7 @@ async function handleResume(
     return res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
   }
   const { source, run, history } = await prepare(turns, pending.locale, door);
-  const current = pendingMessages(source.corpus, pending, results, run, clientTools, door);
+  const current = pendingMessages(source.corpus, pending, results, run, CLIENT_TOOLS, door);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }

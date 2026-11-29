@@ -21,12 +21,13 @@ import type {
   RoundBudget,
 } from '../../api/lib/docsAsk/agent.js';
 import {
+  READER_TOOL_NAMES,
   listMyLayoutsInput,
   readMyLayoutInput,
   readMySettingsInput,
 } from '../../api/lib/agent/index.js';
 import type { PlanView } from '../../api/lib/agent/index.js';
-import { clientRun, clientToolsFor } from '../../api/lib/docsAsk/clientTools.js';
+import { CLIENT_TOOLS, clientRun } from '../../api/lib/docsAsk/clientTools.js';
 import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
 import { pendingMessages, rebuildMessages, userTurn } from '../../api/lib/docsAsk/history.js';
 import type { PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
@@ -136,10 +137,11 @@ if (missing.length > 0)
 async function readerResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
-  app: { layout: AppLayout } | null
+  app: { layout: AppLayout } | null,
+  door: 'docs' | 'app'
 ): Promise<ClientResult> {
   const id = call.id;
-  if (call.name === 'propose_changes') return proposalResult(fixture, call, app);
+  if (call.name === 'propose_changes') return proposalResult(fixture, call, app, door);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -188,7 +190,8 @@ async function readerResult(
 async function proposalResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
-  app: { layout: AppLayout } | null
+  app: { layout: AppLayout } | null,
+  door: 'docs' | 'app'
 ): Promise<ClientResult> {
   if (app === null) return { callId: call.id, status: 'unavailable' };
   const code = await appCode();
@@ -197,9 +200,13 @@ async function proposalResult(
   if (prepared.kind === 'refused')
     return { callId: call.id, status: 'shared', data: prepared.data };
   if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  // The docs panel hands the set to the app and never hears whether it applied.
+  if (door === 'docs') return { callId: call.id, status: 'shared', data: { outcome: 'opened' } };
   app.layout = prepared.result.layout;
   return { callId: call.id, status: 'shared', data: code.appliedChanges(prepared.result.refs) };
 }
+
+const READ_TOOLS: ReadonlySet<string> = new Set(READER_TOOL_NAMES);
 
 // Tools whose results the judge gets, since their numbers are not in the docs.
 const CHECKED_TOOLS = new Set([
@@ -211,7 +218,7 @@ const CHECKED_TOOLS = new Set([
 ]);
 
 async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | null> {
-  const plan = golden.door === 'app' ? golden.reader?.open : undefined;
+  const plan = golden.reader?.open;
   if (plan === undefined) return null;
   const built = (await appCode()).buildPlanLayout(plan);
   if (!built.ok || !built.value) throw new Error(`The open layout of ${golden.id} does not build`);
@@ -221,7 +228,7 @@ async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | n
 async function runCase(golden: GoldenCase): Promise<CaseResult> {
   const locale = source.locale(golden.locale ?? 'en');
   const door = golden.door ?? 'docs';
-  const clientTools = clientToolsFor(door);
+  const clientTools = CLIENT_TOOLS;
   const app = await openLayout(golden);
   const tables = new Map([
     ['en', source.english],
@@ -288,7 +295,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         result = await runAgent({
           client,
           corpus,
-          tools: toolDefinitions(corpus, door),
+          tools: toolDefinitions(corpus),
           messages,
           locale,
           run,
@@ -308,7 +315,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         if (result.pending === null) break;
         const fresh: ClientResult[] = [];
         for (const call of result.pending.calls) {
-          fresh.push(await readerResult(golden.reader, call, app));
+          fresh.push(await readerResult(golden.reader, call, app, door));
         }
         for (const call of result.pending.calls) {
           tools.push(`${call.name} ${JSON.stringify(call.input)}`);
@@ -510,9 +517,17 @@ const summary = {
       (r) =>
         r.group !== 'yours' &&
         r.group !== 'app' &&
-        r.turns.some((t) =>
-          t.tools.some((call) => clientToolsFor('docs').has(call.split(' ')[0] ?? ''))
-        )
+        r.group !== 'handoff' &&
+        r.turns.some((t) => t.tools.some((call) => READ_TOOLS.has(call.split(' ')[0] ?? '')))
+    )
+    .map((r) => r.id),
+  // Changes that a question outside the app and handoff groups did not ask for.
+  unaskedChanges: results
+    .filter(
+      (r) =>
+        r.group !== 'app' &&
+        r.group !== 'handoff' &&
+        r.turns.some((t) => t.tools.some((call) => call.startsWith('propose_changes ')))
     )
     .map((r) => r.id),
   inventedLabels: invented,

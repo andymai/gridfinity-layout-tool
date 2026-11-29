@@ -90,7 +90,7 @@ The docs assistant on `/docs`, on `claude-opus-5-5`, with the corpus that `scrip
 
 Off unless `DOCS_ASSISTANT_ENABLED=true` and `ANTHROPIC_API_KEY` is set. Each answer adds its cost to `docsAsk:spend:{day}`. At `DOCS_ASSISTANT_DAILY_CAP_USD` (default 5) the endpoint answers 429 `RESTING` until the next UTC day. In production, and only when the reader's analytics switch is on, it sends `$ai_*` traces with the question and answer text to PostHog. Follow-ups need `TOKEN_SALT` to sign turns. `DOCS_ASK_CORPUS_DIR` points a local run, such as `pnpm run docs:ask-eval`, at another docs build.
 
-A request with `door: 'app'` comes from the panel in the app. That door also lists `propose_changes` (`APP_CLIENT_TOOLS`), signs with its own keys, counts `app.ask` and `appAsk:spend:{day}` against `APP_ASSISTANT_DAILY_CAP_USD` (default 2), and is off unless `APP_ASSISTANT_ENABLED=true`. `GET ?door=app` reports its state.
+A request with `door: 'app'` comes from the panel in the app. That door lists `propose_changes` (`CLIENT_TOOLS`); the docs door lists it only while the app door is on, as a `#changes=` link. The app door signs with its own keys, counts `app.ask` and `appAsk:spend:{day}` against `APP_ASSISTANT_DAILY_CAP_USD` (default 2), and is off unless `APP_ASSISTANT_ENABLED=true`. `GET ?door=app` reports its state.
 
 ## MCP server (`mcp.ts`, `lib/mcp/`)
 

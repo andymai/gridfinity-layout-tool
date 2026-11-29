@@ -7161,6 +7161,17 @@ const en: Record<string, string> = {
   'askAi.plan.openHint': 'It opens as a preview. Save it to keep it as a new layout.',
   'askAi.plan.opened': 'Viewing the plan “{name}”',
   'askAi.plan.failed': 'This plan could not open.',
+  'askAi.handoff.title': 'Changes from Ask AI',
+  'askAi.handoff.layout': 'For your layout “{name}”, as it is now:',
+  'askAi.handoff.update':
+    'These changes need a newer version of the app. Reload the page to update.',
+  'askAi.handoff.damaged':
+    'This link to changes is damaged. Ask for the changes on the docs again.',
+  'askAi.handoff.noLayout':
+    'The layout that these changes are for is not in this browser. Open the link in the browser where you made the layout.',
+  'askAi.handoff.applied': 'Applied the changes from Ask AI. One Undo reverts them.',
+  'askAi.handoff.failed': 'The changes could not apply. Your layout did not change.',
+  'askAi.handoff.close': 'Close',
 };
 
 export default en;

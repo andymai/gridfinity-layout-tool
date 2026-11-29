@@ -5919,5 +5919,13 @@
   "askAi.plan.open": "Öppna i redigeraren",
   "askAi.plan.openHint": "Den öppnas som förhandsvisning. Spara den för att behålla den som en ny layout.",
   "askAi.plan.opened": "Visar planen ”{name}”",
-  "askAi.plan.failed": "Den här planen kunde inte öppnas."
+  "askAi.plan.failed": "Den här planen kunde inte öppnas.",
+  "askAi.handoff.title": "Ändringar från Ask AI",
+  "askAi.handoff.layout": "För din layout ”{name}”, så som den är nu:",
+  "askAi.handoff.update": "De här ändringarna kräver en nyare version av appen. Ladda om sidan för att uppdatera.",
+  "askAi.handoff.damaged": "Den här länken till ändringar är skadad. Be om ändringarna i dokumentationen igen.",
+  "askAi.handoff.noLayout": "Layouten som de här ändringarna gäller finns inte i den här webbläsaren. Öppna länken i webbläsaren där du skapade layouten.",
+  "askAi.handoff.applied": "Ändringarna från Ask AI har tillämpats. Ett enda Ångra återställer dem.",
+  "askAi.handoff.failed": "Ändringarna kunde inte tillämpas. Din layout ändrades inte.",
+  "askAi.handoff.close": "Stäng"
 }

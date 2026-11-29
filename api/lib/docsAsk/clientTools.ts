@@ -18,7 +18,7 @@ import type {
   ProposeChangesData,
   ReadMyLayoutData,
 } from '../agent/index.js';
-import type { Door, StepKind, StepText, ToolRun } from './tools.js';
+import type { StepKind, StepText, ToolRun } from './tools.js';
 
 /**
  * A tool that the reader's browser runs on their own data once they allow it.
@@ -79,11 +79,11 @@ function summaryOf(input: unknown): string {
   return typeof summary === 'string' ? summary.slice(0, 200) : '';
 }
 
-/** The browser tools that the docs door lists: reads of the reader's own data. */
-export const CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>(READS);
-
-/** The app door also lists propose_changes, an act that the reader applies. */
-export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
+/**
+ * The browser tools: reads of the reader's own data, and propose_changes, an
+ * act that the app applies and the docs hand to the app.
+ */
+export const CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
   ...READS,
   [
     PROPOSE_CHANGES,
@@ -98,10 +98,6 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
     },
   ],
 ]);
-
-export function clientToolsFor(door: Door): ClientTools {
-  return door === 'app' ? APP_CLIENT_TOOLS : CLIENT_TOOLS;
-}
 
 export const MAX_CLIENT_RESULTS = 16;
 

@@ -438,6 +438,40 @@ describe('the app door', () => {
     expect(state.exchanges).toHaveLength(1);
   });
 
+  it('counts changes that the docs opened in the app as applied, live and restored', async () => {
+    const apply = vi.fn(() => Promise.resolve({ outcome: 'opened' }));
+    prepareCalls = () => Promise.resolve(preview());
+    session = start({ apply });
+    fetchMock.mockResolvedValueOnce(proposal());
+    await session.ask('Add a bin', '/docs/');
+    await asking();
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 503 }));
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { changes: true });
+    expect(state.exchanges[0]).toMatchObject({ applied: true, notice: 'appliedRetry' });
+
+    session.newChat();
+    storage.setItem(
+      KEY,
+      JSON.stringify({
+        sessionId: 'kept-0003',
+        turns: [
+          {
+            question: 'Add a bin',
+            page: '/docs/',
+            locale: 'en',
+            signature: 'e'.repeat(64),
+            messages: [[{ type: 'text', text: 'Open them in the app.' }]],
+            results: [{ callId: 'toolu_c', status: 'shared', data: { outcome: 'opened' } }],
+          },
+        ],
+      })
+    );
+    session = start({ apply });
+    session.restore();
+    expect(state.exchanges[0]?.applied).toBe(true);
+  });
+
   it('sends a decline without applying, with the host label for a change', async () => {
     const apply = vi.fn(() => Promise.resolve({}));
     prepareCalls = () => Promise.resolve(preview());

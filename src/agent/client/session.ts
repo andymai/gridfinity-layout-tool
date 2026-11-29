@@ -2,6 +2,7 @@ import {
   MAX_TURNS,
   answerText,
   appliedChanges,
+  changedLayout,
   hasToolCall,
   isPlanView,
   loadConversation,
@@ -347,7 +348,7 @@ export function createSession(host: SessionHost): Session {
       (result) =>
         asked.get(result.callId)?.kind === 'change' &&
         result.status === 'shared' &&
-        (result.data as { outcome?: unknown } | null)?.outcome === 'applied'
+        changedLayout(result.data)
     );
     if (appliedNow) target.applied = true;
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);

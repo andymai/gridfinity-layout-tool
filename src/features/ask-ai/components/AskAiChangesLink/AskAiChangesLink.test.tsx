@@ -1,0 +1,100 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { layoutRevision } from '@/core/cqrs/changeSet';
+import { isOk } from '@/core/result';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { layoutId } from '@/core/types';
+import { encodeChangeLink } from '@/shared/changes/changeLink';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { AskAiChangesLink } from './AskAiChangesLink';
+
+const layout = createTestLayout({ name: 'Desk' });
+
+function openLink(forLayout: string): void {
+  const encoded = encodeChangeLink({
+    v: 1,
+    layoutId: forLayout,
+    baseRev: layoutRevision(layout),
+    summary: 'Add a bin for M3 screws',
+    ops: [
+      {
+        op: 'addBin',
+        layer: { id: layout.layers[0]?.id ?? '' },
+        x: 2,
+        y: 1,
+        width: 1,
+        depth: 1,
+        height: 3,
+        label: 'M3 screws',
+      },
+    ],
+  });
+  if (!isOk(encoded)) throw new Error('no link');
+  window.history.replaceState(null, '', `/#changes=${encoded.value}`);
+}
+
+beforeEach(() => {
+  resetAllStores();
+  useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
+  useLibraryStore.setState({
+    library: {
+      ...useLibraryStore.getState().library,
+      activeLayoutId: layoutId('desk'),
+      entries: [
+        {
+          id: layoutId('desk'),
+          name: 'Desk',
+          createdAt: 1,
+          modifiedAt: 2,
+          preview: {
+            drawerWidth: layout.drawer.width,
+            drawerDepth: layout.drawer.depth,
+            drawerHeight: layout.drawer.height,
+            binCount: 0,
+            layerCount: 1,
+            binMap: [],
+          },
+        },
+      ],
+    },
+  });
+});
+afterEach(() => window.history.replaceState(null, '', '/'));
+
+describe('AskAiChangesLink', () => {
+  it('shows the changes on the open layout and applies them when the reader says so', async () => {
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByText('Add a bin for M3 screws')).toBeInTheDocument();
+    expect(screen.getByText('Add “M3 screws”: 1 × 1 at 2, 1, height 3u')).toBeInTheDocument();
+    expect(window.location.hash).toBe('');
+    const before = useLayoutStore.getState().layout.bins.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(before + 1);
+  });
+
+  it('applies nothing while another layout is open', async () => {
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    act(() => useLayoutStore.setState({ activeLayoutId: layoutId('shop') }));
+    expect(screen.getByText(/These changes are for another layout/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+  });
+
+  it('says when the layout is not in this browser, and changes nothing', async () => {
+    openLink('elsewhere');
+    render(<AskAiChangesLink />);
+    expect(
+      await screen.findByText(/The layout that these changes are for is not in this browser/)
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(useLayoutStore.getState().layout.bins).toHaveLength(0);
+  });
+
+  it('says that a damaged link is damaged', async () => {
+    window.history.replaceState(null, '', '/#changes=v1.not!base64');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByText(/This link to changes is damaged/)).toBeInTheDocument();
+  });
+});

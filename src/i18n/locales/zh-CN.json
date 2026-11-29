@@ -5748,5 +5748,13 @@
   "askAi.plan.open": "在编辑器中打开",
   "askAi.plan.openHint": "它会以预览形式打开。保存后即可保留为新布局。",
   "askAi.plan.opened": "正在查看方案“{name}”",
-  "askAi.plan.failed": "无法打开此方案。"
+  "askAi.plan.failed": "无法打开此方案。",
+  "askAi.handoff.title": "来自 Ask AI 的更改",
+  "askAi.handoff.layout": "针对你的布局“{name}”的当前状态：",
+  "askAi.handoff.update": "这些更改需要更新版本的应用。请重新加载页面以更新。",
+  "askAi.handoff.damaged": "此更改链接已损坏。请在文档中重新请求这些更改。",
+  "askAi.handoff.noLayout": "这些更改所针对的布局不在此浏览器中。请在创建该布局的浏览器中打开此链接。",
+  "askAi.handoff.applied": "已应用来自 Ask AI 的更改。撤销一次即可还原。",
+  "askAi.handoff.failed": "无法应用这些更改。你的布局没有变化。",
+  "askAi.handoff.close": "关闭"
 }

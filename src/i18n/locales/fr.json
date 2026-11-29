@@ -5919,5 +5919,13 @@
   "askAi.plan.open": "Ouvrir dans l'éditeur",
   "askAi.plan.openHint": "Il s'ouvre en aperçu. Enregistrez-le pour le garder comme nouveau layout.",
   "askAi.plan.opened": "Consultation du plan « {name} »",
-  "askAi.plan.failed": "Ce plan n'a pas pu s'ouvrir."
+  "askAi.plan.failed": "Ce plan n'a pas pu s'ouvrir.",
+  "askAi.handoff.title": "Modifications d'Ask AI",
+  "askAi.handoff.layout": "Pour votre layout « {name} », dans son état actuel :",
+  "askAi.handoff.update": "Ces modifications nécessitent une version plus récente de l'application. Rechargez la page pour la mettre à jour.",
+  "askAi.handoff.damaged": "Ce lien vers des modifications est endommagé. Redemandez les modifications dans la documentation.",
+  "askAi.handoff.noLayout": "Le layout concerné par ces modifications n'est pas dans ce navigateur. Ouvrez le lien dans le navigateur où vous avez créé le layout.",
+  "askAi.handoff.applied": "Modifications d'Ask AI appliquées. Une seule commande Annuler les défait.",
+  "askAi.handoff.failed": "Les modifications n'ont pas pu être appliquées. Votre layout n'a pas changé.",
+  "askAi.handoff.close": "Fermer"
 }

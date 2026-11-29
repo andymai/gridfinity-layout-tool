@@ -1,48 +1,108 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, ref, useId } from 'vue';
+import type { RequestAnswer } from '@/agent/client/session';
+import type { ChangeLink } from '../askAi/reads';
 import type { ReaderRequest } from '../askAi/useAskAi';
 
 const props = defineProps<{ request: ReaderRequest }>();
-const emit = defineEmits<{ answer: [allow: boolean] }>();
+const emit = defineEmits<{ answer: [answer: RequestAnswer] }>();
 
 const headingId = useId();
-const readable = computed(() => props.request.calls.some((call) => !call.unavailable));
+const reads = computed(() => props.request.calls.filter((call) => call.kind !== 'change'));
+// A set that went back at once (refused, or one of several) asks the reader nothing.
+const changes = computed(() =>
+  props.request.calls.filter((call) => call.kind === 'change' && call.settled === undefined)
+);
+const readable = computed(() => reads.value.some((call) => !call.unavailable));
+const change = computed(
+  () => changes.value.find((call) => !call.unavailable && call.data !== null) ?? null
+);
+const link = computed(() => (change.value?.data as ChangeLink | null)?.link ?? null);
 const busy = computed(() => props.request.state !== 'asking');
+// Reads and changes each take their own yes: the reads come first, so opening
+// the changes never shares data that the reader did not allow.
+const readsAnswer = ref<boolean | null>(null);
+
+function answerReads(allow: boolean): void {
+  if (link.value) readsAnswer.value = allow;
+  else emit('answer', { reads: allow });
+}
+
+function answerChanges(open: boolean): void {
+  emit('answer', {
+    ...(readable.value ? { reads: readsAnswer.value === true } : {}),
+    changes: open,
+  });
+}
 </script>
 
 <template>
   <section class="reader-request" role="group" :aria-labelledby="headingId">
-    <h3 :id="headingId">Ask AI wants to read your saved data</h3>
+    <h3 :id="headingId">
+      {{
+        changes.length > 0
+          ? 'Ask AI suggests changes to your layout'
+          : 'Ask AI wants to read your saved data'
+      }}
+    </h3>
     <p v-if="request.state === 'loading'" class="hint">Reading your data in this browser…</p>
     <template v-else>
-      <p class="hint">To answer, it needs this from the Layout Tool in this browser:</p>
-      <ul class="calls">
-        <li v-for="call in request.calls" :key="call.id">
-          <span class="title">{{ call.title }}</span>
-          <span v-if="call.unavailable" class="unavailable">
-            This browser could not read it, for example in a private window.
-          </span>
-          <details v-else-if="call.preview">
-            <summary>What it shares</summary>
-            <pre>{{ call.preview }}</pre>
-          </details>
-        </li>
-      </ul>
-      <p v-if="readable" class="note">
-        If you allow it, this goes to Anthropic, which runs the AI model. Later answers in this chat
-        use it too, until you start a new chat.
-        <a href="/docs/introduction/your-data#ask-ai">Your data and privacy</a>
-      </p>
+      <template v-if="changes.length > 0">
+        <p v-for="call in changes" :key="call.id" class="title">{{ call.title }}</p>
+        <p v-if="link" class="hint">
+          They open in the Layout Tool in a new tab. It shows them on your layout, and you apply
+          them there. One Undo reverts them.
+        </p>
+        <p v-else class="unavailable">
+          This browser has no layout of yours to change, for example in a private window.
+        </p>
+      </template>
+      <template v-if="reads.length > 0">
+        <p class="hint">To answer, it needs this from the Layout Tool in this browser:</p>
+        <ul class="calls">
+          <li v-for="call in reads" :key="call.id">
+            <span class="title">{{ call.title }}</span>
+            <span v-if="call.unavailable" class="unavailable">
+              This browser could not read it, for example in a private window.
+            </span>
+            <details v-else-if="call.preview">
+              <summary>What it shares</summary>
+              <pre>{{ call.preview }}</pre>
+            </details>
+          </li>
+        </ul>
+        <p v-if="readable" class="note">
+          If you allow it, this goes to Anthropic, which runs the AI model. Later answers in this
+          chat use it too, until you start a new chat.
+          <a href="/docs/introduction/your-data#ask-ai">Your data and privacy</a>
+        </p>
+        <p v-if="readable && readsAnswer === false" class="note">Not shared.</p>
+      </template>
       <div class="buttons">
-        <template v-if="readable">
-          <button type="button" class="allow" :disabled="busy" @click="emit('answer', true)">
+        <template v-if="readable && readsAnswer === null">
+          <button type="button" class="allow" :disabled="busy" @click="answerReads(true)">
             Allow
           </button>
-          <button type="button" class="deny" :disabled="busy" @click="emit('answer', false)">
+          <button type="button" class="deny" :disabled="busy" @click="answerReads(false)">
             Don't allow
           </button>
         </template>
-        <button v-else type="button" class="deny" :disabled="busy" @click="emit('answer', false)">
+        <template v-else-if="link">
+          <a
+            class="allow"
+            :href="link"
+            target="_blank"
+            rel="noopener"
+            :aria-disabled="busy"
+            @click="answerChanges(true)"
+          >
+            Open in the app
+          </a>
+          <button type="button" class="deny" :disabled="busy" @click="answerChanges(false)">
+            Don't apply
+          </button>
+        </template>
+        <button v-else type="button" class="deny" :disabled="busy" @click="emit('answer', {})">
           Continue without it
         </button>
       </div>
@@ -123,8 +183,12 @@ pre {
   gap: 8px;
   margin-top: 10px;
 }
-.buttons button {
+.buttons button,
+.buttons a {
+  display: inline-flex;
+  align-items: center;
   min-height: 34px;
+  text-decoration: none;
   padding: 0 14px;
   border-radius: 8px;
   font-size: 14px;
