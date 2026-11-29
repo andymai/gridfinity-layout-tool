@@ -1,5 +1,9 @@
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import { carryCompartmentTextsByPosition } from '@/features/bin-designer/utils/compartmentRemap';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
+import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
+import { withResolvedCutoutDepths } from '@/shared/utils/cutoutDepth';
+import { resolveSlant } from '@/shared/utils/slantPlan';
 import {
   MASK_CELLS_PER_UNIT,
   type CellMask,
@@ -29,10 +33,62 @@ export function reshapeOrClearMask(
   return resized;
 }
 
+/** The lid's extra height that follows the bin's height units, as every store write syncs it. */
+export function withSyncedLidHeight(params: BinParams): BinParams {
+  const synced = syncedLidHeight(params);
+  if (!synced || params.lid.extraHeightMm === synced.extraHeightMm) return params;
+  return { ...params, lid: { ...params.lid, extraHeightMm: synced.extraHeightMm } };
+}
+
+/** A slanted bin has no stacking lip; every store write drops it. */
+export function withoutSlantLip(params: BinParams): BinParams {
+  if (!params.base.stackingLip || resolveSlant(params) === null) return params;
+  return { ...params, base: { ...params.base, stackingLip: false } };
+}
+
+/** What every store write derives from the params, in the store's order. */
+export function withStoreSyncs(params: BinParams): BinParams {
+  return withResolvedCutoutDepths(withoutSlantLip(withSyncedLidHeight(params)));
+}
+
+/**
+ * A fresh uniform grid of `cols × rows`, as the grid buttons make it. Labels
+ * carry by position where they fit; the metadata of the old grid's cells,
+ * dividers, plates and colors drops, since it names cells the grid lost.
+ */
+export function regridCompartments(
+  compartments: CompartmentConfig,
+  cols: number,
+  rows: number
+): { readonly compartments: CompartmentConfig; readonly droppedCount: number } {
+  const carried = carryCompartmentTextsByPosition(compartments, cols, rows);
+  const {
+    compartmentTexts: _t,
+    labelPlateWidths: _w,
+    labelIcons: _i,
+    dividerOverrides: _o,
+    compartmentColors: _c,
+    compartmentColorScopes: _cs,
+    ...keep
+  } = compartments;
+  const hasCarried = carried.texts.some((text) => text.length > 0);
+  return {
+    compartments: {
+      ...keep,
+      cols,
+      rows,
+      cells: Array.from({ length: rows * cols }, (_, i) => i),
+      ...(hasCarried ? { compartmentTexts: carried.texts } : {}),
+    },
+    droppedCount: carried.droppedCount,
+  };
+}
+
 /**
  * The params that `setParams(partial)` writes: the partial merged in, a custom
  * shape kept aligned to the footprint, and an anchored cutout fill held at its
- * height. A proposal that shows these params is the design that Apply stores.
+ * height. A proposal that shows these params, with `withStoreSyncs`, is the
+ * design that Apply stores.
  */
 export function paramsAfterSet(params: BinParams, partial: Partial<BinParams>): BinParams {
   const heldFill = heldCutoutFillMm(params);

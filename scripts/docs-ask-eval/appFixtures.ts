@@ -63,27 +63,18 @@ export type PreparedDesign =
 
 type Settings = Record<string, unknown>;
 
+/** The designer's rules for a design change, as the app builds them. */
+type DesignRules = Readonly<Record<'migrate' | 'check' | 'defaults' | 'write', unknown>>;
+
 interface DesignChangeCode {
-  prepareDesignChanges(
-    open: Settings | null,
-    input: unknown,
-    rules: {
-      migrate(params: Settings): Settings;
-      check(params: Settings): { path: string | null; reason: string } | null;
-      defaults(): Settings;
-      write(params: Settings, patch: Settings): Settings;
-    }
-  ): PreparedDesign;
+  prepareDesignChanges(open: Settings | null, input: unknown, rules: DesignRules): PreparedDesign;
 }
 
-interface DesignCheckCode {
-  validateImportedBinParams(
-    params: unknown,
-    t: (key: string, vars?: Record<string, unknown>) => string
-  ): { valid: boolean; errors: string[] };
-  validateBinParams(
-    params: unknown
-  ): { ok: true } | { ok: false; error: { message: string; field?: string } };
+interface DesignRulesCode {
+  designRules(options: {
+    defaults: () => Settings;
+    t: (key: string, vars?: Record<string, unknown>) => string;
+  }): DesignRules;
 }
 
 type PreparedBaseplate =
@@ -101,10 +92,8 @@ const CHANGES = 'src/agent/reader/changes.ts';
 const BASEPLATE = ['src/agent/reader/baseplateChanges.ts', 'src/agent/reader/layoutChecks.ts'];
 const DESIGN_CHANGES = [
   'src/agent/reader/designChanges.ts',
-  'src/features/bin-designer/utils/designJson.ts',
-  'src/features/bin-designer/utils/validation.ts',
+  'src/shell/AskAi/adapters/designRules.ts',
   'src/i18n/locales/en.ts',
-  'src/features/bin-designer/utils/paramWrite.ts',
 ];
 const DESIGNS = [
   'src/agent/reader/designs.ts',
@@ -155,10 +144,8 @@ export function appCode(): Promise<AppCode> {
       baseplate,
       checks,
       designChanges,
-      designJson,
-      validation,
+      shared,
       en,
-      paramWrite,
     ] = (await Promise.all(
       [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES].map(
         (file) => import(new URL(file, root).href)
@@ -173,29 +160,18 @@ export function appCode(): Promise<AppCode> {
       BaseplateCode,
       { checkLayout(layout: unknown): CheckFinding[] },
       DesignChangeCode,
-      Pick<DesignCheckCode, 'validateImportedBinParams'>,
-      Pick<DesignCheckCode, 'validateBinParams'>,
+      DesignRulesCode,
       { default: Readonly<Record<string, string>> },
-      { paramsAfterSet(params: Settings, patch: Settings): Settings },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
     const english = (key: string, vars?: Record<string, unknown>): string =>
       (en.default[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
         String(vars?.[name] ?? '')
       );
-    const rules = {
-      migrate: (settings: Settings) => migration.migrateParams(settings) as Settings,
-      check: (settings: Settings) => {
-        const imported = designJson.validateImportedBinParams(settings, english);
-        if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
-        const ranged = validation.validateBinParams(settings);
-        return ranged.ok
-          ? null
-          : { path: ranged.error.field ?? null, reason: ranged.error.message };
-      },
+    const rules = shared.designRules({
       defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
-      write: (params: Settings, patch: Settings) => paramWrite.paramsAfterSet(params, patch),
-    };
+      t: english,
+    });
     type Plain = { baseplateParams?: unknown; drawer?: unknown };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });

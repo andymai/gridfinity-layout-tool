@@ -11,6 +11,8 @@ const DEFAULTS = {
   label: { enabled: false, width: 100 },
   lid: { enabled: false, cutouts: [] as unknown[] },
   cutoutConfig: { topOffset: 0 },
+  compartments: { cols: 1, rows: 1, cells: [0] },
+  cutouts: [{ id: 'k', depth: 21 }],
 };
 
 // A designer that fills missing settings, caps the height at 20, refuses a
@@ -26,11 +28,18 @@ const rules: DesignRules = {
   check: (params) =>
     Number(params.width) > 8 ? { path: 'width', reason: 'Width goes up to 8 units.' } : null,
   defaults: () => DEFAULTS,
+  // Holds a cutout fill under the rim, derives the cutout depths from the
+  // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {
     const next = { ...params, ...patch };
-    return next.height === params.height
-      ? next
-      : { ...next, cutoutConfig: { topOffset: Number(next.height) * 7 - 7 } };
+    const tall = Number(next.height) >= 3 ? next : { ...next, label: { enabled: false } };
+    return tall.height === params.height
+      ? tall
+      : {
+          ...tall,
+          cutoutConfig: { topOffset: Number(tall.height) * 7 - 7 },
+          cutouts: [{ id: 'k', depth: Number(tall.height) * 7 }],
+        };
   },
 };
 
@@ -155,5 +164,42 @@ describe('prepareDesignChanges', () => {
         rules
       )
     ).toMatchObject({ kind: 'refused' });
+  });
+
+  it('refuses a path that goes inside a plain value', () => {
+    expect(run([{ path: 'label.enabled.value', value: false }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.enabled.value', reason: expect.stringContaining('label.enabled') },
+    });
+  });
+
+  it('refuses null inside a value, where it would be stored, not removed', () => {
+    expect(run([{ path: 'label', value: { enabled: null, width: 100 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label' },
+    });
+    expect(run([{ path: 'label.width', value: null }])).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses the settings that the designer panel builds, and the whole compartments', () => {
+    for (const path of ['cellMask', 'inserts', 'compartments.cells', 'compartments']) {
+      expect(run([{ path, value: [] }])).toMatchObject({ kind: 'refused', data: { path } });
+    }
+  });
+
+  it('lets the write derive the cutout depths, and lists no cutout change', () => {
+    const prepared = run([{ path: 'height', value: 9 }]);
+    expect(prepared).toMatchObject({ kind: 'preview', params: { cutouts: [{ depth: 63 }] } });
+    if (prepared.kind !== 'preview') throw new Error('refused');
+    expect(prepared.changes.map((change) => change.path)).not.toContain('cutouts');
+  });
+
+  it('refuses a change that the write would undo', () => {
+    expect(
+      run([
+        { path: 'height', value: 2 },
+        { path: 'label.enabled', value: true },
+      ])
+    ).toMatchObject({ kind: 'refused', data: { path: 'label.enabled' } });
   });
 });

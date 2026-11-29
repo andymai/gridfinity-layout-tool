@@ -18,13 +18,14 @@ import type {
 import { isErr } from '@/core/result';
 import { getFeatureStatus } from '@/shared/constraints';
 import {
-  carryCompartmentTextsByPosition,
   isRectangularSelection,
   mergeCells,
   splitCompartment,
 } from '@/features/bin-designer/utils/compartments';
 import { validateCompartmentSizes } from '@/features/bin-designer/utils/validation';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
+import { regridCompartments } from '@/features/bin-designer/utils/paramWrite';
+import { castDraft } from 'immer';
 import type { Set, Get } from './types';
 
 /** Undefined once every slot is null, so the field drops out of persisted JSON. */
@@ -59,34 +60,13 @@ export function createCompartmentActions(set: Set, get: Get) {
 
       // Best-effort carry of labels by position; the rest are counted so the
       // UI can warn instead of dropping them silently.
-      const carried = carryCompartmentTextsByPosition(params.compartments, cols, rows);
-      const hasCarried = carried.texts.some((text) => text.length > 0);
+      const regrid = regridCompartments(params.compartments, cols, rows);
 
       set((state) => {
         pushHistoryEntry(state);
-        const cells = Array.from({ length: rows * cols }, (_, i) => i);
-        // Divider overrides key on adjacencies the fresh uniform grid no longer
-        // has — drop them. Labels carry by position above where they fit.
-        // Plate-width overrides drop too: the fresh grid's compartment sizes
-        // invalidate the old choices, and auto re-fits per compartment.
-        const {
-          compartmentTexts: _t,
-          labelPlateWidths: _w,
-          labelIcons: _i,
-          dividerOverrides: _o,
-          compartmentColors: _c,
-          compartmentColorScopes: _cs,
-          ...keep
-        } = state.params.compartments;
-        state.params.compartments = {
-          ...keep,
-          cols,
-          rows,
-          cells,
-          ...(hasCarried ? { compartmentTexts: carried.texts } : {}),
-        };
+        state.params.compartments = castDraft(regrid.compartments);
       });
-      return carried.droppedCount;
+      return regrid.droppedCount;
     },
 
     mergeCells: (cellIndices: readonly number[]) => {

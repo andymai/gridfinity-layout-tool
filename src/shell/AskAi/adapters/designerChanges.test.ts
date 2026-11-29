@@ -257,3 +257,110 @@ describe('the linked bins at Apply', () => {
     expect(designOwner.canUndo(card.id)).toBe(false);
   });
 });
+
+describe('the design that a card is for', () => {
+  it('refuses at Apply when the reader started another unsaved design', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    const card = await prepared(call([{ path: 'height', value: 9 }]));
+    useDesignerStore.getState().newDesign();
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.height).not.toBe(9);
+  });
+
+  it('checks the design that is open after the variant read, not the one before it', async () => {
+    const params = useDesignerStore.getState().params;
+    const parent = await saveDesign({
+      name: 'Parent',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: parent.value.id,
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    const pending = prepareDesignCall(call([{ path: 'height', value: 9 }]));
+    const session = useDesignerStore.getState().designSession;
+    useDesignerStore.setState({ currentDesignId: variant.value.id, designSession: session + 1 });
+    expect((await pending)?.settled).toMatchObject({ outcome: 'refused' });
+  });
+
+  it('refuses at Apply when the linked-bin plan moved since the card showed it', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1, unlink: 0 });
+    // A bin placed next to it leaves no room for the wider size.
+    createCqrsMutations(commandBus).addBin(createTestBin({ id: binId('b'), x: gridUnits(1) }));
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.width).toBe(1);
+  });
+
+  it('counts the bins of its variants for a change that keeps the size', async () => {
+    const params = useDesignerStore.getState().params;
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: designId('d1'),
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    const parent = await saveDesign({
+      id: designId('d1'),
+      name: 'Screw bin',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [createTestBin({ id: binId('v'), linkedDesignId: variant.value.id })],
+      }),
+    });
+    const card = await prepared(call([{ path: 'label.enabled', value: true }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ variantBins: 1, resize: 0 });
+  });
+});
+
+describe('a new compartment grid', () => {
+  it('builds a fresh grid as the grid buttons do, with the labels carried by position', async () => {
+    const store = useDesignerStore.getState();
+    store.setParams({
+      width: 2,
+      depth: 2,
+      compartments: {
+        ...store.params.compartments,
+        cols: 2,
+        rows: 2,
+        cells: [0, 1, 2, 3],
+        compartmentTexts: ['a', 'b', 'c', 'd'],
+      },
+    });
+    const card = await prepared(call([{ path: 'compartments.cols', value: 1 }]));
+    expect(card.settled).toBeUndefined();
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(useDesignerStore.getState().params.compartments).toMatchObject({
+      cols: 1,
+      rows: 2,
+      cells: [0, 1],
+      compartmentTexts: ['a', 'c'],
+    });
+  });
+
+  it('refuses a label longer than cloud sync takes', async () => {
+    const card = await prepared(
+      call([{ path: 'compartments.compartmentTexts', value: ['x'.repeat(60)] }])
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused' });
+  });
+});

@@ -20,6 +20,8 @@ export interface DesignCallData {
   readonly target: 'open' | 'new';
   /** The open design that the change is for; null for a new design. */
   readonly designId: string | null;
+  /** The designer's session of that design, which tells two unsaved designs apart. */
+  readonly session?: number | null;
   readonly name: string | null;
   readonly changes: readonly SettingDiff[];
   readonly plan: DesignPlan | null;

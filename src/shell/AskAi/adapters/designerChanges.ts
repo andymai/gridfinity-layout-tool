@@ -2,17 +2,17 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
-import type { DesignRules, PreparedDesign } from '@/agent/reader/designChanges';
+import type { PreparedDesign } from '@/agent/reader/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import type { Bin, Layout } from '@/core/types';
+import { designId as toDesignId } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
 import { listDesigns, saveDesign, useDesignerStore } from '@/features/bin-designer';
-import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 // The controller, not designPreviewApi: a second importer moves the API into the startup chunk.
@@ -23,9 +23,16 @@ import {
 } from '@/features/bin-designer/utils/designPreview';
 import { defaultsForNewDesign } from '@/features/bin-designer/store/helpers';
 import type { BinParams } from '@/features/bin-designer/types';
-import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
-import { paramsAfterSet } from '@/features/bin-designer/utils/paramWrite';
-import { validateBinParams } from '@/features/bin-designer/utils/validation';
+import {
+  loadRegistry,
+  registryEdgeFields,
+  registryHeightFields,
+  registryKnifeRestFields,
+  registryOverhangFields,
+  registrySlantFields,
+  registrySplitFields,
+  upsertRegistryEntry,
+} from '@/features/bin-designer/store/customBinRegistry';
 import { STAGING_ID } from '@/core/constants';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
 import { resizeOrder } from '@/features/design-linking/domain/resizeSupport';
@@ -36,7 +43,10 @@ import type { Mutations } from '@/shared/contexts';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
+import { withLinkedSlantFacts } from '@/shared/utils/placedSlant';
+import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
+import { designRules } from './designRules';
 
 type Settings = Record<string, unknown>;
 
@@ -54,19 +64,10 @@ const english: TFunction = (key, vars) =>
     String(vars?.[name] ?? '')
   );
 
-export const DESIGN_RULES: DesignRules = {
-  migrate: (params) => migrateParams(params) as unknown as Settings,
-  check: (params) => {
-    const imported = validateImportedBinParams(params, english);
-    if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
-    const ranged = validateBinParams(params as unknown as BinParams);
-    if (isOk(ranged)) return null;
-    return { path: ranged.error.field ?? null, reason: ranged.error.message };
-  },
+export const DESIGN_RULES = designRules({
   defaults: () => defaultsForNewDesign() as unknown as Settings,
-  write: (params, patch) =>
-    paramsAfterSet(params as unknown as BinParams, patch) as unknown as Settings,
-};
+  t: english,
+});
 
 const refusal = (path: string | null, reason: string): ProposeDesignChangesData => ({
   outcome: 'refused',
@@ -77,10 +78,28 @@ const refusal = (path: string | null, reason: string): ProposeDesignChangesData 
 const SAME = refusal(null, 'The open design already has these values, so nothing would change.');
 
 /** The open design, when the bin designer shows a parametric bin. */
-function openBin(): { id: string | null; params: Settings } | null {
+function openBin(): { id: string | null; session: number; params: Settings } | null {
   const state = useDesignerStore.getState();
   if (state.itemKind !== 'bin') return null;
-  return { id: state.currentDesignId, params: state.params as unknown as Settings };
+  return {
+    id: state.currentDesignId,
+    session: state.designSession,
+    params: state.params as unknown as Settings,
+  };
+}
+
+/** What the placed bins of a design read from it, as the design would be after the change. */
+function factsOf(settings: Settings): LinkedSlantFacts {
+  const params = settings as unknown as BinParams;
+  return {
+    ...registrySlantFields(params).slant,
+    width: params.width,
+    depth: params.depth,
+    height: params.height,
+    flatBase: registryHeightFields(params).socketless === true,
+    fractionalEdgeX: params.fractionalEdgeX,
+    fractionalEdgeY: params.fractionalEdgeY,
+  };
 }
 
 const sizeOf = (params: Settings) => ({
@@ -126,7 +145,8 @@ function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout) {
  * size does not fit where they stand.
  */
 function linkedPlan(id: string | null, before: Settings, after: Settings, variantBins: number) {
-  const plan: DesignPlan = { resize: 0, locked: 0, unlink: 0, variantBins: 0, collab: false };
+  // A save of the design rewrites its variants whatever the change, so their bins always count.
+  const plan: DesignPlan = { resize: 0, locked: 0, unlink: 0, variantBins, collab: false };
   const size = sizeOf(after);
   const same =
     size.width === Number(before.width) &&
@@ -136,7 +156,13 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   const { layout } = useLayoutStore.getState();
   const linked = layout.bins.filter((bin) => bin.linkedDesignId === id);
   const cascade = planSiblingCascade(linked, size, layout);
-  const { resize, unlink } = placementPlan(cascade.syncable, size, layout);
+  // Each placement reads its slant and support from the design, so the checks use the changed design.
+  const facts = factsOf(after);
+  const { resize, unlink } = withLinkedSlantFacts(
+    toDesignId(id),
+    (saved) => (saved === undefined ? undefined : facts),
+    () => placementPlan(cascade.syncable, size, layout)
+  );
   return {
     plan: {
       ...plan,
@@ -188,8 +214,14 @@ function prepareNow(input: unknown): {
   return { open, prepared: prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES) };
 }
 
+const identityOf = (state: ReturnType<typeof useDesignerStore.getState>): string =>
+  `${state.currentDesignId ?? ''}:${state.itemKind}:${state.designSession}`;
+
 /** Prepares a design change on the design open in the bin designer, for its card. */
-export async function prepareDesignCall(call: BrowserCall): Promise<PreparedCall | null> {
+export async function prepareDesignCall(
+  call: BrowserCall,
+  attempt = 0
+): Promise<PreparedCall | null> {
   if (call.name !== PROPOSE_DESIGN_CHANGES) return null;
   const base = {
     id: call.id,
@@ -211,6 +243,19 @@ export async function prepareDesignCall(call: BrowserCall): Promise<PreparedCall
     };
   }
   const variants = target === 'open' ? await variantsOf(state.currentDesignId) : null;
+  // The reader can open another design while the variant read runs.
+  if (identityOf(useDesignerStore.getState()) !== identityOf(state)) {
+    if (attempt < 2) return prepareDesignCall(call, attempt + 1);
+    return {
+      ...base,
+      data: null,
+      unavailable: false,
+      settled: refusal(
+        null,
+        'The open design kept changing while the app read it. Nothing changed.'
+      ),
+    };
+  }
   if (variants?.variant === true) {
     return {
       ...base,
@@ -247,11 +292,42 @@ export async function prepareDesignCall(call: BrowserCall): Promise<PreparedCall
     input: call.input,
     target,
     designId,
+    session: target === 'open' ? (open?.session ?? null) : null,
     name: prepared.name,
     changes: prepared.changes,
     plan,
   };
   return { ...base, data, unavailable: false };
+}
+
+/** The open design is the one that the card was for: its id, and its session for an unsaved one. */
+const sameDesign = (open: ReturnType<typeof openBin>, data: DesignCallData): boolean =>
+  open !== null && open.id === data.designId && open.session === data.session;
+
+const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
+  a.resize === b.resize && a.locked === b.locked && a.unlink === b.unlink && a.collab === b.collab;
+
+/**
+ * The registry entry of a design, from its applied settings, as the autosave
+ * writes it a second later. The linked bins then resize with the design's own
+ * facts, such as its assembled height and its slant.
+ */
+function refreshRegistry(id: string, settings: Settings): void {
+  const ref = loadRegistry().find((entry) => entry.id === id);
+  if (ref === undefined) return;
+  const params = settings as unknown as BinParams;
+  upsertRegistryEntry({
+    ...ref,
+    width: params.width,
+    depth: params.depth,
+    height: params.height,
+    ...registryEdgeFields(params),
+    ...registryHeightFields(params),
+    ...registryOverhangFields(params),
+    ...registrySplitFields(params),
+    ...registrySlantFields(params),
+    ...registryKnifeRestFields(params),
+  });
 }
 
 /** Shows a design change in the designer's preview canvas, as Apply would make it. */
@@ -260,7 +336,7 @@ export function previewDesignCall(call: PreparedCall): void {
   if (data?.tool !== 'design') return;
   const { open, prepared } = prepareNow(data.input);
   if (prepared.kind !== 'preview') return;
-  if (data.target === 'open' && (open === null || open.id !== data.designId)) return;
+  if (data.target === 'open' && !sameDesign(open, data)) return;
   startDesignPreview(prepared.params as unknown as BinParams);
 }
 
@@ -339,15 +415,21 @@ export async function applyDesignCall(
   if (prepared.kind === 'refused') return prepared.data;
   if (prepared.kind === 'invalid') return refusal(null, 'The changes do not fit the tool.');
   if (data.target === 'new') return createDesign(prepared.name ?? 'Untitled', prepared.params);
-  if (open === null || open.id !== data.designId) {
+  if (open === null || !sameDesign(open, data)) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
   if (prepared.changes.length === 0) return SAME;
-  const linked = linkedPlan(open.id, open.params, prepared.params, 0);
+  const planned = linkedPlan(open.id, open.params, prepared.params, data.plan?.variantBins ?? 0);
+  if (data.plan !== null && !samePlan(planned.plan, data.plan)) {
+    return refusal(
+      null,
+      'The placed bins that link to this design changed since the card showed its plan, so nothing changed. Propose the change again to show the new plan.'
+    );
+  }
   const before = useDesignerStore.getState().params;
   const write = (): void => {
     const store = useDesignerStore.getState();
-    if (store.currentDesignId !== open.id || store.itemKind !== 'bin') return;
+    if (store.itemKind !== 'bin' || !sameDesign(openBin(), data)) return;
     store.startTransaction();
     store.setParams(prepared.patch);
     store.commitTransaction();
@@ -356,9 +438,12 @@ export async function applyDesignCall(
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
-  const moved = linked.plan.collab
+  const applied = useDesignerStore.getState().params as unknown as Settings;
+  if (open.id !== null) refreshRegistry(open.id, applied);
+  const linked = linkedPlan(open.id, open.params, applied, 0);
+  const moved = planned.plan.collab
     ? { resized: 0, unlinked: 0 }
-    : resizeLinked(mutations, sizeOf(prepared.params), linked.resize, linked.unlink);
+    : resizeLinked(mutations, sizeOf(applied), linked.resize, linked.unlink);
   undos.set(call.id, {
     designId: open.id,
     paramsBefore: before,
