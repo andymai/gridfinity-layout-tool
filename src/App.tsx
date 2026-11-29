@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
-import { HalfGridModeBlockedHost } from '@/shell/Modals';
+import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
 import {
   queueLibraryWrite,
   useLayoutStore,
@@ -261,6 +261,7 @@ export default function App() {
     const dialogs = (
       <>
         <HalfGridModeBlockedHost />
+        <LayoutConflictHost />
         <Suspense fallback={null}>
           <DesignLinkingDialogs />
         </Suspense>

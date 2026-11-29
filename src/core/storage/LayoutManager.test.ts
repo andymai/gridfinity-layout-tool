@@ -21,8 +21,9 @@ import { createDefaultLayout, STAGING_ID, CONSTRAINTS, SHARED_PREVIEW_ID } from 
 import type { Layout, LayoutLibrary, LayoutEntry } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, layoutId } from '@/core/types';
 
-// Mock the backend module
+// The IndexedDB write runs on real storage in LayoutManager.tabs.test.ts.
 vi.mock('@/core/storage/backend', () => ({
+  getStorageBackend: vi.fn(async () => 'localstorage' as const),
   saveSyncGeneric: vi.fn(),
   saveAsync: vi.fn(),
   loadAsync: vi.fn(),

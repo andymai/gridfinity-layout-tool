@@ -4,6 +4,7 @@ import * as i18n from '@/i18n';
 import { useLayoutStore, useLibraryStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import { loadLayoutAsync } from '@/core/storage';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
 import type * as Storage from '@/core/storage';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateDesignId, layoutId } from '@/core/types';
@@ -47,8 +48,11 @@ const toasts = () =>
 const opened = () => waitFor(() => expect(toasts().some((t) => t.type === 'success')).toBe(true));
 
 describe('useDrawerLinkImport', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     resetAllStores();
+    // Each test's library starts outside storage; an earlier test's save of the
+    // same layout id would otherwise count as a later save from another tab.
+    await clearAllData();
   });
 
   afterEach(() => {

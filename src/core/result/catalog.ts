@@ -106,6 +106,14 @@ export const ERROR_CATALOG: Record<ErrorCode, ErrorCatalogEntry> = {
     severity: 'error',
   },
 
+  STORAGE_NEWER_COPY: {
+    code: 'STORAGE_NEWER_COPY',
+    defaultMessage: 'Storage holds a later save of this layout than the copy being saved',
+    userMessage: 'This layout changed in another window',
+    retryable: false,
+    severity: 'warning',
+  },
+
   // Validation Errors
 
   VALIDATION_OUT_OF_BOUNDS: {

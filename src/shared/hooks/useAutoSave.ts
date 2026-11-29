@@ -7,6 +7,7 @@ import {
   queueLibraryWrite,
   readOpenLayout,
   savedLaterCopy,
+  useLayoutConflictStore,
   useLayoutStore,
   useLibraryStore,
   useToastStore,
@@ -21,7 +22,9 @@ import type { Layout, LayoutId } from '@/core/types';
 import { mlTracking } from '@/shared/analytics/useMLTracking';
 import { captureException, trackLayoutSaveFailure } from '@/shared/analytics/posthog';
 import type { SaveStatus } from '@/shared/types/saveStatus';
+import { getStaticTranslation } from '@/i18n';
 import { useBeforeUnloadGuard } from './useBeforeUnloadGuard';
+import { keepClosedCopyAside, saveAfterCatchUp } from './openLayoutCatchUp';
 
 export type { SaveStatus };
 
@@ -44,6 +47,8 @@ interface SavedLayout {
 interface LayoutSaver {
   schedule: () => void;
   retryNow: () => void;
+  /** Saves again after the user ended a conflict with another tab's save. */
+  resume: () => void;
   dispose: () => void;
 }
 
@@ -53,34 +58,58 @@ function reportSaveCrash(error: unknown): void {
   });
 }
 
+async function writeNewest(
+  savingLayoutId: LayoutId,
+  read: OpenLayoutRead
+): Promise<Result<Layout | null, StorageError>> {
+  const { library } = useLibraryStore.getState();
+  if (!library.entries.some((entry) => entry.id === savingLayoutId)) return ok(null);
+  const open = readOpenLayout();
+  const newest = open.id === savingLayoutId ? open : read;
+  if (savedLaterCopy(newest)) return ok(null);
+  if (isPulledCopy(newest)) return ok(newest.layout);
+  noteOpenLayoutWrite(newest);
+  const saved = await saveLayoutWithMetadata(savingLayoutId, newest.layout, library);
+  if (isErr(saved)) {
+    // Another tab saved a layout that this tab no longer shows, so this copy
+    // cannot be written and nobody is here to choose between the two.
+    if (saved.error.code === 'STORAGE_NEWER_COPY' && newest !== open) {
+      const label = getStaticTranslation('layoutConflict.snapshotLabel');
+      const aside = await keepClosedCopyAside(savingLayoutId, newest.layout, label);
+      return isErr(aside) ? aside : ok(null);
+    }
+    return saved;
+  }
+  noteOpenLayoutSaved(newest);
+  useLibraryStore.getState().setLibrary(saved.value.library);
+  return ok(newest.layout);
+}
+
 /**
  * Saves the newest copy of the layout that `read` saw: the open layout as it
  * is at this save's turn, or `read` itself when that layout is closed. Resolves
  * to the copy it saved, or to `ok(null)` when there is nothing to save: the
  * layout left the library, or a write ahead in the queue saved a later copy.
+ * A save that finds another tab's later save in storage catches up to it
+ * first, and fails with `STORAGE_NEWER_COPY` when this tab has edits that
+ * the other save does not hold.
  */
 async function writeLayout(
   savingLayoutId: LayoutId,
   read: OpenLayoutRead
 ): Promise<Result<Layout | null, StorageError>> {
   try {
-    return await queueLibraryWrite(async (library) => {
-      if (!library.entries.some((entry) => entry.id === savingLayoutId)) return ok(null);
-      const open = readOpenLayout();
-      const newest = open.id === savingLayoutId ? open : read;
-      if (savedLaterCopy(newest)) return ok(null);
-      if (isPulledCopy(newest)) return ok(newest.layout);
-      noteOpenLayoutWrite(newest);
-      const saved = await saveLayoutWithMetadata(savingLayoutId, newest.layout, library);
-      if (isErr(saved)) return saved;
-      noteOpenLayoutSaved(newest);
-      useLibraryStore.getState().setLibrary(saved.value.library);
-      return ok(newest.layout);
-    });
+    return await queueLibraryWrite(() => saveAfterCatchUp(() => writeNewest(savingLayoutId, read)));
   } catch (error: unknown) {
     reportSaveCrash(error);
     return err(storageUnavailable('indexedDB', error));
   }
+}
+
+function isConflict(error: StorageError, layoutId: LayoutId): boolean {
+  return (
+    error.code === 'STORAGE_NEWER_COPY' && useLayoutConflictStore.getState().layoutId === layoutId
+  );
 }
 
 function addFailureToast(message: string, duration: number | undefined): void {
@@ -113,6 +142,7 @@ function createLayoutSaver(
   let queued: SaveTrigger | null = null;
   let failureCount = 0;
   let hasShownError = false;
+  let conflicted = false;
   let disposed = false;
 
   // TypeScript keeps `disposed` narrowed to false across an await; a call
@@ -150,7 +180,9 @@ function createLayoutSaver(
     inFlight = false;
     if (isDisposed()) return;
 
-    if (isErr(result)) {
+    if (isErr(result) && isConflict(result.error, savingLayoutId)) {
+      handleConflict();
+    } else if (isErr(result)) {
       handleFailure(result.error, trigger);
     } else if (result.value === null) {
       handleNothingToSave();
@@ -180,6 +212,13 @@ function createLayoutSaver(
     savedTimer = window.setTimeout(() => {
       onStatus('idle');
     }, SAVED_DISPLAY_MS);
+  }
+
+  // A dialog asks which copy to keep. Until then this tab writes nothing.
+  function handleConflict(): void {
+    conflicted = true;
+    window.clearTimeout(savedTimer);
+    onStatus('error');
   }
 
   // The layout is deleted, or a later copy of it is in storage, so the failures
@@ -244,6 +283,12 @@ function createLayoutSaver(
       if (failureCount > 0) start('retry');
     },
 
+    resume(): void {
+      if (!conflicted) return;
+      conflicted = false;
+      start('retry');
+    },
+
     dispose(): void {
       disposed = true;
       cancelPendingSave();
@@ -282,7 +327,11 @@ export function useAutoSave(): SaveStatus {
   useEffect(() => {
     const saver = createLayoutSaver(setSaveStatus, setSaved);
     saverRef.current = saver;
+    const stopResuming = useLayoutConflictStore.subscribe((state, previous) => {
+      if (previous.layoutId !== null && state.layoutId === null) saver.resume();
+    });
     return () => {
+      stopResuming();
       saver.dispose();
       saverRef.current = null;
     };

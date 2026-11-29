@@ -45,6 +45,7 @@ import {
   storageCorrupted,
   storageUnavailable,
   layoutLibraryLimit,
+  storageNewerCopy,
 } from '@/core/result';
 import { classifyStorageError } from './errorUtils';
 import { findLibraryEntry, updateLibraryEntryAtIndex } from './libraryUtils';
@@ -117,7 +118,11 @@ async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, St
   );
 
   if (isErr(result)) return result;
+  announceSavedLibrary(library);
+  return ok(undefined);
+}
 
+function announceSavedLibrary(library: LayoutLibrary): void {
   // Best-effort: keep activeLayoutId in localStorage for cross-tab recovery.
   // Uses raw setItem (not JSON) since this is a simple recovery breadcrumb.
   try {
@@ -126,7 +131,6 @@ async function saveLibraryAsync(library: LayoutLibrary): Promise<Result<void, St
     // localStorage may be full; IndexedDB holds the authoritative data
   }
   notifyLibraryChanged();
-  return ok(undefined);
 }
 
 /**
@@ -162,6 +166,39 @@ async function saveLayoutInternal(
 }
 
 /**
+ * Writes a layout and the library that describes it. With IndexedDB, one
+ * transaction holds both writes, and it writes nothing when the stored entry
+ * for the layout has a `modifiedAt` other than `baseModifiedAt`: another tab
+ * saved the layout after this copy was read, and this write would undo it.
+ */
+async function saveLayoutAndLibrary(
+  layoutId: string,
+  layout: Layout,
+  library: LayoutLibrary,
+  baseModifiedAt: number
+): Promise<Result<void, StorageError>> {
+  if ((await backend.getStorageBackend()) !== 'indexeddb') {
+    const saved = await saveLayoutInternal(layoutId, layout);
+    if (isErr(saved)) return saved;
+    return saveLibraryAsync(library);
+  }
+
+  const key = getLayoutStorageKey(layoutId);
+  const written = await tryCatchAsync(
+    () =>
+      indexedDB.saveLayoutAndIndex(key, layout, (stored) => {
+        const storedEntry = stored?.entries.find((entry) => entry.id === layoutId);
+        return storedEntry && storedEntry.modifiedAt !== baseModifiedAt ? null : library;
+      }),
+    (error) => classifyStorageError(error, 'indexedDB')
+  );
+  if (isErr(written)) return written;
+  if (!written.value) return err(storageNewerCopy(key));
+  announceSavedLibrary(library);
+  return ok(undefined);
+}
+
+/**
  * Delete layout from storage (both IndexedDB and localStorage).
  */
 async function deleteLayoutInternal(layoutId: string): Promise<Result<void, StorageError>> {
@@ -176,10 +213,14 @@ async function deleteLayoutInternal(layoutId: string): Promise<Result<void, Stor
  * Save a layout atomically with library metadata update.
  *
  * This is the PRIMARY method for saving existing layouts. It:
- * 1. Saves layout data to storage (IndexedDB + localStorage backup)
- * 2. Computes preview from layout data (unless skipPreview is true)
- * 3. Updates library entry with new metadata (name, modifiedAt, preview)
- * 4. Saves library index
+ * 1. Computes preview from layout data (unless skipPreview is true)
+ * 2. Updates library entry with new metadata (name, modifiedAt, preview)
+ * 3. Saves layout data and the library index
+ *
+ * `library` must hold the entry as it was when `layout` was read from
+ * storage: its `modifiedAt` is the save this copy starts from. When storage
+ * holds another save of the layout, nothing is written and the result is
+ * `STORAGE_NEWER_COPY`.
  *
  * Returns the updated library for syncing with the store.
  *
@@ -209,11 +250,6 @@ export async function saveLayoutWithMetadata(
     return err(storageNotFound(getLayoutStorageKey(layoutId)));
   }
 
-  const saveResult = await saveLayoutInternal(layoutId, layout);
-  if (isErr(saveResult)) {
-    return saveResult;
-  }
-
   const now = Date.now();
   const preview = options.skipPreview
     ? (options.preview ?? found.entry.preview)
@@ -226,11 +262,13 @@ export async function saveLayoutWithMetadata(
   });
   const updatedEntry = updatedLibrary.entries[found.index];
 
-  const librarySaveResult = await saveLibraryAsync(updatedLibrary);
-  if (isErr(librarySaveResult)) {
-    // Layout saved but library failed - data is preserved but metadata may be stale
-    return librarySaveResult;
-  }
+  const saved = await saveLayoutAndLibrary(
+    layoutId,
+    layout,
+    updatedLibrary,
+    found.entry.modifiedAt
+  );
+  if (isErr(saved)) return saved;
 
   return ok({
     layoutId,

@@ -1,0 +1,134 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { renderHook, act } from '@testing-library/react';
+import { useAutoSave } from './useAutoSave';
+import { useCrossTabSync } from './useCrossTabSync';
+import { resolveLayoutConflict } from './openLayoutCatchUp';
+import {
+  useLayoutConflictStore,
+  useLayoutStore,
+  useLibraryStore,
+  useToastStore,
+} from '@/core/store';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
+import { createDefaultLayout } from '@/core/constants';
+import type { SaveStatus } from '@/shared/types/saveStatus';
+import { expectOk, resetAllStores } from '@/test/testUtils';
+import { layoutId as toLayoutId } from '@/core/types';
+import type { Layout, LayoutId, LayoutLibrary } from '@/core/types';
+
+vi.mock('@/shared/analytics/useMLTracking', () => ({
+  mlTracking: { trackSnapshot: vi.fn() },
+}));
+
+const EMPTY: LayoutLibrary = {
+  version: '1.0',
+  activeLayoutId: toLayoutId(''),
+  settings: {},
+  entries: [],
+};
+
+async function openSeeded(name: string): Promise<LayoutId> {
+  const layout = createDefaultLayout();
+  layout.name = name;
+  const created = expectOk(await createLayoutEntry(layout, EMPTY, { activate: true }));
+  const id = toLayoutId(created.layoutId);
+  const stored = await loadLayoutAsync(id);
+  if (!stored) throw new Error('the created layout is not in storage');
+  useLibraryStore.getState().initLibrary(created.library);
+  useLayoutStore.getState().importLayout(stored, id, 'init');
+  return id;
+}
+
+async function settle(status: () => SaveStatus): Promise<void> {
+  for (let round = 0; round < 20 || status() === 'saving'; round++) {
+    if (round > 100) throw new Error('autosave did not finish');
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await loadLibraryAsync();
+    });
+  }
+}
+
+/** Another tab saves the layout from what storage holds now. */
+async function otherTabSaves(id: LayoutId, edit: (layout: Layout) => Layout): Promise<void> {
+  const library = await loadLibraryAsync();
+  const layout = await loadLayoutAsync(id);
+  if (!library || !layout) throw new Error('nothing in storage');
+  expectOk(await saveLayoutWithMetadata(id, edit(layout), library));
+}
+
+describe('useAutoSave beside another tab on the same layout', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    await clearAllData();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'requestIdleCallback', 'cancelIdleCallback'],
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('shows the other save in a tab with no unsaved edits, and does not write it back', async () => {
+    const id = await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    renderHook(() => useCrossTabSync());
+    await settle(() => autosave.result.current);
+
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    const theirStamp = (await loadLibraryAsync())?.entries.find((e) => e.id === id)?.modifiedAt;
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await loadLibraryAsync();
+      });
+      expect(useLayoutStore.getState().layout.name).toBe('Theirs');
+    });
+    await settle(() => autosave.result.current);
+
+    const stored = await loadLibraryAsync();
+    expect(stored?.entries.find((e) => e.id === id)?.modifiedAt).toBe(theirStamp);
+    expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+    expect(useHistoryStore.getState().past).toEqual([]);
+  });
+
+  it('holds unsaved edits back from the other save, and writes them once the user keeps them', async () => {
+    const id = await openSeeded('Drawer');
+    const autosave = renderHook(() => useAutoSave());
+    renderHook(() => useCrossTabSync());
+    await settle(() => autosave.result.current);
+
+    act(() => {
+      useLayoutStore.getState().setName('Mine');
+    });
+    await otherTabSaves(id, (layout) => ({ ...layout, name: 'Theirs' }));
+    await settle(() => autosave.result.current);
+
+    expect(autosave.result.current).toBe('error');
+    expect(useLayoutConflictStore.getState().layoutId).toBe(id);
+    expect(useLayoutStore.getState().layout.name).toBe('Mine');
+    expect((await loadLayoutAsync(id))?.name).toBe('Theirs');
+    // The dialog explains the conflict; a failed-save toast would say something else.
+    expect(useToastStore.getState().toasts).toEqual([]);
+
+    await act(async () => {
+      expectOk(await resolveLayoutConflict('mine', 'Kept aside'));
+    });
+    // The choice starts the save at once, without a retry timer.
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await loadLibraryAsync();
+      });
+      expect((await loadLayoutAsync(id))?.name).toBe('Mine');
+    });
+    await settle(() => autosave.result.current);
+    expect(autosave.result.current).not.toBe('error');
+  });
+});

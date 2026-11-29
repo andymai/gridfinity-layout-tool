@@ -105,6 +105,7 @@ export type {
   StorageNetworkError,
   StorageMeshMissingError,
   StorageNotSavedError,
+  StorageNewerCopyError,
 
   // Validation errors
   ValidationError,
@@ -156,6 +157,7 @@ export {
   storageNetworkError,
   storageMeshMissing,
   storageNotSaved,
+  storageNewerCopy,
 
   // Validation errors
   validationOutOfBounds,

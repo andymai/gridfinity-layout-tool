@@ -13,15 +13,20 @@ import { clamp } from '@/shared/utils/math';
 import { GRID_PITCH_MM_MAX, gridPitchFloors } from '@/shared/utils/drawerOutline';
 import type { EditSource, SetLocal, ImmerSet, GetState } from './types';
 
+/** The layout as `importLayout` puts it in the store. */
+export function asImported(layout: Layout): Layout {
+  // A non-draft assigned into the draft is the caller's own object, and
+  // Immer froze it if it was imported before, so migrate into a copy.
+  return layout.baseplateParams
+    ? { ...layout, baseplateParams: migrateBaseplateParams(layout.baseplateParams) }
+    : layout;
+}
+
 export function createCoreActions(setLocal: SetLocal, set: ImmerSet, _get: GetState) {
   return {
     importLayout: (newLayout: Layout, layoutId?: LayoutId, source: EditSource = 'local'): void => {
       set((state) => {
-        // A non-draft assigned into the draft is the caller's own object, and
-        // Immer froze it if it was imported before, so migrate into a copy.
-        state.layout = newLayout.baseplateParams
-          ? { ...newLayout, baseplateParams: migrateBaseplateParams(newLayout.baseplateParams) }
-          : newLayout;
+        state.layout = asImported(newLayout);
         state.activeLayoutId = layoutId ?? null;
         state.lastEditSource = source;
       });

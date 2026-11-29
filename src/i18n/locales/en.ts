@@ -443,6 +443,15 @@ const en: Record<string, string> = {
   'syncDialog.accountMismatch.merge': 'Add to {account}',
   'syncDialog.accountMismatch.discard': 'Discard',
 
+  // Layout conflict between two windows
+  'layoutConflict.title': 'This layout changed in another window',
+  'layoutConflict.message':
+    'You also have changes here that are not saved yet. Choose the version to keep. The other version is saved in History, so you can restore it later.',
+  'layoutConflict.useTheirs': 'Use the other version',
+  'layoutConflict.keepMine': 'Keep my changes',
+  'layoutConflict.snapshotLabel': 'Not kept (changed in two windows)',
+  'layoutConflict.failed': 'Could not save the version you did not keep. Try again.',
+
   // Grid Toolbar
   'toolbar.showLayersPanel': 'Show layers panel',
   'toolbar.exitPaintMode': 'Exit paint mode',

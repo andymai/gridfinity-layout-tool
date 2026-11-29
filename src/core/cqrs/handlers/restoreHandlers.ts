@@ -10,23 +10,14 @@ import { useLayoutStore } from '@/core/store/layout';
 import { useSelectionStore } from '@/core/store/selection';
 import { useHalfGridModeStore } from '@/core/store/halfGridMode';
 import type { SelectionState } from '@/core/store/selection';
+import { fallbackActiveLayerId, pruneSelection } from '@/core/store/selectionPrune';
 import { ok } from '@/core/result';
-import type { Layout, BinId, LayerId, CategoryId } from '@/core/types';
+import type { Layout } from '@/core/types';
 import type { CommandResult } from '../types';
 import type { DomainEvent } from '../events';
 import type { RestoreLayoutCommand } from '../commands';
 import type { SelectionSnapshot } from '../undo/historyStore';
 import { createEventMeta } from './shared';
-
-/**
- * Fallback active-layer id when the restored layout no longer contains the
- * snapshotted/current id: use the last layer in data order (= top layer in
- * the UI, since the UI reverses via getDisplayLayers()). New bins typically
- * land on the top layer, so this is the least-surprising fallback.
- */
-function fallbackActiveLayerId(restoredLayout: Layout): LayerId {
-  return restoredLayout.layers[restoredLayout.layers.length - 1].id;
-}
 
 /**
  * Apply a captured selection snapshot to the restored layout, reconciling
@@ -76,42 +67,6 @@ function arraysEqual<T>(a: ReadonlyArray<T>, b: ReadonlyArray<T>): boolean {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
   return true;
-}
-
-/**
- * Prune stale selection IDs against the restored layout. Used when no
- * snapshot is provided (e.g. an external caller, or pre-snapshot history
- * entries).
- */
-function pruneSelection(layout: Layout, current: SelectionState): Partial<SelectionState> {
-  const binIds = new Set<BinId>(layout.bins.map((b) => b.id));
-  const layerIds = new Set<LayerId>(layout.layers.map((l) => l.id));
-  const categoryIds = new Set<CategoryId>(layout.categories.map((c) => c.id));
-
-  const pruned: Partial<SelectionState> = {};
-
-  const validBins = current.selectedBinIds.filter((id) => binIds.has(id));
-  if (validBins.length !== current.selectedBinIds.length) {
-    pruned.selectedBinIds = validBins;
-  }
-
-  if (current.focusedBinId && !binIds.has(current.focusedBinId)) {
-    pruned.focusedBinId = null;
-  }
-
-  if (current.quickLabelBinId && !binIds.has(current.quickLabelBinId)) {
-    pruned.quickLabelBinId = null;
-  }
-
-  if (!layerIds.has(current.activeLayerId) && layout.layers.length > 0) {
-    pruned.activeLayerId = fallbackActiveLayerId(layout);
-  }
-
-  if (!categoryIds.has(current.activeCategoryId) && layout.categories.length > 0) {
-    pruned.activeCategoryId = layout.categories[0].id;
-  }
-
-  return pruned;
 }
 
 export function handleRestoreLayout(

@@ -8,9 +8,11 @@ export {
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   notePulledCopy,
+  noteStoredCopy,
   readOpenLayout,
   saveOpenLayout,
   savedLaterCopy,
+  storedCopyOf,
 } from './openLayoutSaves';
 export type { OpenLayoutRead } from './openLayoutSaves';
 export { useSettingsStore, DEFAULT_SETTINGS } from './settings';
@@ -37,6 +39,9 @@ export type { SharedPreviewStore } from './sharedPreview';
 
 export { useSharePopoverStore, INITIAL_SHARE_POPOVER_STATE } from './sharePopover';
 export type { SharePopoverStore } from './sharePopover';
+
+export { useLayoutConflictStore, INITIAL_LAYOUT_CONFLICT_STATE } from './layoutConflict';
+export type { LayoutConflictStore } from './layoutConflict';
 
 export { useSharedWithMeStore, INITIAL_SHARED_WITH_ME_STATE } from './sharedWithMe';
 

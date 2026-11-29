@@ -28,6 +28,9 @@ interface PulledCopy {
 let reads = 0;
 const newestSavedRead = new Map<string, number>();
 const newestPull = new Map<string, PulledCopy>();
+// The copy of each layout that storage holds, as far as this tab knows: the
+// copy it opened, the newest copy it saved, or a copy another writer saved.
+const storedCopies = new Map<string, Layout>();
 
 export function readOpenLayout(): OpenLayoutRead {
   const { activeLayoutId, layout } = useLayoutStore.getState();
@@ -44,7 +47,18 @@ export function noteOpenLayoutSaved(read: OpenLayoutRead): void {
   if (read.id === null) return;
   if ((newestSavedRead.get(read.id) ?? 0) < read.readAt) {
     newestSavedRead.set(read.id, read.readAt);
+    storedCopies.set(read.id, read.layout);
   }
+}
+
+/** Records `layout` as the copy of layout `id` that storage holds. */
+export function noteStoredCopy(id: string, layout: Layout): void {
+  storedCopies.set(id, layout);
+}
+
+/** The copy of layout `id` that storage holds, as far as this tab knows. */
+export function storedCopyOf(id: string): Layout | undefined {
+  return storedCopies.get(id);
 }
 
 /**
@@ -66,6 +80,8 @@ export function noteOpenLayoutWrite(read: OpenLayoutRead): void {
  */
 export function notePulledCopy(id: string, modifiedAt: number, layout: Layout | null = null): void {
   newestPull.set(id, { modifiedAt, afterRead: reads, layout });
+  if (layout) storedCopies.set(id, layout);
+  else storedCopies.delete(id);
 }
 
 /**

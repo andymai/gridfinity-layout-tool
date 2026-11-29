@@ -1,0 +1,279 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import {
+  isPulledCopy,
+  noteStoredCopy,
+  readOpenLayout,
+  useLayoutConflictStore,
+  useLayoutStore,
+  useLibraryStore,
+  useSelectionStore,
+} from '@/core/store';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import {
+  createLayoutEntry,
+  loadLayoutAsync,
+  loadLibraryAsync,
+  loadSnapshots,
+  restoreSnapshot,
+  saveLayoutWithMetadata,
+} from '@/core/storage';
+import { clearAllData } from '@/core/storage/backends/indexedDB';
+import { createDefaultLayout } from '@/core/constants';
+import { binId, layoutId as toLayoutId } from '@/core/types';
+import type { Bin, Layout, LayoutId, LayoutLibrary } from '@/core/types';
+import { createTestBin, expectErr, expectOk, resetAllStores } from '@/test/testUtils';
+import { queueCatchUp, resolveLayoutConflict } from './openLayoutCatchUp';
+import { useCrossTabSync } from './useCrossTabSync';
+
+const EMPTY: LayoutLibrary = {
+  version: '1.0',
+  activeLayoutId: toLayoutId(''),
+  settings: {},
+  entries: [],
+};
+
+function binIn(layout: Layout, id: string, x: number): Bin {
+  return createTestBin({
+    id: binId(id),
+    x: x as Bin['x'],
+    layerId: layout.layers[0].id,
+    category: layout.categories[0].id,
+  });
+}
+
+interface OpenTab {
+  id: LayoutId;
+  /** The library and layout as another tab read them when this one did. */
+  other: { library: LayoutLibrary; layout: Layout };
+}
+
+/** Opens a stored layout in this tab, as the app does at boot. */
+async function openStored(shape: (layout: Layout) => Layout = (l) => l): Promise<OpenTab> {
+  const created = expectOk(
+    await createLayoutEntry(shape(createDefaultLayout()), EMPTY, { activate: true })
+  );
+  const id = toLayoutId(created.layoutId);
+  const stored = await loadLayoutAsync(id);
+  if (!stored) throw new Error('the created layout is not in storage');
+  useLibraryStore.getState().initLibrary(created.library);
+  useLayoutStore.getState().importLayout(stored, id, 'init');
+  noteStoredCopy(id, useLayoutStore.getState().layout);
+  return { id, other: { library: created.library, layout: stored } };
+}
+
+async function otherTabSaves(tab: OpenTab, edit: (layout: Layout) => Layout): Promise<number> {
+  const saved = expectOk(
+    await saveLayoutWithMetadata(tab.id, edit(tab.other.layout), tab.other.library)
+  );
+  return saved.entry.modifiedAt;
+}
+
+function openEntry(id: LayoutId) {
+  return useLibraryStore.getState().library.entries.find((e) => e.id === id);
+}
+
+describe('catching up to another tab that saved the open layout', () => {
+  beforeEach(async () => {
+    resetAllStores();
+    await clearAllData();
+  });
+
+  it('changes nothing while storage holds the save this tab started from', async () => {
+    await openStored();
+    const before = useLayoutStore.getState().layout;
+
+    expect(await queueCatchUp()).toBe('current');
+    expect(useLayoutStore.getState().layout).toBe(before);
+  });
+
+  describe('with no unsaved edits', () => {
+    it('reloads the copy in place, keeps the selection it can, and clears the undo history', async () => {
+      const tab = await openStored((l) => ({
+        ...l,
+        bins: [binIn(l, 'kept', 0), binIn(l, 'gone', 2)],
+      }));
+      useSelectionStore.getState().setSelectedBins([binId('kept'), binId('gone')]);
+      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'bin.add');
+      const theirStamp = await otherTabSaves(tab, (l) => ({
+        ...l,
+        bins: [l.bins[0], binIn(l, 'theirs', 4)],
+      }));
+
+      expect(await queueCatchUp()).toBe('reloaded');
+
+      const open = useLayoutStore.getState();
+      expect(open.layout.bins.map((b) => b.id)).toEqual(['kept', 'theirs']);
+      expect(open.lastEditSource).toBe('remote');
+      expect(useSelectionStore.getState().selectedBinIds).toEqual(['kept']);
+      const history = useHistoryStore.getState();
+      expect(history.past).toEqual([]);
+      expect(history.future).toEqual([]);
+      expect(openEntry(tab.id)?.modifiedAt).toBe(theirStamp);
+      // The autosave sees the reloaded copy as stored, and does not write it back.
+      expect(isPulledCopy(readOpenLayout())).toBe(true);
+    });
+
+    it('keeps this tab on its own open layout when the other tab opened another one', async () => {
+      const tab = await openStored();
+      const elsewhere = expectOk(
+        await createLayoutEntry(createDefaultLayout(), tab.other.library, { activate: true })
+      );
+      await otherTabSaves({ ...tab, other: { ...tab.other, library: elsewhere.library } }, (l) => ({
+        ...l,
+        name: 'Theirs',
+      }));
+      expect((await loadLibraryAsync())?.activeLayoutId).toBe(elsewhere.layoutId);
+
+      await queueCatchUp();
+
+      expect(useLibraryStore.getState().library.activeLayoutId).toBe(tab.id);
+    });
+  });
+
+  describe('with unsaved edits', () => {
+    it('keeps the edits, raises the conflict, and still refuses to write over the other save', async () => {
+      const tab = await openStored();
+      const base = openEntry(tab.id)?.modifiedAt;
+      useLayoutStore.getState().setName('Mine');
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
+
+      expect(await queueCatchUp()).toBe('conflict');
+
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+      expect(useLayoutConflictStore.getState().layoutId).toBe(tab.id);
+      expect(openEntry(tab.id)?.modifiedAt).toBe(base);
+      const refused = expectErr(
+        await saveLayoutWithMetadata(
+          tab.id,
+          useLayoutStore.getState().layout,
+          useLibraryStore.getState().library
+        )
+      );
+      expect(refused.code).toBe('STORAGE_NEWER_COPY');
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Theirs');
+    });
+
+    it('goes on from a save that holds the same layout, as from a tab that only opened it', async () => {
+      const tab = await openStored();
+      useLayoutStore.getState().setName('Mine');
+      const theirStamp = await otherTabSaves(tab, (l) => l);
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expect(openEntry(tab.id)?.modifiedAt).toBe(theirStamp);
+      expectOk(
+        await saveLayoutWithMetadata(
+          tab.id,
+          useLayoutStore.getState().layout,
+          useLibraryStore.getState().library
+        )
+      );
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+    });
+
+    it('goes on from every save in a collab session, where the room holds the layout', async () => {
+      const tab = await openStored();
+      const shared: LayoutLibrary = {
+        ...tab.other.library,
+        entries: tab.other.library.entries.map((e) => ({
+          ...e,
+          cloudShare: { id: 'share123456a', deleteToken: 't', sharedAt: 1, permission: 'edit' },
+        })),
+      };
+      useLibraryStore.getState().setLibrary(shared);
+      useLayoutStore.getState().setName('Mine');
+      await otherTabSaves({ ...tab, other: { ...tab.other, library: shared } }, (l) => ({
+        ...l,
+        name: 'Room copy',
+      }));
+
+      expect(await queueCatchUp()).toBe('adopted');
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+    });
+  });
+
+  describe('ending a conflict', () => {
+    async function conflicted(): Promise<OpenTab> {
+      const tab = await openStored();
+      useLayoutStore.getState().setName('Mine');
+      useHistoryStore.getState().push(useLayoutStore.getState().layout, 'layout.setName');
+      await otherTabSaves(tab, (l) => ({ ...l, name: 'Theirs' }));
+      expect(await queueCatchUp()).toBe('conflict');
+      return tab;
+    }
+
+    async function snapshotNames(id: LayoutId, label = 'Kept aside'): Promise<string[]> {
+      const snapshots = await loadSnapshots(id);
+      const names: string[] = [];
+      for (const snapshot of snapshots) {
+        expect(snapshot.label).toBe(label);
+        names.push((await restoreSnapshot(snapshot.id))?.name ?? '');
+      }
+      return names;
+    }
+
+    it('closes when a later save holds this tab base copy again', async () => {
+      const tab = await conflicted();
+      const stored = await loadLibraryAsync();
+      if (!stored) throw new Error('no library in storage');
+      expectOk(await saveLayoutWithMetadata(tab.id, tab.other.layout, stored));
+
+      expect(await queueCatchUp()).toBe('adopted');
+
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+    });
+
+    it('keeps the waiting edits as a snapshot when the browser opens another layout', async () => {
+      const tab = await conflicted();
+      renderHook(() => useCrossTabSync());
+      await queueCatchUp();
+      const next = expectOk(
+        await createLayoutEntry(createDefaultLayout(), useLibraryStore.getState().library)
+      );
+
+      act(() => {
+        useLayoutStore.getState().importLayout(next.layout, toLayoutId(next.layoutId), 'init');
+      });
+
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      await vi.waitFor(async () => {
+        expect(await snapshotNames(tab.id, 'Not kept (changed in two windows)')).toEqual(['Mine']);
+      });
+    });
+
+    it('takes the other copy, and keeps this tab copy as a snapshot', async () => {
+      const tab = await conflicted();
+
+      expectOk(await resolveLayoutConflict('theirs', 'Kept aside'));
+
+      expect(useLayoutStore.getState().layout.name).toBe('Theirs');
+      expect(useHistoryStore.getState().past).toEqual([]);
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expect(await snapshotNames(tab.id)).toEqual(['Mine']);
+    });
+
+    it('keeps this tab copy, keeps the other copy as a snapshot, and lets the next save write', async () => {
+      const tab = await conflicted();
+
+      expectOk(await resolveLayoutConflict('mine', 'Kept aside'));
+
+      expect(useLayoutStore.getState().layout.name).toBe('Mine');
+      expect(useHistoryStore.getState().past).toHaveLength(1);
+      expect(useLayoutConflictStore.getState().layoutId).toBeNull();
+      expect(await snapshotNames(tab.id)).toEqual(['Theirs']);
+      expectOk(
+        await saveLayoutWithMetadata(
+          tab.id,
+          useLayoutStore.getState().layout,
+          useLibraryStore.getState().library
+        )
+      );
+      expect((await loadLayoutAsync(tab.id))?.name).toBe('Mine');
+    });
+  });
+});

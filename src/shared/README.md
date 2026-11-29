@@ -54,7 +54,7 @@ graph TB
 | `useAutoSave()`       | Debounced save (1s) with idle scheduling, retry, status tracking                   |
 | `useResponsive()`     | Breakpoint detection: mobile (<768), tablet (768-899), desktop (≥900)              |
 | `useGridTemplate()`   | CSS Grid template computation with half-bin fractional support                     |
-| `useCrossTabSync()`   | Sync layout/library across browser tabs via StorageEvent                           |
+| `useCrossTabSync()`   | Catch the library and the open layout up to another tab's save                     |
 | `usePWAUpdate()`      | Detect and prompt for service worker updates                                       |
 | `useIntentPrefetch()` | Warm a lazy destination on pointer-enter / pointer-down / focus                    |
 | `useSharedWithMe()`   | Fetch and track layouts shared via Liveblocks                                      |
