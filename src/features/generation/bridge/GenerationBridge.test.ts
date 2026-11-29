@@ -775,11 +775,12 @@ describe('GenerationBridge', () => {
       // The crash reply already replaced the worker; a second reset would
       // orphan that worker's start.
       expect(workersCreated).toBe(2);
-      // A generation that waited on the old worker cannot time out later and
-      // reset the worker under this export.
-      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
       const second = getWorker();
       expect(second).not.toBe(first);
+      // The generation that ran on the old worker waits, and runs again on the
+      // new worker once the export is done.
+      expect(generateRequests(second)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
       const request = onlyCombinedRequest(second);
       expect(request.payload.only).toBeUndefined();
       second.simulateResponse({
@@ -792,12 +793,20 @@ describe('GenerationBridge', () => {
       const result = (await done) as CombinedExportResult;
       expect(result.pieces.map((p) => p.label)).toEqual(['bin', 'lid']);
       expect(workersCreated).toBe(2);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(generateRequests(second)).toHaveLength(1);
     });
 
     const generateRequests = (worker: MockWorker): unknown[] =>
       worker.messages.filter((m) => (m as { type: string }).type === 'GENERATE');
 
-    it('drops a preview that still waits for its debounce when the bin runs out', async () => {
+    /** Settles to 'pending' while `promise` has not settled. */
+    const stateOf = (promise: Promise<unknown>): Promise<unknown> =>
+      Promise.race([promise, Promise.resolve('pending')]);
+
+    // The preview hook ignores a cancelled generation, so a cancel would leave
+    // the preview on its loading state until the next edit.
+    it('holds a preview in its debounce while the bin runs again, then runs it', async () => {
       const { done } = await startCombined();
       const first = getWorker();
       const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
@@ -805,12 +814,24 @@ describe('GenerationBridge', () => {
       outOfMemory(first);
       await vi.advanceTimersByTimeAsync(2_000);
 
-      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
-      expect(generateRequests(getWorker())).toHaveLength(0);
-      void done;
+      const second = getWorker();
+      expect(generateRequests(second)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      second.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(second).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(second)).toHaveLength(1);
+      expect(await stateOf(generation)).toBe('pending');
     });
 
-    it('drops a preview that still waits for its debounce before a part runs', async () => {
+    it('holds a preview in its debounce while a part runs, then runs it', async () => {
       const { done } = await startCombined();
       const first = getWorker();
       const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
@@ -823,9 +844,20 @@ describe('GenerationBridge', () => {
       });
       await vi.advanceTimersByTimeAsync(2_000);
 
-      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
-      expect(generateRequests(getWorker())).toHaveLength(0);
-      void done;
+      const lidWorker = getWorker();
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(lidWorker).payload.requestId,
+        pieces: [piece('lid')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
     });
 
     // A newer export sent before the older one's answer lands on a worker

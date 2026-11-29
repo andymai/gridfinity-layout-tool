@@ -36,6 +36,8 @@ export interface BridgeGenerationContext {
   generationTimer: ReturnType<typeof setTimeout> | null;
   pendingResolve: ((result: GenerationResult) => void) | null;
   pendingReject: ((error: Error) => void) | null;
+  /** Posts the pending request under a new id; `resumePreview` sends it again. */
+  pendingSend: (() => void) | null;
   currentRequestId: string | null;
   onProgress: ProgressCallback | null;
   cancelCurrentRequest: () => void;
@@ -249,6 +251,7 @@ function dispatchGeneration(
       dedup?.cache.setPending(dedup.fingerprint);
       sendWhenReady(ctx, requestId, dispatch.timeoutMs, dispatch.message(requestId), dedup?.cache);
     };
+    ctx.pendingSend = send;
 
     if (dispatch.debounce) {
       ctx.debounceTimer = setTimeout(() => {

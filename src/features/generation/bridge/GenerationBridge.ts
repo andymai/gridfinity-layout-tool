@@ -123,6 +123,9 @@ export class GenerationBridge {
   generationTimer: ReturnType<typeof setTimeout> | null = null;
   pendingResolve: ((result: GenerationResult) => void) | null = null;
   pendingReject: ((error: Error) => void) | null = null;
+  pendingSend: (() => void) | null = null;
+  /** The pending generation waits for `resumePreview` while an export recovers. */
+  private previewHeld = false;
   onProgress: ProgressCallback | null = null;
   private requestCounter = 0;
   private destroyed = false;
@@ -436,13 +439,38 @@ export class GenerationBridge {
 
   /**
    * Replace the worker so the next request runs on a new kernel. The preview
-   * is cancelled first: a generation in flight would otherwise time out later
-   * and reset the new worker under that request, and one that waits for its
+   * is held first: a generation in flight would otherwise time out later and
+   * reset the new worker under that request, and one that waits for its
    * debounce would take the new kernel's memory.
    */
   resetWorker(reason: string): void {
-    this.cancel();
+    this.holdPreview();
     this.hardResetWorker(reason);
+  }
+
+  /**
+   * Stop the pending generation, in flight or in its debounce, but keep its
+   * promise: the preview hook ignores a cancelled generation, so a cancel
+   * would leave the preview loading until the next edit. A newer generation
+   * cancels it as usual.
+   */
+  holdPreview(): void {
+    if (!this.pendingSend) return;
+    if (this.debounceTimer !== null) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
+    }
+    this.clearGenerationTimer();
+    // A late answer to the old request belongs to no one now.
+    this.currentRequestId = null;
+    this.previewHeld = true;
+  }
+
+  /** Send the held generation again, to the current worker. */
+  resumePreview(): void {
+    if (!this.previewHeld) return;
+    this.previewHeld = false;
+    this.pendingSend?.();
   }
 
   /** Terminate the worker and clean up all resources */
@@ -787,6 +815,8 @@ export class GenerationBridge {
     this.clearGenerationTimer();
     this.pendingResolve = null;
     this.pendingReject = null;
+    this.pendingSend = null;
+    this.previewHeld = false;
     this.currentRequestId = null;
     this.onProgress = null;
     this.binCache.clearPending();

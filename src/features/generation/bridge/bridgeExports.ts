@@ -61,8 +61,10 @@ export interface BridgeExportContext {
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Replace the worker with a new one, which has a new kernel and an empty heap. */
   resetWorker: (reason: string) => void;
-  /** Cancel the preview, in flight or in its debounce, as `resetWorker` does. */
-  cancel: () => void;
+  /** Hold the preview, in flight or in its debounce, as `resetWorker` does. */
+  holdPreview: () => void;
+  /** Send a held preview to the current worker. */
+  resumePreview: () => void;
 }
 
 /**
@@ -208,32 +210,42 @@ export async function exportCombined(
       isLatest
     );
 
-  let attempt: CombinedAttempt;
+  const exportWithRecovery = async (): Promise<CombinedExportResult> => {
+    let attempt: CombinedAttempt;
+    try {
+      attempt = await request(undefined, options?.onProgress);
+    } catch (error) {
+      if (!canRunAgain(error) || !isLatest()) throw error;
+      // The crash reply already replaced the worker, and a second reset would
+      // orphan the start of that new worker.
+      ctx.holdPreview();
+      attempt = await request(undefined, options?.onProgress);
+    }
+
+    const { unfinished, ...first } = attempt;
+    if (!unfinished || unfinished.length === 0) return first;
+
+    const pieces = [...first.pieces];
+    let lidFaceGroups = first.lidFaceGroups;
+    for (const [index, companion] of unfinished.entries()) {
+      // A newer export owns the worker now; a reset would kill its request.
+      if (!isLatest()) throw new Error('Export superseded');
+      ctx.resetWorker('Worker was reset to export the next part on a new kernel');
+      const part = await request(companion);
+      pieces.push(...part.pieces);
+      lidFaceGroups ??= part.lidFaceGroups;
+      options?.onProgress?.(0.95 + (0.05 * (index + 1)) / unfinished.length);
+    }
+    return { ...first, pieces, lidFaceGroups };
+  };
+
   try {
-    attempt = await request(undefined, options?.onProgress);
-  } catch (error) {
-    if (!canRunAgain(error) || !isLatest()) throw error;
-    // The crash reply already replaced the worker, and a second reset would
-    // orphan the start of that new worker.
-    ctx.cancel();
-    attempt = await request(undefined, options?.onProgress);
+    return await exportWithRecovery();
+  } finally {
+    // Only once the export is over, so the preview cannot take the memory
+    // that the export's parts need.
+    ctx.resumePreview();
   }
-
-  const { unfinished, ...first } = attempt;
-  if (!unfinished || unfinished.length === 0) return first;
-
-  const pieces = [...first.pieces];
-  let lidFaceGroups = first.lidFaceGroups;
-  for (const [index, companion] of unfinished.entries()) {
-    // A newer export owns the worker now; a reset would kill its request.
-    if (!isLatest()) throw new Error('Export superseded');
-    ctx.resetWorker('Worker was reset to export the next part on a new kernel');
-    const part = await request(companion);
-    pieces.push(...part.pieces);
-    lidFaceGroups ??= part.lidFaceGroups;
-    options?.onProgress?.(0.95 + (0.05 * (index + 1)) / unfinished.length);
-  }
-  return { ...first, pieces, lidFaceGroups };
 }
 
 export function exportSplitBin(
