@@ -6,6 +6,8 @@ const mocks = vi.hoisted(() => ({
   init: vi.fn(),
   count: vi.fn(),
   histogram: vi.fn(),
+  reset: vi.fn(),
+  optOut: vi.fn(),
   analyticsEnabled: true,
 }));
 
@@ -14,7 +16,8 @@ vi.mock('posthog-js', () => ({
     init: mocks.init,
     capture: vi.fn(),
     identify: vi.fn(),
-    metrics: { count: mocks.count, histogram: mocks.histogram },
+    opt_out_capturing: mocks.optOut,
+    metrics: { count: mocks.count, histogram: mocks.histogram, reset: mocks.reset },
   },
 }));
 vi.mock('@/core/store/settings', () => ({
@@ -70,6 +73,8 @@ describe('recordMetric', () => {
     mocks.init.mockReset();
     mocks.count.mockReset();
     mocks.histogram.mockReset();
+    mocks.reset.mockReset();
+    mocks.optOut.mockReset();
     mocks.analyticsEnabled = true;
     vi.stubEnv('DEV', false);
     vi.stubEnv('VITE_PUBLIC_POSTHOG_KEY', 'phc_test');
@@ -127,6 +132,14 @@ describe('recordMetric', () => {
 
     expect(mocks.histogram).not.toHaveBeenCalled();
     expect(mocks.count).not.toHaveBeenCalled();
+  });
+
+  it('drops the samples that wait for the next flush when the user opts out', async () => {
+    const { init } = await started();
+    init.optOutAnalytics();
+
+    expect(mocks.optOut).toHaveBeenCalledTimes(1);
+    expect(mocks.reset).toHaveBeenCalledTimes(1);
   });
 
   it('records nothing in dev, where PostHog never starts', async () => {

@@ -176,6 +176,9 @@ export function isAnalyticsActive(): boolean {
 export function optOutAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_out_capturing();
+    // Metric samples wait in memory for up to a minute, and the flush does not
+    // check the opt-out, so drop them here.
+    posthogInstance.metrics.reset();
   }
 }
 
