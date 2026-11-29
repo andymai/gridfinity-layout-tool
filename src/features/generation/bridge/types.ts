@@ -11,6 +11,12 @@ export * from './responses';
 export * from './meshData';
 
 /**
+ * What a worker answers, with `KERNEL_CRASHED`, to a request that arrives
+ * after its kernel trapped. The request did no work, so it can run again.
+ */
+export const KERNEL_CRASHED_REFUSAL = 'Geometry kernel crashed and must be restarted';
+
+/**
  * Skip the Manifold draft when the exact build is expected to finish faster
  * than this (ms, predicted from the previous exact generation). A draft that's
  * replaced within ~a second reads as flicker — two visual jumps for no real
