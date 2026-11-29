@@ -1,0 +1,38 @@
+content/gridfinity-calculator.md
+  s_cbdce95362cca9::t_199085c65fe175 90,115,119
+content/what-is-gridfinity.md
+  s_cbdce95362cca9::t_199085c65fe175 110
+content/gridfinity-sizes.md
+  s_cbdce95362cca9::t_199085c65fe175 129,133
+public/calculator.js
+  s_cbdce95362cca9::t_9d31220f530ee7 37-38,43-44
+  s_cbdce95362cca9::t_199085c65fe175 62-66
+content/gridfinity-kitchen-drawer.md
+  s_cbdce95362cca9::t_199085c65fe175 53,90
+content/gridfinity-software.md
+  s_cbdce95362cca9::t_199085c65fe175 70,74
+content/gridfinity-drawers.md
+  s_cbdce95362cca9::t_199085c65fe175 90
+content/gridfinity-tool-drawer.md
+  s_cbdce95362cca9::t_199085c65fe175 53,96
+scripts/calculator-script.test.ts
+  s_cbdce95362cca9::t_fe3448690dfabd 16,41,68
+content/gridfinity-generator.md
+  s_cbdce95362cca9::t_199085c65fe175 115,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "010d30597c5f57cf06eaaa53096e760a8d381440",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
