@@ -51,7 +51,7 @@ describe('previewChanges', () => {
       'en'
     );
     expect(preview.lines).toEqual([
-      'Add “M3”, 1 × 1, at 3, 0',
+      'Add “M3”: 1 × 1 at 3, 0, height 3u',
       'Change “M3”: height 4u',
       'Put “Pliers” in the stash',
     ]);
@@ -61,6 +61,50 @@ describe('previewChanges', () => {
       ['M3', true],
     ]);
     expect(preview.stashed).toBe(1);
+  });
+
+  it('says where an added or moved bin goes, and what an added bin holds', () => {
+    const preview = previewChanges(
+      open,
+      {
+        summary: 'Add a top layer',
+        ops: [
+          { op: 'addLayer', ref: 'top' },
+          {
+            op: 'addBin',
+            layer: { ref: 'top' },
+            x: 0,
+            y: 0,
+            width: 1,
+            depth: 1,
+            height: 4,
+            label: 'M3',
+            category: { id: base.categories[0].id },
+            items: ['M3 x 8'],
+          },
+          {
+            op: 'addBin',
+            layer: { id: '__staging__' },
+            x: 0,
+            y: 0,
+            width: 2,
+            depth: 1,
+            height: 3,
+          },
+          { op: 'moveBin', bin: { id: 'b' }, layer: { ref: 'top' }, x: 2, y: 0 },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { id: 'layer1' }, x: 2, y: 0 },
+        ],
+      },
+      english,
+      'en'
+    );
+    expect(preview.lines).toEqual([
+      'Add a layer',
+      `Add “M3”: 1 × 1 at 0, 0, layer 2, height 4u, category “${base.categories[0].name}”, holds M3 x 8`,
+      'Add a bin: 2 × 1 in the stash, height 3u',
+      'Move “Glue” to 2, 0 on layer 2',
+      'Move “Pliers” to 2, 0 on layer 1',
+    ]);
   });
 
   it('names each value that an update sets', () => {

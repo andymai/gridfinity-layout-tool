@@ -71,7 +71,7 @@ describe('AskAiPanel', () => {
 
     expect(await screen.findByText('Ask AI suggests changes to this layout')).toBeInTheDocument();
     expect(bodyOf(0)).toMatchObject({ op: 'ask', door: 'app', page: 'app/layout' });
-    expect(screen.getByText('Add “M3 screws”, 1 × 1, at 3, 0')).toBeInTheDocument();
+    expect(screen.getByText('Add “M3 screws”: 1 × 1 at 3, 0, height 3u')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
 
     const before = useLayoutStore.getState().layout.bins.length;
