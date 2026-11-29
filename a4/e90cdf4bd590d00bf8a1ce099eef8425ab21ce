@@ -1,0 +1,46 @@
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_9839732df28ebd 77-109
+src/shared/photo/downscalePhoto.ts
+  s_cbdce95362cca9::t_fd40ae9bf56534 9,31
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_98b86e44c7221a 23-24,166-197,285-302,313-315
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_cbdce95362cca9::t_ed99f4df00451f 19,160-161,207,405
+src/features/bin-designer/components/panel/CutoutsSection/renderer/ghostPocketMarks.ts
+  s_cbdce95362cca9::t_9442e8b29869d2 43,45-47
+src/features/bin-designer/components/panel/CutoutsSection/renderer/useGhostFade.test.ts
+  s_cbdce95362cca9::t_698425884484fd 4,92-96
+  s_cbdce95362cca9::t_4da58c128098d9 55,80,90-91,97-102,105
+src/shared/photo/jpegMetadata.ts
+  s_cbdce95362cca9::t_99940930e2426b 36-38,158
+  s_cbdce95362cca9::t_fd40ae9bf56534 135
+  s_cbdce95362cca9::t_055d97caf476be 31,35,39-48,50,61,63,71,73-79,84-86,119-120,131-133,136-143,153,155-157,159
+src/features/bin-designer/components/panel/CutoutsSection/renderer/useGhostFade.ts
+  s_cbdce95362cca9::t_ed99f4df00451f 2,24-26,28-34,60
+src/shared/photo/jpegMetadata.test.ts
+  s_cbdce95362cca9::t_9a3340274fb2ea 73-118
+src/features/bin-designer/components/panel/CutoutsSection/renderer/ghostPocketMarks.test.ts
+  s_cbdce95362cca9::t_93e91b121e4fc0 3,90-111,120-130
+  s_cbdce95362cca9::t_99940930e2426b 112-119
+  s_cbdce95362cca9::t_d620a634302794 131-132
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_cbdce95362cca9::t_ed99f4df00451f 943
+src/features/bin-designer/components/panel/CutoutsSection/renderer/GhostPockets3D.tsx
+  s_cbdce95362cca9::t_ed99f4df00451f 15,83-84,89,92-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4e90cdf4bd590d00bf8a1ce099eef8425ab21ce",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
