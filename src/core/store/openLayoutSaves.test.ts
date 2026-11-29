@@ -189,6 +189,15 @@ describe('open layout saves', () => {
       expect(leave).not.toHaveBeenCalled();
     });
 
+    it('leaves an unedited copy that sync pulled without a save, so the pull stays newest', async () => {
+      open('kept');
+      notePulledCopy('kept', Date.now() + 60_000, useLayoutStore.getState().layout);
+      const leave = vi.fn();
+      expect(await leaveOpenLayout(leave)).toEqual(ok(undefined));
+      expect(saved).toEqual([]);
+      expect(leave).toHaveBeenCalledOnce();
+    });
+
     it('leaves a shared preview without a save', async () => {
       useLayoutStore.getState().importLayout(createDefaultLayout(), SHARED_PREVIEW_ID, 'init');
       const leave = vi.fn();
