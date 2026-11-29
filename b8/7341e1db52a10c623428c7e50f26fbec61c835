@@ -1,0 +1,39 @@
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_fdc8e0c8f84108 98-99,170
+src/features/generation/bridge/bridgeMessageHandler.ts
+  s_cbdce95362cca9::t_8756ac0e80f3c8 191,198-199,207-208
+src/features/bin-designer/components/preview/SlideTrayMesh/SlideTrayMesh.tsx
+  s_cbdce95362cca9::t_8756ac0e80f3c8 7-8,86-92
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_cbdce95362cca9::t_8756ac0e80f3c8 43-55,58-60,63-65,67,69,106-108,114-116,119,144-145
+src/features/bin-designer/components/preview/SlideTrayMesh/SlideTrayMesh.test.tsx
+  s_cbdce95362cca9::t_0602c4970fed70 62,71,79-82,102-107
+  s_cbdce95362cca9::t_fef6b59cdc9ba6 108-109
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_cbdce95362cca9::t_533949581bd5bf 129-133
+  s_cbdce95362cca9::t_af8224a6114378 180
+src/features/generation/worker/generators/slideOrchestrator.test.ts
+  s_cbdce95362cca9::t_f000604a1dc7af 6-13,67-88
+src/features/generation/worker/handlers/workerContext.ts
+  s_cbdce95362cca9::t_8756ac0e80f3c8 233-234,351-352
+src/features/generation/bridge/meshData.ts
+  s_cbdce95362cca9::t_8756ac0e80f3c8 178-180
+src/features/generation/bridge/responses.ts
+  s_cbdce95362cca9::t_8756ac0e80f3c8 155,161-162
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b87341e1db52a10c623428c7e50f26fbec61c835",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
