@@ -1,0 +1,52 @@
+src/agent/reader/changes.ts
+  s_cbdce95362cca9::t_dac7c3584ab328 40-44
+src/agent/reader/baseplateChanges.test.ts
+  s_cbdce95362cca9::t_b99ff6f7ef5b1a 114-122
+src/shell/AskAi/adapters/designRules.ts
+  s_cbdce95362cca9::t_63cd60382b2b5e 27-32,36-40,42,71,74-77,107-109,112,121-123
+  s_cbdce95362cca9::t_1a357acc7618b2 99
+  s_cbdce95362cca9::t_6397c941a2e291 2,87-98,100-104,133-136
+  s_cbdce95362cca9::t_dd54842aa9cf8c 124,137-138
+src/test/hostileProposals.ts
+  s_cbdce95362cca9::t_b0ce683c5c5ddf 76-77,201-218,220-223,268-271,319-326,339-340
+  s_cbdce95362cca9::t_eee62bad4af913 33-36,100,151,153-154
+  s_cbdce95362cca9::t_167beae0601e90 335-338,341
+  s_cbdce95362cca9::t_762603ee736fe9 1-32,39-49,52-75,78-80,83-84,86-99,103-150,152,156-200,219,224-240,245-253,255-267,272,274-278,313,315-318,327-334,342-349
+  s_cbdce95362cca9::t_4040bf69ba91e8 37-38,50-51,81-82,85,155
+  s_cbdce95362cca9::t_8a685963987108 241-244,254,273,279-312,314
+  s_cbdce95362cca9::t_f8b809dcfb97dd 101-102
+src/agent/reader/baseplateChanges.ts
+  s_cbdce95362cca9::t_dac7c3584ab328 7,69,105-108
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_eee62bad4af913 216-222,273,391,393-394,396-397,399-402,408
+  s_cbdce95362cca9::t_9bede11ac87b10 68-79,143,378-379,411-412,414-420
+  s_cbdce95362cca9::t_b0ce683c5c5ddf 16,332-337,432
+  s_cbdce95362cca9::t_90135eb51ac5be 1-15,17-21,23-25,32-67,80-138,142,144-215,223-264,266-269,272,274-323,326,328-331,338-356,380-385,387-390,392,395,403-407,409-410,413,421-422,424-428,430-431,433-444
+  s_cbdce95362cca9::t_aeddf6a7e2eca1 398
+  s_cbdce95362cca9::t_0af3f0913d512e 22,324-325,327
+  s_cbdce95362cca9::t_7176693632a5f9 26-31,270-271,429
+  s_cbdce95362cca9::t_7c06028874d21f 357-377,423
+  s_cbdce95362cca9::t_63cd60382b2b5e 139-141,265,386
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_5d217430b56c10 74-101
+src/core/cqrs/changeSet/schema.ts
+  s_cbdce95362cca9::t_6397c941a2e291 39-42,44-45,48-49
+src/agent/reader/designChanges.ts
+  s_cbdce95362cca9::t_dac7c3584ab328 5,60,153-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c34b389efa0080d2b2670d042487a95e968ee545",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
