@@ -1,12 +1,12 @@
 /**
- * A `#share=` or `#plan=` link carries a whole layout or plan, labels and
- * items included, in its hash. PostHog puts the address on every event, and
+ * A `#share=`, `#plan=` or `#changes=` link carries a whole layout, plan or
+ * change set, labels and items included, in its hash. PostHog puts the address on every event, and
  * session replay records it, so neither may see that hash. This module
  * imports nothing: init.ts is on the path from the stores to trackEvent, and
  * the storage modules that read links would close an import cycle there.
  */
 const isLinkContent = (hash: string): boolean =>
-  hash.includes('share=') || hash.startsWith('#plan=');
+  hash.includes('share=') || hash.startsWith('#plan=') || hash.startsWith('#changes=');
 
 export function linkContentInAddressBar(): boolean {
   return typeof window !== 'undefined' && isLinkContent(window.location.hash);

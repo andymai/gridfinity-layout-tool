@@ -8,8 +8,10 @@ afterEach(() => {
 });
 
 describe('link content in analytics', () => {
-  it('knows a share or plan link from any other hash', () => {
+  it('knows a share, plan or changes link from any other hash', () => {
     window.history.replaceState(null, '', '/#plan=v1.abc');
+    expect(linkContentInAddressBar()).toBe(true);
+    window.history.replaceState(null, '', '/#changes=v1.abc');
     expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#share=eyJ');
     expect(linkContentInAddressBar()).toBe(true);
