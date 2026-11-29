@@ -1,7 +1,8 @@
 import { STAGING_ID } from '@/core/constants';
 import type { Bin, Layout } from '@/core/types';
+import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { findStackViolations, getRestingStack } from '@/shared/utils/restingStack';
-import { canPlaceBin } from '@/shared/utils/validationPlacement';
+import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckCode, CheckFinding } from '@/agent/contract';
 
@@ -38,6 +39,20 @@ export function checkLayout(layout: Layout): CheckFinding[] {
     if (placed.reason === 'collision') overlap.push(bin);
     else if (placed.reason !== 'invalid_layer' && placed.reason !== 'exceeds_height') {
       outside.push(bin);
+    }
+  }
+  // The edit check passes a slanted bin's problems that are there already, so
+  // its end support and what it leans over are checked as they stand.
+  for (const bin of layout.bins) {
+    if (!layers.has(bin.layerId)) continue;
+    const slant = placedSlant(bin, layout);
+    if (slant === null) continue;
+    if (slant.support && !insideDrawer(slant.support, layout).valid && !outside.includes(bin)) {
+      outside.push(bin);
+    }
+    for (const conflict of slantConflicts(bin, slant, layout)) {
+      const list = conflict.kind === 'collision' ? overlap : outside;
+      if (!list.includes(bin)) list.push(bin);
     }
   }
   // Placement reports only heights that a move would add, so the stack as it stands says which are too tall.

@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Al aanwezig",
   "askAi.change.mapLabel": "De layout na de wijzigingen",
   "askAi.change.refused": "Deze wijzigingen passen nu niet in de layout: {reason}",
+  "askAi.change.refusedPlate": "Deze wijzigingen passen nu niet bij de basisplaat: {reason}",
   "askAi.change.unavailable": "Open een van je eigen layouts om wijzigingen toe te passen. Een gedeelde voorbeeldweergave neemt geen wijzigingen aan.",
   "askAi.change.otherLayout": "Deze wijzigingen zijn voor een andere layout. Open die layout opnieuw om ze toe te passen.",
   "askAi.change.layoutOnly": "Deze wijzigingen zijn voor de layout-editor. Schakel naar {tool} om ze toe te passen.",

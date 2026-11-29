@@ -1,6 +1,7 @@
 import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { getCommandSchema } from '@/core/cqrs/validation/schemas';
-import type { StoredBaseplateParams } from '@/core/types';
+import type { Drawer, StoredBaseplateParams } from '@/core/types';
+import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
 import { pathFits, valueAt, withValueAt } from './settingsPatch';
@@ -93,9 +94,25 @@ const same = (a: unknown, b: unknown): boolean =>
  * layout command runs, and the app's own clean-up must keep every value as
  * given, so a value out of range is refused instead of quietly changed.
  */
+/** The drawer fields that size a plate synced to its layout. */
+export type PlateDrawer = Pick<Drawer, 'width' | 'depth' | 'fractionalEdgeX' | 'fractionalEdgeY'>;
+
+// The generator plans a custom split only when it still describes the plate,
+// and drops it in silence otherwise, so a proposal must fit before it applies.
+function splitFits(params: StoredBaseplateParams, drawer: PlateDrawer): boolean {
+  if (params.splitOverride === undefined) return true;
+  const synced = params.syncWithLayout !== false;
+  const width = synced ? drawer.width : (params.baseplateWidth ?? drawer.width);
+  const depth = synced ? drawer.depth : (params.baseplateDepth ?? drawer.depth);
+  const edgeX = synced ? (drawer.fractionalEdgeX ?? 'end') : (params.fractionalEdgeX ?? 'end');
+  const edgeY = synced ? (drawer.fractionalEdgeY ?? 'end') : (params.fractionalEdgeY ?? 'end');
+  return normalizeSplitOverride(params.splitOverride, width, depth, edgeX, edgeY) !== undefined;
+}
+
 export function prepareBaseplateChanges(
   stored: StoredBaseplateParams,
-  input: unknown
+  input: unknown,
+  drawer?: PlateDrawer
 ): PreparedBaseplate {
   const parsed = proposeBaseplateChangesInput.safeParse(input);
   if (!parsed.success) return { kind: 'invalid' };
@@ -128,6 +145,13 @@ export function prepareBaseplateChanges(
         `The app would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`
       );
     }
+  }
+  const splitTouched = paths.some((path) => path.split('.')[0] === 'splitOverride');
+  if (splitTouched && drawer !== undefined && !splitFits(cleaned, drawer)) {
+    return refused(
+      'splitOverride',
+      'The columns must add up to the plate width and the rows to its depth, in whole grid cells, with any half cell on its fractional edge.'
+    );
   }
   const changes = paths
     .map((path) => ({ path, from: valueAt(stored, path), to: valueAt(cleaned, path) }))

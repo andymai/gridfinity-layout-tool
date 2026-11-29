@@ -7197,6 +7197,7 @@ const en: Record<string, string> = {
   'askAi.change.legendKept': 'Already there',
   'askAi.change.mapLabel': 'The layout after the changes',
   'askAi.change.refused': 'These changes do not fit the layout now: {reason}',
+  'askAi.change.refusedPlate': 'These changes do not fit the baseplate now: {reason}',
   'askAi.change.unavailable':
     'Open one of your own layouts to apply changes. A shared preview takes no changes.',
   'askAi.change.otherLayout':

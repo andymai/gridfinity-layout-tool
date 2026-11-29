@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Bereits vorhanden",
   "askAi.change.mapLabel": "Das Layout nach den Änderungen",
   "askAi.change.refused": "Diese Änderungen passen jetzt nicht zum Layout: {reason}",
+  "askAi.change.refusedPlate": "Diese Änderungen passen jetzt nicht zur Grundplatte: {reason}",
   "askAi.change.unavailable": "Öffne eines deiner eigenen Layouts, um Änderungen anzuwenden. Eine geteilte Vorschau nimmt keine Änderungen an.",
   "askAi.change.otherLayout": "Diese Änderungen sind für ein anderes Layout. Öffne dieses Layout wieder, um sie anzuwenden.",
   "askAi.change.layoutOnly": "Diese Änderungen sind für den Layout-Editor. Wechsle zu {tool}, um sie anzuwenden.",

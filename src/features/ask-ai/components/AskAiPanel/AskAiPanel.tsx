@@ -81,6 +81,15 @@ export function AskAiPanel({
   const draft = useAskAiStore((s) => s.draft);
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
+  // A /check that waits for its findings sends them only if nothing ended it meanwhile.
+  const checkToken = useRef(0);
+  useEffect(() => {
+    checkToken.current++;
+    const tokens = checkToken;
+    return () => {
+      tokens.current++;
+    };
+  }, [mode]);
   const scroller = useRef<HTMLDivElement>(null);
   const working = chat.exchanges.some(isLive);
   const last = chat.exchanges.at(-1);
@@ -141,6 +150,7 @@ export function AskAiPanel({
   const [commandError, setCommandError] = useState<string | null>(null);
 
   function newChat(): void {
+    checkToken.current++;
     setHelpOpen(false);
     useAskAiPrefs.getState().newChat();
     chatSession().newChat();
@@ -179,11 +189,14 @@ export function AskAiPanel({
       ask,
       check: (typed) => {
         setDraft('');
+        const token = ++checkToken.current;
         void (async () => {
           try {
             const findings = (await adapter?.check?.()) ?? [];
+            if (token !== checkToken.current) return;
             ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
           } catch {
+            if (token !== checkToken.current) return;
             // A failed check asks nothing: no findings would read as a clean result.
             setDraft(typed);
             setCommandError(t('askAi.command.checkFailed'));

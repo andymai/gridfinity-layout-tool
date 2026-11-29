@@ -53,7 +53,7 @@ type PreparedBaseplate =
   | { kind: 'invalid' };
 
 interface BaseplateCode {
-  prepareBaseplateChanges(stored: unknown, input: unknown): PreparedBaseplate;
+  prepareBaseplateChanges(stored: unknown, input: unknown, drawer?: unknown): PreparedBaseplate;
 }
 
 // Computed paths, so the type-check of this folder does not follow them.
@@ -114,7 +114,7 @@ export function appCode(): Promise<AppCode> {
         BaseplateCode,
         { checkLayout(layout: unknown): CheckFinding[] },
       ];
-    type Plain = { baseplateParams?: unknown };
+    type Plain = { baseplateParams?: unknown; drawer?: unknown };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
     const open = (design: AppDesign) => ({
@@ -141,7 +141,8 @@ export function appCode(): Promise<AppCode> {
       prepareBaseplate: (layout, input) =>
         baseplate.prepareBaseplateChanges(
           (layout as unknown as Plain).baseplateParams ?? DEFAULT_PLATE,
-          input
+          input,
+          (layout as unknown as Plain).drawer
         ),
       withBaseplate: (layout, params) =>
         ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,

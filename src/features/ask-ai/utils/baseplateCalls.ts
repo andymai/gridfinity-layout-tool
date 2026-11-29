@@ -63,7 +63,7 @@ export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
     data: empty,
   };
   if (open === null) return { ...base, unavailable: true };
-  const prepared = prepareBaseplateChanges(settingsOf(open.layout), call.input);
+  const prepared = prepareBaseplateChanges(settingsOf(open.layout), call.input, open.layout.drawer);
   if (prepared.kind === 'invalid') {
     return { ...base, unavailable: false, settled: refusal('The changes do not fit the tool.') };
   }
@@ -74,6 +74,18 @@ export function prepareBaseplateCall(call: BrowserCall): PreparedCall {
 }
 
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
+
+/**
+ * The changes run again on the open layout's settings as they are now, for a
+ * preview or for the card, so an edit since the card first showed is in them.
+ * Null when another layout is open or the changes no longer prepare.
+ */
+export function currentBaseplateChange(call: PreparedCall) {
+  const data = call.data as BaseplateCallData | null;
+  const open = ownLayout();
+  if (data === null || open === null || open.id !== data.layoutId) return null;
+  return prepareBaseplateChanges(settingsOf(open.layout), data.input, open.layout.drawer);
+}
 
 /**
  * Applies baseplate changes that the reader approved, as one layout command
@@ -88,7 +100,7 @@ export function applyBaseplateCall(
   const open = ownLayout();
   if (open === null) return Promise.reject(new Error('No layout of the reader is open.'));
   if (open.id !== data.layoutId) return Promise.resolve(refusal(OTHER_LAYOUT));
-  const prepared = prepareBaseplateChanges(settingsOf(open.layout), data.input);
+  const prepared = prepareBaseplateChanges(settingsOf(open.layout), data.input, open.layout.drawer);
   if (prepared.kind === 'refused') return Promise.resolve(prepared.data);
   if (prepared.kind === 'invalid')
     return Promise.resolve(refusal('The changes do not fit the tool.'));

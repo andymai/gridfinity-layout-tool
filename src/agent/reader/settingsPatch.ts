@@ -2,11 +2,14 @@
  * Whether a dotted path stays within the lists it passes through: an index may
  * name an item or the end of its list, and no more than `maxItems` in all.
  */
+// A plain index only: "01" would write item 1 and read a key named "01".
+const INDEX = /^(0|[1-9]\d*)$/;
+
 export function pathFits(settings: unknown, path: string, maxItems: number): boolean {
   let at: unknown = settings;
   for (const key of path.split('.')) {
     if (Array.isArray(at)) {
-      if (!/^\d+$/.test(key)) return false;
+      if (!INDEX.test(key)) return false;
       const index = Number(key);
       if (index > at.length || index >= maxItems) return false;
     }
@@ -27,7 +30,7 @@ export function valueAt(settings: unknown, path: string): unknown {
 }
 
 function withKey(target: unknown, key: string, value: unknown): unknown {
-  if (Array.isArray(target) && /^\d+$/.test(key)) {
+  if (Array.isArray(target) && INDEX.test(key)) {
     const next: unknown[] = [...(target as unknown[])];
     next[Number(key)] = value;
     return next;

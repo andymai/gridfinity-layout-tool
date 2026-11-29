@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Finnes fra før",
   "askAi.change.mapLabel": "Layouten etter endringene",
   "askAi.change.refused": "Disse endringene passer ikke i layouten nå: {reason}",
+  "askAi.change.refusedPlate": "Disse endringene passer ikke til bunnplaten nå: {reason}",
   "askAi.change.unavailable": "Åpne en av dine egne layouter for å bruke endringer. En delt forhåndsvisning tar ikke imot endringer.",
   "askAi.change.otherLayout": "Disse endringene er for en annen layout. Åpne den layouten igjen for å bruke dem.",
   "askAi.change.layoutOnly": "Disse endringene er for layoutredigereren. Bytt til {tool} for å bruke dem.",

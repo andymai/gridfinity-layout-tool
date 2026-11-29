@@ -199,6 +199,32 @@ describe('AskAiPanel', () => {
     });
   });
 
+  it('drops a check that ends after New chat, and sends nothing', async () => {
+    let finish: (findings: CheckFinding[]) => void = () => undefined;
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => new Promise<CheckFinding[]>((resolve) => (finish = resolve))),
+    };
+    useAskAiPrefs.getState().allowReadsForChat();
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'Hi.' }] }]])
+    );
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('Hello?');
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    finish([{ code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] }]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('says when the checks could not run, and sends nothing', async () => {
     const adapter = {
       place: () => 'app/layout',

@@ -59,6 +59,33 @@ describe('the baseplate adapter', () => {
     expect(checkBaseplate()).toContainEqual(expect.objectContaining({ code: 'pieceOverBed' }));
   });
 
+  it('previews the change on the settings as they are now', () => {
+    useLayoutStore.setState((state) => ({
+      layout: {
+        ...state.layout,
+        baseplateParams: { ...DEFAULT_BASEPLATE_PARAMS, paddingRight: mm(7) },
+      },
+    }));
+    baseplateAdapter.preview?.({
+      id: 'b',
+      kind: 'change',
+      title: 'Magnets',
+      preview: null,
+      data: {
+        tool: 'baseplate',
+        input: { summary: 'Magnets', set: [{ path: 'magnetHoles', value: true }] },
+        layoutId: 'desk',
+        changes: [],
+        params: { ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true },
+      },
+      unavailable: false,
+    });
+    expect(useBaseplatePageStore.getState().previewParams).toMatchObject({
+      magnetHoles: true,
+      paddingRight: 7,
+    });
+  });
+
   it('shows a preview only on the layout that the change was for', () => {
     const params = { ...DEFAULT_BASEPLATE_PARAMS, paddingLeft: mm(4) };
     baseplateAdapter.preview?.({
@@ -79,10 +106,16 @@ describe('the baseplate adapter', () => {
       kind: 'change',
       title: 'Pad',
       preview: null,
-      data: { tool: 'baseplate', input: {}, layoutId: 'desk', changes: [], params },
+      data: {
+        tool: 'baseplate',
+        input: { summary: 'Pad', set: [{ path: 'paddingLeft', value: 4 }] },
+        layoutId: 'desk',
+        changes: [],
+        params,
+      },
       unavailable: false,
     });
-    expect(useBaseplatePageStore.getState().previewParams).toBe(params);
+    expect(useBaseplatePageStore.getState().previewParams).toMatchObject({ paddingLeft: 4 });
     baseplateAdapter.clearPreview?.();
     expect(useBaseplatePageStore.getState().previewParams).toBeNull();
   });

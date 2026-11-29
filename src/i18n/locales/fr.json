@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Déjà là",
   "askAi.change.mapLabel": "Le layout après les modifications",
   "askAi.change.refused": "Ces modifications ne conviennent plus au layout : {reason}",
+  "askAi.change.refusedPlate": "Ces modifications ne conviennent plus à la plaque de base : {reason}",
   "askAi.change.unavailable": "Ouvrez un de vos propres layouts pour appliquer des modifications. Un aperçu partagé n'accepte aucune modification.",
   "askAi.change.otherLayout": "Ces modifications concernent un autre layout. Rouvrez ce layout pour les appliquer.",
   "askAi.change.layoutOnly": "Ces modifications concernent l’éditeur de layout. Passez à {tool} pour les appliquer.",

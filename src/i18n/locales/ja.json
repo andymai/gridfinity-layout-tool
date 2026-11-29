@@ -5783,6 +5783,7 @@
   "askAi.change.legendKept": "既存",
   "askAi.change.mapLabel": "変更後のレイアウト",
   "askAi.change.refused": "これらの変更は現在のレイアウトに合いません: {reason}",
+  "askAi.change.refusedPlate": "これらの変更は現在のベースプレートに合いません: {reason}",
   "askAi.change.unavailable": "変更を適用するには、自分のレイアウトを開いてください。共有プレビューには変更を適用できません。",
   "askAi.change.otherLayout": "この変更は別のレイアウト用です。適用するには、そのレイアウトをもう一度開いてください。",
   "askAi.change.layoutOnly": "この変更はレイアウトエディター用です。適用するには、{tool}に切り替えてください。",

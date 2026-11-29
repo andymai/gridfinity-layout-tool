@@ -3,8 +3,7 @@ import { summarizeBaseplate } from '@/agent/reader/designs';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
-import { isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
-import type { BaseplateCallData } from '@/features/ask-ai/utils/baseplateCalls';
+import { currentBaseplateChange, isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { storedGenerationInput } from '@/features/baseplate/hooks/storedGenerationInput';
 import { setBaseplatePreview } from '@/features/baseplate/store/baseplatePageStore';
@@ -52,10 +51,9 @@ export const baseplateAdapter: AskAiAdapter = {
   openDesign: () => null,
   preview: (call) => {
     if (!isBaseplateCall(call)) return;
-    const data = call.data as BaseplateCallData;
-    // A card stays in the chat across layouts; it shows only on its own.
-    if (data.params === null || data.layoutId !== useLayoutStore.getState().activeLayoutId) return;
-    setBaseplatePreview(data.params);
+    // On the settings as they are now, and only on the card's own layout, as Apply runs it.
+    const prepared = currentBaseplateChange(call);
+    if (prepared?.kind === 'preview') setBaseplatePreview(prepared.params);
   },
   clearPreview: () => setBaseplatePreview(null),
   check: () => Promise.resolve(checkBaseplate()),

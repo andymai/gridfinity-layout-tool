@@ -5783,6 +5783,7 @@
   "askAi.change.legendKept": "已有",
   "askAi.change.mapLabel": "更改后的布局",
   "askAi.change.refused": "这些更改目前不适合此布局：{reason}",
+  "askAi.change.refusedPlate": "这些更改现在不适合底板：{reason}",
   "askAi.change.unavailable": "请打开你自己的布局来应用更改。共享预览不接受更改。",
   "askAi.change.otherLayout": "这些更改是针对另一个布局的。请重新打开那个布局来应用它们。",
   "askAi.change.layoutOnly": "这些更改是针对布局编辑器的。请切换到{tool}来应用它们。",

@@ -6109,6 +6109,7 @@
   "askAi.change.legendKept": "Stávající",
   "askAi.change.mapLabel": "Rozvržení po změnách",
   "askAi.change.refused": "Tyto změny se teď do rozvržení nehodí: {reason}",
+  "askAi.change.refusedPlate": "Tyto změny se teď nehodí k základní desce: {reason}",
   "askAi.change.unavailable": "Ke změnám otevři jedno ze svých vlastních rozvržení. Sdílený náhled změny nepřijímá.",
   "askAi.change.otherLayout": "Tyto změny jsou pro jiné rozvržení. Ke změnám to rozvržení znovu otevři.",
   "askAi.change.layoutOnly": "Tyto změny jsou pro editor rozvržení. Přepni na {tool} a použij je.",

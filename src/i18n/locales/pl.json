@@ -6269,6 +6269,7 @@
   "askAi.change.legendKept": "Istniejące",
   "askAi.change.mapLabel": "Układ po zmianach",
   "askAi.change.refused": "Te zmiany nie pasują teraz do układu: {reason}",
+  "askAi.change.refusedPlate": "Te zmiany nie pasują teraz do płyty bazowej: {reason}",
   "askAi.change.unavailable": "Otwórz jeden ze swoich układów, aby zastosować zmiany. Udostępniony podgląd nie przyjmuje zmian.",
   "askAi.change.otherLayout": "Te zmiany dotyczą innego układu. Otwórz ten układ ponownie, aby je zastosować.",
   "askAi.change.layoutOnly": "Te zmiany dotyczą edytora układu. Przełącz na {tool}, aby je zastosować.",

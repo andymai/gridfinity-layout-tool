@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useTranslation } from '@/i18n';
+import { useLayoutStore } from '@/core/store';
+import { currentBaseplateChange } from '../../utils/baseplateCalls';
 import type { BaseplateCallData } from '../../utils/baseplateCalls';
 import { baseplateRows } from '../../utils/settingRows';
 
@@ -13,8 +15,15 @@ export function AskAiSettingChanges({
   readonly previewing: boolean;
 }) {
   const t = useTranslation();
-  const data = call.data as BaseplateCallData | null;
-  const groups = useMemo(() => baseplateRows(data?.changes ?? [], t), [data, t]);
+  // The settings can change while the card waits, so the rows follow them, as Apply does.
+  const live = useLayoutStore((s) => s.layout.baseplateParams);
+  const { now, groups } = useMemo(() => {
+    void live;
+    const current = currentBaseplateChange(call);
+    const sent = (call.data as BaseplateCallData | null)?.changes ?? [];
+    const changes = current?.kind === 'preview' ? current.changes : sent;
+    return { now: current, groups: baseplateRows(changes, t) };
+  }, [call, live, t]);
   return (
     <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
       {groups.length > 0 && (
@@ -38,6 +47,11 @@ export function AskAiSettingChanges({
             </li>
           ))}
         </ul>
+      )}
+      {now?.kind === 'refused' && now.data.outcome === 'refused' && (
+        <p className="text-xs text-warning" role="status">
+          {t('askAi.change.refusedPlate', { reason: now.data.reason })}
+        </p>
       )}
       {call.unavailable && (
         <p className="text-xs text-content-secondary">{t('askAi.change.unavailable')}</p>

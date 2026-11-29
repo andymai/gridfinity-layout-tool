@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import { binId, gridUnits, heightUnits } from '@/core/types';
+import { placedSlant } from '@/shared/utils/placedSlant';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { checkFinding } from '@/agent/contract';
 import { checkLayout } from './layoutChecks';
@@ -25,6 +26,26 @@ describe('checkLayout', () => {
       { code: 'binsInStash', severity: 'warning', count: 1, names: ['Spare'] },
     ]);
     for (const found of findings) expect(checkFinding.safeParse(found).success).toBe(true);
+  });
+
+  it('finds a slanted bin whose end support runs into another bin', () => {
+    const layout = createTestLayout({
+      drawer: { width: gridUnits(6), depth: gridUnits(6), height: heightUnits(20) },
+      bins: [
+        createTestBin({
+          id: binId('lean'),
+          label: 'Lean',
+          width: gridUnits(2),
+          height: heightUnits(12),
+          slant: { angleDeg: 45, side: 'back', endSupport: true },
+        }),
+        createTestBin({ id: binId('next'), label: 'Next', y: gridUnits(1), width: gridUnits(2) }),
+      ],
+    });
+    expect(placedSlant(layout.bins[0], layout)?.support).toMatchObject({ y: 1 });
+    expect(checkLayout(layout)).toContainEqual(
+      expect.objectContaining({ code: 'binsOverlap', names: expect.arrayContaining(['Lean']) })
+    );
   });
 
   it('finds nothing in a layout that follows the rules', () => {

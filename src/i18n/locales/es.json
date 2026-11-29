@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Ya estaba",
   "askAi.change.mapLabel": "El diseño después de los cambios",
   "askAi.change.refused": "Estos cambios no encajan ahora en el diseño: {reason}",
+  "askAi.change.refusedPlate": "Estos cambios ya no encajan en la base: {reason}",
   "askAi.change.unavailable": "Abre uno de tus propios diseños para aplicar cambios. Una vista previa compartida no admite cambios.",
   "askAi.change.otherLayout": "Estos cambios son para otro diseño. Vuelve a abrir ese diseño para aplicarlos.",
   "askAi.change.layoutOnly": "Estos cambios son para el editor de diseños. Cambia a {tool} para aplicarlos.",

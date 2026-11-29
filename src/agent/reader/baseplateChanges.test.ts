@@ -82,6 +82,28 @@ describe('prepareBaseplateChanges', () => {
     });
   });
 
+  it('refuses a split that does not fit the plate, and a list index that is not plain', () => {
+    const drawer = { width: gridUnits(4), depth: gridUnits(3) };
+    const split = (cols: number[], rows: number[]) =>
+      prepareBaseplateChanges(
+        stored,
+        { summary: 'Split', set: [{ path: 'splitOverride', value: { cols, rows } }] },
+        drawer
+      );
+    expect(split([1, 1], [3])).toMatchObject({ kind: 'refused', data: { path: 'splitOverride' } });
+    expect(split([2, 2], [3]).kind).toBe('preview');
+    const withSplit = {
+      ...stored,
+      splitOverride: { cols: [gridUnits(2), gridUnits(2)], rows: [gridUnits(3)] },
+    };
+    expect(
+      prepareBaseplateChanges(withSplit, {
+        summary: 'Split',
+        set: [{ path: 'splitOverride.cols.01', value: 3 }],
+      })
+    ).toMatchObject({ kind: 'refused', data: { path: 'splitOverride.cols.01' } });
+  });
+
   it('takes an object in any key order', () => {
     const prepared = run([
       { path: 'screwHoles', value: { headStyle: 'countersink', diameter: 3.4, enabled: true } },

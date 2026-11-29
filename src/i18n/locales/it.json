@@ -5945,6 +5945,7 @@
   "askAi.change.legendKept": "Già presente",
   "askAi.change.mapLabel": "Il layout dopo le modifiche",
   "askAi.change.refused": "Queste modifiche ora non si adattano al layout: {reason}",
+  "askAi.change.refusedPlate": "Queste modifiche ora non si adattano alla baseplate: {reason}",
   "askAi.change.unavailable": "Apri uno dei tuoi layout per applicare le modifiche. Un'anteprima condivisa non accetta modifiche.",
   "askAi.change.otherLayout": "Queste modifiche sono per un altro layout. Riapri quel layout per applicarle.",
   "askAi.change.layoutOnly": "Queste modifiche sono per l’editor del layout. Passa a {tool} per applicarle.",
