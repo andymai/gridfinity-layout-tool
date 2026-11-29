@@ -58,13 +58,14 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTop = el.scrollHeight;
   }, [progress]);
 
+  // A later answer can show a plan from a condensed answer by its handle.
   const plans = useMemo(
     () =>
-      Object.assign({}, ...chat.exchanges.map((exchange) => exchange.plans)) as Record<
-        string,
-        PlanView
-      >,
-    [chat.exchanges]
+      Object.assign(
+        {},
+        ...[...chat.earlier, ...chat.exchanges].map((exchange) => exchange.plans)
+      ) as Record<string, PlanView>,
+    [chat.earlier, chat.exchanges]
   );
 
   const showMe = useMemo<ShowMe | undefined>(

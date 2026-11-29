@@ -16,6 +16,12 @@ export const SIZE_BUDGET_TOKENS = 150_000;
 /** The second limit: the request body, which holds every signed turn. */
 export const MAX_BODY_BYTES = 512 * 1024;
 
+/**
+ * The compact op's body cap. One reply can add a large turn after the last
+ * check, so it takes more than an ask, under Vercel's 4.5 MB request limit.
+ */
+export const MAX_COMPACT_BODY_BYTES = 4 * MAX_BODY_BYTES;
+
 // English text runs about four bytes of JSON to a token; three keeps the
 // estimate high for other scripts and for signatures.
 const BYTES_PER_TOKEN = 3;

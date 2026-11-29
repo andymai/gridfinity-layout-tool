@@ -476,6 +476,25 @@ describe('the chat size', () => {
     expect(state.fill).toBeLessThan(0.51);
   });
 
+  it('does not send the question into a new chat that the reader starts while the chat condenses', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?'], 181_000);
+    fetchMock.mockImplementationOnce(
+      (_url, init) =>
+        new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError'))
+          );
+        })
+    );
+    const asked = session.ask('F?', '/');
+    await vi.waitFor(() => expect(state.compacting).toBe(true));
+    session.newChat();
+    await asked;
+    expect(fetchMock).toHaveBeenCalledTimes(6);
+    expect(bodyOf(5).op).toBe('compact');
+    expect(state.exchanges).toEqual([]);
+  });
+
   it('starts a new chat with no fill and nothing condensed', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
@@ -624,6 +643,27 @@ describe('the app door', () => {
       expect(apply).toHaveBeenCalledOnce();
       expect(state.exchanges).toHaveLength(1);
       expect(state.exchanges[0]).toMatchObject({ status: 'done', notice: null });
+    });
+
+    it('does not condense while Retry can still send the saved envelope', async () => {
+      storage.setItem(
+        KEY,
+        JSON.stringify({
+          sessionId: 'kept-0001',
+          turns: ['A?', 'B?', 'C?', 'D?', 'E?'].map((question) => ({
+            question,
+            page: '/',
+            locale: 'en',
+            signature: question.charCodeAt(0).toString(16).repeat(32),
+            messages: [[{ type: 'text', text: 'Yes.' }]],
+          })),
+        })
+      );
+      await applyThenFail(503);
+      expect(state.exchanges.at(-1)).toMatchObject({ notice: 'appliedRetry' });
+      expect(session.canCompact()).toBe(false);
+      expect(await session.compact()).toBe(false);
+      expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it('never asks the question again once the answer cannot come back', async () => {

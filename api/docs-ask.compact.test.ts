@@ -13,7 +13,7 @@ import {
   turnSignature,
 } from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
-import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
+import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as Summary from './lib/docsAsk/summary.js';
 
@@ -235,6 +235,18 @@ describe('compaction in place', () => {
     expect(reordered.body).toMatchObject({ code: 'UNVERIFIED' });
     expect((await compact({ turns: [a, b, b, c, d, e] })).statusCode).toBe(400);
     expect(mocks.writeSummary).not.toHaveBeenCalled();
+  });
+
+  it('condenses a chat of 60 turns, the most that a reply can leave', async () => {
+    expect((await compact({ turns: chat(60) })).statusCode).toBe(200);
+    expect((await compact({ turns: chat(61) })).statusCode).toBe(413);
+  });
+
+  it('takes a body past the 512 KiB ask cap, so a chat that grew past it can still condense', async () => {
+    const padding = 'x'.repeat(600 * 1024);
+    expect((await compact({ turns: chat(5), padding })).statusCode).toBe(200);
+    const far = 'x'.repeat(MAX_COMPACT_BODY_BYTES);
+    expect((await compact({ turns: chat(5), padding: far })).statusCode).toBe(413);
   });
 
   it('refuses at the cap, and when the summary call fails', async () => {

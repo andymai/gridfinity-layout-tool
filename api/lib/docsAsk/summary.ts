@@ -86,8 +86,14 @@ export async function writeSummary(
     messages: [{ role: 'user', content: ask }],
   });
   const cost = costUsd(message.model, message.usage);
-  const text = blockText(message.content).trim().slice(0, MAX_SUMMARY_CHARS);
-  if (message.stop_reason === 'refusal' || text === '') {
+  const text = blockText(message.content).trim();
+  // A cut summary would stand in for the earlier chat without its end.
+  const usable =
+    message.stop_reason !== 'refusal' &&
+    message.stop_reason !== 'max_tokens' &&
+    text !== '' &&
+    text.length <= MAX_SUMMARY_CHARS;
+  if (!usable) {
     throw Object.assign(new Error(`No summary: ${message.stop_reason ?? 'empty'}`), {
       costUsd: cost,
     });

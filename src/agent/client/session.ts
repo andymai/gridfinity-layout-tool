@@ -1,8 +1,8 @@
 import {
   AUTO_COMPACT_FILL,
-  KEEP_TURNS,
   MAX_CHAT_TURNS,
   chatFill,
+  compactable,
   condensedOf,
   moveEarlier,
   summaryField,
@@ -114,10 +114,8 @@ export function createSession(host: SessionHost): Session {
     saveConversation(host.storage(), host.storageKey, next);
   }
 
-  // A request that waits for the reader signed the chain as it is, so the chat
-  // condenses only when no request waits.
   const canCompact = (): boolean =>
-    chat().turns.length > KEEP_TURNS && !state.exchanges.some((item) => item.status === 'asking');
+    compactable(chat().turns.length, state.exchanges, (id) => unanswered.has(id));
 
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
@@ -326,8 +324,10 @@ export function createSession(host: SessionHost): Session {
     const text = question.trim();
     if (!text || controller) return;
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= MAX_CHAT_TURNS;
+    const started = generation;
     if (full && canCompact()) await compact();
-    if (busy()) return;
+    // New chat during the compaction ends this question too.
+    if (busy() || started !== generation) return;
     abandonRequests();
     const current = push(text);
     const { analytics, locale } = host.settings();

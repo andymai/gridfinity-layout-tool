@@ -45,6 +45,67 @@ beforeEach(() => {
 });
 
 describe('AskAiPanel', () => {
+  it('draws a plan from a condensed answer when a later answer shows it again', async () => {
+    const plan = {
+      handle: '0a1b2c3d',
+      title: 'Screws',
+      grid: { width: 2, depth: 1 },
+      bins: [],
+      stashed: [],
+      link: 'https://gridfinitylayouttool.com/#plan=v1.abc',
+    };
+    const signature = (question: string) => question.charCodeAt(1).toString(16).repeat(32);
+    const size = { used: 1_000, budget: 150_000, bodyLimit: 524_288 };
+    const reply = (question: string, text: string, before: [string, unknown][] = []) =>
+      sse([
+        ...before,
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          {
+            turn: {
+              question,
+              page: 'app/layout',
+              locale: 'en',
+              v: 2,
+              signature: signature(question),
+            },
+            size,
+          },
+        ],
+      ]);
+    render(<AskAiPanel variant="docked" onClose={() => undefined} />);
+    fetchMock.mockResolvedValueOnce(reply('Q0?', 'Here:\n[[plan:0a1b2c3d]]', [['plan', { plan }]]));
+    await act(() => chatSession().ask('Q0?', 'app/layout'));
+    for (const question of ['Q1?', 'Q2?', 'Q3?', 'Q4?']) {
+      fetchMock.mockResolvedValueOnce(reply(question, 'Yes.'));
+      await act(() => chatSession().ask(question, 'app/layout'));
+    }
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          summary: { text: 'A 2 x 1 plan.', tokens: 900, signature: 'f'.repeat(64) },
+          turns: ['Q1?', 'Q2?', 'Q3?', 'Q4?'].map((question) => ({
+            question,
+            page: 'app/layout',
+            locale: 'en',
+            v: 2,
+            signature: `e${signature(question).slice(1)}`,
+            messages: [[{ type: 'text', text: 'Yes.' }]],
+          })),
+          size,
+        }),
+        { headers: { 'content-type': 'application/json' } }
+      )
+    );
+    await act(async () => {
+      await chatSession().compact();
+    });
+    fetchMock.mockResolvedValueOnce(reply('Q5?', 'Again:\n[[plan:0a1b2c3d]]'));
+    await act(() => chatSession().ask('Q5?', 'app/layout'));
+    expect(await screen.findAllByText(/2 × 1 units/)).not.toHaveLength(0);
+  });
+
   it('offers starter questions in an empty chat', () => {
     render(<AskAiPanel variant="docked" onClose={() => undefined} />);
     expect(screen.getByText('Add a 1 × 1 bin for M3 screws to this layout.')).toBeInTheDocument();

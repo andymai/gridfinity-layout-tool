@@ -31,6 +31,7 @@ import type { PreparedChat } from './lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
 import {
   MAX_BODY_BYTES,
+  MAX_COMPACT_BODY_BYTES,
   SIZE_BUDGET_TOKENS,
   chatSize,
   estimateTokens,
@@ -331,7 +332,8 @@ async function handleAsk(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   if (await resting(door)) return resting429(res);
   const { sessionId, question, page, summary, turns, analytics } = body.data;
-  if (turns.length > MAX_CHAT_TURNS) return tooLong(res);
+  // The reply adds a turn, which must still fit for the compact op.
+  if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
   const chat = await prepare(door, sessionId, summary, turns, body.data.locale);
   if (!chat.ok) return repeated(res);
   const locale = chat.source.locale(body.data.locale);
@@ -363,7 +365,7 @@ async function handleResume(
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
   const { door, sessionId, pending, results, summary, turns, analytics } = body.data;
-  if (turns.length > MAX_CHAT_TURNS) return tooLong(res);
+  if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
   const key = pendingKey(door);
   const chainKey = turnKey(door);
   if (key === null || chainKey === null) return serviceUnavailable(res, 'Ask AI is not available.');
@@ -495,11 +497,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return serviceUnavailable(res, 'Ask AI is not available.');
     }
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
-    if (bodyBytes(req) > MAX_BODY_BYTES) return tooLong(res);
+    const op = (req.body as { op?: unknown } | undefined)?.op;
+    // A reply can push a chat past the ask cap; compaction must still take it.
+    if (bodyBytes(req) > (op === 'compact' ? MAX_COMPACT_BODY_BYTES : MAX_BODY_BYTES))
+      return tooLong(res);
     if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
-    const op = (req.body as { op?: unknown } | undefined)?.op;
     if (op === 'feedback') return await handleFeedback(req, res);
     if (op === 'resume') return await handleResume(req, res);
     if (op === 'compact') return await handleCompact(req, res);

@@ -32,6 +32,24 @@ export function chatFill(chat: Conversation): number | null {
   return Math.max(chat.size.used / chat.size.budget, body / chat.size.bodyLimit);
 }
 
+/**
+ * The chat has turns to condense, and nothing waits on its chain as it is: a
+ * request that waits for the reader, or a saved envelope that Retry sends,
+ * signed the chain's head.
+ */
+export function compactable(
+  turns: number,
+  exchanges: readonly Exchange[],
+  retryable: (id: number) => boolean
+): boolean {
+  const last = exchanges.at(-1);
+  return (
+    turns > KEEP_TURNS &&
+    !exchanges.some((item) => item.status === 'asking') &&
+    !(last !== undefined && retryable(last.id))
+  );
+}
+
 export function condensedOf(body: unknown): Condensed | null {
   if (typeof body !== 'object' || body === null) return null;
   const { summary, turns, size } = body as Record<string, unknown>;

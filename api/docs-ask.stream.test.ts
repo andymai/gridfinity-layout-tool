@@ -533,9 +533,9 @@ describe('docs-ask streaming', () => {
       expect(mocks.runAgent).not.toHaveBeenCalled();
     });
 
-    it('caps a chat at 60 turns', async () => {
-      expect((await askWith(chain(61))).status).toBe(413);
-      expect((await askWith(chain(60))).status).toBe(200);
+    it('leaves room for the reply under the 60-turn cap', async () => {
+      expect((await askWith(chain(60))).status).toBe(413);
+      expect((await askWith(chain(59))).status).toBe(200);
     });
 
     it('uses none of a reordered history, and says how many turns it dropped', async () => {

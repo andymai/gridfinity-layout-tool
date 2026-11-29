@@ -67,6 +67,15 @@ describe('writeSummary', () => {
     );
   });
 
+  it('fails on a summary cut at max_tokens, or one past the cap, with the cost of the call', async () => {
+    const cut = client({ stop_reason: 'max_tokens' });
+    await expect(writeSummary(cut.client, 'Reader: Hi?')).rejects.toMatchObject({
+      costUsd: expect.any(Number),
+    });
+    const long = client({ content: [{ type: 'text', text: 'x'.repeat(40_001) }] as never });
+    await expect(writeSummary(long.client, 'Reader: Hi?')).rejects.toThrow('No summary');
+  });
+
   it('fails on a refusal or an empty summary, with the cost of the call', async () => {
     const refused = client({ stop_reason: 'refusal', content: [] });
     await expect(writeSummary(refused.client, 'Reader: Hi?')).rejects.toMatchObject({
