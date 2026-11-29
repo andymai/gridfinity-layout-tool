@@ -1,0 +1,27 @@
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_cbdce95362cca9::t_300a7e2e361744 52
+  s_cbdce95362cca9::t_6375c064aecac8 340
+  s_cbdce95362cca9::t_2250245a6634e7 338
+  s_cbdce95362cca9::t_765f1c023c1121 334-337
+src/features/generation/worker/generators/binGenerator.scenario.largeMagnets.test.ts
+  s_cbdce95362cca9::t_dd150f0bd2cc1f 34-35,180,234-236,266
+  s_cbdce95362cca9::t_46233089ed6d6d 209-210,212,216,218-227,247-250,252-254,257
+  s_cbdce95362cca9::t_a87dff062dc43c 258-259
+  s_cbdce95362cca9::t_26ec33a487b045 237-246,251,255-256,260-265
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b18cdeae109b688f123e8098eada6271971cb06d",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
