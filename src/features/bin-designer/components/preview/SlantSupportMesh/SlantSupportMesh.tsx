@@ -9,7 +9,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { PREVIEW_Z_OFFSET } from '../LidMesh/lidAnchorZ';
@@ -31,7 +31,7 @@ export function SlantSupportMesh({
   xray = false,
 }: SlantSupportMeshProps) {
   const { invalidate } = useThree();
-  const { supportMesh, params } = useDesignerStore(
+  const { supportMesh, params } = useDisplayedDesigner(
     useShallow((s) => ({
       supportMesh: s.generation.mesh?.slantSupportMesh ?? null,
       params: s.params,

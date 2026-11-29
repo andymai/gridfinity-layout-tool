@@ -1,0 +1,109 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { PerspectiveCamera, Vector3 } from 'three';
+import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+
+const camera = new PerspectiveCamera(45, 800 / 600, 0.1, 2000);
+const frames: { run: () => void } = { run: () => {} };
+vi.mock('@react-three/fiber', () => ({
+  useThree: () => ({ camera, invalidate: vi.fn(), size: { width: 800, height: 600 } }),
+  useFrame: (callback: () => void) => {
+    frames.run = callback;
+  },
+}));
+
+import { CameraController, CAMERA_FOV, calculateIdealDistance } from './previewCanvasCamera';
+
+function controls(): OrbitControlsType {
+  return { target: new Vector3(), update: vi.fn(), object: camera } as unknown as OrbitControlsType;
+}
+
+function renderController(
+  orbit: OrbitControlsType,
+  height: number,
+  initialView?: {
+    pose: {
+      position: [number, number, number];
+      target: [number, number, number];
+      up: [number, number, number];
+    };
+    framedDistance: number;
+  }
+) {
+  return render(
+    <CameraController
+      controlsRef={{ current: orbit }}
+      invalidateRef={{ current: null }}
+      projection="perspective"
+      width={2}
+      depth={2}
+      height={height}
+      gridUnitMm={42}
+      heightUnitMm={7}
+      {...(initialView ? { initialView } : {})}
+    />
+  );
+}
+
+describe('CameraController', () => {
+  const framed = calculateIdealDistance(2, 2, 3, CAMERA_FOV, 42, 7);
+
+  it('centres a fresh canvas on the bin', () => {
+    const orbit = controls();
+    renderController(orbit, 3);
+    expect(orbit.target.toArray()).toEqual([0, 0, 10.5]);
+  });
+
+  it('keeps an inherited off-centre target, and recentres once the bin moves', () => {
+    const orbit = controls();
+    const view = {
+      pose: {
+        position: [120, -90, 70] as [number, number, number],
+        target: [30, 10, 10.5] as [number, number, number],
+        up: [0, 0, 1] as [number, number, number],
+      },
+      framedDistance: framed,
+    };
+    const { rerender } = renderController(orbit, 3, view);
+    expect(orbit.target.toArray(), 'the pan from the live canvas stays').toEqual([30, 10, 10.5]);
+    expect(camera.position.toArray()).toEqual([120, -90, 70]);
+
+    rerender(
+      <CameraController
+        controlsRef={{ current: orbit }}
+        invalidateRef={{ current: null }}
+        projection="perspective"
+        width={2}
+        depth={2}
+        height={6}
+        gridUnitMm={42}
+        heightUnitMm={7}
+        initialView={view}
+      />
+    );
+    expect(orbit.target.toArray()).toEqual([0, 0, 21]);
+  });
+
+  it('drops a reframe in flight when asked, so a written pose stays put', () => {
+    const orbit = controls();
+    const stopFramingRef: { current: (() => void) | null } = { current: null };
+    const props = {
+      controlsRef: { current: orbit },
+      invalidateRef: { current: null },
+      projection: 'perspective' as const,
+      width: 2,
+      depth: 2,
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      stopFramingRef,
+    };
+    const { rerender } = render(<CameraController {...props} height={3} />);
+    // A taller design starts a reframe animation.
+    rerender(<CameraController {...props} height={12} />);
+    camera.position.set(5, -200, 40);
+
+    stopFramingRef.current?.();
+    frames.run();
+    expect(camera.position.toArray()).toEqual([5, -200, 40]);
+  });
+});

@@ -65,6 +65,7 @@ import { isMultiColorDesign } from '@/features/bin-designer/utils/multiColorDesi
 import { useTranslation } from '@/i18n';
 import { usePlannerBridge } from './usePlannerBridge';
 import { useLayoutPrintBed } from './useLayoutPrintBed';
+import { blockedByDesignPreview } from '../store/designPreview';
 
 interface UseExportReturn {
   /** Whether a main bin or split export is currently in progress */
@@ -358,6 +359,7 @@ export function useExport(): UseExportReturn {
       config: ExportFileNameConfig,
       designName?: string
     ): Promise<boolean> => {
+      if (blockedByDesignPreview()) return false;
       primeExportFolder();
       // Engine not ready: queue the click and bail. The readiness effect above
       // will replay it once `engineReady` flips. Returning `false` lets the
@@ -481,6 +483,7 @@ export function useExport(): UseExportReturn {
       config: ExportFileNameConfig,
       designName?: string
     ): Promise<boolean> => {
+      if (blockedByDesignPreview()) return false;
       primeExportFolder();
       if (!engineReady || !getActiveBridge()) {
         pendingExportRef.current = { kind: 'split', format, config, designName };

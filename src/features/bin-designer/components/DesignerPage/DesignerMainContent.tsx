@@ -12,6 +12,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { ParameterPanel } from '@/features/bin-designer/components/ParameterPanel';
 import { PreviewCanvas } from '@/features/bin-designer/components/PreviewCanvas';
+import { DesignPreviewLayer } from '@/features/bin-designer/components/DesignPreviewLayer';
 import { CutoutWorkspace } from '@/features/bin-designer/components/CutoutWorkspace';
 import { BentoWorkspace } from '@/features/bin-designer/components/BentoWorkspace';
 import { ResizeDivider } from '@/features/bin-designer/components/CutoutWorkspace/ResizeDivider';
@@ -86,6 +87,7 @@ export function DesignerMainContent({
           <ResizeDivider ratio={splitRatio} onRatioChange={setSplitRatio} />
           <div className="relative flex-1 overflow-hidden">
             <PreviewCanvas />
+            <DesignPreviewLayer />
             <ExperimentalKernelBadge />
             <PerfOverlay />
           </div>
@@ -102,6 +104,7 @@ export function DesignerMainContent({
         <ParameterPanel frame="docked" />
         <div className="relative flex-1 overflow-hidden">
           <PreviewCanvas />
+          <DesignPreviewLayer />
           <ExperimentalKernelBadge />
           <PerfOverlay />
         </div>
@@ -118,6 +121,7 @@ export function DesignerMainContent({
         <div className="flex flex-1 overflow-hidden">
           <div className="relative flex-1">
             <PreviewCanvas />
+            <DesignPreviewLayer />
             <ExperimentalKernelBadge />
           </div>
           <div className="w-64 flex-shrink-0 overflow-hidden border-l border-stroke-subtle bg-surface-secondary">
@@ -139,6 +143,7 @@ export function DesignerMainContent({
         style={{ height: isMobile ? '40vh' : '50vh' }}
       >
         <PreviewCanvas />
+        <DesignPreviewLayer />
         <ExperimentalKernelBadge />
       </div>
 

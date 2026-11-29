@@ -10,7 +10,22 @@ import { shouldGenerateLid } from '../../utils/lidCompatibility';
 
 // Mock Three.js rendering (jsdom has no WebGL)
 vi.mock('@react-three/fiber', () => ({
-  Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
+  Canvas: ({
+    children,
+    gl,
+    onCreated,
+  }: {
+    children: ReactNode;
+    gl?: { preserveDrawingBuffer?: boolean };
+    onCreated?: (state: { gl: { domElement: HTMLCanvasElement } }) => void;
+  }) => {
+    onCreated?.({ gl: { domElement: document.createElement('canvas') } });
+    return (
+      <div data-testid="r3f-canvas" data-preserve-buffer={String(gl?.preserveDrawingBuffer)}>
+        {children}
+      </div>
+    );
+  },
   useThree: () => ({
     camera: {
       position: {
@@ -247,7 +262,29 @@ vi.mock('../../hooks/useGeneration', () => ({
   useGeneration: vi.fn(),
 }));
 
+// What the live canvas owns and a preview canvas must not take.
+vi.mock('../../hooks/useSplitPreview', () => ({ useSplitPreview: vi.fn() }));
+vi.mock('../../utils/thumbnail', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  setPreviewCanvas: vi.fn(),
+  setPreviewContext: vi.fn(),
+  clearPreviewCanvas: vi.fn(),
+}));
+vi.mock('@/shared/spacemouse/components/SpaceMouseController', () => ({
+  SpaceMouseController: () => <div data-testid="spacemouse" />,
+}));
+vi.mock('../preview/MeasureTool', () => ({
+  MeasureTool: () => <div data-testid="measure-tool" />,
+}));
+
 import { PreviewCanvas } from './PreviewCanvas';
+import { useSplitPreview } from '../../hooks/useSplitPreview';
+import { setPreviewCanvas, clearPreviewCanvas } from '../../utils/thumbnail';
+import {
+  DisplayedDesignProvider,
+  createDisplayedDesignerApi,
+  type DisplayedOverride,
+} from '../../store/displayedDesign';
 
 describe('PreviewCanvas', () => {
   beforeEach(() => {
@@ -604,5 +641,144 @@ describe('PreviewCanvas', () => {
       renderWithMesh(params);
       expect(screen.queryByLabelText('Lid open/close')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('PreviewCanvas preview role', () => {
+  const MESH = {
+    vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+    indices: new Uint32Array([0, 1, 2]),
+    edgeVertices: new Float32Array(0),
+    error: null,
+    timingMs: 50,
+  };
+  const proposal: DisplayedOverride = {
+    params: { ...DEFAULT_BIN_PARAMS, width: 3 },
+    generation: { status: 'complete', mesh: MESH, isDraft: false },
+    splitPieceMeshes: [],
+  };
+  const api = createDisplayedDesignerApi({
+    getOverride: () => proposal,
+    subscribe: () => () => {},
+  });
+
+  function renderPreview() {
+    return render(
+      <DisplayedDesignProvider value={api}>
+        <PreviewCanvas canvasRole="preview" />
+      </DisplayedDesignProvider>
+    );
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    useDesignerStore.setState({
+      params: DEFAULT_BIN_PARAMS,
+      wasmStatus: 'ready',
+      history: { past: [{ params: DEFAULT_BIN_PARAMS, mesh: null }], future: [] },
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'complete', mesh: MESH },
+    });
+  });
+
+  it('draws the displayed design, not the live one', () => {
+    useDesignerStore.setState({
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'idle', mesh: null },
+    });
+    renderPreview();
+    expect(screen.getByTestId('r3f-canvas')).toBeInTheDocument();
+  });
+
+  it('owns none of what the live canvas owns', () => {
+    const { unmount } = renderPreview();
+
+    expect(setPreviewCanvas, 'no capture registration').not.toHaveBeenCalled();
+    expect(useSplitPreview, 'no split driver').not.toHaveBeenCalled();
+    expect(screen.queryByTestId('spacemouse')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('measure-tool')).not.toBeInTheDocument();
+    expect(screen.queryAllByLabelText('Toggle the measuring tool')).toHaveLength(0);
+    expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-preserve-buffer', 'false');
+
+    unmount();
+    expect(
+      clearPreviewCanvas,
+      'its unmount leaves the live registration alone'
+    ).not.toHaveBeenCalled();
+  });
+
+  it('leaves the live canvas its own', () => {
+    const { unmount } = render(<PreviewCanvas />);
+
+    expect(setPreviewCanvas).toHaveBeenCalled();
+    expect(useSplitPreview).toHaveBeenCalled();
+    expect(screen.getByTestId('spacemouse')).toBeInTheDocument();
+    expect(screen.getByTestId('measure-tool')).toBeInTheDocument();
+    expect(screen.getByTestId('r3f-canvas')).toHaveAttribute('data-preserve-buffer', 'true');
+
+    unmount();
+    expect(clearPreviewCanvas).toHaveBeenCalled();
+  });
+
+  it('takes no colour-tool picks', () => {
+    const coloured = { ...DEFAULT_BIN_PARAMS.featureColors, enabled: true };
+    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, featureColors: coloured } });
+    const live = render(<PreviewCanvas />);
+    expect(screen.getByLabelText('Pick a color zone from the preview')).toBeInTheDocument();
+    live.unmount();
+
+    const colouredProposal: DisplayedOverride = {
+      ...proposal,
+      params: { ...proposal.params, featureColors: coloured },
+    };
+    const colouredApi = createDisplayedDesignerApi({
+      getOverride: () => colouredProposal,
+      subscribe: () => () => {},
+    });
+    render(
+      <DisplayedDesignProvider value={colouredApi}>
+        <PreviewCanvas canvasRole="preview" />
+      </DisplayedDesignProvider>
+    );
+    expect(screen.queryByLabelText('Pick a color zone from the preview')).not.toBeInTheDocument();
+  });
+
+  it('runs one undo per Ctrl+Z with both canvases up', () => {
+    const undo = vi.fn();
+    useDesignerStore.setState({ undo });
+    render(
+      <>
+        <PreviewCanvas />
+        <DisplayedDesignProvider value={api}>
+          <PreviewCanvas canvasRole="preview" />
+        </DisplayedDesignProvider>
+      </>
+    );
+
+    fireEvent.keyDown(window, { key: 'z', ctrlKey: true });
+    expect(undo).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends view keys to the preview while it is up', () => {
+    const { container } = render(
+      <>
+        <div data-testid="live">
+          <PreviewCanvas />
+        </div>
+        <div data-testid="preview">
+          <DisplayedDesignProvider value={api}>
+            <PreviewCanvas canvasRole="preview" />
+          </DisplayedDesignProvider>
+        </div>
+      </>
+    );
+    const xrayPressed = (id: string) =>
+      container
+        .querySelector(`[data-testid="${id}"]`)
+        ?.querySelector('[aria-label="Toggle X-ray mode, keyboard shortcut X"]')
+        ?.getAttribute('aria-pressed');
+
+    fireEvent.keyDown(window, { key: 'x' });
+    expect(xrayPressed('preview')).toBe('true');
+    expect(xrayPressed('live')).toBe('false');
   });
 });

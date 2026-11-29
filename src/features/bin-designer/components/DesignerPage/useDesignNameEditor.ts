@@ -7,6 +7,10 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import {
+  isDesignPreviewActive,
+  useDesignPreviewActive,
+} from '@/features/bin-designer/store/designPreview';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutStore } from '@/core/store/layout';
 import { isOk } from '@/core/result';
@@ -32,6 +36,11 @@ import type { RefObject } from 'react';
 
 export interface DesignNameEditor {
   isEditingName: boolean;
+  /**
+   * Naming an unsaved design saves it with a capture of the live scene, which
+   * a design preview covers, so that first save waits for the preview to go.
+   */
+  firstSaveBlocked: boolean;
   editNameValue: string;
   nameInputRef: RefObject<HTMLInputElement | null>;
   setEditNameValue: (value: string) => void;
@@ -58,6 +67,8 @@ export function useDesignNameEditor(): DesignNameEditor {
   const addToast = useToastStore((s) => s.addToast);
   const t = useTranslation();
 
+  const previewActive = useDesignPreviewActive();
+  const firstSaveBlocked = previewActive && !currentDesignId;
   const [isEditingName, setIsEditingName] = useState(false);
   const [editNameValue, setEditNameValue] = useState(designName);
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -70,16 +81,24 @@ export function useDesignNameEditor(): DesignNameEditor {
   }, [isEditingName]);
 
   const handleNameClick = useCallback(() => {
+    if (firstSaveBlocked) return;
     setEditNameValue(designName);
     setIsEditingName(true);
-  }, [designName]);
+  }, [designName, firstSaveBlocked]);
 
   const startEditing = useCallback(() => {
+    if (firstSaveBlocked) return;
     setEditNameValue(designName);
     setIsEditingName(true);
-  }, [designName]);
+  }, [designName, firstSaveBlocked]);
 
   const handleNameSubmit = useCallback(() => {
+    // A preview that opened while the name was being typed blocks the save.
+    if (!currentDesignId && isDesignPreviewActive()) {
+      setIsEditingName(false);
+      addToast(t('binDesigner.preview.applyOrDiscardFirst'), 'info');
+      return;
+    }
     const name = editNameValue.trim() || (itemKind === 'bin' ? 'Untitled Bin' : 'Untitled');
     setDesignName(name);
     setIsEditingName(false);
@@ -192,11 +211,12 @@ export function useDesignNameEditor(): DesignNameEditor {
   // Long-press handler for mobile name editing
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleNameTouchStart = useCallback(() => {
+    if (firstSaveBlocked) return;
     longPressTimerRef.current = setTimeout(() => {
       setEditNameValue(designName);
       setIsEditingName(true);
     }, 500);
-  }, [designName]);
+  }, [designName, firstSaveBlocked]);
   const handleNameTouchEnd = useCallback(() => {
     if (longPressTimerRef.current) {
       clearTimeout(longPressTimerRef.current);
@@ -206,6 +226,7 @@ export function useDesignNameEditor(): DesignNameEditor {
 
   return {
     isEditingName,
+    firstSaveBlocked,
     editNameValue,
     nameInputRef,
     setEditNameValue,

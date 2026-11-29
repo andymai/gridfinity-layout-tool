@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
@@ -43,6 +44,7 @@ const readyMesh = {
 function createMockNameEditor(overrides: Partial<DesignNameEditor> = {}): DesignNameEditor {
   return {
     isEditingName: false,
+    firstSaveBlocked: false,
     editNameValue: '',
     nameInputRef: createRef<HTMLInputElement>(),
     setEditNameValue: vi.fn(),
@@ -234,6 +236,79 @@ describe('DesignerHeader', () => {
         <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
       );
       expect(screen.getByLabelText(PUBLISH_LABEL)).not.toBeDisabled();
+    });
+  });
+
+  describe('while a design preview shows', () => {
+    const BLOCKED = 'Apply or discard the preview first';
+
+    beforeEach(() => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, cutouts: [qualifyingCutout] },
+        generation: { ...DEFAULT_GENERATION_STATE, mesh: readyMesh },
+      });
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          proposal: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: readyMesh, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+    });
+
+    afterEach(() => useDesignPreviewStore.setState({ session: null }));
+
+    it('disables export and publish on desktop and says why', () => {
+      render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+
+      const exportButton = screen.getByLabelText('Export bin as STL');
+      expect(exportButton).toBeDisabled();
+      expect(exportButton).toHaveAttribute('title', BLOCKED);
+      expect(exportButton).toHaveAccessibleDescription(BLOCKED);
+      const publish = screen.getByLabelText(PUBLISH_LABEL);
+      expect(publish).toBeDisabled();
+      expect(publish).toHaveAccessibleDescription(BLOCKED);
+    });
+
+    it('disables them on a tablet and in the phone menu', () => {
+      const tablet = render(
+        <DesignerHeader isDesktop={false} isMobile={false} nameEditor={createMockNameEditor()} />
+      );
+      expect(screen.getByLabelText('Export bin as STL')).toBeDisabled();
+      expect(screen.getByLabelText(PUBLISH_LABEL)).toBeDisabled();
+      tablet.unmount();
+
+      render(<DesignerHeader isDesktop={false} isMobile nameEditor={createMockNameEditor()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'More links' }));
+      expect(screen.getByRole('menuitem', { name: 'Export' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+      expect(screen.getByRole('menuitem', { name: 'Publish' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+    });
+
+    it('blocks the first name save of an unsaved design, not a rename', () => {
+      const blocked = render(
+        <DesignerHeader
+          isDesktop
+          isMobile={false}
+          nameEditor={createMockNameEditor({ firstSaveBlocked: true })}
+        />
+      );
+      const name = screen.getByText('Test Design').closest('button');
+      expect(name).toBeDisabled();
+      expect(name).toHaveAttribute('title', BLOCKED);
+      blocked.unmount();
+
+      render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+      expect(screen.getByText('Test Design').closest('button')).not.toBeDisabled();
     });
   });
 });

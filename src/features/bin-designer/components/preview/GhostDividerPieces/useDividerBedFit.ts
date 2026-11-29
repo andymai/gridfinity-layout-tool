@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useSettingsStore } from '@/core/store';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
@@ -11,7 +11,7 @@ import type { DividerBedFit } from '@/shared/utils/dividerJoint';
  * pieces ship whole.
  */
 export function useDividerBedFit(): DividerBedFit | undefined {
-  const params = useDesignerStore((s) => s.params);
+  const params = useDisplayedDesigner((s) => s.params);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   return useMemo(() => {

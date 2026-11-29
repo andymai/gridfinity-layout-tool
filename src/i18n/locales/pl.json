@@ -2085,6 +2085,8 @@
   "binDesigner.preview.knifeRestSlider": "Odsuń podpórkę rękojeści",
   "binDesigner.preview.lidClosed": "Zamknięta",
   "binDesigner.preview.lidExplodeSlider": "Otwarcie/zamknięcie pokrywy",
+  "binDesigner.preview.proposedBadge": "Podgląd",
+  "binDesigner.preview.applyOrDiscardFirst": "Najpierw zastosuj lub odrzuć podgląd",
   "binDesigner.preview.lidHingeSlider": "Otwórz pokrywę na zawiasie, w stopniach",
   "binDesigner.preview.lidOpen": "Otwarta",
   "binDesigner.preview.loadingPreview": "Ładowanie podglądu...",

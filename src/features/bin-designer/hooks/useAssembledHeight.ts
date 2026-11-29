@@ -13,7 +13,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { assembledHeight, type AssembledHeight } from '@/shared/printSettings/assembledHeight';
 
 export interface DrawerClearance {
@@ -39,7 +39,7 @@ export interface AssembledHeightView {
 }
 
 export function useAssembledHeight(): AssembledHeightView {
-  const params = useDesignerStore((s) => s.params);
+  const params = useDisplayedDesigner((s) => s.params);
 
   const { storedPlate, lowProfileBase, drawerMm } = useLayoutStore(
     useShallow((s) => ({

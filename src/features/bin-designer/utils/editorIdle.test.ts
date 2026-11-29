@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
 import { editorBuilding, untilEditorIdle } from './editorIdle';
 
 function setStatus(status: 'idle' | 'generating'): void {
@@ -35,5 +37,46 @@ describe('untilEditorIdle', () => {
     const waiting = untilEditorIdle(controller.signal);
     controller.abort();
     await expect(waiting).resolves.toBe(false);
+  });
+});
+
+describe('editorBuilding with a design preview', () => {
+  beforeEach(() => {
+    setStatus('idle');
+    useDesignPreviewStore.setState({ session: null });
+  });
+
+  function setPreview(status: 'generating' | 'complete'): void {
+    useDesignPreviewStore.setState({
+      session: {
+        id: 1,
+        phase: 'open',
+        error: null,
+        params: DEFAULT_BIN_PARAMS,
+        proposal: DEFAULT_BIN_PARAMS,
+        generation: { status, mesh: null, isDraft: false },
+        splitPieceMeshes: [],
+      },
+    });
+  }
+
+  it('counts a preview that is still building', () => {
+    setPreview('generating');
+    expect(editorBuilding()).toBe(true);
+    setPreview('complete');
+    expect(editorBuilding()).toBe(false);
+  });
+
+  it('waits for the preview build to end', async () => {
+    setPreview('generating');
+    let done = false;
+    const waiting = untilEditorIdle().then(() => {
+      done = true;
+    });
+    await Promise.resolve();
+    expect(done).toBe(false);
+    setPreview('complete');
+    await waiting;
+    expect(done).toBe(true);
   });
 });

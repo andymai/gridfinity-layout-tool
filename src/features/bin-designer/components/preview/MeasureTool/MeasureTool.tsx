@@ -22,7 +22,10 @@ import { useThree } from '@react-three/fiber';
 import { Vector2, Vector3 } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
 import {
   measureBetween,
   probeThickness,
@@ -60,17 +63,18 @@ export function MeasureTool() {
   const t = useTranslation();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
 
-  const { active, mode, points } = useDesignerStore(
+  const { active, mode, points } = useDisplayedDesigner(
     useShallow((s) => ({
       active: s.ui.measure.active,
       mode: s.ui.measure.mode,
       points: s.ui.measure.points,
     }))
   );
-  const addMeasurePoint = useDesignerStore((s) => s.addMeasurePoint);
-  const setMeasurePoints = useDesignerStore((s) => s.setMeasurePoints);
-  const clearMeasure = useDesignerStore((s) => s.clearMeasure);
-  const setMeasureActive = useDesignerStore((s) => s.setMeasureActive);
+  const addMeasurePoint = useDisplayedDesigner((s) => s.addMeasurePoint);
+  const setMeasurePoints = useDisplayedDesigner((s) => s.setMeasurePoints);
+  const clearMeasure = useDisplayedDesigner((s) => s.clearMeasure);
+  const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
+  const getDisplayed = useGetDisplayed();
 
   const [hover, setHover] = useState<MeasurePoint | null>(null);
 
@@ -98,7 +102,7 @@ export function MeasureTool() {
       // Read imperatively rather than from a captured render value: the DOM
       // listeners outlive any single render, and depending on the mesh here
       // would re-register every one of them on each generation tick.
-      const live = useDesignerStore.getState().generation.mesh;
+      const live = getDisplayed().generation.mesh;
       const rect = gl.domElement.getBoundingClientRect();
       const ndc = new Vector2(
         ((screen.x - rect.left) / rect.width) * 2 - 1,
@@ -124,14 +128,14 @@ export function MeasureTool() {
         view: direction,
       };
     },
-    [camera, gl, raycaster, worldPerPixel]
+    [camera, gl, raycaster, worldPerPixel, getDisplayed]
   );
 
   const commit = useCallback(
     (screen: Screen, touch: boolean) => {
       const result = pick(screen, touch);
       if (!result) return;
-      const live = useDesignerStore.getState();
+      const live = getDisplayed();
       if (live.ui.measure.mode === 'thickness') {
         // From the face hit, unsnapped: the snap reach is wider than a thin
         // wall on screen, so it can land on the hidden inner face's edge, and
@@ -150,7 +154,7 @@ export function MeasureTool() {
       }
       addMeasurePoint(result.point);
     },
-    [pick, addMeasurePoint, setMeasurePoints]
+    [pick, addMeasurePoint, setMeasurePoints, getDisplayed]
   );
 
   // ── Pointer plumbing ───────────────────────────────────────────────
@@ -174,7 +178,7 @@ export function MeasureTool() {
       // Shift+drag is the transient path and works even with the tool off; it
       // has no touch equivalent, so it is gated to a mouse.
       const scrub = e.shiftKey && e.pointerType === 'mouse';
-      if (!useDesignerStore.getState().ui.measure.active && !scrub) return;
+      if (!getDisplayed().ui.measure.active && !scrub) return;
       down.x = e.clientX;
       down.y = e.clientY;
       down.id = e.pointerId;
@@ -193,12 +197,12 @@ export function MeasureTool() {
         if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_SLOP_PX) down.moved = true;
         if (down.scrub) {
           const result = pick({ x: e.clientX, y: e.clientY }, false);
-          const anchored = useDesignerStore.getState().ui.measure.points;
+          const anchored = getDisplayed().ui.measure.points;
           if (result && anchored.length > 0) setMeasurePoints([anchored[0], result.point]);
           return;
         }
       }
-      if (!useDesignerStore.getState().ui.measure.active || e.pointerType === 'touch') return;
+      if (!getDisplayed().ui.measure.active || e.pointerType === 'touch') return;
       // One pick per frame. The raycast walks every triangle, measured at
       // ~4.6ms over 300k, so roughly a quarter of a frame on the densest bins.
       // Pointermove fires far more often than this canvas redraws, so the frame
@@ -234,14 +238,14 @@ export function MeasureTool() {
       // shift+drag works without entering the tool. An unguarded `invalidate`
       // here would schedule a canvas render on every pointer-leave for users
       // who never opened the ruler, on a frameloop that only draws on demand.
-      if (!useDesignerStore.getState().ui.measure.active) return;
+      if (!getDisplayed().ui.measure.active) return;
       setHover(null);
       invalidate();
     };
 
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
-      const live = useDesignerStore.getState().ui.measure;
+      const live = getDisplayed().ui.measure;
       if (!live.active && live.points.length === 0) return;
       // First Escape drops the measurement, a second exits the tool, so an
       // accidental pick does not cost the mode.
@@ -270,7 +274,17 @@ export function MeasureTool() {
       window.removeEventListener('pointerup', onPointerUp);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [gl, controls, pick, commit, invalidate, clearMeasure, setMeasureActive, setMeasurePoints]);
+  }, [
+    gl,
+    controls,
+    pick,
+    commit,
+    invalidate,
+    clearMeasure,
+    setMeasureActive,
+    setMeasurePoints,
+    getDisplayed,
+  ]);
 
   // Release orbit if the component goes away mid-scrub, which would otherwise
   // leave the camera permanently frozen with nothing naming the cause. Empty

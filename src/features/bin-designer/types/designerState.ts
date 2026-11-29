@@ -458,6 +458,8 @@ export interface DesignerState {
   setGenerationResult: (result: GenerationResult) => void;
   /** Apply a fast draft mesh from the preview kernel (renders, marks `isDraft`, skips history cache). */
   setDraftResult: (result: GenerationResult) => void;
+  /** Record that the build dispatched at `epoch` finished, as a mesh or an error. */
+  setBuiltEpoch: (epoch: number) => void;
   setWasmStatus: (status: WasmStatus) => void;
   pushPerfSnapshot: (snapshot: PerfSnapshot) => void;
   clearPerfHistory: () => void;

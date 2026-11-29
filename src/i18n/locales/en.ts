@@ -2958,6 +2958,8 @@ const en: Record<string, string> = {
   'binDesigner.preview.degreeUnit': '°',
   'binDesigner.preview.lidOpen': 'Open',
   'binDesigner.preview.lidExplodeSlider': 'Lid open/close',
+  'binDesigner.preview.proposedBadge': 'Preview',
+  'binDesigner.preview.applyOrDiscardFirst': 'Apply or discard the preview first',
   'binDesigner.overhang.title': 'Overhang',
   'binDesigner.overhang.hint':
     'Grow the walls outward to fill a drawer gap. The base feet stay put, so the bottom under the overhang is flat at the top of the base and needs supports to print. On a flat base it rests on the bed.',

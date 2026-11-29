@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { computeActiveZones, type ColorZone } from '@/features/bin-designer/types/featureColors';
 
 /**
@@ -10,7 +10,7 @@ import { computeActiveZones, type ColorZone } from '@/features/bin-designer/type
  * five different places, which is how three hand-built copies drifted.
  */
 export function useActiveColorZones(): ReadonlySet<ColorZone> {
-  const inputs = useDesignerStore(
+  const inputs = useDisplayedDesigner(
     useShallow((s) => ({
       style: s.params.style,
       width: s.params.width,

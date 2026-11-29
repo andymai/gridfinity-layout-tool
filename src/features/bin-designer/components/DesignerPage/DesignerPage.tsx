@@ -29,6 +29,7 @@ import { useScanLaunchBridge } from '@/features/bin-designer/hooks/useScanLaunch
 import { useScanDialogFollowsWorkspace } from '@/features/bin-designer/hooks/useScanDialogFollowsWorkspace';
 import { useCommunityPublishLifecycle } from '@/features/bin-designer/hooks/useCommunityPublish';
 import { useDesignerFirstRun } from '@/features/bin-designer/hooks/useDesignerFirstRun';
+import { clearDesignPreview } from '@/features/bin-designer/utils/designPreview';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { useEffect } from 'react';
@@ -88,6 +89,9 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // Community publish: recapture assets while the dialog waits, resume after OAuth
   useCommunityPublishLifecycle();
+
+  // A proposed design belongs to this page; leaving the page drops it.
+  useEffect(() => clearDesignPreview, []);
 
   const { isDesktop, isMobile, isLandscape } = useResponsive();
   // Resolved against the style for the same reason the interior card is: the

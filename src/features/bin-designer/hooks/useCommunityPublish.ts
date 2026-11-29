@@ -25,6 +25,7 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { loadPendingPublishAction } from '@/shared/utils/communityPendingAction';
 import type { PendingPublishAction } from '@/shared/utils/communityPendingAction';
 import { useDesignerStore } from '../store/designer';
+import { blockedByDesignPreview, useDesignPreviewActive } from '../store/designPreview';
 import type { DesignerState } from '../types';
 import {
   clearDesignPublishedId,
@@ -91,6 +92,8 @@ async function capturePublishAssets(): Promise<void> {
 }
 
 export async function openCommunityPublish(draft: CommunityPublishDraft | null): Promise<void> {
+  // The publish captures render the live scene, which a preview covers.
+  if (blockedByDesignPreview()) return;
   const state = useDesignerStore.getState();
   const assembly =
     state.itemKind === 'assembly' && state.envelope !== null && state.structure?.kind === 'assembly'
@@ -118,6 +121,8 @@ export async function openCommunityPublish(draft: CommunityPublishDraft | null):
     publishedId = saved.value.publishedId ?? null;
     lineage = saved.value.lineage ?? null;
   }
+  // A preview can open while the reads above run.
+  if (blockedByDesignPreview()) return;
 
   useCommunityPublishStore.getState().open(
     {
@@ -188,9 +193,11 @@ export interface CommunityPublishEntry {
  * racks stay out — they have no publishable parametric content.
  */
 export function useCommunityPublishEntry(): CommunityPublishEntry {
-  const canPublish = useDesignerStore(
-    (s) => (s.itemKind === 'bin' || s.itemKind === 'assembly') && isMeshReady(s)
-  );
+  const previewActive = useDesignPreviewActive();
+  const canPublish =
+    useDesignerStore(
+      (s) => (s.itemKind === 'bin' || s.itemKind === 'assembly') && isMeshReady(s)
+    ) && !previewActive;
   const openPublish = useCallback(() => {
     void openCommunityPublish(null);
   }, []);

@@ -10,7 +10,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import {
@@ -40,7 +40,7 @@ export function GhostSlotLines() {
     generationStatus,
     overhang,
     cellMask,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,

@@ -8,6 +8,10 @@ import { useToastStore } from '@/core/store/toast';
 import { showErrorToast } from '@/shared/hooks/useResultToast';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignVersionStore } from '@/features/bin-designer/store/versionStore';
+import {
+  isDesignPreviewActive,
+  useDesignPreviewActive,
+} from '@/features/bin-designer/store/designPreview';
 import { loadDesign, branchFromVersion } from '@/features/bin-designer/storage/DesignerStorage';
 import { MAX_VERSIONS_PER_DESIGN } from '@/features/bin-designer/types';
 import type { DesignVersionContent, DesignVersionSummary } from '@/features/bin-designer/types';
@@ -40,6 +44,10 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
     }))
   );
   const restoreVersion = useDesignerStore((s) => s.restoreVersion);
+  // A version holds the scene as the live canvas shows it, and a restore swaps
+  // the design under a preview, so both wait for the preview to go.
+  const previewActive = useDesignPreviewActive();
+  const previewBlocked = previewActive ? t('binDesigner.preview.applyOrDiscardFirst') : undefined;
 
   const {
     versions,
@@ -106,7 +114,7 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
   }, [addToast, t]);
 
   const handleSave = async () => {
-    if (!currentDesignId) return;
+    if (!currentDesignId || isDesignPreviewActive()) return;
     const name = draftName.trim() || designName;
     setBusy(true);
     try {
@@ -128,7 +136,7 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
   };
 
   const handleRestore = async (version: DesignVersionSummary) => {
-    if (!currentDesignId) return;
+    if (!currentDesignId || isDesignPreviewActive()) return;
     setBusy(true);
     try {
       const content = await readVersion(version.id);
@@ -149,6 +157,11 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
         'pre-restore'
       );
       if (!backup) return;
+      // A preview can open while the reads and the backup above run.
+      if (isDesignPreviewActive()) {
+        addToast(t('binDesigner.preview.applyOrDiscardFirst'), 'info');
+        return;
+      }
 
       restoreVersion(content);
       addToast(
@@ -213,11 +226,22 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
                 })}
               </p>
               {!naming && (
-                <Button variant="primary" size="sm" disabled={busy} onClick={() => setNaming(true)}>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  disabled={busy || previewActive}
+                  aria-describedby={previewActive ? 'versions-preview-blocked' : undefined}
+                  onClick={() => setNaming(true)}
+                >
                   {t('binDesigner.versions.save')}
                 </Button>
               )}
             </div>
+            {previewBlocked && (
+              <p id="versions-preview-blocked" className="text-xs text-content-tertiary">
+                {previewBlocked}
+              </p>
+            )}
 
             {naming && (
               <div className="flex flex-col gap-2 rounded-sm border border-stroke-subtle bg-surface-elevated p-3">
@@ -243,7 +267,7 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
                     <Button
                       variant="primary"
                       size="sm"
-                      disabled={busy}
+                      disabled={busy || previewActive}
                       onClick={() => void handleSave()}
                     >
                       {t('binDesigner.versions.confirmSave')}
@@ -265,6 +289,7 @@ export function VersionHistory({ open, onClose }: VersionHistoryProps) {
                     key={version.id}
                     version={version}
                     busy={busy}
+                    restoreBlockedReason={previewBlocked}
                     onRestore={(v) => void handleRestore(v)}
                     onRename={(v, name) => void rename(v.id, name)}
                     onTogglePin={(v) => void setPinned(v.id, !v.pinned)}

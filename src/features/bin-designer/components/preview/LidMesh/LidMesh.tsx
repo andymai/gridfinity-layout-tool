@@ -21,7 +21,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useShallow } from 'zustand/react/shallow';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
@@ -64,7 +64,7 @@ interface LidMeshProps {
 export function LidMesh({ color, lidOffsetMm, wireframe = false, xray = false }: LidMeshProps) {
   const { invalidate } = useThree();
 
-  const { lidMesh, params, featureColors } = useDesignerStore(
+  const { lidMesh, params, featureColors } = useDisplayedDesigner(
     useShallow((s) => ({
       lidMesh: s.generation.mesh?.lidMesh ?? null,
       featureColors: s.params.featureColors,

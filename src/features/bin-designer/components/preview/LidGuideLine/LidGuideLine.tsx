@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binLipTopWorldZ } from '../LidMesh/lidAnchorZ';
 import { isSlideLid } from '@/features/bin-designer/types/lid';
 
@@ -31,8 +31,8 @@ export function LidGuideLine({ lidOffsetMm, color = '#9ca3af' }: LidGuideLinePro
 
   // Bin lip top in world Z. The lid's mating-cavity opening sits at
   // (lipTopZ + lidOffsetMm) when the lid is lifted by lidOffsetMm.
-  const lipTopZ = useDesignerStore((s) => binLipTopWorldZ(s.params));
-  const isSlide = useDesignerStore((s) => isSlideLid(s.params.lid));
+  const lipTopZ = useDisplayedDesigner((s) => binLipTopWorldZ(s.params));
+  const isSlide = useDisplayedDesigner((s) => isSlideLid(s.params.lid));
   const lidBottomWorldZ = lipTopZ + lidOffsetMm;
 
   // Build the dashed line geometry: a single segment from bin lip top to

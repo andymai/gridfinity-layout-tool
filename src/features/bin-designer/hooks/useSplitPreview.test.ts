@@ -10,6 +10,8 @@ import {
   DEFAULT_GENERATION_STATE,
 } from '@/features/bin-designer/constants/defaults';
 import type { GenerationStatus } from '@/features/bin-designer/types';
+import { liveBuilding } from '../utils/bridgeLease';
+import { liveExactSplitParams } from '../utils/splitPieces';
 
 // ── Bridge mock ──────────────────────────────────────────────────────────────
 
@@ -246,6 +248,60 @@ describe('useSplitPreview', () => {
     await flush();
 
     expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts as a live build until its exact pieces land, so a preview does not supersede them', async () => {
+    let resolveSplit: (value: unknown) => void = () => {};
+    mockGenerateSplitPreview.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveSplit = r;
+      })
+    );
+    setOversizedExplodedState();
+
+    renderHook(() => useSplitPreview());
+    completeMainGeneration();
+    await flush();
+    expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+    expect(liveBuilding()).toBe(true);
+
+    resolveSplit(makeSplitResult(2));
+    await flush();
+    expect(liveBuilding()).toBe(false);
+  });
+
+  it('counts a draft cut in flight as a live build', async () => {
+    let resolveDraft: (value: unknown) => void = () => {};
+    mockDraftGenerateSplitPreview.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveDraft = r;
+      })
+    );
+    mockPreviewBridge = { generateSplitPreview: mockDraftGenerateSplitPreview, isDestroyed: false };
+    setOversizedExplodedState();
+    renderHook(() => useSplitPreview());
+    await flush();
+    expect(mockDraftGenerateSplitPreview).toHaveBeenCalledTimes(1);
+    // The main build is still running in this state; end it to see the cut alone.
+    useDesignerStore.setState((s) => ({ generation: { ...s.generation, status: 'error' } }));
+    expect(liveBuilding(), 'the draft cut holds the shared split slot').toBe(true);
+
+    resolveDraft(makeSplitResult(2));
+    await flush();
+    expect(liveBuilding()).toBe(false);
+  });
+
+  it('names the params of exact pieces, and nothing for draft ones', async () => {
+    mockPreviewBridge = { generateSplitPreview: mockDraftGenerateSplitPreview, isDestroyed: false };
+    setOversizedExplodedState();
+    renderHook(() => useSplitPreview());
+    await flush();
+    expect(mockDraftGenerateSplitPreview).toHaveBeenCalled();
+    expect(liveExactSplitParams(), 'draft pieces are not the exact cut').toBeNull();
+
+    completeMainGeneration();
+    await flush();
+    expect(liveExactSplitParams()).toBe(useDesignerStore.getState().params);
   });
 
   it('calls bridge after main generation completes (depth split)', async () => {

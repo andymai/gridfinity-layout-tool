@@ -2021,6 +2021,8 @@
   "binDesigner.preview.knifeRestSlider": "Skill ut skaftstøtten",
   "binDesigner.preview.lidClosed": "Lukket",
   "binDesigner.preview.lidExplodeSlider": "Åpne/lukke lokk",
+  "binDesigner.preview.proposedBadge": "Forhåndsvisning",
+  "binDesigner.preview.applyOrDiscardFirst": "Bruk eller forkast forhåndsvisningen først",
   "binDesigner.preview.lidHingeSlider": "Åpne det hengslede lokket, i grader",
   "binDesigner.preview.lidOpen": "Åpen",
   "binDesigner.preview.loadingPreview": "Laster forhåndsvisning...",

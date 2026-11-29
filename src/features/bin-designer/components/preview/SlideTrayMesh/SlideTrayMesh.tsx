@@ -16,7 +16,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
 
@@ -46,7 +46,7 @@ export function SlideTrayMesh({
 }: SlideTrayMeshProps) {
   const { invalidate } = useThree();
 
-  const { slideTrayMesh, floorZ } = useDesignerStore(
+  const { slideTrayMesh, floorZ } = useDisplayedDesigner(
     useShallow((s) => ({
       slideTrayMesh: s.generation.mesh?.slideTrayMesh ?? null,
       floorZ: baseFloorZ(s.params.base, s.params.heightUnitMm, s.params.lid, s.params.cellMask),
