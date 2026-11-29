@@ -1043,6 +1043,44 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(false);
     });
 
+    it('keeps a boolean followsExtraWallHeight on the stored copy', () => {
+      for (const follows of [true, false]) {
+        const payload = validPayload();
+        (payload.params.label as Record<string, unknown>).enabled = true;
+        (payload.params.label as Record<string, unknown>).followsExtraWallHeight = follows;
+        const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+        if (!result.valid) throw new Error(result.error.message);
+        const label = result.payload.params.label as Record<string, unknown>;
+        expect(label.followsExtraWallHeight).toBe(follows);
+      }
+    });
+
+    it('rejects a non-boolean followsExtraWallHeight', () => {
+      const payload = validPayload();
+      (payload.params.label as Record<string, unknown>).enabled = true;
+      (payload.params.label as Record<string, unknown>).followsExtraWallHeight = 'yes';
+      const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+      expect(result.valid).toBe(false);
+    });
+
+    it('accepts a label height inside the tallest extra wall height', () => {
+      // 50u at 7mm, less the socket and the lip taper, plus the 100mm collar.
+      const ceiling =
+        CONSTRAINTS.MAX_HEIGHT * 7 -
+        CONSTRAINTS.SOCKET_HEIGHT -
+        0.7 +
+        CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT;
+      const payload = validPayload();
+      payload.params.height = CONSTRAINTS.MAX_HEIGHT;
+      (payload.params as Record<string, unknown>).extraWallHeightMm =
+        CONSTRAINTS.MAX_EXTRA_WALL_HEIGHT;
+      (payload.params.label as Record<string, unknown>).enabled = true;
+      (payload.params.label as Record<string, unknown>).followsExtraWallHeight = true;
+      (payload.params.label as Record<string, unknown>).height = ceiling;
+      const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+      expect(result.valid).toBe(true);
+    });
+
     it('accepts a plateFitOffset within bounds', () => {
       const payload = validPayload();
       (payload.params.label as Record<string, unknown>).enabled = true;

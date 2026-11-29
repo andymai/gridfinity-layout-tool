@@ -338,12 +338,19 @@ export function labelLipReservationMm(label: LabelShelfConfig): number {
 /**
  * Highest Z (above the cavity floor) a label shelf top may occupy: the wall
  * top, less the lip's bottom taper when a stacking lip narrows the interior.
- * Mirrors the generation pipeline's `interiorHeight` — UI ceilings and
- * warnings must use this, not the raw wall height, or they overshoot the
- * builder's guard band and tabs silently vanish.
+ * Mirrors the generation pipeline's `interiorHeight` plus `collarMm` — UI
+ * ceilings and warnings must use this, not the raw wall height, or they
+ * overshoot the builder's guard band and tabs silently vanish.
+ *
+ * `collarMm` is how far the shelf rises into the extra wall height, which is
+ * `labelShelfCollarMm` for the design's own shelf.
  */
-export function labelShelfCeilingMm(wallHeightMm: number, stackingLip: boolean): number {
-  return stackingLip ? wallHeightMm - GRIDFINITY_SPEC.LIP_SMALL_TAPER : wallHeightMm;
+export function labelShelfCeilingMm(
+  wallHeightMm: number,
+  stackingLip: boolean,
+  collarMm = 0
+): number {
+  return (stackingLip ? wallHeightMm - GRIDFINITY_SPEC.LIP_SMALL_TAPER : wallHeightMm) + collarMm;
 }
 
 /** Default shelf-top Z when `label.height` is unset: the ceiling, sunk by the

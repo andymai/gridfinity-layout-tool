@@ -162,7 +162,13 @@ export function createCompartmentActions(set: Set, get: Get) {
           ...state.params.compartments,
           ...(next.length > 0 ? { compartmentTexts: next } : { compartmentTexts: undefined }),
         };
-        if (turnTabsOn) state.params.label = { ...state.params.label, enabled: true };
+        if (turnTabsOn) {
+          state.params.label = {
+            ...state.params.label,
+            enabled: true,
+            followsExtraWallHeight: true,
+          };
+        }
       });
     },
 

@@ -13,6 +13,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { gridUnits, heightUnits, mm } from '@/core/types';
 
 describe('useDrawerSettings', () => {
@@ -530,6 +531,53 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawer.width).toBe(9.5);
       expect(result.current.drawer.depth).toBe(7);
       expect(result.current.halfGridMode).toBe(true);
+      expect(result.current.drawerFitSuggestion).toBeNull();
+    });
+
+    it('reports no fit, and offers none, for a drawer under the smallest grid', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(20, 24));
+
+      expect(result.current.drawerFitSuggestion).toBeNull();
+      expect(result.current.drawerNoFit).toEqual({ minWidthMm: 21, minDepthMm: 21 });
+
+      // At 40 x 50 mm, a half unit fits the 20 mm width but not the 24 mm depth.
+      act(() => result.current.handleGridUnitChange(40, 50));
+      expect(result.current.drawerNoFit).toEqual({ minWidthMm: 20, minDepthMm: 25 });
+
+      act(() => result.current.handleMeasuredCommit(21, 300));
+      expect(result.current.drawerNoFit).toBeNull();
+    });
+
+    it('drops the offer when undo restores the measurement it was not made for', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(20, 20));
+      act(() => result.current.handleMeasuredCommit(38, 38));
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 0.5, depth: 0.5 })
+      );
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.measuredMm).toEqual({ width: 20, depth: 20 });
+      expect(result.current.drawerNoFit).not.toBeNull();
+      expect(result.current.drawerFitSuggestion).toBeNull();
+    });
+
+    it('drops an offer that no longer fits once undo restores a smaller measurement', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(400, 300));
+      act(() => result.current.handleMeasuredCommit(500, 300));
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 11.5, depth: 7 })
+      );
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.measuredMm).toEqual({ width: 400, depth: 300 });
       expect(result.current.drawerFitSuggestion).toBeNull();
     });
 

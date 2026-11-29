@@ -112,6 +112,18 @@ describe('planLabelShelfKeepouts', () => {
     expect(plan(lipped({ height: 20 }))).toEqual([]);
   });
 
+  it('measures a collared bin against the raised ceiling its tab follows', () => {
+    const collared = (label: Partial<BinParams['label']>): BinParams => ({
+      ...lipped({ followsExtraWallHeight: true, ...label }),
+      extraWallHeightMm: 4,
+    });
+    const raisedTop = INTERIOR_H + 4 - LABEL_SOCKET_STACK_RELIEF_MM;
+    const [box] = plan(collared({}));
+    expect(box.z0).toBeCloseTo(raisedTop);
+    // Lowered by hand, though still above where an unraised tab would sit.
+    expect(plan(collared({ height: raisedTop - 1 }))).toEqual([]);
+  });
+
   it('plans nothing with tabs off, or on a custom footprint', () => {
     expect(plan(lipped({ enabled: false }))).toEqual([]);
     expect(

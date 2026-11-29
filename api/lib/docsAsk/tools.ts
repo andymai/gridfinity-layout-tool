@@ -312,7 +312,7 @@ export function createToolRunner(
         isError: fit.isError,
         label: `Checking a ${size}${unit} drawer`,
         step: { key: 'checkDrawer', vars: { size: `${size}${unit}` } },
-        content: fit.drawerLink === null ? fit.content : `${fit.content}\n${OPEN_DRAWER_HINT}`,
+        content: fit.isError ? fit.content : `${fit.content}\n${OPEN_DRAWER_HINT}`,
       };
     }
     if (name === 'plan_layout') {

@@ -19,9 +19,9 @@ const size = computed(() => ({
 // A wrong size on a page fails the build, not a reader's click.
 const plan = computed(() => {
   const result = planDrawer(size.value);
-  if (result === null)
+  if (result === null || result.grid === null)
     throw new Error(`<PlanDrawerButton>: the app refuses ${props.width} × ${props.depth} mm`);
-  return result;
+  return { ...result, grid: result.grid };
 });
 
 const drawerMm = computed(() =>

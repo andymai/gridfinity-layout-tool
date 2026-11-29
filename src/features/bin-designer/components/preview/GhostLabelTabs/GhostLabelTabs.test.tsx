@@ -225,6 +225,25 @@ describe('GhostLabelTabs', () => {
     expect(tabScales).toHaveLength(3);
   });
 
+  it('lifts the ghost into the collar with a shelf that follows it', () => {
+    const ghostZ = (followsExtraWallHeight: boolean): number => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          height: 6,
+          extraWallHeightMm: 4,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, followsExtraWallHeight },
+        },
+        generation: { ...DEFAULT_GENERATION_STATE, status: 'generating', mesh: null },
+      });
+      const { container, unmount } = render(<GhostLabelTabs />);
+      const position = (container.firstChild as Element | null)?.getAttribute('position') ?? '';
+      unmount();
+      return Number(position.split(',')[2]);
+    };
+    expect(ghostZ(true) - ghostZ(false)).toBeCloseTo(4);
+  });
+
   it('renders nothing when style is slotted', () => {
     useDesignerStore.setState({
       params: {

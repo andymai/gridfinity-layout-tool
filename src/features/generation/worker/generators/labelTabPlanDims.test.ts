@@ -29,6 +29,11 @@ const CASES: readonly (readonly [string, Partial<BinParams>])[] = [
   ['flat base', { base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' } }],
   ['tray base', { base: { ...DEFAULT_BIN_PARAMS.base, style: 'lid' } }],
   ['custom height unit', { height: 3, heightUnitMm: 10 }],
+  ['extra wall height', { extraWallHeightMm: 4 }],
+  [
+    'extra wall height on a flat base',
+    { extraWallHeightMm: 7, base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat' } },
+  ],
   ['symmetric overhang', { overhang: { left: 4, right: 4, front: 4, back: 4, feet: false } }],
   ['asymmetric overhang', { overhang: { left: 0, right: 6, front: 2, back: 0, feet: false } }],
 ];

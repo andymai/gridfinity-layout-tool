@@ -289,6 +289,127 @@ describe('useLabelTabsSection', () => {
       expect(useDesignerStore.getState().params.label.height).toBeCloseTo(INTERIOR_CEILING_3U);
     });
 
+    describe('under an extra wall height', () => {
+      // A 6u bin with a 4mm collar: the lip, and the interior ceiling under its
+      // taper, rise by the collar.
+      const nominalCeiling6u =
+        6 * GRIDFINITY_SPEC.HEIGHT_UNIT -
+        GRIDFINITY_SPEC.SOCKET_HEIGHT -
+        GRIDFINITY_SPEC.LIP_SMALL_TAPER;
+      const collaredCeiling6u = nominalCeiling6u + 4;
+      const setCollared = (label: Partial<typeof DEFAULT_BIN_PARAMS.label>) =>
+        useDesignerStore.setState({
+          params: {
+            ...DEFAULT_BIN_PARAMS,
+            height: 6,
+            extraWallHeightMm: 4,
+            label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, ...label },
+          },
+        });
+
+      it('offers and defaults to the ceiling under the raised lip', () => {
+        setCollared({ followsExtraWallHeight: true });
+        const { result } = renderHook(() => useLabelTabsSection());
+        expect(result.current.state.tabHeightMm).toBeCloseTo(collaredCeiling6u);
+        expect(result.current.state.tabHeightMax).toBeCloseTo(collaredCeiling6u);
+        expect(result.current.state.tabsWillSilentlyDrop).toBe(false);
+      });
+
+      it('counts the collar room when it decides a short bin can take tabs', () => {
+        // 2u at 6mm leaves a 7.25mm wall, under the 9mm minimum, until the
+        // 10mm collar adds room above it.
+        const shortBin = { ...DEFAULT_BIN_PARAMS, height: 2, heightUnitMm: 6 };
+        useDesignerStore.setState({ params: { ...shortBin, extraWallHeightMm: 10 } });
+        const { result, rerender } = renderHook(() => useLabelTabsSection());
+        expect(result.current.state.isUnavailable).toBe(false);
+
+        act(() => {
+          useDesignerStore.setState({
+            params: {
+              ...shortBin,
+              extraWallHeightMm: 10,
+              compartments: { ...shortBin.compartments, cols: 2, rows: 1, cells: [0, 1] },
+            },
+          });
+        });
+        rerender();
+        expect(result.current.state.isUnavailable).toBe(true);
+      });
+
+      it('lifts a saved height into the collar when a deeper tab needs it', () => {
+        setCollared({ height: nominalCeiling6u });
+        const { result } = renderHook(() => useLabelTabsSection());
+
+        act(() => {
+          result.current.handlers.setTabDepth(37);
+        });
+
+        const { label } = useDesignerStore.getState().params;
+        expect(label.height).toBe(38);
+        expect(label.followsExtraWallHeight).toBe(true);
+        expect(result.current.state.tabsWillSilentlyDrop).toBe(false);
+      });
+
+      it('lifts a saved height into the collar when socket mode deepens the tab', () => {
+        // 3u at 6.4mm: the nominal ceiling sits under the 14mm socket depth,
+        // so only the collar leaves room for the lift.
+        const heightUnitMm = 6.4;
+        expect(
+          3 * heightUnitMm - GRIDFINITY_SPEC.SOCKET_HEIGHT - GRIDFINITY_SPEC.LIP_SMALL_TAPER
+        ).toBeLessThan(14);
+        useDesignerStore.setState({
+          params: {
+            ...DEFAULT_BIN_PARAMS,
+            heightUnitMm,
+            extraWallHeightMm: 4,
+            label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 12, height: 13 },
+          },
+        });
+        const { result } = renderHook(() => useLabelTabsSection());
+
+        act(() => {
+          result.current.handlers.setTabMode('socket');
+        });
+
+        const { label } = useDesignerStore.getState().params;
+        expect(label.depth).toBe(14);
+        expect(label.height).toBe(15);
+        expect(label.followsExtraWallHeight).toBe(true);
+        expect(result.current.state.tabsWillSilentlyDrop).toBe(false);
+      });
+
+      it('stops the stepper at the divider top on a bin with dividers', () => {
+        setCollared({ followsExtraWallHeight: true });
+        const { params } = useDesignerStore.getState();
+        useDesignerStore.setState({
+          params: {
+            ...params,
+            compartments: { ...params.compartments, cols: 2, rows: 1, cells: [0, 1] },
+          },
+        });
+        const { result } = renderHook(() => useLabelTabsSection());
+        expect(result.current.state.tabHeightMm).toBeCloseTo(nominalCeiling6u);
+        expect(result.current.state.tabHeightMax).toBeCloseTo(nominalCeiling6u);
+      });
+
+      it('keeps a saved default where it was but lets the stepper climb into the collar', () => {
+        setCollared({});
+        const { result } = renderHook(() => useLabelTabsSection());
+        expect(result.current.state.tabHeightMm).toBeCloseTo(nominalCeiling6u);
+        expect(result.current.state.tabHeightMax).toBeCloseTo(collaredCeiling6u);
+
+        act(() => {
+          result.current.handlers.setTabHeight(nominalCeiling6u + 1);
+        });
+
+        const { label } = useDesignerStore.getState().params;
+        expect(label.height).toBeCloseTo(nominalCeiling6u + 1);
+        expect(label.followsExtraWallHeight).toBe(true);
+        expect(result.current.state.tabHeightMm).toBeCloseTo(nominalCeiling6u + 1);
+        expect(result.current.state.tabsWillSilentlyDrop).toBe(false);
+      });
+    });
+
     it('setTabDepth leaves height untouched when height is unset (default-at-top)', () => {
       const { result } = renderHook(() => useLabelTabsSection());
 

@@ -14,7 +14,7 @@ Look up the bin size that makers most often gave bins with each label in the Lay
 
 ## `drawer_fit`: Fit a drawer
 
-Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and a link that opens the layout editor at that size.
+Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and, when a whole-unit grid fits, a link that opens the layout editor at that size.
 
 | Input      | Type   | Required | Notes                            |
 | ---------- | ------ | -------- | -------------------------------- |

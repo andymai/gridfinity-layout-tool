@@ -43,6 +43,10 @@ interface Case {
    * code did.
    */
   readonly expectAnchorRails?: number;
+  /** Extra wall height; the label follows it, as a design edited after it does. */
+  readonly collar?: number;
+  /** Defaults off, to test the notching path. */
+  readonly relieveInterior?: boolean;
 }
 
 /**
@@ -146,6 +150,25 @@ const CASES: readonly Case[] = [
     tabWidth: 40,
   },
   {
+    name: 'shelf raised into a 4mm collar at 100%',
+    depth: 3,
+    coverage: 100,
+    edges: 'back',
+    tabDepth: 12,
+    support: 'bracket',
+    collar: 4,
+  },
+  {
+    name: 'shelf raised into a 4mm collar under a relieving lid',
+    depth: 3,
+    coverage: 100,
+    edges: 'back',
+    tabDepth: 12,
+    support: 'bracket',
+    collar: 4,
+    relieveInterior: true,
+  },
+  {
     name: 'asymmetric overhang at 100%',
     depth: 3,
     coverage: 100,
@@ -163,9 +186,11 @@ function makeParams(c: Case): BinParams {
     depth: c.depth,
     height: 6,
     ...(c.overhang ? { overhang: c.overhang } : {}),
+    ...(c.collar ? { extraWallHeightMm: c.collar } : {}),
     label: {
       ...DEFAULT_BIN_PARAMS.label,
       enabled: true,
+      ...(c.collar ? { followsExtraWallHeight: true } : {}),
       support: c.support,
       depth: c.tabDepth,
       width: c.tabWidth ?? 100,
@@ -181,7 +206,7 @@ function makeParams(c: Case): BinParams {
       // Pins the NOTCHING path: `relieveInterior` defaults on for new
       // designs, which steps the interior aside and makes the rails whole, so
       // leaving it would test a different mechanism than this file is about.
-      relieveInterior: false,
+      relieveInterior: c.relieveInterior ?? false,
     },
   };
 }
@@ -221,7 +246,7 @@ describe('lid click rails clear label tabs', () => {
   );
 
   it('the probe can see a real clash', async () => {
-    // Control for the twelve assertions above. Builds the pre-fix pairing by
+    // Control for the assertions above. Builds the pre-fix pairing by
     // hand: a bin WITH tabs, and a lid generated as though they were not there
     // (which is what the old code did once it dropped the conflicting side).
     // If the probe stops finding either solid, or `lidZOffset` drifts, every
@@ -249,6 +274,28 @@ describe('lid click rails clear label tabs', () => {
     // smaller. Stated against the plain-bin floor rather than the ceiling for
     // that reason — the ceiling has to cover asymmetric overhang, which is a
     // larger number than this clash produces.
+    expect(worstRailInterference(bin, blindLid, lidZOffset(params))).toBeGreaterThan(
+      RAIL_ENGAGEMENT_FLOOR + 0.5
+    );
+  }, 300000);
+
+  it('the probe can see a clash with a shelf raised into a collar', async () => {
+    // Control for the collar cases: their shelf must reach the rail band, or
+    // they pass with nothing to clear.
+    const { generateLid } = await import('./lidOrchestrator');
+    const params = makeParams({
+      name: 'collar control',
+      depth: 3,
+      coverage: 100,
+      edges: 'back',
+      tabDepth: 12,
+      support: 'bracket',
+      collar: 4,
+    });
+    const bin = getGenerateBin()(params, undefined, false);
+    const blindLid = generateLid({ ...params, label: { ...params.label, enabled: false } });
+    if (!bin) throw new Error('expected the bin to build');
+    if (!blindLid) throw new Error('expected the lid to build');
     expect(worstRailInterference(bin, blindLid, lidZOffset(params))).toBeGreaterThan(
       RAIL_ENGAGEMENT_FLOOR + 0.5
     );

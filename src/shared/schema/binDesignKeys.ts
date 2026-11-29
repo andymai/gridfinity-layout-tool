@@ -268,6 +268,7 @@ export const LABEL_TAB_KEYS = [
   'depth',
   'width',
   'height',
+  'followsExtraWallHeight',
   'lip',
   'lipHeight',
   'alignment',

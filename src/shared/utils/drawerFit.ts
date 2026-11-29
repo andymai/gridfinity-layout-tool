@@ -46,6 +46,56 @@ export function halfUnitUpgrade(
   return wholeOverflows && half.slackMm >= -FLOAT_EPSILON ? half : null;
 }
 
+/** False when the clamp up to the smallest grid pushed the grid past the drawer. */
+export function axisFits(fit: AxisFit): boolean {
+  return fit.slackMm >= -FLOAT_EPSILON;
+}
+
+export interface TightestFit {
+  readonly width: AxisFit;
+  readonly depth: AxisFit;
+  /** The whole-unit fit, or the half-unit one when half-grid is already on. */
+  readonly plainWidth: AxisFit;
+  readonly plainDepth: AxisFit;
+  readonly isHalf: boolean;
+}
+
+/**
+ * Tightest fit for a measured drawer, preferring a tighter half-unit grid when
+ * half-grid is off. The Fit grid card offers this fit, and accepting an
+ * `isHalf` fit also turns half-grid on.
+ */
+export function tightestFit(
+  measured: { readonly width: number; readonly depth: number },
+  pitchX: number,
+  pitchY: number,
+  halfGridMode: boolean
+): TightestFit {
+  const plainWidth = fitAxisUnits(measured.width, pitchX, halfGridMode);
+  const plainDepth = fitAxisUnits(measured.depth, pitchY, halfGridMode);
+  const widthUpgrade = halfGridMode
+    ? null
+    : halfUnitUpgrade(measured.width, pitchX, plainWidth.units);
+  const depthUpgrade = halfGridMode
+    ? null
+    : halfUnitUpgrade(measured.depth, pitchY, plainDepth.units);
+  return {
+    width: widthUpgrade ?? plainWidth,
+    depth: depthUpgrade ?? plainDepth,
+    plainWidth,
+    plainDepth,
+    isHalf: widthUpgrade !== null || depthUpgrade !== null,
+  };
+}
+
+/**
+ * False when the drawer is under the smallest grid on an axis, where
+ * `tightestFit` still returns that grid, clamped up past the drawer.
+ */
+export function fitsDrawer(fit: TightestFit): boolean {
+  return axisFits(fit.width) && axisFits(fit.depth);
+}
+
 /**
  * Height units recorded for a measured drawer height. Floored at the 0.01-unit
  * resolution, since rounding could exceed the measured drawer by a hair, and

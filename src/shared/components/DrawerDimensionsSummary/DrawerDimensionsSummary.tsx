@@ -3,7 +3,7 @@ import { Button } from '@/design-system';
 import { PlusIcon, RulerIcon, SparklesIcon, XIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import type { MeasuredDrawerMm } from '@/core/types';
-import type { DrawerFitSuggestion } from '@/shared/hooks/useDrawerSettings';
+import type { DrawerFitSuggestion, DrawerNoFit } from '@/shared/hooks/useDrawerSettings';
 import type { DrawerCeilingFit } from '@/shared/utils/drawerCeiling';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { EditableDimensions } from '../EditableDimensions';
@@ -23,6 +23,7 @@ interface DrawerDimensionsSummaryProps {
   readonly maxHeightMm: number;
   readonly onCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
   readonly suggestion: DrawerFitSuggestion | null | undefined;
+  readonly noFit: DrawerNoFit | null;
   readonly onAcceptSuggestion: () => void;
   readonly onDismissSuggestion: () => void;
   readonly onClearMeasurement: () => void;
@@ -56,6 +57,7 @@ export function DrawerDimensionsSummary({
   maxHeightMm,
   onCommit,
   suggestion,
+  noFit,
   onAcceptSuggestion,
   onDismissSuggestion,
   onClearMeasurement,
@@ -156,7 +158,15 @@ export function DrawerDimensionsSummary({
       )}
 
       {hasMeasurement &&
-        (hasOverflow ? (
+        (noFit !== null ? (
+          <p className="text-center text-micro text-warning tabular-nums">
+            {t('drawerDims.noFit', {
+              unit: symbol,
+              width: fmt(noFit.minWidthMm),
+              depth: fmt(noFit.minDepthMm),
+            })}
+          </p>
+        ) : hasOverflow ? (
           <p className="text-center text-micro text-warning">
             {t('drawerDims.overflow', {
               unit: symbol,

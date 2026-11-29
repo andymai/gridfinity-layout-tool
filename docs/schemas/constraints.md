@@ -60,7 +60,7 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 | `MAX_HEIGHT`                   | `50`   | `BinParams.height` (maximum)                                                                                                                                            |
 | `MAX_INTERIOR_FILLET`          | `15`   | `BinParams.interiorFilletMm` (maximum)                                                                                                                                  |
 | `MAX_LABEL_TAB_DEPTH`          | `50`   | `LabelTabConfig.depth` (maximum)                                                                                                                                        |
-| `MAX_LABEL_TAB_HEIGHT`         | `350`  | `LabelTabConfig.height` (maximum)                                                                                                                                       |
+| `MAX_LABEL_TAB_HEIGHT`         | `450`  | `LabelTabConfig.height` (maximum)                                                                                                                                       |
 | `MAX_LABEL_TAB_INSET`          | `100`  | `LabelTabConfig.inset` (maximum)                                                                                                                                        |
 | `MAX_LABEL_TAB_LIP_HEIGHT`     | `5`    | `LabelTabConfig.lipHeight` (maximum)                                                                                                                                    |
 | `MAX_LABEL_TAB_WIDTH`          | `100`  | `LabelTabConfig.width` (maximum)                                                                                                                                        |

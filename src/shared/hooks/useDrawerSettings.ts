@@ -21,8 +21,8 @@ import type { Category, GridUnits, HeightUnits, MeasuredDrawerMm } from '@/core/
 import { effectiveGridUnitMmY, gridUnits, mm, mmToHeightUnits } from '@/core/types';
 import { useTranslation } from '@/i18n';
 import { useDrawerFitSuggestion } from './useDrawerFitSuggestion';
-import type { DrawerFitSuggestion } from './useDrawerFitSuggestion';
-export type { DrawerFitSuggestion } from './useDrawerFitSuggestion';
+import type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
+export type { DrawerFitSuggestion, DrawerNoFit } from './useDrawerFitSuggestion';
 
 export interface UseDrawerSettingsReturn {
   // Drawer dimensions
@@ -47,6 +47,7 @@ export interface UseDrawerSettingsReturn {
   /** The layout's low-profile base, which sets how deep a stacked bin sinks. */
   lowProfileBase: boolean;
   drawerFitSuggestion: DrawerFitSuggestion | null;
+  drawerNoFit: DrawerNoFit | null;
   handleMeasuredCommit: (widthMm: number, depthMm: number, heightMm?: number) => void;
   acceptDrawerFitSuggestion: () => void;
   dismissDrawerFitSuggestion: () => void;
@@ -229,6 +230,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
 
   const {
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
@@ -447,6 +449,7 @@ export function useDrawerSettings(): UseDrawerSettingsReturn {
     plateRiseMm: baseplateFloorDepth(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
     lowProfileBase: layout.lowProfileBase === true,
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,

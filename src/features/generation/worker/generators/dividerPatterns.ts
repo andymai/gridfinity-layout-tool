@@ -22,6 +22,7 @@ import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { computeCutoutCenter } from '@/shared/utils/wallCutoutPosition';
 import { labelLipReservationMm, resolveLabelShelfTopMm } from '@/shared/constants/labelPlates';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
+import { labelShelfCollarMm } from '@/shared/utils/labelTabPlan';
 import { findCompartmentBounds, interiorDividerSegments } from './compartmentBuilder';
 import type { InteriorDividerSegment } from './compartmentBuilder';
 import { BOTTOM_SOLID_SKIRT, CUTOUT_BORDER_WIDTH, TOP_KEEP_OUT } from './wallPatterns';
@@ -203,14 +204,15 @@ function labelTabKeepOuts(params: BinParams, dim: BinDimensions): WorldKeepOut[]
   const { innerW, innerD, interiorHeight } = dim;
   const tabDepth = params.label.depth;
   if (tabDepth <= 0 || tabDepth >= innerD) return [];
+  const ceilingMm = interiorHeight + labelShelfCollarMm(params);
   const shelfTopZ = resolveLabelShelfTopMm(
-    interiorHeight,
+    ceilingMm,
     params.base.stackingLip,
     params.label,
     labelShelfKeepoutMm(params)
   );
   const zMin = shelfTopZ - tabDepth;
-  if (zMin <= 0 || shelfTopZ > interiorHeight) return [];
+  if (zMin <= 0 || shelfTopZ > ceilingMm) return [];
   // The lip rises above the shelf, so the keep-out must reach the rim
   // top or a perforated divider could punch a hole into the lip's Z band.
   const zMax = shelfTopZ + labelLipReservationMm(params.label);

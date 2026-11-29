@@ -141,4 +141,31 @@ describe('the drawer of a drawer-size answer', () => {
       }
     }
   );
+
+  // Under one grid unit, the half-unit grid is the only one, so the answer
+  // recommends it and its plan link must open it.
+  it.each([
+    { width: 30, depth: 30, unit: 'mm' },
+    { width: 21, depth: 50, unit: 'mm' },
+    { width: 3.8, depth: 3.8, unit: 'cm' },
+  ] as const)('opens the half-unit grid of a $width x $depth $unit drawer', async (drawer) => {
+    const scale = drawer.unit === 'cm' ? 10 : 1;
+    const fit = runDrawerFit(
+      { widthMm: drawer.width * scale, depthMm: drawer.depth * scale },
+      context
+    );
+    expect(gridIn(fit.content, 'Whole-unit')).toBeNull();
+    const grid = gridIn(fit.content, 'Half-unit');
+    if (grid === null) throw new Error(`drawer_fit names no half-unit grid:\n${fit.content}`);
+
+    const run = runPlanLayout(planInput.parse({ drawer, bins: [], halfGrid: true }), context);
+    expect(run.plan?.grid).toEqual({ width: grid[0], depth: grid[1] });
+    const layout = await opened(run.plan?.link ?? '');
+    expect([layout.drawer.width, layout.drawer.depth]).toEqual(grid);
+    expect(layout.drawer.measuredMm).toEqual({
+      width: drawer.width * scale,
+      depth: drawer.depth * scale,
+    });
+    expect(layout.bins).toEqual([]);
+  });
 });
