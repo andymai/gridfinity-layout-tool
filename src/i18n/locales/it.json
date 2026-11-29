@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "Pianifica un cassetto e aprilo come anteprima",
   "askAi.command.planArgs": "<L>x<P> [cosa contiene]",
   "askAi.command.planNeedsSize": "Indica la misura del cassetto dopo /plan, per esempio /plan 450x380 spezie.",
+  "askAi.command.planGridSize": "Una griglia misura da 0,5 a 50 unità per lato, in unità intere o mezze, per esempio /plan 6x4.",
   "askAi.command.unknown": "Qui non c'è nessun comando /{name}. Scrivi / per vedere i comandi.",
   "askAi.help.title": "Cosa può fare Ask AI qui",
   "askAi.help.shortcut": "Apre Ask AI in ogni strumento",

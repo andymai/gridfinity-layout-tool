@@ -135,6 +135,8 @@ export const myBaseplateData = z
     pitchMm: z.object({ x: mm, y: mm }).strict(),
     drawerMm: z.object({ width: mm, depth: mm }).strict().optional(),
     printBedMm: z.object({ width: mm, depth: mm }).strict(),
+    /** The plate's outer size: the padded grid, or the drawer's shape where one sets it. */
+    plateMm: z.object({ width: mm, depth: mm }).strict(),
     settings,
     cut: cutList,
   })
@@ -218,6 +220,7 @@ export function formatReadMyBaseplate(data: ReadMyBaseplateData): string {
     lines.push(`Measured drawer: ${size(plate.drawerMm.width, plate.drawerMm.depth)} mm.`);
   }
   lines.push(
+    `Plate footprint: ${size(plate.plateMm.width, plate.plateMm.depth)} mm.`,
     `Print bed: ${size(plate.printBedMm.width, plate.printBedMm.depth)} mm.`,
     'Settings, as the baseplate generator stores them. Paddings, magnet and screw sizes, corner radii and thicknesses are in mm; baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units.'
   );

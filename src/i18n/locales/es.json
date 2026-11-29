@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "Planificar un cajón y abrirlo como vista previa",
   "askAi.command.planArgs": "<An>x<Pr> [lo que guarda]",
   "askAi.command.planNeedsSize": "Indica el tamaño del cajón después de /plan, por ejemplo /plan 450x380 especias.",
+  "askAi.command.planGridSize": "Una cuadrícula mide de 0,5 a 50 unidades por lado, en unidades enteras o medias, por ejemplo /plan 6x4.",
   "askAi.command.unknown": "Aquí no hay ningún comando /{name}. Escribe / para ver los comandos.",
   "askAi.help.title": "Lo que Ask AI puede hacer aquí",
   "askAi.help.shortcut": "Abre Ask AI en cada herramienta",

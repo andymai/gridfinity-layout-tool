@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk, ok } from '@/core/result';
 import type { DesignSummary } from '@/core/storage/designStorePort';
-import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import type { DrawerOutline } from '@/core/types';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import {
   DESIGN_READER_LIMITS,
@@ -164,6 +165,44 @@ describe('the design reads', () => {
     expect(design.cut).toHaveLength(1);
     expect(design.cut[0].path.length).toBeLessThanOrEqual(DESIGN_READER_LIMITS.CUT_PATH);
     expect(readMyDesignData.safeParse({ design, missing: null }).success).toBe(true);
+  });
+
+  it('reads a plate sized apart from its layout with its own grid and footprint', () => {
+    const plate = summarizeBaseplate({
+      ...layout,
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        syncWithLayout: false,
+        baseplateWidth: gridUnits(4),
+        baseplateDepth: gridUnits(3),
+        paddingLeft: mm(5),
+        paddingRight: mm(5),
+      },
+    });
+    expect(plate.grid).toEqual({ width: 4, depth: 3 });
+    expect(plate.plateMm).toEqual({ width: 4 * 42 + 10, depth: 3 * 42 });
+    expect(formatReadMyBaseplate({ baseplate: plate })).toContain('Plate footprint: 178 x 126 mm.');
+  });
+
+  it("reads a shaped drawer's plate at the size of its perimeter", () => {
+    const outline: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 931, y: 0 },
+        { x: 931, y: 327 },
+        { x: 672, y: 327 },
+        { x: 672, y: 189 },
+        { x: 273, y: 189 },
+        { x: 273, y: 327 },
+        { x: 0, y: 327 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const plate = summarizeBaseplate({
+      ...layout,
+      drawer: { width: gridUnits(21), depth: gridUnits(7), height: heightUnits(12), outline },
+    });
+    expect(plate.plateMm).toEqual({ width: 931, depth: 327 });
   });
 
   it('reads the baseplate of the open layout, with the defaults when it has none', async () => {

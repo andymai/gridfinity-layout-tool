@@ -4,6 +4,7 @@ import type { Result, StorageError, ValidationImportError } from '@/core/result'
 import type { DesignSummary } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
 import { effectiveGridUnitMmY } from '@/core/types';
+import { drawerFrameExtent } from '@/shared/utils/outlineFrame';
 import {
   DESIGN_READER_LIMITS,
   listMyDesignsInput,
@@ -172,13 +173,26 @@ export function summarizeDesigns(
 
 export function summarizeBaseplate(layout: Layout): MyBaseplateData {
   const measured = layout.drawer.measuredMm;
-  const { settings, cut } = settingsOf(migrateBaseplateParams(layout.baseplateParams));
+  const stored = migrateBaseplateParams(layout.baseplateParams);
+  const { settings, cut } = settingsOf(stored);
+  // As the generator sizes it: a plate apart from its layout keeps its own grid.
+  const synced = stored.syncWithLayout !== false;
+  const width = synced ? layout.drawer.width : (stored.baseplateWidth ?? layout.drawer.width);
+  const depth = synced ? layout.drawer.depth : (stored.baseplateDepth ?? layout.drawer.depth);
+  const pitchY = effectiveGridUnitMmY(layout);
+  // A drawer's shape, not the padded grid, sets the plate where it reaches it.
+  const shaped = drawerFrameExtent(layout.drawer, stored, layout.gridUnitMm, pitchY);
   return {
     layout: clip(layout.name, 64),
-    grid: { width: layout.drawer.width, depth: layout.drawer.depth },
-    pitchMm: { x: layout.gridUnitMm, y: effectiveGridUnitMmY(layout) },
+    grid: { width, depth },
+    pitchMm: { x: layout.gridUnitMm, y: pitchY },
     ...(measured ? { drawerMm: { width: measured.width, depth: measured.depth } } : {}),
     printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
+    plateMm: {
+      width:
+        shaped?.widthMm ?? width * layout.gridUnitMm + stored.paddingLeft + stored.paddingRight,
+      depth: shaped?.depthMm ?? depth * pitchY + stored.paddingFront + stored.paddingBack,
+    },
     settings,
     cut,
   };

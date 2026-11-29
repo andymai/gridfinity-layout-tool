@@ -1,4 +1,5 @@
-import type { AskCommand } from '@/agent/contract';
+import { askCommand } from '@/agent/contract/commands';
+import type { AskCommand } from '@/agent/contract/commands';
 import type { AskAiMode } from '../utils/askAiMode';
 
 /** What a command may do in the panel. */
@@ -70,6 +71,7 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
     run: (args, typed, host) => {
       const command = planArgs(args);
       if (command === null) return 'askAi.command.planNeedsSize';
+      if (!askCommand.safeParse(command).success) return 'askAi.command.planGridSize';
       host.ask(typed, command);
       return null;
     },

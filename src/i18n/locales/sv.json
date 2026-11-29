@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "Planera en låda och öppna den som förhandsvisning",
   "askAi.command.planArgs": "<B>x<D> [vad den ska rymma]",
   "askAi.command.planNeedsSize": "Ange lådans storlek efter /plan, till exempel /plan 450x380 kryddor.",
+  "askAi.command.planGridSize": "Ett rutnät är 0,5 till 50 enheter per sida, i hela eller halva enheter, till exempel /plan 6x4.",
   "askAi.command.unknown": "Det finns inget /{name}-kommando här. Skriv / för att se kommandona.",
   "askAi.help.title": "Vad Ask AI kan göra här",
   "askAi.help.shortcut": "Öppnar Ask AI i varje verktyg",

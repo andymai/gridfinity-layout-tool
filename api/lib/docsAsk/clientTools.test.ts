@@ -239,6 +239,7 @@ describe('the design and baseplate reads, for the app door only', () => {
             pitchMm: { x: 42, y: 42 },
             drawerMm: { width: 430, depth: 345 },
             printBedMm: { width: 256, depth: 256 },
+            plateMm: { width: 423, depth: 336 },
             settings: { magnetHoles: true, paddingLeft: 3 },
             cut: [],
           },

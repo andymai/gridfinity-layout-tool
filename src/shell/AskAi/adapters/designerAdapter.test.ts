@@ -17,6 +17,13 @@ describe('designerPlace', () => {
     expect(designerPlace(state({ activeCategory: 'selection' }))).toBe('app/designer/selection');
   });
 
+  it('names the settings section below the desktop width, where the editor does not show', () => {
+    const open = { cutoutEditorOpen: true, activeCategory: 'features' } as const;
+    expect(designerPlace(state({ ...open, cutoutTarget: 'lid' }), false)).toBe(
+      'app/designer/features'
+    );
+  });
+
   it('names the cutout editor and what it draws on, only where the page shows it', () => {
     const open = { cutoutEditorOpen: true, activeCategory: 'features' } as const;
     expect(designerPlace(state({ ...open, cutoutTarget: 'bin' }, 'solid'))).toBe(

@@ -5978,6 +5978,7 @@
   "askAi.command.plan": "Naplánovat zásuvku a otevřít ji jako náhled",
   "askAi.command.planArgs": "<Š>x<H> [co v ní bude]",
   "askAi.command.planNeedsSize": "Po /plan zadej rozměr zásuvky, například /plan 450x380 koření.",
+  "askAi.command.planGridSize": "Mřížka má na každé straně 0,5 až 50 jednotek, v celých nebo polovičních jednotkách, například /plan 6x4.",
   "askAi.command.unknown": "Příkaz /{name} tu není. Napiš / a zobrazí se příkazy.",
   "askAi.help.title": "Co tu Ask AI umí",
   "askAi.help.shortcut": "Otevře Ask AI v každém nástroji",

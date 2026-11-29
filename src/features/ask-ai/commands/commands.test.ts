@@ -8,6 +8,26 @@ const named = (name: string) => {
   return command;
 };
 
+describe('/plan grid sizes', () => {
+  it('takes a grid only from 0.5 to 50 units in half steps, and says so', () => {
+    const run = (args: string) => {
+      const ask = vi.fn();
+      const command = ASK_AI_COMMANDS.find((entry) => entry.name === 'plan');
+      const failed = command?.run(args, `/plan ${args}`, {
+        newChat: vi.fn(),
+        showHelp: vi.fn(),
+        ask,
+      });
+      return { failed, ask };
+    };
+    expect(run('6.2x4').failed).toBe('askAi.command.planGridSize');
+    expect(run('51x4u').failed).toBe('askAi.command.planGridSize');
+    expect(run('0.1x4u').failed).toBe('askAi.command.planGridSize');
+    expect(run('6.5x4').failed).toBeNull();
+    expect(run('450x380').failed).toBeNull();
+  });
+});
+
 describe('the command registry', () => {
   it('offers only the commands of the tool on screen, filtered by what follows the slash', () => {
     expect(commandsFor('layout').map((command) => command.name)).toEqual(['new', 'help', 'plan']);

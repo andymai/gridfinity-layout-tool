@@ -5654,6 +5654,7 @@
   "askAi.command.plan": "引き出しを計画してプレビューで開く",
   "askAi.command.planArgs": "<幅>x<奥行> [入れる物]",
   "askAi.command.planNeedsSize": "/plan の後に引き出しのサイズを入力してください。例: /plan 450x380 スパイス",
+  "askAi.command.planGridSize": "グリッドは各辺 0.5〜50 ユニットで、整数または 0.5 刻みです。例: /plan 6x4",
   "askAi.command.unknown": "ここには /{name} コマンドはありません。/ を入力するとコマンドが表示されます。",
   "askAi.help.title": "ここで Ask AI ができること",
   "askAi.help.shortcut": "各ツールで Ask AI を開きます",

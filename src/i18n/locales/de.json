@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "Eine Schublade planen und als Vorschau öffnen",
   "askAi.command.planArgs": "<B>x<T> [was hineinkommt]",
   "askAi.command.planNeedsSize": "Gib nach /plan die Größe der Schublade an, zum Beispiel /plan 450x380 Gewürze.",
+  "askAi.command.planGridSize": "Ein Raster hat auf jeder Seite 0,5 bis 50 Einheiten, in ganzen oder halben Einheiten, zum Beispiel /plan 6x4.",
   "askAi.command.unknown": "Hier gibt es keinen Befehl /{name}. Gib / ein, um die Befehle zu sehen.",
   "askAi.help.title": "Was Ask AI hier kann",
   "askAi.help.shortcut": "Öffnet Ask AI in jedem Werkzeug",

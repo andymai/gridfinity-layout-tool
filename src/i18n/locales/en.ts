@@ -7055,6 +7055,8 @@ const en: Record<string, string> = {
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':
     'Give the drawer size after /plan, for example /plan 450x380 spices.',
+  'askAi.command.planGridSize':
+    'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',

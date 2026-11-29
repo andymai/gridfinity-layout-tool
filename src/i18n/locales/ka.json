@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "უჯრის დაგეგმვა და გახსნა გადახედვით",
   "askAi.command.planArgs": "<სიგ>x<სიღ> [რას შეინახავს]",
   "askAi.command.planNeedsSize": "/plan-ის შემდეგ მიუთითეთ უჯრის ზომა, მაგალითად /plan 450x380 სანელებლები.",
+  "askAi.command.planGridSize": "ბადე თითო მხარეს 0,5-დან 50 ერთეულამდეა, მთელი ან ნახევარი ერთეულებით, მაგალითად /plan 6x4.",
   "askAi.command.unknown": "აქ ბრძანება /{name} არ არსებობს. ბრძანებების სანახავად აკრიფეთ /.",
   "askAi.help.title": "რისი გაკეთება შეუძლია აქ Ask AI-ს",
   "askAi.help.shortcut": "ხსნის Ask AI-ს ყველა ხელსაწყოში",

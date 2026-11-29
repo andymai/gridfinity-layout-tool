@@ -6137,6 +6137,7 @@
   "askAi.command.plan": "Zaplanuj szufladę i otwórz ją jako podgląd",
   "askAi.command.planArgs": "<S>x<G> [co w niej będzie]",
   "askAi.command.planNeedsSize": "Podaj rozmiar szuflady po /plan, na przykład /plan 450x380 przyprawy.",
+  "askAi.command.planGridSize": "Siatka ma od 0,5 do 50 jednostek na bok, w pełnych lub połówkowych jednostkach, na przykład /plan 6x4.",
   "askAi.command.unknown": "Nie ma tu polecenia /{name}. Wpisz /, aby zobaczyć polecenia.",
   "askAi.help.title": "Co tutaj potrafi Ask AI",
   "askAi.help.shortcut": "Otwiera Ask AI w każdym narzędziu",

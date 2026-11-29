@@ -5815,6 +5815,7 @@
   "askAi.command.plan": "Planifier un tiroir et l'ouvrir en aperçu",
   "askAi.command.planArgs": "<L>x<P> [ce qu’il contient]",
   "askAi.command.planNeedsSize": "Indiquez la taille du tiroir après /plan, par exemple /plan 450x380 épices.",
+  "askAi.command.planGridSize": "Une grille fait de 0,5 à 50 unités de côté, en unités entières ou demi-unités, par exemple /plan 6x4.",
   "askAi.command.unknown": "Il n'y a pas de commande /{name} ici. Tapez / pour voir les commandes.",
   "askAi.help.title": "Ce qu'Ask AI peut faire ici",
   "askAi.help.shortcut": "Ouvre Ask AI dans chaque outil",
