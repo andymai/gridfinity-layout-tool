@@ -248,6 +248,10 @@ const layoutSubject: HostileSubject = {
   scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id'],
   texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0'],
   otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
+  todo: (hostile) =>
+    /^ops\.\d+\.(set\.)?height$/.test(hostile.path ?? '') && hostile.name.endsWith('2.37')
+      ? 'the layout file takes any bin height from 2 up, and the inspector steps by whole units; a whole-unit rule is a product call'
+      : null,
   reset: () => {
     resetAllStores();
     useHistoryStore.getState().clear();

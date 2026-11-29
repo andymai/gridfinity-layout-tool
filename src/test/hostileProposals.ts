@@ -164,7 +164,8 @@ function hostileCases(subject: HostileSubject): HostileCase[] {
 
   const numbers = subject.numbers.flatMap(({ path, step, divisor, optional }) => [
     ...[...HUGE, ...NEGATIVE, ...NOT_FINITE].map((value) => set(path, value)),
-    ...(step === undefined ? [] : [set(path, step * 1.37)]),
+    // Off the step but above a least value of 2 steps, so that only the step can refuse it.
+    ...(step === undefined ? [] : [set(path, step * 2.37)]),
     ...(divisor === true ? TINY.map((value) => set(path, value)) : []),
     ...(optional === true ? [] : [set(path, null)]),
     ...wrongKinds(path, 'number'),
