@@ -20,6 +20,8 @@ type TransactionMethod = IDBDatabase['transaction'];
 
 const brokenConnections = new WeakSet<IDBDatabase>();
 const brokenNames = new Set<string>();
+/** For each database name, what runs when its next transaction fails. */
+const nextFailures = new Map<string, Array<() => void>>();
 
 /** Patch `IDBDatabase.prototype.transaction`; call the returned function to undo it. */
 export function installIndexedDbFaults(): () => void {
@@ -29,10 +31,12 @@ export function installIndexedDbFaults(): () => void {
     ...args: Parameters<TransactionMethod>
   ): IDBTransaction {
     const tx = native.apply(this, args);
-    if (brokenConnections.has(this) || brokenNames.has(this.name)) {
+    const onFailure = nextFailures.get(this.name)?.shift();
+    if (onFailure || brokenConnections.has(this) || brokenNames.has(this.name)) {
       // A microtask later, the caller has queued its first requests.
       queueMicrotask(() => {
         (tx as unknown as AbortableTransaction)._abort('UnknownError');
+        onFailure?.();
       });
     }
     return tx;
@@ -40,7 +44,16 @@ export function installIndexedDbFaults(): () => void {
   return () => {
     IDBDatabase.prototype.transaction = native;
     brokenNames.clear();
+    nextFailures.clear();
   };
+}
+
+/**
+ * Fail only the next transaction on any connection to `name`, then call
+ * `onFailure`, for example to write as another page would before a retry.
+ */
+export function failNextTransaction(name: string, onFailure: () => void = () => undefined): void {
+  nextFailures.set(name, [...(nextFailures.get(name) ?? []), onFailure]);
 }
 
 /** Fail every later transaction on the browser connection behind `db`. */

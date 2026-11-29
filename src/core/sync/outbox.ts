@@ -106,13 +106,30 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
   await enqueueMany([input]);
 }
 
-export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
-  if (inputs.length === 0) return;
+/**
+ * The enqueues of this page, one after another in call order. An enqueue that
+ * runs again after a lost connection must not land after a later one.
+ */
+let enqueues: Promise<unknown> = Promise.resolve();
+
+export function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
+  if (inputs.length === 0) return Promise.resolve();
   const now = Date.now();
+  const write = enqueues.then(() => writeEntries(inputs, now));
+  enqueues = write.catch(() => undefined);
+  return write;
+}
+
+async function writeEntries(inputs: readonly EnqueueInput[], now: number): Promise<void> {
+  let tries = 0;
   await outboxDb.run(async (db) => {
+    tries += 1;
     const tx = db.transaction(STORE_NAME, 'readwrite');
+    // Another page can queue a later change for the same item while the
+    // connection is replaced. Its entry is the newer one, so it stays.
+    const due = tries === 1 ? inputs : await notQueuedSince(tx.store, inputs, now);
     await Promise.all([
-      ...inputs.map((input) =>
+      ...due.map((input) =>
         tx.store.put({
           key: entryKey(input.kind, input.id),
           kind: input.kind,
@@ -126,6 +143,20 @@ export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void
       ),
       tx.done,
     ]);
+  });
+}
+
+async function notQueuedSince(
+  store: { get(key: string): Promise<unknown> },
+  inputs: readonly EnqueueInput[],
+  since: number
+): Promise<readonly EnqueueInput[]> {
+  const stored = (await Promise.all(
+    inputs.map((input) => store.get(entryKey(input.kind, input.id)))
+  )) as (OutboxEntry | undefined)[];
+  return inputs.filter((_, i) => {
+    const entry = stored[i];
+    return entry === undefined || entry.enqueuedAt <= since;
   });
 }
 
@@ -263,4 +294,5 @@ export async function clearAll(): Promise<void> {
  */
 export function __resetForTests(): void {
   outboxDb.close();
+  enqueues = Promise.resolve();
 }

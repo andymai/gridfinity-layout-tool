@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { openDB } from 'idb';
+import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import {
   __resetForTests,
   backoffDelayMs,
@@ -14,6 +16,10 @@ import {
   MAX_ATTEMPTS,
   type OutboxEntry,
 } from './outbox';
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
+
+const OUTBOX_DB = 'gridfinity-sync-outbox-db';
 
 beforeEach(async () => {
   __resetForTests();
@@ -99,6 +105,59 @@ describe('enqueue / getAll', () => {
       ['layouts', 'a', 3000, 'delete', 0],
       ['cutoutItems', 'b', 2000, 'put', 0],
     ]);
+  });
+});
+
+describe('enqueue on a lost connection', () => {
+  let uninstallFaults: () => void = () => undefined;
+
+  beforeEach(() => {
+    uninstallFaults = installIndexedDbFaults();
+  });
+
+  afterEach(() => {
+    uninstallFaults();
+  });
+
+  it('writes the entry on a new connection', async () => {
+    failNextTransaction(OUTBOX_DB);
+
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' });
+
+    expect((await getAll()).map((e) => [e.id, e.op])).toEqual([['a', 'put']]);
+  });
+
+  it('leaves in place a change that another page queued before the second try', async () => {
+    const otherPage = await openDB(OUTBOX_DB, 1);
+    const later: OutboxEntry = {
+      key: 'layouts:a',
+      kind: 'layouts',
+      id: 'a',
+      modifiedAt: 2000,
+      op: 'delete',
+      attempts: 0,
+      nextAttemptAt: Date.now() + 1,
+      enqueuedAt: Date.now() + 1,
+    };
+    failNextTransaction(OUTBOX_DB, () => {
+      void otherPage.put('outbox', later);
+    });
+
+    await enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' });
+
+    expect(await getAll()).toEqual([later]);
+    otherPage.close();
+  });
+
+  it('keeps call order in this page when the first call has to try again', async () => {
+    failNextTransaction(OUTBOX_DB);
+
+    await Promise.all([
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 2000, op: 'delete' }),
+    ]);
+
+    expect((await getAll()).map((e) => [e.modifiedAt, e.op])).toEqual([[2000, 'delete']]);
   });
 });
 
