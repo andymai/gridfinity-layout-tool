@@ -1,0 +1,138 @@
+/**
+ * One holder at a time for the designer's generation bridge.
+ *
+ * A new request on the bridge cancels the one in flight, and a cancelled live
+ * build leaves the designer's status at `generating`. So a preview build or a
+ * background render sends only while the live design is idle, only while it
+ * holds this lease, and only after it checks `liveBuilding()` again in the
+ * same tick as the send. Waiters are served in the order preview, then
+ * background, and in arrival order within each kind.
+ *
+ * The live build takes no lease. It always wins, and its request cancels a
+ * holder's; the holder then releases and asks again.
+ */
+
+import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import {
+  previewBuilding,
+  useDesignPreviewStore,
+} from '@/features/bin-designer/store/designPreview';
+
+export type BridgeLeaseKind = 'preview' | 'background';
+
+export interface BridgeLease {
+  readonly release: () => void;
+}
+
+interface Waiter {
+  readonly kind: BridgeLeaseKind;
+  readonly grant: (lease: BridgeLease) => void;
+}
+
+let holder: object | null = null;
+let waiters: Waiter[] = [];
+let liveSplitBuilds = 0;
+let stopWatching: (() => void) | null = null;
+
+/** True while the live design builds its mesh or cuts its split pieces. */
+export function liveBuilding(): boolean {
+  return useDesignerStore.getState().generation.status === 'generating' || liveSplitBuilds > 0;
+}
+
+/**
+ * Mark a live split-piece build in flight. A split preview supersedes the one
+ * before it on the same bridge, so the live split must not be cut short.
+ * Returns the call that ends the mark.
+ */
+export function markLiveSplitBuild(): () => void {
+  liveSplitBuilds += 1;
+  let ended = false;
+  return () => {
+    if (ended) return;
+    ended = true;
+    liveSplitBuilds -= 1;
+    grantNext();
+  };
+}
+
+function nextWaiter(): Waiter | null {
+  const preview = waiters.find((w) => w.kind === 'preview');
+  if (preview) return preview;
+  // A preview between two turns holds no lease, so the background render
+  // also waits for the preview's own status.
+  if (previewBuilding()) return null;
+  return waiters[0] ?? null;
+}
+
+function grantNext(): void {
+  if (holder !== null || liveBuilding()) return;
+  const waiter = nextWaiter();
+  if (!waiter) return;
+  waiters = waiters.filter((w) => w !== waiter);
+  const token = {};
+  holder = token;
+  syncWatching();
+  waiter.grant({
+    release: () => {
+      if (holder !== token) return;
+      holder = null;
+      grantNext();
+    },
+  });
+}
+
+function syncWatching(): void {
+  if (waiters.length > 0 && stopWatching === null) {
+    const stopLive = useDesignerStore.subscribe(grantNext);
+    const stopPreview = useDesignPreviewStore.subscribe(grantNext);
+    stopWatching = () => {
+      stopLive();
+      stopPreview();
+    };
+  } else if (waiters.length === 0 && stopWatching !== null) {
+    stopWatching();
+    stopWatching = null;
+  }
+}
+
+/**
+ * The bridge, once it is this caller's turn; null when `signal` aborts or
+ * `maxWaitMs` passes first. The bound covers a live status left at
+ * `generating`, which would otherwise hold every waiter for good.
+ */
+export function acquireBridgeLease(
+  kind: BridgeLeaseKind,
+  signal?: AbortSignal,
+  maxWaitMs?: number
+): Promise<BridgeLease | null> {
+  if (signal?.aborted) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const finish = (lease: BridgeLease | null): void => {
+      if (timer !== null) clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      resolve(lease);
+    };
+    const waiter: Waiter = { kind, grant: finish };
+    const leave = (): void => {
+      waiters = waiters.filter((w) => w !== waiter);
+      syncWatching();
+      finish(null);
+    };
+    const onAbort = (): void => leave();
+    signal?.addEventListener('abort', onAbort);
+    if (maxWaitMs !== undefined) timer = setTimeout(leave, maxWaitMs);
+    waiters.push(waiter);
+    syncWatching();
+    grantNext();
+  });
+}
+
+/** @internal */
+export function _resetBridgeLease(): void {
+  holder = null;
+  waiters = [];
+  liveSplitBuilds = 0;
+  stopWatching?.();
+  stopWatching = null;
+}

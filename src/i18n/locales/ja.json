@@ -1989,6 +1989,8 @@
   "binDesigner.preview.knifeRestSlider": "柄受けを分離",
   "binDesigner.preview.lidClosed": "閉じる",
   "binDesigner.preview.lidExplodeSlider": "蓋の開閉",
+  "binDesigner.preview.proposedBadge": "プレビュー",
+  "binDesigner.preview.applyOrDiscardFirst": "先にプレビューを適用するか破棄してください",
   "binDesigner.preview.lidHingeSlider": "ヒンジ付きのフタを開く角度（度）",
   "binDesigner.preview.lidOpen": "開く",
   "binDesigner.preview.loadingPreview": "プレビューを読み込み中...",

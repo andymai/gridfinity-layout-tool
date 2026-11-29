@@ -10,6 +10,7 @@ import {
   DEFAULT_GENERATION_STATE,
 } from '@/features/bin-designer/constants/defaults';
 import type { GenerationStatus } from '@/features/bin-designer/types';
+import { liveBuilding } from '../utils/bridgeLease';
 
 // ── Bridge mock ──────────────────────────────────────────────────────────────
 
@@ -246,6 +247,26 @@ describe('useSplitPreview', () => {
     await flush();
 
     expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts as a live build until its exact pieces land, so a preview does not supersede them', async () => {
+    let resolveSplit: (value: unknown) => void = () => {};
+    mockGenerateSplitPreview.mockReturnValueOnce(
+      new Promise((r) => {
+        resolveSplit = r;
+      })
+    );
+    setOversizedExplodedState();
+
+    renderHook(() => useSplitPreview());
+    completeMainGeneration();
+    await flush();
+    expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+    expect(liveBuilding()).toBe(true);
+
+    resolveSplit(makeSplitResult(2));
+    await flush();
+    expect(liveBuilding()).toBe(false);
   });
 
   it('calls bridge after main generation completes (depth split)', async () => {

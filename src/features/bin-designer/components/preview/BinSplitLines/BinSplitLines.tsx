@@ -12,7 +12,7 @@ import { memo, useMemo } from 'react';
 import { Line } from '@react-three/drei';
 import { Color } from 'three';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
@@ -42,7 +42,7 @@ export const BinSplitLines = memo(function BinSplitLines() {
     cellMask,
     splitToFitBed,
     leans,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       leans: resolveSlant(s.params) !== null,
       width: s.params.width,

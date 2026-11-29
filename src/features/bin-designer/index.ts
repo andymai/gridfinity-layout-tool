@@ -26,6 +26,23 @@ export {
   subscribeToRegistry,
 } from './store';
 
+// --- Design preview ---
+// A proposed design shown over the live 3D view. It writes nothing to the
+// design until `applyDesignPreview` runs the caller's mutation; its build
+// loads with the designer chunk, so this entry stays light.
+export {
+  startDesignPreview,
+  clearDesignPreview,
+  applyDesignPreview,
+  finishDesignPreviewLeave,
+} from './utils/designPreview';
+export {
+  isDesignPreviewActive,
+  useDesignPreviewActive,
+  useDesignPreview,
+} from './store/designPreview';
+export type { DesignPreviewSession, DesignPreviewPhase } from './store/designPreview';
+
 // --- Constants ---
 // The client copy of the dimension limits that api/lib/designerValidationConstants.ts enforces.
 export { DESIGNER_CONSTRAINTS } from './constants';

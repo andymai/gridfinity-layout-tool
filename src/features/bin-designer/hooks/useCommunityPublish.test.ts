@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { ok, err, storageNotFound } from '@/core/result';
 import { designId } from '@/core/types';
@@ -15,6 +15,7 @@ import { storeMeshAsset } from '@/shared/generation/meshRefs';
 import { accountHoldsMeshFiles } from '@/shared/generation/meshCloud';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '../constants';
 import { useDesignerStore } from '../store/designer';
+import { useDesignPreviewStore } from '../store/designPreview';
 import type { SavedDesign } from '../types';
 import {
   clearDesignPublishedId,
@@ -519,6 +520,44 @@ describe('useCommunityPublish', () => {
 
       useDesignerStore.setState({ currentDesignId: 'design-later' });
       await waitFor(() => expect(useCommunityPublishStore.getState().isOpen).toBe(true));
+    });
+  });
+
+  describe('while a design preview shows', () => {
+    beforeEach(() => {
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+    });
+    afterEach(() => useDesignPreviewStore.setState({ session: null }));
+
+    it('turns the entry off', () => {
+      useDesignerStore.setState({
+        itemKind: 'bin',
+        generation: { ...DEFAULT_GENERATION_STATE, mesh: readyMesh },
+      });
+      const { result } = renderHook(() => useCommunityPublishEntry());
+      expect(result.current.canPublish).toBe(false);
+    });
+
+    it('refuses to open, so no capture renders the covered scene', async () => {
+      useDesignerStore.setState({ itemKind: 'bin', currentDesignId: 'd1' });
+      await openCommunityPublish(null);
+
+      expect(captureCommunityThumbnails).not.toHaveBeenCalled();
+      expect(useCommunityPublishStore.getState()).toEqual(
+        expect.objectContaining(INITIAL_COMMUNITY_PUBLISH_STATE)
+      );
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        'Apply or discard the preview first'
+      );
     });
   });
 });

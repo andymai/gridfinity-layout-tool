@@ -892,4 +892,123 @@ describe('useGeneration', () => {
       await vi.advanceTimersByTimeAsync(1);
     });
   });
+
+  describe('builtEpoch', () => {
+    it('records the epoch whose exact build landed', async () => {
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(201);
+      });
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(0);
+
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      const epoch = useDesignerStore.getState().generation.epoch;
+      expect(epoch).toBeGreaterThan(0);
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(0);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(201);
+      });
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(epoch);
+    });
+
+    it('does not move on a draft that the exact build will replace', async () => {
+      const previewGenerate = vi.fn().mockResolvedValue({
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          triangleCount: 1,
+        },
+        timingMs: 1,
+      });
+      mockAcquirePreview.mockResolvedValue({
+        isDestroyed: false,
+        generateImmediate: previewGenerate,
+        destroy: vi.fn(),
+      } as unknown as GenerationBridge);
+      (mockBridge.generate as ReturnType<typeof vi.fn>).mockReturnValue(new Promise(() => {}));
+
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      await act(async () => {
+        useDesignerStore.setState((s) => ({
+          params: { ...s.params, scoop: { ...s.params.scoop, enabled: true } },
+          generation: { ...s.generation, epoch: 1 },
+        }));
+        await vi.advanceTimersByTimeAsync(5);
+      });
+
+      expect(previewGenerate).toHaveBeenCalled();
+      expect(useDesignerStore.getState().generation.isDraft).toBe(true);
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(-1);
+    });
+
+    it('moves on the draft-only path, where the draft is the final mesh', async () => {
+      const previewGenerate = vi.fn().mockResolvedValue({
+        mesh: {
+          vertices: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+          normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+          indices: new Uint32Array([0, 1, 2]),
+          edgeVertices: new Float32Array(0),
+          triangleCount: 1,
+        },
+        timingMs: 1,
+      });
+      mockAcquirePreview.mockResolvedValue({
+        isDestroyed: false,
+        generateImmediate: previewGenerate,
+        destroy: vi.fn(),
+      } as unknown as GenerationBridge);
+      (mockBridge.estimateGenerate as ReturnType<typeof vi.fn>).mockResolvedValue(200_000);
+
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      await act(async () => {
+        useDesignerStore.setState((s) => ({
+          params: { ...s.params, scoop: { ...s.params.scoop, enabled: true } },
+          generation: { ...s.generation, epoch: 3 },
+        }));
+        await vi.advanceTimersByTimeAsync(1);
+      });
+
+      expect(useDesignerStore.getState().generation.status).toBe('complete');
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(3);
+    });
+
+    it('moves on an error, so a reader waiting for the build is not stranded', async () => {
+      (mockBridge.generate as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('boom'));
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(201);
+      });
+
+      expect(useDesignerStore.getState().generation.status).toBe('error');
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(0);
+    });
+
+    it('stays put on a cancelled build', async () => {
+      renderHook(() => useGeneration());
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+        await vi.advanceTimersByTimeAsync(201);
+      });
+      (mockBridge.generate as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new Error('Generation cancelled')
+      );
+      act(() => useDesignerStore.getState().setParam('width', 4));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(201);
+      });
+
+      expect(useDesignerStore.getState().generation.builtEpoch).toBe(0);
+    });
+  });
 });

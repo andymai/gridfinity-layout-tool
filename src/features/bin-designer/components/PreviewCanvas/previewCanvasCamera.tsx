@@ -13,8 +13,9 @@ import { Vector3, Spherical, OrthographicCamera } from 'three';
 import type { Camera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
-import { distanceToOrthoZoom } from '@/shared/utils/cameraProjection';
+import { distanceToOrthoZoom, orthoZoomToDistance } from '@/shared/utils/cameraProjection';
 import type { CameraPreset, Projection } from '../preview';
+import type { CameraPose } from './canvasViews';
 
 /** Mutation happens outside any hook closure to satisfy react-hooks immutability. */
 function setOrthoZoom(ortho: OrthographicCamera, zoom: number): void {
@@ -37,7 +38,7 @@ const AUTO_FRAME_DURATION = 300;
 /** Margin factor: how much of the viewport the bin should fill */
 const FRAME_FILL = 0.65;
 /** Minimum change in distance to trigger auto-frame animation */
-const REFRAME_THRESHOLD = 0.1; // 10% change
+export const REFRAME_THRESHOLD = 0.1; // 10% change
 /** Perspective FOV (degrees) used for framing math — shared by CameraController and usePresetTransition */
 export const CAMERA_FOV = 45;
 
@@ -84,6 +85,53 @@ export function calculateBinCenter(
   return new Vector3(0, 0, totalH / 2);
 }
 
+/** The pose of `controls`' camera, with an orthographic zoom folded into the eye distance. */
+export function readCameraPose(controls: OrbitControlsType, viewportHeight: number): CameraPose {
+  const camera = controls.object;
+  const target = controls.target;
+  const eye = camera.position.clone();
+  if (camera instanceof OrthographicCamera && viewportHeight > 0 && camera.zoom > 0) {
+    const offset = eye.clone().sub(target);
+    const direction = offset.lengthSq() > 0 ? offset.normalize() : new Vector3(0, 0, 1);
+    eye
+      .copy(target)
+      .add(direction.multiplyScalar(orthoZoomToDistance(camera.zoom, CAMERA_FOV, viewportHeight)));
+  }
+  return {
+    position: [eye.x, eye.y, eye.z],
+    target: [target.x, target.y, target.z],
+    up: [camera.up.x, camera.up.y, camera.up.z],
+  };
+}
+
+/** `pose` with its eye moved along the view direction to `scale` times its distance. */
+export function scaleCameraPose(pose: CameraPose, scale: number): CameraPose {
+  const target = new Vector3(...pose.target);
+  const eye = new Vector3(...pose.position).sub(target).multiplyScalar(scale).add(target);
+  return { ...pose, position: [eye.x, eye.y, eye.z] };
+}
+
+export function applyCameraPose(
+  camera: Camera,
+  controls: OrbitControlsType | null,
+  pose: CameraPose,
+  viewportHeight: number
+): void {
+  const target = new Vector3(...pose.target);
+  camera.position.set(...pose.position);
+  camera.up.set(...pose.up);
+  camera.lookAt(target);
+  if (camera instanceof OrthographicCamera && viewportHeight > 0) {
+    const distance = camera.position.distanceTo(target);
+    if (distance > 0)
+      setOrthoZoom(camera, distanceToOrthoZoom(distance, CAMERA_FOV, viewportHeight));
+  }
+  if (controls) {
+    controls.target.copy(target);
+    controls.update();
+  }
+}
+
 /**
  * Inner scene component that handles camera animation via useFrame.
  * Must be inside the Canvas to access Three.js context.
@@ -98,6 +146,7 @@ export function CameraController({
   gridUnitMm,
   gridUnitMmY,
   heightUnitMm,
+  initialView,
 }: {
   controlsRef: React.RefObject<OrbitControlsType | null>;
   invalidateRef: React.RefObject<(() => void) | null>;
@@ -108,6 +157,12 @@ export function CameraController({
   gridUnitMm: number;
   gridUnitMmY?: number;
   heightUnitMm: number;
+  /**
+   * Open on this pose instead of the isometric framing. A design whose framing
+   * differs from `framedDistance` past the reframe threshold then reframes from
+   * it, as the live canvas does after an edit.
+   */
+  initialView?: { readonly pose: CameraPose; readonly framedDistance: number };
 }) {
   const { camera, invalidate, size } = useThree();
 
@@ -168,7 +223,14 @@ export function CameraController({
       return;
     }
 
-    if (cameraChanged) {
+    if (cameraChanged && initialView) {
+      posAnimRef.current = null;
+      zoomAnimRef.current = null;
+      applyCameraPose(camera, controlsRef.current, initialView.pose, size.height);
+      framedCameraRef.current = camera;
+      prevDistanceRef.current = initialView.framedDistance;
+      invalidate();
+    } else if (cameraChanged) {
       // First framing of this camera (initial mount, or R3F replacing its
       // transient default with the real makeDefault camera). Frame to the
       // ideal isometric distance so the bin fits the viewport at any size.
@@ -219,7 +281,17 @@ export function CameraController({
     }
 
     prevDistanceRef.current = idealDistance;
-  }, [idealDistance, binCenter, camera, controlsRef, fov, size.height, projection, invalidate]);
+  }, [
+    idealDistance,
+    binCenter,
+    camera,
+    controlsRef,
+    fov,
+    size.height,
+    projection,
+    invalidate,
+    initialView,
+  ]);
 
   // Update target when bin center changes
   useEffect(() => {

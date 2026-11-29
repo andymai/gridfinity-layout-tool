@@ -14,7 +14,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useShallow } from 'zustand/react/shallow';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
@@ -50,7 +50,7 @@ export function StackPlateMesh({
 }: StackPlateMeshProps) {
   const { invalidate } = useThree();
 
-  const { stackPlateMesh, lidGroupZ, featureColors } = useDesignerStore(
+  const { stackPlateMesh, lidGroupZ, featureColors } = useDisplayedDesigner(
     useShallow((s) => {
       const { heightUnitMm } = s.params;
       const lipTopZ = binLipTopWorldZ(s.params);

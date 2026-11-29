@@ -2053,6 +2053,8 @@
   "binDesigner.preview.knifeRestSlider": "Oddělit opěrku rukojetí",
   "binDesigner.preview.lidClosed": "Zavřeno",
   "binDesigner.preview.lidExplodeSlider": "Otevřít/zavřít víko",
+  "binDesigner.preview.proposedBadge": "Náhled",
+  "binDesigner.preview.applyOrDiscardFirst": "Nejprve náhled použijte, nebo zahoďte",
   "binDesigner.preview.lidHingeSlider": "Otevřít víko na pantu, ve stupních",
   "binDesigner.preview.lidOpen": "Otevřeno",
   "binDesigner.preview.loadingPreview": "Načítám náhled…",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -8,6 +8,7 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 import { VersionHistory } from './VersionHistory';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignVersionStore } from '@/features/bin-designer/store/versionStore';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import { saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { createDesignVersion } from '@/features/bin-designer/storage/DesignVersionService';
@@ -261,6 +262,31 @@ describe('VersionHistory', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('doomed')).toBeNull();
+    });
+  });
+
+  describe('while a design preview shows', () => {
+    afterEach(() => useDesignPreviewStore.setState({ session: null }));
+
+    it('disables saving a version and restoring one, and says why', async () => {
+      await seedDesign();
+      expectOk(await createDesignVersion(DESIGN, 'narrow', { name: 'Router Bit Holder' }, null));
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      render(<VersionHistory open onClose={vi.fn()} />);
+
+      const save = await screen.findByText('binDesigner.versions.save');
+      expect(save.closest('button')).toBeDisabled();
+      expect(screen.getAllByText('binDesigner.preview.applyOrDiscardFirst').length).toBe(1);
+      expect(screen.getByText('binDesigner.versions.restore').closest('button')).toBeDisabled();
     });
   });
 });

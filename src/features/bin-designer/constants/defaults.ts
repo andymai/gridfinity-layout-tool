@@ -276,6 +276,7 @@ export const DEFAULT_GENERATION_STATE: GenerationState = {
   isDraft: false,
   progress: 0,
   epoch: 0,
+  builtEpoch: -1,
   perfHistory: [],
 } as const;
 

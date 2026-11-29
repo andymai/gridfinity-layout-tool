@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import type * as DesignerStorageModule from '@/features/bin-designer/storage/DesignerStorage';
 
@@ -18,6 +18,8 @@ vi.mock('@/features/bin-designer/storage/DesignerStorage', async (importOriginal
 
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import { useToastStore } from '@/core/store/toast';
 import {
   closeDesignerDb,
   loadDesign,
@@ -236,6 +238,57 @@ describe('useDesignNameEditor', () => {
 
       expect(useDesignerStore.getState().designName).toBe('Untitled Bin');
       await waitFor(() => expect(registryEntry(id)?.name).toBe('Untitled Bin'));
+    });
+  });
+
+  describe('while a design preview shows', () => {
+    function showPreview(): void {
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+    }
+
+    afterEach(() => useDesignPreviewStore.setState({ session: null }));
+
+    it('blocks the first save of an unsaved design', () => {
+      expect(useDesignerStore.getState().currentDesignId).toBeNull();
+      showPreview();
+      const { result } = renderHook(() => useDesignNameEditor());
+      expect(result.current.firstSaveBlocked).toBe(true);
+
+      act(() => result.current.startEditing());
+      expect(result.current.isEditingName).toBe(false);
+    });
+
+    it('drops a first save that a preview opened under, and says why', () => {
+      const { result } = renderHook(() => useDesignNameEditor());
+      act(() => result.current.startEditing());
+      act(() => result.current.setEditNameValue('Named during a preview'));
+      act(() => showPreview());
+      act(() => result.current.handleNameSubmit());
+
+      expect(saveDesignSpy).not.toHaveBeenCalled();
+      expect(useDesignerStore.getState().currentDesignId).toBeNull();
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        'Apply or discard the preview first'
+      );
+    });
+
+    it('still renames a saved design', async () => {
+      await openPreviousBin();
+      const id = useDesignerStore.getState().currentDesignId;
+      if (!id) throw new Error('no bin open');
+      showPreview();
+
+      renameFromHeader('Renamed under a preview');
+      await waitFor(() => expect(registryEntry(id)?.name).toBe('Renamed under a preview'));
     });
   });
 });

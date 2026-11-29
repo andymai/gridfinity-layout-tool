@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import type { LineBasicMaterial } from 'three';
 import { useThree, useFrame } from '@react-three/fiber';
 import { Detailed } from '@react-three/drei';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useShallow } from 'zustand/react/shallow';
 import { useCoarseGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { useZoneColoredMesh } from '@/features/bin-designer/hooks/useZoneColoredMesh';
@@ -50,7 +50,7 @@ export function BinMesh({ wireframe, color, xray = false, onZoneClick }: BinMesh
   const { invalidate } = useThree();
 
   const { vertices, normals, indices, edgeVertices, isDraft, faceGroups, coarseLOD } =
-    useDesignerStore(
+    useDisplayedDesigner(
       useShallow((s) => ({
         vertices: s.generation.mesh?.vertices ?? null,
         normals: s.generation.mesh?.normals ?? null,

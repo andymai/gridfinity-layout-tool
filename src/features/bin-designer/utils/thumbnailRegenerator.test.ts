@@ -76,6 +76,7 @@ function stubToDataURL(): void {
 }
 
 import { regenerateThumbnail } from './thumbnailRegenerator';
+import { useDesignPreviewStore } from '../store/designPreview';
 import { bridgeManager } from '@/shared/generation/bridge';
 
 function makeMesh(
@@ -234,5 +235,31 @@ describe('regenerateThumbnail', () => {
     expect(result).toBeNull();
     expect(bridgeManager.acquire).toHaveBeenCalled();
     expect(bridgeManager.release).not.toHaveBeenCalled();
+  });
+
+  it('waits for a design preview that is building before it sends', async () => {
+    generateImmediate.mockResolvedValue({ mesh: makeMesh() });
+    const building = {
+      id: 1,
+      phase: 'open' as const,
+      error: null,
+      params: makeParams(),
+      generation: { status: 'generating' as const, mesh: null, isDraft: false },
+      splitPieceMeshes: [],
+    };
+    useDesignPreviewStore.setState({ session: building });
+
+    const render = regenerateThumbnail(makeParams());
+    // The render has reached the bridge; only the lease holds it now.
+    await vi.waitFor(() => expect(bridgeManager.acquire).toHaveBeenCalled());
+    for (let i = 0; i < 20; i++) await Promise.resolve();
+    expect(generateImmediate).not.toHaveBeenCalled();
+
+    useDesignPreviewStore.setState({
+      session: { ...building, generation: { ...building.generation, status: 'complete' } },
+    });
+    await expect(render).resolves.toBe('data:image/webp;base64,FAKE');
+    expect(generateImmediate).toHaveBeenCalledTimes(1);
+    useDesignPreviewStore.setState({ session: null });
   });
 });

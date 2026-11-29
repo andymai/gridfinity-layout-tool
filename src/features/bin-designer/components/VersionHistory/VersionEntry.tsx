@@ -13,6 +13,8 @@ export interface VersionEntryProps {
   readonly onBranch: (version: DesignVersionSummary) => void;
   /** Disables every action while a restore is in flight. */
   readonly busy?: boolean;
+  /** Disables Restore and says why. */
+  readonly restoreBlockedReason?: string;
 }
 
 /**
@@ -30,6 +32,7 @@ export function VersionEntry({
   onDelete,
   onBranch,
   busy = false,
+  restoreBlockedReason,
 }: VersionEntryProps) {
   const t = useTranslation();
   const relative = useRelativeTime(Date.parse(version.createdAt));
@@ -106,7 +109,8 @@ export function VersionEntry({
             <Button
               variant="secondary"
               size="sm"
-              disabled={busy}
+              disabled={busy || restoreBlockedReason !== undefined}
+              title={restoreBlockedReason}
               onClick={() => setConfirming(true)}
             >
               {t('binDesigner.versions.restore')}
@@ -178,7 +182,7 @@ export function VersionEntry({
             <Button
               variant="primary"
               size="sm"
-              disabled={busy}
+              disabled={busy || restoreBlockedReason !== undefined}
               onClick={() => {
                 setConfirming(false);
                 onRestore(version);

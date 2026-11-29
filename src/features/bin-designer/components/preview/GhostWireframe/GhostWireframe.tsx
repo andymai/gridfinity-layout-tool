@@ -11,7 +11,7 @@
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 
@@ -23,7 +23,7 @@ const LINE_WIDTH = 2;
 
 export function GhostWireframe() {
   const { width, depth, height, gridUnitMm, gridUnitMmY, heightUnitMm, generationStatus } =
-    useDesignerStore(
+    useDisplayedDesigner(
       useShallow((s) => ({
         width: s.params.width,
         depth: s.params.depth,

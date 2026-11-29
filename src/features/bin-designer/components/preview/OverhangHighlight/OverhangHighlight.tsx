@@ -12,7 +12,7 @@ import { baseFloorZ } from '@/features/bin-designer/utils/binDimensions';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeOverhangHighlightBoxes } from './overhangHighlightGeometry';
 
@@ -37,7 +37,7 @@ export function OverhangHighlight() {
     cellMask,
     lid,
     overhang,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       side: s.ui.hoveredOverhangSide,
       width: s.params.width,

@@ -9,8 +9,6 @@ import {
   getActiveKernel,
   EXACT_IMMEDIATE_MAX_MS,
   FORCE_DRAFT_AFTER_EXACT_MS,
-  MAX_TIMEOUT_MS,
-  PREVIEW_TIMEOUT_SAFETY,
 } from '@/shared/generation/bridge';
 import type { GenerationBridge } from '@/shared/generation/bridge';
 import { generateBinDirect, canBinUseDirectMesh } from '@/shared/generation/directMesh';
@@ -24,100 +22,16 @@ import {
   loadPersistedBinMesh,
   savePersistedBinMesh,
 } from '@/shared/generation/meshPersistence';
-import type { MeshData } from '@/shared/types/generation';
 import { validateCompartmentSizes } from '../utils/validation';
-import type { BinParams, GenerationResult } from '../types';
+import {
+  directMeshToPayload,
+  errorPayload,
+  meshDataToPayload,
+  toMeshPayload,
+} from '../utils/generationPayload';
+import { buildsDraftOnly, draftBridgeFor, exactTimeoutFloorMs } from '../utils/buildPolicy';
+import type { BinParams } from '../types';
 import type { GridfinityItem } from '@/shared/types/item';
-
-type BridgeResult = Awaited<ReturnType<GenerationBridge['generate']>>;
-
-/**
- * Map a worker generation result to the store's mesh payload. The typed-array
- * buffers are referenced as-is — the worker cloned them before transfer, so
- * they're detached from worker memory — while the `readonly` faceGroups arrays
- * are spread into mutable copies the Immer store can ingest.
- */
-function toMeshPayload(result: BridgeResult): GenerationResult {
-  return {
-    vertices: result.mesh.vertices,
-    normals: result.mesh.normals,
-    indices: result.mesh.indices,
-    edgeVertices: result.mesh.edgeVertices,
-    faceGroups: result.mesh.faceGroups ? [...result.mesh.faceGroups] : undefined,
-    coarseLOD: result.mesh.coarseLOD,
-    lidMesh: result.mesh.lidMesh
-      ? {
-          ...result.mesh.lidMesh,
-          faceGroups: result.mesh.lidMesh.faceGroups
-            ? [...result.mesh.lidMesh.faceGroups]
-            : undefined,
-        }
-      : undefined,
-    // Stack plate has no face groups; the readonly typed arrays are ingested
-    // directly (Immer treats typed arrays as opaque leaves).
-    stackPlateMesh: result.mesh.stackPlateMesh,
-    slideTrayMesh: result.mesh.slideTrayMesh,
-    detachableFeetMesh: result.mesh.detachableFeetMesh,
-    knifeRestMesh: result.mesh.knifeRestMesh,
-    slantSupportMesh: result.mesh.slantSupportMesh,
-    labelPlates: result.mesh.labelPlates,
-    labelTextOverflow: result.mesh.labelTextOverflow,
-    typeStem: result.mesh.typeStem,
-    error: null,
-    timingMs: result.timingMs,
-  };
-}
-
-/**
- * Map a raw persisted `MeshData` (loaded from IndexedDB) to the store's mesh
- * payload. Mirrors `toMeshPayload` but sources a bare mesh rather than a bridge
- * result; the readonly faceGroups are spread into a mutable copy for Immer.
- */
-function meshDataToPayload(mesh: MeshData): GenerationResult {
-  return {
-    vertices: mesh.vertices,
-    normals: mesh.normals,
-    indices: mesh.indices,
-    edgeVertices: mesh.edgeVertices,
-    faceGroups: mesh.faceGroups ? [...mesh.faceGroups] : undefined,
-    coarseLOD: mesh.coarseLOD,
-    lidMesh: mesh.lidMesh
-      ? {
-          ...mesh.lidMesh,
-          faceGroups: mesh.lidMesh.faceGroups ? [...mesh.lidMesh.faceGroups] : undefined,
-        }
-      : undefined,
-    stackPlateMesh: mesh.stackPlateMesh,
-    slideTrayMesh: mesh.slideTrayMesh,
-    detachableFeetMesh: mesh.detachableFeetMesh,
-    knifeRestMesh: mesh.knifeRestMesh,
-    slantSupportMesh: mesh.slantSupportMesh,
-    labelPlates: mesh.labelPlates,
-    labelTextOverflow: mesh.labelTextOverflow,
-    typeStem: mesh.typeStem,
-    error: null,
-    timingMs: 0,
-  };
-}
-
-/**
- * Map a synchronous direct-mesh draft to the store's mesh payload. The arrays
- * are freshly allocated by the procedural generator (no worker transfer), so
- * they're referenced as-is; the draft carries no face groups or LOD.
- */
-function directMeshToPayload(
-  mesh: ReturnType<typeof generateBinDirect>,
-  timingMs: number
-): GenerationResult {
-  return {
-    vertices: mesh.vertices,
-    normals: mesh.normals,
-    indices: mesh.indices,
-    edgeVertices: mesh.edgeVertices,
-    error: null,
-    timingMs,
-  };
-}
 
 /**
  * Manages the GenerationBridge lifecycle and epoch-based auto-regeneration.
@@ -178,6 +92,7 @@ export function useGeneration(): void {
   const setGenerationStatus = useDesignerStore((state) => state.setGenerationStatus);
   const setGenerationResult = useDesignerStore((state) => state.setGenerationResult);
   const setDraftResult = useDesignerStore((state) => state.setDraftResult);
+  const setBuiltEpoch = useDesignerStore((state) => state.setBuiltEpoch);
   const setWasmStatus = useDesignerStore((state) => state.setWasmStatus);
   const pushPerfSnapshot = useDesignerStore((state) => state.pushPerfSnapshot);
 
@@ -210,6 +125,9 @@ export function useGeneration(): void {
     async (currentParams: BinParams) => {
       const bridge = bridgeRef.current;
       if (!bridge || bridge.isDestroyed) return;
+      // Read at dispatch: by the time the result lands the epoch can belong to
+      // a newer edit, and this mesh is not that edit's.
+      const epoch = useDesignerStore.getState().generation.epoch;
 
       // Pre-flight validation: reject degenerate compartment configurations
       const compartmentCheck = validateCompartmentSizes(
@@ -223,15 +141,9 @@ export function useGeneration(): void {
         currentParams.gridUnitMmY
       );
       if (isErr(compartmentCheck)) {
-        setGenerationResult({
-          vertices: null,
-          normals: null,
-          indices: null,
-          edgeVertices: null,
-          error: compartmentCheck.error.message,
-          timingMs: 0,
-        });
+        setGenerationResult(errorPayload(compartmentCheck.error.message));
         setGenerationStatus('error');
+        setBuiltEpoch(epoch);
         return;
       }
 
@@ -290,25 +202,19 @@ export function useGeneration(): void {
       // a heavy design, and skipping the draft there strands a multi-second
       // exact with no interim feedback.
       const lastExactSlow = lastExactMsRef.current >= FORCE_DRAFT_AFTER_EXACT_MS;
-      const preview =
-        genParams.base.rimFillet && !genParams.base.stackingLip ? null : previewBridgeRef.current;
+      const preview = draftBridgeFor(genParams, previewBridgeRef.current);
 
-      // Draft-only fallback: when the device-aware estimate says the exact would
-      // blow the preview time ceiling on THIS device, running it just burns the
-      // whole budget and then hard-resets the worker. Show the Manifold draft as
-      // the final preview instead; export still builds the exact on its own,
-      // larger budget. Needs a preview bridge to have anything to show.
-      if (preview && !preview.isDestroyed && predictedMs !== null && predictedMs > MAX_TIMEOUT_MS) {
+      if (preview && buildsDraftOnly(predictedMs, preview)) {
         await dispatchDraft(preview, genParams, token);
         if (token !== genTokenRef.current) return;
         finalizedTokenRef.current = token;
         setGenerationStatus('complete');
+        setBuiltEpoch(epoch);
         return;
       }
 
       if (
         preview &&
-        !preview.isDestroyed &&
         directShownTokenRef.current !== token &&
         token > finalizedTokenRef.current &&
         (lastExactSlow || !(predictedMs !== null && predictedMs < skipBelowMs))
@@ -316,11 +222,7 @@ export function useGeneration(): void {
         void dispatchDraft(preview, genParams, token);
       }
 
-      // Arm a device-aware timeout floor: on a slow device the estimate is large,
-      // so the exact gets headroom over its own measured cost even when the static
-      // budget (tuned on a faster reference machine) is tighter. No effect on fast
-      // devices or cheap builds, where the static budget already dominates.
-      const minTimeoutMs = predictedMs !== null ? predictedMs * PREVIEW_TIMEOUT_SAFETY : 0;
+      const minTimeoutMs = exactTimeoutFloorMs(predictedMs);
 
       // Fire the exact immediately (no debounce) only when it is predicted
       // cheap, the worker is idle (non-null estimate), and this is not a scrub.
@@ -345,6 +247,7 @@ export function useGeneration(): void {
 
         setGenerationResult(toMeshPayload(result));
         setGenerationStatus('complete');
+        setBuiltEpoch(epoch);
 
         // Persist the exact preview mesh so reopening this design next session
         // paints instantly (pre-draft) instead of re-paying the cold start.
@@ -376,21 +279,16 @@ export function useGeneration(): void {
           return;
         }
 
-        setGenerationResult({
-          vertices: null,
-          normals: null,
-          indices: null,
-          edgeVertices: null,
-          error: e instanceof Error ? e.message : String(e),
-          timingMs: 0,
-        });
+        setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
         setGenerationStatus('error');
+        setBuiltEpoch(epoch);
       }
     },
     [
       setGenerationStatus,
       setGenerationResult,
       setDraftResult,
+      setBuiltEpoch,
       dispatchDraft,
       pushPerfSnapshot,
       draftSkipGate,
@@ -403,6 +301,7 @@ export function useGeneration(): void {
     async (item: GridfinityItem) => {
       const bridge = bridgeRef.current;
       if (!bridge || bridge.isDestroyed) return;
+      const epoch = useDesignerStore.getState().generation.epoch;
 
       const token = ++genTokenRef.current;
       setGenerationStatus('generating');
@@ -413,20 +312,15 @@ export function useGeneration(): void {
         if (result.perfSnapshot) pushPerfSnapshot(result.perfSnapshot);
         setGenerationResult(toMeshPayload(result));
         setGenerationStatus('complete');
+        setBuiltEpoch(epoch);
       } catch (e) {
         if (e instanceof Error && e.message === 'Generation cancelled') return;
-        setGenerationResult({
-          vertices: null,
-          normals: null,
-          indices: null,
-          edgeVertices: null,
-          error: e instanceof Error ? e.message : String(e),
-          timingMs: 0,
-        });
+        setGenerationResult(errorPayload(e instanceof Error ? e.message : String(e)));
         setGenerationStatus('error');
+        setBuiltEpoch(epoch);
       }
     },
-    [setGenerationStatus, setGenerationResult, pushPerfSnapshot]
+    [setGenerationStatus, setGenerationResult, setBuiltEpoch, pushPerfSnapshot]
   );
 
   // Initialize bridge on mount via BridgeManager (ref-counted singleton)

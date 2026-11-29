@@ -12,7 +12,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { getZoneColor } from '@/features/bin-designer/types/featureColors';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 
@@ -38,7 +38,7 @@ export function DetachableFeetMesh({
 }: DetachableFeetMeshProps) {
   const { invalidate } = useThree();
 
-  const { feetMesh, featureColors } = useDesignerStore(
+  const { feetMesh, featureColors } = useDisplayedDesigner(
     useShallow((s) => ({
       feetMesh: s.generation.mesh?.detachableFeetMesh ?? null,
       featureColors: s.params.featureColors,

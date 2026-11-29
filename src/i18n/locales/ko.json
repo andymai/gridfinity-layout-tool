@@ -1989,6 +1989,8 @@
   "binDesigner.preview.knifeRestSlider": "손잡이 받침 분리",
   "binDesigner.preview.lidClosed": "닫힘",
   "binDesigner.preview.lidExplodeSlider": "뚜껑 열기/닫기",
+  "binDesigner.preview.proposedBadge": "미리보기",
+  "binDesigner.preview.applyOrDiscardFirst": "먼저 미리보기를 적용하거나 취소하세요",
   "binDesigner.preview.lidHingeSlider": "경첩 뚜껑 열기, 각도",
   "binDesigner.preview.lidOpen": "열림",
   "binDesigner.preview.loadingPreview": "미리보기 로딩 중...",

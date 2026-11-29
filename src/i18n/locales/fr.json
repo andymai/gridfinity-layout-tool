@@ -2021,6 +2021,8 @@
   "binDesigner.preview.knifeRestSlider": "Séparer le repose-manches",
   "binDesigner.preview.lidClosed": "Fermé",
   "binDesigner.preview.lidExplodeSlider": "Ouvrir/fermer le couvercle",
+  "binDesigner.preview.proposedBadge": "Aperçu",
+  "binDesigner.preview.applyOrDiscardFirst": "Appliquez ou abandonnez d'abord l'aperçu",
   "binDesigner.preview.lidHingeSlider": "Ouvrir le couvercle à charnière, en degrés",
   "binDesigner.preview.lidOpen": "Ouvert",
   "binDesigner.preview.loadingPreview": "Chargement de l'aperçu...",

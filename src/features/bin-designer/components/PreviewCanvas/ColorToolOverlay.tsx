@@ -15,7 +15,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { IconButton } from '@/design-system';
 import { Popover } from '@/design-system/Popover/Popover';
 import { XIcon } from '@/design-system/Icon';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useToastStore } from '@/core/store';
 import {
   DEFAULT_ACCENT_BAND,
@@ -23,6 +23,7 @@ import {
 } from '@/features/bin-designer/constants/defaults';
 import { getZoneColor, parseLipCell } from '@/features/bin-designer/types/featureColors';
 import type { ColorZone } from '@/features/bin-designer/types/featureColors';
+import type { ColorTool } from '@/features/bin-designer/types/uiState';
 import { useTranslation } from '@/i18n';
 import { zoneTranslationKey, zoneColorPatch } from '@/features/bin-designer/utils/zoneLabels';
 import { ColorPicker } from '@/features/bin-designer/components/panel/ColorsSection/ColorPicker';
@@ -70,7 +71,7 @@ export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
     updateFeatureColors,
     startTransaction,
     commitTransaction,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       colorTool: s.ui.colorTool,
       swapFirstZone: s.ui.swapFirstZone,
@@ -210,10 +211,7 @@ export function ColorToolOverlay({ onClosePicker }: ColorToolOverlayProps) {
  * no banner should show; centralises copy so the overlay tree stays
  * declarative.
  */
-function useBannerCopy(
-  colorTool: ReturnType<typeof useDesignerStore.getState>['ui']['colorTool'],
-  swapFirstZone: ColorZone | null
-): string | null {
+function useBannerCopy(colorTool: ColorTool, swapFirstZone: ColorZone | null): string | null {
   const t = useTranslation();
   if (colorTool === 'eyedropper') {
     return t('binDesigner.colors.eyedropper.banner');

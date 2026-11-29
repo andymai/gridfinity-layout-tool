@@ -17,8 +17,10 @@ import '@/shared/webgl/configureTroikaText';
 import { useShallow } from 'zustand/react/shallow';
 import { PerspectiveCamera } from 'three';
 import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
-import type { Projection } from '../preview';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import {
+  useDisplayedDesigner,
+  useGetDisplayed,
+} from '@/features/bin-designer/store/displayedDesign';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -60,7 +62,6 @@ import {
   OverhangHighlight,
   BinSplitLines,
   SplitBinMeshes,
-  type CameraPreset,
 } from '../preview';
 import { GradientBackground } from '../preview/GradientBackground';
 import { FootprintGrid } from '@/shared/components/preview/FootprintGrid';
@@ -85,6 +86,8 @@ import {
   calculateIdealDistance,
   CAMERA_FOV,
 } from './previewCanvasCamera';
+import { useCanvasViewState } from './useCanvasViewState';
+import { visibleCanvasView, type CanvasRole, type CanvasViewCommands } from './canvasViews';
 import { CameraRig } from '@/shared/components/preview/CameraRig';
 import { SpaceMouseController } from '@/shared/spacemouse/components/SpaceMouseController';
 import { TouchHint, GeneratingIndicator } from './previewCanvasOverlays';
@@ -135,6 +138,60 @@ interface PreviewCanvasProps {
    * dev-only thumbnail route; the normal designer leaves it false.
    */
   readonly hideChrome?: boolean;
+  /**
+   * `preview` draws a proposed design over the live canvas, under a displayed
+   * design provider. It owns nothing the live canvas owns: no capture
+   * registration, keyboard, split driver, measuring, colour picks or
+   * SpaceMouse, and no preserved drawing buffer.
+   */
+  readonly canvasRole?: CanvasRole;
+}
+
+/** The split pieces the live design needs; a preview builds its own. */
+function SplitPreviewDriver() {
+  useSplitPreview();
+  return null;
+}
+
+/**
+ * View keys act on the canvas the user sees: the preview while one is up. Undo
+ * and redo always act on the store, once.
+ */
+function DesignerKeyboard({
+  own,
+  onUndo,
+  onRedo,
+  onToolSwitch,
+}: {
+  own: CanvasViewCommands;
+  onUndo: () => void;
+  onRedo: () => void;
+  onToolSwitch: () => void;
+}) {
+  const visible = useCallback(
+    (): CanvasViewCommands => visibleCanvasView()?.commands ?? own,
+    [own]
+  );
+  const onCameraPreset = useCallback(
+    (preset: Parameters<CanvasViewCommands['setCameraPreset']>[0]) =>
+      visible().setCameraPreset(preset),
+    [visible]
+  );
+  const onResetView = useCallback(() => visible().resetView(), [visible]);
+  const onToggleWireframe = useCallback(() => visible().toggleWireframe(), [visible]);
+  const onToggleXray = useCallback(() => visible().toggleXray(), [visible]);
+  const onToggleProjection = useCallback(() => visible().toggleProjection(), [visible]);
+  useDesignerKeyboard({
+    onCameraPreset,
+    onResetView,
+    onToggleWireframe,
+    onToggleXray,
+    onToggleProjection,
+    onUndo,
+    onRedo,
+    onToolSwitch,
+  });
+  return null;
 }
 
 /** Body height (stack pitch) rounded like the height dimension label. */
@@ -143,32 +200,20 @@ function formatStackPitch(pitchMm: number): string {
 }
 
 export function PreviewCanvas(props: PreviewCanvasProps = {}) {
-  const itemKind = useDesignerStore((s) => s.itemKind);
+  const itemKind = useDisplayedDesigner((s) => s.itemKind);
   if (itemKind === 'assembly') return <WorkshopCanvas />;
   return <BinPreviewCanvas {...props} />;
 }
 
-function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
+function BinPreviewCanvas({
+  hideChrome = false,
+  canvasRole: role = 'live',
+}: PreviewCanvasProps = {}) {
   const t = useTranslation();
+  const isPreview = role === 'preview';
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
   const webgl = detectWebGL();
-  const [wireframe, setWireframe] = useState(false);
-  const [xray, setXray] = useState(false);
-  const [projection, setProjection] = useState<Projection>('perspective');
-  const [activePreset, setActivePreset] = useState<CameraPreset | null>('isometric');
-  // Lid explode slider (mm above the snapped position). Default = mid-explode
-  // so both the lid and the bin's interior are visible when a lid is enabled.
-  const [lidOffsetMm, setLidOffsetMm] = useState<number>(LID_OFFSET_DEFAULT);
-  // Feet get their own offset, starting attached: a lid opens so you can see
-  // inside, but feet are what the bin stands on. Sharing the lid's value also
-  // stranded them 30mm down on a bin with no lid, where the slider that set it
-  // is never rendered.
-  const [feetOffsetMm, setFeetOffsetMm] = useState<number>(0);
-  // The knife rest starts mated at its planned gap: that gap IS the design
-  // decision the preview is showing, so opening it by default would show a
-  // spacing nobody chose.
-  const [restOffsetMm, setRestOffsetMm] = useState<number>(0);
 
   // Preview color persisted in localStorage
   const [previewColor, setPreviewColor] = useState(() => {
@@ -182,10 +227,11 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
     window.dispatchEvent(new CustomEvent('preview-color-change', { detail: color }));
   }, []);
 
-  // Clean up canvas ref on unmount
+  // Clean up canvas ref on unmount. A preview never registered one.
   useEffect(() => {
+    if (isPreview) return;
     return () => clearPreviewCanvas();
-  }, []);
+  }, [isPreview]);
 
   const {
     wasmStatus,
@@ -203,7 +249,7 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
     colorTool,
     setColorTool,
     setPickerOverlay,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       wasmStatus: s.wasmStatus,
       generationStatus: s.generation.status,
@@ -221,6 +267,64 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
       setColorTool: s.setColorTool,
       setPickerOverlay: s.setPickerOverlay,
     }))
+  );
+
+  // Scene dimensions
+  const width = envelope?.width ?? params.width;
+  const depth = envelope?.depth ?? params.depth;
+  const height = params.height;
+  const totalH = height * params.heightUnitMm;
+  const framedDistance = calculateIdealDistance(
+    width,
+    depth,
+    height,
+    CAMERA_FOV,
+    params.gridUnitMm,
+    params.heightUnitMm,
+    params.gridUnitMmY ?? params.gridUnitMm
+  );
+
+  // Smooth camera preset transitions
+  const moveToPreset = usePresetTransition(
+    controlsRef,
+    invalidateRef,
+    params.width,
+    params.depth,
+    params.height,
+    params.gridUnitMm,
+    params.heightUnitMm,
+    params.gridUnitMmY
+  );
+
+  const {
+    initialView,
+    wireframe,
+    xray,
+    projection,
+    activePreset,
+    lidOffsetMm,
+    setLidOffsetMm,
+    feetOffsetMm,
+    setFeetOffsetMm,
+    restOffsetMm,
+    setRestOffsetMm,
+    setCameraPreset,
+    resetView,
+    toggleWireframe,
+    toggleXray,
+    toggleProjection,
+    handleOrbitStart,
+  } = useCanvasViewState({ role, controlsRef, invalidateRef, framedDistance, moveToPreset });
+  const cameraInitialView = useMemo(
+    () =>
+      initialView?.pose
+        ? { pose: initialView.pose, framedDistance: initialView.framedDistance }
+        : undefined,
+    [initialView]
+  );
+  const ownViewCommands = useMemo<CanvasViewCommands>(
+    () => ({ setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection }),
+    [setCameraPreset, resetView, toggleWireframe, toggleXray, toggleProjection]
   );
 
   const swapZoneWithToast = useSwapZoneWithToast();
@@ -271,7 +375,7 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
       setLidOffsetMm(LID_OFFSET_DEFAULT);
     }
     wasLidSliderShownRef.current = showLidSlider;
-  }, [showLidSlider]);
+  }, [showLidSlider, setLidOffsetMm]);
 
   // Same stale-value problem the lid has: the rest's slider unmounts with the
   // rest, but the offset it set is parent-owned and outlives it.
@@ -279,7 +383,7 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
   useEffect(() => {
     if (showRestSlider && !wasRestEnabledRef.current) setRestOffsetMm(0);
     wasRestEnabledRef.current = showRestSlider;
-  }, [showRestSlider]);
+  }, [showRestSlider, setRestOffsetMm]);
 
   const { printBedSize: bedSize, printBedDepth: bedDepth } = useLayoutPrintBed();
   const maxGrid = useMemo(
@@ -288,9 +392,6 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
   );
   const needsSplit = params.width > maxGrid.width || params.depth > maxGrid.depth;
 
-  // Drive split piece mesh generation when bin exceeds print bed
-  useSplitPreview();
-
   // Show split piece meshes when pieces are generated and bin needs splitting
   const showSplitPieces = splitPieceMeshes.length > 0 && needsSplit;
 
@@ -298,18 +399,18 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
   const binDescription = describeBin(params);
   const statusAnnouncement = getStatusAnnouncement(wasmStatus, generationStatus, hasMesh, t);
 
-  const measureActive = useDesignerStore((s) => s.ui.measure.active);
-  const setMeasureActive = useDesignerStore((s) => s.setMeasureActive);
+  const measureActive = useDisplayedDesigner((s) => s.ui.measure.active);
+  const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
   const toggleMeasure = useCallback(
     () => setMeasureActive(!measureActive),
     [measureActive, setMeasureActive]
   );
 
-  const undo = useDesignerStore((s) => s.undo);
-  const redo = useDesignerStore((s) => s.redo);
+  const undo = useDisplayedDesigner((s) => s.undo);
+  const redo = useDisplayedDesigner((s) => s.redo);
   // Ghost overlays read bin sub-configs (compartments, scoop, dividers, …);
   // gate them off for non-bin item kinds.
-  const isBinKind = useDesignerStore((s) => s.itemKind === 'bin');
+  const isBinKind = useDisplayedDesigner((s) => s.itemKind === 'bin');
   const addToast = useToastStore((s) => s.addToast);
   const { navigateToPlanner } = useDesignerRouting();
 
@@ -319,68 +420,18 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
     addToast({ message: t('binDesigner.revertedToWorking'), type: 'info', duration: 3000 });
   }, [undo, addToast, t]);
 
-  // Smooth camera preset transitions
-  const setCameraPresetRaw = usePresetTransition(
-    controlsRef,
-    invalidateRef,
-    params.width,
-    params.depth,
-    params.height,
-    params.gridUnitMm,
-    params.heightUnitMm,
-    params.gridUnitMmY
-  );
-
-  const setCameraPreset = useCallback(
-    (preset: CameraPreset) => {
-      setCameraPresetRaw(preset);
-      setActivePreset(preset);
-    },
-    [setCameraPresetRaw]
-  );
-
-  const resetView = useCallback(() => {
-    setCameraPreset('isometric');
-  }, [setCameraPreset]);
-
-  // Clear active preset when user manually orbits
-  const handleOrbitStart = useCallback(() => {
-    setActivePreset(null);
-  }, []);
-
-  const toggleWireframe = useCallback(() => {
-    setWireframe((w) => !w);
-  }, []);
-
-  const toggleXray = useCallback(() => {
-    setXray((x) => !x);
-  }, []);
-
-  const toggleProjection = useCallback(() => {
-    setProjection((p) => (p === 'perspective' ? 'orthographic' : 'perspective'));
-  }, []);
-
-  // Keyboard shortcuts
-  useDesignerKeyboard({
-    onCameraPreset: setCameraPreset,
-    onResetView: resetView,
-    onToggleWireframe: toggleWireframe,
-    onToggleXray: toggleXray,
-    onToggleProjection: toggleProjection,
-    onUndo: undo,
-    onRedo: redo,
-    onToolSwitch: navigateToPlanner,
-  });
-
+  const getDisplayed = useGetDisplayed();
   const handleRetry = useCallback(() => {
-    if (wasmStatus === 'unsupported') return;
+    // A preview has no retry: its build is not the store's, and a retry
+    // writes the params it reads back into the store.
+    if (isPreview || wasmStatus === 'unsupported') return;
     if (wasmStatus === 'error') {
       window.location.reload();
     } else {
-      const currentParams = useDesignerStore.getState().params;
-      useDesignerStore.getState().setParams({ ...currentParams });
+      const { params: currentParams, setParams } = getDisplayed();
+      setParams({ ...currentParams });
     }
-  }, [wasmStatus]);
+  }, [isPreview, wasmStatus, getDisplayed]);
 
   const showColors = params.featureColors.enabled;
 
@@ -394,12 +445,6 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
     onPointerUp: onDoubleTapPointerUp,
     onPointerCancel: onDoubleTapPointerCancel,
   } = useDoubleTapReset({ onDoubleTap: resetView, disabled: isDesktop });
-
-  // Scene dimensions
-  const width = envelope?.width ?? params.width;
-  const depth = envelope?.depth ?? params.depth;
-  const height = params.height;
-  const totalH = height * params.heightUnitMm;
 
   // A Manifold pre-draft can land while the exact worker's WASM is still
   // loading (cold start) — show it rather than the skeleton; the overlay below
@@ -438,26 +483,44 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
         {statusAnnouncement}
       </div>
 
+      {!isPreview && (
+        <>
+          <SplitPreviewDriver />
+          <DesignerKeyboard
+            own={ownViewCommands}
+            onUndo={undo}
+            onRedo={redo}
+            onToolSwitch={navigateToPlanner}
+          />
+        </>
+      )}
+
       {!webgl.available && webgl.reason ? (
         <WebGLFallback />
       ) : showSkeleton ? (
-        <PreviewSkeleton
-          wasmStatus={wasmStatus}
-          generationStatus={generationStatus}
-          errorMessage={meshError}
-          onRetry={handleRetry}
-          onRevert={handleRevert}
-          canRevert={canRevert}
-        />
+        // A preview shows only once it has a mesh; its build state is the
+        // caller's to show.
+        isPreview ? null : (
+          <PreviewSkeleton
+            wasmStatus={wasmStatus}
+            generationStatus={generationStatus}
+            errorMessage={meshError}
+            onRetry={handleRetry}
+            onRevert={handleRevert}
+            canRevert={canRevert}
+          />
+        )
       ) : (
         <PanelErrorBoundary panelName="3D Preview">
           <WebGLErrorBoundary>
             <Canvas
               frameloop="demand"
               onCreated={({ gl }) => {
-                setPreviewCanvas(gl.domElement);
+                if (!isPreview) setPreviewCanvas(gl.domElement);
               }}
-              gl={{ antialias: true, preserveDrawingBuffer: true }}
+              // The live canvas keeps its buffer for captures; nothing captures
+              // a preview, and the second buffer costs a frame's worth of memory.
+              gl={{ antialias: true, preserveDrawingBuffer: !isPreview }}
             >
               <CameraRig
                 projection={projection}
@@ -468,23 +531,11 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
                 // ~2040mm), clipping the rear half and the target itself.
                 // 1.6x the ideal distance clears the far side of the bounding
                 // sphere (ideal ≈ 2.4x the radius at this fov).
-                far={Math.max(
-                  2000,
-                  1.6 *
-                    calculateIdealDistance(
-                      width,
-                      depth,
-                      height,
-                      CAMERA_FOV,
-                      params.gridUnitMm,
-                      params.heightUnitMm,
-                      params.gridUnitMmY ?? params.gridUnitMm
-                    )
-                )}
+                far={Math.max(2000, 1.6 * framedDistance)}
               />
-              <PreviewContextSync />
+              {!isPreview && <PreviewContextSync />}
               <WebGLContextLossGuard />
-              <SpaceMouseController />
+              {!isPreview && <SpaceMouseController />}
 
               <GradientBackground />
 
@@ -502,6 +553,7 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
                 gridUnitMm={params.gridUnitMm}
                 gridUnitMmY={params.gridUnitMmY}
                 heightUnitMm={params.heightUnitMm}
+                initialView={cameraInitialView}
               />
 
               {/* Bin mesh — swap for per-piece meshes when split */}
@@ -510,14 +562,14 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
                   color={previewColor}
                   wireframe={wireframe}
                   xray={xray}
-                  onZoneClick={handleZoneClick}
+                  {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
                 />
               ) : (
                 <BinMesh
                   wireframe={wireframe}
                   xray={xray}
                   color={previewColor}
-                  onZoneClick={handleZoneClick}
+                  {...(isPreview ? {} : { onZoneClick: handleZoneClick })}
                 />
               )}
 
@@ -668,7 +720,7 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
               {/* Measuring tool. Last in the scene so its overlay draws over the
                   model; it raycasts the mesh arrays itself rather than joining
                   the scene, so nothing here reaches the published GLB. */}
-              <MeasureTool />
+              {!isPreview && <MeasureTool />}
 
               {/* Orbit controls - Z-up with polar limits, pan disabled on mobile */}
               <OrbitControls
@@ -757,16 +809,15 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
               needsSplit={needsSplit}
               splitViewMode={splitViewMode}
               onSplitViewModeChange={setSplitViewMode}
-              hideColorPicker={showColors}
-              measureActive={measureActive}
-              onMeasureToggle={toggleMeasure}
+              hideColorPicker={showColors || isPreview}
+              {...(isPreview ? {} : { measureActive, onMeasureToggle: toggleMeasure })}
             />
           )}
 
           {/* Eyedropper toolbar button — only when multi-color is on. The
               button is paired with one in the Colors panel header; both
               enter eyedropper mode. */}
-          {!hideChrome && showColors && (
+          {!hideChrome && !isPreview && showColors && (
             <IconButton
               type="button"
               touchTarget={false}
@@ -787,14 +838,14 @@ function BinPreviewCanvas({ hideChrome = false }: PreviewCanvasProps = {}) {
           {/* Banner + click-anchored picker — rendered above canvas. The
               overlay reads `pickerOverlay` from the store, so any tool exit
               clears it without prop drilling. */}
-          {showColors && <ColorToolOverlay onClosePicker={handleClosePicker} />}
+          {!isPreview && showColors && <ColorToolOverlay onClosePicker={handleClosePicker} />}
 
           {/* Measuring tool chrome. Renders its own null when inactive, and is
               not gated on `showColors` because the two tools are exclusive. */}
-          <MeasureOverlay />
+          {!isPreview && <MeasureOverlay />}
 
           {/* Touch gesture hint (mobile/tablet first visit) */}
-          <TouchHint />
+          {!isPreview && <TouchHint />}
         </PanelErrorBoundary>
       )}
     </div>
