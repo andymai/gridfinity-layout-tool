@@ -287,6 +287,19 @@ describe('tool links', () => {
     expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBeNull();
   });
 
+  it('opens when the browser blocks storage', () => {
+    const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('Storage is blocked', 'SecurityError');
+    });
+    try {
+      visit('/?tool=bins&utm_source=docs');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/designer?utm_source=docs');
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
   it('applies only at the root', () => {
     visit('/designer?tool=layout');
     applyDefaultLanding(false);

@@ -98,6 +98,13 @@ function openLinkedTool(url: URL): boolean {
  * so a reload there must not move the tab to another tool.
  */
 export function applyDefaultLanding(firstVisit: boolean): void {
+  // Before any storage access: a browser that blocks storage still follows a link.
+  let linked = false;
+  try {
+    linked = openLinkedTool(new URL(window.location.href));
+  } catch {
+    // The planner opens.
+  }
   try {
     // An analytics opt-out deletes the record that holds the experiment arm,
     // so move it out on any load, before the visitor can opt out.
@@ -108,10 +115,9 @@ export function applyDefaultLanding(firstVisit: boolean): void {
     }
     const firstLoad = sessionStorage.getItem(TAB_LANDED_KEY) === null;
     sessionStorage.setItem(TAB_LANDED_KEY, '1');
-    const url = new URL(window.location.href);
-    if (openLinkedTool(url) || !firstLoad) return;
+    if (linked || !firstLoad) return;
     // A `tool` param that names no tool still makes the URL not bare.
-    if (!isBareRoot(url) || isAutomated()) return;
+    if (!isBareRoot(new URL(window.location.href)) || isAutomated()) return;
     const tool = resolveStartTool(lastTool, firstVisit);
     if (tool === 'layout') return;
     window.history.replaceState(
