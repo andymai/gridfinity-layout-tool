@@ -1,0 +1,27 @@
+src/core/store/toast.test.ts
+  s_cbdce95362cca9::t_2cd3c4145c81c0 77-111
+src/core/store/toast.ts
+  s_cbdce95362cca9::t_e25dc9166a4a25 87-91
+src/App.tsx
+  s_cbdce95362cca9::t_a38340b508b881 502
+  s_cbdce95362cca9::t_7502e778817d36 501
+src/App.test.tsx
+  s_cbdce95362cca9::t_2cd3c4145c81c0 5-7,47-65
+  s_cbdce95362cca9::t_01f1c2802ee303 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9269c86cbe9b27947f97e9d2fde20f39f1dc8ba1",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
