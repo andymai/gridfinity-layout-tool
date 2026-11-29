@@ -3,14 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerRequest, ask, askAi, newChat, noticeText } from './useAskAi';
 
 vi.mock('./reads', () => ({
-  prepareRead: (call: { id: string }) =>
-    Promise.resolve({
-      id: call.id,
-      title: 'Your layout “Desk”',
-      preview: 'Layout "Desk".',
-      data: { layout: null },
-      unavailable: false,
-    }),
+  prepareReads: (calls: readonly { id: string }[]) =>
+    Promise.resolve(
+      calls.map((call) => ({
+        id: call.id,
+        title: 'Your layout “Desk”',
+        preview: 'Layout "Desk".',
+        data: { layout: null },
+        unavailable: false,
+      }))
+    ),
 }));
 
 const sse = (events: [string, unknown][]): Response =>
@@ -64,7 +66,7 @@ describe('reads of the reader data', () => {
     fetchMock.mockImplementationOnce((_url, init) =>
       Promise.resolve(answer((JSON.parse(String(init?.body)) as { results: unknown }).results))
     );
-    if (current) await answerRequest(current, true);
+    if (current) await answerRequest(current, { reads: true });
     expect(bodyOf(1)).toMatchObject({
       op: 'resume',
       pending: { n: 1 },
@@ -86,7 +88,7 @@ describe('reads of the reader data', () => {
     await settled();
     fetchMock.mockResolvedValueOnce(answer([{ callId: 'toolu_r', status: 'shared', data: {} }]));
     const current = askAi.exchanges[0];
-    if (current) await answerRequest(current, true);
+    if (current) await answerRequest(current, { reads: true });
     fetchMock.mockResolvedValueOnce(answer(undefined));
     await ask('And then?', '/');
     expect(askAi.exchanges[1]?.personal).toBe(true);
@@ -98,7 +100,7 @@ describe('reads of the reader data', () => {
     await settled();
     fetchMock.mockResolvedValueOnce(answer([{ callId: 'toolu_r', status: 'declined' }]));
     const current = askAi.exchanges[0];
-    if (current) await answerRequest(current, false);
+    if (current) await answerRequest(current, { reads: false });
     expect(bodyOf(1).results).toEqual([{ callId: 'toolu_r', status: 'declined' }]);
     expect(askAi.exchanges[0]?.personal).toBe(false);
   });
@@ -119,7 +121,7 @@ describe('reads of the reader data', () => {
     await settled();
     fetchMock.mockResolvedValueOnce(new Response('{"code":"EXPIRED"}', { status: 410 }));
     const current = askAi.exchanges[0];
-    if (current) await answerRequest(current, true);
+    if (current) await answerRequest(current, { reads: true });
     expect(askAi.exchanges[0]).toMatchObject({ status: 'error', request: null });
     expect(noticeText(askAi.exchanges[0]?.notice ?? null)).toContain('waited too long');
   });

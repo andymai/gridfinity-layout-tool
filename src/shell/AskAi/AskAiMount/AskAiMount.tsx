@@ -1,8 +1,17 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { BREAKPOINTS } from '@/core/constants';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
+import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
@@ -11,6 +20,9 @@ import { findLabelTarget, layoutLabelTargets } from '../labelTargets';
 
 const AskAiPanel = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiPanel').then(namedExport('AskAiPanel'))
+);
+const AskAiChangesLink = lazyWithRetry(() =>
+  import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
 );
 
 // Both sidebars and the dock take 936 px: below this, the dock leaves the grid too little room.
@@ -48,6 +60,8 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
   const close = useCallback(() => setOpen(false), [setOpen]);
   const wide = useSyncExternalStore(onDockChange, dockFits, () => true);
   const docked = variant === 'desktop' && wide;
+  // The app reads a link's fragment once, at load, as it does for #plan=.
+  const [changesLink] = useState(() => changeLinkFromURL() !== null);
 
   useEffect(() => {
     if (open) onOpen?.();
@@ -137,40 +151,62 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     </PanelErrorBoundary>
   );
 
-  if (docked) return open ? panel('docked') : null;
+  // Changes from Ask AI on the docs apply here whether or not the app door is on.
+  const handoff = changesLink && (
+    <PanelErrorBoundary panelName="Ask AI changes">
+      <Suspense fallback={null}>
+        <AskAiChangesLink />
+      </Suspense>
+    </PanelErrorBoundary>
+  );
+
+  if (docked) {
+    return (
+      <>
+        {handoff}
+        {open && panel('docked')}
+      </>
+    );
+  }
   if (variant !== 'phone') {
     return (
-      <TabletPanelOverlay isOpen={open} onClose={close} side="right">
-        {open && (
-          // Keys in the dialog stay out of the editor shortcuts, as in a design-system dialog.
-          // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
-          <div
-            ref={overlayRef}
-            role="dialog"
-            aria-modal="true"
-            aria-label={t('askAi.title')}
-            tabIndex={-1}
-            onKeyDown={(event) => event.stopPropagation()}
-            className="h-full outline-none"
-          >
-            {panel('overlay')}
-          </div>
-        )}
-      </TabletPanelOverlay>
+      <>
+        {handoff}
+        <TabletPanelOverlay isOpen={open} onClose={close} side="right">
+          {open && (
+            // Keys in the dialog stay out of the editor shortcuts, as in a design-system dialog.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+            <div
+              ref={overlayRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('askAi.title')}
+              tabIndex={-1}
+              onKeyDown={(event) => event.stopPropagation()}
+              className="h-full outline-none"
+            >
+              {panel('overlay')}
+            </div>
+          )}
+        </TabletPanelOverlay>
+      </>
     );
   }
   return (
-    <Dialog.Root
-      open={open}
-      onClose={close}
-      fullScreen="mobile"
-      mobilePresentation="sheet"
-      aria-label={t('askAi.title')}
-    >
-      <Dialog.Header title={t('askAi.title')} closeAriaLabel={t('askAi.close')} />
-      <Dialog.Body padding="none" className="flex min-h-0 flex-1 flex-col">
-        {open && panel('sheet')}
-      </Dialog.Body>
-    </Dialog.Root>
+    <>
+      {handoff}
+      <Dialog.Root
+        open={open}
+        onClose={close}
+        fullScreen="mobile"
+        mobilePresentation="sheet"
+        aria-label={t('askAi.title')}
+      >
+        <Dialog.Header title={t('askAi.title')} closeAriaLabel={t('askAi.close')} />
+        <Dialog.Body padding="none" className="flex min-h-0 flex-1 flex-col">
+          {open && panel('sheet')}
+        </Dialog.Body>
+      </Dialog.Root>
+    </>
   );
 }

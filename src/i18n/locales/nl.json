@@ -5925,5 +5925,14 @@
   "askAi.plan.open": "Openen in de editor",
   "askAi.plan.openHint": "Het opent als voorbeeld. Sla het op om het als nieuwe layout te bewaren.",
   "askAi.plan.opened": "Je bekijkt het plan “{name}”",
-  "askAi.plan.failed": "Dit plan kon niet worden geopend."
+  "askAi.plan.failed": "Dit plan kon niet worden geopend.",
+  "askAi.handoff.title": "Wijzigingen van Ask AI",
+  "askAi.handoff.layout": "Voor je layout “{name}”, zoals die nu is:",
+  "askAi.handoff.update": "Deze wijzigingen hebben een nieuwere versie van de app nodig. Laad de pagina opnieuw om bij te werken.",
+  "askAi.handoff.unsupported": "Deze browser kan links naar wijzigingen niet openen. Werk de browser bij, of open de link in een recente Chrome, Edge, Firefox of Safari.",
+  "askAi.handoff.damaged": "Deze link naar wijzigingen is beschadigd. Vraag de wijzigingen opnieuw aan in de documentatie.",
+  "askAi.handoff.noLayout": "De layout waarvoor deze wijzigingen zijn, staat niet in deze browser. Open de link in de browser waarin je de layout hebt gemaakt.",
+  "askAi.handoff.applied": "De wijzigingen van Ask AI zijn toegepast. Eén keer Ongedaan maken draait ze terug.",
+  "askAi.handoff.failed": "De wijzigingen konden niet worden toegepast. Je layout is niet veranderd.",
+  "askAi.handoff.close": "Sluiten"
 }

@@ -1,4 +1,5 @@
 import {
+  PROPOSE_CHANGES,
   READER_TOOL_NAMES,
   formatMyLayouts,
   formatMySettings,
@@ -11,10 +12,68 @@ import type {
   ReaderToolName,
 } from '@/agent/contract';
 import type { PreparedCall } from '@/agent/client/session';
+import { SEVERAL_SETS, prepareChanges } from '@/agent/reader/changes';
+import type { OpenLayout } from '@/agent/reader/changes';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
 import { isOk } from '@/core/result';
 import { readLayout, readLibraryIndex, readPrinterSettings } from '@/core/storage';
+import { changeLinkUrl } from '@/shared/changes/changeLink';
+
+/** What a change call carries to the card: the link that opens the set in the app. */
+export interface ChangeLink {
+  readonly link: string;
+  readonly count: number;
+}
+
+// The layout that the app opens first: the library's active one, as stored.
+async function savedOpenLayout(): Promise<OpenLayout | null> {
+  const library = await readLibraryIndex();
+  if (!isOk(library) || library.value === null) return null;
+  const { entries, activeLayoutId } = library.value;
+  const id = entries.some((entry) => entry.id === activeLayoutId) ? activeLayoutId : entries[0]?.id;
+  if (id === undefined) return null;
+  const layout = await readLayout(id);
+  return isOk(layout) && layout.value !== null ? { id, layout: layout.value } : null;
+}
+
+/**
+ * A change on the docs runs on the reader's saved layout, as the app would
+ * run it. One that fits becomes a `#changes=` link that the card opens in
+ * the app; one that the app refuses goes back to the model at once.
+ */
+function titleOf(input: unknown): string {
+  const summary = (input as { summary?: unknown } | null)?.summary;
+  return typeof summary === 'string' ? summary : 'Changes to your layout';
+}
+
+export async function prepareChange(call: {
+  readonly id: string;
+  readonly input: unknown;
+}): Promise<PreparedCall> {
+  const base: PreparedCall = {
+    id: call.id,
+    kind: 'change',
+    title: titleOf(call.input),
+    preview: null,
+    data: null,
+    unavailable: true,
+  };
+  try {
+    const prepared = prepareChanges(await savedOpenLayout(), call.input);
+    if (prepared.kind === 'unavailable') return base;
+    if (prepared.kind === 'refused') return { ...base, unavailable: false, settled: prepared.data };
+    const link = changeLinkUrl(window.location.origin, prepared.changeSet);
+    if (!isOk(link)) {
+      const reason = 'The changes are too many for one link to the app. Propose fewer at a time.';
+      return { ...base, unavailable: false, settled: { outcome: 'refused', change: null, reason } };
+    }
+    const data: ChangeLink = { link: link.value, count: prepared.changeSet.ops.length };
+    return { ...base, unavailable: false, data };
+  } catch {
+    return base;
+  }
+}
 
 const source: ReaderSource = {
   library: readLibraryIndex,
@@ -46,6 +105,7 @@ export async function prepareRead(call: {
   readonly name: string;
   readonly input: unknown;
 }): Promise<PreparedCall> {
+  if (call.name === PROPOSE_CHANGES) return prepareChange(call);
   const unavailable = {
     id: call.id,
     title: 'Your data',
@@ -61,4 +121,33 @@ export async function prepareRead(call: {
   } catch {
     return unavailable;
   }
+}
+
+interface Call {
+  readonly id: string;
+  readonly name: string;
+  readonly input: unknown;
+}
+
+/**
+ * Every call of a request. A request with more than one change set sends
+ * each back to the model, as one link opens one set in the app.
+ */
+export function prepareReads(calls: readonly Call[]): Promise<PreparedCall[]> {
+  const several = calls.filter((call) => call.name === PROPOSE_CHANGES).length > 1;
+  return Promise.all(
+    calls.map((call) =>
+      several && call.name === PROPOSE_CHANGES
+        ? Promise.resolve<PreparedCall>({
+            id: call.id,
+            kind: 'change',
+            title: titleOf(call.input),
+            preview: null,
+            data: null,
+            unavailable: false,
+            settled: SEVERAL_SETS,
+          })
+        : prepareRead(call)
+    )
+  );
 }

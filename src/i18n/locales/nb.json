@@ -5925,5 +5925,14 @@
   "askAi.plan.open": "Åpne i editoren",
   "askAi.plan.openHint": "Den åpnes som forhåndsvisning. Lagre den for å beholde den som en ny layout.",
   "askAi.plan.opened": "Viser planen «{name}»",
-  "askAi.plan.failed": "Denne planen kunne ikke åpnes."
+  "askAi.plan.failed": "Denne planen kunne ikke åpnes.",
+  "askAi.handoff.title": "Endringer fra Ask AI",
+  "askAi.handoff.layout": "For layouten din «{name}», slik den er nå:",
+  "askAi.handoff.update": "Disse endringene krever en nyere versjon av appen. Last inn siden på nytt for å oppdatere.",
+  "askAi.handoff.unsupported": "Denne nettleseren kan ikke åpne lenker til endringer. Oppdater nettleseren, eller åpne lenken i en nyere Chrome, Edge, Firefox eller Safari.",
+  "askAi.handoff.damaged": "Denne lenken til endringer er skadet. Be om endringene i dokumentasjonen på nytt.",
+  "askAi.handoff.noLayout": "Layouten disse endringene gjelder, finnes ikke i denne nettleseren. Åpne lenken i nettleseren der du laget layouten.",
+  "askAi.handoff.applied": "Endringene fra Ask AI er tatt i bruk. Én Angre tilbakestiller dem.",
+  "askAi.handoff.failed": "Endringene kunne ikke tas i bruk. Layouten din ble ikke endret.",
+  "askAi.handoff.close": "Lukk"
 }

@@ -5,13 +5,14 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { createHmac } from 'crypto';
+import { createHash, createHmac } from 'crypto';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
 import { turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
 import { pendingSignature } from './lib/docsAsk/pending.js';
+import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
@@ -44,12 +45,13 @@ vi.mock('./lib/docsAsk/clientTools.js', async (importOriginal) => {
     output: z.object({ name: z.string() }).strict(),
     format: (data) => `The layout is ${(data as { name: string }).name}.`,
   };
-  const docs = new Map([['read_my_layout', layoutTool]]);
-  const app = new Map([...docs, ['propose_changes', { ...layoutTool, kind: 'change' as const }]]);
+  const tools = new Map([
+    ['read_my_layout', layoutTool],
+    ['propose_changes', { ...layoutTool, kind: 'change' as const }],
+  ]);
   return {
     ...actual,
-    CLIENT_TOOLS: docs,
-    clientToolsFor: (door: string) => (door === 'app' ? app : docs),
+    CLIENT_TOOLS: tools,
   };
 });
 
@@ -324,6 +326,28 @@ describe('docs-ask streaming', () => {
     );
   });
 
+  // The model sees the system prompt with the page map, the tools and the
+  // messages; runAgent builds its request from these alone. The hash is the
+  // same request on main at 8869957618, before the docs could offer changes.
+  it('sends the model the docs request of main, byte for byte, while the app door is off', async () => {
+    let seen: AgentOptions | null = null;
+    mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+      seen = options;
+      return Promise.resolve(result('Fine.'));
+    });
+    expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(200);
+    const options = seen as AgentOptions | null;
+    const request = JSON.stringify({
+      system: SYSTEM_PROMPT,
+      map: options?.corpus.map,
+      tools: options?.tools,
+      messages: options?.messages,
+    });
+    expect(createHash('sha256').update(request).digest('hex')).toBe(
+      'f5d05f2c567ca9dda340920460a3620f455b7f62c18799f92058aed58cdbe1b2'
+    );
+  });
+
   describe('the app door', () => {
     it('stays off until its own switch is on, apart from the docs switch', async () => {
       const off = await post({ ...questionFor('app'), op: 'ask' });
@@ -335,7 +359,24 @@ describe('docs-ask streaming', () => {
       expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(503);
     });
 
-    it('lists propose_changes, runs the app client tools, and signs with its own keys', async () => {
+    it('lists propose_changes on the docs door only while the app door is on', async () => {
+      const listed = async (): Promise<string[]> => {
+        let names: string[] = [];
+        mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+          names = options.tools.map((tool) => ('name' in tool ? tool.name : ''));
+          return Promise.resolve(result('Fine.'));
+        });
+        await post({ ...questionFor('docs'), op: 'ask' });
+        return names;
+      };
+      const off = await listed();
+      expect(off).toContain('read_my_layout');
+      expect(off).not.toContain('propose_changes');
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      expect(await listed()).toContain('propose_changes');
+    });
+
+    it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       const content = [{ type: 'text', text: 'Added.' }];
       let seen: AgentOptions | null = null;

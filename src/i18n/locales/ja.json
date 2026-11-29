@@ -5754,5 +5754,14 @@
   "askAi.plan.open": "エディターで開く",
   "askAi.plan.openHint": "プレビューとして開きます。新しいレイアウトとして残すには保存してください。",
   "askAi.plan.opened": "プラン「{name}」を表示中",
-  "askAi.plan.failed": "このプランを開けませんでした。"
+  "askAi.plan.failed": "このプランを開けませんでした。",
+  "askAi.handoff.title": "Ask AI からの変更",
+  "askAi.handoff.layout": "あなたのレイアウト「{name}」の現在の状態に対して:",
+  "askAi.handoff.update": "これらの変更には新しいバージョンのアプリが必要です。ページを再読み込みして更新してください。",
+  "askAi.handoff.unsupported": "このブラウザーでは変更へのリンクを開けません。ブラウザーを更新するか、最新の Chrome、Edge、Firefox、Safari でリンクを開いてください。",
+  "askAi.handoff.damaged": "この変更のリンクは壊れています。ドキュメントでもう一度変更を依頼してください。",
+  "askAi.handoff.noLayout": "これらの変更の対象となるレイアウトは、このブラウザーにありません。レイアウトを作成したブラウザーでリンクを開いてください。",
+  "askAi.handoff.applied": "Ask AI からの変更を適用しました。1 回の「元に戻す」で取り消せます。",
+  "askAi.handoff.failed": "変更を適用できませんでした。レイアウトは変更されていません。",
+  "askAi.handoff.close": "閉じる"
 }

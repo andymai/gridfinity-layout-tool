@@ -5925,5 +5925,14 @@
   "askAi.plan.open": "Apri nell'editor",
   "askAi.plan.openHint": "Si apre come anteprima. Salvalo per tenerlo come nuovo layout.",
   "askAi.plan.opened": "Visualizzazione del piano «{name}»",
-  "askAi.plan.failed": "Non è stato possibile aprire questo piano."
+  "askAi.plan.failed": "Non è stato possibile aprire questo piano.",
+  "askAi.handoff.title": "Modifiche di Ask AI",
+  "askAi.handoff.layout": "Per il tuo layout «{name}», così com'è ora:",
+  "askAi.handoff.update": "Queste modifiche richiedono una versione più recente dell'app. Ricarica la pagina per aggiornarla.",
+  "askAi.handoff.unsupported": "Questo browser non può aprire i link alle modifiche. Aggiorna il browser o apri il link in una versione recente di Chrome, Edge, Firefox o Safari.",
+  "askAi.handoff.damaged": "Questo link alle modifiche è danneggiato. Richiedi di nuovo le modifiche nella documentazione.",
+  "askAi.handoff.noLayout": "Il layout a cui si riferiscono queste modifiche non è in questo browser. Apri il link nel browser in cui hai creato il layout.",
+  "askAi.handoff.applied": "Modifiche di Ask AI applicate. Un solo Annulla le annulla.",
+  "askAi.handoff.failed": "Non è stato possibile applicare le modifiche. Il tuo layout non è cambiato.",
+  "askAi.handoff.close": "Chiudi"
 }

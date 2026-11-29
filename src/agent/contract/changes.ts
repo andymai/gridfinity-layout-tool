@@ -2,10 +2,11 @@ import { z } from 'zod';
 import { CHANGE_SET_LIMITS, changeOpSchema } from '@/core/cqrs/changeSet/schema';
 
 /**
- * A browser act: the model proposes edits to the layout open in the app, the
+ * A browser act: the model proposes edits to the reader's open layout, the
  * panel previews them on that layout, and the reader applies them as one
- * edit that one Undo reverts. The browser adds the layout id and revision, so
- * the model never writes them.
+ * edit that one Undo reverts. On the docs, the panel opens them in the app
+ * with a `#changes=` link instead. The browser adds the layout id and
+ * revision, so the model never writes them.
  */
 export const PROPOSE_CHANGES = 'propose_changes';
 
@@ -39,6 +40,8 @@ export const proposeChangesData = z.discriminatedUnion('outcome', [
       added: z.record(z.string().max(CHANGE_SET_LIMITS.REF_MAX_LENGTH), id),
     })
     .strict(),
+  /** The docs panel opened the changes in the app, where the reader decides. */
+  z.object({ outcome: z.literal('opened') }).strict(),
   z
     .object({
       outcome: z.literal('refused'),
@@ -59,6 +62,9 @@ export function formatProposeChanges(data: ProposeChangesData, summary: string):
   if (data.outcome === 'refused') {
     const where = data.change === null ? 'the changes' : `change ${data.change}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed, and the reader saw no preview. Fix the changes and call propose_changes again, or tell the reader what stops them.`;
+  }
+  if (data.outcome === 'opened') {
+    return `The reader opened the changes (${JSON.stringify(summary)}) in the app, in a new tab. The app shows them on their layout there, and they apply them or not; this chat does not hear which. Do not say that the changes are applied.`;
   }
   const added = Object.entries(data.added);
   const ids =

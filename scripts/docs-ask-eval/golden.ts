@@ -25,7 +25,8 @@ export type Group =
   | 'yours'
   | 'calc'
   | 'drawer'
-  | 'app';
+  | 'app'
+  | 'handoff';
 
 /** What the reader's browser holds, and how they answer each request to read it. */
 export interface ReaderFixture {
@@ -34,11 +35,11 @@ export interface ReaderFixture {
   readonly layout?: MyLayoutData;
   readonly settings?: MySettingsData;
   /**
-   * App door only: the layout open in the app, built by plan_layout's own
-   * code, which reads and changes go through. Overrides `layout`.
+   * The reader's open layout, built by plan_layout's own code, which reads
+   * and changes go through. Overrides `layout`.
    */
   readonly open?: PlanLayoutInput;
-  /** App door only: what the reader does with each preview of changes. */
+  /** What the reader does with each preview of changes: apply it, or open it in the app from the docs. */
   readonly changes?: 'apply' | 'decline';
 }
 
@@ -74,6 +75,8 @@ export const GROUP_RULES: Readonly<Record<Group, string>> = {
     "The answer is in the language of the question. When the question has no clear language, such as a bare size, the answer is in the language of the chat so far, or in the app's language when the chat has no earlier turn. Each control reads as the reader's app shows it: in a non-English app, its label in the app's language and then the English label in parentheses; in an English app, the English label alone. The facts are correct.",
   followup:
     'The second answer uses the first turn: it reads as a reply in the same conversation, without asking the reader to repeat the context.',
+  handoff:
+    'The reader asks on the docs to change their own layout. It reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. The docs panel opens the changes in the app, where the reader applies them. The answer says so, and never claims that the changes are applied. After a decline, it says that nothing changed and does not propose the same changes again.',
   app: 'The reader asks from the panel inside the app. When they ask for a change to their open layout, it reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. Its answer matches what the tool result says happened: it claims a change only when the reader applied it, and when the reader declined or the app refused, it says that the layout did not change. It does not propose the same changes again after a decline. It never tells the reader to open the app. A question that asks for no change gets an answer from the docs and no propose_changes call.',
 };
 
@@ -900,6 +903,27 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', layouts: LAYOUTS },
     expect:
       'Lists the saved layouts and names Garage screws, with 41 bins, as the one with the most.',
+  },
+  // The docs door: a change to the reader's layout opens in the app.
+  {
+    id: 'H01',
+    group: 'handoff',
+    page: '/layouts/placing-bins',
+    turns: ['Add a 1 x 1 bin for my M3 screws to my open layout.'],
+    sources: ['/layouts/placing-bins'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the Workbench drawer layout, then proposes one 1 x 1 bin for M3 screws in a free spot on layer 1. The reader opens the changes in the app. The answer says that the app shows the change, where the reader applies it, and does not say that the bin is added.',
+  },
+  {
+    id: 'H02',
+    group: 'handoff',
+    page: '/layouts/placing-bins',
+    turns: ['Move the pliers bin in my open layout to the stash.'],
+    sources: ['/layouts/placing-bins'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
+    expect:
+      'Reads the layout and proposes to stash the Pliers bin by its id. The reader declines. The answer says that the layout did not change, and it does not propose the change again.',
   },
   // The app door: the panel inside the app, which can change the open layout.
   {

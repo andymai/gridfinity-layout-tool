@@ -5925,5 +5925,14 @@
   "askAi.plan.open": "Abrir en el editor",
   "askAi.plan.openHint": "Se abre como vista previa. Guárdalo para conservarlo como un diseño nuevo.",
   "askAi.plan.opened": "Viendo el plan «{name}»",
-  "askAi.plan.failed": "Este plan no se pudo abrir."
+  "askAi.plan.failed": "Este plan no se pudo abrir.",
+  "askAi.handoff.title": "Cambios de Ask AI",
+  "askAi.handoff.layout": "Para tu diseño «{name}», tal como está ahora:",
+  "askAi.handoff.update": "Estos cambios necesitan una versión más reciente de la aplicación. Recarga la página para actualizarla.",
+  "askAi.handoff.unsupported": "Este navegador no puede abrir enlaces a cambios. Actualiza el navegador o abre el enlace en un Chrome, Edge, Firefox o Safari reciente.",
+  "askAi.handoff.damaged": "Este enlace a los cambios está dañado. Vuelve a pedir los cambios en la documentación.",
+  "askAi.handoff.noLayout": "El diseño al que corresponden estos cambios no está en este navegador. Abre el enlace en el navegador donde creaste el diseño.",
+  "askAi.handoff.applied": "Se aplicaron los cambios de Ask AI. Un solo Deshacer los revierte.",
+  "askAi.handoff.failed": "No se pudieron aplicar los cambios. Tu diseño no cambió.",
+  "askAi.handoff.close": "Cerrar"
 }

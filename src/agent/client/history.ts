@@ -153,15 +153,17 @@ export function sharedData(turn: Pick<StoredTurn, 'results'>): boolean {
 }
 
 /**
- * The turn applied changes to the reader's layout, so its question asked again
- * could apply them twice. Only a propose_changes result carries an outcome.
+ * A propose_changes result after which the layout can hold the changes: the
+ * app applied them, or the docs opened them in the app. Only that tool's
+ * results carry an outcome.
  */
+export function changedLayout(data: unknown): boolean {
+  return isRecord(data) && (data.outcome === 'applied' || data.outcome === 'opened');
+}
+
+/** The turn changed the reader's layout, so its question asked again could change it twice. */
 export function appliedChanges(turn: Pick<StoredTurn, 'results'>): boolean {
   return (turn.results ?? []).some(
-    (result) =>
-      isRecord(result) &&
-      result.status === 'shared' &&
-      isRecord(result.data) &&
-      result.data.outcome === 'applied'
+    (result) => isRecord(result) && result.status === 'shared' && changedLayout(result.data)
   );
 }

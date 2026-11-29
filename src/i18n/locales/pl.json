@@ -6267,5 +6267,14 @@
   "askAi.plan.open": "Otwórz w edytorze",
   "askAi.plan.openHint": "Otworzy się jako podgląd. Zapisz go, aby zachować go jako nowy układ.",
   "askAi.plan.opened": "Podgląd planu „{name}”",
-  "askAi.plan.failed": "Nie udało się otworzyć tego planu."
+  "askAi.plan.failed": "Nie udało się otworzyć tego planu.",
+  "askAi.handoff.title": "Zmiany od Ask AI",
+  "askAi.handoff.layout": "Dla twojego układu „{name}” w obecnym stanie:",
+  "askAi.handoff.update": "Te zmiany wymagają nowszej wersji aplikacji. Odśwież stronę, aby ją zaktualizować.",
+  "askAi.handoff.unsupported": "Ta przeglądarka nie może otworzyć linków do zmian. Zaktualizuj przeglądarkę albo otwórz link w aktualnym Chrome, Edge, Firefoksie lub Safari.",
+  "askAi.handoff.damaged": "Ten link do zmian jest uszkodzony. Poproś o zmiany ponownie w dokumentacji.",
+  "askAi.handoff.noLayout": "Układu, którego dotyczą te zmiany, nie ma w tej przeglądarce. Otwórz link w przeglądarce, w której powstał ten układ.",
+  "askAi.handoff.applied": "Zastosowano zmiany od Ask AI. Jedno Cofnij je wycofuje.",
+  "askAi.handoff.failed": "Nie udało się zastosować zmian. Twój układ się nie zmienił.",
+  "askAi.handoff.close": "Zamknij"
 }

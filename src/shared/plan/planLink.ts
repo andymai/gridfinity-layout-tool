@@ -16,7 +16,7 @@ export type PlanLinkError =
   | { readonly kind: 'newer-version'; readonly version: number }
   | { readonly kind: 'invalid'; readonly issues: readonly string[] };
 
-function toBase64Url(bytes: Uint8Array): string {
+export function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
   for (let i = 0; i < bytes.length; i += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
@@ -24,7 +24,7 @@ function toBase64Url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
+export function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {
   const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
   return Uint8Array.from(binary, (char) => char.charCodeAt(0));
 }
@@ -55,7 +55,7 @@ export function planLinkUrl(origin: string, input: PlanInput): Result<string, Pl
 
 // Safari before 16.4 and Chrome before 103 lack it; such a browser is told to
 // update rather than that the link is damaged.
-function canInflate(): boolean {
+export function canInflate(): boolean {
   try {
     new DecompressionStream('deflate-raw');
     return true;
@@ -67,11 +67,11 @@ function canInflate(): boolean {
 // The largest valid plan, 60 bins with full labels and item lists, inflates to
 // about 70 KB. A link is input from anyone, so inflating stops past this cap
 // rather than let a small crafted link expand without limit.
-const MAX_INFLATED_BYTES = 256 * 1024;
+export const MAX_INFLATED_BYTES = 256 * 1024;
 
 // The browser's own inflate, not fflate's: fflate sits in the startup bundle for
 // its zip export, and any fflate function used anywhere stays in that file.
-async function inflateRaw(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
+export async function inflateRaw(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const body = new Response(bytes).body;
   if (body === null) throw new Error('No data');
   const reader = body.pipeThrough(new DecompressionStream('deflate-raw')).getReader();

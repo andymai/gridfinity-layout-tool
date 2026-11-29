@@ -120,23 +120,24 @@ export const OPEN_DRAWER_HINT =
 const readPageInput = z.object({ link: z.string().max(200) }).strict();
 const searchInput = z.object({ query: z.string().min(1).max(200) }).strict();
 
-// Listed last, so the tools before it keep the bytes that both doors share.
+// Listed last, after the tools that the MCP door also lists.
 const PROPOSE_CHANGES_TOOL: Anthropic.Beta.BetaToolUnion = {
   name: 'propose_changes',
   description:
-    "Change the layout that is open in the app: add, resize, relabel, move, stash or delete bins, and add categories or layers. The panel shows the changes on the reader's layout, and they apply them with one click. One Undo reverts all of them. Read the layout with read_my_layout first and name its bins, layers and categories by the ids that it returns, or by the ref of an earlier op in the same call. Positions and sizes are in grid units from the front-left corner, as read_my_layout gives them, and heights in height units. The app checks each op as a real edit and refuses one that cannot apply, such as a bin over another bin or off the grid: fix the ops and call it again. Use it only when the reader asks you to change their layout.",
+    "Change the reader's open layout: add, resize, relabel, move, stash or delete bins, and add categories or layers. The panel shows the changes on the reader's layout. In the app, they apply them with one click, and one Undo reverts all of them; on the docs, the panel opens them in the app, where the reader applies them. Read the layout with read_my_layout first and name its bins, layers and categories by the ids that it returns, or by the ref of an earlier op in the same call. Positions and sizes are in grid units from the front-left corner, as read_my_layout gives them, and heights in height units. The app checks each op as a real edit and refuses one that cannot apply, such as a bin over another bin or off the grid: fix the ops and call it again. Use it only when the reader asks you to change their layout.",
   input_schema: PROPOSE_CHANGES_SCHEMA,
 };
 
-export function toolDefinitions(
-  corpus: AskCorpus,
-  door: Door = 'docs'
-): Anthropic.Beta.BetaToolUnion[] {
-  const tools = docsTools(corpus);
-  return door === 'app' ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
+/**
+ * Both doors list the same tools; a door changes what the browser does with a
+ * call. `changes: false` leaves out propose_changes.
+ */
+export function toolDefinitions(corpus: AskCorpus, changes = true): Anthropic.Beta.BetaToolUnion[] {
+  const tools = listedTools(corpus);
+  return changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
 }
 
-function docsTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {
+function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {
   return [
     {
       name: 'read_page',
