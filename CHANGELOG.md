@@ -1,5 +1,29 @@
 # Changelog
 
+## [4.557.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.556.0...gridfinity-layout-tool-v4.557.0) (2026-11-29)
+
+
+### Features
+
+* **account:** add opt-in product emails ([#5330](https://github.com/andymai/gridfinity-layout-tool/issues/5330)) ([45b3f35](https://github.com/andymai/gridfinity-layout-tool/commit/45b3f35d4aea1efb8c8c0efcc14697e97b037505))
+* **analytics:** send PostHog traffic through the managed proxy ([#5329](https://github.com/andymai/gridfinity-layout-tool/issues/5329)) ([a5357fb](https://github.com/andymai/gridfinity-layout-tool/commit/a5357fbd28969fbc75e898d4f8d11cbb9a845dcc))
+* **api:** record request and sync metrics in PostHog ([#5328](https://github.com/andymai/gridfinity-layout-tool/issues/5328)) ([fb6cffa](https://github.com/andymai/gridfinity-layout-tool/commit/fb6cffa0ec14127bae5da9d44e48faa10eab8fd5))
+* **ask-ai:** change the baseplate from the chat, and add /check ([#5331](https://github.com/andymai/gridfinity-layout-tool/issues/5331)) ([8576632](https://github.com/andymai/gridfinity-layout-tool/commit/8576632abb3f0272d7b330d210f00d91dfbe7eb9))
+* **ask-ai:** dock Ask AI in every tool and polish the panel ([#5318](https://github.com/andymai/gridfinity-layout-tool/issues/5318)) ([18a661d](https://github.com/andymai/gridfinity-layout-tool/commit/18a661d716a0f18868b11ba179d9514af060d0d9))
+* **ask-ai:** read designs and baseplates in the app, and add /plan ([#5321](https://github.com/andymai/gridfinity-layout-tool/issues/5321)) ([edad247](https://github.com/andymai/gridfinity-layout-tool/commit/edad247cdeea8d88e5d378d567141d32e3b3d230))
+* **bin-designer:** ghost pockets, a never-inward cleanup and a photo downscale ([#5325](https://github.com/andymai/gridfinity-layout-tool/issues/5325)) ([29bc363](https://github.com/andymai/gridfinity-layout-tool/commit/29bc363eccce6188eaf42411801e84abc1b0eb96))
+* **bin-designer:** show a proposed design in a preview canvas ([#5324](https://github.com/andymai/gridfinity-layout-tool/issues/5324)) ([7f62f36](https://github.com/andymai/gridfinity-layout-tool/commit/7f62f3661b2a68fe6241390f8329063a4fe84fb6))
+* **generation:** record generation metrics in PostHog ([#5332](https://github.com/andymai/gridfinity-layout-tool/issues/5332)) ([35c01f6](https://github.com/andymai/gridfinity-layout-tool/commit/35c01f6fe471e637b23a50c38e054ff7ae0c6f24))
+
+
+### Bug Fixes
+
+* **baseplate:** put drill holes where the padding and edge inset say ([#5323](https://github.com/andymai/gridfinity-layout-tool/issues/5323)) ([56b7ccf](https://github.com/andymai/gridfinity-layout-tool/commit/56b7ccffd6495e30b7c1770adae21c88a24c993e))
+* **export:** export a combined design again on a new kernel when memory runs out ([#5327](https://github.com/andymai/gridfinity-layout-tool/issues/5327)) ([79d5c45](https://github.com/andymai/gridfinity-layout-tool/commit/79d5c45989e4a4cc397429f1b1ace9457bddbb42))
+* **export:** ship the slide tray when it is a design's only extra part ([#5333](https://github.com/andymai/gridfinity-layout-tool/issues/5333)) ([c3c5b78](https://github.com/andymai/gridfinity-layout-tool/commit/c3c5b78bc4d1cbd8d154cdbba603d001398bb56b))
+* **storage:** reopen a lost IndexedDB connection and try the operation again ([#5322](https://github.com/andymai/gridfinity-layout-tool/issues/5322)) ([df928d1](https://github.com/andymai/gridfinity-layout-tool/commit/df928d143f1415843b8c1af786939c0a125852d2))
+* **storage:** stop a tab from saving a stale layout over another tab's save ([#5314](https://github.com/andymai/gridfinity-layout-tool/issues/5314)) ([2750bb6](https://github.com/andymai/gridfinity-layout-tool/commit/2750bb6dd1b771c12924d45cd58839a0b83dce4c))
+
 ## [4.556.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.555.0...gridfinity-layout-tool-v4.556.0) (2026-11-29)
 
 
