@@ -138,10 +138,16 @@ function loadErrorModule(): Promise<ErrorModule> {
   return loadingErrorModule;
 }
 
-type RetryOutcome = 'recovered' | 'failed';
+/** `none` is a transaction that its caller made, which does not try again. */
+type RetryOutcome = 'recovered' | 'failed' | 'none';
 
-/** Connections whose loss is already reported: a burst of failures on one is one failure. */
-const reportedLosses = new WeakSet<IDBPDatabase>();
+/**
+ * Connections whose loss is already reported: a burst of failures on one is
+ * one failure. Caller-made transactions keep their own record, so their
+ * report cannot hide the outcome of an operation that tries again.
+ */
+const reportedRetries = new WeakSet<IDBPDatabase>();
+const reportedStandalone = new WeakSet<IDBPDatabase>();
 
 function reportLostConnection(
   database: string,
@@ -149,8 +155,9 @@ function reportLostConnection(
   cause: unknown,
   outcome: RetryOutcome
 ): void {
-  if (reportedLosses.has(lost)) return;
-  reportedLosses.add(lost);
+  const reported = outcome === 'none' ? reportedStandalone : reportedRetries;
+  if (reported.has(lost)) return;
+  reported.add(lost);
   // A DOMException goes through as it is: posthog-js records its name with it.
   const error = errorName(cause) === null ? new Error(String(cause)) : (cause as Error);
   void loadErrorModule()
@@ -217,9 +224,13 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     return inFlight;
   }
 
+  /** Connections this accessor closed, whose `InvalidStateError` is no loss. */
+  const closedHere = new WeakSet<IDBPDatabase>();
+
   function invalidate(db: IDBPDatabase): void {
     const connection = connections.get(db) ?? db;
     if (instance === connection) instance = null;
+    closedHere.add(connection);
     try {
       connection.close();
     } catch {
@@ -227,9 +238,21 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     }
   }
 
-  function watch(connection: IDBPDatabase, tx: AnyTransaction): void {
-    tx.done.catch((error: unknown) => {
-      if (isLostConnectionError(error)) invalidate(connection);
+  function noteLost(connection: IDBPDatabase, cause: unknown, standalone: boolean): void {
+    const ownClose = closedHere.has(connection);
+    invalidate(connection);
+    if (standalone && !ownClose) reportLostConnection(name, connection, cause, 'none');
+  }
+
+  /**
+   * The abort event, not `done`: a failed request rejects `done` before the
+   * transaction has its error. A caller-made transaction never reaches
+   * {@link runOn}, so its loss is reported here.
+   */
+  function watch(connection: IDBPDatabase, tx: AnyTransaction, standalone: boolean): void {
+    tx.done.catch(() => undefined);
+    tx.addEventListener('abort', () => {
+      if (isLostConnectionError(tx.error)) noteLost(connection, tx.error, standalone);
     });
   }
 
@@ -248,9 +271,15 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         const method = value as AnyFunction;
         if (prop === 'transaction') {
           return (...args: unknown[]) => {
-            const tx = method.apply(target, args) as AnyTransaction;
+            let tx: AnyTransaction;
+            try {
+              tx = method.apply(target, args) as AnyTransaction;
+            } catch (error: unknown) {
+              if (isLostConnectionError(error)) noteLost(connection, error, !transactions);
+              throw error;
+            }
             transactions?.push(tx);
-            watch(connection, tx);
+            watch(connection, tx, !transactions);
             return tx;
           };
         }
@@ -308,7 +337,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
         if (!(second instanceof LostConnection)) throw second;
         invalidate(second.connection);
         // Its loss is part of this failure, already reported.
-        reportedLosses.add(second.connection);
+        reportedRetries.add(second.connection);
         throw second.cause;
       }
     }
@@ -331,6 +360,7 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     unavailable = false;
     const db = instance;
     instance = null;
+    if (db) closedHere.add(db);
     db?.close();
   }
 

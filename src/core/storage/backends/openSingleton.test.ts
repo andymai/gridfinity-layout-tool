@@ -340,4 +340,31 @@ describe('createDbAccessor on a lost connection', () => {
     await expect(done).rejects.toMatchObject({ name: 'UnknownError' });
     accessor.close();
   });
+
+  it('reports a lost connection once for transactions that do not try again', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    const reads = [1, 2].map(() => db.transaction('things', 'readonly').store.get('key'));
+    for (const read of reads) await expect(read).rejects.toMatchObject({ name: 'AbortError' });
+
+    await expectReportedOnce('UnknownError', 'none');
+    expect(await accessor.get()).not.toBe(db);
+    accessor.close();
+  });
+
+  it('drops a connection whose transaction() throws because it closed with no close event', async () => {
+    const { accessor, db } = await seeded();
+    closeConnectionSilently(db, 'things');
+
+    expect(() => db.transaction('things', 'readonly')).toThrow(
+      expect.objectContaining({ name: 'InvalidStateError' })
+    );
+
+    const fresh = await accessor.get();
+    expect(fresh).not.toBe(db);
+    expect(await fresh.get('things', 'key')).toBe('value');
+    await expectReportedOnce('InvalidStateError', 'none');
+    accessor.close();
+  });
 });
