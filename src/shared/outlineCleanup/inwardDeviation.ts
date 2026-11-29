@@ -7,7 +7,6 @@
 
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
-import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
 
@@ -24,6 +23,8 @@ const SAMPLE_MM = 0.02;
  * the measure of the chords can miss the curve.
  */
 const DRAWN_TOLERANCE_MM = 0.00002;
+/** Most halvings of one curve when it is flattened: a 2^-18 share of it is flat. */
+const MAX_SPLITS = 18;
 /** A corner this close to an edge counts as on it. */
 const ON_EDGE_MM = 1e-9;
 /** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
@@ -276,10 +277,56 @@ function ringsOf(region: Region): Pt[][] {
 }
 
 /** The rings of a cleaned outline, as drawn and as the builder cuts them. */
+/**
+ * A ring's curves as chords within `tolerance` of them. Unlike the editor's
+ * flattening it keeps every point, however close: dropping near neighbours
+ * would let a curve shorter than their spacing bow past its chords unseen.
+ */
+function curveChords(ring: readonly PathPoint[], tolerance: number): Pt[] {
+  const out: Pt[] = [];
+  const offChord = (p0: Pt, p1: Pt, c: Pt) => {
+    const dx = p1.x - p0.x;
+    const dy = p1.y - p0.y;
+    const length = Math.hypot(dx, dy);
+    return length > 0
+      ? Math.abs((c.x - p0.x) * dy - (c.y - p0.y) * dx) / length
+      : Math.hypot(c.x - p0.x, c.y - p0.y);
+  };
+  const mid = (a: Pt, b: Pt): Pt => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  // Every point but the last, which starts the next segment.
+  const split = (p0: Pt, c1: Pt, c2: Pt, p1: Pt, depth: number): void => {
+    if (depth >= MAX_SPLITS || offChord(p0, p1, c1) + offChord(p0, p1, c2) <= tolerance) {
+      out.push(p0);
+      return;
+    }
+    const a = mid(p0, c1);
+    const b = mid(c1, c2);
+    const c = mid(c2, p1);
+    const ab = mid(a, b);
+    const bc = mid(b, c);
+    const m = mid(ab, bc);
+    split(p0, a, ab, m, depth + 1);
+    split(m, bc, c, p1, depth + 1);
+  };
+  ring.forEach((p, i) => {
+    const next = ring[(i + 1) % ring.length];
+    if (!p.handleOut && !next.handleIn) {
+      out.push(p);
+      return;
+    }
+    const c1 = p.handleOut ? { x: p.x + p.handleOut.dx, y: p.y + p.handleOut.dy } : p;
+    const c2 = next.handleIn
+      ? { x: next.x + next.handleIn.dx, y: next.y + next.handleIn.dy }
+      : next;
+    split(p, c1, c2, next, 0);
+  });
+  return out;
+}
+
 function cleanedRingSets(cleaned: CleanedRings): Pt[][][] {
   const rings = [cleaned.path, ...cleaned.holes];
   return [
-    rings.map((ring) => flattenPath(ring, DRAWN_TOLERANCE_MM)),
+    rings.map((ring) => curveChords(ring, DRAWN_TOLERANCE_MM)),
     rings.map((ring) => flattenPathToPolyline(ring)),
   ];
 }

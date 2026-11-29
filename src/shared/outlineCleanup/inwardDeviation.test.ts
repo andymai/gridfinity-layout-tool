@@ -185,6 +185,42 @@ describe('inwardDeviation', () => {
     expect(inwardDeviation({ path: bowed, holes: [] }, above)).toBeGreaterThanOrEqual(intrusion);
   });
 
+  it('measures a curve shorter than the spacing at which drawn points count as one', () => {
+    // A cubic 0.02 mm long, from (10, 0) to (10.02, 0), whose bump rises past
+    // a line the flattened points stay under.
+    const tiny: PathPoint[] = [
+      corner(0, 0),
+      { x: 10, y: 0, handleIn: null, handleOut: { dx: 0.02 / 3, dy: 0.1 }, symmetric: false },
+      {
+        x: 10.02,
+        y: 0,
+        handleIn: { dx: -0.02 / 3, dy: 0.034 },
+        handleOut: null,
+        symmetric: false,
+      },
+      corner(20, 0),
+      corner(20, 2),
+      corner(0, 2),
+    ];
+    let peak = 0;
+    for (let i = 0; i <= 100_000; i++) {
+      const t = i / 100_000;
+      peak = Math.max(peak, 3 * (1 - t) ** 2 * t * 0.1 + 3 * (1 - t) * t ** 2 * 0.034);
+    }
+    const line = 0.052902097;
+    expect(peak - line).toBeGreaterThan(1e-4);
+    const above = {
+      outline: [
+        { x: 0, y: line },
+        { x: 20, y: line },
+        { x: 20, y: 2 },
+        { x: 0, y: 2 },
+      ],
+      holes: [],
+    };
+    expect(inwardDeviation({ path: tiny, holes: [] }, above)).toBeGreaterThanOrEqual(peak - line);
+  });
+
   it('measures curves as the builder cuts them, where chords cut inside the curve', () => {
     // A circle of radius 10 drawn as four cubics, the standard approximation
     // that never dips inside the true circle; the dense original lies on it.
