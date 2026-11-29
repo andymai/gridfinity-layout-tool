@@ -82,6 +82,7 @@ import { useSupportersRouting } from '@/shared/hooks/useSupportersRouting';
 import { useYour2026Routing } from '@/shared/hooks/useYour2026Routing';
 import { useLabelsRouting } from '@/shared/hooks/useLabelsRouting';
 import { useCommunityRouting } from '@/shared/hooks/useCommunityRouting';
+import { useRecordLastTool } from '@/shell/hooks/useRecordLastTool';
 import {
   clearLocalPublishedId,
   editOriginalCommunityDesign,
@@ -127,6 +128,7 @@ export default function App() {
     isCommunityRoute ||
     isLabelsRoute ||
     isDevThumbnailRoute;
+  useRecordLastTool({ isDesignerRoute, isBaseplateRoute, isNonLayoutRoute });
   const { open: commandPaletteOpen, setOpen: setCommandPaletteOpen } = useCommandPalette({
     disabled: isNonLayoutRoute,
   });

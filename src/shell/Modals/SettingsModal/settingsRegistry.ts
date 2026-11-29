@@ -25,6 +25,12 @@ export interface SettingsRegistryEntry {
 export const SETTINGS_REGISTRY: SettingsRegistryEntry[] = [
   // General
   {
+    id: 'start-in',
+    tabId: 'general',
+    labelKey: 'settings.general.startIn',
+    keywordsKey: 'settings.search.keywords.startIn',
+  },
+  {
     id: 'language',
     tabId: 'general',
     labelKey: 'settings.language',
