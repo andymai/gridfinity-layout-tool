@@ -6,6 +6,7 @@ import {
   binSizeForInput,
   drawerFitInput,
   listMyDesignsInput,
+  proposeBaseplateChangesInput,
   listMyLayoutsInput,
   planLayoutInput,
   printEstimateInput,
@@ -132,7 +133,8 @@ const PROPOSE_CHANGES_TOOL: Anthropic.Beta.BetaToolUnion = {
 };
 
 // Listed after the tools that both doors share, so the docs door's cached prefix stays as it is.
-const APP_READ_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
+// The reads come first, then the act.
+const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   {
     name: 'list_my_designs',
     description: `List the reader's own saved bin designs, most recent first: the name, the id, the size, how many bins in the open layout link to it, with the one open in the bin designer marked. Use it to find which design the reader means. ${ASKS_FIRST}`,
@@ -148,6 +150,12 @@ const APP_READ_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description: `Read the baseplate settings of the reader's open layout: the grid, the measured drawer, the print bed, and every setting as the baseplate generator stores it, such as padding, magnets, connectors and the split. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyBaseplateInput),
   },
+  {
+    name: 'propose_baseplate_changes',
+    description:
+      "Change the baseplate settings of the reader's open layout, such as padding, magnets, screws, connectors, corners, the split and stack printing. Read them with read_my_baseplate first. Each change sets one path to a value in the units that read_my_baseplate names, and null removes an optional setting. Set a whole object when it is not there yet. The reader sees the plate change on the baseplate page and applies it with one click, and one Undo reverts all of it. The drawer size belongs to the layout, not the plate. The app checks each value and refuses one that is out of range: fix it and call again. Use it only when the reader asks you to change their baseplate.",
+    input_schema: inputSchema(proposeBaseplateChangesInput),
+  },
 ];
 
 /**
@@ -162,7 +170,7 @@ export function toolDefinitions(
 ): Anthropic.Beta.BetaToolUnion[] {
   const tools = listedTools(corpus);
   const listed = changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
-  return door === 'app' ? [...listed, ...APP_READ_TOOLS] : listed;
+  return door === 'app' ? [...listed, ...APP_ONLY_TOOLS] : listed;
 }
 
 function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {

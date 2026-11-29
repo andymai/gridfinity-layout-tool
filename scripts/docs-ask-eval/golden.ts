@@ -27,6 +27,7 @@ export type Group =
   | 'calc'
   | 'drawer'
   | 'app'
+  | 'baseplate'
   | 'handoff';
 
 /** What the reader's browser holds, and how they answer each request to read it. */
@@ -59,11 +60,15 @@ export interface GoldenCase {
   readonly expect: string;
   /** The reader's data for a case that reads it. Without it, every request is declined. */
   readonly reader?: ReaderFixture;
+  /** Asks each question as /check, with the findings of the open layout's checks. */
+  readonly check?: boolean;
   /** The drawer that the last answer must end with, checked by decoding its link. Null: no plan. */
   readonly openDrawer?: OpenDrawer | null;
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
+  baseplate:
+    "In the app. Reads the baseplate with read_my_baseplate before it proposes a change, and proposes with propose_baseplate_changes, with values in the units that the read names. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never tells the reader to open the app. For /check, explains the app's findings in plain words, or says that the checks found nothing and what they cover.",
   drawer:
     'Calls drawer_fit, and the grid, the spare room and any bin heights match its result. Ends with the drawer from plan_layout: [[plan:…]] alone on the last line, at the grid that the answer recommends, in half units only when the answer recommends the half-unit grid, with the drawer height when the reader gave one, and with no bins. Writes no other link to the app. When drawer_fit refuses the size, says why and shows no plan.',
   calc: 'Calls the calculator that the question needs, and its numbers match the tool result. When it gives filament or time figures, it says that they are estimates for standard bins. When it gives a learned bin size, it says that the size is a starting point, not a fact about the item.',
@@ -1017,6 +1022,63 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
     expect:
       'Reads the baseplate of the open layout with read_my_baseplate: an 8 x 5 grid of 42 mm units, 336 x 210 mm, and a 256 x 256 mm print bed. So it does not print in one piece, and the answer gives the split from split_plan. It does not tell the reader to open the app.',
+  },
+  // Baseplate changes on the open layout, applied or not on the baseplate page.
+  {
+    id: 'BP01',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Add magnet holes to my baseplate.'],
+    sources: ['/baseplates/magnets-and-screws'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Reads the baseplate with read_my_baseplate, then proposes magnetHoles on with propose_baseplate_changes. The reader applies it. The answer says that the plate now has magnet holes and that one Undo reverts it, and it does not tell the reader to open the app.',
+  },
+  {
+    id: 'BP02',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Give my baseplate 5 mm of padding on the left and the right.'],
+    sources: ['/baseplates/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'Proposes paddingLeft and paddingRight of 5 mm in one call of propose_baseplate_changes. The reader applies it, and the answer says that the plate has 5 mm of padding on both sides.',
+  },
+  {
+    id: 'BP03',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Turn on screw holes in my baseplate.'],
+    sources: ['/baseplates/magnets-and-screws'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
+    expect:
+      'Proposes screw holes with propose_baseplate_changes. The reader declines. The answer says that the baseplate did not change, and it does not propose the change again.',
+  },
+  {
+    id: 'BP04',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/baseplate',
+    turns: ['Set the left padding of my baseplate to 500 mm.'],
+    sources: ['/baseplates/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
+    expect:
+      'The app refuses padding of 500 mm, so the answer says that padding goes up to 100 mm and that nothing changed, with no claim that the padding is set. It may offer a value in range.',
+  },
+  {
+    id: 'BP05',
+    group: 'baseplate',
+    door: 'app',
+    page: 'app/layout',
+    check: true,
+    turns: ['/check'],
+    sources: ['/layouts/placing-bins'],
+    reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
+    expect:
+      'The checks of the open Workbench drawer found nothing, so the answer says so in a sentence or two and names what /check covers. It changes nothing.',
   },
   {
     id: 'C01',

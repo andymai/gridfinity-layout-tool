@@ -1,40 +1,44 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { isRealLayoutId } from '@/core/constants';
+import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
+import { CheckUnavailable } from '@/features/ask-ai/adapter';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import { lazyAdapter } from './lazyAdapter';
 
 const layoutAdapter: AskAiAdapter = {
   place: () =>
     useSelectionStore.getState().selectedBinIds.length > 0 ? 'app/layout/bin' : 'app/layout',
   openDesign: () => null,
+  // The checks load with /check, so their code stays out of the startup chunk.
+  check: async () => {
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();
+    const { checkLayout } = await import('@/agent/reader/layoutChecks');
+    return checkLayout(layout);
+  },
 };
 
-const baseplateAdapter: AskAiAdapter = {
-  place: () => 'app/baseplate',
-  openDesign: () => null,
-};
+// The baseplate's adapter shows a preview through the baseplate page's store, which loads with the page.
+const baseplateAdapter = lazyAdapter(
+  () => import('./baseplateAdapter').then((module) => module.baseplateAdapter),
+  'app/baseplate'
+);
 
 // The designer's adapter reads its store, so it loads with the designer and stays out of the main chunk.
-const loadDesigner = (): Promise<AskAiAdapter> =>
-  import('./designerAdapter').then((module) => module.designerAdapter);
+const designerAdapter = lazyAdapter(
+  () => import('./designerAdapter').then((module) => module.designerAdapter),
+  'app/designer'
+);
 
-/** The adapter of the tool on screen; null for the moment that the designer's adapter loads. */
-export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter | null {
-  const [designer, setDesigner] = useState<AskAiAdapter | null>(null);
+/** The adapter of the tool on screen. The designer's starts to load when the designer opens. */
+export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter {
   useEffect(() => {
-    if (mode !== 'designer' || designer !== null) return;
-    let live = true;
-    loadDesigner().then(
-      (adapter) => {
-        if (live) setDesigner(adapter);
-      },
-      () => undefined
-    );
-    return () => {
-      live = false;
-    };
-  }, [mode, designer]);
+    if (mode === 'designer') void designerAdapter.ready?.();
+    if (mode === 'baseplate') void baseplateAdapter.ready?.();
+  }, [mode]);
   if (mode === 'layout') return layoutAdapter;
   if (mode === 'baseplate') return baseplateAdapter;
-  return designer;
+  return designerAdapter;
 }

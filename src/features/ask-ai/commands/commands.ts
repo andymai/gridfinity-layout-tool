@@ -1,5 +1,5 @@
 import { askCommand } from '@/agent/contract/commands';
-import type { AskCommand } from '@/agent/contract/commands';
+import type { AskCommand, PlanCommand } from '@/agent/contract/commands';
 import type { AskAiMode } from '../utils/askAiMode';
 
 /** What a command may do in the panel. */
@@ -7,6 +7,8 @@ export interface CommandHost {
   readonly newChat: () => void;
   readonly showHelp: () => void;
   readonly ask: (question: string, command?: AskCommand) => void;
+  /** Runs the tool's own checks, then asks the typed question with their findings. */
+  readonly check: (question: string) => void;
 }
 
 export interface AskAiCommand {
@@ -29,13 +31,13 @@ const SIZE = /^(\d+(?:[.,]\d+)?)\s*[x×*]\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|in|u)?(?:
 const LARGEST_GRID = 30;
 
 /** The drawer of /plan, from what the reader typed after it, or null when it names no size. */
-export function planArgs(args: string): AskCommand | null {
+export function planArgs(args: string): PlanCommand | null {
   const match = SIZE.exec(args.trim());
   if (!match) return null;
   const width = Number(match[1].replace(',', '.'));
   const depth = Number(match[2].replace(',', '.'));
   if (!(width > 0 && depth > 0)) return null;
-  const typed = match.at(3)?.toLowerCase() as AskCommand['unit'] | undefined;
+  const typed = match.at(3)?.toLowerCase() as PlanCommand['unit'] | undefined;
   const unit = typed ?? (width <= LARGEST_GRID && depth <= LARGEST_GRID ? 'u' : 'mm');
   const holds = match[4].trim().slice(0, 200);
   return { name: 'plan', width, depth, unit, ...(holds === '' ? {} : { holds }) };
@@ -73,6 +75,16 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
       if (command === null) return 'askAi.command.planNeedsSize';
       if (!askCommand.safeParse(command).success) return 'askAi.command.planGridSize';
       host.ask(typed, command);
+      return null;
+    },
+  },
+  {
+    name: 'check',
+    modes: EVERY_TOOL,
+    kind: 'task',
+    descriptionKey: 'askAi.command.check',
+    run: (_args, typed, host) => {
+      host.check(typed);
       return null;
     },
   },

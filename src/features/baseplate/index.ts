@@ -1,6 +1,7 @@
 export { BaseplatePage } from './components/BaseplatePage';
 export { BaseplateLibraryInitMount } from './components/BaseplateLibraryInitMount';
 export { helpEntries } from './helpEntries';
+export { setBaseplatePreview } from './store/baseplatePageStore';
 export {
   buildBaseplateExportPieces,
   BaseplateBedOverageError,

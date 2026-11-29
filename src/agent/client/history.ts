@@ -163,8 +163,21 @@ export function hasToolCall(content: unknown): boolean {
 }
 
 /** The turn holds the reader's own data, so its answer may link only to this site. */
-export function sharedData(turn: Pick<StoredTurn, 'results'>): boolean {
-  return (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared');
+export function sharedData(turn: Pick<StoredTurn, 'results' | 'command'>): boolean {
+  return (
+    (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared') ||
+    commandShares(turn.command)
+  );
+}
+
+/** A /check whose findings name the reader's own things, such as bin labels. */
+export function commandShares(command: unknown): boolean {
+  if (!isRecord(command) || command.name !== 'check' || !Array.isArray(command.findings)) {
+    return false;
+  }
+  return command.findings.some(
+    (finding) => isRecord(finding) && Array.isArray(finding.names) && finding.names.length > 0
+  );
 }
 
 /**

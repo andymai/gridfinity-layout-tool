@@ -29,6 +29,8 @@ export interface LoadedDesignData {
   /** Envelope + structure for non-bin kinds (opaque, like `params`). */
   readonly envelope?: unknown;
   readonly structure?: unknown;
+  /** ISO time of the last save. */
+  readonly updatedAt?: string;
 }
 
 /** Bin params a design from outside the app can be stored with, plus the size the registry records. */

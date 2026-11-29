@@ -10,6 +10,7 @@ import {
   messageText,
   newConversation,
   saveConversation,
+  commandShares,
   sharedData,
   withTurn,
   withoutLastTurn,
@@ -310,7 +311,9 @@ export function createSession(host: SessionHost): Session {
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
     current.personal =
-      before.turns.some(sharedData) || state.exchanges.some((earlier) => earlier.personal);
+      commandShares(command) ||
+      before.turns.some(sharedData) ||
+      state.exchanges.some((earlier) => earlier.personal);
     const abort = new AbortController();
     controller = abort;
     changed();

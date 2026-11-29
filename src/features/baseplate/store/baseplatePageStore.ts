@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import { immer } from 'zustand/middleware/immer';
 import type { BaseplateTiling, DedupStats } from '../types/tiling';
 import type { ExportFileNameConfig, MarginPiece } from '@/shared/types/bin';
+import type { StoredBaseplateParams } from '@/core/types';
 
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
 type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
@@ -109,6 +110,12 @@ interface BaseplatePageState {
   exportFileNameConfig: ExportFileNameConfig;
   /** Progress for multi-piece export: null when not exporting */
   exportProgress: { current: number; total: number } | null;
+  /**
+   * Settings that Ask AI proposes and the reader has not applied yet. While
+   * set, the plate builds and the panel reads from them, the layout keeps its
+   * own, and export waits: nothing that the reader saves may come from them.
+   */
+  previewParams: StoredBaseplateParams | null;
 
   setGenerationStatus: (status: GenerationStatus) => void;
   setGenerationResult: (result: MeshResult) => void;
@@ -126,6 +133,7 @@ interface BaseplatePageState {
   setExportFileNameConfig: (config: ExportFileNameConfig) => void;
   setExportProgress: (progress: { current: number; total: number } | null) => void;
   setDedupStats: (stats: DedupStats | null) => void;
+  setPreviewParams: (params: StoredBaseplateParams | null) => void;
 }
 
 export const useBaseplatePageStore = create<BaseplatePageState>()(
@@ -148,6 +156,7 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     exportDialogOpen: false,
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     exportProgress: null,
+    previewParams: null,
 
     setGenerationStatus: (status) => {
       set((state) => {
@@ -251,5 +260,14 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
         state.dedupStats = stats;
       });
     },
+
+    setPreviewParams: (params) => {
+      set({ previewParams: params });
+    },
   }))
 );
+
+/** Shows proposed settings on the baseplate page, or ends the preview with null. */
+export function setBaseplatePreview(params: StoredBaseplateParams | null): void {
+  useBaseplatePageStore.getState().setPreviewParams(params);
+}

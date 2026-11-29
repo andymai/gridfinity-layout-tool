@@ -75,8 +75,11 @@ function hasEffectivePerimeterMemoized(
  * effect's dependency. A geometry param missing here silently stops
  * regeneration, so a new one is wired in by adding it here once.
  */
-export function selectGenerationTriggers(state: LayoutState) {
-  const bp = state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+export function selectGenerationTriggers(
+  state: LayoutState,
+  preview: StoredBaseplateParams | null = null
+) {
+  const bp = preview ?? state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
   // Stacking strips screws AND magnets in buildFullParams (a flipped tile
   // would put the head recess and the magnet bridges on the underside), so
   // neither family's fields can change the mesh while it is on.

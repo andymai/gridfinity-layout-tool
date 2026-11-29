@@ -5158,6 +5158,7 @@ const en: Record<string, string> = {
   'baseplate.splitCustom': 'Custom split',
   'baseplate.splitEditHint': 'Click a line to add or remove a split',
   'baseplate.splitResetAuto': 'Reset to automatic',
+  'baseplate.previewBlocksExport': 'Apply or discard the preview first.',
   'baseplate.splitSeamVertical': 'Vertical split at column {position}',
   'baseplate.splitSeamHorizontal': 'Horizontal split at row {position}',
   'baseplate.splitOverBed':
@@ -7059,6 +7060,11 @@ const en: Record<string, string> = {
     'Give the drawer size after /plan, for example /plan 450x380 spices.',
   'askAi.command.planGridSize':
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
+  'askAi.command.check': 'Run the checks of this tool and explain what they find',
+  'askAi.command.checkFailed':
+    'The checks could not run. Make sure that you are online, then try /check again.',
+  'askAi.command.checkNothing':
+    'There is nothing to check here. Open one of your own layouts or bins, then try /check again.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',
@@ -7159,6 +7165,7 @@ const en: Record<string, string> = {
   'askAi.step.readDesign': 'Reading your design',
   'askAi.step.readBaseplate': 'Reading your baseplate settings',
   'askAi.step.proposeChanges': 'Preparing changes to your layout',
+  'askAi.step.proposeBaseplateChanges': 'Preparing changes to your baseplate',
   'askAi.step.notShared': 'Not shared',
   'askAi.step.notApplied': 'Not applied',
   'askAi.read.layouts': 'Your saved layouts ({count})',
@@ -7194,12 +7201,27 @@ const en: Record<string, string> = {
   'askAi.change.legendKept': 'Already there',
   'askAi.change.mapLabel': 'The layout after the changes',
   'askAi.change.refused': 'These changes do not fit the layout now: {reason}',
+  'askAi.change.refusedPlate': 'These changes do not fit the baseplate now: {reason}',
   'askAi.change.unavailable':
     'Open one of your own layouts to apply changes. A shared preview takes no changes.',
   'askAi.change.otherLayout':
     'These changes are for another layout. Open that layout again to apply them.',
   'askAi.change.layoutOnly':
     'These changes are for the layout editor. Switch to {tool} to apply them.',
+  'askAi.change.baseplateOnly':
+    'These changes are for the baseplate page. Switch to {tool} to apply them.',
+  'askAi.change.previewing': 'The baseplate shows these changes until you choose.',
+  'askAi.setting.default': 'Default',
+  'askAi.setting.on': 'On',
+  'askAi.setting.off': 'Off',
+  'askAi.setting.becomes': 'becomes',
+  'askAi.setting.group.padding': 'Padding',
+  'askAi.setting.group.magnets': 'Magnets',
+  'askAi.setting.group.screws': 'Screws',
+  'askAi.setting.group.connectors': 'Connectors',
+  'askAi.setting.group.split': 'Split and stacking',
+  'askAi.setting.group.shape': 'Size and shape',
+  'askAi.setting.group.plate': 'Plate',
   'askAi.change.aBin': 'a bin',
   'askAi.change.addBin': 'Add “{label}”: {details}',
   'askAi.change.addBinUnlabeled': 'Add a bin: {details}',
