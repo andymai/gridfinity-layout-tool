@@ -1,0 +1,26 @@
+api/lib/docsAsk/history.ts
+  s_cbdce95362cca9::t_8d97f91080256a 391-400
+src/agent/client/exchange.ts
+  s_cbdce95362cca9::t_8d97f91080256a 5-12,136-155
+  s_cbdce95362cca9::t_2d4abac3426dcc 156
+src/agent/client/session.ts
+  s_cbdce95362cca9::t_8d97f91080256a 34,423-425
+api/docs-ask.ts
+  s_cbdce95362cca9::t_8d97f91080256a 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "198dd78f944fd8437a508ec88719d25d07fb6a8c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
