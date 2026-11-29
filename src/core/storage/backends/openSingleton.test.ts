@@ -1,8 +1,17 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { openDB } from 'idb';
 import type { IDBPDatabase } from 'idb';
+import { captureException } from '@/shared/analytics/posthog/eventsErrors';
+import {
+  breakConnection,
+  breakDatabase,
+  closeConnectionSilently,
+  installIndexedDbFaults,
+} from '@/test/indexedDbFaults';
 import { createDbAccessor } from './openSingleton';
+
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 
 let dbCounter = 0;
 const createdDbs: string[] = [];
@@ -165,6 +174,197 @@ describe('createDbAccessor', () => {
     await deleteDb(name);
     expect(await accessor.get()).toBeNull();
 
+    accessor.close();
+  });
+});
+
+const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 20));
+
+describe('createDbAccessor on a lost connection', () => {
+  let uninstallFaults: () => void = () => undefined;
+  const unhandled = vi.fn();
+
+  beforeEach(() => {
+    uninstallFaults = installIndexedDbFaults();
+    vi.mocked(captureException).mockClear();
+    unhandled.mockClear();
+    process.on('unhandledRejection', unhandled);
+  });
+
+  afterEach(async () => {
+    await settle();
+    process.off('unhandledRejection', unhandled);
+    uninstallFaults();
+  });
+
+  async function seeded() {
+    const name = nextDbName();
+    const accessor = createDbAccessor({ name, version: 1, upgrade: withStore });
+    const db = await accessor.get();
+    await db.put('things', 'value', 'key');
+    return { name, accessor, db };
+  }
+
+  async function expectReportedOnce(errorName: string, outcome: string): Promise<void> {
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalled());
+    await settle();
+    expect(captureException).toHaveBeenCalledTimes(1);
+    expect(captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ name: errorName }),
+      expect.objectContaining({ source: 'indexeddb', idb_retry: outcome })
+    );
+  }
+
+  it('reads again on a new connection after the connection fails with UnknownError', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    expect(await db.get('things', 'key')).toBe('value');
+
+    expect(await accessor.get()).not.toBe(db);
+    await expectReportedOnce('UnknownError', 'recovered');
+    expect(unhandled).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('writes again on a new connection', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    await db.put('things', 'second', 'key');
+
+    const fresh = await accessor.get();
+    expect(await fresh.get('things', 'key')).toBe('second');
+    await expectReportedOnce('UnknownError', 'recovered');
+    accessor.close();
+  });
+
+  it('runs an operation again on a new connection', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+    let attempts = 0;
+
+    const read = await accessor.run(async (conn) => {
+      attempts += 1;
+      const tx = conn.transaction('things', 'readwrite');
+      const value = (await tx.store.get('key')) as string;
+      await tx.store.put(`${value} again`, 'key');
+      await tx.done;
+      return value;
+    });
+
+    expect(read).toBe('value');
+    expect(attempts).toBe(2);
+    expect(await (await accessor.get()).get('things', 'key')).toBe('value again');
+    await expectReportedOnce('UnknownError', 'recovered');
+    accessor.close();
+  });
+
+  it('reopens when the browser closed the connection without a close event', async () => {
+    const { accessor, db } = await seeded();
+    closeConnectionSilently(db, 'things');
+
+    expect(await db.get('things', 'key')).toBe('value');
+
+    await expectReportedOnce('InvalidStateError', 'recovered');
+    accessor.close();
+  });
+
+  it('rejects with the cause when the new connection fails too, and reports it once', async () => {
+    const { name, accessor, db } = await seeded();
+    breakDatabase(name);
+
+    await expect(db.get('things', 'key')).rejects.toMatchObject({ name: 'UnknownError' });
+    await expect(
+      accessor.run((conn) => conn.transaction('things', 'readwrite').store.put('x', 'key'))
+    ).rejects.toMatchObject({ name: 'UnknownError' });
+
+    await vi.waitFor(() => expect(captureException).toHaveBeenCalledTimes(2));
+    expect(captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ name: 'UnknownError' }),
+      expect.objectContaining({ idb_retry: 'failed' })
+    );
+    expect(unhandled).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('reports a burst of failures on one connection once', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    const reads = await Promise.all([
+      db.get('things', 'key'),
+      db.get('things', 'key'),
+      db.getAll('things'),
+    ]);
+
+    expect(reads).toEqual(['value', 'value', ['value']]);
+    await expectReportedOnce('UnknownError', 'recovered');
+    accessor.close();
+  });
+
+  it('leaves an error that is not about the connection to the caller', async () => {
+    const { accessor, db } = await seeded();
+
+    await expect(db.add('things', 'duplicate', 'key')).rejects.toMatchObject({
+      name: 'ConstraintError',
+    });
+
+    expect(await accessor.get()).toBe(db);
+    await settle();
+    expect(captureException).not.toHaveBeenCalled();
+    accessor.close();
+  });
+
+  it('catches the done promise of a transaction that fails with UnknownError', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    const tx = db.transaction('things', 'readonly');
+    await expect(tx.store.get('key')).rejects.toMatchObject({ name: 'AbortError' });
+    await settle();
+
+    expect(unhandled).not.toHaveBeenCalled();
+    expect(await accessor.get()).not.toBe(db);
+    accessor.close();
+  });
+
+  it('still rejects done for a caller that awaits it', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    const tx = db.transaction('things', 'readwrite');
+    const done = tx.done;
+    await expect(tx.store.put('second', 'key')).rejects.toMatchObject({ name: 'AbortError' });
+
+    await expect(done).rejects.toMatchObject({ name: 'UnknownError' });
+    accessor.close();
+  });
+
+  it('reports a lost connection once for transactions that do not try again', async () => {
+    const { accessor, db } = await seeded();
+    breakConnection(db, 'things');
+
+    const reads = [1, 2].map(() => db.transaction('things', 'readonly').store.get('key'));
+    for (const read of reads) await expect(read).rejects.toMatchObject({ name: 'AbortError' });
+
+    await expectReportedOnce('UnknownError', 'none');
+    expect(await accessor.get()).not.toBe(db);
+    accessor.close();
+  });
+
+  it('drops a connection whose transaction() throws because it closed with no close event', async () => {
+    const { accessor, db } = await seeded();
+    closeConnectionSilently(db, 'things');
+
+    expect(() => db.transaction('things', 'readonly')).toThrow(
+      expect.objectContaining({ name: 'InvalidStateError' })
+    );
+
+    const fresh = await accessor.get();
+    expect(fresh).not.toBe(db);
+    expect(await fresh.get('things', 'key')).toBe('value');
+    await expectReportedOnce('InvalidStateError', 'none');
     accessor.close();
   });
 });

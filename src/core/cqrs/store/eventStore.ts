@@ -6,7 +6,6 @@
  * failures are logged but never block the command pipeline.
  */
 
-import type { IDBPDatabase } from 'idb';
 import { createDbAccessor } from '@/core/storage/backends/openSingleton';
 import type { LayoutId } from '@/core/types';
 import type { DomainEvent } from '../events';
@@ -33,51 +32,6 @@ const eventDb = createDbAccessor({
     }
   },
 });
-
-/**
- * True when an error means the connection/transaction we used is gone and a
- * fresh open will recover. Older WebKit/Safari auto-commit a transaction
- * between microtasks, and mobile background-tab eviction or a cross-tab version
- * change can tear the connection down while the accessor still caches it — so
- * the transaction created on it has no in-progress transaction by the time the
- * request runs ("Attempt to get a record from database without an in-progress
- * transaction").
- */
-function isConnectionLifetimeError(error: unknown): boolean {
-  if (!(error instanceof Error)) return false;
-  if (error.name === 'InvalidStateError' || error.name === 'TransactionInactiveError') {
-    return true;
-  }
-  const message = error.message.toLowerCase();
-  return (
-    message.includes('in-progress transaction') ||
-    message.includes('connection is closing') ||
-    message.includes('transaction is not active') ||
-    message.includes('transaction has finished')
-  );
-}
-
-/**
- * Run a DB operation, retrying once with a freshly opened connection if the
- * cached one was closing. The operation MUST create its own transaction so the
- * retry gets a brand-new transaction rather than reusing a finished one.
- *
- * Every store method routes through here, so a stale cached connection
- * self-heals instead of silently throwing and dropping a CQRS event.
- */
-async function withFreshDb<T>(operation: (db: IDBPDatabase) => Promise<T>): Promise<T> {
-  const db = await eventDb.get();
-  try {
-    return await operation(db);
-  } catch (error: unknown) {
-    if (!isConnectionLifetimeError(error)) throw error;
-
-    // Drop the stale connection and re-open before the single retry.
-    eventDb.invalidate(db);
-    const fresh = await eventDb.get();
-    return operation(fresh);
-  }
-}
 
 export interface EventStoreQuery {
   after?: number;
@@ -126,7 +80,7 @@ function createEventStore(): EventStore {
     async append(events) {
       if (events.length === 0) return;
 
-      await withFreshDb(async (db) => {
+      await eventDb.run(async (db) => {
         const tx = db.transaction(EVENTS_STORE, 'readwrite');
         const store = tx.store;
 
@@ -179,7 +133,7 @@ function createEventStore(): EventStore {
     },
 
     async getByAggregate(aggregateId, query = {}) {
-      const allEvents = await withFreshDb(async (db) => {
+      const allEvents = await eventDb.run(async (db) => {
         const tx = db.transaction(EVENTS_STORE, 'readonly');
         return (await tx.store.index('byAggregate').getAll(aggregateId)) as DomainEvent[];
       });
@@ -205,7 +159,7 @@ function createEventStore(): EventStore {
 
     async getByTimeRange(start, end) {
       const range = IDBKeyRange.bound(start, end);
-      const events = await withFreshDb(async (db) => {
+      const events = await eventDb.run(async (db) => {
         const tx = db.transaction(EVENTS_STORE, 'readonly');
         return (await tx.store.index('byTimestamp').getAll(range)) as DomainEvent[];
       });
@@ -213,7 +167,7 @@ function createEventStore(): EventStore {
     },
 
     async getByCorrelation(correlationId) {
-      const events = await withFreshDb(async (db) => {
+      const events = await eventDb.run(async (db) => {
         const tx = db.transaction(EVENTS_STORE, 'readonly');
         return (await tx.store.index('byCorrelation').getAll(correlationId)) as DomainEvent[];
       });
@@ -221,7 +175,7 @@ function createEventStore(): EventStore {
     },
 
     async count(aggregateId) {
-      return withFreshDb(async (db) => {
+      return eventDb.run(async (db) => {
         const tx = db.transaction(EVENTS_STORE, 'readonly');
         if (aggregateId) {
           return tx.store.index('byAggregate').count(aggregateId);
@@ -231,7 +185,7 @@ function createEventStore(): EventStore {
     },
 
     async evict(aggregateId, keepCount = MAX_EVENTS_PER_AGGREGATE) {
-      return withFreshDb(async (db) => {
+      return eventDb.run(async (db) => {
         const readTx = db.transaction(EVENTS_STORE, 'readonly');
         const allEvents = (await readTx.store
           .index('byAggregate')
@@ -255,7 +209,7 @@ function createEventStore(): EventStore {
     },
 
     async clear() {
-      await withFreshDb((db) => db.clear(EVENTS_STORE));
+      await eventDb.run((db) => db.clear(EVENTS_STORE));
     },
   };
 }
