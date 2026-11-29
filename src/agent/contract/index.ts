@@ -1,4 +1,4 @@
-export type { PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
+export type { DrawerFitOutput, PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
 export { drawerFitInput } from './drawerFit';
 export type { DrawerFitInput } from './drawerFit';
 export { planLayoutInput } from './planLayout';
@@ -24,4 +24,13 @@ export type {
   ReaderToolName,
 } from './reader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
+export {
+  CHANGES_DECLINED,
+  CHANGES_UNAVAILABLE,
+  PROPOSE_CHANGES,
+  formatProposeChanges,
+  proposeChangesData,
+  proposeChangesInput,
+} from './changes';
+export type { ProposeChangesData, ProposeChangesInput } from './changes';
 export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './calculators';

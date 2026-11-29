@@ -345,16 +345,7 @@ export function buildLightweightBase(
           // Fit-or-center magnet positions so a non-square/small foot's pads and
           // drills stay inside the foot instead of breaching its side.
           const positions = cornersOnly
-            ? cornerHoleCandidates(
-                cell,
-                holeRadius,
-                unitX,
-                unitY,
-                anchor,
-                gridW,
-                gridD,
-                withMagnet && chamfer
-              )
+            ? cornerHoleCandidates(cell, holeRadius, unitX, unitY, anchor, gridW, gridD, mouth)
             : magnetPositionsForCell(cell, holeRadius, unitX, unitY, anchor);
           padSites.push({
             cell,
