@@ -1,0 +1,98 @@
+---
+name: ask-ai
+description: Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the dock), src/features/ask-ai/ (the panel), src/agent/, api/docs-ask.ts, api/lib/docsAsk/ and scripts/docs-ask-eval/ (the eval). Topics are signed chats, compaction, spend, /check, the layout, baseplate and design previews, and ghost pockets. Load it before you open an Ask AI PR. Symptoms: a preview that differs from Apply, a false all-clear, a chat stuck at 413, a wrong Undo, a proposal that freezes the tab.
+---
+
+# Ask AI
+
+Copilot reviews each PR. The target is a first-round verdict of "Needs a closer look" or better, with zero critical findings. Before you open a PR, give a fresh reviewer agent the diff and the checklist below. Fix what it finds. Keep each PR near 1,000 added lines or less (locale JSON and fixtures excluded), because review rounds grow with the diff.
+
+## Before you open a PR
+
+The order is by how often each class drew a "Changes recommended" or critical verdict on the Ask AI PRs.
+
+1. **Model output and photos are untrusted input.**
+   - Bound each number that sizes an allocation (a grid, a list, a mask) before any write or regrid. Bound list indices with `pathFits`: a plain decimal index, at most the end of the list.
+   - Run the proposal through the target's command schema (`getCommandSchema`), its migration and the generator's own normalizer (`normalizeSplitOverride`). Refuse a value that any of them would refuse or change.
+   - Type each value against the current value, or the default when there is none. Nested nulls pass only where the field is nullable. Refuse a path that descends through a scalar.
+   - Refuse fields that the editor builds (cell masks, compartment cells, inserts) and protected lists (cutouts, lid cutouts), also when an ancestor object replaces them.
+   - Compare settings without key order. Run the checks in try/catch, so a throw refuses the change. Parse a file in one linear pass.
+2. **Each `await` is a gap.** After it, make sure that the target did not change: the layout id, the design id, the item kind, and the editor session for an unsaved design. Write in the same tick as that check. New chat, Stop, a newer question, a tool switch and an unmount cancel each continuation that waits (a generation counter or a token). Accept an answer only while its exchange status is `asking`.
+3. **Compaction and the size gate always recover.** The kept turns go from 4 down to 0 (`keptTurns`), so a short chat over its signed count still condenses. After a 413, condense once and ask once more at most. A streamed `tooLong` marks the chat full (`reportedSize`). Compaction signs the chain again, so first it ends each request that waits and each envelope that Retry holds (`abandonOpen`). Refuse a summary that `max_tokens` cut. The transcript keeps each turn's `command` as labeled data.
+4. **The preview lifecycle holds.**
+   - The panel shows and edits live values only: its edit handlers build whole patches and would commit preview values.
+   - A hand edit, a drag, Undo, Redo, another layout, a tool switch or a route change ends a preview. The Apply write does not (`useEndPreviewOnRestore`).
+   - A thumbnail never captures a preview mesh (`waitForPlateCapture`, the canvas preview role).
+   - Export, publish, save version, restore and the first name save stay off during a preview. Check again where the action runs, not only at its entry.
+   - A preview shows only on the layout and the tool of its card.
+5. **Each model call is charged.** An API refusal before `message_start` charges nothing (`refusedBeforeStart`). A call that ends early charges at least its input plus `maxTokens` of output (`unfinishedCostUsd`). Merge each `message_delta` into the usage (`withDelta`). Reserve before each retry, and end the turn with the resting notice when the cap refuses.
+6. **A guarantee needs an independent test.** Test a geometric hold such as never-inward against the analytic shape, not against the gauge that the code uses.
+7. **The preview is what Apply writes.** Preview, card and Apply use one write path, with the store's write-time syncs and migrations. Prepare again on the live settings when the preview starts and at Apply (`currentBaseplateChange`). Keep each shown mesh with the params that built it. Apply writes each setting that moves, also a migration side effect.
+8. **Shared data stays on this site.** When a chat holds the reader's data, answers link only to this site (`sharedData`, `commandShares`). That flag survives a reload, a compaction and a restart, and `sendable` keeps it out of requests. Consent starts from the saved choice. Always allow syncs across tabs through the `storage` event.
+9. **Undo and collab.** One Apply is one undo step. The Applied row's Undo shows only while its step is on top: compare the snapshot (`undoStepOf`), because Undo and Redo rebuild the entries. It hides in collab (`isCollaborative`). A design change resizes its linked bins at Apply, as one layout batch, and not in collab. Its Undo needs both history steps on top. An Apply that changes nothing opens no transaction.
+10. **Reads tell the truth.** Name each field's unit (percent of a wall, grid units, mm). Name each cut list. A trimmed copy must still pass its schema (`READER_LIMITS`). Read the frame that the app uses: the open layout's print bed, and an unsynced plate's own grid.
+11. **Plans and derived data stay current.** Apply computes the linked-bin plan again and refuses when it differs from the card. Decide what was there before with the original facts, then compare the proposed ones. Keep the resize and unlink choices through a replan. After a structural change, carry labels by position, drop the old cells' metadata, derive cutout depths again, and count the variants' bins.
+12. **`/check` never gives a false all-clear.** A failed check shows an error and asks nothing. A tool with nothing to check throws `CheckUnavailable`. Findings are coded data (`checkFinding`), and the server words them (`formatCheckFinding`). Run the checks on live settings, with the app's own predicates. `canPlaceBin` passes problems that a bin has already, so test those as they stand (`checkLayout`).
+13. **Signed chats keep their valid prefix.** `checkChain` keeps the turns before the first bad link. A key change drops all turns, and a forged summary drops the whole chat. A new field enters the chained hash only when present, as `command` does. The size gate takes the larger of the signed and the rebuilt count (`signedTokens`).
+14. **The card shows all that Apply does.** Show categories, contents, the stash and the layer of each bin. Count each bin one time. Show the linked bins and the variants' bins that a design change resizes or unlinks.
+15. **CI gates, not review.** Ask AI is off for users, so none of it goes in the startup chunk. Every label goes through en.ts and the 14 locale JSONs (see **i18n-changes**).
+
+## When to use
+
+- Work in a path of the description, or on a new reader, change tool, command or preview.
+- A review of an Ask AI PR, or an eval run after a prompt, tool or docs change.
+
+## Mental model
+
+- **One session, two panels.** `src/agent/client/session.ts` runs the app panel (`src/features/ask-ai/utils/askAiChat.ts`) and the docs panel (`apps/docs/.vitepress/theme/askAi/useAskAi.ts`). Test both after a session change.
+- **One endpoint, two doors.** `api/docs-ask.ts` serves the docs door and `door: 'app'`, each with its own keys, rate buckets and daily cap. `api/README.md` has the limits and the env. The app door stays off unless `APP_ASSISTANT_ENABLED=true`.
+- **The server keeps no chat.** Each request carries the signed turns. The server checks the chain, rebuilds the history to the same bytes and runs the tools again. A browser tool ends the request with a signed `pending` envelope, and `resume` continues it.
+- **One contract.** `src/agent/contract/` holds the zod schemas and formatters that the browser, the server and the eval share. The readers and preparers in `src/agent/reader/` run in the browser on the app's stores. `src/agent/server.ts` bundles to `api/lib/agent` with `build:agent-server`.
+- **The shell owns each tool's code.** `src/shell/AskAi/adapters/` holds one `AskAiAdapter` per tool (`src/features/ask-ai/adapter.ts`), because only the shell may import those features. The designer and baseplate adapters load apart (`lazyAdapter.ts`).
+- **The prompt prefix is fixed.** `SYSTEM_PROMPT` stays byte-identical, and each door lists one constant tool set (`toolDefinitions`). Per-question rules, `APP_RULES` and command guidance go in `contextMessage`.
+- **Three previews.** Layout: `useChangePreview`, then one `layout.applyChangeSet`. Baseplate: `setBaseplatePreview` in `baseplatePageStore.ts`, then one layout command. Design: `startDesignPreview`, `applyDesignPreview` and `clearDesignPreview` (`designPreviewApi.ts`) show a second canvas under `useDisplayedDesigner`. The cutout board shows ghost pockets (`showGhostPockets`).
+
+## Recipe: add a change tool
+
+1. Add the schemas and the formatter in `src/agent/contract/`. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
+2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
+3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
+4. Put the card's labels in en.ts and the 14 locale JSONs. Reuse the tool's own keys for setting labels.
+5. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
+
+## Recipe: add a command
+
+1. Add its schema to `askCommand` in `src/agent/contract/commands.ts`, and its entry to `src/features/ask-ai/commands/commands.ts`.
+2. Word its guidance on the server in `api/lib/docsAsk/prompt.ts`.
+3. Carry `command` through the turn, the `pending` envelope, the restore, Retry and the eval's stored turns.
+
+## Verification
+
+```bash
+pnpm run typecheck
+pnpm run test:run src/agent src/features/ask-ai src/shell/AskAi api/lib/docsAsk api/docs-ask apps/docs/.vitepress/theme/askAi
+```
+
+For a prompt, tool or reader change, build the inputs, then run only the affected eval groups, at about $1 to $2 each. `vercel env run` gives the key and also the production Redis URL, so keep live scripts off Redis.
+
+```bash
+pnpm run build:en-locale && pnpm run build:agent-server && pnpm run docs:build && pnpm run docs:llms
+vercel env run -e development -- pnpm run docs:ask-eval -- --group app --max-usd 3
+```
+
+For bundle size, build main and the branch in two fresh worktrees and compare the startup output of `pnpm run size`. A local build in the main checkout reads high.
+
+## Traps
+
+| Symptom                                               | Cause                                               | Fix                                                                                  |
+| ----------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| The grid clips the drawer when the dock opens         | The dock had no width while its chunk loaded        | Give the dock its width as soon as it opens                                          |
+| An eval case drops after a prompt edit                | `APP_RULES` left the per-question context           | Keep it in `contextMessage`; a move needs an A/B eval that shows no loss             |
+| Retry or a reload loses a command's guidance          | `command` did not go through restore or resume      | Carry it through each path of the command recipe                                     |
+| A hand edit during a preview applies the proposal     | An edit handler built its patch from preview values | Show and edit live values only                                                       |
+| A library thumbnail shows a proposal                  | The capture ran on a preview mesh                   | Capture only a live mesh (`waitForPlateCapture`)                                     |
+| A chat stays at 413                                   | Compaction kept each turn of a short, heavy chat    | Keep fewer turns when the signed count is over half the budget (`keptTurns`)         |
+| Escape in the composer closes the tablet overlay      | The overlay listens in the capture phase            | Skip keys from a field with `aria-activedescendant`, a menu or a list box            |
+| The startup chunk grows                               | An eager import of adapter, preview or change code  | Import it on first use; measure the delta against a main build                       |
+| A ghost pocket hides under a pocket or covers handles | A nested three.js group sorts at render order 0     | Give each nested group its band from `RENDER_ORDER`                                  |
+| A discarded preview build blocks the next one         | The old request still holds the bridge lease        | Send through `sendOwned`, which frees the lease on abort and cancels only its own id |
