@@ -36,6 +36,23 @@ describe('the pending envelope', () => {
     expect(pendingCheck(KEY, signed, fields.issuedAt, 'f'.repeat(64))).toBe('forged');
   });
 
+  it('signs the photo of the turn only when there is one, so a resume cannot swap it', () => {
+    expect(pendingSignature(KEY, { ...fields, photo: undefined }, SESSION)).toBe(signed.signature);
+    const photo = { sha256: 'a'.repeat(64), width: 640, height: 480 };
+    const withPhoto = {
+      ...fields,
+      photo,
+      signature: pendingSignature(KEY, { ...fields, photo }, SESSION),
+    };
+    expect(withPhoto.signature).not.toBe(signed.signature);
+    expect(pendingCheck(KEY, withPhoto, fields.issuedAt, SESSION)).toBe('ok');
+    const swapped = { ...withPhoto, photo: { ...photo, sha256: 'b'.repeat(64) } };
+    expect(pendingCheck(KEY, swapped, fields.issuedAt, SESSION)).toBe('forged');
+    expect(pendingCheck(KEY, { ...withPhoto, photo: undefined }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+  });
+
   it('claims a nonce once through Redis', async () => {
     const held = new Set<string>();
     const set = vi.fn((key: string) => {

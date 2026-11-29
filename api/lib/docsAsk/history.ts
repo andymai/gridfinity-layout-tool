@@ -14,6 +14,8 @@ import type { AskCommand } from '../agent/index.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import { compactServerResult } from './compact.js';
 import type { AskCorpus } from './corpus.js';
+import { photoNoteSchema, photoNoteText, photoSchema, signedPhoto } from './photo.js';
+import type { PhotoNote, SentPhoto } from './photo.js';
 import { contextMessage } from './prompt.js';
 import { TOOL_NAMES, toolResult } from './tools.js';
 import type { Door, ToolRunner } from './tools.js';
@@ -89,6 +91,8 @@ const turnSchema = z.object({
   tokens: z.number().int().min(0).max(10_000_000).optional(),
   /** The task command that the reader asked with, from the app panel. */
   command: commandField,
+  /** The photo that the reader sent with the question, as its hash and size. */
+  photo: photoNoteSchema.optional(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export type StoredTurn = z.infer<typeof turnSchema>;
@@ -115,6 +119,7 @@ const pendingSchema = z.object({
   /** What the turn's last round read and wrote, a floor for the size check of the resume. */
   tokens: z.number().int().min(0).max(10_000_000),
   command: commandField,
+  photo: photoNoteSchema.optional(),
   issuedAt: z.number().int().nonnegative(),
   nonce: z.uuid(),
   signature: z.string().regex(/^[0-9a-f]{64}$/),
@@ -131,6 +136,8 @@ export const askRequestSchema = z.object({
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
   command: commandField,
+  /** A photo with the question, from the app panel. */
+  photo: photoSchema.optional(),
   /** The reader's analytics switch, as the app keeps it. Absent means no trace. */
   analytics: z.boolean().default(false),
 });
@@ -140,6 +147,8 @@ export const resumeRequestSchema = z.object({
   door: doorField,
   sessionId: sessionIdField,
   pending: pendingSchema,
+  /** The turn's photo again, which must match the hash that the envelope signed. */
+  photo: photoSchema.optional(),
   results: z.array(clientResultSchema).min(1).max(MAX_CLIENT_RESULTS),
   summary: summarySchema.optional(),
   turns: z.array(turnSchema),
@@ -183,6 +192,7 @@ export interface TurnFields {
   readonly compact?: true;
   readonly tokens?: number;
   readonly command?: AskCommand;
+  readonly photo?: PhotoNote;
 }
 
 /**
@@ -205,6 +215,7 @@ export function turnSignature(key: string, turn: TurnFields, previous: string): 
   ];
   if (turn.results !== undefined && turn.results.length > 0) fields.push(turn.results);
   if (turn.command !== undefined) fields.push({ command: turn.command });
+  if (turn.photo !== undefined) fields.push(signedPhoto(turn.photo));
   if (turn.compact === true) fields.push({ compact: true });
   if (turn.tokens !== undefined) fields.push({ tokens: turn.tokens });
   return createHmac('sha256', key).update(JSON.stringify(fields)).digest('hex');
@@ -228,11 +239,12 @@ function sameHex(given: string, expected: string): boolean {
 
 export function turnSigned(key: string, turn: StoredTurn, previous: string): boolean {
   if (turn.v === TURN_VERSION) return sameHex(turn.signature, turnSignature(key, turn, previous));
-  // The old formula signed no version, count or compact copy, so a turn with any is forged.
+  // The old formula signed no version, count, compact copy or photo, so a turn with any is forged.
   return (
     turn.v === undefined &&
     turn.tokens === undefined &&
     turn.compact === undefined &&
+    turn.photo === undefined &&
     sameHex(turn.signature, unchainedSignature(key, turn))
   );
 }
@@ -491,16 +503,30 @@ function turnMessages(
   return answerOnly(turn).map((content) => ({ role: 'assistant', content: content.map(toParam) }));
 }
 
+// The model sees a photo with its own question only. Later turns read its note.
+function questionContent(
+  question: string,
+  photo?: PhotoNote | SentPhoto
+): string | ContentBlockParam[] {
+  if (photo === undefined) return question;
+  if (!('data' in photo)) return `${question}\n\n${photoNoteText(photo)}`;
+  return [
+    { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: photo.data } },
+    { type: 'text', text: question },
+  ];
+}
+
 export function userTurn(
   corpus: AskCorpus,
   question: string,
   page: string,
   locale: string,
   door: Door = 'docs',
-  command?: AskCommand
+  command?: AskCommand,
+  photo?: PhotoNote | SentPhoto
 ): MessageParam[] {
   return [
-    { role: 'user', content: question },
+    { role: 'user', content: questionContent(question, photo) },
     { role: 'system', content: contextMessage(corpus, page, locale, door, command) },
   ];
 }
@@ -527,7 +553,7 @@ export function rebuildMessages(
     const answer = turnMessages(turn, run, locale, clientTools);
     if (answer.length === 0) continue;
     messages.push(
-      ...userTurn(corpus, turn.question, turn.page, locale, door, turn.command),
+      ...userTurn(corpus, turn.question, turn.page, locale, door, turn.command, turn.photo),
       ...answer
     );
   }
@@ -554,7 +580,8 @@ export function awaitedCalls(
 /**
  * The pending turn as messages, its last tool calls answered with the new
  * browser results: the question, the context, and each round so far. Null
- * when a result is missing or does not fit its tool.
+ * when a result is missing or does not fit its tool. `photo` is the turn's
+ * photo as the resume sent it again, checked against the envelope's hash.
  */
 export function pendingMessages(
   corpus: AskCorpus,
@@ -562,7 +589,8 @@ export function pendingMessages(
   results: readonly ClientResult[],
   run: ToolRunner,
   clientTools: ClientTools = CLIENT_TOOLS,
-  door: Door = 'docs'
+  door: Door = 'docs',
+  photo?: SentPhoto
 ): MessageParam[] | null {
   const messages = storedMessages(pending.messages, clientTools, true);
   if (messages === null) return null;
@@ -572,7 +600,15 @@ export function pendingMessages(
   ]);
   if (answer === null) return null;
   return [
-    ...userTurn(corpus, pending.question, pending.page, pending.locale, door, pending.command),
+    ...userTurn(
+      corpus,
+      pending.question,
+      pending.page,
+      pending.locale,
+      door,
+      pending.command,
+      photo ?? pending.photo
+    ),
     ...answer,
   ];
 }

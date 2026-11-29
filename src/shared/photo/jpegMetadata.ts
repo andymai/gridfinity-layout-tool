@@ -140,6 +140,38 @@ export function jpegOrientation(bytes: Uint8Array): ExifOrientation {
   return tiffOrientation(new DataView(bytes.buffer, bytes.byteOffset + tiff, exif.end - tiff));
 }
 
+/** The frame headers: C0 to CF, but for the Huffman (C4), arithmetic (CC) and reserved (C8) tables. */
+const isFrame = (marker: number): boolean =>
+  marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc;
+
+/**
+ * The picture's size from its frame header, read from the header alone, so
+ * the first bytes of a file are enough. Null for bytes that are not a JPEG,
+ * or with no frame before the scan.
+ */
+export function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
+  if (!isJpeg(bytes)) return null;
+  let at = 2;
+  while (at + 3 < bytes.length && bytes[at] === 0xff) {
+    const marker = bytes[at + 1];
+    if (marker === 0xff || standalone(marker)) {
+      at += marker === 0xff ? 1 : 2;
+      continue;
+    }
+    if (marker === SOS) return null;
+    const length = (bytes[at + 2] << 8) | bytes[at + 3];
+    if (length < 2) return null;
+    if (isFrame(marker)) {
+      if (length < 7 || at + 8 >= bytes.length) return null;
+      const height = (bytes[at + 5] << 8) | bytes[at + 6];
+      const width = (bytes[at + 7] << 8) | bytes[at + 8];
+      return width > 0 && height > 0 ? { width, height } : null;
+    }
+    at += 2 + length;
+  }
+  return null;
+}
+
 /** Segments that hold metadata rather than anything the picture needs. */
 const isMetadata = (marker: number): boolean =>
   marker === APP1 || marker === APP13 || marker === COM;

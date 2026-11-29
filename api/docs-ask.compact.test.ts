@@ -14,6 +14,7 @@ import {
   turnSignature,
 } from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
+import { photoNoteText } from './lib/docsAsk/photo.js';
 import { MAX_COMPACT_BODY_BYTES, SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as Summary from './lib/docsAsk/summary.js';
@@ -327,6 +328,20 @@ describe('compaction in place', () => {
     expect(transcript).not.toContain('Explain each one');
     // The turn after it asked without a command, so no data line follows its question.
     expect(transcript).toContain('Reader: Q1: is my drawer 412 x 318 mm?\n\nAsk AI: Answer 1.');
+  });
+
+  it('keeps the photo note of a kept turn, and gives the summary call the note of a condensed one', async () => {
+    const note = { sha256: 'a'.repeat(64), width: 640, height: 480 };
+    const turns: StoredTurn[] = [];
+    for (const [i, { signature: _old, ...fields }] of chat(6, APP_KEY).entries()) {
+      const next = i === 0 || i === 5 ? { ...fields, photo: note } : fields;
+      const previous = turns.at(-1)?.signature ?? SESSION;
+      turns.push({ ...next, signature: turnSignature(APP_KEY, next, previous) });
+    }
+    const body = (await compact({ door: 'app', turns })).body as Compacted;
+    expect(body.turns.at(-1)?.photo).toEqual(note);
+    expect(checkChain(APP_KEY, SESSION, body.summary, body.turns)).toMatchObject({ dropped: 0 });
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain(photoNoteText(note));
   });
 
   it('condenses a short chat whose signed count is over the share that kept turns may fill', async () => {
