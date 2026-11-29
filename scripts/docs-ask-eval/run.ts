@@ -40,7 +40,7 @@ import { ROUND_RESERVE_USD } from '../../api/lib/docsAsk/spend.js';
 import { createToolRunner, toolDefinitions } from '../../api/lib/docsAsk/tools.js';
 import type { ToolRunner } from '../../api/lib/docsAsk/tools.js';
 import { OPEN_LAYOUT_ID, appCode } from './appFixtures';
-import type { AppLayout } from './appFixtures';
+import type { AppDesign, AppLayout } from './appFixtures';
 import { checkAnswer, checkPlans, chipLabels } from './checks';
 import type { AnswerChecks } from './checks';
 import { GOLDEN } from './golden';
@@ -141,12 +141,13 @@ if (missing.length > 0)
 async function readerResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
-  app: { layout: AppLayout } | null,
+  app: OpenApp | null,
   door: 'docs' | 'app'
 ): Promise<ClientResult> {
   const id = call.id;
   if (call.name === 'propose_changes') return proposalResult(fixture, call, app, door);
   if (call.name === 'propose_baseplate_changes') return baseplateResult(fixture, call, app);
+  if (call.name === 'propose_design_changes') return designResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -167,7 +168,7 @@ async function readerResult(
   }
   if (call.name === 'list_my_designs' || call.name === 'read_my_design') {
     const code = await appCode();
-    const design = fixture.design;
+    const design = app?.design ?? fixture.design;
     const layout = app?.layout ?? null;
     if (call.name === 'list_my_designs') {
       const data = design ? code.listDesigns(design, layout) : { total: 0, designs: [] };
@@ -213,11 +214,43 @@ async function readerResult(
   return { callId: id, status: 'unavailable' };
 }
 
+/**
+ * Design changes on the case's open design, as the bin designer prepares and
+ * applies them: an applied change becomes the open design, and a new design
+ * opens in its place.
+ */
+async function designResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: OpenApp | null
+): Promise<ClientResult> {
+  const id = call.id;
+  const prepared = (await appCode()).prepareDesign(app?.design ?? null, call.input);
+  if (prepared.kind === 'invalid') {
+    const data = { outcome: 'refused', path: null, reason: 'The changes do not fit the tool.' };
+    return { callId: id, status: 'shared', data };
+  }
+  if (prepared.kind === 'refused') return { callId: id, status: 'shared', data: prepared.data };
+  if (prepared.target === 'open' && prepared.changes.length === 0) {
+    const reason = 'The open design already has these values, so nothing would change.';
+    return { callId: id, status: 'shared', data: { outcome: 'refused', path: null, reason } };
+  }
+  if (fixture?.changes !== 'apply') return { callId: id, status: 'declined' };
+  const created = prepared.target === 'new';
+  if (app !== null) {
+    app.design = created
+      ? { id: 'new-design', name: prepared.name ?? 'Untitled', settings: prepared.params }
+      : { ...(app.design ?? { id: 'design', name: 'Design' }), settings: prepared.params };
+  }
+  const data = { outcome: 'applied', created, resized: 0, unlinked: 0 };
+  return { callId: id, status: 'shared', data };
+}
+
 /** Baseplate changes on the case's open layout, as the app panel runs and applies them. */
 async function baseplateResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
-  app: { layout: AppLayout } | null
+  app: OpenApp | null
 ): Promise<ClientResult> {
   if (app === null) return { callId: call.id, status: 'unavailable' };
   const code = await appCode();
@@ -241,7 +274,7 @@ async function baseplateResult(
 async function proposalResult(
   fixture: ReaderFixture | undefined,
   call: BrowserCall,
-  app: { layout: AppLayout } | null,
+  app: OpenApp | null,
   door: 'docs' | 'app'
 ): Promise<ClientResult> {
   if (app === null) return { callId: call.id, status: 'unavailable' };
@@ -271,12 +304,18 @@ const CHECKED_TOOLS = new Set([
   'print_estimate',
 ]);
 
-async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | null> {
+/** What a case has open in the app: its layout, and the design open in the bin designer. */
+interface OpenApp {
+  layout: AppLayout;
+  design?: AppDesign;
+}
+
+async function openLayout(golden: GoldenCase): Promise<OpenApp | null> {
   const plan = golden.reader?.open;
   if (plan === undefined) return null;
   const built = (await appCode()).buildPlanLayout(plan);
   if (!built.ok || !built.value) throw new Error(`The open layout of ${golden.id} does not build`);
-  return { layout: built.value.layout };
+  return { layout: built.value.layout, design: golden.reader?.design };
 }
 
 async function runCase(golden: GoldenCase): Promise<CaseResult> {
@@ -580,6 +619,7 @@ const summary = {
         r.group !== 'yours' &&
         r.group !== 'app' &&
         r.group !== 'baseplate' &&
+        r.group !== 'design' &&
         r.group !== 'handoff' &&
         r.turns.some((t) => t.tools.some((call) => READ_TOOLS.has(call.split(' ')[0] ?? '')))
     )
@@ -590,11 +630,14 @@ const summary = {
       (r) =>
         r.group !== 'app' &&
         r.group !== 'baseplate' &&
+        r.group !== 'design' &&
         r.group !== 'handoff' &&
         r.turns.some((t) =>
           t.tools.some(
             (call) =>
-              call.startsWith('propose_changes ') || call.startsWith('propose_baseplate_changes ')
+              call.startsWith('propose_changes ') ||
+              call.startsWith('propose_baseplate_changes ') ||
+              call.startsWith('propose_design_changes ')
           )
         )
     )

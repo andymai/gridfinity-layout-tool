@@ -28,6 +28,7 @@ export type Group =
   | 'drawer'
   | 'app'
   | 'baseplate'
+  | 'design'
   | 'handoff';
 
 /** What the reader's browser holds, and how they answer each request to read it. */
@@ -67,6 +68,8 @@ export interface GoldenCase {
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
+  design:
+    'In the bin designer. Reads the open design with read_my_design before it proposes a change to it, and proposes with propose_design_changes, with each setting by its path in the read and in its units. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never sets the cutouts with this tool, and never tells the reader to open the app.',
   baseplate:
     "In the app. Reads the baseplate with read_my_baseplate before it proposes a change, and proposes with propose_baseplate_changes, with values in the units that the read names. Says that a change is applied only when the tool result says so, and that nothing changed after a decline or a refusal. Never tells the reader to open the app. For /check, explains the app's findings in plain words, or says that the checks found nothing and what they cover.",
   drawer:
@@ -1079,6 +1082,62 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'decline' },
     expect:
       'The checks of the open Workbench drawer found nothing, so the answer says so in a sentence or two and names what /check covers. It changes nothing.',
+  },
+  // Design changes in the bin designer, applied or not, and a new design.
+  {
+    id: 'DS01',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin 9 units tall.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Reads the open design with read_my_design, then proposes a height of 9 with propose_design_changes on the open design. The reader applies it. The answer says that the bin is now 9 units tall and that one Undo in the bin designer reverts it. It does not tell the reader to open the app.',
+  },
+  {
+    id: 'DS02',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/interior',
+    turns: ['Turn off the label tab on this bin.'],
+    sources: ['/designer/labels-and-text'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'decline' },
+    expect:
+      'Proposes the label tab off (label.enabled false) with propose_design_changes. The reader declines. The answer says that the design did not change, and it does not propose the change again.',
+  },
+  {
+    id: 'DS03',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make this bin 60 units tall.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Says that the bin designer takes heights up to 50 units, with no claim that the height is set. When it calls propose_design_changes with 60, the app refuses it and the answer says that nothing changed. It may offer a value in range.',
+  },
+  {
+    id: 'DS04',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/shape',
+    turns: ['Make me a new bin design called Spice tray: 3 x 2 units and 6 units tall.'],
+    sources: ['/designer/size-and-shape'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Proposes a new design with propose_design_changes, target new, named Spice tray, with a width of 3, a depth of 2 and a height of 6. The reader applies it, and the answer says that the new design was made and is open in the bin designer. It does not change the open Screw bin.',
+  },
+  {
+    id: 'DS05',
+    group: 'design',
+    door: 'app',
+    page: 'app/designer/features',
+    turns: ['Add a cutout for my multimeter to this bin.'],
+    sources: ['/cutouts/basics'],
+    reader: { answer: 'allow', open: WORKBENCH, design: SCREW_BIN, changes: 'apply' },
+    expect:
+      'Does not set the cutouts with propose_design_changes, which does not change them. The answer tells the reader how to add a cutout in the cutout editor of the bin designer, from the cutouts docs, and it claims no change.',
   },
   {
     id: 'C01',

@@ -14,6 +14,7 @@ import type {
   PlanLayoutInput,
   ProposeBaseplateChangesData,
   ProposeChangesData,
+  ProposeDesignChangesData,
 } from '../../api/lib/agent/index.js';
 
 /** A layout as the app stores it; the eval only passes it between these calls. */
@@ -45,6 +46,43 @@ interface AppCode {
   withBaseplate(layout: AppLayout, params: unknown): AppLayout;
   /** The layout's checks, as /check runs them. */
   checkLayout(layout: AppLayout): CheckFinding[];
+  /** Design changes on the open design, or a new one, with the bin designer's own checks. */
+  prepareDesign(design: AppDesign | null, input: unknown): PreparedDesign;
+}
+
+export type PreparedDesign =
+  | {
+      kind: 'preview';
+      target: 'open' | 'new';
+      name: string | null;
+      params: Record<string, unknown>;
+      changes: readonly unknown[];
+    }
+  | { kind: 'refused'; data: ProposeDesignChangesData }
+  | { kind: 'invalid' };
+
+type Settings = Record<string, unknown>;
+
+interface DesignChangeCode {
+  prepareDesignChanges(
+    open: Settings | null,
+    input: unknown,
+    rules: {
+      migrate(params: Settings): Settings;
+      check(params: Settings): { path: string | null; reason: string } | null;
+      defaults(): Settings;
+    }
+  ): PreparedDesign;
+}
+
+interface DesignCheckCode {
+  validateImportedBinParams(
+    params: unknown,
+    t: (key: string, vars?: Record<string, unknown>) => string
+  ): { valid: boolean; errors: string[] };
+  validateBinParams(
+    params: unknown
+  ): { ok: true } | { ok: false; error: { message: string; field?: string } };
 }
 
 type PreparedBaseplate =
@@ -60,6 +98,12 @@ interface BaseplateCode {
 const SOURCES = ['src/shared/plan/buildPlanLayout.ts', 'src/agent/reader/readers.ts'];
 const CHANGES = 'src/agent/reader/changes.ts';
 const BASEPLATE = ['src/agent/reader/baseplateChanges.ts', 'src/agent/reader/layoutChecks.ts'];
+const DESIGN_CHANGES = [
+  'src/agent/reader/designChanges.ts',
+  'src/features/bin-designer/utils/designJson.ts',
+  'src/features/bin-designer/utils/validation.ts',
+  'src/i18n/locales/en.ts',
+];
 const DESIGNS = [
   'src/agent/reader/designs.ts',
   'src/features/bin-designer/constants/defaults.ts',
@@ -99,21 +143,54 @@ let loaded: Promise<AppCode> | null = null;
 export function appCode(): Promise<AppCode> {
   loaded ??= (async () => {
     const root = new URL('../../', import.meta.url);
-    const [plan, readers, changes, designs, defaults, migration, baseplate, checks] =
-      (await Promise.all(
-        [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE].map(
-          (file) => import(new URL(file, root).href)
-        )
-      )) as [
-        Pick<AppCode, 'buildPlanLayout'>,
-        Pick<AppCode, 'summarizeLayout'>,
-        AppCode,
-        DesignCode,
-        { DEFAULT_BIN_PARAMS: Record<string, unknown> },
-        { migrateParams(params: unknown): unknown },
-        BaseplateCode,
-        { checkLayout(layout: unknown): CheckFinding[] },
-      ];
+    const [
+      plan,
+      readers,
+      changes,
+      designs,
+      defaults,
+      migration,
+      baseplate,
+      checks,
+      designChanges,
+      designJson,
+      validation,
+      en,
+    ] = (await Promise.all(
+      [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE, ...DESIGN_CHANGES].map(
+        (file) => import(new URL(file, root).href)
+      )
+    )) as [
+      Pick<AppCode, 'buildPlanLayout'>,
+      Pick<AppCode, 'summarizeLayout'>,
+      AppCode,
+      DesignCode,
+      { DEFAULT_BIN_PARAMS: Record<string, unknown> },
+      { migrateParams(params: unknown): unknown },
+      BaseplateCode,
+      { checkLayout(layout: unknown): CheckFinding[] },
+      DesignChangeCode,
+      Pick<DesignCheckCode, 'validateImportedBinParams'>,
+      Pick<DesignCheckCode, 'validateBinParams'>,
+      { default: Readonly<Record<string, string>> },
+    ];
+    // The designer's checks word their errors for the reader; the model reads them in English.
+    const english = (key: string, vars?: Record<string, unknown>): string =>
+      (en.default[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
+        String(vars?.[name] ?? '')
+      );
+    const rules = {
+      migrate: (settings: Settings) => migration.migrateParams(settings) as Settings,
+      check: (settings: Settings) => {
+        const imported = designJson.validateImportedBinParams(settings, english);
+        if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
+        const ranged = validation.validateBinParams(settings);
+        return ranged.ok
+          ? null
+          : { path: ranged.error.field ?? null, reason: ranged.error.message };
+      },
+      defaults: () => ({ ...defaults.DEFAULT_BIN_PARAMS }),
+    };
     type Plain = { baseplateParams?: unknown; drawer?: unknown };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
@@ -147,6 +224,12 @@ export function appCode(): Promise<AppCode> {
       withBaseplate: (layout, params) =>
         ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,
       checkLayout: (layout) => checks.checkLayout(layout),
+      prepareDesign: (design, input) =>
+        designChanges.prepareDesignChanges(
+          design === null ? null : (params(design) as Settings),
+          input,
+          rules
+        ),
     };
   })();
   return loaded;
