@@ -1,0 +1,53 @@
+src/features/baseplate/hooks/plateSettled.test.ts
+  s_cbdce95362cca9::t_3407df7c712c4b 4,9,34-48,53-59,61,64-68
+src/shell/AskAi/adapters/designerChanges.ts
+  s_cbdce95362cca9::t_304e686ac40d8e 27,29,39,67-68,92-122,124-126,139,285,292-294,296-297,299,301,309-314,345-346,350,409,412-414,422
+  s_cbdce95362cca9::t_efc76f6824733c 352
+src/agent/reader/designChanges.test.ts
+  s_cbdce95362cca9::t_d1d274f654ff2c 5-14,16-18,24,29-34,37-43,53,57-67,70-82,98-121
+  s_cbdce95362cca9::t_3c57a0ef2bae70 122
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_5fbcb6300bc354 1,15-27,103-138
+src/features/ask-ai/utils/settingRows.test.ts
+  s_cbdce95362cca9::t_a55e7dfd483aea 43-44,48-60
+  s_cbdce95362cca9::t_a2495b24ea0a69 61-62
+src/features/bin-designer/utils/paramWrite.test.ts
+  s_cbdce95362cca9::t_9f3c55a87a824b 1-27
+src/features/bin-designer/utils/paramWrite.ts
+  s_cbdce95362cca9::t_3a4e9a5df36e8f 39-42
+  s_cbdce95362cca9::t_76926325744485 1-38,43-47
+src/shell/AskAi/adapters/designerChanges.test.ts
+  s_cbdce95362cca9::t_5fbcb6300bc354 17-20,57,199-259
+src/agent/reader/designChanges.ts
+  s_cbdce95362cca9::t_d82c522286a1bb 17-18,21-26,36,38-39,50-88,92-96,99-102,113-114,119-126,129,152-162,166-169,171
+  s_cbdce95362cca9::t_387e0f042ebe0e 89-91,164-165
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.test.tsx
+  s_cbdce95362cca9::t_a55e7dfd483aea 61
+src/features/ask-ai/utils/settingRows.ts
+  s_cbdce95362cca9::t_a55e7dfd483aea 156,158-180,182-183,193
+  s_cbdce95362cca9::t_a72d1e4b41101a 157
+src/features/baseplate/hooks/plateSettled.ts
+  s_cbdce95362cca9::t_3407df7c712c4b 53-54,57-67
+src/features/bin-designer/store/slices/paramSlice/coreParamActions.ts
+  s_cbdce95362cca9::t_3a4e9a5df36e8f 3-4,7,18,95
+src/features/baseplate/store/baseplatePageStore.ts
+  s_cbdce95362cca9::t_3407df7c712c4b 18-24,126-133,175-176,181-183,190-191,220-221
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_4f1b7df37b29a9 74,107,161,179,197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f5c965a3292313d4de54c040126756b1a403388",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
