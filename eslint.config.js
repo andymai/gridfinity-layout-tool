@@ -685,6 +685,48 @@ export default defineConfig([
       ],
     },
   },
+  // The designer's 3D canvas draws the design a displayed-design provider
+  // gives it, which is how a preview canvas draws a proposed design. A direct
+  // store read in these files would draw the live design in the preview.
+  // `paths` is duplicated from the global rule (overrides replace it).
+  {
+    files: [
+      'src/features/bin-designer/components/preview/**/*.{ts,tsx}',
+      'src/features/bin-designer/components/PreviewCanvas/**/*.{ts,tsx}',
+      'src/features/bin-designer/hooks/useZoneColoredMesh.ts',
+      'src/features/bin-designer/hooks/useAssembledHeight.ts',
+      'src/features/bin-designer/hooks/useActiveColorZones.ts',
+    ],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react',
+              importNames: ['lazy'],
+              message:
+                'Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy().',
+            },
+          ],
+          patterns: [
+            {
+              group: [
+                '@/features/bin-designer/store',
+                '@/features/bin-designer/store/*',
+                '**/store',
+                '**/store/*',
+              ],
+              importNames: ['useDesignerStore'],
+              message:
+                'The 3D canvas reads the design through useDisplayedDesigner or useGetDisplayed (store/displayedDesign), so a preview canvas draws the proposed design.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Barrel-only restriction: design-linking may only import bin-designer barrel.
   // Note: `paths` is duplicated from the global rule because flat-config overrides
   // replace (not merge) the rule value.

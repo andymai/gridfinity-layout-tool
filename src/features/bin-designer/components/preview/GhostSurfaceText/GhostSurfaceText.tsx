@@ -16,7 +16,7 @@ import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { resolveEffectiveFont } from '@/shared/utils/typePlan';
 import { resolveWallTextStyle, WALL_TEXT_SIDES } from '@/shared/types/bin';
 import { buildWallTextOutline } from './wallTextOutline';
@@ -27,8 +27,8 @@ const GHOST_OPACITY = 0.75;
 
 export function GhostSurfaceText() {
   const { invalidate } = useThree();
-  const params = useDesignerStore(useShallow((s) => s.params));
-  const generationStatus = useDesignerStore((s) => s.generation.status);
+  const params = useDisplayedDesigner(useShallow((s) => s.params));
+  const generationStatus = useDisplayedDesigner((s) => s.generation.status);
 
   // Every face the walls actually reference, so the overlay never measures
   // against a face that has not arrived.

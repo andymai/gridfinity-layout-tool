@@ -1,0 +1,73 @@
+/**
+ * The view state of the designer's two canvases: the live one, and the one a
+ * proposed design shows in on top of it. The proposal opens with the live
+ * canvas's view and hands its view back before it goes, so the camera never
+ * jumps between them.
+ */
+
+import type { Projection } from '@/shared/components/preview/CameraRig';
+import type { CameraPreset } from '../preview/PreviewControls/PreviewControls';
+
+export type CanvasRole = 'live' | 'preview';
+
+/**
+ * A camera pose for either projection. An orthographic camera's zoom is folded
+ * into the eye distance, the way `CameraRig` converts it on a projection swap,
+ * so one pose reads the same on both cameras.
+ */
+export interface CameraPose {
+  readonly position: readonly [number, number, number];
+  readonly target: readonly [number, number, number];
+  readonly up: readonly [number, number, number];
+}
+
+export interface CanvasView {
+  readonly pose: CameraPose | null;
+  /** The eye distance that frames the canvas's own design. */
+  readonly framedDistance: number;
+  readonly projection: Projection;
+  readonly wireframe: boolean;
+  readonly xray: boolean;
+  readonly activePreset: CameraPreset | null;
+  readonly lidOffsetMm: number;
+  readonly feetOffsetMm: number;
+  readonly restOffsetMm: number;
+}
+
+export interface CanvasViewCommands {
+  readonly setCameraPreset: (preset: CameraPreset) => void;
+  readonly resetView: () => void;
+  readonly toggleWireframe: () => void;
+  readonly toggleXray: () => void;
+  readonly toggleProjection: () => void;
+}
+
+export interface CanvasViewHandle {
+  readonly read: () => CanvasView;
+  readonly write: (view: CanvasView) => void;
+  readonly commands: CanvasViewCommands;
+}
+
+const handles = new Map<CanvasRole, CanvasViewHandle>();
+
+export function registerCanvasView(role: CanvasRole, handle: CanvasViewHandle): () => void {
+  handles.set(role, handle);
+  return () => {
+    if (handles.get(role) === handle) handles.delete(role);
+  };
+}
+
+export function canvasView(role: CanvasRole): CanvasViewHandle | null {
+  return handles.get(role) ?? null;
+}
+
+/** The canvas the user sees, which is the one view keys act on. */
+export function visibleCanvasView(): CanvasViewHandle | null {
+  return handles.get('preview') ?? handles.get('live') ?? null;
+}
+
+export function copyPreviewViewToLive(): void {
+  const preview = handles.get('preview');
+  const live = handles.get('live');
+  if (preview && live) live.write(preview.read());
+}

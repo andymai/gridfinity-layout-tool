@@ -13,7 +13,10 @@
 import { useMemo } from 'react';
 import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore, useCutoutSelection } from '@/features/bin-designer/store';
+import {
+  useDisplayedCutoutSelection,
+  useDisplayedDesigner,
+} from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { expandInteriorForOverhang } from '@/features/bin-designer/utils/binDimensions';
@@ -40,7 +43,7 @@ export function GhostCutouts() {
     overhang,
     cellMask,
     generationStatus,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,
@@ -59,8 +62,7 @@ export function GhostCutouts() {
     }))
   );
 
-  const selectedIds = useCutoutSelection((s) => s.selectedIds);
-  const previewOverrides = useCutoutSelection((s) => s.previewOverrides);
+  const { selectedIds, previewOverrides } = useDisplayedCutoutSelection();
 
   const isSolid = base.solid;
   const totalH = height * heightUnitMm;

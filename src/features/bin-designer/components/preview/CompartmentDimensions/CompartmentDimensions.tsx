@@ -18,7 +18,7 @@
 import { Line, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import {
   compartmentCavity,
@@ -43,7 +43,7 @@ function formatMm(value: number): string {
 }
 
 export function CompartmentDimensions() {
-  const { params, hoveredCompartmentId } = useDesignerStore(
+  const { params, hoveredCompartmentId } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,
       hoveredCompartmentId: s.ui.hoveredCompartmentId,

@@ -11,7 +11,7 @@ import { useMemo } from 'react';
 import { baseWallHeight } from '@/features/bin-designer/utils/binDimensions';
 import { useShallow } from 'zustand/react/shallow';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
@@ -45,7 +45,7 @@ export function GhostWallCutouts() {
     base,
     extraWallHeightMm,
     generationStatus,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,

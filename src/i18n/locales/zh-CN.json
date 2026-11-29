@@ -1989,6 +1989,8 @@
   "binDesigner.preview.knifeRestSlider": "分离刀柄托座",
   "binDesigner.preview.lidClosed": "关闭",
   "binDesigner.preview.lidExplodeSlider": "盖子开/合",
+  "binDesigner.preview.proposedBadge": "预览",
+  "binDesigner.preview.applyOrDiscardFirst": "请先应用或放弃预览",
   "binDesigner.preview.lidHingeSlider": "以角度打开合页盖",
   "binDesigner.preview.lidOpen": "打开",
   "binDesigner.preview.loadingPreview": "正在加载预览…",

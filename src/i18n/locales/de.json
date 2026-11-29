@@ -2021,6 +2021,8 @@
   "binDesigner.preview.knifeRestSlider": "Griffauflage abnehmen",
   "binDesigner.preview.lidClosed": "Geschlossen",
   "binDesigner.preview.lidExplodeSlider": "Deckel öffnen/schließen",
+  "binDesigner.preview.proposedBadge": "Vorschau",
+  "binDesigner.preview.applyOrDiscardFirst": "Vorschau zuerst übernehmen oder verwerfen",
   "binDesigner.preview.lidHingeSlider": "Klappdeckel öffnen, in Grad",
   "binDesigner.preview.lidOpen": "Offen",
   "binDesigner.preview.loadingPreview": "Vorschau wird geladen...",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -8,6 +8,7 @@ vi.mock('@/shared/analytics/posthog', () => ({ trackDesignCreated: () => {} }));
 import { VersionHistory } from './VersionHistory';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useDesignVersionStore } from '@/features/bin-designer/store/versionStore';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { closeDesignerDb } from '@/features/bin-designer/storage/designerDb';
 import { saveDesign } from '@/features/bin-designer/storage/DesignerStorage';
 import { createDesignVersion } from '@/features/bin-designer/storage/DesignVersionService';
@@ -190,6 +191,52 @@ describe('VersionHistory', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('does not restore when a preview opens while the backup is saved', async () => {
+    await seedDesign();
+    useDesignerStore.getState().setParams({ width: 4 });
+    expectOk(
+      await createDesignVersion(
+        DESIGN,
+        'narrow',
+        { name: 'Router Bit Holder', params: { ...DEFAULT_BIN_PARAMS, width: 1 } },
+        null
+      )
+    );
+    const realSave = useDesignVersionStore.getState().saveVersion;
+    const saveVersion = vi.fn(async (...args: Parameters<typeof realSave>) => {
+      const saved = await realSave(...args);
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          proposal: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      return saved;
+    });
+    useDesignVersionStore.setState({ saveVersion });
+
+    const onClose = vi.fn();
+    render(<VersionHistory open onClose={onClose} />);
+    fireEvent.click(await screen.findByText('binDesigner.versions.restore'));
+    const confirmButtons = screen.getAllByText('binDesigner.versions.restore');
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => expect(saveVersion).toHaveBeenCalled());
+    await waitFor(() =>
+      expect(useToastStore.getState().toasts.at(-1)?.message).toBe(
+        'binDesigner.preview.applyOrDiscardFirst'
+      )
+    );
+    expect(useDesignerStore.getState().params.width).toBe(4);
+    expect(onClose).not.toHaveBeenCalled();
+    useDesignPreviewStore.setState({ session: null });
+  });
+
   describe('making room for a new version', () => {
     async function fillWithManualVersions(count: number) {
       for (let i = 1; i <= count; i++) {
@@ -261,6 +308,32 @@ describe('VersionHistory', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('doomed')).toBeNull();
+    });
+  });
+
+  describe('while a design preview shows', () => {
+    afterEach(() => useDesignPreviewStore.setState({ session: null }));
+
+    it('disables saving a version and restoring one, and says why', async () => {
+      await seedDesign();
+      expectOk(await createDesignVersion(DESIGN, 'narrow', { name: 'Router Bit Holder' }, null));
+      useDesignPreviewStore.setState({
+        session: {
+          id: 1,
+          phase: 'open',
+          error: null,
+          params: DEFAULT_BIN_PARAMS,
+          proposal: DEFAULT_BIN_PARAMS,
+          generation: { status: 'complete', mesh: null, isDraft: false },
+          splitPieceMeshes: [],
+        },
+      });
+      render(<VersionHistory open onClose={vi.fn()} />);
+
+      const save = await screen.findByText('binDesigner.versions.save');
+      expect(save.closest('button')).toBeDisabled();
+      expect(screen.getAllByText('binDesigner.preview.applyOrDiscardFirst').length).toBe(1);
+      expect(screen.getByText('binDesigner.versions.restore').closest('button')).toBeDisabled();
     });
   });
 });

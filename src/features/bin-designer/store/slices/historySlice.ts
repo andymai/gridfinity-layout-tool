@@ -172,6 +172,12 @@ export function createHistorySlice(set: Set, get: Get) {
       }
     },
 
+    setBuiltEpoch: (epoch: number) => {
+      set((state) => {
+        state.generation.builtEpoch = epoch;
+      });
+    },
+
     setWasmStatus: (status: WasmStatus) => {
       set((state) => {
         state.wasmStatus = status;

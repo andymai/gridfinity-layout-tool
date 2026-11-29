@@ -92,6 +92,12 @@ export interface GenerationState {
   /** Increments on changes needing regeneration; cache hits leave epoch unchanged */
   readonly epoch: number;
   /**
+   * The epoch whose build last finished, as the final mesh or as an error. A
+   * draft counts only on the draft-only path, where it is the final mesh. -1
+   * until the first build finishes.
+   */
+  readonly builtEpoch: number;
+  /**
    * Rolling buffer of recent generation timing snapshots (most recent
    * last, capped at PERF_HISTORY_LIMIT). Powers the dev PerfOverlay.
    */

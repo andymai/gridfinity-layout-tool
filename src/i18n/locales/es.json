@@ -2021,6 +2021,8 @@
   "binDesigner.preview.knifeRestSlider": "Separar el soporte de mangos",
   "binDesigner.preview.lidClosed": "Cerrada",
   "binDesigner.preview.lidExplodeSlider": "Abrir/cerrar tapa",
+  "binDesigner.preview.proposedBadge": "Vista previa",
+  "binDesigner.preview.applyOrDiscardFirst": "Aplica o descarta primero la vista previa",
   "binDesigner.preview.lidHingeSlider": "Abrir la tapa con bisagra, en grados",
   "binDesigner.preview.lidOpen": "Abierta",
   "binDesigner.preview.loadingPreview": "Cargando vista previa...",

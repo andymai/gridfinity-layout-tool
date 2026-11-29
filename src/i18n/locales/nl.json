@@ -2021,6 +2021,8 @@
   "binDesigner.preview.knifeRestSlider": "Heftsteun losmaken",
   "binDesigner.preview.lidClosed": "Gesloten",
   "binDesigner.preview.lidExplodeSlider": "Deksel openen/sluiten",
+  "binDesigner.preview.proposedBadge": "Voorbeeld",
+  "binDesigner.preview.applyOrDiscardFirst": "Pas het voorbeeld eerst toe of verwerp het",
   "binDesigner.preview.lidHingeSlider": "Scharnierend deksel openen, in graden",
   "binDesigner.preview.lidOpen": "Geopend",
   "binDesigner.preview.loadingPreview": "Voorbeeld wordt geladen...",

@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { ExportDialog } from '@/features/bin-designer/components/ExportDialog';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import {
   DEFAULT_BIN_PARAMS,
   DEFAULT_GENERATION_STATE,
@@ -247,6 +248,25 @@ describe('ExportDialog', () => {
       expect(screen.queryByRole('button', { name: /download stl/i })).toBeNull();
       expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(true);
     });
+  });
+
+  it('turns the download off while a design preview shows, and says why', () => {
+    useDesignPreviewStore.setState({
+      session: {
+        id: 1,
+        phase: 'open',
+        error: null,
+        params: useDesignerStore.getState().params,
+        proposal: useDesignerStore.getState().params,
+        generation: { status: 'complete', mesh: null, isDraft: false },
+        splitPieceMeshes: [],
+      },
+    });
+    render(<ExportDialog />);
+
+    expect(screen.getByRole('button', { name: /download stl/i })).toBeDisabled();
+    expect(screen.getByText('Apply or discard the preview first')).toBeInTheDocument();
+    useDesignPreviewStore.setState({ session: null });
   });
 
   it('offers no plate download for a bin without label plates', () => {

@@ -1,0 +1,154 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import type { OrbitControls as OrbitControlsType } from 'three-stdlib';
+import {
+  canvasView,
+  copyPreviewViewToLive,
+  visibleCanvasView,
+  type CanvasRole,
+} from './canvasViews';
+import { useCanvasViewState } from './useCanvasViewState';
+
+function controlsFor(camera: PerspectiveCamera | OrthographicCamera, height = 600) {
+  const domElement = document.createElement('canvas');
+  Object.defineProperty(domElement, 'clientHeight', { value: height });
+  return {
+    object: camera,
+    target: new Vector3(0, 0, 20),
+    domElement,
+    update: vi.fn(),
+  } as unknown as OrbitControlsType;
+}
+
+function renderView(role: CanvasRole, framedDistance: number, controls: OrbitControlsType) {
+  const moveToPreset = vi.fn();
+  const stopFraming = vi.fn();
+  const view = renderHook(() =>
+    useCanvasViewState({
+      role,
+      controlsRef: { current: controls },
+      invalidateRef: { current: vi.fn() },
+      stopFramingRef: { current: stopFraming },
+      framedDistance,
+      moveToPreset,
+    })
+  );
+  return { ...view, moveToPreset, stopFraming };
+}
+
+describe('canvas view handoff', () => {
+  const unmounts: (() => void)[] = [];
+  afterEach(() => {
+    unmounts.splice(0).forEach((u) => u());
+  });
+
+  it('opens a preview with the live view', () => {
+    const liveCamera = new PerspectiveCamera(45, 1, 0.1, 2000);
+    liveCamera.position.set(120, -80, 90);
+    const live = renderView('live', 200, controlsFor(liveCamera));
+    unmounts.push(live.unmount);
+    act(() => {
+      live.result.current.toggleXray();
+      live.result.current.toggleProjection();
+      live.result.current.setLidOffsetMm(12);
+    });
+
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    unmounts.push(preview.unmount);
+
+    const { initialView } = preview.result.current;
+    expect(preview.result.current.xray).toBe(true);
+    expect(preview.result.current.projection).toBe('orthographic');
+    expect(preview.result.current.lidOffsetMm).toBe(12);
+    expect(initialView?.framedDistance).toBe(200);
+    expect(initialView?.pose?.position).toEqual([120, -80, 90]);
+    expect(initialView?.pose?.target).toEqual([0, 0, 20]);
+  });
+
+  it('opens with its own defaults when no live canvas is up', () => {
+    const preview = renderView('preview', 200, controlsFor(new PerspectiveCamera()));
+    unmounts.push(preview.unmount);
+    expect(preview.result.current.initialView).toBeNull();
+    expect(preview.result.current.projection).toBe('perspective');
+    expect(preview.result.current.activePreset).toBe('isometric');
+  });
+
+  it('hands the view back to the live canvas, framed for the live design', () => {
+    const liveCamera = new PerspectiveCamera();
+    const live = renderView('live', 100, controlsFor(liveCamera));
+    unmounts.push(live.unmount);
+    const previewCamera = new PerspectiveCamera();
+    previewCamera.position.set(0, -200, 20);
+    const preview = renderView('preview', 200, controlsFor(previewCamera));
+    unmounts.push(preview.unmount);
+    act(() => {
+      preview.result.current.toggleWireframe();
+      preview.result.current.setFeetOffsetMm(7);
+    });
+
+    act(() => copyPreviewViewToLive());
+
+    expect(
+      live.stopFraming,
+      'a reframe in flight would drag the handed-back pose'
+    ).toHaveBeenCalled();
+    expect(live.result.current.wireframe).toBe(true);
+    expect(live.result.current.feetOffsetMm).toBe(7);
+    // Twice the framing distance in the preview: half of it here keeps the
+    // live design the same size on screen.
+    expect(liveCamera.position.x).toBeCloseTo(0);
+    expect(liveCamera.position.y).toBeCloseTo(-100);
+    expect(liveCamera.position.z).toBeCloseTo(20);
+  });
+
+  it('keeps the pose as it is when both designs frame alike', () => {
+    const liveCamera = new PerspectiveCamera();
+    const live = renderView('live', 100, controlsFor(liveCamera));
+    unmounts.push(live.unmount);
+    const previewCamera = new PerspectiveCamera();
+    previewCamera.position.set(30, -40, 60);
+    const preview = renderView('preview', 105, controlsFor(previewCamera));
+    unmounts.push(preview.unmount);
+
+    act(() => copyPreviewViewToLive());
+    expect(liveCamera.position.toArray()).toEqual([30, -40, 60]);
+  });
+
+  it('carries an orthographic zoom as an eye distance', () => {
+    const ortho = new OrthographicCamera(-400, 400, 300, -300);
+    ortho.position.set(0, -50, 20);
+    ortho.zoom = 2;
+    const live = renderView('live', 100, controlsFor(ortho));
+    unmounts.push(live.unmount);
+
+    const pose = canvasView('live')?.read().pose;
+    // Zooming in brings the equivalent eye closer than the camera's own 50mm.
+    expect(pose?.position[1]).toBeLessThan(0);
+    expect(Math.abs(pose?.position[1] ?? 0)).not.toBeCloseTo(50);
+  });
+
+  it('routes view keys to the preview while it is up', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    expect(visibleCanvasView()).toBe(canvasView('live'));
+
+    const preview = renderView('preview', 100, controlsFor(new PerspectiveCamera()));
+    act(() => visibleCanvasView()?.commands.toggleXray());
+    expect(preview.result.current.xray).toBe(true);
+    expect(live.result.current.xray).toBe(false);
+
+    preview.unmount();
+    expect(visibleCanvasView()).toBe(canvasView('live'));
+  });
+
+  it('moves the camera and marks the preset it moved to', () => {
+    const live = renderView('live', 100, controlsFor(new PerspectiveCamera()));
+    unmounts.push(live.unmount);
+    act(() => live.result.current.setCameraPreset('top'));
+    expect(live.moveToPreset).toHaveBeenCalledWith('top');
+    expect(live.result.current.activePreset).toBe('top');
+    act(() => live.result.current.handleOrbitStart());
+    expect(live.result.current.activePreset).toBeNull();
+  });
+});

@@ -10,7 +10,7 @@ import { baseFloorZ, baseWallHeight } from '@/features/bin-designer/utils/binDim
 import * as THREE from 'three';
 import { useGhostMeshMaterial } from '../useGhostMeshMaterial';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { computeInteriorHeight } from '@/shared/utils/scoopCalculations';
 import {
@@ -42,7 +42,7 @@ export function GhostHandles() {
     lid,
     wallConfig,
     generationStatus,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,

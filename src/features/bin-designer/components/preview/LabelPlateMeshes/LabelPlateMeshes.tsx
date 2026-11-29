@@ -17,7 +17,7 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { useMeshGeometry } from '@/shared/components/preview/useMeshGeometry';
 import { FeatureTag } from '@/shared/types/generation';
@@ -93,16 +93,17 @@ function PlateInstance({
 }
 
 export function LabelPlateMeshes({ color, lidOffsetMm, wireframe = false }: LabelPlateMeshesProps) {
-  const { labelPlates, visible, depth, gridUnitMm, gridUnitMmY, featureColors } = useDesignerStore(
-    useShallow((s) => ({
-      labelPlates: s.generation.mesh?.labelPlates ?? null,
-      visible: s.ui.showLabelPlates,
-      depth: s.params.depth,
-      gridUnitMm: s.params.gridUnitMm,
-      gridUnitMmY: s.params.gridUnitMmY,
-      featureColors: s.params.featureColors,
-    }))
-  );
+  const { labelPlates, visible, depth, gridUnitMm, gridUnitMmY, featureColors } =
+    useDisplayedDesigner(
+      useShallow((s) => ({
+        labelPlates: s.generation.mesh?.labelPlates ?? null,
+        visible: s.ui.showLabelPlates,
+        depth: s.params.depth,
+        gridUnitMm: s.params.gridUnitMm,
+        gridUnitMmY: s.params.gridUnitMmY,
+        featureColors: s.params.featureColors,
+      }))
+    );
 
   // The same pair the plate 3MF prints (`labelPlateColors`): the label-tab
   // colour for the plate, the Text colour for its glyphs and icon.

@@ -14,7 +14,6 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
-import { untilEditorIdle } from './editorIdle';
 import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
 import {
   binLipTopWorldZ,
@@ -62,6 +61,9 @@ export function regenerateThumbnail(
 
 let renderTail: Promise<unknown> = Promise.resolve();
 
+/** Bounds a wait on a live status left at `generating`. */
+const EDITOR_IDLE_MAX_WAIT_MS = 15_000;
+
 async function renderThumbnail(
   params: BinParams,
   options: RegenerateOptions
@@ -106,8 +108,18 @@ async function renderThumbnail(
 
     // Checked here, at the head of the queue: a caller's own check went stale
     // while it waited for the renders before it.
-    if (!(await untilEditorIdle(signal))) return null;
-    const result = await bridge.generateImmediate(params);
+    // Loaded here, like three: background renders run only at idle time.
+    const { acquireBridgeLease, liveGenerating } = await import('./bridgeLease');
+    const lease = await acquireBridgeLease('background', signal, EDITOR_IDLE_MAX_WAIT_MS);
+    if (!lease) return null;
+    let result: Awaited<ReturnType<typeof bridge.generateImmediate>>;
+    try {
+      // A live build that started in the tick since the grant must not be cancelled.
+      if (liveGenerating()) return null;
+      result = await bridge.generateImmediate(params);
+    } finally {
+      lease.release();
+    }
     if (signal?.aborted) return null;
 
     const {

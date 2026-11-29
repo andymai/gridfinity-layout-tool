@@ -13,7 +13,7 @@
 import { Button, IconButton, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import type { MeasureMode } from '@/features/bin-designer/types';
 import { measureBetween } from '@/features/bin-designer/utils/measure3d';
 import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
@@ -22,16 +22,16 @@ const MODES: readonly MeasureMode[] = ['points', 'thickness'];
 
 export function MeasureOverlay() {
   const t = useTranslation();
-  const { active, mode, points } = useDesignerStore(
+  const { active, mode, points } = useDisplayedDesigner(
     useShallow((s) => ({
       active: s.ui.measure.active,
       mode: s.ui.measure.mode,
       points: s.ui.measure.points,
     }))
   );
-  const setMeasureActive = useDesignerStore((s) => s.setMeasureActive);
-  const setMeasureMode = useDesignerStore((s) => s.setMeasureMode);
-  const clearMeasure = useDesignerStore((s) => s.clearMeasure);
+  const setMeasureActive = useDisplayedDesigner((s) => s.setMeasureActive);
+  const setMeasureMode = useDisplayedDesigner((s) => s.setMeasureMode);
+  const clearMeasure = useDisplayedDesigner((s) => s.clearMeasure);
 
   // This banner IS the tool's chrome, including its only Clear control, so it
   // goes when the tool does. Leaving a measurement drawn with no visible way to

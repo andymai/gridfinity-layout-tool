@@ -19,7 +19,7 @@ import { labelTabsSpanRows } from '@/shared/utils/labelSocketPlan';
 import * as THREE from 'three';
 import { useGhostMeshMaterial } from '../useGhostMeshMaterial';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import {
   effectiveLabelSocketClearance,
   labelLipReservationMm,
@@ -49,7 +49,7 @@ export function GhostLabelTabs() {
     label,
     params,
     generationStatus,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       height: s.params.height,
       heightUnitMm: s.params.heightUnitMm,

@@ -10,7 +10,7 @@
 import { useMemo } from 'react';
 import { Line, Text } from '@react-three/drei';
 import { useShallow } from 'zustand/react/shallow';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { deriveWallSegments } from '@/shared/utils/compartmentGeometry';
 import { computeAuthoredDividers } from '@/shared/utils/authoredDividerMath';
@@ -34,7 +34,7 @@ export function GhostAuthoredDividers() {
     slotConfig,
     dividerPieces,
     overhang,
-  } = useDesignerStore(
+  } = useDisplayedDesigner(
     useShallow((s) => ({
       width: s.params.width,
       depth: s.params.depth,

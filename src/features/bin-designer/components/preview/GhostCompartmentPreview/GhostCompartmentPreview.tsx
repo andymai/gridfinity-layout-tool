@@ -12,7 +12,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { useDesignerStore } from '@/features/bin-designer/store';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useLineMaterialResolution } from '../useLineMaterialResolution';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { cellIndex } from '@/features/bin-designer/utils/compartments';
@@ -32,7 +32,7 @@ export function GhostCompartmentPreview() {
   const lineRef = useRef<LineSegments2 | null>(null);
 
   const { params, height, heightUnitMm, cols, rows, previewCompartments, previewSelection } =
-    useDesignerStore(
+    useDisplayedDesigner(
       useShallow((s) => ({
         params: s.params,
         height: s.params.height,
