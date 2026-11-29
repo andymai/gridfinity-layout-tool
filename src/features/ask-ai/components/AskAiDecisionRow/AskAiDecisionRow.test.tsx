@@ -1,10 +1,15 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
+
+const collab = vi.hoisted(() => ({ isCollaborative: false }));
+vi.mock('@/shared/hooks/useCollabMode', () => ({
+  useCollabMode: () => ({ isCollaborative: collab.isCollaborative, canEdit: true, shareId: null }),
+}));
 
 const layout = createTestLayout({ name: 'Before' });
 const applied = {
@@ -17,6 +22,7 @@ const applied = {
 };
 
 beforeEach(() => {
+  collab.isCollaborative = false;
   resetAllStores();
   sessionStorage.clear();
   useAskAiDecisions.setState({ decisions: {} });
@@ -34,6 +40,15 @@ describe('AskAiDecisionRow', () => {
     expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(useLayoutStore.getState().layout.name).toBe('Before');
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('hides Undo in a shared live room, where a restore can drop the others edits', () => {
+    collab.isCollaborative = true;
+    useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
+    useAskAiDecisions.getState().record('toolu_a', applied, useHistoryStore.getState().past.at(-1));
+    render(<AskAiDecisionRow callId="toolu_a" />);
+    expect(screen.getByText('Applied')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
