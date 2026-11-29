@@ -17,6 +17,7 @@ sources:
   - src/core/api/share.ts
   - api/auth/providers/github.ts
   - api/lib/posthogLogSink.ts
+  - api/lib/serverEvents.ts
   - api/docs-ask.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
@@ -119,6 +120,12 @@ The counts use no cookie and no ID in your browser. Vercel groups one visitor's 
 The Layout Tool's server sends its warning and error logs to PostHog. A log holds the error message and details such as a status code or a design ID. It doesn't hold your account ID, your name or your email address. PostHog keeps these logs for 14 days.
 
 The <Ui k="settings.helpImprove" /> switch doesn't stop these logs, because the server can't see the switch. The self-hosted Docker image has no server, so it sends no logs.
+
+### Server request counts
+
+The server counts its sync requests and its AI assistant requests, and it records the time that each request takes. It sends these counts and times to PostHog. A count holds the type of request, the result and the type of data, such as a layout or a design. It doesn't hold an ID, your name or your email address.
+
+The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because the server can't see the switch. The self-hosted Docker image has no server, so it sends no counts.
 
 ## Ask AI
 
