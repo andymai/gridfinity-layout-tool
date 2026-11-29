@@ -96,6 +96,16 @@ describe('plans in an answer', () => {
   it('leaves the plan marker out of copied text', () => {
     expect(plainAnswer('Your drawer:\n[[plan:0a1b2c3d]]\nDone.')).toBe('Your drawer:\nDone.');
   });
+
+  it('shows the reader no marker for a plan that does not exist', () => {
+    const text =
+      'Use 11 × 8.5 units.\n\n[[plan:PLAN_HANDLE]]\n\nOr see [[plan:0a1b2c3d]] in the middle of a line.';
+    const out = html(text);
+    expect(out).not.toContain('[[plan:');
+    expect(out).toContain('Use 11 × 8.5 units.');
+    expect(out).toContain('Or see in the middle of a line.');
+    expect(plainAnswer(text)).toBe('Use 11 × 8.5 units.\n\nOr see in the middle of a line.');
+  });
 });
 
 describe("links after a read of the reader's data", () => {

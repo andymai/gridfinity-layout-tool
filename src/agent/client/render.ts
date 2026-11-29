@@ -9,7 +9,10 @@ export type Segment =
 const SITE = 'https://gridfinitylayouttool.com';
 const MAX_CAPTURES = 2;
 const CAPTURE_LINE = /^\s*\[\[capture:([A-Za-z0-9._-]+)\]\]\s*$/;
-const PLAN_LINE = /^\s*\[\[plan:([0-9a-f]{8})\]\]\s*$/;
+// Any handle: a marker that names no plan, such as a placeholder, is dropped too.
+const PLAN_LINE = /^\s*\[\[plan:([^\]\s]*)\]\]\s*$/;
+// A plan draws only on a line of its own, so a marker inside a line is dropped.
+const PLAN_INLINE = / ?\[\[plan:[^\]]*\]\]/g;
 const CHIP = /\[\[ui:([^\]]+)\]\]/g;
 const OPEN_MARKER = /\[\[[^\]]*\]?$/;
 
@@ -167,7 +170,7 @@ export function answerSegments(
     }
     const id = CAPTURE_LINE.exec(line)?.[1];
     if (id === undefined) {
-      lines.push(line);
+      lines.push(line.replace(PLAN_INLINE, ''));
       continue;
     }
     if (!options.isCapture(id) || captures >= MAX_CAPTURES) continue;
@@ -184,6 +187,7 @@ export function plainAnswer(text: string): string {
     .split('\n')
     .filter((line) => !CAPTURE_LINE.test(line) && !PLAN_LINE.test(line))
     .join('\n')
+    .replace(PLAN_INLINE, '')
     .replace(CHIP, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
