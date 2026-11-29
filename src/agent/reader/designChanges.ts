@@ -2,7 +2,7 @@ import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import type { SettingDiff } from './baseplateChanges';
-import { pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
 
 type Settings = Record<string, unknown>;
 
@@ -57,8 +57,7 @@ export type PreparedDesign =
       readonly patch: Settings;
       readonly changes: readonly SettingDiff[];
     }
-  | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData }
-  | { readonly kind: 'invalid' };
+  | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData };
 
 const refused = (path: string | null, reason: string): PreparedDesign => ({
   kind: 'refused',
@@ -151,7 +150,10 @@ export function prepareDesignChanges(
   rules: DesignRules
 ): PreparedDesign {
   const parsed = proposeDesignChangesInput.safeParse(input);
-  if (!parsed.success) return { kind: 'invalid' };
+  if (!parsed.success) {
+    const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
+    return refused(path, reason);
+  }
   const { target, name, set } = parsed.data;
   if (target === 'new' && name === undefined) return refused(null, 'A new design needs a name.');
   const defaults = rules.migrate(rules.defaults());

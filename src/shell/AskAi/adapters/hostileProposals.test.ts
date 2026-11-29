@@ -1,0 +1,444 @@
+import { beforeAll, vi } from 'vitest';
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import {
+  PROPOSE_BASEPLATE_CHANGES,
+  PROPOSE_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
+  proposeBaseplateChangesData,
+  proposeChangesData,
+  proposeDesignChangesData,
+} from '@/agent/contract';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { binId, gridUnits, layoutId, mm } from '@/core/types';
+import type { Layout, StoredBaseplateParams } from '@/core/types';
+import { applyBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
+import { applyChange, prepareCalls } from '@/features/ask-ai/utils/browserCalls';
+import { useBaseplatePageStore } from '@/features/baseplate/store/baseplatePageStore';
+import { useDesignerStore } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import type { Mutations } from '@/shared/contexts';
+import { describeHostileProposals } from '@/test/hostileProposals';
+import type {
+  HostileCase,
+  HostileSubject,
+  ProposalEdit,
+  ProposalRun,
+} from '@/test/hostileProposals';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { baseplateAdapter } from './baseplateAdapter';
+import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
+import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
+import type * as BinDesigner from '@/features/bin-designer';
+
+const counts = vi.hoisted(() => ({ writes: 0, previews: 0 }));
+// The preview builds in a worker; the count is what matters here.
+vi.mock('@/features/bin-designer/utils/designPreview', async (importOriginal) => ({
+  ...(await importOriginal<typeof DesignPreview>()),
+  startDesignPreview: () => {
+    counts.previews += 1;
+    return true;
+  },
+}));
+vi.mock('@/features/bin-designer', async (importOriginal) => {
+  const real = await importOriginal<typeof BinDesigner>();
+  return {
+    ...real,
+    saveDesign: (...args: Parameters<typeof real.saveDesign>) => {
+      counts.writes += 1;
+      return real.saveDesign(...args);
+    },
+  };
+});
+vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({
+  settleDesignSaves: () => Promise.resolve(true),
+}));
+
+const t = (key: string): string => key;
+
+/** Mutations that count each write, over the real command bus. */
+function countedMutations(): Mutations {
+  const real = createCqrsMutations(commandBus);
+  return {
+    ...real,
+    applyChangeSet: (...args) => {
+      counts.writes += 1;
+      return real.applyChangeSet(...args);
+    },
+    setBaseplateParams: (...args) => {
+      counts.writes += 1;
+      return real.setBaseplateParams(...args);
+    },
+    updateBin: (...args) => {
+      counts.writes += 1;
+      return real.updateBin(...args);
+    },
+  };
+}
+
+function openLayout(layout: Layout): void {
+  useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
+  const library = useLibraryStore.getState().library;
+  useLibraryStore.setState({
+    library: {
+      ...library,
+      activeLayoutId: layoutId('desk'),
+      entries: [
+        {
+          id: layoutId('desk'),
+          name: 'Desk',
+          createdAt: 1,
+          modifiedAt: 2,
+          preview: {
+            drawerWidth: layout.drawer.width,
+            drawerDepth: layout.drawer.depth,
+            drawerHeight: layout.drawer.height,
+            binCount: layout.bins.length,
+            layerCount: layout.layers.length,
+            binMap: [],
+          },
+        },
+      ],
+    },
+  });
+}
+
+let seq = 0;
+
+/** Runs a request as the panel does, with the tool's own preview and Apply for a card that waits. */
+async function panelRun(
+  calls: readonly { name: string; input: unknown }[],
+  tool: {
+    readonly prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>;
+    preview(card: PreparedCall): void;
+    apply(card: PreparedCall, mutations: Mutations): Promise<unknown>;
+  },
+  beforeApply?: () => void
+): Promise<ProposalRun[]> {
+  const browserCalls = calls.map((call) => ({ ...call, id: `toolu_${++seq}` }));
+  const cards = await prepareCalls(browserCalls, t, () => null, tool.prepareChange);
+  const mutations = countedMutations();
+  const runs: ProposalRun[] = [];
+  for (const card of cards) {
+    if (card.settled !== undefined) runs.push({ settled: card.settled, applied: null });
+    else if (card.unavailable) runs.push({ settled: null, applied: null });
+    else {
+      counts.previews += 1;
+      tool.preview(card);
+      beforeApply?.();
+      runs.push({ settled: null, applied: await tool.apply(card, mutations) });
+    }
+  }
+  return runs;
+}
+
+// A refusal names the setting as the proposal wrote it, cut to the length the server takes.
+const settingNamed = (path: string): string | null => (path === '' ? null : path.slice(0, 120));
+
+const pathOf = (data: unknown): string | null =>
+  (data as { path?: string | null } | null)?.path ?? null;
+
+/** The fields that every settings tool shares: a summary, and a list of path and value changes. */
+const settingsInput =
+  (fixed: Readonly<Record<string, unknown>>) =>
+  (edits: readonly ProposalEdit[], extra: Readonly<Record<string, unknown>> = {}): unknown => ({
+    summary: 'Change it',
+    ...fixed,
+    set: edits,
+    ...extra,
+  });
+
+function resetCounts(): void {
+  counts.writes = 0;
+  counts.previews = 0;
+}
+
+const addBin = {
+  op: 'addBin',
+  ref: 'm3',
+  layer: { id: 'layer1' },
+  x: 4,
+  y: 0,
+  width: 1,
+  depth: 1,
+  height: 3,
+  label: 'M3 screws',
+  items: ['nuts'],
+};
+const updateBin = { op: 'updateBin', bin: { id: 'pliers' }, set: { height: 4, label: 'Pliers' } };
+
+/** The input at a dotted path, as own keys, as JSON.parse would make them. */
+function put(target: unknown, keys: readonly string[], value: unknown): unknown {
+  const [key, ...rest] = keys;
+  const base: Record<string, unknown> = Array.isArray(target)
+    ? ([...target] as unknown as Record<string, unknown>)
+    : target !== null && typeof target === 'object'
+      ? { ...(target as Record<string, unknown>) }
+      : {};
+  const child = Object.hasOwn(base, key) ? base[key] : undefined;
+  Object.defineProperty(base, key, {
+    value: rest.length === 0 ? value : put(child, rest, value),
+    enumerable: true,
+    writable: true,
+    configurable: true,
+  });
+  return base;
+}
+
+const layoutSubject: HostileSubject = {
+  tool: PROPOSE_CHANGES,
+  neighbour: PROPOSE_BASEPLATE_CHANGES,
+  output: proposeChangesData,
+  valid: [
+    { path: 'ops.0', value: addBin },
+    { path: 'ops.1.set', value: { height: 5, label: 'Big pliers' } },
+  ],
+  input: (edits, extra = {}) => ({
+    ...(edits.reduce<unknown>((input, edit) => put(input, edit.path.split('.'), edit.value), {
+      summary: 'Add a bin',
+      ops: [addBin, updateBin],
+    }) as object),
+    ...extra,
+  }),
+  named: (path) => {
+    const op = /^ops\.(\d+)(\.|$)/.exec(path);
+    return op === null ? null : String(Number(op[1]) + 1);
+  },
+  at: (data) => {
+    const change = (data as { change?: number | null } | null)?.change ?? null;
+    return change === null ? null : String(change);
+  },
+  numbers: [
+    { path: 'ops.0.x', step: 0.5 },
+    { path: 'ops.0.y', step: 0.5 },
+    { path: 'ops.0.width', step: 0.5 },
+    { path: 'ops.0.depth', step: 0.5 },
+    { path: 'ops.0.height', step: 1 },
+    { path: 'ops.1.set.width', step: 0.5 },
+    { path: 'ops.1.set.height', step: 1 },
+  ],
+  lists: [
+    { path: 'ops.0.items', item: 'nuts', indexed: false },
+    { path: 'ops', item: addBin, indexed: false },
+  ],
+  objects: ['ops.0.layer', 'ops.1.bin', 'ops.1.set'],
+  scalars: ['ops.0.label', 'ops.0.op', 'ops.1.bin.id'],
+  texts: ['ops.0.label', 'ops.0.ref', 'ops.1.bin.id', 'ops.0.items.0'],
+  otherTargets: [{ layoutId: 'garage' }, { baseRev: 'r1' }],
+  reset: () => {
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    openLayout(createTestLayout({ bins: [createTestBin({ id: binId('pliers') })] }));
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(calls, { preview: () => {}, apply: (card, m) => applyChange(card, m) }, beforeApply),
+  retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
+  writes: () => counts.writes,
+  previews: () => counts.previews,
+};
+
+const plate: StoredBaseplateParams = {
+  ...DEFAULT_BASEPLATE_PARAMS,
+  paddingAnchor: 'c',
+  screwHoles: { enabled: false, diameter: mm(3), headStyle: 'countersink', screwsPerPiece: 4 },
+  splitOverride: { cols: [gridUnits(5), gridUnits(5)], rows: [gridUnits(8)] },
+};
+
+const baseplateSubject: HostileSubject = {
+  tool: PROPOSE_BASEPLATE_CHANGES,
+  neighbour: PROPOSE_DESIGN_CHANGES,
+  output: proposeBaseplateChangesData,
+  valid: [
+    { path: 'paddingLeft', value: 5 },
+    {
+      path: 'screwHoles',
+      value: { enabled: true, diameter: 4, headStyle: 'counterbore', screwsPerPiece: 2 },
+    },
+    { path: 'splitOverride', value: { cols: [4, 6], rows: [3, 5] } },
+  ],
+  input: settingsInput({}),
+  named: settingNamed,
+  at: pathOf,
+  numbers: [
+    { path: 'paddingLeft' },
+    { path: 'magnetDiameter' },
+    { path: 'solidFloorThickness', optional: true },
+    { path: 'baseplateWidth', optional: true },
+    { path: 'screwHoles.diameter' },
+    { path: 'screwHoles.screwsPerPiece', step: 1, optional: true },
+    { path: 'splitOverride.cols.0' },
+  ],
+  lists: [
+    { path: 'splitOverride.cols', item: 5, indexed: true },
+    { path: 'splitOverride.rows', item: 8, indexed: true },
+  ],
+  objects: ['screwHoles', 'splitOverride'],
+  scalars: ['magnetHoles', 'paddingLeft', 'paddingAnchor'],
+  texts: ['paddingAnchor'],
+  otherTargets: [{ layoutId: 'garage' }],
+  reset: () => {
+    resetAllStores();
+    useHistoryStore.getState().clear();
+    useBaseplatePageStore.setState({ previewParams: null });
+    openLayout(createTestLayout({ baseplateParams: plate }));
+    resetCounts();
+  },
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        preview: (card) => baseplateAdapter.preview?.(card),
+        apply: (card, m) => applyBaseplateCall(card, m),
+      },
+      beforeApply
+    ),
+  retarget: () => useLayoutStore.setState({ activeLayoutId: layoutId('garage') }),
+  writes: () => counts.writes,
+  previews: () => counts.previews + (useBaseplatePageStore.getState().previewParams ? 1 : 0),
+};
+
+function deleteDb(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
+let stopDesignWrites: (() => void) | null = null;
+
+async function openDesign(): Promise<void> {
+  stopDesignWrites?.();
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  closeDesignerDb();
+  await deleteDb('gridfinity-designer-v1');
+  openLayout(createTestLayout());
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin', itemKind: 'bin' });
+  // The whole design, since an Apply in an earlier case leaves its settings in the store.
+  const params = DEFAULT_BIN_PARAMS;
+  useDesignerStore.getState().setParams({
+    ...params,
+    width: 2,
+    depth: 2,
+    height: 6,
+    label: { ...params.label, rowTexts: ['Front'] },
+    compartments: {
+      ...params.compartments,
+      cols: 2,
+      cells: [0, 1],
+      compartmentTexts: ['M3', 'M4'],
+    },
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+  resetCounts();
+  stopDesignWrites = useDesignerStore.subscribe((state, before) => {
+    if (state.params !== before.params) counts.writes += 1;
+  });
+}
+
+const label = {
+  enabled: true,
+  support: 'bracket',
+  depth: 10,
+  width: 80,
+  alignment: 'left',
+  edges: 'back',
+  inset: 0,
+  rowTexts: ['Front'],
+};
+
+/** Why a case waits, or null for one that must refuse now. */
+function designTodo(hostile: HostileCase): string | null {
+  const [edit] = hostile.edits ?? [];
+  if (hostile.edits?.length !== 1 || edit === undefined) return null;
+  if (edit.value === null) {
+    return 'null on a required design setting resets it to the designer default; refusing it instead is a product call';
+  }
+  // A label that is off: the designer and cloud sync check its sizes only while it is on.
+  if (
+    edit.path === 'label.width' &&
+    typeof edit.value === 'number' &&
+    Number.isFinite(edit.value)
+  ) {
+    return 'the designer and cloud sync check label sizes only while the label is on; checking an unused label is a product call';
+  }
+  if (/\.(notASetting|prototype)(\.|$)/.test(edit.path)) {
+    return 'a key that the setting does not have is stored as given; the check against the key manifests follows in its own PR';
+  }
+  return null;
+}
+
+const designSubject: HostileSubject = {
+  tool: PROPOSE_DESIGN_CHANGES,
+  neighbour: PROPOSE_CHANGES,
+  output: proposeDesignChangesData,
+  valid: [
+    { path: 'width', value: 3 },
+    { path: 'label', value: label },
+  ],
+  named: settingNamed,
+  at: pathOf,
+  numbers: [
+    { path: 'width' },
+    { path: 'depth' },
+    { path: 'height', step: 1 },
+    { path: 'wallThickness' },
+    { path: 'compartments.cols', step: 1 },
+    { path: 'compartments.rows', step: 1 },
+    { path: 'label.width' },
+    { path: 'handles.count', step: 1 },
+    { path: 'slotConfig.x.pitch', divisor: true },
+    { path: 'wallPattern.scale' },
+    { path: 'lid.clickRailCoverage' },
+    { path: 'scoop.autoMaxHeight' },
+    { path: 'featureColors.lip.corners', step: 1 },
+    { path: 'lid.retentionMagnet.edgeMagnets', step: 1 },
+  ],
+  lists: [
+    { path: 'compartments.compartmentTexts', item: 'M5', indexed: true },
+    { path: 'label.rowTexts', item: 'Back', indexed: true },
+  ],
+  objects: ['label', 'scoop', 'walls.left', 'lid.retentionMagnet', 'textDefaults'],
+  scalars: ['width', 'label.enabled', 'style'],
+  texts: ['style', 'label.alignment', 'compartments.compartmentTexts.0', 'label.rowTexts.0'],
+  input: settingsInput({ target: 'open' }),
+  otherTargets: [{ target: 'd2' }, { designId: 'd2' }],
+  reset: openDesign,
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      { prepareChange: prepareDesignCall, preview: previewDesignCall, apply: applyDesignCall },
+      beforeApply
+    ),
+  retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
+  writes: () => counts.writes,
+  previews: () => counts.previews,
+  todo: designTodo,
+};
+
+// A new design starts from the defaults, so it meets the same attack on another base.
+const newDesignSubject: HostileSubject = {
+  ...designSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (new design)`,
+  input: settingsInput({ target: 'new', name: 'Spice tray' }),
+  otherTargets: [{ target: 'd2' }, { name: 'x'.repeat(10_000) }],
+  retarget: undefined,
+};
+
+beforeAll(async () => {
+  // The first call loads the designer's code and storage, which no case should pay for.
+  await openDesign();
+  await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input: designSubject.input([]) }]);
+});
+
+describeHostileProposals(layoutSubject);
+describeHostileProposals(baseplateSubject);
+describeHostileProposals(designSubject);
+describeHostileProposals(newDesignSubject);

@@ -36,15 +36,17 @@ const items = z
   .array(z.string().trim().min(1).max(CONSTRAINTS.ITEM_NAME_MAX_LENGTH))
   .max(CHANGE_SET_LIMITS.ITEMS_MAX);
 
-// Sizes and positions stay plain numbers here: each op runs the real
-// command, whose own schema and placement rules judge them.
+// Each op runs the real command, whose own schema and placement rules judge
+// the sizes and positions. The commands take any fraction, which the grid
+// never makes, so a set holds whole or half units only.
+const halfUnits = z.number().multipleOf(0.5);
 const position = {
-  x: z.number().describe('Grid units from the left edge of the grid to the left side of the bin.'),
-  y: z.number().describe('Grid units from the front edge of the grid to the front of the bin.'),
+  x: halfUnits.describe('Grid units from the left edge of the grid to the left side of the bin.'),
+  y: halfUnits.describe('Grid units from the front edge of the grid to the front of the bin.'),
 };
 const size = {
-  width: z.number().describe('Width in grid units, whole or half.'),
-  depth: z.number().describe('Depth in grid units, whole or half.'),
+  width: halfUnits.describe('Width in grid units, whole or half.'),
+  depth: halfUnits.describe('Depth in grid units, whole or half.'),
   height: z.number().describe('Height in height units.'),
 };
 

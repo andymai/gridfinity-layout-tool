@@ -1,4 +1,5 @@
 import type { DesignRules } from '@/agent/reader/designChanges';
+import { valueAt } from '@/agent/reader/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
@@ -23,16 +24,22 @@ type Problem = { readonly path: string | null; readonly reason: string } | null;
 
 const asParams = (settings: Settings): BinParams => settings as unknown as BinParams;
 
-/** The first list of texts that holds one past the length that cloud sync takes. */
-function longTexts(params: BinParams): string | null {
-  const lists: readonly (readonly [string, readonly unknown[] | undefined])[] = [
+/**
+ * The first list of texts that is not a list of texts within the length that
+ * cloud sync takes. A path into a list that is not there makes an object.
+ */
+function badTexts(params: BinParams): string | null {
+  const lists: readonly (readonly [string, unknown])[] = [
     ['compartments.compartmentTexts', params.compartments.compartmentTexts],
     ['label.rowTexts', params.label.rowTexts],
   ];
-  const long = lists.find(([, texts]) =>
-    texts?.some((text) => typeof text === 'string' && text.length > TEXT_MAX_LENGTH)
+  const bad = lists.find(
+    ([, texts]) =>
+      texts !== undefined &&
+      (!Array.isArray(texts) ||
+        texts.some((text) => typeof text !== 'string' || text.length > TEXT_MAX_LENGTH))
   );
-  return long?.[0] ?? null;
+  return bad?.[0] ?? null;
 }
 
 function checkDesign(params: BinParams, t: TFunction): Problem {
@@ -61,10 +68,13 @@ function checkDesign(params: BinParams, t: TFunction): Problem {
   if (params.cellMask && validateMask(params.cellMask) !== null) {
     return { path: 'cellMask', reason: 'The custom shape must be one connected outline.' };
   }
-  const texts = longTexts(params);
+  const texts = badTexts(params);
   return texts === null
     ? null
-    : { path: texts, reason: `Each text here holds at most ${TEXT_MAX_LENGTH} characters.` };
+    : {
+        path: texts,
+        reason: `This is a list of texts, each of at most ${TEXT_MAX_LENGTH} characters.`,
+      };
 }
 
 const within = (value: unknown, min: number, max: number, whole: boolean): boolean =>
@@ -74,13 +84,32 @@ const within = (value: unknown, min: number, max: number, whole: boolean): boole
   value <= max &&
   (!whole || Number.isInteger(value));
 
+const {
+  MIN_SLOT_PITCH,
+  MAX_SLOT_PITCH,
+  MIN_HANDLE_COUNT,
+  MAX_HANDLE_COUNT,
+  MIN_SCOOP_RADIUS,
+  MAX_SCOOP_HEIGHT,
+} = DESIGNER_CONSTRAINTS;
+
+// Numbers that the designer's controls bound but its checks do not. A slot
+// pitch divides the bin, so a tiny one would build billions of slots.
+const RANGES: readonly (readonly [string, number, number, boolean])[] = [
+  ['slotConfig.x.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, false],
+  ['slotConfig.y.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, false],
+  ['handles.count', MIN_HANDLE_COUNT, MAX_HANDLE_COUNT, true],
+  ['scoop.autoMaxHeight', MIN_SCOOP_RADIUS, MAX_SCOOP_HEIGHT, false],
+];
+
 /**
  * The numbers that size what the write builds: the footprint, which a custom
- * shape is resized to, and the compartment grid. Checked before the write, so
- * an untrusted number never sizes an allocation.
+ * shape is resized to, the height, which the cutout depths and the lid
+ * follow, and the compartment grid. Checked before the write, so an untrusted
+ * number never sizes an allocation.
  */
 function checkLimits(params: BinParams): { path: string; reason: string } | null {
-  const { MIN_DIMENSION, MAX_DIMENSION, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
+  const { MIN_DIMENSION, MAX_DIMENSION, MAX_HEIGHT, MAX_COMPARTMENT_GRID } = DESIGNER_CONSTRAINTS;
   for (const key of ['width', 'depth'] as const) {
     if (!within(params[key], MIN_DIMENSION, MAX_DIMENSION, false)) {
       return {
@@ -89,12 +118,22 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
       };
     }
   }
+  // The least height depends on the base, which the designer's own checks know.
+  if (!within(params.height, Number.MIN_VALUE, MAX_HEIGHT, false)) {
+    return { path: 'height', reason: `height is above 0 and at most ${MAX_HEIGHT} height units.` };
+  }
   for (const key of ['cols', 'rows'] as const) {
     if (!within(params.compartments[key], 1, MAX_COMPARTMENT_GRID, true)) {
       return {
         path: `compartments.${key}`,
         reason: `compartments.${key} is a whole number from 1 to ${MAX_COMPARTMENT_GRID}.`,
       };
+    }
+  }
+  for (const [path, min, max, whole] of RANGES) {
+    const value = valueAt(params, path);
+    if (value !== undefined && !within(value, min, max, whole)) {
+      return { path, reason: `${path} is ${whole ? 'a whole number ' : ''}from ${min} to ${max}.` };
     }
   }
   return null;
