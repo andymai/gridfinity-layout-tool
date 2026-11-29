@@ -1,0 +1,35 @@
+src/features/generation/bridge/GenerationBridge.ts
+  s_cbdce95362cca9::t_b569980ad4ab45 443
+  s_cbdce95362cca9::t_42c163682e8155 437-440
+src/features/generation/bridge/types.ts
+  s_cbdce95362cca9::t_8ececf3dd296d5 14-18
+  s_cbdce95362cca9::t_be95d4dbf03922 13
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_89701f005d9ccd 27
+  s_cbdce95362cca9::t_64e9cd35df4f61 168-170
+  s_cbdce95362cca9::t_ff1defbfd18e09 151-161
+  s_cbdce95362cca9::t_f70ba794009f4d 213,216
+  s_cbdce95362cca9::t_6099353a7e196b 64-65
+src/features/generation/worker/handlers/workerContext.ts
+  s_cbdce95362cca9::t_7f0baa0f243a53 10
+  s_cbdce95362cca9::t_534deb7d622398 136
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_cbdce95362cca9::t_b6a45671821cc9 797-872
+  s_cbdce95362cca9::t_af9e7e93cc1527 11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a64ef3f0c536fa0ae9e75a4df422bbb186b3c202",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
