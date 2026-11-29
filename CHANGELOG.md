@@ -1,5 +1,36 @@
 # Changelog
 
+## [4.556.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.555.0...gridfinity-layout-tool-v4.556.0) (2026-11-29)
+
+
+### Features
+
+* **ask-ai:** add the app door to /api/docs-ask, with propose_changes ([#5301](https://github.com/andymai/gridfinity-layout-tool/issues/5301)) ([4975f44](https://github.com/andymai/gridfinity-layout-tool/commit/4975f442301d7d99494df1e6cf0c0b340a040f3c))
+* **ask-ai:** add the Ask AI panel to the layout editor ([#5302](https://github.com/andymai/gridfinity-layout-tool/issues/5302)) ([8869957](https://github.com/andymai/gridfinity-layout-tool/commit/8869957618603f45039128ad04b5dcfcdd6e3235))
+* **ask-ai:** end drawer-size answers with the drawer, ready to open ([#5297](https://github.com/andymai/gridfinity-layout-tool/issues/5297)) ([197af9c](https://github.com/andymai/gridfinity-layout-tool/commit/197af9c9c20d9f5ee297021a2bded1a36f4e39c7))
+* **ask-ai:** hand changes from the docs panel to the app with a #changes= link ([#5308](https://github.com/andymai/gridfinity-layout-tool/issues/5308)) ([1e1b91f](https://github.com/andymai/gridfinity-layout-tool/commit/1e1b91f1260c0e75155e3995bf210ef7ae0c0173))
+* **baseplate:** add an Edit shape button to the baseplate page ([#5295](https://github.com/andymai/gridfinity-layout-tool/issues/5295)) ([0ccf7d8](https://github.com/andymai/gridfinity-layout-tool/commit/0ccf7d8c92e3b2db21b9b5474d516ef1e7098250))
+* **landing:** open a tool from a /?tool= link ([#5312](https://github.com/andymai/gridfinity-layout-tool/issues/5312)) ([7853172](https://github.com/andymai/gridfinity-layout-tool/commit/78531729a3a7c659e27ead5480e4dc75bb723ecb))
+* **landing:** open the bin designer for new visitors at / ([#5307](https://github.com/andymai/gridfinity-layout-tool/issues/5307)) ([2d1dbce](https://github.com/andymai/gridfinity-layout-tool/commit/2d1dbcef55339ffdaee9b8e6cbdca0ab5a822d87))
+* **settings:** open the app where you left off, with a Start in setting ([#5311](https://github.com/andymai/gridfinity-layout-tool/issues/5311)) ([8e07689](https://github.com/andymai/gridfinity-layout-tool/commit/8e0768914c1ac055a096e747982c592916a46568))
+* **supporters:** draw the Your 2026 link preview from the new cards ([#5293](https://github.com/andymai/gridfinity-layout-tool/issues/5293)) ([002f790](https://github.com/andymai/gridfinity-layout-tool/commit/002f79078831031e946eabbf102e7c7b678be0a2))
+* **supporters:** rebuild Your 2026 as loud toy-bin cards on an 88 BPM clock ([#5292](https://github.com/andymai/gridfinity-layout-tool/issues/5292)) ([54072a2](https://github.com/andymai/gridfinity-layout-tool/commit/54072a287eecff4989f13fa5d2d49004c65d4b04))
+
+
+### Bug Fixes
+
+* **ask-ai:** drop a plan marker that names no plan ([#5310](https://github.com/andymai/gridfinity-layout-tool/issues/5310)) ([953f5d8](https://github.com/andymai/gridfinity-layout-tool/commit/953f5d83fa91e4434b6a807ad72f9e97512a5e4f))
+* **ask-ai:** give drawer_fit the half-unit grid that the Fit grid card offers ([#5304](https://github.com/andymai/gridfinity-layout-tool/issues/5304)) ([972d756](https://github.com/andymai/gridfinity-layout-tool/commit/972d75683fea94652f2588eeff5955ff4f3b3e87))
+* **ask-ai:** reply in the language of the question, not of the app ([#5294](https://github.com/andymai/gridfinity-layout-tool/issues/5294)) ([203a7bc](https://github.com/andymai/gridfinity-layout-tool/commit/203a7bc175d5f878e168682b0fbd03909f9fb936))
+* **bin-designer:** raise the label tab ceiling with the extra wall height ([#5306](https://github.com/andymai/gridfinity-layout-tool/issues/5306)) ([5f1d449](https://github.com/andymai/gridfinity-layout-tool/commit/5f1d4493ed3be05442f6b3aae6354955f0297eae))
+* **content:** open the layout planner from planner links ([#5313](https://github.com/andymai/gridfinity-layout-tool/issues/5313)) ([506ada0](https://github.com/andymai/gridfinity-layout-tool/commit/506ada05e708306beb76ec389a5cafcf6c55d1f1))
+* **drawer:** show no Fit grid card for a drawer under 21 mm ([#5305](https://github.com/andymai/gridfinity-layout-tool/issues/5305)) ([92e25c9](https://github.com/andymai/gridfinity-layout-tool/commit/92e25c95cecb57103ba3a314dd897987a36d81d1))
+* **generation:** drill detachable feet where the cell drills on small grids ([#5298](https://github.com/andymai/gridfinity-layout-tool/issues/5298)) ([76a3bfa](https://github.com/andymai/gridfinity-layout-tool/commit/76a3bfada75901a35c3673262b827823587916d2))
+* **generation:** fill the cup corner that a lightweight magnet pad nearly closes ([#5309](https://github.com/andymai/gridfinity-layout-tool/issues/5309)) ([c82427e](https://github.com/andymai/gridfinity-layout-tool/commit/c82427e213df4fdcc943ddbd0e7edf8904a4b580))
+* **generation:** judge a moved corner hole by the mouth it really opens ([#5299](https://github.com/andymai/gridfinity-layout-tool/issues/5299)) ([38156b5](https://github.com/andymai/gridfinity-layout-tool/commit/38156b576b9ecc8adbc18c220219c2c278563b0a))
+* **generation:** keep a lightweight magnet pad inside its foot ([#5296](https://github.com/andymai/gridfinity-layout-tool/issues/5296)) ([c2e9a2f](https://github.com/andymai/gridfinity-layout-tool/commit/c2e9a2f9324cffc8e6b6bec65e2f5ab43c5769a4))
+* **supporters:** pick the most complicated design by design work, not triangles ([#5291](https://github.com/andymai/gridfinity-layout-tool/issues/5291)) ([1cb19e4](https://github.com/andymai/gridfinity-layout-tool/commit/1cb19e44ac0a6e673bb67a4687a79999861e88ed))
+
 ## [4.555.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.554.0...gridfinity-layout-tool-v4.555.0) (2026-11-27)
 
 
