@@ -7,7 +7,6 @@ import {
   queueLibraryWrite,
   readOpenLayout,
   saveOpenLayout,
-  useLayoutConflictStore,
   useLibraryStore,
   useToastStore,
   useSettingsStore,
@@ -97,8 +96,9 @@ export function useLayoutSwitcher() {
   const saveCurrentLayout = useCallback(async (): Promise<Result<Unit, StorageError>> => {
     let saved = await saveOpenLayout();
     if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') {
-      if ((await queueCatchUp()) === 'conflict') return saved;
-      saved = await saveOpenLayout();
+      const caught = await queueCatchUp().catch(() => null);
+      if (caught === 'conflict') return saved;
+      if (caught !== null) saved = await saveOpenLayout();
     }
     if (isErr(saved)) addToast(t('toast.layoutSaveFailed'), 'error');
     return saved;
@@ -177,9 +177,10 @@ export function useLayoutSwitcher() {
 
   const createLayout = useCallback(
     async (name?: string): Promise<CreateLayoutResult> => {
+      // Another tab saved the open layout first, so this tab's copy is not in
+      // storage. Opening a new layout now would drop its edits.
       const saved = await saveCurrentLayout();
-      // The open layout keeps its edits until the user answers the conflict dialog.
-      if (isErr(saved) && useLayoutConflictStore.getState().layoutId !== null) return saved;
+      if (isErr(saved) && saved.error.code === 'STORAGE_NEWER_COPY') return saved;
 
       // Create new layout with user's default settings
       const newLayout = createLayoutWithSettings(settings);

@@ -19,7 +19,13 @@ import {
   layerId,
   layoutId as toLayoutId,
 } from '@/core/types';
-import { err, layoutLibraryLimit, storageNotFound, storageUnavailable } from '@/core/result';
+import {
+  err,
+  layoutLibraryLimit,
+  storageNewerCopy,
+  storageNotFound,
+  storageUnavailable,
+} from '@/core/result';
 import { isPulledCopy, notePulledCopy, readOpenLayout } from '@/core/store/openLayoutSaves';
 
 const LIMIT_MESSAGE =
@@ -45,6 +51,7 @@ vi.mock('@/core/storage', () => {
     saveLayoutAsync: vi.fn().mockResolvedValue(undefined),
     loadLayoutSync: vi.fn(),
     loadLayoutAsync: vi.fn(),
+    loadLibraryAsync: vi.fn().mockResolvedValue(null),
     deleteLayoutSync: vi.fn(),
     saveLibrary: vi.fn(),
     computeLayoutPreview: vi.fn(() => mockPreview),
@@ -475,6 +482,24 @@ describe('useLayoutSwitcher', () => {
   });
 
   describe('createNewLayout', () => {
+    it('stops when the save of the open layout still finds a later save after the catch-up', async () => {
+      const refused = err(storageNewerCopy('gridfinity-layout-test'));
+      vi.mocked(storage.saveLayoutWithMetadata)
+        .mockResolvedValueOnce(refused)
+        .mockResolvedValueOnce(refused);
+      const { result } = renderHook(() => useLayoutSwitcher());
+
+      let created: Awaited<ReturnType<typeof result.current.createNewLayout>> | undefined;
+      await act(async () => {
+        created = await result.current.createNewLayout('New');
+      });
+
+      expect(created && expectErr(created).code).toBe('STORAGE_NEWER_COPY');
+      expect(storage.saveLayoutWithMetadata).toHaveBeenCalledTimes(2);
+      expect(storage.createLayoutEntry).not.toHaveBeenCalled();
+      expect(useLayoutStore.getState().activeLayoutId).toBe(TEST_LAYOUT_ID);
+    });
+
     function previewShare(permission: 'view' | 'edit'): void {
       useSharedPreviewStore.setState({
         sharedPreview: {
