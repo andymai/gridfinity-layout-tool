@@ -28,6 +28,42 @@ describe('waitForPlateCapture', () => {
   });
 });
 
+describe('waitForPlateCapture after a preview', () => {
+  it('captures once the live plate builds', async () => {
+    useBaseplatePageStore
+      .getState()
+      .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    let result: boolean | null = null;
+    void waitForPlateCapture(() => false).then((ok) => {
+      result = ok;
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    useBaseplatePageStore.getState().setPreviewParams(null);
+    useBaseplatePageStore.getState().setGenerationStatus('generating');
+    await vi.advanceTimersByTimeAsync(1_000);
+    useBaseplatePageStore.getState().setGenerationStatus('complete');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(result).toBe(true);
+  });
+
+  it('captures nothing when the live build fails, since the scene can still show the preview', async () => {
+    useBaseplatePageStore
+      .getState()
+      .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    let result: boolean | null = null;
+    void waitForPlateCapture(() => false).then((ok) => {
+      result = ok;
+    });
+    await vi.advanceTimersByTimeAsync(1_000);
+    useBaseplatePageStore.getState().setPreviewParams(null);
+    useBaseplatePageStore.getState().setGenerationStatus('generating');
+    await vi.advanceTimersByTimeAsync(1_000);
+    useBaseplatePageStore.getState().setGenerationStatus('error');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(result).toBe(false);
+  });
+});
+
 describe('waitForPlateCapture with a stuck worker', () => {
   it('still captures once the wait times out, as before, with no preview showing', async () => {
     useBaseplatePageStore.getState().setGenerationStatus('generating');

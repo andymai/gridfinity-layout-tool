@@ -165,8 +165,7 @@ export function useBaseplateAutoSave(): SaveStatus {
 
       // Wait for the mesh to settle, then let R3F flush the final frame, so the
       // capture reads the finished geometry rather than a ghost wireframe.
-      await waitForPlateCapture(superseded);
-      if (superseded()) return;
+      if (!(await waitForPlateCapture(superseded)) || superseded()) return;
 
       // `null` (capture unavailable — e.g. WebGL context lost) leaves the stored
       // thumbnail untouched rather than clearing it; a data URL replaces it.
@@ -204,8 +203,7 @@ export function useBaseplateAutoSave(): SaveStatus {
       const existing = await loadDesign(designId);
       if (stale() || !isOk(existing) || existing.value.thumbnail) return;
 
-      await waitForPlateCapture(stale);
-      if (stale()) return;
+      if (!(await waitForPlateCapture(stale)) || stale()) return;
 
       const stored = useLayoutStore.getState().layout.baseplateParams;
       if (!stored) return;
