@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   isPulledCopy,
+  leaveOpenLayout,
   noteOpenLayoutSaved,
   noteOpenLayoutWrite,
   notePulledCopy,
@@ -8,10 +9,23 @@ import {
   savedLaterCopy,
 } from './openLayoutSaves';
 import { useLayoutStore } from './layout';
-import { createDefaultLayout } from '@/core/constants';
+import { useLibraryStore } from './library';
+import { SHARED_PREVIEW_ID, createDefaultLayout } from '@/core/constants';
+import { err, isErr, ok, storageQuotaExceeded } from '@/core/result';
+import { saveLayoutWithMetadata } from '@/core/storage';
+import type * as Storage from '@/core/storage';
+import type { SaveResult } from '@/core/storage';
 import { resetAllStores } from '@/test/testUtils';
 import { layoutId } from '@/core/types';
-import type { Layout } from '@/core/types';
+import type { Layout, LayoutLibrary } from '@/core/types';
+
+// The save's entry and id are not what these tests check.
+const savedTo = (library: LayoutLibrary) => ok({ library } as SaveResult);
+
+vi.mock('@/core/storage', async (importOriginal) => ({
+  ...(await importOriginal<typeof Storage>()),
+  saveLayoutWithMetadata: vi.fn(),
+}));
 
 function open(id: string): void {
   useLayoutStore.getState().importLayout(createDefaultLayout(), layoutId(id), 'init');
@@ -126,6 +140,61 @@ describe('open layout saves', () => {
       pullInto('first');
       open('second');
       expect(isPulledCopy(readOpenLayout())).toBe(false);
+    });
+  });
+
+  describe('leaving the open layout', () => {
+    const saved: string[] = [];
+    beforeEach(() => {
+      saved.length = 0;
+      vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, layout, library) => {
+        saved.push(layout.name);
+        return Promise.resolve(savedTo(library));
+      });
+    });
+
+    it('saves an edit made while it saved, then leaves in the same task as the last check', async () => {
+      open('kept');
+      const edited = { ...useLayoutStore.getState().layout, name: 'Edited' };
+      vi.mocked(saveLayoutWithMetadata).mockImplementationOnce((_id, layout, library) => {
+        saved.push(layout.name);
+        useLayoutStore.setState({ layout: edited });
+        return Promise.resolve(savedTo(library));
+      });
+      const leave = vi.fn(() => {
+        expect(useLayoutStore.getState().layout).toBe(edited);
+      });
+      expect(await leaveOpenLayout(leave)).toEqual(ok(undefined));
+      expect(saved).toEqual([createDefaultLayout().name, 'Edited']);
+      expect(leave).toHaveBeenCalledOnce();
+      expect(useLibraryStore.getState().library).toBeDefined();
+    });
+
+    it('stays on the layout when the save fails', async () => {
+      open('kept');
+      vi.mocked(saveLayoutWithMetadata).mockResolvedValueOnce(err(storageQuotaExceeded()));
+      const leave = vi.fn();
+      expect(isErr(await leaveOpenLayout(leave))).toBe(true);
+      expect(leave).not.toHaveBeenCalled();
+    });
+
+    it('stays when the layout does not stop changing', async () => {
+      open('kept');
+      vi.mocked(saveLayoutWithMetadata).mockImplementation((_id, layout, library) => {
+        useLayoutStore.setState({ layout: { ...layout, name: `${layout.name}+` } });
+        return Promise.resolve(savedTo(library));
+      });
+      const leave = vi.fn();
+      expect(isErr(await leaveOpenLayout(leave))).toBe(true);
+      expect(leave).not.toHaveBeenCalled();
+    });
+
+    it('leaves a shared preview without a save', async () => {
+      useLayoutStore.getState().importLayout(createDefaultLayout(), SHARED_PREVIEW_ID, 'init');
+      const leave = vi.fn();
+      expect(await leaveOpenLayout(leave)).toEqual(ok(undefined));
+      expect(saved).toEqual([]);
+      expect(leave).toHaveBeenCalledOnce();
     });
   });
 });

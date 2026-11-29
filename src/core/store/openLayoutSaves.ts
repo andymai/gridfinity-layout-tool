@@ -1,5 +1,5 @@
 import { isRealLayoutId } from '@/core/constants';
-import { isErr, OK } from '@/core/result';
+import { err, isErr, OK, storageNotSaved } from '@/core/result';
 import type { Result, StorageError, Unit } from '@/core/result';
 import { saveLayoutWithMetadata } from '@/core/storage';
 import type { Layout, LayoutId } from '@/core/types';
@@ -104,5 +104,40 @@ export function saveOpenLayout(): Promise<Result<Unit, StorageError>> {
     noteOpenLayoutSaved(open);
     useLibraryStore.getState().setLibrary(saved.value.library);
     return OK;
+  });
+}
+
+// An edit that lands while each save runs gets one more save; a layout that
+// changes through all of them stays open, so no edit is lost.
+const LEAVE_SAVES = 3;
+
+/**
+ * Saves the open layout, then calls `leave` to put another layout in the
+ * editor. `leave` runs in the same task as the check that storage holds the
+ * layout as the editor has it, so no edit falls between the two. A failed save
+ * leaves the editor as it is. A shared preview has nothing to save.
+ */
+export function leaveOpenLayout(leave: () => void): Promise<Result<Unit, StorageError>> {
+  return queueLibraryWrite(async (library) => {
+    let current = library;
+    for (let save = 0; save < LEAVE_SAVES; save++) {
+      const open = readOpenLayout();
+      if (!isRealLayoutId(open.id)) {
+        leave();
+        return OK;
+      }
+      noteOpenLayoutWrite(open);
+      const saved = await saveLayoutWithMetadata(open.id, open.layout, current);
+      if (isErr(saved)) return saved;
+      noteOpenLayoutSaved(open);
+      current = saved.value.library;
+      useLibraryStore.getState().setLibrary(current);
+      const now = useLayoutStore.getState();
+      if (now.activeLayoutId === open.id && now.layout === open.layout) {
+        leave();
+        return OK;
+      }
+    }
+    return err(storageNotSaved());
   });
 }

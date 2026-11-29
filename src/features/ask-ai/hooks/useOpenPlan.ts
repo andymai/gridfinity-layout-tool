@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import type { PlanView } from '@/agent/contract';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
+import { isErr } from '@/core/result';
+import { leaveOpenLayout } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { useToastStore } from '@/core/store/toast';
 import { useLayoutActivation } from '@/shared/hooks/useLayoutActivation';
@@ -11,6 +13,8 @@ const PLAN_HASH = '#plan=';
 /**
  * Opens a plan in the editor as a shared preview, as its `#plan=` link does
  * in a new tab, so the reader's own layouts do not change until they save it.
+ * The open layout saves first: the preview clears Undo, and to leave the
+ * preview loads the stored copy.
  */
 export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
   const t = useTranslation();
@@ -27,17 +31,23 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
         addToast(t('askAi.plan.failed'), 'error');
         return false;
       }
-      activateLayout(layout, SHARED_PREVIEW_ID, t('askAi.plan.opened', { name: layout.name }));
-      setSharedLayoutPreview(
-        layout,
-        layout.name,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'plan'
-      );
+      const left = await leaveOpenLayout(() => {
+        activateLayout(layout, SHARED_PREVIEW_ID, t('askAi.plan.opened', { name: layout.name }));
+        setSharedLayoutPreview(
+          layout,
+          layout.name,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          'plan'
+        );
+      });
+      if (isErr(left)) {
+        addToast(t('toast.layoutSaveFailed'), 'error');
+        return false;
+      }
       return true;
     },
     [activateLayout, setSharedLayoutPreview, addToast, t]
