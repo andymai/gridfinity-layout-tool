@@ -4,6 +4,8 @@ import type { AskAiMode } from '../utils/askAiMode';
 export interface CommandHost {
   readonly newChat: () => void;
   readonly showHelp: () => void;
+  /** Condenses the earlier messages, with what to keep in focus; false when there is nothing to condense. */
+  readonly compact: (focus: string) => boolean;
 }
 
 export interface AskAiCommand {
@@ -31,6 +33,15 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
       host.newChat();
       return null;
     },
+  },
+  {
+    name: 'compact',
+    modes: EVERY_TOOL,
+    kind: 'chat',
+    argsKey: 'askAi.command.compactArgs',
+    descriptionKey: 'askAi.command.compact',
+    run: (args, _typed, host) =>
+      host.compact(args.trim()) ? null : 'askAi.command.compactNothing',
   },
   {
     name: 'help',

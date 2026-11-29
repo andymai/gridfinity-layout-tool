@@ -238,6 +238,103 @@ describe('AskAiPanel', () => {
     await screen.findByText('A 3 × 2 bin.');
   });
 
+  describe('the chat size', () => {
+    const size = { used: 1_000, budget: 150_000, bodyLimit: 524_288 };
+    const signature = (question: string) => question.charCodeAt(1).toString(16).repeat(32);
+    const answered = (question: string, text: string): Response =>
+      sse([
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          {
+            turn: {
+              question,
+              page: 'app/layout',
+              locale: 'en',
+              v: 2,
+              signature: signature(question),
+            },
+            size,
+          },
+        ],
+      ]);
+    async function chatOf(count: number): Promise<void> {
+      for (let i = 0; i < count; i++) {
+        fetchMock.mockResolvedValueOnce(answered(`Q${i}?`, `Answer ${i}.`));
+        await act(() => chatSession().ask(`Q${i}?`, 'app/layout'));
+      }
+    }
+    const condensedReply = (kept: string[]): Response =>
+      new Response(
+        JSON.stringify({
+          summary: { text: 'A 412 x 318 mm drawer.', tokens: 900, signature: 'f'.repeat(64) },
+          turns: kept.map((question) => ({
+            question,
+            page: 'app/layout',
+            locale: 'en',
+            v: 2,
+            signature: `e${signature(question).slice(1)}`,
+            messages: [[{ type: 'text', text: 'Kept.' }]],
+          })),
+          size,
+        }),
+        { headers: { 'content-type': 'application/json' } }
+      );
+
+    it('condenses from the meter, and keeps the condensed messages behind a divider', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
+      fireEvent.click(screen.getByRole('button', { name: 'Chat 1% full' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
+      const show = await screen.findByRole('button', { name: 'Show' });
+      expect(bodyOf(5)).toMatchObject({ op: 'compact', door: 'app' });
+      expect(screen.getByText('Earlier messages condensed')).toBeInTheDocument();
+      expect(screen.queryByText('Answer 0.')).not.toBeInTheDocument();
+      // The chat keeps its title, from the first question.
+      expect(screen.getByRole('heading', { name: 'Q0?' })).toBeInTheDocument();
+      fireEvent.click(show);
+      expect(screen.getByText('Answer 0.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('condenses with /compact and its focus, and says when there is nothing to condense', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: '/compact ' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(screen.getByRole('alert')).toHaveTextContent('There is nothing to condense yet.');
+      await chatOf(5);
+      fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
+      fireEvent.change(field, { target: { value: '/compact the drawer size' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(field).toHaveValue('');
+      await screen.findByText('Earlier messages condensed');
+      expect(bodyOf(5)).toMatchObject({ op: 'compact', focus: 'the drawer size' });
+    });
+
+    it('shows the chat, not the starters, when only condensed messages are left', async () => {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      await chatOf(5);
+      fetchMock.mockResolvedValueOnce(
+        new Response('{"code":"UNVERIFIED"}', {
+          status: 409,
+          headers: { 'content-type': 'application/json' },
+        })
+      );
+      await act(async () => {
+        await chatSession().compact();
+      });
+      expect(screen.getByText('Earlier messages condensed')).toBeInTheDocument();
+      expect(
+        screen.queryByText('Add a 1 × 1 bin for M3 screws to this layout.')
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Q0?' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'New chat' })).toBeInTheDocument();
+    });
+  });
+
+  // The session stays resting until a reload, so this test runs last.
   it('says that Ask AI is off until tomorrow, and takes no question', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);

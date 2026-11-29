@@ -7051,6 +7051,9 @@ const en: Record<string, string> = {
   'askAi.command.menu': 'Commands',
   'askAi.command.new': 'Start a new chat',
   'askAi.command.help': 'Show what Ask AI can do here',
+  'askAi.command.compact': 'Condense the earlier messages',
+  'askAi.command.compactArgs': '[focus]',
+  'askAi.command.compactNothing': 'There is nothing to condense yet.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',
@@ -7072,6 +7075,10 @@ const en: Record<string, string> = {
   'askAi.meter.hint':
     'Ask AI reads the whole chat again with each question. Past 90%, it condenses the earlier messages into a summary and keeps the last four questions and answers word for word.',
   'askAi.meter.compact': 'Compact now',
+  'askAi.earlier.label': 'Earlier messages condensed',
+  'askAi.earlier.show': 'Show',
+  'askAi.earlier.hide': 'Hide',
+  'askAi.condensing': 'Condensing the earlier messages…',
   'askAi.starter.add': 'Add a 1 × 1 bin for M3 screws to this layout.',
   'askAi.starter.room': 'Where is there room for another 2 × 2 bin?',
   'askAi.starter.printBed': 'How do I set the size of my print bed?',
@@ -7099,6 +7106,7 @@ const en: Record<string, string> = {
   'askAi.announce.answering': 'Ask AI is answering.',
   'askAi.announce.asking': 'Ask AI is waiting for your answer.',
   'askAi.announce.done': 'Ask AI answered.',
+  'askAi.announce.condensing': 'Ask AI is condensing the earlier messages.',
   'askAi.notice.refusal': 'Ask AI cannot answer this question. Ask it in another way.',
   'askAi.notice.truncated': 'The answer stopped before its end. Ask again for a shorter answer.',
   'askAi.notice.resting':

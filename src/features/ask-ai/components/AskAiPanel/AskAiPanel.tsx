@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
@@ -66,8 +66,12 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
   const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const working = chat.exchanges.some(isLive);
+  // Stop also ends a compaction, which holds the chat until it ends.
+  const working = chat.exchanges.some(isLive) || chat.compacting;
   const last = chat.exchanges.at(-1);
+  const started = chat.exchanges.length > 0 || chat.earlier.length > 0;
+  const [showEarlier, setShowEarlier] = useState(false);
+  const earlierId = useId();
 
   useEffect(() => {
     chatSession().restore();
@@ -127,6 +131,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
 
   function newChat(): void {
     setHelpOpen(false);
+    setShowEarlier(false);
     chatSession().newChat();
   }
 
@@ -160,6 +165,12 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
         setDraft('');
         setHelpOpen(true);
       },
+      compact: (focus) => {
+        if (!chatSession().canCompact()) return false;
+        setDraft('');
+        void chatSession().compact(focus || undefined);
+        return true;
+      },
     });
     if (failed !== null) setCommandError(t(failed));
   }
@@ -182,19 +193,22 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
   }
 
   // Once a chat spans tools, each question says where it was asked.
-  const mixedModes = new Set(chat.exchanges.map((exchange) => modeOf(exchange.page))).size > 1;
+  const shown = showEarlier ? [...chat.earlier, ...chat.exchanges] : chat.exchanges;
+  const mixedModes = new Set(shown.map((exchange) => modeOf(exchange.page))).size > 1;
 
-  const announcement = !last
-    ? ''
-    : isLive(last)
-      ? t('askAi.announce.answering')
-      : last.notice
-        ? t(`askAi.notice.${last.notice}`)
-        : last.status === 'asking'
-          ? t('askAi.announce.asking')
-          : last.status === 'done'
-            ? t('askAi.announce.done')
-            : '';
+  const announcement = chat.compacting
+    ? t('askAi.announce.condensing')
+    : !last
+      ? ''
+      : isLive(last)
+        ? t('askAi.announce.answering')
+        : last.notice
+          ? t(`askAi.notice.${last.notice}`)
+          : last.status === 'asking'
+            ? t('askAi.announce.asking')
+            : last.status === 'done'
+              ? t('askAi.announce.done')
+              : '';
 
   // The side sheet leaves the work usable beside it, so it is a landmark, not a dialog.
   const Landmark = variant === 'side' ? 'aside' : 'section';
@@ -221,8 +235,8 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
       }}
     >
       <AskAiHeader
-        title={chat.exchanges[0]?.question.trim() || t('askAi.newChat')}
-        onNewChat={chat.exchanges.length > 0 ? newChat : undefined}
+        title={(chat.earlier.at(0) ?? chat.exchanges.at(0))?.question.trim() || t('askAi.newChat')}
+        onNewChat={started ? newChat : undefined}
         newChatDisabled={working}
         onClose={onClose}
         touch={variant === 'sheet'}
@@ -235,8 +249,54 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
           className="h-full overflow-y-auto overscroll-contain px-4 py-4"
           onScroll={(event) => setAtEnd(nearEnd(event.currentTarget))}
         >
-          {chat.exchanges.length === 0 && (
+          {!started && (
             <AskAiEmpty mode={mode} disabled={resting} onStart={(question) => submit(question)} />
+          )}
+          {chat.earlier.length > 0 && (
+            <>
+              {showEarlier && (
+                <div id={earlierId} className="opacity-85">
+                  {chat.earlier.map((exchange) => (
+                    <AskAiAnswer
+                      key={exchange.id}
+                      exchange={exchange}
+                      showMode={mixedModes}
+                      toolMode={mode}
+                      last={false}
+                      plans={plans}
+                      showMe={showMe}
+                      onShowMe={showControl}
+                      onAnswer={() => undefined}
+                      onRetry={() => undefined}
+                      onFeedback={(value) => {
+                        const live = liveExchange(exchange.id);
+                        if (live) chatSession().sendFeedback(live, value);
+                      }}
+                      onOpenPlan={(plan) => void open(plan)}
+                    />
+                  ))}
+                </div>
+              )}
+              <p className="mt-1 mb-4 flex items-center justify-center gap-1.5 text-xs text-content-tertiary">
+                <span>{t('askAi.earlier.label')}</span>
+                <span aria-hidden="true">·</span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-controls={earlierId}
+                  aria-expanded={showEarlier}
+                  className="h-auto p-0 text-xs font-semibold text-accent hover:bg-transparent hover:underline"
+                  onClick={() => setShowEarlier(!showEarlier)}
+                >
+                  {showEarlier ? t('askAi.earlier.hide') : t('askAi.earlier.show')}
+                </Button>
+              </p>
+            </>
+          )}
+          {chat.compacting && (
+            <p className="mt-1 mb-4 text-center text-xs text-content-tertiary">
+              {t('askAi.condensing')}
+            </p>
           )}
           {chat.exchanges.map((exchange, i) => (
             <AskAiAnswer
@@ -262,7 +322,7 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
           ))}
           {helpOpen && <AskAiHelpCard mode={mode} onClose={() => setHelpOpen(false)} />}
         </div>
-        {!atEnd && chat.exchanges.length > 0 && (
+        {!atEnd && started && (
           <Button
             size="sm"
             variant="secondary"
@@ -306,6 +366,8 @@ export function AskAiPanel({ variant, mode, onClose, findControl, onLeave }: Ask
             onStop={() => chatSession().stop()}
             touch={variant === 'sheet'}
             placeholder={t(PLACEHOLDERS[mode])}
+            fill={chat.fill}
+            onCompact={chatSession().canCompact() ? () => void chatSession().compact() : undefined}
           />
         )}
       </footer>

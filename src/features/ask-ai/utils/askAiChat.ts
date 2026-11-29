@@ -119,5 +119,5 @@ export function chatSession(): Session {
 
 /** The session's own exchange for a snapshot's copy, which the session's actions take. */
 export function liveExchange(id: number): Exchange | undefined {
-  return state.exchanges.find((exchange) => exchange.id === id);
+  return [...state.exchanges, ...state.earlier].find((exchange) => exchange.id === id);
 }
