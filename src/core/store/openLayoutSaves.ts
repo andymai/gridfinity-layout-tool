@@ -115,14 +115,17 @@ const LEAVE_SAVES = 3;
  * Saves the open layout, then calls `leave` to put another layout in the
  * editor. `leave` runs in the same task as the check that storage holds the
  * layout as the editor has it, so no edit falls between the two. A failed save
- * leaves the editor as it is. A shared preview has nothing to save.
+ * leaves the editor as it is. A shared preview, and an unedited copy that sync
+ * pulled, have nothing to save.
  */
 export function leaveOpenLayout(leave: () => void): Promise<Result<Unit, StorageError>> {
   return queueLibraryWrite(async (library) => {
     let current = library;
     for (let save = 0; save < LEAVE_SAVES; save++) {
       const open = readOpenLayout();
-      if (!isRealLayoutId(open.id)) {
+      // Storage already holds this copy, or a newer one: a save would stamp
+      // this device's clock over a pulled copy and send it back to the cloud.
+      if (!isRealLayoutId(open.id) || savedLaterCopy(open) || isPulledCopy(open)) {
         leave();
         return OK;
       }

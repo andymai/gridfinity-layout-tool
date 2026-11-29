@@ -93,7 +93,14 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     // The panel focuses its question field when it is loaded; until then the dialog holds the focus.
     if (!container.contains(document.activeElement)) container.focus();
     const wrap = (event: KeyboardEvent): void => {
-      if (event.key !== 'Tab') return;
+      // A key on the page behind the overlay, as after Apply removes the focused
+      // card, reaches no editor shortcut. Escape closes the overlay before this runs.
+      if (event.key !== 'Tab') {
+        if (event.target instanceof Node && !container.contains(event.target)) {
+          event.stopPropagation();
+        }
+        return;
+      }
       const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE);
       const first = focusable.item(0) as HTMLElement | null;
       const last = focusable.item(focusable.length - 1) as HTMLElement | null;
@@ -167,12 +174,15 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
         {handoff}
         <TabletPanelOverlay isOpen={open} onClose={close} side="right">
           {open && (
+            // Keys in the dialog stay out of the editor shortcuts, as in a design-system dialog.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <div
               ref={overlayRef}
               role="dialog"
               aria-modal="true"
               aria-label={t('askAi.title')}
               tabIndex={-1}
+              onKeyDown={(event) => event.stopPropagation()}
               className="h-full outline-none"
             >
               {panel('overlay')}
