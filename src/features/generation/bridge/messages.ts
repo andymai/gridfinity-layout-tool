@@ -418,7 +418,16 @@ export interface ExportCombinedPayload {
     readonly printBed: { readonly widthMm: number; readonly depthMm: number };
     readonly nozzleSizeMm: number;
   };
+  /**
+   * Build only this part, without the bin. After a combined export runs out
+   * of memory, the main thread asks for each part it left on a new worker.
+   */
+  readonly only?: CombinedCompanion;
 }
+
+/** The parts a combined export builds after the bin. */
+export type CombinedCompanion =
+  'dividers' | 'lid' | 'feet' | 'slide-tray' | 'knife-rest' | 'slant-support';
 
 export interface GenerateSplitPreviewMessage {
   readonly type: 'GENERATE_SPLIT_PREVIEW';

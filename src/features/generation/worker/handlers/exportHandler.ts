@@ -16,8 +16,11 @@ import type {
   ExportFitTestMessage,
   ExportDividersMessage,
   ExportCombinedMessage,
+  ExportCombinedPayload,
+  CombinedCompanion,
   CombinedExportPiece,
 } from '../../bridge/types';
+import type { BinParams } from '@/shared/types/bin';
 import { dividerInterior, slottedHasDividers } from '@/shared/utils/slotMath';
 import { exportBin } from '../generators/binGenerator';
 import { deriveDimensions } from '../generators/pipeline/context';
@@ -35,7 +38,7 @@ import {
   buildAssembledFeetSolids,
   exportDetachableFeet,
 } from '../generators/detachableFeetOrchestrator';
-import { exportSlideTray } from '../generators/slideOrchestrator';
+import { exportSlideTray, shouldGenerateSlideTray } from '../generators/slideOrchestrator';
 import { buildKnifeRestSolid, exportKnifeRest } from '../generators/knifeRestBuilder';
 import {
   knifeRestMatedOffset,
@@ -57,6 +60,7 @@ import {
   reportProgress,
   classifyExportError,
   extractExportTransferBuffers,
+  latchOutOfMemory,
 } from './workerContext';
 import { buildPlacedSlantSupport, exportSlantSupport } from '../generators/slantSupportBuilder';
 import { planSlantSupport } from '@/shared/utils/slantPlan';
@@ -299,6 +303,97 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
   );
 }
 
+/** The parts a combined export builds after the bin, in the order it builds them. */
+const COMPANIONS: readonly CombinedCompanion[] = [
+  'dividers',
+  'lid',
+  'feet',
+  'slide-tray',
+  'knife-rest',
+  'slant-support',
+];
+
+function hasRemovableDividers(params: BinParams): boolean {
+  return params.style === 'slotted' && slottedHasDividers(params.slotConfig);
+}
+
+/** Whether the design has `companion`, by the test its exporter starts with. */
+function hasCompanion(companion: CombinedCompanion, params: BinParams): boolean {
+  switch (companion) {
+    case 'dividers':
+      return hasRemovableDividers(params);
+    case 'lid':
+      return shouldGenerateLid(params);
+    case 'feet':
+      return hasDetachableFeet(params.base);
+    case 'slide-tray':
+      return shouldGenerateSlideTray(params);
+    case 'knife-rest':
+      return planKnifeRest(params)?.style === 'companion';
+    case 'slant-support':
+      return planSlantSupport(params) !== null;
+  }
+}
+
+interface CompanionExport {
+  readonly pieces: readonly CombinedExportPiece[];
+  readonly lidFaceGroups?: readonly FaceGroupData[];
+}
+
+function labelled(label: string, exported: { readonly data: ArrayBuffer } | null): CompanionExport {
+  return { pieces: exported ? [{ data: exported.data, label }] : [] };
+}
+
+/** One companion's pieces, or none when the design does not have it. */
+async function exportCompanion(
+  companion: CombinedCompanion,
+  payload: ExportCombinedPayload
+): Promise<CompanionExport> {
+  const { params, format, tolerance, angularTolerance, bedFit } = payload;
+  switch (companion) {
+    case 'dividers':
+      return {
+        pieces: hasRemovableDividers(params)
+          ? await exportDividerPiecesSeparately(params, format, tolerance, angularTolerance, bedFit)
+          : [],
+      };
+    case 'lid': {
+      if (!shouldGenerateLid(params)) return { pieces: [] };
+      const lid = await exportLid(params, format, tolerance, angularTolerance);
+      // The lid comes out grid-less when separateStackPlate is on, because
+      // buildLid skips the fuse; the grid then ships as its own piece.
+      const plate = await exportStackPlate(params, format, tolerance, angularTolerance);
+      return {
+        pieces: [
+          ...(lid ? [{ data: lid.data, label: 'lid' }] : []),
+          ...(plate ? [{ data: plate.data, label: 'lid-baseplate' }] : []),
+        ],
+        lidFaceGroups: lid?.faceGroups,
+      };
+    }
+    case 'feet':
+      return labelled(
+        'feet',
+        await exportDetachableFeet(params, format, tolerance, angularTolerance)
+      );
+    case 'slide-tray':
+      return labelled(
+        'slide-tray',
+        await exportSlideTray(params, format, tolerance, angularTolerance)
+      );
+    case 'knife-rest':
+      return labelled(
+        'knife-rest',
+        await exportKnifeRest(params, format, tolerance, angularTolerance)
+      );
+    case 'slant-support':
+      return labelled(
+        'slant-support',
+        await exportSlantSupport(params, format, tolerance, angularTolerance)
+      );
+  }
+}
+
 /**
  * Combined bin + dividers export.
  *
@@ -309,14 +404,20 @@ export async function handleExportDividers(message: ExportDividersMessage): Prom
  * - No dividers: single bin piece (same as regular export)
  */
 export async function handleExportCombined(message: ExportCombinedMessage): Promise<void> {
-  const { params, requestId, format, tolerance, angularTolerance, separatePieces, bedFit } =
-    message.payload;
+  const { payload } = message;
+  const { params, requestId, format, separatePieces, only } = payload;
   await ensureDesignFonts(params);
 
   await runExport(
     requestId,
     'COMBINED_EXPORT_RESULT',
     async () => {
+      if (only) {
+        const part = await exportCompanion(only, payload);
+        reportProgress(requestId, 'merge', 1);
+        return { pieces: part.pieces, format, lidFaceGroups: part.lidFaceGroups };
+      }
+
       // Export the bin first (regenerates solid if needed). exportBin runs
       // at the fixed export tolerance; the explicit `tolerance` /
       // `angularTolerance` from the payload still flow into divider and lid
@@ -327,7 +428,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
         reportProgress(requestId, 'merge', p * 0.95)
       );
 
-      const hasDividers = params.style === 'slotted' && slottedHasDividers(params.slotConfig);
+      const hasDividers = hasRemovableDividers(params);
       // Lid emits a separate solid alongside the bin; included as its own
       // labeled piece for STL/3MF and folded into the STEP compound below.
       const hasLid = shouldGenerateLid(params);
@@ -444,56 +545,20 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
       // as separate labeled pieces. Every companion exporter below already
       // takes the format, so STEP falls through with no special casing.
       const pieces: CombinedExportPiece[] = [{ data: binResult.data, label: 'bin' }];
-      if (hasDividers) {
-        const dividerPieces = await exportDividerPiecesSeparately(
-          params,
-          format,
-          tolerance,
-          angularTolerance,
-          bedFit
-        );
-        pieces.push(...dividerPieces);
-      }
       let lidFaceGroups: readonly FaceGroupData[] | undefined;
-      if (hasLid) {
-        const lidExport = await exportLid(params, format, tolerance, angularTolerance);
-        if (lidExport) {
-          pieces.push({ data: lidExport.data, label: 'lid' });
-          lidFaceGroups = lidExport.faceGroups;
+      for (const [index, companion] of COMPANIONS.entries()) {
+        try {
+          const part = await exportCompanion(companion, payload);
+          pieces.push(...part.pieces);
+          lidFaceGroups ??= part.lidFaceGroups;
+        } catch (e) {
+          // The bin is done and its bytes live outside the kernel's heap, so
+          // they go back with the parts still to build. The main thread builds
+          // each of those on a new worker.
+          if (!latchOutOfMemory(e)) throw e;
+          const unfinished = COMPANIONS.slice(index).filter((c) => hasCompanion(c, params));
+          return { pieces, format, faceGroups: binResult.faceGroups, lidFaceGroups, unfinished };
         }
-        // Separate stack-grid baseplate ships as its own piece; the lid piece
-        // above already comes out grid-less because buildLid skips the fuse
-        // when separateStackPlate is on. Returns null unless opted in.
-        const plateExport = await exportStackPlate(params, format, tolerance, angularTolerance);
-        if (plateExport) {
-          pieces.push({ data: plateExport.data, label: 'lid-baseplate' });
-        }
-      }
-
-      // Detachable feet ship as their own plate. Returns null unless the bin
-      // actually has them, so no gate here either.
-      const feetExport = await exportDetachableFeet(params, format, tolerance, angularTolerance);
-      if (feetExport) {
-        pieces.push({ data: feetExport.data, label: 'feet' });
-      }
-
-      // The sliding tray is the part that RIDES the rail the bin carries. It
-      // returns null for every config the resolver rejects, so no gate here.
-      const trayExport = await exportSlideTray(params, format, tolerance, angularTolerance);
-      if (trayExport) {
-        pieces.push({ data: trayExport.data, label: 'slide-tray' });
-      }
-
-      // The knife block's handle rest, in its own print frame. Returns null for
-      // every design without a companion rest, so no gate here either.
-      const restExport = await exportKnifeRest(params, format, tolerance, angularTolerance);
-      if (restExport) {
-        pieces.push({ data: restExport.data, label: 'knife-rest' });
-      }
-
-      const supportExport = await exportSlantSupport(params, format, tolerance, angularTolerance);
-      if (supportExport) {
-        pieces.push({ data: supportExport.data, label: 'slant-support' });
       }
 
       reportProgress(requestId, 'merge', 1);
