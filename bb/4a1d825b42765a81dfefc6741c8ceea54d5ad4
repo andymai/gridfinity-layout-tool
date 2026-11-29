@@ -1,0 +1,37 @@
+src/features/generation/bridge/bridgeTypes.ts
+  s_cbdce95362cca9::t_20c8c29afbfbbf 167-172
+  s_0eaada1aff8e6a::t_334621d7be1975 166
+src/features/generation/bridge/GenerationBridge.ts
+  s_cbdce95362cca9::t_46d117fcb41491 45
+  s_cbdce95362cca9::t_d52a9a6943fa28 425
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_cbdce95362cca9::t_c0da0f1dd2a4e9 873-899,901-903
+  s_0eaada1aff8e6a::t_9e4a4e4a7eeb14 900
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_d12325e0f2f23e 39
+  s_cbdce95362cca9::t_959f8efa1ccfc1 152-155,158,170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb4a1d825b42765a81dfefc6741c8ceea54d5ad4",
+  "prompts": {},
+  "sessions": {
+    "s_0eaada1aff8e6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18064946-4471-43f0-a5e5-f15b03b56205",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
