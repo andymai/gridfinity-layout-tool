@@ -221,6 +221,16 @@ describe('downscalePhotoWith', () => {
     expect(result.value.size).toBeLessThan(PHOTO_MAX_BYTES);
   });
 
+  it('tries the smallest size before it gives up', async () => {
+    // Fits only at a long edge of 320 px, which the quarter steps from 1568 skip.
+    const bytesAt = (_q: number, pixels: number) => (pixels > 320 * 240 ? PHOTO_MAX_BYTES : 0);
+    const { stand, plans } = platform({ turnsUpright: false, bytesAt });
+    const result = await downscalePhotoWith(phonePhoto(1), stand);
+    if (!isOk(result)) throw new Error(result.error.code);
+    expect(result.value).toMatchObject({ width: 320, height: 240 });
+    expect(plans.at(-1)).toMatchObject({ width: 320, height: 240 });
+  });
+
   it('gives the SHA-256 of the bytes it returns', async () => {
     const { stand } = platform({ turnsUpright: false, bytesAt: small });
     const result = await downscalePhotoWith(phonePhoto(3), stand);

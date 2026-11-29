@@ -149,6 +149,42 @@ describe('inwardDeviation', () => {
     expect(inwardDeviation({ path: cut, holes: [] }, spiked)).toBeGreaterThan(0.007);
   });
 
+  it('measures a curve, not only its chords, where it bows into the pocket', () => {
+    // The bottom edge bows up to an analytic peak 0.00064 mm above the
+    // original's bottom, while chords at a coarse tolerance pass under it.
+    const bowed: PathPoint[] = [
+      { x: 0, y: 0, handleIn: null, handleOut: { dx: 20 / 3, dy: 1 }, symmetric: false },
+      {
+        x: 20,
+        y: 0,
+        handleIn: { dx: 40 / 3 - 20, dy: 0.3237735849 },
+        handleOut: null,
+        symmetric: false,
+      },
+      corner(20, 2),
+      corner(0, 2),
+    ];
+    const above = {
+      outline: [
+        { x: 0, y: 0.5248386 },
+        { x: 20, y: 0.5248386 },
+        { x: 20, y: 2 },
+        { x: 0, y: 2 },
+      ],
+      holes: [],
+    };
+    // The peak, from the cubic itself rather than from any flattening.
+    let peak = 0;
+    for (let i = 0; i <= 100_000; i++) {
+      const t = i / 100_000;
+      const y = 3 * (1 - t) ** 2 * t * 1 + 3 * (1 - t) * t ** 2 * 0.3237735849;
+      peak = Math.max(peak, y);
+    }
+    const intrusion = peak - 0.5248386;
+    expect(intrusion).toBeGreaterThan(0.0006);
+    expect(inwardDeviation({ path: bowed, holes: [] }, above)).toBeGreaterThanOrEqual(intrusion);
+  });
+
   it('measures curves as the builder cuts them, where chords cut inside the curve', () => {
     // A circle of radius 10 drawn as four cubics, the standard approximation
     // that never dips inside the true circle; the dense original lies on it.

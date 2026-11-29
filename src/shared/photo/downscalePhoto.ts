@@ -124,10 +124,11 @@ export async function downscalePhotoWith<B extends PhotoBitmap>(
       stored !== 1 && !(await platform.decodeTurnsUpright()) ? stored : 1;
     const long = Math.max(bitmap.width, bitmap.height);
     const smallest = Math.min(MIN_EDGE_PX, long);
+    // Each try a quarter shorter, and the smallest size last of all.
     for (
       let edge = Math.min(PHOTO_MAX_EDGE_PX, long);
-      edge >= smallest;
-      edge = Math.floor(edge * SHRINK)
+      edge > 0;
+      edge = edge > smallest ? Math.max(smallest, Math.floor(edge * SHRINK)) : 0
     ) {
       const plan = photoDrawPlan(bitmap.width, bitmap.height, turn, edge);
       const canvas = platform.render(bitmap, plan);

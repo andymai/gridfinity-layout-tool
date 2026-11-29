@@ -18,8 +18,12 @@ export interface CleanedRings {
 
 /** Spacing, in mm, of the points measured along every ring. */
 const SAMPLE_MM = 0.02;
-/** Chord tolerance, in mm, for the cleaned outline's curves as drawn. */
-const DRAWN_TOLERANCE_MM = 0.002;
+/**
+ * Chord tolerance, in mm, for the cleaned outline's curves as drawn: where a
+ * curve bows into the pocket its chords pass outside it, so this is how far
+ * the measure of the chords can miss the curve.
+ */
+const DRAWN_TOLERANCE_MM = 0.00002;
 /** A corner this close to an edge counts as on it. */
 const ON_EDGE_MM = 1e-9;
 /** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
@@ -340,9 +344,10 @@ export class InwardGauge {
 /**
  * How far, in mm, `cleaned` falls inside `original`, as drawn or as the
  * builder cuts it: 0 when the cleaned pocket holds the whole original. The
- * distance is measured at points 0.02 mm apart. When those find nothing but
- * an exact test finds the pocket does not hold the original, the result is
- * half that spacing added to what they found: a shortfall they cannot size.
+ * distance is measured at points 0.02 mm apart. When they find less than
+ * half that spacing but an exact test finds the pocket does not hold the
+ * original, half the spacing is added, so a pocket that fails to hold never
+ * measures near 0.
  */
 export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
   return new InwardGauge(original).measure(cleaned);
