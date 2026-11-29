@@ -218,6 +218,9 @@ opened, so settings never compound, and on the outline as drawn:
 its smallest box and fits it at `EDIT_FIT_MM` before it lands. A shape traced
 in another's island turns and packs with that host.
 
+`neverInward` pushes the fit out until `inwardDeviation` is 0. Ghost pockets
+(`store/ghostPockets.ts`) never write the design.
+
 ## Point editing
 
 `getRotatedBounds` is the one footprint function: it reads a path by its

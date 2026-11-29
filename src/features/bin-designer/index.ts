@@ -25,6 +25,10 @@ export {
   loadRegistry,
   subscribeToRegistry,
 } from './store';
+// Ghost pockets on the cutout board: a proposed change shown without touching
+// the design, for Ask AI's cutout preview to drive from the shell.
+export { showGhostPockets, clearGhostPockets, useGhostPockets } from './store';
+export type { GhostPockets } from './store';
 
 // --- Design preview ---
 // A proposed design shown over the live 3D view. It writes nothing to the

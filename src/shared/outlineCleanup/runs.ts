@@ -128,9 +128,16 @@ interface Line {
 
 /**
  * The axis-square line through `run`, when the run is straight, long enough,
- * and within a few degrees of `axisAngle` or square to it.
+ * and within a few degrees of `axisAngle` or square to it. With `side` 0 it
+ * runs through the run's middle; otherwise it moves out to the run's furthest
+ * point on that side, `side` times the run's right-hand normal.
  */
-function squaredLine(run: readonly Pt[], axisAngle: number, tolerance: number): Line | null {
+function squaredLine(
+  run: readonly Pt[],
+  axisAngle: number,
+  tolerance: number,
+  side: number
+): Line | null {
   const a = run[0];
   const b = run[run.length - 1];
   const length = len(sub(b, a));
@@ -145,7 +152,21 @@ function squaredLine(run: readonly Pt[], axisAngle: number, tolerance: number): 
     x: 0,
     y: 0,
   });
-  return { at: mean, dir: { x: Math.cos(snapped), y: Math.sin(snapped) } };
+  const dir = { x: Math.cos(snapped), y: Math.sin(snapped) };
+  if (side === 0) return { at: mean, dir };
+  const n = { x: side * dir.y, y: -side * dir.x };
+  const reach = Math.max(...run.map((p) => (p.x - mean.x) * n.x + (p.y - mean.y) * n.y));
+  return { at: { x: mean.x + n.x * reach, y: mean.y + n.y * reach }, dir };
+}
+
+function signedArea(ring: readonly Pt[]): number {
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return area / 2;
 }
 
 function intersect(l1: Line, l2: Line): Pt | null {
@@ -300,7 +321,25 @@ function piecesOf(run: readonly Pt[], tolerance: number, between: boolean): Piec
   return out;
 }
 
-function fitSteps(run: readonly Pt[], tolerance: number, curves: boolean): Step[] {
+/**
+ * A cubic whose handle reaches past its own chord can loop back over itself,
+ * which a fit to noisy points at a fine tolerance sometimes gives.
+ */
+function loops(b: Cubic): boolean {
+  const chord = Math.hypot(b[3][0] - b[0][0], b[3][1] - b[0][1]);
+  const reach = Math.max(
+    Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1]),
+    Math.hypot(b[2][0] - b[3][0], b[2][1] - b[3][1])
+  );
+  return reach > chord;
+}
+
+function fitSteps(
+  run: readonly Pt[],
+  tolerance: number,
+  curves: boolean,
+  loopFree = false
+): Step[] {
   const end = run[run.length - 1];
   const lines = () =>
     simplifyRdp(run, tolerance)
@@ -319,7 +358,7 @@ function fitSteps(run: readonly Pt[], tolerance: number, curves: boolean): Step[
   } catch {
     cubics = [];
   }
-  if (cubics.length === 0) return lines();
+  if (cubics.length === 0 || (loopFree && cubics.some(loops))) return lines();
   return cubics.map((b, i) => ({
     to: i === cubics.length - 1 ? end : { x: b[3][0], y: b[3][1] },
     c1: { x: b[1][0], y: b[1][1] },
@@ -335,6 +374,14 @@ export interface FitOptions {
   readonly axisAngle: number | null;
   /** The corner window, in mm. */
   readonly window: number;
+  /**
+   * The side of the ring a squared edge keeps to: out at the ring's furthest
+   * point outside it, or in at its furthest point inside. Absent, a squared
+   * edge runs through the middle of what it squares.
+   */
+  readonly keep?: 'outside' | 'inside';
+  /** Fit a stretch as lines where its curves could loop back over themselves. */
+  readonly loopFree?: boolean;
 }
 
 /**
@@ -343,15 +390,20 @@ export interface FitOptions {
  * them fitted as curves or fine straight steps.
  */
 export function fitRing(ring: readonly Pt[], options: FitOptions): PathPoint[] {
-  const { tolerance, curves, axisAngle, window } = options;
+  const { tolerance, curves, axisAngle, window, keep, loopFree = false } = options;
   const corners = findCorners(ring, window);
   const stops = corners.length === 0 ? [0] : corners;
   const pieces = stops.flatMap((from, k) =>
     piecesOf(slice(ring, from, stops[(k + 1) % stops.length]), tolerance, corners.length > 0)
   );
   const m = pieces.length;
+  // The right-hand normal of a ring that winds positively points out of it.
+  const outward = Math.sign(signedArea(ring));
+  const side = keep === undefined ? 0 : keep === 'outside' ? outward : -outward;
   const lines = pieces.map((piece) =>
-    piece.straight && axisAngle !== null ? squaredLine(piece.points, axisAngle, tolerance) : null
+    piece.straight && axisAngle !== null
+      ? squaredLine(piece.points, axisAngle, tolerance, side)
+      : null
   );
   // Where each piece starts, moved onto the squared lines either side of it.
   const at = pieces.map((piece, k) => {
@@ -370,7 +422,9 @@ export function fitRing(ring: readonly Pt[], options: FitOptions): PathPoint[] {
       steps.push({ to: stop });
       return;
     }
-    steps.push(...fitSteps([at[k], ...piece.points.slice(1, -1), stop], tolerance, curves));
+    steps.push(
+      ...fitSteps([at[k], ...piece.points.slice(1, -1), stop], tolerance, curves, loopFree)
+    );
   });
   return toPathPoints(at[0], steps);
 }

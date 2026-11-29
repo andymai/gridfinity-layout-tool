@@ -188,8 +188,8 @@ export function PathEditOverlay3D({
           active={pull?.active ?? false}
         />
       )}
-      <group position={[cx, cy, 0]} rotation={[0, 0, turn]}>
-        <group position={[-cx, -cy, 0]}>
+      <group position={[cx, cy, 0]} rotation={[0, 0, turn]} renderOrder={OVERLAY_RENDER_ORDER}>
+        <group position={[-cx, -cy, 0]} renderOrder={OVERLAY_RENDER_ORDER}>
           {dots &&
             rings.flatMap((path, ring) =>
               path.map((pt, i) => {
@@ -197,7 +197,7 @@ export function PathEditOverlay3D({
                 // All handles visible in edit mode (Figma behavior)
 
                 return (
-                  <group key={`${ring}-${i}`}>
+                  <group key={`${ring}-${i}`} renderOrder={OVERLAY_RENDER_ORDER}>
                     {/* Handle lines and dots (visible for selected vertex) */}
                     {pt.handleIn && (
                       <HandleLine
@@ -296,6 +296,7 @@ function VertexHandle({
     <group
       position={[x, y, Z]}
       scale={[scale, scale, 1]}
+      renderOrder={OVERLAY_RENDER_ORDER}
       onPointerDown={onPointerDown}
       onPointerEnter={useCallback(() => setHovered(true), [])}
       onPointerLeave={useCallback(() => setHovered(false), [])}
@@ -388,6 +389,7 @@ function HandleLine({
       <group
         position={[handleX, handleY, Z]}
         scale={[scale, scale, 1]}
+        renderOrder={OVERLAY_RENDER_ORDER}
         onPointerDown={onPointerDown}
         onPointerEnter={useCallback(() => setHovered(true), [])}
         onPointerLeave={useCallback(() => setHovered(false), [])}
