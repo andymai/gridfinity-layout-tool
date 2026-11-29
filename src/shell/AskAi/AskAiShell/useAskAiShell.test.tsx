@@ -196,6 +196,25 @@ describe('useAskAiShell', () => {
     expect(screen.getByRole('main')).toHaveTextContent('no button');
   });
 
+  it('fits the layout grid when a resize moves the open panel from the dock to the side sheet', () => {
+    vi.useFakeTimers();
+    const fit = vi.fn();
+    window.addEventListener('fit-to-screen', fit);
+    useAskAiStore.getState().setOpen(true);
+    const { rerender } = render(<App mode="layout" />);
+    vi.advanceTimersByTime(300);
+    expect(fit).not.toHaveBeenCalled();
+    width.value = 1180;
+    rerender(<App mode="layout" />);
+    vi.advanceTimersByTime(300);
+    expect(fit).toHaveBeenCalledTimes(1);
+    act(() => useAskAiStore.getState().setOpen(false));
+    vi.advanceTimersByTime(300);
+    expect(fit).toHaveBeenCalledTimes(1);
+    window.removeEventListener('fit-to-screen', fit);
+    vi.useRealTimers();
+  });
+
   it('fits the layout grid again after the dock opens or Inspector comes back', () => {
     vi.useFakeTimers();
     const fit = vi.fn();

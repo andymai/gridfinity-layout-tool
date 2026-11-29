@@ -92,21 +92,23 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     useViewStore.getState().setRightPanelYielded(yields);
   }, [yields]);
 
-  // Only the dock changes the grid's room, so the drawer fits to it again.
-  const refits = variant === 'dock' && mode === 'layout';
-  const first = useRef(true);
+  // The grid's room changes when the open dock comes or goes in the layout
+  // editor, by the reader or by a resize across 1280 px, and when the right
+  // panel shows beside it. The drawer then fits to the new room. The side
+  // sheet lies over the work and changes no room.
+  const docked = variant === 'dock' && mode === 'layout' && open;
+  const gridRoom = docked ? (inspectorShown ? 'dock+panel' : 'dock') : 'none';
+  const lastRoom = useRef(gridRoom);
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    if (!refits) return;
+    if (lastRoom.current === gridRoom) return;
+    lastRoom.current = gridRoom;
+    if (mode !== 'layout') return;
     const timer = window.setTimeout(
       () => window.dispatchEvent(new CustomEvent('fit-to-screen')),
       REFIT_DELAY_MS
     );
     return () => window.clearTimeout(timer);
-  }, [refits, open, inspectorShown]);
+  }, [gridRoom, mode]);
 
   // Ctrl or Cmd with I opens Ask AI from anywhere in a tool, also from a field.
   // Capture phase: the tablet overlay and the phone sheet keep keys from the
