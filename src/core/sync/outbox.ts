@@ -107,17 +107,22 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
 }
 
 /**
- * The enqueues of this page, one after another in call order. An enqueue that
- * runs again after a lost connection must not land after a later one.
+ * The enqueues, discards and clears of this page, one after another in call
+ * order. An enqueue that runs again after a lost connection must not land
+ * after a later call, and a clear must also remove what waits before it.
  */
-let enqueues: Promise<unknown> = Promise.resolve();
+let writes: Promise<unknown> = Promise.resolve();
+
+function inCallOrder<T>(write: () => Promise<T>): Promise<T> {
+  const next = writes.then(write);
+  writes = next.catch(() => undefined);
+  return next;
+}
 
 export function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
   if (inputs.length === 0) return Promise.resolve();
   const now = Date.now();
-  const write = enqueues.then(() => writeEntries(inputs, now));
-  enqueues = write.catch(() => undefined);
-  return write;
+  return inCallOrder(() => writeEntries(inputs, now));
 }
 
 async function writeEntries(inputs: readonly EnqueueInput[], now: number): Promise<void> {
@@ -272,9 +277,11 @@ export async function rescheduleWithoutAttempt(
  * engine determines an entry is no longer applicable (e.g. user
  * signed out before we drained it).
  */
-export async function discard(kind: SyncKind, id: string): Promise<void> {
-  const db = await outboxDb.get();
-  await db.delete(STORE_NAME, entryKey(kind, id));
+export function discard(kind: SyncKind, id: string): Promise<void> {
+  return inCallOrder(async () => {
+    const db = await outboxDb.get();
+    await db.delete(STORE_NAME, entryKey(kind, id));
+  });
 }
 
 /**
@@ -282,9 +289,11 @@ export async function discard(kind: SyncKind, id: string): Promise<void> {
  * leaking into the next signed-in user's outbox if they sign in on
  * the same device.
  */
-export async function clearAll(): Promise<void> {
-  const db = await outboxDb.get();
-  await db.clear(STORE_NAME);
+export function clearAll(): Promise<void> {
+  return inCallOrder(async () => {
+    const db = await outboxDb.get();
+    await db.clear(STORE_NAME);
+  });
 }
 
 /**
@@ -294,5 +303,5 @@ export async function clearAll(): Promise<void> {
  */
 export function __resetForTests(): void {
   outboxDb.close();
-  enqueues = Promise.resolve();
+  writes = Promise.resolve();
 }

@@ -288,6 +288,26 @@ describe('discard / clearAll', () => {
     await clearAll();
     expect(await getAll()).toEqual([]);
   });
+
+  // Sign-out clears the outbox, so the last account's changes never sync
+  // under the next one. Enqueues that were waiting must land before the clear.
+  it('clearAll also clears the enqueues that wait in line before it', async () => {
+    const waiting = [
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
+      enqueue({ kind: 'designs', id: 'b', modifiedAt: 1000, op: 'put' }),
+    ];
+    await Promise.all([...waiting, clearAll()]);
+    expect(await getAll()).toEqual([]);
+  });
+
+  it('discard also removes an entry whose enqueue waits in line before it', async () => {
+    const waiting = [
+      enqueue({ kind: 'layouts', id: 'a', modifiedAt: 1000, op: 'put' }),
+      enqueue({ kind: 'layouts', id: 'b', modifiedAt: 1000, op: 'put' }),
+    ];
+    await Promise.all([...waiting, discard('layouts', 'b')]);
+    expect((await getAll()).map((e) => e.id)).toEqual(['a']);
+  });
 });
 
 describe('persistence across reload', () => {
