@@ -3,7 +3,7 @@ import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { binId, designId, gridUnits, heightUnits } from '@/core/types';
 import type { Bin } from '@/core/types';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
-import { resizeBlockedBySupport, resizeOrder } from './resizeSupport';
+import { resizeBlockedBySupport, resizeOrder, supportBreaks } from './resizeSupport';
 
 const DESIGN = designId('d1');
 const size = (height: number) => ({ width: 2, depth: 1, height });
@@ -185,5 +185,42 @@ describe('resizeBlockedBySupport', () => {
     });
     const order = resizeOrder([ahead, behind], { width: 1, depth: 3, height: 6 }, row);
     expect(order.map((b) => b.id)).toEqual(['behind', 'ahead']);
+  });
+});
+
+describe('supportBreaks', () => {
+  const grown = (bins: readonly Bin[], ids: readonly string[], height: number) => ({
+    ...layout,
+    bins: bins.map((bin) => (ids.includes(bin.id) ? { ...bin, height: heightUnits(height) } : bin)),
+  });
+
+  it('names each placement whose support the changed design grows onto a bin', () => {
+    registerLinkedSlantResolver(() => ({ config: BACK, width: 2, depth: 1, height: 6 }));
+    const after = grown(layout.bins, ['resized', 'sibling'], 12);
+    const broken = supportBreaks(layout, after, DESIGN, () => ({
+      config: BACK,
+      width: 2,
+      depth: 1,
+      height: 12,
+    }));
+    expect([...broken]).toEqual(['sibling']);
+  });
+
+  it('reads the support before the change with the saved facts, so a new problem never looks old', () => {
+    // Saved: no slant. Changed: a slant whose support reaches the bin behind.
+    registerLinkedSlantResolver(() => ({ width: 2, depth: 1, height: 6 }));
+    const after = grown(layout.bins, ['resized', 'sibling'], 12);
+    const broken = supportBreaks(layout, after, DESIGN, () => ({
+      config: BACK,
+      width: 2,
+      depth: 1,
+      height: 12,
+    }));
+    expect(broken.has(binId('sibling'))).toBe(true);
+  });
+
+  it('names no placement when every support still fits', () => {
+    registerLinkedSlantResolver(() => ({ config: BACK, width: 2, depth: 1, height: 6 }));
+    expect(supportBreaks(layout, layout, DESIGN, (facts) => facts).size).toBe(0);
   });
 });

@@ -35,7 +35,7 @@ import {
 } from '@/features/bin-designer/store/customBinRegistry';
 import { STAGING_ID } from '@/core/constants';
 import { planSiblingCascade } from '@/features/design-linking/domain/linkingRules';
-import { resizeOrder } from '@/features/design-linking/domain/resizeSupport';
+import { resizeOrder, supportBreaks } from '@/features/design-linking/domain/resizeSupport';
 import { createBinSyncUpdate } from '@/features/design-linking/domain/syncOperations';
 import { getEnglishTranslation } from '@/i18n';
 import type { TFunction } from '@/i18n';
@@ -43,7 +43,6 @@ import type { Mutations } from '@/shared/contexts';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
-import { withLinkedSlantFacts } from '@/shared/utils/placedSlant';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { designRules } from './designRules';
@@ -136,7 +135,7 @@ function placementPlan(syncable: readonly Bin[], size: Size, layout: Layout) {
     resize.push(bin);
     bins = bins.map((other) => (other.id === bin.id ? moved : other));
   }
-  return { resize, unlink };
+  return { resize, unlink, layout: { ...layout, bins } };
 }
 
 /**
@@ -156,13 +155,15 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
   const { layout } = useLayoutStore.getState();
   const linked = layout.bins.filter((bin) => bin.linkedDesignId === id);
   const cascade = planSiblingCascade(linked, size, layout);
-  // Each placement reads its slant and support from the design, so the checks use the changed design.
+  const placed = placementPlan(cascade.syncable, size, layout);
+  // Each support reads the design, so the changed design's facts after the
+  // resize are compared with the saved facts before it.
   const facts = factsOf(after);
-  const { resize, unlink } = withLinkedSlantFacts(
-    toDesignId(id),
-    (saved) => (saved === undefined ? undefined : facts),
-    () => placementPlan(cascade.syncable, size, layout)
+  const broken = supportBreaks(layout, placed.layout, toDesignId(id), (saved) =>
+    saved === undefined ? undefined : facts
   );
+  const resize = placed.resize.filter((bin) => !broken.has(bin.id));
+  const unlink = [...placed.unlink, ...placed.resize.filter((bin) => broken.has(bin.id))];
   return {
     plan: {
       ...plan,
@@ -309,8 +310,7 @@ const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
 
 /**
  * The registry entry of a design, from its applied settings, as the autosave
- * writes it a second later. The linked bins then resize with the design's own
- * facts, such as its assembled height and its slant.
+ * writes it a second later, so the layout reads the new facts at once.
  */
 function refreshRegistry(id: string, settings: Settings): void {
   const ref = loadRegistry().find((entry) => entry.id === id);
@@ -438,12 +438,13 @@ export async function applyDesignCall(
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
-  const applied = useDesignerStore.getState().params as unknown as Settings;
-  if (open.id !== null) refreshRegistry(open.id, applied);
-  const linked = linkedPlan(open.id, open.params, applied, 0);
+  // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab
     ? { resized: 0, unlinked: 0 }
-    : resizeLinked(mutations, sizeOf(applied), linked.resize, linked.unlink);
+    : resizeLinked(mutations, sizeOf(prepared.params), planned.resize, planned.unlink);
+  if (open.id !== null) {
+    refreshRegistry(open.id, useDesignerStore.getState().params as unknown as Settings);
+  }
   undos.set(call.id, {
     designId: open.id,
     paramsBefore: before,
