@@ -191,6 +191,9 @@ export function optOutAnalytics(): void {
 export function optInAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_in_capturing();
+    // Opting out deleted the stable ID. Identify the new one now, as the next
+    // load would, so the email contact lands on the person that stays.
+    posthogInstance.identify(getStableUserId());
     void import('./emailContact').then(({ resyncEmailContact }) => resyncEmailContact());
     // A launch from the installed app while analytics was off went unrecorded.
     void import('./events').then(({ noteCurrentDisplayMode }) => noteCurrentDisplayMode());
