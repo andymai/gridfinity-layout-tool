@@ -124,8 +124,11 @@ export class GenerationBridge {
   pendingResolve: ((result: GenerationResult) => void) | null = null;
   pendingReject: ((error: Error) => void) | null = null;
   pendingSend: (() => void) | null = null;
-  /** The pending generation waits for `resumePreview` while an export recovers. */
-  private previewHeld = false;
+  /**
+   * Set by an export while it recovers, and kept through generation cleanup:
+   * every generation waits for `resumePreview`, an edit's new one too.
+   */
+  previewsHeld = false;
   onProgress: ProgressCallback | null = null;
   private requestCounter = 0;
   private destroyed = false;
@@ -451,10 +454,11 @@ export class GenerationBridge {
   /**
    * Stop the pending generation, in flight or in its debounce, but keep its
    * promise: the preview hook ignores a cancelled generation, so a cancel
-   * would leave the preview loading until the next edit. A newer generation
-   * cancels it as usual.
+   * would leave the preview loading until the next edit. Until
+   * `resumePreview`, a newer generation replaces it as usual but waits too.
    */
   holdPreview(): void {
+    this.previewsHeld = true;
     if (!this.pendingSend) return;
     if (this.debounceTimer !== null) {
       clearTimeout(this.debounceTimer);
@@ -463,13 +467,12 @@ export class GenerationBridge {
     this.clearGenerationTimer();
     // A late answer to the old request belongs to no one now.
     this.currentRequestId = null;
-    this.previewHeld = true;
   }
 
-  /** Send the held generation again, to the current worker. */
+  /** Send the generation that waits, if any, to the current worker. */
   resumePreview(): void {
-    if (!this.previewHeld) return;
-    this.previewHeld = false;
+    if (!this.previewsHeld) return;
+    this.previewsHeld = false;
     this.pendingSend?.();
   }
 
@@ -816,7 +819,6 @@ export class GenerationBridge {
     this.pendingResolve = null;
     this.pendingReject = null;
     this.pendingSend = null;
-    this.previewHeld = false;
     this.currentRequestId = null;
     this.onProgress = null;
     this.binCache.clearPending();

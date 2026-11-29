@@ -860,6 +860,66 @@ describe('GenerationBridge', () => {
       expect(generateRequests(lidWorker)).toHaveLength(1);
     });
 
+    /** Start an export whose bin answers with a part left, and wait for that part's request. */
+    async function startPartRecovery() {
+      const { done } = await startCombined();
+      const first = getWorker();
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      await vi.advanceTimersByTimeAsync(10);
+      return { done, lidWorker: getWorker() };
+    }
+
+    it('holds a preview that an edit requests while a part runs, then runs it', async () => {
+      const { done, lidWorker } = await startPartRecovery();
+
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+      expect(await stateOf(generation)).toBe('pending');
+
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(lidWorker).payload.requestId,
+        pieces: [piece('lid')],
+        format: 'stl',
+      });
+      await done;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
+    });
+
+    it('leaves a held preview to the newer export that supersedes the one that held it', async () => {
+      const { done: older, lidWorker } = await startPartRecovery();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
+      expect(generateRequests(lidWorker)).toHaveLength(0);
+
+      const newerRequest = combinedRequests(lidWorker).find((r) => r.payload.only === undefined);
+      if (!newerRequest) throw new Error('the newer export sent no request');
+      lidWorker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: newerRequest.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+      await newer;
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(generateRequests(lidWorker)).toHaveLength(1);
+      expect(await stateOf(generation)).toBe('pending');
+    });
+
     // A newer export sent before the older one's answer lands on a worker
     // that the older one's parts left crashed, and the worker refuses it.
     it('runs a newer export again when the crashed worker refuses it', async () => {

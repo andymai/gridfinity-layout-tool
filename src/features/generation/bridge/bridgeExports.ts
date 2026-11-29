@@ -243,8 +243,9 @@ export async function exportCombined(
     return await exportWithRecovery();
   } finally {
     // Only once the export is over, so the preview cannot take the memory
-    // that the export's parts need.
-    ctx.resumePreview();
+    // that the export's parts need. A newer combined export owns the worker
+    // and the held preview now, and resumes it when it is over.
+    if (isLatest()) ctx.resumePreview();
   }
 }
 

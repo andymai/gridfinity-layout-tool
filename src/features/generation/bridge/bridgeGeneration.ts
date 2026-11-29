@@ -38,6 +38,8 @@ export interface BridgeGenerationContext {
   pendingReject: ((error: Error) => void) | null;
   /** Posts the pending request under a new id; `resumePreview` sends it again. */
   pendingSend: (() => void) | null;
+  /** While an export recovers, a new request waits for `resumePreview`. */
+  readonly previewsHeld: boolean;
   currentRequestId: string | null;
   onProgress: ProgressCallback | null;
   cancelCurrentRequest: () => void;
@@ -253,6 +255,7 @@ function dispatchGeneration(
     };
     ctx.pendingSend = send;
 
+    if (ctx.previewsHeld) return;
     if (dispatch.debounce) {
       ctx.debounceTimer = setTimeout(() => {
         ctx.debounceTimer = null;
