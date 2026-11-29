@@ -13,6 +13,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { gridUnits, heightUnits, mm } from '@/core/types';
 
 describe('useDrawerSettings', () => {
@@ -547,6 +548,37 @@ describe('useDrawerSettings', () => {
 
       act(() => result.current.handleMeasuredCommit(21, 300));
       expect(result.current.drawerNoFit).toBeNull();
+    });
+
+    it('drops the offer when undo restores the measurement it was not made for', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(20, 20));
+      act(() => result.current.handleMeasuredCommit(38, 38));
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 0.5, depth: 0.5 })
+      );
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.measuredMm).toEqual({ width: 20, depth: 20 });
+      expect(result.current.drawerNoFit).not.toBeNull();
+      expect(result.current.drawerFitSuggestion).toBeNull();
+    });
+
+    it('drops an offer that no longer fits once undo restores a smaller measurement', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(400, 300));
+      act(() => result.current.handleMeasuredCommit(500, 300));
+      expect(result.current.drawerFitSuggestion).toEqual(
+        expect.objectContaining({ width: 11.5, depth: 7 })
+      );
+
+      act(() => useHistoryStore.getState().undo());
+
+      expect(result.current.measuredMm).toEqual({ width: 400, depth: 300 });
+      expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
     it('offers no suggestion when the grid already fits', () => {
