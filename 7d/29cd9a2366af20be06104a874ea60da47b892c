@@ -1,0 +1,21 @@
+src/shared/hooks/useLayoutSwitcher.test.ts
+  s_cbdce95362cca9::t_ce13975defb987 22-28,54,485-502
+src/shared/hooks/useLayoutSwitcher.ts
+  s_cbdce95362cca9::t_949de286721f5f 99-101,180-181,183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7d29cd9a2366af20be06104a874ea60da47b892c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
