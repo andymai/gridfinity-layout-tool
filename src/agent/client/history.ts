@@ -62,6 +62,8 @@ export interface Condensed {
   readonly summary: ChatSummary;
   readonly turns: readonly StoredTurn[];
   readonly size: ChatSize | null;
+  /** The turns that the server could not verify and left out. */
+  readonly dropped?: number;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -217,13 +219,15 @@ export function withTurn(conversation: Conversation, turn: StoredTurn): Conversa
  * The chat after the server condensed it: the signed summary, then the kept
  * turns as the server signed them again, with this tab's own fields carried
  * over. The server keeps the last turns, so they line up with the end of the
- * chat. The rest stay for display only.
+ * chat, unless it dropped a turn that did not verify. The rest stay for
+ * display only.
  */
 export function condensed(conversation: Conversation, next: Condensed): Conversation {
   const cut = Math.max(0, conversation.turns.length - next.turns.length);
   const gone = conversation.turns.slice(0, cut);
+  const aligned = (next.dropped ?? 0) === 0;
   const kept = next.turns.map((turn, i) => {
-    const { traceId, plans } = conversation.turns[cut + i] ?? {};
+    const { traceId, plans } = (aligned ? conversation.turns[cut + i] : undefined) ?? {};
     return { ...turn, ...(traceId ? { traceId } : {}), ...(plans ? { plans } : {}) };
   });
   const shared = conversation.summary?.shared === true || gone.some(sharedData);

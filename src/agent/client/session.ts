@@ -1,17 +1,15 @@
 import {
   AUTO_COMPACT_FILL,
-  MAX_CHAT_TURNS,
+  AUTO_COMPACT_TURNS,
+  KEEP_TURNS,
+  MAX_FOCUS_CHARS,
   chatFill,
-  compactable,
   reportedSize,
   condensedOf,
   moveEarlier,
   summaryField,
 } from './condense';
 import {
-  answerText,
-  appliedChanges,
-  changeCalls,
   changedLayout,
   condensed,
   hasToolCall,
@@ -31,6 +29,7 @@ import {
   errorNotice,
   exchange,
   isCall,
+  restoredExchanges,
   sendable,
   settleSteps,
   signedTurn,
@@ -115,8 +114,7 @@ export function createSession(host: SessionHost): Session {
     saveConversation(host.storage(), host.storageKey, next);
   }
 
-  const canCompact = (): boolean =>
-    compactable(chat().turns.length, state.exchanges, (id) => unanswered.has(id));
+  const condensable = (): boolean => chat().turns.length > KEEP_TURNS;
 
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
@@ -126,12 +124,25 @@ export function createSession(host: SessionHost): Session {
   }
   // A function, so a check after an await reads the controller as it is then.
   const busy = (): boolean => controller !== null;
+  const canCompact = (): boolean => !busy() && condensable();
+
+  // Condensing signs the chain again, which moves the head that a waiting
+  // request or a saved envelope signed, so neither can go on after it.
+  function abandonOpen(): void {
+    abandonRequests();
+    for (const id of unanswered.keys()) {
+      const target = state.exchanges.find((item) => item.id === id);
+      if (target) target.notice = 'appliedNoAnswer';
+    }
+    unanswered.clear();
+  }
 
   async function condense(focus: string | undefined, signal: AbortSignal): Promise<boolean> {
     const started = generation;
+    abandonOpen();
     const before = chat();
     const { analytics } = host.settings();
-    const wanted = focus?.trim();
+    const wanted = focus?.trim().slice(0, MAX_FOCUS_CHARS);
     state.compacting = true;
     changed();
     try {
@@ -166,7 +177,7 @@ export function createSession(host: SessionHost): Session {
   }
 
   async function compact(focus?: string): Promise<boolean> {
-    if (controller || !canCompact()) return false;
+    if (!canCompact()) return false;
     const abort = new AbortController();
     controller = abort;
     try {
@@ -329,9 +340,9 @@ export function createSession(host: SessionHost): Session {
   async function ask(question: string, page: string): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
-    const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= MAX_CHAT_TURNS;
+    const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
     const started = generation;
-    if (full && canCompact()) await compact();
+    if (full) await compact();
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return;
     abandonRequests();
@@ -365,7 +376,7 @@ export function createSession(host: SessionHost): Session {
     try {
       let response = await send();
       // A chat that grew past the budget in one turn condenses, and the question goes again once.
-      if (response.status === 413 && canCompact() && (await condense(undefined, abort.signal)))
+      if (response.status === 413 && condensable() && (await condense(undefined, abort.signal)))
         response = await send();
       if (!response.ok || !response.body) {
         await failed(current, response, false);
@@ -485,31 +496,9 @@ export function createSession(host: SessionHost): Session {
     if (state.exchanges.length > 0) return;
     const restored = chat();
     state.fill = chatFill(restored);
-    // Shared data stays in the model's context for the rest of the chat.
-    let shared = restored.summary?.shared === true;
-    state.earlier = (restored.earlier ?? []).map((turn) => ({
-      ...exchange(nextId++, turn.question, turn.page ?? ''),
-      text: turn.text,
-      plans: { ...turn.plans },
-      personal: turn.personal === true,
-      status: 'done' as const,
-    }));
-    state.exchanges = restored.turns.map((turn) => ({
-      ...exchange(nextId++, turn.question, turn.page),
-      text: answerText(turn),
-      steps: changeCalls(turn).map(({ id, summary }) => ({
-        id,
-        kind: 'change' as const,
-        state: 'done' as const,
-        label: summary,
-      })),
-      plans: { ...turn.plans },
-      personal: (shared ||= sharedData(turn)),
-      applied: appliedChanges(turn),
-      traceId: turn.traceId ?? null,
-      status: 'done' as const,
-      stored: true,
-    }));
+    const shown = restoredExchanges(restored, () => nextId++);
+    state.earlier = shown.earlier;
+    state.exchanges = shown.exchanges;
     changed();
   }
 

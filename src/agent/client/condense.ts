@@ -5,10 +5,15 @@ import type { Exchange, SessionState } from './sessionTypes';
 
 /** The server's KEEP_TURNS: compaction keeps these questions and answers word for word. */
 export const KEEP_TURNS = 4;
-/** The server's MAX_CHAT_TURNS: a request may send no more turns than this. */
-export const MAX_CHAT_TURNS = 60;
 /** Past this fill the session condenses the chat before it sends the next question. */
 export const AUTO_COMPACT_FILL = 0.9;
+/**
+ * At this many turns the session condenses the chat too: short turns can
+ * reach the server's cap of 60 turns far below the token budget.
+ */
+export const AUTO_COMPACT_TURNS = 40;
+/** The server's MAX_FOCUS_CHARS: the longest focus that a compaction sends. */
+export const MAX_FOCUS_CHARS = 200;
 
 /** The chat's summary as the server signed it, for a request body. */
 export function summaryField(chat: Conversation): Record<string, unknown> {
@@ -32,24 +37,6 @@ export function chatFill(chat: Conversation): number | null {
   return Math.max(chat.size.used / chat.size.budget, body / chat.size.bodyLimit);
 }
 
-/**
- * The chat has turns to condense, and nothing waits on its chain as it is: a
- * request that waits for the reader, or a saved envelope that Retry sends,
- * signed the chain's head.
- */
-export function compactable(
-  turns: number,
-  exchanges: readonly Exchange[],
-  retryable: (id: number) => boolean
-): boolean {
-  const last = exchanges.at(-1);
-  return (
-    turns > KEEP_TURNS &&
-    !exchanges.some((item) => item.status === 'asking') &&
-    !(last !== undefined && retryable(last.id))
-  );
-}
-
 /** The size that a done event reports. A turn that stopped at the budget leaves the chat full. */
 export function reportedSize(value: unknown, overBudget: boolean): ChatSize | null {
   const size = sizeOf(value);
@@ -58,9 +45,14 @@ export function reportedSize(value: unknown, overBudget: boolean): ChatSize | nu
 
 export function condensedOf(body: unknown): Condensed | null {
   if (typeof body !== 'object' || body === null) return null;
-  const { summary, turns, size } = body as Record<string, unknown>;
+  const { summary, turns, size, dropped } = body as Record<string, unknown>;
   if (!isSummary(summary) || !Array.isArray(turns) || !turns.every(isTurn)) return null;
-  return { summary, turns, size: sizeOf(size) };
+  return {
+    summary,
+    turns,
+    size: sizeOf(size),
+    ...(typeof dropped === 'number' && dropped > 0 ? { dropped } : {}),
+  };
 }
 
 /**

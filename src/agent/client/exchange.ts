@@ -1,4 +1,5 @@
-import type { StoredTurn } from './history';
+import { answerText, appliedChanges, changeCalls, sharedData } from './history';
+import type { Conversation, StoredTurn } from './history';
 import type { BrowserCall, Exchange, NoticeCode } from './sessionTypes';
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
@@ -77,4 +78,37 @@ export function settleSteps(current: Exchange): void {
   current.steps = current.steps.map((step) =>
     step.state === 'running' ? { ...step, state: 'error' } : step
   );
+}
+
+/** What a stored chat shows after a reload: the condensed exchanges, then the kept turns. */
+export function restoredExchanges(
+  chat: Conversation,
+  nextId: () => number
+): { earlier: Exchange[]; exchanges: Exchange[] } {
+  // Shared data stays in the model's context for the rest of the chat.
+  let shared = chat.summary?.shared === true;
+  const earlier = (chat.earlier ?? []).map((turn) => ({
+    ...exchange(nextId(), turn.question, turn.page ?? ''),
+    text: turn.text,
+    plans: { ...turn.plans },
+    personal: turn.personal === true,
+    status: 'done' as const,
+  }));
+  const exchanges = chat.turns.map((turn) => ({
+    ...exchange(nextId(), turn.question, turn.page),
+    text: answerText(turn),
+    steps: changeCalls(turn).map(({ id, summary }) => ({
+      id,
+      kind: 'change' as const,
+      state: 'done' as const,
+      label: summary,
+    })),
+    plans: { ...turn.plans },
+    personal: (shared ||= sharedData(turn)),
+    applied: appliedChanges(turn),
+    traceId: turn.traceId ?? null,
+    status: 'done' as const,
+    stored: true,
+  }));
+  return { earlier, exchanges };
 }
