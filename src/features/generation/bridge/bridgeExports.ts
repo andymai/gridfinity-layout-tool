@@ -36,7 +36,7 @@ import { isErr } from '@/core/result';
 import type { Result, StorageMeshMissingError } from '@/core/result';
 import { MeshUnavailableError } from './meshDelivery';
 import type { PreparedMeshes } from './meshDelivery';
-import { WorkerRequestError } from './bridgeTypes';
+import { WorkerRequestError, WorkerResetError } from './bridgeTypes';
 import type {
   ExportResult,
   DividersExportResult,
@@ -149,11 +149,13 @@ type CombinedAttempt = CombinedExportResult & {
 };
 
 /**
- * A combined export that can run again on the worker that the crash reply
- * started: the kernel ran out of memory, or it had trapped on an earlier
- * request (an earlier export's parts, for example) and did no work.
+ * A combined export that can run again on the worker that the bridge already
+ * started in place of the old one: the kernel ran out of memory, it had
+ * trapped on an earlier request and refused this one, or another request's
+ * crash or timeout reset the worker under this one.
  */
 function canRunAgain(error: unknown): boolean {
+  if (error instanceof WorkerResetError) return true;
   if (!(error instanceof WorkerRequestError)) return false;
   return (
     error.code === 'OUT_OF_MEMORY' ||
@@ -165,8 +167,8 @@ function canRunAgain(error: unknown): boolean {
  * Export the bin and its companion parts in one worker call. The heap of a
  * wasm32 kernel never shrinks, so the call can run out of memory on a worker
  * that holds earlier previews, or on the parts after a heavy bin:
- * - Out of memory before the bin is done, or a worker that an earlier request
- *   left crashed: the call runs once more on a new worker. A second
+ * - Out of memory before the bin is done, or a worker that another request
+ *   crashed or reset: the call runs once more on a new worker. A second
  *   out-of-memory failure means the bin is too big on its own.
  * - Out of memory on a part: the worker sends back the bin and the parts it
  *   did not build, and each of those runs alone on a new worker.

@@ -42,6 +42,7 @@ import {
 } from './bridgeGeneration';
 import {
   ExportTimeoutError,
+  WorkerResetError,
   type ProgressCallback,
   type GenerationResult,
   type ExportResult,
@@ -421,7 +422,7 @@ export class GenerationBridge {
     // so its caller fails fast instead of hanging until its own export timeout.
     for (const pending of this.pendingExports.values()) {
       this.clearExportTimer(pending);
-      pending.reject(new Error(reason));
+      pending.reject(new WorkerResetError(reason));
     }
     this.pendingExports.clear();
     for (const pending of this.pendingImports.values()) {

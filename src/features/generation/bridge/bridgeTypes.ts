@@ -164,6 +164,13 @@ export class ExportTimeoutError extends Error {
 }
 
 /**
+ * Rejection of an export because the bridge reset its worker for another
+ * cause: a timeout, or another request's crash. Its name stays `Error`, so
+ * error tracking groups it by message as before.
+ */
+export class WorkerResetError extends Error {}
+
+/**
  * Rejection built from a worker `ERROR` response. Carries the worker's
  * {@link ExportErrorCode} as `code`, the same field {@link ExportTimeoutError}
  * uses, so `getErrorCode()` reads both alike.

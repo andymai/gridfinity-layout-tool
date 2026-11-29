@@ -870,6 +870,37 @@ describe('GenerationBridge', () => {
       expect(await older).toMatchObject({ message: 'Export superseded' });
     });
 
+    // The older request's crash reply resets the worker under the newer one,
+    // which waited in the worker's queue and did no work.
+    it('runs a newer export again when an older one runs out of memory under it', async () => {
+      const { done: older } = await startCombined();
+      const worker = getWorker();
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      const [olderRequest] = combinedRequests(worker);
+
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: olderRequest.payload.requestId,
+        error: 'Combined export failed: Geometry kernel ran out of memory',
+        errorCode: 'OUT_OF_MEMORY',
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const replacement = getWorker();
+      expect(replacement).not.toBe(worker);
+      const retry = onlyCombinedRequest(replacement);
+      replacement.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: retry.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+      });
+
+      expect(((await newer) as CombinedExportResult).pieces.map((p) => p.label)).toEqual(['bin']);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
+    });
+
     it('keeps the out-of-memory error when the bin runs out on a new worker too', async () => {
       const { done } = await startCombined();
       const first = getWorker();
