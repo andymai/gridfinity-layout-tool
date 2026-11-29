@@ -1,0 +1,88 @@
+import { z } from 'zod';
+import { settingChange } from './baseplateChanges';
+
+/**
+ * A browser act of the app door: the model proposes new settings for the bin
+ * design open in the bin designer, or a new design, the designer previews
+ * them, and the reader applies them as one designer edit.
+ */
+export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
+
+export const proposeDesignChangesInput = z
+  .object({
+    summary: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .describe(
+        'One short sentence that says what the changes do, in the language of the reply. The panel shows it.'
+      ),
+    target: z
+      .enum(['open', 'new'])
+      .describe(
+        'open: change the design open in the bin designer. new: make a new design from the designer defaults with these settings.'
+      ),
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(64)
+      .optional()
+      .describe('The name of a new design. Only with target new.'),
+    set: z
+      .array(settingChange)
+      .min(1)
+      .max(40)
+      .describe('The settings to change, in order. A later change sees the earlier ones.'),
+  })
+  .strict();
+export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput>;
+
+const count = z.number().int().min(0).max(100_000);
+
+/** What the browser sends back for design changes that the reader saw. */
+export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
+  z
+    .object({
+      outcome: z.literal('applied'),
+      /** A new design was made and opened. */
+      created: z.boolean(),
+      /** Placed bins of the open layout that the change resized, and those it unlinked. */
+      resized: count,
+      unlinked: count,
+    })
+    .strict(),
+  z
+    .object({
+      outcome: z.literal('refused'),
+      /** The setting that the app refused, or null for the changes as a whole. */
+      path: z.string().max(120).nullable(),
+      reason: z.string().max(400),
+    })
+    .strict(),
+]);
+export type ProposeDesignChangesData = z.infer<typeof proposeDesignChangesData>;
+
+export const DESIGN_CHANGES_DECLINED =
+  'The reader chose not to apply these design changes, so the design did not change. Do not propose them again in this answer.';
+export const DESIGN_CHANGES_UNAVAILABLE =
+  'The app could not prepare these design changes: no bin design is open in the bin designer. Ask the reader to open the design in Bins, or propose a new design.';
+
+export function formatProposeDesignChanges(
+  data: ProposeDesignChangesData,
+  summary: string
+): string {
+  if (data.outcome === 'refused') {
+    const where = data.path === null ? 'the changes' : `the change to ${data.path}`;
+    return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
+  }
+  if (data.created) {
+    return `The reader made the new design (${JSON.stringify(summary)}), and the bin designer opened it.`;
+  }
+  const linked =
+    data.resized + data.unlinked === 0
+      ? ''
+      : ` In the open layout, ${data.resized} linked bins resized to match${data.unlinked > 0 ? ` and ${data.unlinked} could not and were unlinked` : ''}.`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${linked}`;
+}

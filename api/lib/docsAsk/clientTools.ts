@@ -5,8 +5,12 @@ import {
   PROPOSE_CHANGES,
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
+  DESIGN_CHANGES_DECLINED,
+  DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
   formatMyDesigns,
+  formatProposeDesignChanges,
   formatProposeBaseplateChanges,
   formatMyLayouts,
   formatMySettings,
@@ -16,6 +20,7 @@ import {
   formatReadMyLayout,
   myDesignsData,
   proposeBaseplateChangesData,
+  proposeDesignChangesData,
   myLayoutsData,
   mySettingsData,
   proposeChangesData,
@@ -26,6 +31,7 @@ import {
 import type {
   MyDesignsData,
   ProposeBaseplateChangesData,
+  ProposeDesignChangesData,
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
@@ -162,6 +168,19 @@ export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
         formatProposeBaseplateChanges(data as ProposeBaseplateChangesData, summaryOf(input)),
       declined: BASEPLATE_CHANGES_DECLINED,
       unavailable: BASEPLATE_CHANGES_UNAVAILABLE,
+    },
+  ],
+  [
+    PROPOSE_DESIGN_CHANGES,
+    {
+      kind: 'change',
+      label: () => 'Preparing changes to your design',
+      step: { key: 'proposeDesignChanges' },
+      output: proposeDesignChangesData,
+      format: (data, input) =>
+        formatProposeDesignChanges(data as ProposeDesignChangesData, summaryOf(input)),
+      declined: DESIGN_CHANGES_DECLINED,
+      unavailable: DESIGN_CHANGES_UNAVAILABLE,
     },
   ],
 ]);

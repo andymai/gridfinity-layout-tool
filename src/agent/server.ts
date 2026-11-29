@@ -61,6 +61,15 @@ export type {
 } from './contract/baseplateChanges';
 export { checkRules } from './contract/checks';
 export type { CheckFinding } from './contract/checks';
+export {
+  DESIGN_CHANGES_DECLINED,
+  DESIGN_CHANGES_UNAVAILABLE,
+  PROPOSE_DESIGN_CHANGES,
+  formatProposeDesignChanges,
+  proposeDesignChangesData,
+  proposeDesignChangesInput,
+} from './contract/designChanges';
+export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './contract/designChanges';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
 export { askCommand } from './contract/commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './contract/commands';
