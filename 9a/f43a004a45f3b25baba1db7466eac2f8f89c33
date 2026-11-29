@@ -1,0 +1,19 @@
+apps/docs/.vitepress/theme/components/ReaderRequestCard.vue
+  s_cbdce95362cca9::t_21de30a89ad0f9 31-39,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9af43a004a45f3b25baba1db7466eac2f8f89c33",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
