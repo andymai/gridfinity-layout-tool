@@ -95,9 +95,26 @@ function GroupRow({
             {t('askAi.plan.bins', { count: group.count })}
           </strong>{' '}
           <span className="font-mono text-xs text-content-secondary">{group.size}</span>
+          {group.details.length > 0 && (
+            <span className="text-content-secondary"> · {list.format(group.details)}</span>
+          )}
         </>
       );
-      detail = group.names.length > 0 ? list.format(group.names) : null;
+      detail =
+        group.names.length > 0 || group.contents.length > 0 ? (
+          <>
+            {group.names.length > 0 && <div>{list.format(group.names)}</div>}
+            {group.contents.length > 0 && (
+              <ul>
+                {group.contents.map((bin, i) => (
+                  <li key={i}>
+                    {t('askAi.change.group.changedBin', { name: bin.name, values: bin.holds })}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        ) : null;
       break;
     case 'category':
       heading = (

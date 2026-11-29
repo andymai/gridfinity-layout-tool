@@ -61,9 +61,60 @@ describe('changeGroups', () => {
       'en'
     );
     expect(groups).toEqual([
-      { kind: 'add', count: 3, size: '2 × 2 × 6u', names: ['Paprika', 'Cumin'] },
-      { kind: 'add', count: 1, size: '3 × 2 × 6u', names: ['Big jar'] },
+      {
+        kind: 'add',
+        count: 3,
+        size: '2 × 2 × 6u',
+        details: ['category “Spices”'],
+        names: ['Paprika', 'Cumin'],
+        contents: [],
+      },
+      {
+        kind: 'add',
+        count: 1,
+        size: '3 × 2 × 6u',
+        details: ['category “Spices”'],
+        names: ['Big jar'],
+        contents: [],
+      },
       { kind: 'category', count: 1, categories: [{ name: 'Spices', color: '#2dd4bf' }] },
+    ]);
+  });
+
+  it('keeps the category, the layer and the contents of each added bin, so Apply hides nothing', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Hardware',
+        ops: [
+          { op: 'addLayer', ref: 'top' },
+          { ...add('M3 screws', 1, 1), category: { id: 'cat1' }, items: ['M3 x 8', 'M3 x 12'] },
+          { ...add('M4 screws', 1, 1), category: { id: 'cat1' } },
+          { ...add('Washers', 1, 1), layer: { ref: 'top' }, category: { id: 'cat1' } },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups).toEqual([
+      {
+        kind: 'add',
+        count: 2,
+        size: '1 × 1 × 6u',
+        details: ['category “General”', 'layer 1'],
+        names: ['M3 screws', 'M4 screws'],
+        contents: [{ name: 'M3 screws', holds: 'holds M3 x 8 and M3 x 12' }],
+      },
+      {
+        kind: 'add',
+        count: 1,
+        size: '1 × 1 × 6u',
+        details: ['category “General”', 'layer 2'],
+        names: ['Washers'],
+        contents: [],
+      },
+      { kind: 'layer', count: 1 },
     ]);
   });
 

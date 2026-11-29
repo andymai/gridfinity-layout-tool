@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { HistoryEntry } from '@/core/cqrs/undo/historyStore';
+import type { Layout } from '@/core/types';
 import type { PreviewBin } from '../utils/changePreview';
 
 /** What the reader decided on a proposed change set, for the row that replaces its card. */
@@ -40,21 +41,25 @@ interface DecisionsState {
   readonly record: (callId: string, decision: Decision, undoStep?: HistoryEntry) => void;
 }
 
-// The undo step that an applied set pushed, in this page only: a reload clears Undo.
-const undoSteps = new Map<string, HistoryEntry>();
+// The layout before each applied set, in this page only: a reload clears Undo.
+// Undo and Redo rebuild the history entries, but each entry keeps this
+// snapshot, so the snapshot, not the entry, tells whether the set is on top.
+const undoSteps = new Map<string, Layout>();
 
 export const useAskAiDecisions = create<DecisionsState>()((set, get) => ({
   decisions: typeof window === 'undefined' ? {} : readDecisions(),
   record: (callId, decision, undoStep) => {
-    if (undoStep) undoSteps.set(callId, undoStep);
+    if (undoStep) undoSteps.set(callId, undoStep.layout);
     const entries = Object.entries({ ...get().decisions, [callId]: decision });
     const decisions = Object.fromEntries(entries.slice(-MAX_DECISIONS));
+    // Each kept snapshot holds a whole layout, so it goes with its row.
+    for (const id of undoSteps.keys()) if (!(id in decisions)) undoSteps.delete(id);
     keepDecisions(decisions);
     set({ decisions });
   },
 }));
 
-/** The undo step of an applied set, while this page has it. */
-export function undoStepOf(callId: string): HistoryEntry | undefined {
+/** The layout before an applied set, which its undo step restores, while this page has it. */
+export function undoStepOf(callId: string): Layout | undefined {
   return undoSteps.get(callId);
 }

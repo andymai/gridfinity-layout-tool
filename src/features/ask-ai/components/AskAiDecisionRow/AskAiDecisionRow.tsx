@@ -21,7 +21,7 @@ export function AskAiDecisionRow({ callId }: AskAiDecisionRowProps) {
   const t = useTranslation();
   const decision = useAskAiDecisions((s) => s.decisions[callId] as Decision | undefined);
   const step = undoStepOf(callId);
-  const onTop = useHistoryStore((s) => step !== undefined && s.past.at(-1) === step);
+  const onTop = useHistoryStore((s) => step !== undefined && s.past.at(-1)?.layout === step);
   if (!decision) return null;
   const applied = decision.outcome === 'applied';
   return (

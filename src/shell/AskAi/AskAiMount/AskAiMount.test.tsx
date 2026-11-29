@@ -2,7 +2,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
+import type * as Loader from '../askAiPanelLoader';
+import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { AskAiMount } from './AskAiMount';
+
+vi.mock('../askAiPanelLoader', async (importOriginal) => {
+  const real = await importOriginal<typeof Loader>();
+  return {
+    askAiPanel: vi.fn(real.askAiPanel),
+    reloadAskAiPanel: vi.fn(real.reloadAskAiPanel),
+  };
+});
+vi.mock('@/shared/pwa/staleRecovery', () => ({
+  isChunkLoadError: (error: unknown) =>
+    error instanceof Error && error.message.includes('dynamically imported module'),
+  recoverStaleBundle: vi.fn(() => Promise.resolve(false)),
+}));
 
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
@@ -99,7 +114,7 @@ describe('AskAiMount', () => {
     fireEvent.keyDown(document.body, { key: 'Delete' });
     expect(editor).not.toHaveBeenCalled();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    expect(useAskAiStore.getState().open).toBe(false);
+    await vi.waitFor(() => expect(useAskAiStore.getState().open).toBe(false));
     window.removeEventListener('keydown', editor);
   });
 
@@ -118,5 +133,22 @@ describe('AskAiMount', () => {
     expect(panel).toHaveAttribute('data-variant', 'sheet');
     expect(panel).toHaveTextContent('plain');
     expect(screen.getByRole('dialog', { name: 'Ask AI' })).toBeInTheDocument();
+  });
+
+  it('loads the panel again after an offline miss, once the reader is back online', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const missing = () => {
+      throw new Error('Failed to fetch dynamically imported module: /assets/AskAiPanel.js');
+    };
+    vi.mocked(askAiPanel).mockImplementationOnce(() => missing as never);
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(false));
+    online.mockReturnValue(true);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByTestId('panel')).toBeInTheDocument();
+    expect(reloadAskAiPanel).toHaveBeenCalledOnce();
   });
 });

@@ -9,7 +9,12 @@ export type ChangeGroup =
       readonly kind: 'add';
       readonly count: number;
       readonly size: string;
+      /** What the bins of the group share besides their size: their category and layer. */
+      readonly details: readonly string[];
+      /** The labels of the labelled bins. */
       readonly names: readonly string[];
+      /** What each bin holds, for the bins that the set fills. */
+      readonly contents: readonly { readonly name: string; readonly holds: string }[];
     }
   | {
       readonly kind: 'category';
@@ -43,7 +48,16 @@ export function changeGroups(
   locale: string
 ): ChangeGroup[] {
   const on = opNames(input, layout, t, locale);
-  const added = new Map<string, { count: number; names: string[] }>();
+  const added = new Map<
+    string,
+    {
+      count: number;
+      size: string;
+      details: string[];
+      names: string[];
+      contents: { name: string; holds: string }[];
+    }
+  >();
   const categories: { name: string; color: string | null }[] = [];
   const updates: { name: string; values: string }[] = [];
   const named: Record<NamedKind, { count: number; names: string[] }> = {
@@ -69,10 +83,25 @@ export function changeGroups(
           depth: String(op.depth),
           height: String(op.height),
         });
-        const group = added.get(size) ?? { count: 0, names: [] };
+        // Bins share a row only when they share all that the card says of them.
+        const details = [
+          ...(op.category ? [on.category(op.category)] : []),
+          ...(on.layered && !on.inStash(op.layer)
+            ? [t('askAi.change.layer', { layer: on.layer(op.layer) })]
+            : []),
+        ];
+        const key = [size, ...details].join('|');
+        const group = added.get(key) ?? { count: 0, size, details, names: [], contents: [] };
         group.count++;
-        if (op.label?.trim()) group.names.push(op.label.trim());
-        added.set(size, group);
+        const label = op.label?.trim() ?? '';
+        if (label) group.names.push(label);
+        if (op.items && op.items.length > 0) {
+          group.contents.push({
+            name: label || t('askAi.change.aBin'),
+            holds: on.items(op.items),
+          });
+        }
+        added.set(key, group);
         break;
       }
       case 'addCategory':
@@ -101,11 +130,9 @@ export function changeGroups(
     on.note(op);
   }
 
-  const groups: ChangeGroup[] = [...added].map(([size, group]) => ({
+  const groups: ChangeGroup[] = [...added.values()].map((group) => ({
     kind: 'add',
-    count: group.count,
-    size,
-    names: group.names,
+    ...group,
   }));
   if (layers > 0) groups.push({ kind: 'layer', count: layers });
   if (categories.length > 0) {

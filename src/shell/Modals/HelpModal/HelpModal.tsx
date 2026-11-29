@@ -70,7 +70,10 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   // Unified ranked search filtered to entries valid in the current mode.
   // A bin-designer user never sees layout-planner entries, etc — the
   // destination surfaces aren't mounted on the other route anyway.
-  const allEntries = useMemo(() => getAllHelpEntries(currentRoute), [currentRoute]);
+  const allEntries = useMemo(
+    () => getAllHelpEntries(currentRoute, askAiOn),
+    [currentRoute, askAiOn]
+  );
   const rankedResults = useMemo(() => {
     if (!isSearching) return [];
     return searchHelpEntries(allEntries, trimmedQuery, t);

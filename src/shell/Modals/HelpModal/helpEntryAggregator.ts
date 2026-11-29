@@ -27,9 +27,9 @@ import { helpEntries as shellHelpEntries } from './shellHelpEntries';
 import { shortcutCatalogToHelpEntries } from './shellShortcuts';
 import type { HelpEntry, HelpRoute } from '@/shared/help/helpEntry';
 
-export function getAllHelpEntries(currentRoute?: HelpRoute): HelpEntry[] {
+export function getAllHelpEntries(currentRoute?: HelpRoute, askAiOn?: boolean): HelpEntry[] {
   const all: HelpEntry[] = [
-    ...shortcutCatalogToHelpEntries(),
+    ...shortcutCatalogToHelpEntries(askAiOn),
     ...shellHelpEntries,
     ...gridEditorHelpEntries,
     ...layersHelpEntries,

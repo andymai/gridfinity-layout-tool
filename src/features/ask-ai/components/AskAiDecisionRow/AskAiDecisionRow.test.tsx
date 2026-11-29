@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
-import { useAskAiDecisions } from '../../store/askAiDecisions';
+import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
 
 const layout = createTestLayout({ name: 'Before' });
@@ -42,8 +42,32 @@ describe('AskAiDecisionRow', () => {
     useAskAiDecisions.getState().record('toolu_a', applied, useHistoryStore.getState().past.at(-1));
     render(<AskAiDecisionRow callId="toolu_a" />);
     expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
-    act(() => useHistoryStore.getState().push(layout, 'bin.update'));
+    act(() => useHistoryStore.getState().push({ ...layout, name: 'After' }, 'bin.update'));
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('offers Undo again after Undo and Redo, which rebuild the history entries', () => {
+    useLayoutStore.setState({ layout: { ...layout, name: 'After' } });
+    useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
+    useAskAiDecisions.getState().record('toolu_a', applied, useHistoryStore.getState().past.at(-1));
+    render(<AskAiDecisionRow callId="toolu_a" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    act(() => useHistoryStore.getState().redo());
+    expect(useLayoutStore.getState().layout.name).toBe('After');
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
+  });
+
+  it('lets go of the undo steps of the rows that it drops', () => {
+    useHistoryStore.getState().push(layout, 'layout.applyChangeSet');
+    const step = useHistoryStore.getState().past.at(-1);
+    useAskAiDecisions.getState().record('toolu_first', applied, step);
+    expect(undoStepOf('toolu_first')).toBe(layout);
+    for (let i = 0; i < 40; i++) {
+      useAskAiDecisions.getState().record(`toolu_${i}`, { outcome: 'declined', summary: 'x' });
+    }
+    expect(useAskAiDecisions.getState().decisions).not.toHaveProperty('toolu_first');
+    expect(undoStepOf('toolu_first')).toBeUndefined();
   });
 
   it('says that a declined set did not apply, and keeps the row after a reload', () => {

@@ -11,8 +11,10 @@ import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { SHORTCUT_CATEGORIES } from './helpModalShortcutData';
 import type { ShortcutHelpEntry } from '@/shared/help/helpEntry';
 
-export function shortcutCatalogToHelpEntries(): ShortcutHelpEntry[] {
-  const askAiOn = useAskAiStore.getState().available;
+/** `askAiOn` lists the Ask AI shortcut; it follows the app door's switch by default. */
+export function shortcutCatalogToHelpEntries(
+  askAiOn: boolean = useAskAiStore.getState().available
+): ShortcutHelpEntry[] {
   return SHORTCUT_CATEGORIES.flatMap((category) =>
     category.shortcuts
       .filter((shortcut) => askAiOn || !shortcut.askAi)

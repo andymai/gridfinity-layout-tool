@@ -13,16 +13,24 @@ interface TabletPanelOverlayProps {
  */
 export function TabletPanelOverlay({ isOpen, onClose, side, children }: TabletPanelOverlayProps) {
   // Close on escape key. Capture phase so grid/canvas keydown handlers that
-  // stop propagation can't starve the overlay while it covers the screen.
+  // stop propagation can't starve the overlay while it covers the screen. The
+  // overlay decides after the key's handlers ran: a control inside that takes
+  // Escape, such as an open menu, prevents its default and keeps it open.
   useEffect(() => {
     if (!isOpen) return;
+    let timer: number | undefined;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key !== 'Escape') return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (!e.defaultPrevented) onClose();
+      }, 0);
     };
     window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('keydown', handleKeyDown, true);
+    };
   }, [isOpen, onClose]);
 
   // Prevent body scroll when open

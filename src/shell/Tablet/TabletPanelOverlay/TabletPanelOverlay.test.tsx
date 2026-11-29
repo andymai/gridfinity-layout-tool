@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { useState } from 'react';
+import { act, fireEvent, render } from '@testing-library/react';
+import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
 import { TabletPanelOverlay } from './TabletPanelOverlay';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -36,5 +38,37 @@ describe('TabletPanelOverlay', () => {
     );
     const container = getByText('Sidebar').parentElement;
     expect(container).toHaveClass('fixed', 'top-0', 'bottom-0', 'flex');
+  });
+
+  it('leaves Escape to an open command menu inside, and closes on an Escape that nothing took', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    function Composer() {
+      const [value, setValue] = useState('/');
+      return (
+        <AskAiComposer
+          value={value}
+          onChange={setValue}
+          onSubmit={vi.fn()}
+          working={false}
+          onStop={vi.fn()}
+          placeholder="Ask"
+          commands={value === '/' ? [{ name: 'help', description: 'Help' }] : []}
+        />
+      );
+    }
+    const { getByRole, queryByRole } = render(
+      <TabletPanelOverlay isOpen onClose={onClose} side="right">
+        <Composer />
+      </TabletPanelOverlay>
+    );
+    fireEvent.keyDown(getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
+    act(() => vi.runAllTimers());
+    expect(queryByRole('listbox')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(getByRole('textbox', { name: 'Your question' }), { key: 'Escape' });
+    act(() => vi.runAllTimers());
+    expect(onClose).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });
