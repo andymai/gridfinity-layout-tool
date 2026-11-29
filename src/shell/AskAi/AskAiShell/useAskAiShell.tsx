@@ -145,13 +145,17 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   );
 
   if (mode === null) return { slots, mount: null, docked: false };
+  // The layout editor's tablet panels share the right edge with the overlay.
+  // Elsewhere they are not on screen, and their open state is the reader's
+  // setting for the layout editor, so Ask AI leaves it alone.
+  const tabletLayout = variant === 'tablet' && mode === 'layout';
   const panel = (
     <MutationsContext.Provider value={mutations}>
       <AskAiMount
         variant={side ? 'side' : desktop ? 'desktop' : variant}
         mode={mode}
-        onShowSidebar={options.openLeftPanel}
-        onOpen={options.closeRightPanel}
+        onShowSidebar={tabletLayout ? options.openLeftPanel : undefined}
+        onOpen={tabletLayout ? options.closeRightPanel : undefined}
       />
     </MutationsContext.Provider>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
@@ -11,7 +11,18 @@ import { askAiVariant, useAskAiShell } from './useAskAiShell';
 import type { AskAiShellVariant } from './useAskAiShell';
 
 // A stand-in panel with real state: a scroller, and the real composer with its menu.
-function Panel({ variant, mode }: { readonly variant: string; readonly mode: string }) {
+function Panel({
+  variant,
+  mode,
+  onOpen,
+}: {
+  readonly variant: string;
+  readonly mode: string;
+  readonly onOpen?: () => void;
+}) {
+  useEffect(() => {
+    if (useAskAiStore.getState().open) onOpen?.();
+  }, [onOpen]);
   const [draft, setDraft] = useState('');
   return (
     <div data-testid="mount" data-variant={variant} data-mode={mode}>
@@ -53,11 +64,13 @@ vi.mock('@/shared/hooks/useResponsive', () => ({
   }),
 }));
 
+const closeRightPanel = vi.fn();
 function App({ mode }: { readonly mode: AskAiMode | null }) {
   const askAi = useAskAiShell({
     isDesignerRoute: mode === 'designer',
     isBaseplateRoute: mode === 'baseplate',
     isNonLayoutRoute: mode !== 'layout',
+    closeRightPanel,
   });
   const ToolPage = mode === 'designer' ? BinsPage : LayoutPage;
   return (
@@ -138,6 +151,20 @@ describe('useAskAiShell', () => {
     rerender(<App mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(false));
     expect(useViewStore.getState().rightPanelYielded).toBe(false);
+  });
+
+  it('closes the layout editor tablet panel for the overlay, and touches no panel setting elsewhere', () => {
+    useAskAiStore.getState().setOpen(true);
+    closeRightPanel.mockClear();
+    const { rerender, unmount } = render(<App mode="layout" />);
+    rerender(<App mode="designer" />);
+    expect(closeRightPanel).not.toHaveBeenCalled();
+    unmount();
+    Object.assign(width, { value: 820, tablet: true });
+    render(<App mode="baseplate" />);
+    expect(closeRightPanel).not.toHaveBeenCalled();
+    render(<App mode="layout" />);
+    expect(closeRightPanel).toHaveBeenCalled();
   });
 
   it('picks a dock from 1280 px, a side sheet below it, then the overlay and the sheet', () => {
