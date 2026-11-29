@@ -137,7 +137,8 @@ export function planLabelTabLayout(
   // `shelfTopZ` is the Z of the shelf TOP above the cavity floor (mm).
   // When `params.label.height` is undefined, anchor to the interior ceiling
   // (`wallHeight` here is the pipeline's interiorHeight, raised by the collar
-  // per `labelShelfCollarMm`) — sunk by the stacking relief for click-in sockets on lipped bins, so a seated plate
+  // per `labelShelfCollarMm`) — sunk by the stacking relief for click-in
+  // sockets on lipped bins, so a seated plate
   // (plus emboss/print proudness) can't lift a stacked bin's foot. When
   // explicitly set, place the shelf at that Z so the user can drop it down
   // to leave a tuck-under pocket above.
