@@ -3592,6 +3592,7 @@
   "drawerDims.addMeasured": "Dodaj zmierzony rozmiar szuflady",
   "drawerDims.heightLabel": "Zmierzona wysokość",
   "drawerDims.overflow": "Siatka przekracza zmierzoną szufladę o {width} × {depth} {unit}",
+  "drawerDims.noFit": "Żadna siatka nie mieści się w Twojej szufladzie. Najmniejsza siatka ma {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Zostawia {freeWidth} × {freeDepth} {unit} wolne.",
   "drawerDims.suggestionDismiss": "Odrzuć sugestię",
   "drawerDims.suggestionHalfNote": "Włącza tryb półsiatki.",

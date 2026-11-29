@@ -3397,6 +3397,7 @@
   "drawerDims.addMeasured": "実測した引き出しサイズを追加",
   "drawerDims.heightLabel": "実測高さ",
   "drawerDims.overflow": "グリッドが実測サイズを {width} × {depth} {unit} 超えています",
+  "drawerDims.noFit": "引き出しに収まるグリッドはありません。最小のグリッドは {width} × {depth} {unit} です。",
   "drawerDims.suggestionDetail": "余白は {freeWidth} × {freeDepth} {unit} になります。",
   "drawerDims.suggestionDismiss": "提案を閉じる",
   "drawerDims.suggestionHalfNote": "ハーフグリッドモードが有効になります。",

@@ -3527,6 +3527,7 @@
   "drawerDims.addMeasured": "Přidat naměřenou velikost zásuvky",
   "drawerDims.heightLabel": "Naměřená výška",
   "drawerDims.overflow": "Mřížka přesahuje tvou naměřenou zásuvku o {width} × {depth} {unit}",
+  "drawerDims.noFit": "Do tvé zásuvky se nevejde žádná mřížka. Nejmenší mřížka má {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Nechá {freeWidth} × {freeDepth} {unit} volných.",
   "drawerDims.suggestionDismiss": "Zavřít návrh",
   "drawerDims.suggestionHalfNote": "Zapne režim poloviční mřížky.",

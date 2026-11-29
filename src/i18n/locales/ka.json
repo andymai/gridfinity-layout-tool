@@ -5152,6 +5152,7 @@
   "drawerDims.gridSize": "ბადე {width} × {depth} {unit}",
   "drawerDims.addMeasured": "უჯრის გაზომილი ზომის დამატება",
   "drawerDims.overflow": "ბადე თქვენს გაზომილ უჯრას {width} × {depth} {unit}-ით აღემატება",
+  "drawerDims.noFit": "თქვენს უჯრაში არცერთი ბადე არ ეტევა. უმცირესი ბადე არის {width} × {depth} {unit}.",
   "drawerDims.suggestionTitle": "{width} × {depth} ერთეული თქვენს უჯრაში ეტევა",
   "drawerDims.suggestionDetail": "თავისუფალი რჩება {freeWidth} × {freeDepth} {unit}.",
   "drawerDims.suggestionHalfNote": "ჩართავს ნახევარი ბადის რეჟიმს.",

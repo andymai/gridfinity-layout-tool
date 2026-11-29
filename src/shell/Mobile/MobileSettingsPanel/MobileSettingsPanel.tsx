@@ -59,6 +59,7 @@ export function MobileSettingsPanel() {
     plateRiseMm,
     lowProfileBase,
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
@@ -174,6 +175,7 @@ export function MobileSettingsPanel() {
             maxHeightMm={CONSTRAINTS.GRID_MAX * heightUnitMm}
             onCommit={handleMeasuredCommit}
             suggestion={drawerFitSuggestion}
+            noFit={drawerNoFit}
             onAcceptSuggestion={acceptDrawerFitSuggestion}
             onDismissSuggestion={dismissDrawerFitSuggestion}
             onClearMeasurement={clearMeasurement}

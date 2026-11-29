@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Legg til målt skuffestørrelse",
   "drawerDims.heightLabel": "Målt høyde",
   "drawerDims.overflow": "Rutenettet er {width} × {depth} {unit} større enn den målte skuffen",
+  "drawerDims.noFit": "Ingen rutenett passer i skuffen din. Det minste rutenettet er {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Etterlater {freeWidth} × {freeDepth} {unit} ledig.",
   "drawerDims.suggestionDismiss": "Avvis forslag",
   "drawerDims.suggestionHalfNote": "Slår på halv-rutemodus.",

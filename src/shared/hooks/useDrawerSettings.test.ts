@@ -533,6 +533,22 @@ describe('useDrawerSettings', () => {
       expect(result.current.drawerFitSuggestion).toBeNull();
     });
 
+    it('reports no fit, and offers none, for a drawer under the smallest grid', () => {
+      const { result } = renderHook(() => useDrawerSettings());
+
+      act(() => result.current.handleMeasuredCommit(20, 24));
+
+      expect(result.current.drawerFitSuggestion).toBeNull();
+      expect(result.current.drawerNoFit).toEqual({ minWidthMm: 21, minDepthMm: 21 });
+
+      // At 40 x 50 mm, a half unit fits the 20 mm width but not the 24 mm depth.
+      act(() => result.current.handleGridUnitChange(40, 50));
+      expect(result.current.drawerNoFit).toEqual({ minWidthMm: 20, minDepthMm: 25 });
+
+      act(() => result.current.handleMeasuredCommit(21, 300));
+      expect(result.current.drawerNoFit).toBeNull();
+    });
+
     it('offers no suggestion when the grid already fits', () => {
       const { result } = renderHook(() => useDrawerSettings());
 

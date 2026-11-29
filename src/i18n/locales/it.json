@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Aggiungi la misura del cassetto",
   "drawerDims.heightLabel": "Altezza misurata",
   "drawerDims.overflow": "La griglia supera il cassetto misurato di {width} × {depth} {unit}",
+  "drawerDims.noFit": "Nessuna griglia entra nel cassetto. La griglia più piccola misura {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Lascia {freeWidth} × {freeDepth} {unit} liberi.",
   "drawerDims.suggestionDismiss": "Ignora suggerimento",
   "drawerDims.suggestionHalfNote": "Attiva la modalità mezza griglia.",

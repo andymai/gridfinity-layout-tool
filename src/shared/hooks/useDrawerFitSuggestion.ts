@@ -9,7 +9,8 @@ import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
-import { measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
+import { CONSTRAINTS } from '@/core/constants';
+import { fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
 import {
@@ -54,11 +55,18 @@ export interface DrawerFitInputs {
   activeLayoutId: string;
 }
 
+/** The smallest grid, given only when even it is larger than the measured drawer. */
+export interface DrawerNoFit {
+  readonly minWidthMm: number;
+  readonly minDepthMm: number;
+}
+
 function suggestionFor(
   fit: TightestFit,
   drawerWidth: number,
   drawerDepth: number
 ): DrawerFitSuggestion | null {
+  if (!fitsDrawer(fit)) return null;
   if (fit.width.units === drawerWidth && fit.depth.units === drawerDepth) return null;
   return {
     width: gridUnits(fit.width.units),
@@ -160,6 +168,15 @@ export function useDrawerFitSuggestion({
       : null;
 
   const drawerFitSuggestion = committedSuggestion ?? linkSuggestion;
+
+  const drawerNoFit: DrawerNoFit | null =
+    measuredMm !== undefined &&
+    !fitsDrawer(tightestFit(measuredMm, gridUnitMm, gridUnitMmY, halfGridMode))
+      ? {
+          minWidthMm: CONSTRAINTS.GRID_MIN * gridUnitMm,
+          minDepthMm: CONSTRAINTS.GRID_MIN * gridUnitMmY,
+        }
+      : null;
 
   // Measured-mm commit: record the measurement (and height) but LEAVE the grid
   // alone — resizing it silently surprised users. Instead, the tightest
@@ -279,6 +296,7 @@ export function useDrawerFitSuggestion({
 
   return {
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,

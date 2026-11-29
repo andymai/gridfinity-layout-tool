@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Adicionar medida da gaveta",
   "drawerDims.heightLabel": "Altura medida",
   "drawerDims.overflow": "A grade excede a gaveta medida em {width} × {depth} {unit}",
+  "drawerDims.noFit": "Nenhuma grade cabe na sua gaveta. A menor grade mede {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Deixa {freeWidth} × {freeDepth} {unit} livres.",
   "drawerDims.suggestionDismiss": "Dispensar sugestão",
   "drawerDims.suggestionHalfNote": "Ativa o modo meia grade.",

@@ -6459,6 +6459,7 @@ const en: Record<string, string> = {
   'drawerDims.gridSize': 'Grid {width} × {depth} {unit}',
   'drawerDims.addMeasured': "Add your drawer's measured size",
   'drawerDims.overflow': 'Grid exceeds your measured drawer by {width} × {depth} {unit}',
+  'drawerDims.noFit': 'No grid fits your drawer. The smallest grid is {width} × {depth} {unit}.',
   'drawerDims.suggestionTitle': '{width} × {depth} units fits your drawer',
   'drawerDims.suggestionDetail': 'Leaves {freeWidth} × {freeDepth} {unit} free.',
   'drawerDims.suggestionHalfNote': 'Turns on half-grid mode.',
