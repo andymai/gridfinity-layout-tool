@@ -108,24 +108,25 @@ export async function enqueue(input: EnqueueInput): Promise<void> {
 
 export async function enqueueMany(inputs: readonly EnqueueInput[]): Promise<void> {
   if (inputs.length === 0) return;
-  const db = await outboxDb.get();
   const now = Date.now();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  await Promise.all([
-    ...inputs.map((input) =>
-      tx.store.put({
-        key: entryKey(input.kind, input.id),
-        kind: input.kind,
-        id: input.id,
-        modifiedAt: input.modifiedAt,
-        op: input.op,
-        attempts: 0,
-        nextAttemptAt: now,
-        enqueuedAt: now,
-      } satisfies OutboxEntry)
-    ),
-    tx.done,
-  ]);
+  await outboxDb.run(async (db) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    await Promise.all([
+      ...inputs.map((input) =>
+        tx.store.put({
+          key: entryKey(input.kind, input.id),
+          kind: input.kind,
+          id: input.id,
+          modifiedAt: input.modifiedAt,
+          op: input.op,
+          attempts: 0,
+          nextAttemptAt: now,
+          enqueuedAt: now,
+        } satisfies OutboxEntry)
+      ),
+      tx.done,
+    ]);
+  });
 }
 
 /**
@@ -162,16 +163,17 @@ export async function getDue(now: number = Date.now()): Promise<OutboxEntry[]> {
  * snapshot, and a delete can land on the very millisecond of one.
  */
 export async function markSuccess(drained: OutboxEntry, pushedModifiedAt: number): Promise<void> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  const store = tx.objectStore(STORE_NAME);
-  const current = (await store.get(drained.key)) as OutboxEntry | undefined;
-  const covered =
-    current !== undefined &&
-    (isSameEntry(current, drained) ||
-      (current.op === drained.op && current.modifiedAt === pushedModifiedAt));
-  if (covered) await store.delete(drained.key);
-  await tx.done;
+  await outboxDb.run(async (db) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const current = (await store.get(drained.key)) as OutboxEntry | undefined;
+    const covered =
+      current !== undefined &&
+      (isSameEntry(current, drained) ||
+        (current.op === drained.op && current.modifiedAt === pushedModifiedAt));
+    if (covered) await store.delete(drained.key);
+    await tx.done;
+  });
 }
 
 function isSameEntry(a: OutboxEntry, b: OutboxEntry): boolean {
@@ -185,30 +187,31 @@ function isSameEntry(a: OutboxEntry, b: OutboxEntry): boolean {
  * caller can surface a permanent-failure toast.
  */
 export async function markFailure(kind: SyncKind, id: string): Promise<'rescheduled' | 'gave-up'> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  const store = tx.objectStore(STORE_NAME);
-  const current = (await store.get(entryKey(kind, id))) as OutboxEntry | undefined;
-  if (!current) {
+  return outboxDb.run(async (db) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const current = (await store.get(entryKey(kind, id))) as OutboxEntry | undefined;
+    if (!current) {
+      await tx.done;
+      return 'rescheduled';
+    }
+    const nextAttempts = current.attempts + 1;
+    if (nextAttempts >= MAX_ATTEMPTS) {
+      await store.delete(current.key);
+      await tx.done;
+      return 'gave-up';
+    }
+    // Use the pre-increment value as the backoff index. With attempts=0
+    // (no failures yet) the first failure schedules `backoffDelayMs(0) = 1s`,
+    // matching the documented sequence (1s, 2s, 4s, ...).
+    await store.put({
+      ...current,
+      attempts: nextAttempts,
+      nextAttemptAt: Date.now() + backoffDelayMs(current.attempts),
+    });
     await tx.done;
     return 'rescheduled';
-  }
-  const nextAttempts = current.attempts + 1;
-  if (nextAttempts >= MAX_ATTEMPTS) {
-    await store.delete(current.key);
-    await tx.done;
-    return 'gave-up';
-  }
-  // Use the pre-increment value as the backoff index. With attempts=0
-  // (no failures yet) the first failure schedules `backoffDelayMs(0) = 1s`,
-  // matching the documented sequence (1s, 2s, 4s, ...).
-  await store.put({
-    ...current,
-    attempts: nextAttempts,
-    nextAttemptAt: Date.now() + backoffDelayMs(current.attempts),
   });
-  await tx.done;
-  return 'rescheduled';
 }
 
 // Reschedule for 429 throttling without consuming the MAX_ATTEMPTS budget.
@@ -217,19 +220,20 @@ export async function rescheduleWithoutAttempt(
   id: string,
   delayMs: number
 ): Promise<void> {
-  const db = await outboxDb.get();
-  const tx = db.transaction(STORE_NAME, 'readwrite');
-  const store = tx.objectStore(STORE_NAME);
-  const current = (await store.get(entryKey(kind, id))) as OutboxEntry | undefined;
-  if (!current) {
+  await outboxDb.run(async (db) => {
+    const tx = db.transaction(STORE_NAME, 'readwrite');
+    const store = tx.objectStore(STORE_NAME);
+    const current = (await store.get(entryKey(kind, id))) as OutboxEntry | undefined;
+    if (!current) {
+      await tx.done;
+      return;
+    }
+    await store.put({
+      ...current,
+      nextAttemptAt: Date.now() + Math.max(0, delayMs),
+    });
     await tx.done;
-    return;
-  }
-  await store.put({
-    ...current,
-    nextAttemptAt: Date.now() + Math.max(0, delayMs),
   });
-  await tx.done;
 }
 
 /**

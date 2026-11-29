@@ -19,7 +19,13 @@ import {
 import { generateUUID } from '@/shared/utils/uuid';
 import { isoStampAfter } from '@/shared/utils/editStamp';
 import { storeHolderMeshes } from '@/shared/generation/meshRefs';
-import { FOLDERS_STORE, ITEMS_STORE, THUMBNAILS_STORE, getLibraryDb } from './cutoutLibraryDb';
+import {
+  FOLDERS_STORE,
+  ITEMS_STORE,
+  THUMBNAILS_STORE,
+  getLibraryDb,
+  runOnLibraryDb,
+} from './cutoutLibraryDb';
 import { announce, notifyChanged } from './libraryEvents';
 import {
   LIBRARY_FOLDER_ID_PREFIX,
@@ -124,28 +130,30 @@ export async function updateItem(
   id: string,
   patch: Partial<Pick<CutoutLibraryItem, 'name' | 'folderId' | 'content'>>
 ): Promise<Result<CutoutLibraryItem, StorageError>> {
-  const db = await getLibraryDb();
-  if (!db) return unavailable();
+  if (!(await getLibraryDb())) return unavailable();
   try {
     // Before the transaction: it closes at the first await that is not on it.
     const content = patch.content ? await storeHolderMeshes(patch.content) : undefined;
-    const tx = db.transaction(ITEMS_STORE, 'readwrite');
-    const current = (await tx.store.get(id)) as CutoutLibraryItem | undefined;
-    if (!current) {
+    return await runOnLibraryDb(async (db): Promise<Result<CutoutLibraryItem, StorageError>> => {
+      if (!db) return unavailable();
+      const tx = db.transaction(ITEMS_STORE, 'readwrite');
+      const current = (await tx.store.get(id)) as CutoutLibraryItem | undefined;
+      if (!current) {
+        await tx.done;
+        return err(storageNotFound(id));
+      }
+      const next: CutoutLibraryItem = {
+        ...current,
+        ...patch,
+        ...(content ? { content } : {}),
+        name: patch.name === undefined ? current.name : cleanLibraryName(patch.name, current.name),
+        updatedAt: isoStampAfter(current.updatedAt),
+      };
+      await tx.store.put(next);
       await tx.done;
-      return err(storageNotFound(id));
-    }
-    const next: CutoutLibraryItem = {
-      ...current,
-      ...patch,
-      ...(content ? { content } : {}),
-      name: patch.name === undefined ? current.name : cleanLibraryName(patch.name, current.name),
-      updatedAt: isoStampAfter(current.updatedAt),
-    };
-    await tx.store.put(next);
-    await tx.done;
-    announce({ kind: 'item', type: 'put', id, modifiedAt: Date.parse(next.updatedAt) });
-    return ok(next);
+      announce({ kind: 'item', type: 'put', id, modifiedAt: Date.parse(next.updatedAt) });
+      return ok(next);
+    });
   } catch (error) {
     return unavailable(error);
   }
@@ -262,42 +270,42 @@ export async function updateFolder(
   id: string,
   patch: Partial<Pick<CutoutLibraryFolder, 'name' | 'parentId'>>
 ): Promise<Result<CutoutLibraryFolder, StorageError>> {
-  const db = await getLibraryDb();
-  if (!db) return unavailable();
-  let next: CutoutLibraryFolder;
   try {
-    const tx = db.transaction(FOLDERS_STORE, 'readwrite');
-    const folders = new Map(
-      ((await tx.store.getAll()) as CutoutLibraryFolder[]).map((f) => [f.id, f])
-    );
-    const current = folders.get(id);
-    if (!current) {
+    return await runOnLibraryDb(async (db): Promise<Result<CutoutLibraryFolder, StorageError>> => {
+      if (!db) return unavailable();
+      const tx = db.transaction(FOLDERS_STORE, 'readwrite');
+      const folders = new Map(
+        ((await tx.store.getAll()) as CutoutLibraryFolder[]).map((f) => [f.id, f])
+      );
+      const current = folders.get(id);
+      if (!current) {
+        await tx.done;
+        return err(storageNotFound(id));
+      }
+      const parentId = patch.parentId === undefined ? current.parentId : patch.parentId;
+      if (wouldLoop(id, parentId, folders)) {
+        await tx.done;
+        return ok(current);
+      }
+      const depth = depthOf(parentId, folders) + heightOf(id, folders);
+      if (parentId !== current.parentId && depth > MAX_LIBRARY_FOLDER_DEPTH) {
+        await tx.done;
+        return err(storageQuotaExceeded());
+      }
+      const next: CutoutLibraryFolder = {
+        ...current,
+        name: patch.name === undefined ? current.name : cleanLibraryName(patch.name, current.name),
+        parentId,
+        updatedAt: isoStampAfter(current.updatedAt),
+      };
+      await tx.store.put(next);
       await tx.done;
-      return err(storageNotFound(id));
-    }
-    const parentId = patch.parentId === undefined ? current.parentId : patch.parentId;
-    if (wouldLoop(id, parentId, folders)) {
-      await tx.done;
-      return ok(current);
-    }
-    const depth = depthOf(parentId, folders) + heightOf(id, folders);
-    if (parentId !== current.parentId && depth > MAX_LIBRARY_FOLDER_DEPTH) {
-      await tx.done;
-      return err(storageQuotaExceeded());
-    }
-    next = {
-      ...current,
-      name: patch.name === undefined ? current.name : cleanLibraryName(patch.name, current.name),
-      parentId,
-      updatedAt: isoStampAfter(current.updatedAt),
-    };
-    await tx.store.put(next);
-    await tx.done;
+      announce({ kind: 'folder', type: 'put', id, modifiedAt: Date.parse(next.updatedAt) });
+      return ok(next);
+    });
   } catch (error) {
     return unavailable(error);
   }
-  announce({ kind: 'folder', type: 'put', id, modifiedAt: Date.parse(next.updatedAt) });
-  return ok(next);
 }
 
 /** Delete a folder. What it held moves up to its parent, so nothing is lost. */

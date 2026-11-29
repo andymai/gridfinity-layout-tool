@@ -145,20 +145,19 @@ export async function putCachedExports(
 ): Promise<void> {
   if (entries.length === 0) return;
   try {
-    const db = await exportDb.get();
-    if (!db) return;
-    {
+    await exportDb.run(async (db) => {
+      if (!db) return;
       const tx = db.transaction(STORE, 'readwrite');
       // Distinct, increasing ts per entry so intra-batch eviction order is
       // deterministic (a shared stamp would tie-break by key, not recency).
-      await Promise.all(
-        entries.map((e) =>
+      await Promise.all([
+        ...entries.map((e) =>
           tx.store.put({ data: e.data, size: e.data.byteLength, ts: nextTs() }, e.key)
-        )
-      );
-      await tx.done;
-    }
-    await evictIfNeeded(db);
+        ),
+        tx.done,
+      ]);
+      await evictIfNeeded(db);
+    });
   } catch {
     // best-effort cache; ignore
   }
