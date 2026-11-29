@@ -7,13 +7,22 @@ import {
   saveAnalyticsData,
 } from '@/shared/analytics/posthog/identity';
 
-const settings = vi.hoisted(() => ({ analyticsEnabled: true }));
+const settings = vi.hoisted((): { analyticsEnabled: boolean; startIn: StartIn } => ({
+  analyticsEnabled: true,
+  startIn: 'last',
+}));
 
 vi.mock('@/core/store/settings', () => ({
   useSettingsStore: { getState: () => ({ settings }) },
 }));
 
-import { applyDefaultLanding, isFirstVisit, LANDING_STORAGE_KEY } from './defaultLanding';
+import type { StartIn } from '@/core/store/settings.types';
+import {
+  applyDefaultLanding,
+  isFirstVisit,
+  LANDING_STORAGE_KEY,
+  recordLastTool,
+} from './defaultLanding';
 
 function visit(url: string): void {
   window.history.replaceState(null, '', url);
@@ -39,6 +48,7 @@ describe('applyDefaultLanding', () => {
     pruneAnalyticsData();
     localStorage.removeItem(LANDING_STORAGE_KEY);
     settings.analyticsEnabled = true;
+    settings.startIn = 'last';
     openNewTab('/');
   });
 
@@ -131,6 +141,103 @@ describe('applyDefaultLanding', () => {
     });
     applyDefaultLanding(true);
     expect(currentUrl()).toBe('/');
+  });
+
+  describe('where I left off', () => {
+    it.each([
+      ['layout', '/'],
+      ['designer', '/designer'],
+      ['baseplate', '/baseplate'],
+    ] as const)('opens %s when it was the last tool', (tool, path) => {
+      recordLastTool(tool);
+      visit('/?utm_source=reddit');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe(`${path}?utm_source=reddit`);
+    });
+
+    it('opens the last tool before the new-visitor default', () => {
+      recordLastTool('layout');
+      applyDefaultLanding(true);
+      expect(currentUrl()).toBe('/');
+    });
+
+    it('keeps a later tool for a browser from the designer arm', () => {
+      enrolledIn('test');
+      recordLastTool('baseplate');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/baseplate');
+      expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBe('baseplate');
+    });
+
+    it('treats an unknown record as no record', () => {
+      localStorage.setItem(LANDING_STORAGE_KEY, 'labels');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/');
+    });
+
+    it('keeps the planner on a reload after another tab used a tool', () => {
+      recordLastTool('baseplate');
+      applyDefaultLanding(false);
+      visit('/');
+      recordLastTool('baseplate');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/');
+    });
+  });
+
+  describe('a pinned tool', () => {
+    it.each([
+      ['layout', 'designer', '/'],
+      ['designer', 'layout', '/designer'],
+      ['baseplate', 'designer', '/baseplate'],
+    ] as const)('opens %s whatever the last tool was', (pinned, lastTool, path) => {
+      settings.startIn = pinned;
+      recordLastTool(lastTool);
+      visit('/?utm_source=reddit');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe(`${path}?utm_source=reddit`);
+    });
+
+    it('opens for a new visitor and a returning one with no record', () => {
+      settings.startIn = 'baseplate';
+      applyDefaultLanding(true);
+      expect(currentUrl()).toBe('/baseplate');
+      openNewTab('/');
+      localStorage.removeItem(LANDING_STORAGE_KEY);
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/baseplate');
+    });
+
+    it('opens only on the first load in a tab', () => {
+      settings.startIn = 'baseplate';
+      applyDefaultLanding(false);
+      visit('/');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/');
+    });
+
+    it('leaves a layout link and crawlers alone', () => {
+      settings.startIn = 'designer';
+      visit('/l/abc123/kitchen');
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/l/abc123/kitchen');
+
+      openNewTab('/');
+      Object.defineProperty(navigator, 'userAgent', {
+        value: 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        configurable: true,
+      });
+      applyDefaultLanding(false);
+      expect(currentUrl()).toBe('/');
+    });
+  });
+});
+
+describe('recordLastTool', () => {
+  it('replaces the record with the tool the tab shows', () => {
+    recordLastTool('designer');
+    recordLastTool('baseplate');
+    expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBe('baseplate');
   });
 });
 

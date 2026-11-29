@@ -83,3 +83,17 @@ describe('loadSettings - measure unit', () => {
     expect(loadSettings().measureUnit).toBe('mm');
   });
 });
+
+describe('loadSettings - start in', () => {
+  it('keeps a stored tool', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { startIn: 'baseplate' } });
+    expect(loadSettings().startIn).toBe('baseplate');
+  });
+
+  it('falls back to the last tool for a missing or unknown value', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: {} });
+    expect(loadSettings().startIn).toBe('last');
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { startIn: 'bins' } });
+    expect(loadSettings().startIn).toBe('last');
+  });
+});

@@ -10,6 +10,7 @@ import {
   STL_SEARCH_CONSTRAINTS,
   DEFAULT_PRINT_VIEW_SETTINGS,
   DEFAULT_SETTINGS,
+  START_IN_OPTIONS,
 } from './settings.types';
 import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
@@ -170,6 +171,8 @@ export function loadSettings(): UserSettings {
       measureUnit: isLengthUnit(parsed.measureUnit)
         ? parsed.measureUnit
         : DEFAULT_SETTINGS.measureUnit,
+      startIn:
+        START_IN_OPTIONS.find((option) => option === parsed.startIn) ?? DEFAULT_SETTINGS.startIn,
       ...normalizeExportDestination(parsed),
     };
     // If user never explicitly set analyticsEnabled, apply browser privacy signal

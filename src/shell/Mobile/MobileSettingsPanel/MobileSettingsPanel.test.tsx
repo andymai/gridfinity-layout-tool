@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MobileSettingsPanel } from './MobileSettingsPanel';
+
+const mockUpdateSetting = vi.hoisted(() => vi.fn());
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -17,8 +19,9 @@ vi.mock('@/core/store/settings', () => {
       defaultPrintBedSize: 256,
       defaultGridUnitMm: 42,
       printSettings: { nozzleSizeMm: 0.4 },
+      startIn: 'last',
     },
-    updateSetting: vi.fn(),
+    updateSetting: mockUpdateSetting,
   };
   const useSettingsStore = (selector: (state: Record<string, unknown>) => unknown) =>
     selector(state);
@@ -110,5 +113,19 @@ describe('MobileSettingsPanel', () => {
     render(<MobileSettingsPanel />);
     expect(screen.getByText('settings.privacyPolicy')).toBeInTheDocument();
     expect(screen.getByText('settings.termsOfService')).toBeInTheDocument();
+  });
+
+  it('stores the tool to start in', () => {
+    render(<MobileSettingsPanel />);
+    const select = screen.getByRole('combobox', { name: 'settings.general.startIn' });
+    expect(select).toHaveValue('last');
+    expect(Array.from(select.querySelectorAll('option'), (option) => option.textContent)).toEqual([
+      'settings.general.startIn.last',
+      'toolSwitcher.layout',
+      'toolSwitcher.binDesigner',
+      'toolSwitcher.baseplateGenerator',
+    ]);
+    fireEvent.change(select, { target: { value: 'designer' } });
+    expect(mockUpdateSetting).toHaveBeenCalledWith('startIn', 'designer');
   });
 });

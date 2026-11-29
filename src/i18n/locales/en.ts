@@ -6629,6 +6629,12 @@ const en: Record<string, string> = {
     'The app is installed in this browser. Open it from its icon.',
   'settings.general.installAppManual':
     'To install, use the install command in the menu of your browser. Not every browser has one.',
+  'settings.general.startIn': 'Start in',
+  'settings.general.startInHint':
+    'The tool that opens when you open the app in a new tab or window.',
+  'settings.general.startIn.last': 'Where I left off',
+  'settings.search.keywords.startIn':
+    'open, launch, startup, home, default tool, layout, bins, baseplate',
   'settings.spacemouse': 'SpaceMouse',
   'settings.spacemouseEnable': 'Use a SpaceMouse',
   'settings.spacemouseHint':

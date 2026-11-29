@@ -22,7 +22,9 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { LENGTH_DECIMALS, fromMm, toMm } from '@/shared/utils/lengthUnit';
-import { Button, Stepper } from '@/design-system';
+import { Button, Select, Stepper } from '@/design-system';
+import { START_IN_OPTIONS } from '@/core/store/settings.types';
+import { START_IN_LABELS } from '@/shell/Modals/SettingsModal/startInOptions';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';
@@ -94,6 +96,12 @@ export function MobileSettingsPanel() {
   const setNozzleSizeMm = useCallback((value: number) => {
     const current = useSettingsStore.getState().settings.printSettings;
     useSettingsStore.getState().updateSetting('printSettings', { ...current, nozzleSizeMm: value });
+  }, []);
+
+  const startIn = useSettingsStore((s) => s.settings.startIn);
+  const setStartIn = useCallback((value: string) => {
+    const option = START_IN_OPTIONS.find((candidate) => candidate === value);
+    if (option) useSettingsStore.getState().updateSetting('startIn', option);
   }, []);
 
   const openSettingsModal = (tab?: SettingsTabId) => {
@@ -315,6 +323,21 @@ export function MobileSettingsPanel() {
             {maxGridUnits.width}×{maxGridUnits.depth}
           </div>
         </div>
+      </section>
+
+      <section>
+        <SettingsRow label={t('settings.general.startIn')} htmlFor="mobileStartIn" variant="mobile">
+          <Select
+            id="mobileStartIn"
+            value={startIn}
+            onValueChange={setStartIn}
+            options={START_IN_OPTIONS.map((option) => ({
+              id: option,
+              name: t(START_IN_LABELS[option]),
+            }))}
+          />
+        </SettingsRow>
+        <p className="text-xs text-content-tertiary mt-1">{t('settings.general.startInHint')}</p>
       </section>
 
       {/* App Settings Link */}

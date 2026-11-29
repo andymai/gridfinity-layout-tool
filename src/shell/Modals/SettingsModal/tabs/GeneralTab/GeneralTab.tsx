@@ -17,6 +17,8 @@ import { SettingSection } from '../../components/SettingSection/SettingSection';
 import { SelectableCard } from '../../components/SelectableCard/SelectableCard';
 import { LENGTH_UNITS } from '@/shared/utils/lengthUnit';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
+import { START_IN_OPTIONS } from '@/core/store/settings.types';
+import { START_IN_LABELS } from '../../startInOptions';
 
 const MEASURE_UNIT_LABELS = {
   mm: 'settings.measureUnit.mm',
@@ -72,14 +74,16 @@ export function GeneralTab() {
   const t = useTranslation();
   const { locale, setLocale } = useLocale();
 
-  const { settingsLocale, measureUnit, showUpdateSummaries, updateSetting } = useSettingsStore(
-    useShallow((state) => ({
-      settingsLocale: state.settings.locale,
-      measureUnit: state.settings.measureUnit,
-      showUpdateSummaries: state.settings.showUpdateSummaries,
-      updateSetting: state.updateSetting,
-    }))
-  );
+  const { settingsLocale, measureUnit, startIn, showUpdateSummaries, updateSetting } =
+    useSettingsStore(
+      useShallow((state) => ({
+        settingsLocale: state.settings.locale,
+        measureUnit: state.settings.measureUnit,
+        startIn: state.settings.startIn,
+        showUpdateSummaries: state.settings.showUpdateSummaries,
+        updateSetting: state.updateSetting,
+      }))
+    );
 
   const spaceMouseEnabled = useSpaceMouseStore((s) => s.enabled);
   const setSpaceMouseEnabled = useSpaceMouseStore((s) => s.setEnabled);
@@ -91,6 +95,29 @@ export function GeneralTab() {
 
   return (
     <div className="space-y-8">
+      <SettingSection
+        id="start-in"
+        title={t('settings.general.startIn')}
+        hint={t('settings.general.startInHint')}
+        resetKeys={['startIn']}
+      >
+        <div
+          className="grid grid-cols-2 gap-2"
+          role="radiogroup"
+          aria-label={t('settings.general.startIn')}
+        >
+          {START_IN_OPTIONS.map((option) => (
+            <SelectableCard
+              key={option}
+              compact
+              selected={startIn === option}
+              onSelect={() => updateSetting('startIn', option)}
+              label={t(START_IN_LABELS[option])}
+            />
+          ))}
+        </div>
+      </SettingSection>
+
       <SettingSection
         id="language"
         title={t('settings.language')}

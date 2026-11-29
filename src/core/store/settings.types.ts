@@ -263,6 +263,12 @@ export interface UserSettings {
   showUpdateSummaries: boolean;
 
   /**
+   * The tool that the first load of the bare `/` in a tab opens. 'last' opens
+   * the tool this browser showed last (see `src/shell/defaultLanding.ts`).
+   */
+  startIn: StartIn;
+
+  /**
    * Print estimation settings (filament cost, layer height, infill %).
    * Used by both bin designer and print export for time/cost estimates.
    */
@@ -344,6 +350,13 @@ export interface SavedColorPalette {
 /** Entry unit for the bin designer's accent-band height sliders. */
 export type AccentBandUnit = 'mm' | 'layers';
 
+/** The three editors that the tool switcher moves between. */
+export type AppTool = 'layout' | 'designer' | 'baseplate';
+
+export type StartIn = 'last' | AppTool;
+
+export const START_IN_OPTIONS: readonly StartIn[] = ['last', 'layout', 'designer', 'baseplate'];
+
 export const COLOR_PALETTE_CONSTRAINTS = {
   MAX_PALETTES: 20,
   NAME_MAX_LENGTH: 40,
@@ -394,6 +407,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   // 3D preview - banana for scale
   showBananaScale: false,
   showUpdateSummaries: true,
+  startIn: 'last',
 
   // Bin designer - collapsed to a single assembled-height total by default
   showAssembledHeightBreakdown: false,

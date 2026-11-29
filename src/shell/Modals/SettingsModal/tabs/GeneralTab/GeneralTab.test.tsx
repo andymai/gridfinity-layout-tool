@@ -1,4 +1,4 @@
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, it, expect, vi } from 'vitest';
 import { GeneralTab } from './GeneralTab';
 import { useSpaceMouseStore } from '@/shared/spacemouse/settingsStore';
@@ -25,12 +25,27 @@ vi.mock('zustand/shallow', () => ({
 vi.mock('@/core/store', () => ({
   useSettingsStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({
-      settings: { locale: 'auto', measureUnit: 'mm' },
+      settings: { locale: 'auto', measureUnit: 'mm', startIn: 'last' },
       updateSetting: mockUpdateSetting,
     }),
 }));
 
 describe('GeneralTab', () => {
+  it('offers the last tool and each tool to start in, with the stored choice checked', () => {
+    render(<GeneralTab />);
+    const group = screen.getByRole('radiogroup', { name: 'settings.general.startIn' });
+    const options = within(group).getAllByRole('radio');
+    expect(options.map((option) => option.textContent)).toEqual([
+      'settings.general.startIn.last',
+      'toolSwitcher.layout',
+      'toolSwitcher.binDesigner',
+      'toolSwitcher.baseplateGenerator',
+    ]);
+    expect(options[0]).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(options[3]);
+    expect(mockUpdateSetting).toHaveBeenCalledWith('startIn', 'baseplate');
+  });
+
   it('offers millimeters, centimeters and inches, with the stored unit checked', () => {
     render(<GeneralTab />);
     const option = (key: string): HTMLElement | null =>
