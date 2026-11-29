@@ -1,0 +1,26 @@
+src/shared/utils/cutoutCutPlan.test.ts
+  s_cbdce95362cca9::t_89eb481cd9b6c6 102-144,169-182
+src/shared/utils/cutoutCutPlan.ts
+  s_cbdce95362cca9::t_cd154c5dace305 39-40,64-65,72,74,101-105,109,113,118-120,122-134,141-143,147-148
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_cbdce95362cca9::t_cd154c5dace305 73-78,375
+src/features/generation/worker/generators/cutoutBuilder.test.ts
+  s_cbdce95362cca9::t_e16a0b2e810519 12,170-174
+  s_cbdce95362cca9::t_89eb481cd9b6c6 11,13,18-19,146-169,175-195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b35fd0116b4c245290758144106d2210717af67f",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
