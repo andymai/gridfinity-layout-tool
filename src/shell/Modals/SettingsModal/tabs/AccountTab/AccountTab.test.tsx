@@ -6,6 +6,10 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
 import { useSettingsStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
+import {
+  getEmailConsentUserId,
+  setEmailConsentUserId,
+} from '@/shared/analytics/posthog/emailConsent';
 
 vi.mock('@/core/sync/signOut', () => ({
   runSignOut: vi.fn().mockResolvedValue(undefined),
@@ -22,6 +26,7 @@ import { runDeleteAccount } from '@/core/sync/deleteAccount';
 describe('AccountTab', () => {
   beforeEach(() => {
     resetAllStores();
+    localStorage.clear();
     useSessionStore.setState({ status: 'unknown', user: null });
     useSyncStatusStore.setState({ state: 'idle', pendingCount: 0 });
     vi.mocked(runSignOut).mockClear();
@@ -133,7 +138,7 @@ describe('AccountTab', () => {
     const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     fireEvent.click(toggle);
-    expect(useSettingsStore.getState().settings.productEmailsOptInUserId).toBe('u1');
+    expect(getEmailConsentUserId()).toBe('u1');
   });
 
   it('disables product emails while usage data is off', () => {
@@ -149,7 +154,7 @@ describe('AccountTab', () => {
   });
 
   it("shows another account's consent as off", () => {
-    useSettingsStore.getState().updateSetting('productEmailsOptInUserId', 'someone-else');
+    setEmailConsentUserId('someone-else');
     useSessionStore.setState({
       status: 'authenticated',
       user: { userId: 'u1', provider: 'google', email: 'a@x', displayName: 'A' },
@@ -157,6 +162,17 @@ describe('AccountTab', () => {
     render(<AccountTab />);
     const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
     expect((toggle as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('withdraws email consent after the account is deleted', async () => {
+    setEmailConsentUserId('u1');
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', provider: 'google', email: 'a@x', displayName: 'A' },
+    });
+    render(<AccountTab />);
+    fireEvent.click(screen.getByRole('button', { name: /delete account/i }));
+    await vi.waitFor(() => expect(getEmailConsentUserId()).toBe(''));
   });
 
   it('hides product emails when signed out', () => {

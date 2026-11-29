@@ -227,14 +227,6 @@ export interface UserSettings {
    */
   analyticsEnabled: boolean;
 
-  /**
-   * Account that consented to tips and product emails, `''` for none. A user
-   * ID, not a flag: another account signing in on this browser must not
-   * inherit the consent. The privacy policy promises no marketing use of the
-   * sign-in email without it.
-   */
-  productEmailsOptInUserId: string;
-
   // Language preference
   /**
    * User's preferred locale. 'auto' means detect from browser.
@@ -404,7 +396,6 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Privacy - opt-out by default (enabled)
   analyticsEnabled: true,
-  productEmailsOptInUserId: '',
 
   // Language - auto-detect from browser by default
   locale: 'auto' as const,

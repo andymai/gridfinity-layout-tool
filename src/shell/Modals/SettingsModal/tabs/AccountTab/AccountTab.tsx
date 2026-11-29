@@ -2,6 +2,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useSettingsStore } from '@/core/store';
+import { setEmailConsentUserId, useEmailConsentUserId } from '@/shared/analytics/posthog';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { signInUrl } from '@/core/sync/session/sessionApi';
 import { useSyncStatusStore } from '@/core/sync/status';
@@ -28,20 +29,19 @@ export function AccountTab() {
     }))
   );
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
-  const { analyticsEnabled, productEmailsOptInUserId, updateSetting } = useSettingsStore(
-    useShallow((s) => ({
-      analyticsEnabled: s.settings.analyticsEnabled,
-      productEmailsOptInUserId: s.settings.productEmailsOptInUserId,
-      updateSetting: s.updateSetting,
-    }))
-  );
+  const analyticsEnabled = useSettingsStore((s) => s.settings.analyticsEnabled);
+  const emailConsentUserId = useEmailConsentUserId();
 
   const { signOut, dialog: signOutDialog } = useSignOutFlow();
   const { deleteAccount, dialog: deleteAccountDialog } = useDeleteAccountFlow();
   const addToast = useToastStore((s) => s.addToast);
 
   const handleDeleteAccount = async () => {
+    const deletedUserId = user?.userId;
     const result = await deleteAccount();
+    if (result.status === 'deleted' && deletedUserId === emailConsentUserId) {
+      setEmailConsentUserId('');
+    }
     if (result.status === 'error') {
       addToast({
         message: t('account.deleteAccount.errorToast', { message: result.message }),
@@ -121,10 +121,8 @@ export function AccountTab() {
               </p>
             </div>
             <Switch
-              checked={analyticsEnabled && productEmailsOptInUserId === user.userId}
-              onChange={(enabled) =>
-                updateSetting('productEmailsOptInUserId', enabled ? user.userId : '')
-              }
+              checked={analyticsEnabled && emailConsentUserId === user.userId}
+              onChange={(enabled) => setEmailConsentUserId(enabled ? user.userId : '')}
               disabled={!analyticsEnabled}
               aria-label={t('account.emails.label')}
             />
