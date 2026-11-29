@@ -1,0 +1,35 @@
+package.json
+  s_cbdce95362cca9::t_53048e50ff9bb9 165
+api/lib/serverEvents.test.ts
+  s_cbdce95362cca9::t_3476dc79b2942b 31
+  s_cbdce95362cca9::t_06090e11ba7b22 1-30,32-106,108-193
+  s_cbdce95362cca9::t_45a4eb6be003c6 107
+api/mcp.test.ts
+  s_cbdce95362cca9::t_53048e50ff9bb9 22
+api/lib/serverEvents.ts
+  s_cbdce95362cca9::t_a1efc53c2f6d9e 3,5-6,11,13-14,16-52,55-65,68-73,75,78,80-81,83-108,111-112,114,116
+  s_cbdce95362cca9::t_53048e50ff9bb9 2,12,15,53-54,66-67,74,76-77,79,82,109-110,113,115,117-118
+  s_cbdce95362cca9::t_d727721b0661de 119
+api/sync/lib/resourceHandler.ts
+  s_cbdce95362cca9::t_53048e50ff9bb9 34,265,288,296,301
+api/mcp.ts
+  s_cbdce95362cca9::t_53048e50ff9bb9 9,78
+pnpm-lock.yaml
+  s_cbdce95362cca9::t_5d6f7aa38b479f 171-173,5402-5416,11631-11636
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19d4f8f7799e5fbd60de49dbcf3115a20a0e63a2",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
