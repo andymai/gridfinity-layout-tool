@@ -1,6 +1,6 @@
 ---
 name: ask-ai
-description: Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the dock), src/features/ask-ai/ (the panel), src/agent/, api/docs-ask.ts, api/lib/docsAsk/ and scripts/docs-ask-eval/ (the eval). Topics are signed chats, compaction, spend, /check, the layout, baseplate and design previews, and ghost pockets. Load it before you open an Ask AI PR. Symptoms: a preview that differs from Apply, a false all-clear, a chat stuck at 413, a wrong Undo, a proposal that freezes the tab.
+description: 'Ask AI in the app and on /docs. Paths are src/shell/AskAi/ (the dock), src/features/ask-ai/ (the panel), src/agent/, api/docs-ask.ts, api/lib/docsAsk/ and scripts/docs-ask-eval/ (the eval). Topics are signed chats, compaction, spend, /check, the layout, baseplate and design previews, and ghost pockets. Load it before you open an Ask AI PR. Symptoms: a preview that differs from Apply, a false all-clear, a chat stuck at 413, a wrong Undo, a proposal that freezes the tab.'
 ---
 
 # Ask AI
@@ -35,7 +35,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 12. **`/check` never gives a false all-clear.** A failed check shows an error and asks nothing. A tool with nothing to check throws `CheckUnavailable`. Findings are coded data (`checkFinding`), and the server words them (`formatCheckFinding`). Run the checks on live settings, with the app's own predicates. `canPlaceBin` passes problems that a bin has already, so test those as they stand (`checkLayout`).
 13. **Signed chats keep their valid prefix.** `checkChain` keeps the turns before the first bad link. A key change drops all turns, and a forged summary drops the whole chat. A new field enters the chained hash only when present, as `command` does. The size gate takes the larger of the signed and the rebuilt count (`signedTokens`).
 14. **The card shows all that Apply does.** Show categories, contents, the stash and the layer of each bin. Count each bin one time. Show the linked bins and the variants' bins that a design change resizes or unlinks.
-15. **CI gates, not review.** Ask AI is off for users, so none of it goes in the startup chunk. Every label goes through en.ts and the 14 locale JSONs (see **i18n-changes**).
+15. **CI gates, not review.** Ask AI in the app is off for users, so its adapters, previews, change code and checks load on first use, out of the startup chunk. Every label goes through en.ts and each non-English locale JSON (see **i18n-changes**).
 
 ## When to use
 
@@ -57,13 +57,13 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 1. Add the schemas and the formatter in `src/agent/contract/`. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
 2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
 3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
-4. Put the card's labels in en.ts and the 14 locale JSONs. Reuse the tool's own keys for setting labels.
+4. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
 5. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
 
 ## Recipe: add a command
 
 1. Add its schema to `askCommand` in `src/agent/contract/commands.ts`, and its entry to `src/features/ask-ai/commands/commands.ts`.
-2. Word its guidance on the server in `api/lib/docsAsk/prompt.ts`.
+2. Word its guidance on the server in `api/lib/docsAsk/prompt.ts`. Name it in `commandLine` (`api/lib/docsAsk/summary.ts`), so a condensed chat keeps it.
 3. Carry `command` through the turn, the `pending` envelope, the restore, Retry and the eval's stored turns.
 
 ## Verification
