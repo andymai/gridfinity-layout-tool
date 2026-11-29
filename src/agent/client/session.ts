@@ -29,6 +29,7 @@ import {
   STREAM_NOTICES,
   errorNotice,
   exchange,
+  answeredSteps,
   isCall,
   restoredExchanges,
   resultOf,
@@ -117,7 +118,11 @@ export function createSession(host: SessionHost): Session {
     saveConversation(host.storage(), host.storageKey, next);
   }
 
-  const condensable = (): boolean => chat().turns.length > KEEP_TURNS;
+  // A full chat of a few huge turns condenses too: the server keeps fewer of them.
+  const condensable = (): boolean => {
+    const turns = chat().turns.length;
+    return turns > KEEP_TURNS || (turns > 0 && (state.fill ?? 0) > AUTO_COMPACT_FILL);
+  };
 
   // The server could not verify the chat, so it starts a new chain. The
   // answers so far stay readable behind the divider.
@@ -385,7 +390,11 @@ export function createSession(host: SessionHost): Session {
     try {
       let response = await send();
       // A chat that grew past the budget in one turn condenses, and the question goes again once.
-      if (response.status === 413 && condensable() && (await condense(undefined, abort.signal)))
+      if (
+        response.status === 413 &&
+        chat().turns.length > 0 &&
+        (await condense(undefined, abort.signal))
+      )
         response = await send();
       if (!response.ok || !response.body) {
         await failed(current, response, false);
@@ -423,18 +432,8 @@ export function createSession(host: SessionHost): Session {
     const results = await Promise.all(
       request.calls.map((call) => resultOf(call, answer, host.apply))
     );
-    const declined = new Set(
-      results.filter((result) => result.status === 'declined').map((result) => result.callId)
-    );
     const asked = new Map(request.calls.map((call) => [call.id, call]));
-    target.steps = target.steps.map((step) => {
-      const call = asked.get(step.id);
-      if (call === undefined) return step;
-      if (!declined.has(step.id)) return { ...step, state: 'done' };
-      // The host's label replaces the server's, key and values with it.
-      const { key: _key, vars: _vars, ...rest } = step;
-      return { ...rest, state: 'done', label: host.declinedLabel(call) };
-    });
+    target.steps = answeredSteps(target.steps, asked, results, host.declinedLabel);
     if (results.some((result) => result.status === 'shared')) target.personal = true;
     const appliedNow = results.some(
       (result) =>

@@ -505,7 +505,8 @@ describe('the chat size', () => {
   });
 
   it('condenses by itself past 90% before it sends the next question', async () => {
-    await chat(['A?', 'B?', 'C?', 'D?', 'E?'], 181_000);
+    await chat(['A?', 'B?', 'C?', 'D?']);
+    await chat(['E?'], 181_000);
     fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
     fetchMock.mockResolvedValueOnce(sized(50_000, 'F?'));
     await session.ask('F?', '/');
@@ -514,18 +515,44 @@ describe('the chat size', () => {
     expect(state.fill).toBe(0.25);
   });
 
-  it('asks without condensing a short chat, and when condensing fails', async () => {
-    await chat(['A?'], 190_000);
-    fetchMock.mockResolvedValueOnce(sized(195_000, 'B?'));
+  it('asks without condensing a short chat that has room, and when condensing fails', async () => {
+    await chat(['A?'], 100_000);
+    fetchMock.mockResolvedValueOnce(sized(120_000, 'B?'));
     await session.ask('B?', '/');
     expect(bodyOf(1).op).toBe('ask');
+    expect(session.canCompact()).toBe(false);
     expect(await session.compact()).toBe(false);
-    await chat(['C?', 'D?', 'E?'], 190_000);
+    await chat(['C?', 'D?'], 120_000);
+    await chat(['E?'], 190_000);
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 502 }));
     fetchMock.mockResolvedValueOnce(sized(199_000, 'F?'));
     await session.ask('F?', '/');
     expect(bodyOf(6)).toMatchObject({ op: 'ask', question: 'F?' });
     expect(state.earlier).toEqual([]);
+  });
+
+  it('condenses a full chat of two huge turns once, and the next question goes on', async () => {
+    await chat(['A?']);
+    await chat(['B?'], 185_000);
+    expect(session.canCompact()).toBe(true);
+    fetchMock.mockResolvedValueOnce(condensedChat([], 5_000));
+    fetchMock.mockResolvedValueOnce(sized(8_000, 'C?'));
+    await session.ask('C?', '/');
+    expect([bodyOf(2).op, bodyOf(3).op]).toEqual(['compact', 'ask']);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?']);
+    expect(state.exchanges.at(-1)).toMatchObject({ question: 'C?', status: 'done' });
+  });
+
+  it('ends with the too-long notice, not a loop, when the server still finds the chat too long', async () => {
+    await chat(['A?']);
+    await chat(['B?'], 185_000);
+    fetchMock.mockResolvedValueOnce(condensedChat([], 5_000));
+    fetchMock.mockResolvedValue(new Response('{"code":"SIZE_LIMIT"}', { status: 413 }));
+    await session.ask('C?', '/');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(state.exchanges.at(-1)).toMatchObject({ status: 'error', notice: 'tooLong' });
+    expect(session.busy()).toBe(false);
   });
 
   it('condenses and sends the question again once when the server finds the chat too long', async () => {
@@ -649,7 +676,8 @@ describe('the chat size', () => {
   });
 
   it('does not send the question into a new chat that the reader starts while the chat condenses', async () => {
-    await chat(['A?', 'B?', 'C?', 'D?', 'E?'], 181_000);
+    await chat(['A?', 'B?', 'C?', 'D?']);
+    await chat(['E?'], 181_000);
     fetchMock.mockImplementationOnce(
       (_url, init) =>
         new Promise<Response>((_resolve, reject) => {

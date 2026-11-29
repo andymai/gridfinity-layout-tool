@@ -2,7 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { logger } from '../logger.js';
 import type { RoundBudget } from './agent.js';
 import { clientToolsFor } from './clientTools.js';
-import { compactTurn, withoutThinking } from './compact.js';
+import { KEEP_TURNS, compactTurn, withoutThinking } from './compact.js';
 import type { AskCorpus } from './corpus.js';
 import {
   TURN_VERSION,
@@ -12,7 +12,7 @@ import {
   turnSignature,
 } from './history.js';
 import type { ChatSummary, StoredTurn, TurnFields } from './history.js';
-import { estimateTokens, requestTokens } from './size.js';
+import { MAX_BODY_BYTES, SIZE_BUDGET_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { transcriptOf, writeSummary } from './summary.js';
 import type { Generation } from './traces.js';
 import type { Door, ToolRunner } from './tools.js';
@@ -71,6 +71,45 @@ function keptCopy(turn: StoredTurn, door: Door, run: ToolRunner): TurnFields {
     ...(results !== undefined && results.length > 0 ? { results } : {}),
     ...(compact !== null || turn.compact === true ? { compact: true as const } : {}),
   };
+}
+
+// The kept turns may fill at most this share of each limit, so the condensed
+// chat leaves room for the summary and the next turns, far under the 90% at
+// which the panel condenses again.
+const KEPT_SHARE = 0.5;
+
+/**
+ * How many of the last turns stay word for word: KEEP_TURNS, fewer when those
+ * alone would fill too much, and none as a last resort, so that a chat of a
+ * few huge turns still condenses into the summary alone.
+ */
+export function keptTurns(
+  turns: readonly StoredTurn[],
+  door: Door,
+  run: ToolRunner,
+  corpus: AskCorpus,
+  tools: readonly Anthropic.Beta.BetaToolUnion[],
+  localeOf: (locale: string) => string
+): number {
+  for (let keep = Math.min(KEEP_TURNS, turns.length); keep > 0; keep--) {
+    const copies = turns.slice(turns.length - keep).map((turn) => keptCopy(turn, door, run));
+    const signed = copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[];
+    const rebuilt = rebuildMessages(
+      corpus,
+      signed,
+      run,
+      localeOf,
+      () => true,
+      clientToolsFor(door),
+      door
+    );
+    const tokens = requestTokens(corpus, tools, rebuilt);
+    const bytes = Buffer.byteLength(JSON.stringify(signed));
+    if (tokens <= SIZE_BUDGET_TOKENS * KEPT_SHARE && bytes <= MAX_BODY_BYTES * KEPT_SHARE) {
+      return keep;
+    }
+  }
+  return 0;
 }
 
 /**

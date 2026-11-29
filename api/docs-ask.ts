@@ -7,8 +7,7 @@ import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
 import { clientToolsFor } from './lib/docsAsk/clientTools.js';
 import type { ClientResult } from './lib/docsAsk/clientTools.js';
-import { KEEP_TURNS } from './lib/docsAsk/compact.js';
-import { condenseChat } from './lib/docsAsk/condense.js';
+import { condenseChat, keptTurns } from './lib/docsAsk/condense.js';
 import { signedCopy } from './lib/docsAsk/copies.js';
 import {
   MAX_CHAT_TURNS,
@@ -494,14 +493,16 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
   // A carry, or a chat that lost a turn, condenses all of it: kept turns
   // would no longer line up with the panel's.
   const whole = from !== undefined || chain.dropped > 0;
-  const keep = whole ? 0 : KEEP_TURNS;
-  if (chain.turns.length <= keep && !(whole && chain.summary)) {
+  const verified = chain.turns;
+  const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
+  const tools = toolDefinitions(source.corpus, changesOn(door), door);
+  const localeOf = (locale: string) => source.locale(locale);
+  const keep = whole ? 0 : keptTurns(verified, origin.door, run, source.corpus, tools, localeOf);
+  if (verified.length <= keep && !(whole && chain.summary)) {
     return res
       .status(409)
       .json({ error: 'The chat has nothing to condense yet.', code: 'NOTHING_TO_CONDENSE' });
   }
-  const verified = chain.turns;
-  const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
   const result = await condenseChat({
     client: new Anthropic(),
     key,
@@ -509,8 +510,8 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
     sessionId,
     corpus: source.corpus,
     run,
-    localeOf: (locale: string) => source.locale(locale),
-    tools: toolDefinitions(source.corpus, changesOn(door), door),
+    localeOf,
+    tools,
     turns: verified,
     keep,
     previous: chain.summary,

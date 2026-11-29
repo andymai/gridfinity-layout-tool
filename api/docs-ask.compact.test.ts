@@ -93,6 +93,34 @@ function chat(count: number, signKey = DOCS_KEY, from = SESSION): StoredTurn[] {
 // The reader leaves: the response closes before the handler ends it.
 let closeResponse: () => void = () => undefined;
 
+// A chat whose answers have the given lengths, signed as the server signs it.
+function chatOf(lengths: number[]): StoredTurn[] {
+  const turns: StoredTurn[] = [];
+  for (const [i, length] of lengths.entries()) {
+    const fields = {
+      question: `Q${i}?`,
+      page: '/layouts/layers',
+      locale: 'en',
+      v: 2 as const,
+      // A text block holds at most 200,000 characters, so a long answer takes several.
+      messages: [
+        [
+          { type: 'text', text: `Answer ${i}.` },
+          ...Array.from({ length: Math.ceil(length / 100_000) }, (_, n) => ({
+            type: 'text',
+            text: 'x'.repeat(Math.min(100_000, length - n * 100_000)),
+          })),
+        ],
+      ],
+    };
+    turns.push({
+      ...fields,
+      signature: turnSignature(DOCS_KEY, fields, turns.at(-1)?.signature ?? SESSION),
+    });
+  }
+  return turns;
+}
+
 async function compact(body: Record<string, unknown>) {
   const res = {
     statusCode: 0,
@@ -309,6 +337,31 @@ describe('compaction in place', () => {
       turns: chat(3),
     });
     expect(wrongRoot.body).toMatchObject({ code: 'UNVERIFIED' });
+  });
+
+  it('keeps fewer turns when the last four alone would fill half the budget', async () => {
+    const res = await compact({ turns: chatOf([10, 10, 10, 90_000, 90_000, 90_000]) });
+    expect(res.statusCode).toBe(200);
+    const body = res.body as Compacted;
+    expect(body.turns.map((t) => t.question)).toEqual(['Q4?', 'Q5?']);
+    expect(body.size.used).toBeLessThan(SIZE_BUDGET_TOKENS / 2);
+  });
+
+  it('condenses a chat of two huge turns into the summary alone, so the next question fits', async () => {
+    // Each answer alone fills more than half the budget, and the two pass it.
+    const huge = chatOf([300_000, 300_000]);
+    const res = await compact({ turns: huge });
+    expect(res.statusCode).toBe(200);
+    const body = res.body as Compacted;
+    expect(body.turns).toEqual([]);
+    expect(summarySigned(DOCS_KEY, body.summary, SESSION)).toBe(true);
+    // Far under the 90% at which the panel condenses again.
+    expect(body.size.used).toBeLessThan(SIZE_BUDGET_TOKENS * 0.1);
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 1.');
+    // A short chat with room still has nothing to condense.
+    expect((await compact({ turns: chatOf([10, 10]) })).body).toMatchObject({
+      code: 'NOTHING_TO_CONDENSE',
+    });
   });
 
   it('condenses a chat of 60 turns, the most that a reply can leave', async () => {

@@ -9,6 +9,7 @@ import type {
   NoticeCode,
   PreparedCall,
   RequestAnswer,
+  Step,
 } from './sessionTypes';
 
 export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
@@ -153,4 +154,24 @@ export async function resultOf(
   } catch {
     return { callId: call.id, status: 'unavailable' };
   }
+}
+
+/** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
+export function answeredSteps(
+  steps: readonly Step[],
+  asked: ReadonlyMap<string, PreparedCall>,
+  results: readonly CallResult[],
+  declinedLabel: (call: PreparedCall) => string
+): Step[] {
+  const declined = new Set(
+    results.filter((result) => result.status === 'declined').map((result) => result.callId)
+  );
+  return steps.map((step) => {
+    const call = asked.get(step.id);
+    if (call === undefined) return step;
+    if (!declined.has(step.id)) return { ...step, state: 'done' };
+    // The host's label replaces the server's, key and values with it.
+    const { key: _key, vars: _vars, ...rest } = step;
+    return { ...rest, state: 'done', label: declinedLabel(call) };
+  });
 }
