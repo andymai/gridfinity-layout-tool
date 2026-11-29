@@ -152,6 +152,20 @@ describe('the design reads', () => {
     expect(readMyDesignData.safeParse({ design: fitted, missing: null }).success).toBe(true);
   });
 
+  it('keeps a cut path within the contract, however deep the list sits', () => {
+    const key = (c: string) => c.repeat(64);
+    const params = {
+      width: 1,
+      [key('a')]: {
+        [key('b')]: { [key('c')]: { [key('d')]: Array.from({ length: 49 }, () => 1) } },
+      },
+    };
+    const design = summarizeDesign({ id: 'd', name: 'Deep', params }, { open: true, layout: null });
+    expect(design.cut).toHaveLength(1);
+    expect(design.cut[0].path.length).toBeLessThanOrEqual(DESIGN_READER_LIMITS.CUT_PATH);
+    expect(readMyDesignData.safeParse({ design, missing: null }).success).toBe(true);
+  });
+
   it('reads the baseplate of the open layout, with the defaults when it has none', async () => {
     const run = await runDesignReaderTool(source(null), 'read_my_baseplate', {});
     if (!isOk(run)) throw new Error('read failed');

@@ -22,6 +22,7 @@ export const DESIGN_READER_LIMITS = {
   DEPTH: 12,
   KEYS: 120,
   CUT: 40,
+  CUT_PATH: 200,
   /** UTF-8 bytes of a read, under the server's 32 KB result cap. */
   BYTES: 30_000,
 } as const;
@@ -76,7 +77,7 @@ const settings = z
   .refine((value) => bounded(value, 0), 'Settings out of bounds.');
 
 const cutList = z
-  .array(z.object({ path: z.string().max(200), total: count }).strict())
+  .array(z.object({ path: z.string().max(DESIGN_READER_LIMITS.CUT_PATH), total: count }).strict())
   .max(DESIGN_READER_LIMITS.CUT);
 
 const footprint = z.object({ width: units, depth: units, height: units }).strict();

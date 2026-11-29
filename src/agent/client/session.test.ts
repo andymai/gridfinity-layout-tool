@@ -676,6 +676,47 @@ describe('the app door', () => {
     });
   });
 
+  it('takes no answer for a request whose stream the reader stopped', async () => {
+    prepareCalls = () =>
+      Promise.resolve([
+        {
+          id: 'toolu_r',
+          title: 'Your layout',
+          preview: 'Desk',
+          data: { n: 1 },
+          unavailable: false,
+        },
+      ]);
+    session = start({ door: 'app' });
+    const encoder = new TextEncoder();
+    fetchMock.mockImplementationOnce((_url, init) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(stream) {
+          stream.enqueue(
+            encoder.encode(
+              `event: message\ndata: ${JSON.stringify({ content: [call] })}\n\n` +
+                `event: pending\ndata: ${JSON.stringify({ calls: [{ id: 'toolu_r', name: 'read_my_layout', input: {} }], pending: {} })}\n\n`
+            )
+          );
+          init?.signal?.addEventListener('abort', () =>
+            stream.error(new DOMException('Stopped', 'AbortError'))
+          );
+        },
+      });
+      return Promise.resolve(new Response(body));
+    });
+    const asked = session.ask('Mine?', 'app/layout');
+    await asking();
+    const current = state.exchanges[0];
+    if (current) void session.answerRequest(current, { reads: true });
+    session.stop();
+    await asked;
+    if (current) await session.answerRequest(current, { reads: true });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(state.exchanges[0]).toMatchObject({ status: 'stopped', request: null });
+  });
+
   it('does not resume on its own after Stop', async () => {
     prepareCalls = () => Promise.resolve(preview({ settled: { outcome: 'refused', change: 1 } }));
     session = start({ door: 'app' });

@@ -65,7 +65,10 @@ function plain(value: unknown, path: string, depth: number, cut: Settings['cut']
   if (depth >= DESIGN_READER_LIMITS.DEPTH - 1) return null;
   if (Array.isArray(value)) {
     if (value.length > DESIGN_READER_LIMITS.LIST_ITEMS && cut.length < DESIGN_READER_LIMITS.CUT) {
-      cut.push({ path, total: value.length });
+      cut.push({
+        path: clip(path, DESIGN_READER_LIMITS.CUT_PATH),
+        total: Math.min(value.length, 100_000),
+      });
     }
     return value
       .slice(0, DESIGN_READER_LIMITS.LIST_ITEMS)

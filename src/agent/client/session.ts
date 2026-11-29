@@ -272,13 +272,16 @@ export function createSession(host: SessionHost): Session {
   // hears back, and its envelope expires.
   function abandonRequests(): void {
     for (const earlier of state.exchanges) {
-      if (earlier.status !== 'asking') continue;
-      earlier.status = 'stopped';
-      earlier.request = null;
-      earlier.steps = earlier.steps.map((step) =>
-        step.state === 'waiting' ? { ...step, state: 'error' } : step
-      );
+      if (earlier.status === 'asking') dropRequest(earlier);
     }
+  }
+
+  function dropRequest(target: Exchange): void {
+    target.status = 'stopped';
+    target.request = null;
+    target.steps = target.steps.map((step) =>
+      step.state === 'waiting' ? { ...step, state: 'error' } : step
+    );
   }
 
   async function failed(target: Exchange, response: Response, expired: boolean): Promise<void> {
@@ -331,7 +334,9 @@ export function createSession(host: SessionHost): Session {
       }
       await consume(current, response.body, []);
     } catch {
-      current.status = abort.signal.aborted ? 'stopped' : 'error';
+      // A stopped question takes no answer for a request that it had asked.
+      if (abort.signal.aborted) dropRequest(current);
+      else current.status = 'error';
       if (current.status === 'error') current.notice = errorNotice(0, null);
     } finally {
       settle(current);
@@ -340,7 +345,14 @@ export function createSession(host: SessionHost): Session {
 
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
-    if (request === null || request.state !== 'asking' || !inChat(target)) return;
+    if (
+      request === null ||
+      request.state !== 'asking' ||
+      target.status !== 'asking' ||
+      !inChat(target)
+    ) {
+      return;
+    }
     if (controller) {
       queued = { target, answer };
       return;

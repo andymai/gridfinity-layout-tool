@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiEmpty } from './AskAiEmpty';
 
@@ -51,6 +51,22 @@ describe('AskAiEmpty', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask first' }));
     expect(useAskAiPrefs.getState().readsAlways).toBe(false);
     expect(screen.getByText(/only after you allow it/)).toBeInTheDocument();
+  });
+
+  it("follows Always allow and Ask first from another tab, and keeps this chat's choice", () => {
+    useAskAiPrefs.getState().allowReadsForChat();
+    render(<AskAiEmpty mode="layout" onStart={vi.fn()} />);
+    act(() => {
+      localStorage.setItem('gridfinity:ask-ai-reads-always', '1');
+      window.dispatchEvent(new StorageEvent('storage', { key: 'gridfinity:ask-ai-reads-always' }));
+    });
+    expect(screen.getByRole('button', { name: 'Ask first' })).toBeInTheDocument();
+    act(() => {
+      localStorage.clear();
+      window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    });
+    expect(screen.queryByRole('button', { name: 'Ask first' })).not.toBeInTheDocument();
+    expect(useAskAiPrefs.getState().readsChat).toBe(true);
   });
 
   it('takes no starter while Ask AI rests', () => {

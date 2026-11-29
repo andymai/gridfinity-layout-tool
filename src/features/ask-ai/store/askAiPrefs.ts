@@ -69,6 +69,18 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
   },
 }));
 
+// Always allow holds for the whole browser, so another tab's choice, or a
+// cleared store, reaches this tab too. For this chat stays with this tab.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== null && event.key !== ALWAYS_KEY && event.key !== APPLIED_KEY) return;
+    useAskAiPrefs.setState({
+      readsAlways: read(local, ALWAYS_KEY),
+      appliedOnce: read(local, APPLIED_KEY),
+    });
+  });
+}
+
 /** Reads may go without a card. */
 export const readsAllowed = (prefs: Pick<AskAiPrefs, 'readsAlways' | 'readsChat'>): boolean =>
   prefs.readsAlways || prefs.readsChat;
