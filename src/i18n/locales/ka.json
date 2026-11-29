@@ -5931,6 +5931,7 @@
   "askAi.change.addBinUnlabeled": "ყუთის დამატება: {details}",
   "askAi.change.place": "{width} × {depth}, პოზიციაზე {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth}, დროებით საცავში",
+  "askAi.change.inStash": "დროებით საცავში",
   "askAi.change.layer": "ფენა {layer}",
   "askAi.change.updateBin": "„{label}“-ის შეცვლა: {changes}",
   "askAi.change.size": "ზომა {width} × {depth}",

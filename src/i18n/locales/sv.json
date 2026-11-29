@@ -5931,6 +5931,7 @@
   "askAi.change.addBinUnlabeled": "Lägg till ett fack: {details}",
   "askAi.change.place": "{width} × {depth} på {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth} i förrådet",
+  "askAi.change.inStash": "i förrådet",
   "askAi.change.layer": "lager {layer}",
   "askAi.change.updateBin": "Ändra ”{label}”: {changes}",
   "askAi.change.size": "storlek {width} × {depth}",

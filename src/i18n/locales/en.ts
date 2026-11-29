@@ -7181,6 +7181,7 @@ const en: Record<string, string> = {
   'askAi.change.addBinUnlabeled': 'Add a bin: {details}',
   'askAi.change.place': '{width} × {depth} at {x}, {y}',
   'askAi.change.placeStash': '{width} × {depth} in the stash',
+  'askAi.change.inStash': 'in the stash',
   'askAi.change.layer': 'layer {layer}',
   'askAi.change.updateBin': 'Change “{label}”: {changes}',
   'askAi.change.size': 'size {width} × {depth}',

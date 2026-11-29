@@ -5931,6 +5931,7 @@
   "askAi.change.addBinUnlabeled": "Adicionar um bin: {details}",
   "askAi.change.place": "{width} × {depth} em {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth} no stash",
+  "askAi.change.inStash": "no stash",
   "askAi.change.layer": "no layer {layer}",
   "askAi.change.updateBin": "Alterar “{label}”: {changes}",
   "askAi.change.size": "tamanho {width} × {depth}",

@@ -5769,6 +5769,7 @@
   "askAi.change.addBinUnlabeled": "수납통 추가: {details}",
   "askAi.change.place": "{width} × {depth}, 위치 {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth}, 임시 보관함",
+  "askAi.change.inStash": "임시 보관함",
   "askAi.change.layer": "레이어 {layer}",
   "askAi.change.updateBin": "“{label}” 변경: {changes}",
   "askAi.change.size": "크기 {width} × {depth}",

@@ -6095,6 +6095,7 @@
   "askAi.change.addBinUnlabeled": "Přidat bin: {details}",
   "askAi.change.place": "{width} × {depth} na {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth} ve Stash",
+  "askAi.change.inStash": "ve Stash",
   "askAi.change.layer": "vrstva {layer}",
   "askAi.change.updateBin": "Změnit „{label}“: {changes}",
   "askAi.change.size": "velikost {width} × {depth}",

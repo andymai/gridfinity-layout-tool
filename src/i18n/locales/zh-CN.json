@@ -5769,6 +5769,7 @@
   "askAi.change.addBinUnlabeled": "添加一个收纳盒：{details}",
   "askAi.change.place": "{width} × {depth}，位于 {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth}，在暂存区",
+  "askAi.change.inStash": "在暂存区",
   "askAi.change.layer": "第 {layer} 层",
   "askAi.change.updateBin": "更改“{label}”：{changes}",
   "askAi.change.size": "尺寸 {width} × {depth}",

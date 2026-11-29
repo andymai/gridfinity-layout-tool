@@ -5769,6 +5769,7 @@
   "askAi.change.addBinUnlabeled": "ビンを追加: {details}",
   "askAi.change.place": "{width} × {depth}、位置 {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth}、ステージング内",
+  "askAi.change.inStash": "ステージング内",
   "askAi.change.layer": "レイヤー {layer}",
   "askAi.change.updateBin": "「{label}」を変更: {changes}",
   "askAi.change.size": "サイズ {width} × {depth}",

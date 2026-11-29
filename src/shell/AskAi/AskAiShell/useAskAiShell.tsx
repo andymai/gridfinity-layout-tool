@@ -99,6 +99,9 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   }, [refits, open, inspectorShown]);
 
   // Ctrl or Cmd with I opens Ask AI from anywhere in a tool, also from a field.
+  // Capture phase: the tablet overlay and the phone sheet keep keys from the
+  // page, so the shortcut would not come back from inside them. Another
+  // dialog keeps the key, as it keeps every other shortcut.
   const tool = mode !== null;
   useEffect(() => {
     if (!tool) return;
@@ -106,11 +109,14 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
       if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
       if (event.key.toLowerCase() !== SHORTCUTS.ASK_AI) return;
       if (!useAskAiStore.getState().available) return;
+      const target = event.target instanceof Element ? event.target : null;
+      const inAskAi = Boolean(target?.closest('#ask-ai-panel, [data-ask-ai]'));
+      if (!inAskAi && target?.closest('[role="dialog"], [aria-modal="true"]')) return;
       event.preventDefault();
       useAskAiStore.getState().focusQuestion();
     };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, [tool]);
 
   // Toasts and other fixed parts at the bottom right move left of the open panel.

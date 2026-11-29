@@ -118,6 +118,33 @@ describe('changeGroups', () => {
     ]);
   });
 
+  it('keeps a bin added to the stash apart, and says where each move goes', () => {
+    const groups = changeGroups(
+      {
+        summary: 'Sort',
+        ops: [
+          add('Paprika'),
+          { ...add('Spare jar'), layer: { id: '__staging__' } },
+          { op: 'addLayer', ref: 'top' },
+          { op: 'moveBin', bin: { id: 'a' }, layer: { ref: 'top' }, x: 0, y: 0 },
+          { op: 'moveBin', bin: { id: 'b' }, layer: { id: 'layer1' }, x: 3, y: 0 },
+        ],
+      },
+      layout,
+      null,
+      english,
+      'en'
+    );
+    expect(groups.filter((group) => group.kind === 'add').map((group) => group.details)).toEqual([
+      ['category “spices”', 'layer 1'],
+      ['in the stash', 'category “spices”'],
+    ]);
+    expect(groups.filter((group) => group.kind === 'move')).toEqual([
+      { kind: 'move', count: 1, details: ['layer 2'], names: ['Pliers'] },
+      { kind: 'move', count: 1, details: ['layer 1'], names: ['Glue'] },
+    ]);
+  });
+
   it('groups moves, updates, the stash and deletes, with names and values but no places', () => {
     const groups = changeGroups(
       {
@@ -138,7 +165,7 @@ describe('changeGroups', () => {
     );
     expect(groups).toEqual([
       { kind: 'layer', count: 1 },
-      { kind: 'move', count: 1, names: ['Pliers'] },
+      { kind: 'move', count: 1, details: ['layer 2'], names: ['Pliers'] },
       {
         kind: 'update',
         count: 1,

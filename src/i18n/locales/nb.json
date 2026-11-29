@@ -5931,6 +5931,7 @@
   "askAi.change.addBinUnlabeled": "Legg til en bin: {details}",
   "askAi.change.place": "{width} × {depth} på {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth} i stash",
+  "askAi.change.inStash": "i stash",
   "askAi.change.layer": "lag {layer}",
   "askAi.change.updateBin": "Endre «{label}»: {changes}",
   "askAi.change.size": "størrelse {width} × {depth}",

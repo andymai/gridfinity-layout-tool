@@ -164,14 +164,22 @@ function GroupRow({
       );
       break;
     case 'move':
+      heading = (
+        <>
+          <strong className="font-semibold text-content">
+            {t('askAi.change.group.moved', { count: group.count })}
+          </strong>
+          {group.details.length > 0 && (
+            <span className="text-content-secondary"> · {list.format(group.details)}</span>
+          )}
+        </>
+      );
+      detail = group.names.length > 0 ? list.format(group.names) : null;
+      break;
     case 'stash':
     case 'delete': {
       const key =
-        group.kind === 'move'
-          ? 'askAi.change.group.moved'
-          : group.kind === 'stash'
-            ? 'askAi.change.group.stashed'
-            : 'askAi.change.group.deleted';
+        group.kind === 'stash' ? 'askAi.change.group.stashed' : 'askAi.change.group.deleted';
       heading = (
         <strong className="font-semibold text-content">{t(key, { count: group.count })}</strong>
       );

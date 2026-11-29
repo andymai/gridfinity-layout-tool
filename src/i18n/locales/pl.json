@@ -6255,6 +6255,7 @@
   "askAi.change.addBinUnlabeled": "Dodaj bin: {details}",
   "askAi.change.place": "{width} × {depth} w {x}, {y}",
   "askAi.change.placeStash": "{width} × {depth} w Stash",
+  "askAi.change.inStash": "w Stash",
   "askAi.change.layer": "warstwa {layer}",
   "askAi.change.updateBin": "Zmień „{label}”: {changes}",
   "askAi.change.size": "rozmiar {width} × {depth}",

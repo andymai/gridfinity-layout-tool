@@ -28,12 +28,19 @@ export type ChangeGroup =
       readonly items: readonly { readonly name: string; readonly values: string }[];
     }
   | {
-      readonly kind: 'move' | 'stash' | 'delete';
+      readonly kind: 'move';
+      readonly count: number;
+      /** The layer that the bins move to, in a layout with more than one layer. */
+      readonly details: readonly string[];
+      readonly names: readonly string[];
+    }
+  | {
+      readonly kind: 'stash' | 'delete';
       readonly count: number;
       readonly names: readonly string[];
     };
 
-type NamedKind = 'move' | 'stash' | 'delete';
+type NamedKind = 'stash' | 'delete';
 
 /**
  * The set's ops grouped by kind, in this order: added bins by size, layers,
@@ -60,8 +67,8 @@ export function changeGroups(
   >();
   const categories: { name: string; color: string | null }[] = [];
   const updates: { name: string; values: string }[] = [];
+  const moves = new Map<string, { count: number; details: string[]; names: string[] }>();
   const named: Record<NamedKind, { count: number; names: string[] }> = {
-    move: { count: 0, names: [] },
     stash: { count: 0, names: [] },
     delete: { count: 0, names: [] },
   };
@@ -84,11 +91,11 @@ export function changeGroups(
           height: String(op.height),
         });
         // Bins share a row only when they share all that the card says of them.
+        const stash = on.inStash(op.layer);
         const details = [
+          ...(stash ? [t('askAi.change.inStash')] : []),
           ...(op.category ? [on.category(op.category)] : []),
-          ...(on.layered && !on.inStash(op.layer)
-            ? [t('askAi.change.layer', { layer: on.layer(op.layer) })]
-            : []),
+          ...(on.layered && !stash ? [t('askAi.change.layer', { layer: on.layer(op.layer) })] : []),
         ];
         const key = [size, ...details].join('|');
         const group = added.get(key) ?? { count: 0, size, details, names: [], contents: [] };
@@ -110,9 +117,21 @@ export function changeGroups(
       case 'addLayer':
         layers++;
         break;
-      case 'moveBin':
-        count(on.inStash(op.layer) ? 'stash' : 'move', on.label(op.bin));
+      case 'moveBin': {
+        if (on.inStash(op.layer)) {
+          count('stash', on.label(op.bin));
+          break;
+        }
+        // The map shows no layer, so a move names the layer that it goes to.
+        const details = on.layered ? [t('askAi.change.layer', { layer: on.layer(op.layer) })] : [];
+        const key = details.join('|');
+        const group = moves.get(key) ?? { count: 0, details, names: [] };
+        group.count++;
+        const label = on.label(op.bin);
+        if (label) group.names.push(label);
+        moves.set(key, group);
         break;
+      }
       case 'stashBin':
         count('stash', on.label(op.bin));
         break;
@@ -138,7 +157,7 @@ export function changeGroups(
   if (categories.length > 0) {
     groups.push({ kind: 'category', count: categories.length, categories });
   }
-  if (named.move.count > 0) groups.push({ kind: 'move', ...named.move });
+  for (const group of moves.values()) groups.push({ kind: 'move', ...group });
   if (updates.length > 0) groups.push({ kind: 'update', count: updates.length, items: updates });
   if (named.stash.count > 0) groups.push({ kind: 'stash', ...named.stash });
   if (named.delete.count > 0) groups.push({ kind: 'delete', ...named.delete });

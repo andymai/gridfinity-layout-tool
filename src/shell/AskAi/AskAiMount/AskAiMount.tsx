@@ -178,6 +178,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
             <div
               ref={overlayRef}
               role="dialog"
+              data-ask-ai
               aria-modal="true"
               aria-label={t('askAi.title')}
               tabIndex={-1}

@@ -4,7 +4,11 @@ import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
+import { useAskAiShell } from '../AskAiShell';
 import { AskAiMount } from './AskAiMount';
+
+const screenSize = vi.hoisted(() => ({ isMobile: false, isTablet: false, viewportWidth: 1440 }));
+vi.mock('@/shared/hooks/useResponsive', () => ({ useResponsive: () => screenSize }));
 
 vi.mock('../askAiPanelLoader', async (importOriginal) => {
   const real = await importOriginal<typeof Loader>();
@@ -31,7 +35,7 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
     findControl?: (label: string) => (() => void) | null;
     onLeave: (to: 'control' | 'plan') => void;
   }) => (
-    <div data-testid="panel" data-variant={variant} data-mode={mode}>
+    <div id="ask-ai-panel" data-testid="panel" data-variant={variant} data-mode={mode}>
       <textarea aria-label="Your question" ref={(field) => field?.focus()} />
       {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
       <button type="button" onClick={() => onLeave('control')}>
@@ -46,6 +50,7 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
 
 beforeEach(() => {
   resetAllStores();
+  Object.assign(screenSize, { isMobile: false, isTablet: false, viewportWidth: 1440 });
   vi.restoreAllMocks();
   useAskAiStore.setState({ available: true, open: false });
 });
@@ -169,4 +174,41 @@ describe('AskAiMount', () => {
       expect(useAskAiStore.getState().open).toBe(true);
     }
   );
+
+  // The shell's shortcut with each real presentation of the panel around a focused button.
+  function Shell() {
+    const askAi = useAskAiShell({
+      isDesignerRoute: false,
+      isBaseplateRoute: false,
+      isNonLayoutRoute: false,
+    });
+    return <>{askAi.mount}</>;
+  }
+
+  it.each([
+    ['the tablet overlay', { isTablet: true, viewportWidth: 820 }],
+    ['the phone sheet', { isMobile: true, viewportWidth: 390 }],
+  ])('takes Ctrl or Cmd with I from a button inside %s', async (_name, size) => {
+    Object.assign(screenSize, size);
+    render(<Shell />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    const button = await screen.findByRole('button', { name: 'Show me' });
+    button.focus();
+    const before = useAskAiStore.getState().focusTick;
+    fireEvent.keyDown(button, { key: 'i', ctrlKey: true });
+    expect(useAskAiStore.getState().focusTick).toBe(before + 1);
+  });
+
+  it('leaves Ctrl or Cmd with I to another dialog', () => {
+    render(
+      <>
+        <Shell />
+        <div role="dialog" aria-modal="true" aria-label="Settings">
+          <button type="button">Theme</button>
+        </div>
+      </>
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Theme' }), { key: 'i', ctrlKey: true });
+    expect(useAskAiStore.getState().open).toBe(false);
+  });
 });
