@@ -1,6 +1,9 @@
 import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
+import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+
+type Cutout = Parameters<typeof expandCutoutArray>[0];
 import type { OpenDesign } from './designs';
 
 type Raw = Record<string, unknown>;
@@ -16,13 +19,15 @@ const bounded = (value: unknown, min: number, max: number): number =>
 const isShape = (value: unknown): value is PocketSummary['shape'] =>
   (POCKET_SHAPES as readonly unknown[]).includes(value);
 
-function pocketOf(raw: unknown): PocketSummary | null {
-  if (raw === null || typeof raw !== 'object') return null;
-  const cutout = raw as Raw;
-  if (typeof cutout.id !== 'string' || !isShape(cutout.shape)) return null;
+function pocketOf(
+  cutout: Raw,
+  id: string,
+  shape: PocketSummary['shape'],
+  repeat: PocketSummary['repeat']
+): PocketSummary {
   return {
-    id: cutout.id.slice(0, 64),
-    shape: cutout.shape,
+    id: id.slice(0, 64),
+    shape,
     x: bounded(cutout.x, -10_000, 10_000),
     y: bounded(cutout.y, -10_000, 10_000),
     width: bounded(cutout.width, 0, 10_000),
@@ -35,7 +40,28 @@ function pocketOf(raw: unknown): PocketSummary | null {
       typeof cutout.label === 'string' ? cutout.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
     group: typeof cutout.groupId === 'string' ? cutout.groupId.slice(0, 64) : null,
     hidden: cutout.hidden === true,
+    repeat,
   };
+}
+
+/** A stored cutout as its pockets: one, or each copy of its repeat, which the app caps. */
+function pocketsOf(raw: unknown): PocketSummary[] {
+  if (raw === null || typeof raw !== 'object') return [];
+  const cutout = raw as Raw;
+  if (typeof cutout.id !== 'string' || !isShape(cutout.shape)) return [];
+  const shape = cutout.shape;
+  if (cutout.array === undefined || cutout.array === null)
+    return [pocketOf(cutout, cutout.id, shape, null)];
+  let copies: readonly Cutout[];
+  try {
+    copies = expandCutoutArray(cutout as unknown as Cutout);
+  } catch {
+    return [pocketOf(cutout, cutout.id, shape, null)];
+  }
+  const id = cutout.id;
+  return copies.map((copy, i) =>
+    pocketOf(copy as unknown as Raw, id, shape, { index: i + 1, of: copies.length })
+  );
 }
 
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
@@ -67,9 +93,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   // The pockets of a bin that is not solid stay stored, but the print has none.
   if (!open.board.solid) return { cutouts: null, missing: 'notSolid' };
   const params = open.params as Raw;
-  const pockets = listOf(params.cutouts)
-    .map(pocketOf)
-    .filter((pocket): pocket is PocketSummary => pocket !== null);
+  const pockets = listOf(params.cutouts).flatMap(pocketsOf);
   const lid = params.lid !== null && typeof params.lid === 'object' ? (params.lid as Raw) : {};
   return withinBudget({
     cutouts: {

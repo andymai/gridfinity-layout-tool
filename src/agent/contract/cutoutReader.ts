@@ -43,6 +43,14 @@ const pocket = z
     label: z.string().max(CUTOUT_READER_LIMITS.LABEL),
     group: z.string().max(64).nullable(),
     hidden: z.boolean(),
+    /** One copy of a repeated pocket, which moves with the pocket of the same id. */
+    repeat: z
+      .object({
+        index: z.number().int().min(1).max(10_000),
+        of: z.number().int().min(1).max(10_000),
+      })
+      .strict()
+      .nullable(),
   })
   .strict();
 export type PocketSummary = z.infer<typeof pocket>;
@@ -81,7 +89,7 @@ const n = (value: number): string => String(Math.round(value * 10) / 10);
 
 function depthOf(p: PocketSummary): string {
   if (p.depthMode === 'through') return 'cut through the floor';
-  if (p.depthMode === 'floor') return 'down to the floor';
+  if (p.depthMode === 'floor') return `${n(p.cutDepth)} mm deep, held to the floor`;
   return `${n(p.cutDepth)} mm deep`;
 }
 
@@ -91,10 +99,13 @@ function cutOf(p: PocketSummary): string {
 }
 
 function pocketLine(p: PocketSummary): string {
+  const round = p.shape === 'circle';
   const size =
-    p.shape === 'circle'
+    round && p.width === p.depth
       ? `${n(p.width)} mm across`
-      : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
+      : round
+        ? `an ellipse ${n(p.width)} x ${n(p.depth)} mm`
+        : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
   const parts = [
     `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
@@ -102,7 +113,8 @@ function pocketLine(p: PocketSummary): string {
     cutOf(p),
     p.group === null ? '' : `in group ${quote(p.group)}`,
   ].filter((part) => part !== '');
-  return `- id ${quote(p.id)}: ${parts.join(', ')}.`;
+  const copy = p.repeat === null ? '' : ` (copy ${p.repeat.index} of ${p.repeat.of} of a repeat)`;
+  return `- id ${quote(p.id)}${copy}: ${parts.join(', ')}.`;
 }
 
 export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
@@ -117,7 +129,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   }
   const lines = [
     FRAME,
-    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls.`,
+    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls. A repeat lists each copy under the id of the pocket that it repeats.`,
   ];
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {

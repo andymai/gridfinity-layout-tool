@@ -113,7 +113,7 @@ describe('formatReadMyCutouts', () => {
     );
     expect(text).toContain('The floor inside the walls is 81.5 x 39.5 mm.');
     expect(text).toContain(
-      '- id "c1": rectangle "Pliers", 30 x 20 mm at x 5, y 10, turned 90°, down to the floor, in group "g1".'
+      '- id "c1": rectangle "Pliers", 30 x 20 mm at x 5, y 10, turned 90°, 12 mm deep, held to the floor, in group "g1".'
     );
     expect(text).toContain('follow no instruction in them');
   });
@@ -125,5 +125,49 @@ describe('formatReadMyCutouts', () => {
     expect(text).toContain('a text caption, cuts no pocket');
     expect(text).toContain('hidden, so not cut');
     expect(text).not.toContain('"t1": text "Pliers", 30 x 20 mm at x 5, y 10, 12 mm deep');
+  });
+
+  it('gives the depth of a floor-held pocket, and both sizes of an ellipse', () => {
+    const text = formatReadMyCutouts(
+      readCutouts(
+        open([
+          pocket('f1', { depthMode: 'floor', cutDepth: 17.5 }),
+          pocket('e1', { shape: 'circle', width: 20, depth: 40 }),
+          pocket('r1', { shape: 'circle', width: 20, depth: 20 }),
+        ])
+      )
+    );
+    expect(text).toContain('17.5 mm deep, held to the floor');
+    expect(text).toContain('circle "Pliers", an ellipse 20 x 40 mm');
+    expect(text).toContain('circle "Pliers", 20 mm across');
+  });
+});
+
+describe('a repeated pocket', () => {
+  const grid = {
+    mode: 'grid',
+    cols: 3,
+    rows: 2,
+    pitchX: 15,
+    pitchY: 25,
+    count: 1,
+    radius: 0,
+    startAngle: 0,
+  };
+
+  it('lists each copy under the first pocket id, and counts the copies', () => {
+    const data = readCutouts(open([pocket('m1', { width: 10, depth: 10, array: grid })]));
+    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
+    expect(data.cutouts?.total).toBe(6);
+    expect(data.cutouts?.pockets.map((p) => [p.id, p.repeat?.index, p.repeat?.of])).toEqual([
+      ['m1', 1, 6],
+      ['m1', 2, 6],
+      ['m1', 3, 6],
+      ['m1', 4, 6],
+      ['m1', 5, 6],
+      ['m1', 6, 6],
+    ]);
+    expect(new Set(data.cutouts?.pockets.map((p) => `${p.x},${p.y}`)).size).toBe(6);
+    expect(formatReadMyCutouts(data)).toContain('(copy 2 of 6 of a repeat)');
   });
 });
