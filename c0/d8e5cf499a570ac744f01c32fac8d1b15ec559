@@ -1,0 +1,55 @@
+src/shared/generation/generationMetrics.test.ts
+  s_cbdce95362cca9::t_f88a0612c03714 4,7,24
+src/features/generation/bridge/requestMetricsSink.ts
+  s_cbdce95362cca9::t_cdac89945ba80e 1-193
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_58cba73727b183 26
+src/features/generation/bridge/bridgeGeneration.ts
+  s_cbdce95362cca9::t_49d9d6e147b3b8 232,236,248
+src/features/generation/bridge/requestMetrics.test.ts
+  s_cbdce95362cca9::t_7281a3af5af4b1 3,8-13,15-16,96,118-119
+  s_cbdce95362cca9::t_09cc0d8a926f08 4,14
+  s_cbdce95362cca9::t_51aa0daf7e0ec9 263,272-274
+  s_cbdce95362cca9::t_4220243e4cb5f4 99-102,135,163,177,198,217,232,254,264-271,302
+  s_cbdce95362cca9::t_fa8089ee685107 97-98,275-276
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_8730b8a715150f 97
+src/shared/generation/meshPersistence.test.ts
+  s_cbdce95362cca9::t_58cba73727b183 17
+src/features/generation/bridge/requestMetrics.ts
+  s_cbdce95362cca9::t_3a3da001d131de 2-5,8-12,15,17-24,27,30,32,34,42-43,49,52-59,75,79,86,90,96,103-114,132-133,135-137,144-146,154
+src/shared/generation/generationMetrics.ts
+  s_cbdce95362cca9::t_2a665f6e6c1eff 2-3,12
+src/shared/generation/meshCacheMetric.ts
+  s_cbdce95362cca9::t_06f0185e53f607 1-16
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_49d9d6e147b3b8 83
+src/shared/analytics/posthog/recordMetric.test.ts
+  s_cbdce95362cca9::t_21d1c1e7470971 3-152
+.claude/skills/analytics-and-labs/SKILL.md
+  s_cbdce95362cca9::t_490c4d3c70e792 50-51,55
+  s_cbdce95362cca9::t_cec5299674ba1e 52-54
+src/shared/analytics/posthog/recordMetric.ts
+  s_cbdce95362cca9::t_883e81c1958121 1-48
+src/features/generation/bridge/requestMetricsSink.test.ts
+  s_cbdce95362cca9::t_7106bbe878fd6f 1,3-7,10-60
+  s_cbdce95362cca9::t_7281a3af5af4b1 2,8-9,61-131
+src/features/generation/README.md
+  s_cbdce95362cca9::t_cec5299674ba1e 295-311
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c0d8e5cf499a570ac744f01c32fac8d1b15ec559",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
