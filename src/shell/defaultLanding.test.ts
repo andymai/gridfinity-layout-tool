@@ -71,6 +71,17 @@ describe('applyDefaultLanding', () => {
     expect(localStorage.getItem(LANDING_STORAGE_KEY)).toBe('designer');
   });
 
+  it('keeps the designer arm when its first load is another page and analytics then turns off', () => {
+    enrolledIn('test');
+    visit('/designer?id=abc');
+    applyDefaultLanding(false);
+    settings.analyticsEnabled = false;
+    pruneAnalyticsData();
+    openNewTab('/');
+    applyDefaultLanding(false);
+    expect(currentUrl()).toBe('/designer');
+  });
+
   it('keeps a browser from the planner arm on the planner', () => {
     enrolledIn('control');
     applyDefaultLanding(false);

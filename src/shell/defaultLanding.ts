@@ -44,14 +44,19 @@ function isAutomated(): boolean {
  */
 export function applyDefaultLanding(firstVisit: boolean): void {
   try {
+    // An analytics opt-out deletes the record that holds the experiment arm,
+    // so move it out on any load, before the visitor can opt out.
+    let designer = localStorage.getItem(LANDING_STORAGE_KEY) === DESIGNER;
+    if (!designer && loadAnalyticsData().landingVariant === 'test') {
+      localStorage.setItem(LANDING_STORAGE_KEY, DESIGNER);
+      designer = true;
+    }
     if (sessionStorage.getItem(TAB_LANDED_KEY) !== null) return;
     sessionStorage.setItem(TAB_LANDED_KEY, '1');
     if (!isBareRoot(new URL(window.location.href)) || isAutomated()) return;
-    if (localStorage.getItem(LANDING_STORAGE_KEY) !== DESIGNER) {
-      // An analytics opt-out deletes the analytics record, so a returning
-      // visitor who opted out would otherwise read as a first visit.
-      const newVisitor = firstVisit && useSettingsStore.getState().settings.analyticsEnabled;
-      if (!newVisitor && loadAnalyticsData().landingVariant !== 'test') return;
+    if (!designer) {
+      // The same opt-out makes a returning visitor read as a first visit.
+      if (!firstVisit || !useSettingsStore.getState().settings.analyticsEnabled) return;
       localStorage.setItem(LANDING_STORAGE_KEY, DESIGNER);
     }
     window.history.replaceState(window.history.state, '', `/designer${window.location.search}`);
