@@ -1,28 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { prepareChanges } from '@/agent/reader/changes';
-import type { ChangeSet } from '@/core/cqrs/changeSet';
 import { isOk } from '@/core/result';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useLayoutStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
-import { layoutId as toLayoutId } from '@/core/types';
 import { Button, Dialog } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
-import { decodeChangeLink } from '@/shared/changes/changeLink';
-import {
-  changeLinkFromURL,
-  clearChangeLinkFromURL,
-  settleChangeLink,
-} from '@/shared/changes/changeLinkFragment';
+import { changeLinkFromURL, settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { useMutations } from '@/shared/contexts';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { previewChanges } from '../../utils/changePreview';
+import { FAILURE_KEYS, forgetChangeLinkOpening, openChangeLink } from '../../utils/openChangeLink';
+import type { Opened } from '../../utils/openChangeLink';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 
-type Loaded =
-  | { readonly kind: 'loading' }
-  | { readonly kind: 'ready'; readonly changeSet: ChangeSet }
-  | { readonly kind: 'failed'; readonly message: string };
+type Loaded = { readonly kind: 'loading' } | Exclude<Opened, { readonly kind: 'reloading' }>;
 
 /**
  * A `#changes=` link from Ask AI on the docs. The app opens the layout that
@@ -41,6 +33,7 @@ export function AskAiChangesLink() {
   // again; Apply or a close ends them.
   const close = (): void => {
     settleChangeLink();
+    forgetChangeLinkOpening();
     setOpen(false);
   };
   const { activeLayoutId, layout } = useLayoutStore(
@@ -50,46 +43,14 @@ export function AskAiChangesLink() {
   useEffect(() => {
     const value = changeLinkFromURL();
     if (value === null) return;
-    void (async () => {
-      const decoded = await decodeChangeLink(value);
-      if (!isOk(decoded)) {
-        // A link from a newer deploy: reload into the current bundle, which
-        // reads the fragment again. The recovery guard stops a reload loop.
-        if (decoded.error.kind === 'newer-version') {
-          const { recoverStaleBundle } = await import('@/shared/pwa/staleRecovery');
-          if (await recoverStaleBundle('change_link_version').catch(() => false)) return;
-        }
-        // A link from a newer app stays in the address until a close, so a
-        // reload after the update opens it.
-        if (decoded.error.kind !== 'newer-version') clearChangeLinkFromURL();
-        setLoaded({
-          kind: 'failed',
-          message:
-            decoded.error.kind === 'newer-version'
-              ? t('askAi.handoff.update')
-              : decoded.error.kind === 'unsupported'
-                ? t('askAi.handoff.unsupported')
-                : t('askAi.handoff.damaged'),
-        });
-        return;
-      }
-      clearChangeLinkFromURL();
-      const target = toLayoutId(decoded.value.layoutId);
-      const known = useLibraryStore.getState().library.entries.some((e) => e.id === target);
-      if (!known) {
-        setLoaded({ kind: 'failed', message: t('askAi.handoff.noLayout') });
-        return;
-      }
-      if (useLayoutStore.getState().activeLayoutId !== target) {
-        const switched = await switchLayout(target);
-        if (!isOk(switched)) {
-          setLoaded({ kind: 'failed', message: t('askAi.handoff.noLayout') });
-          return;
-        }
-      }
-      setLoaded({ kind: 'ready', changeSet: decoded.value });
-    })();
-  }, [switchLayout, t]);
+    let live = true;
+    void openChangeLink(value, switchLayout).then((opened) => {
+      if (live && opened.kind !== 'reloading') setLoaded(opened);
+    });
+    return () => {
+      live = false;
+    };
+  }, [switchLayout]);
 
   const input = useMemo(
     () =>
@@ -126,7 +87,7 @@ export function AskAiChangesLink() {
       <Dialog.Header title={t('askAi.handoff.title')} closeAriaLabel={t('askAi.close')} />
       <Dialog.Body className="space-y-3 pb-4">
         {loaded.kind === 'failed' ? (
-          <p className="text-sm text-content-secondary">{loaded.message}</p>
+          <p className="text-sm text-content-secondary">{t(FAILURE_KEYS[loaded.failure])}</p>
         ) : (
           <>
             <p className="text-sm text-content-secondary">

@@ -1,16 +1,24 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layoutRevision } from '@/core/cqrs/changeSet';
-import { isOk } from '@/core/result';
+import { err, isOk, ok, storageQuotaExceeded } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
+import type * as Hooks from '@/shared/hooks';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
 import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { forgetChangeLinkOpening } from '../../utils/openChangeLink';
 import { AskAiChangesLink } from './AskAiChangesLink';
 
 // The recovery guard holds, as after a reload that did not help: the dialog asks for an update.
 vi.mock('@/shared/pwa/staleRecovery', () => ({ recoverStaleBundle: () => Promise.resolve(false) }));
+
+const switcher = vi.hoisted(() => ({ switchLayout: vi.fn() }));
+vi.mock('@/shared/hooks', async (importOriginal) => ({
+  ...(await importOriginal<typeof Hooks>()),
+  useLayoutSwitcher: () => switcher,
+}));
 
 const layout = createTestLayout({ name: 'Desk' });
 
@@ -39,6 +47,13 @@ function openLink(forLayout: string): void {
 
 beforeEach(() => {
   resetAllStores();
+  switcher.switchLayout.mockReset();
+  // A switch saves the open layout first, so the new one opens a task later.
+  switcher.switchLayout.mockImplementation(async (id: string) => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    useLayoutStore.setState({ activeLayoutId: layoutId(id) });
+    return ok(undefined);
+  });
   useLayoutStore.setState({ layout, activeLayoutId: layoutId('desk') });
   useLibraryStore.setState({
     library: {
@@ -65,6 +80,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   settleChangeLink();
+  forgetChangeLinkOpening();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
@@ -102,6 +118,24 @@ describe('AskAiChangesLink', () => {
     expect(
       await screen.findByText(/This browser cannot open links to changes/)
     ).toBeInTheDocument();
+  });
+
+  it('opens a link once when the dialog mounts again while it decodes', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
+    openLink('desk');
+    render(<AskAiChangesLink />).unmount();
+    render(<AskAiChangesLink />);
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    expect(switcher.switchLayout).toHaveBeenCalledOnce();
+  });
+
+  it('says that the switch failed when the layout is here but would not open', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('shop') });
+    switcher.switchLayout.mockResolvedValue(err(storageQuotaExceeded()));
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByText('Failed to switch layout')).toBeInTheDocument();
+    expect(screen.queryByText(/is not in this browser/)).not.toBeInTheDocument();
   });
 
   it('applies nothing while another layout is open', async () => {
