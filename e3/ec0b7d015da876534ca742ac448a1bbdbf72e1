@@ -1,0 +1,79 @@
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_cbdce95362cca9::t_898ed9857e8e02 27
+  s_cbdce95362cca9::t_2ed3aea7912c73 250-259
+src/core/cqrs/store/eventStore.ts
+  s_cbdce95362cca9::t_77155dad338226 83,136,162,170,178,188,212
+src/core/storage/backends/openSingleton.test.ts
+  s_cbdce95362cca9::t_f902061bfeb2e5 180-343
+  s_cbdce95362cca9::t_6d635ec4967c17 2,5-11,14
+  s_cbdce95362cca9::t_e8cc1a8ff3ff17 15
+src/core/storage/LayoutManager.lostConnection.test.ts
+  s_cbdce95362cca9::t_1b1d3f286eef8e 1-91
+src/core/storage/backends/openSingleton.ts
+  s_cbdce95362cca9::t_808d55016a27d6 263
+  s_cbdce95362cca9::t_3367ac832d4181 91
+  s_cbdce95362cca9::t_3b26ca1a7cbb56 154-155
+  s_cbdce95362cca9::t_19ce86c787af4f 30
+  s_cbdce95362cca9::t_b30bd039b9e24d 287
+  s_cbdce95362cca9::t_d06391334c579f 302
+  s_cbdce95362cca9::t_bff71836a2d41e 318-319
+  s_cbdce95362cca9::t_99e22c66956138 231-233
+  s_cbdce95362cca9::t_ac7526b9e8b43c 5,14-20,24-25,28-29,46-52,59-90,92-153,156-166,181-184,189-194,208,221-222,224,230,234-236,242,244-251,253-256,264-265,276-283,285-286,288-301,303-317,320-327,337-341
+  s_cbdce95362cca9::t_d1ec6937b86533 342-348
+  s_cbdce95362cca9::t_144fa921b72eeb 237-241,243,252,257-262,266-275,284
+src/core/storage/backends/indexedDB.ts
+  s_cbdce95362cca9::t_01de3b5abf9883 83-84
+  s_cbdce95362cca9::t_0d54534e3b01c0 311
+  s_cbdce95362cca9::t_18a15b163344a0 199-202
+  s_cbdce95362cca9::t_39c36f5cc438d9 31-57
+  s_cbdce95362cca9::t_b3eec131e092bd 238-247
+  s_cbdce95362cca9::t_c35d75232c0409 19
+  s_cbdce95362cca9::t_c274ea9270f8c3 101,111-126
+src/core/sync/outbox.ts
+  s_cbdce95362cca9::t_9a2faf4f700bef 190-211
+  s_cbdce95362cca9::t_f3b00483daf1d9 112-129
+  s_cbdce95362cca9::t_7ad14ea8ffc315 166-176
+  s_cbdce95362cca9::t_474be48a39c981 223-234
+src/shared/generation/meshStore.ts
+  s_cbdce95362cca9::t_f4752e4b449dd4 293-308
+  s_cbdce95362cca9::t_f5d7ae11bb8b24 154-170
+  s_cbdce95362cca9::t_b84ce5151d95e3 187-211,213
+src/features/bin-designer/library/cutoutLibraryDb.ts
+  s_cbdce95362cca9::t_499ce941875379 39-43
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_9a94c794284806 338-344,346-350,352-362
+src/features/bin-designer/storage/designerDb.ts
+  s_cbdce95362cca9::t_04aba27d676231 46-50
+src/features/bin-designer/library/libraryTreeImport.ts
+  s_cbdce95362cca9::t_c41682d434e56c 11
+  s_cbdce95362cca9::t_ac9d672f450070 44,50-61,63-96,98-106
+src/features/bin-designer/library/CutoutLibraryService.ts
+  s_cbdce95362cca9::t_210c4f30bce6e3 22-28
+  s_cbdce95362cca9::t_745901ab285ca7 274-301,303-305
+  s_cbdce95362cca9::t_313d6ea12c7337 133,137-152,154-156
+src/features/bin-designer/storage/designMeshFiles.ts
+  s_cbdce95362cca9::t_84861187be5193 41-47
+  s_cbdce95362cca9::t_41c4f98167dcfc 15
+src/features/baseplate/utils/exportCache.ts
+  s_cbdce95362cca9::t_c47188c267f120 148-149,153-154,156-160
+src/test/indexedDbFaults.ts
+  s_cbdce95362cca9::t_b0284a098e1ac7 52-61
+  s_cbdce95362cca9::t_8cbc5cd2e88487 46-47,49
+  s_cbdce95362cca9::t_8a61a55af61186 1-45,48,50-51,62-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e3ec0b7d015da876534ca742ac448a1bbdbf72e1",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
