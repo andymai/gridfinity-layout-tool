@@ -1,0 +1,389 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { isOk } from '@/core/result';
+import { useLayoutStore } from '@/core/store';
+import { binId, designId, gridUnits, heightUnits } from '@/core/types';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
+import type * as CollabMode from '@/shared/hooks/useCollabMode';
+
+const collab = vi.hoisted(() => ({ isCollaborative: false }));
+const gate = vi.hoisted(() => ({ saved: true }));
+vi.mock('@/features/bin-designer/hooks/designSaveGate', () => ({
+  settleDesignSaves: () => Promise.resolve(gate.saved),
+}));
+vi.mock('@/shared/hooks/useCollabMode', async (importOriginal) => ({
+  ...(await importOriginal<typeof CollabMode>()),
+  resolveCollabMode: () => ({
+    isCollaborative: collab.isCollaborative,
+    canEdit: true,
+    shareId: null,
+  }),
+}));
+
+function deleteDb(name: string): Promise<void> {
+  return new Promise((resolve) => {
+    const req = indexedDB.deleteDatabase(name);
+    req.onsuccess = () => resolve();
+    req.onerror = () => resolve();
+    req.onblocked = () => resolve();
+  });
+}
+
+let seq = 0;
+const call = (set: { path: string; value: unknown }[], extra: object = {}): BrowserCall => ({
+  id: `toolu_${++seq}`,
+  name: 'propose_design_changes',
+  input: { summary: 'Make it wider', target: 'open', set, ...extra },
+});
+
+async function prepared(browser: BrowserCall): Promise<PreparedCall> {
+  const result = await prepareDesignCall(browser);
+  if (result === null) throw new Error('not a design call');
+  return result;
+}
+
+const linked = (id: string, x: number) =>
+  createTestBin({ id: binId(id), x: gridUnits(x), linkedDesignId: designId('d1') });
+
+beforeEach(async () => {
+  collab.isCollaborative = false;
+  gate.saved = true;
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  localStorage.clear();
+  closeDesignerDb();
+  await deleteDb('gridfinity-designer-v1');
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
+  useDesignerStore.getState().setParams({ width: 1, depth: 1, height: 3 });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+});
+
+describe('prepareDesignCall', () => {
+  it('lists the changes and the placed bins that resize with the design', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ bins: [linked('a', 0), linked('b', 4)] }),
+    });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect(card.settled).toBeUndefined();
+    expect(card.data).toMatchObject({
+      tool: 'design',
+      target: 'open',
+      designId: 'd1',
+      changes: [{ path: 'width', from: 1, to: 2 }],
+      plan: { resize: 2, locked: 0, unlink: 0, variantBins: 0, collab: false },
+    } satisfies Partial<DesignCallData>);
+  });
+
+  it('counts a placed bin with no room for the new size as one that unlinks', async () => {
+    useLayoutStore.setState({
+      layout: createTestLayout({ bins: [linked('a', 0), linked('b', 1)] }),
+    });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1, unlink: 1 });
+  });
+
+  it('refuses a design that is not a bin, and a variant, which its parent sets', async () => {
+    useDesignerStore.setState({ itemKind: 'toolRack' });
+    expect((await prepared(call([{ path: 'width', value: 2 }]))).settled).toMatchObject({
+      outcome: 'refused',
+    });
+    useDesignerStore.setState({ itemKind: 'bin' });
+    const params = useDesignerStore.getState().params;
+    const parent = await saveDesign({
+      name: 'Parent',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: parent.value.id,
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    useDesignerStore.setState({ currentDesignId: variant.value.id });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: null });
+    expect(JSON.stringify(card.settled)).toContain('variant');
+  });
+
+  it('answers at once when the design already has the values', async () => {
+    expect((await prepared(call([{ path: 'width', value: 1 }]))).settled).toMatchObject({
+      outcome: 'refused',
+    });
+  });
+});
+
+describe('applyDesignCall', () => {
+  it('writes the changes as one designer step and resizes the linked bins in one layout step', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(
+      call([
+        { path: 'width', value: 2 },
+        { path: 'height', value: 6 },
+      ])
+    );
+    const result = await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(result).toEqual({ outcome: 'applied', created: false, resized: 1, unlinked: 0 });
+    expect(useDesignerStore.getState().params).toMatchObject({ width: 2, height: 6 });
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    expect(useHistoryStore.getState().past).toHaveLength(1);
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({
+      width: gridUnits(2),
+      height: heightUnits(6),
+    });
+
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    designOwner.undo(card.id);
+    expect(useDesignerStore.getState().params).toMatchObject({ width: 1, height: 3 });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(1) });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+
+  it('leaves the linked bins of a live shared layout to the room', async () => {
+    collab.isCollaborative = true;
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ collab: true });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      resized: 0,
+    });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(1) });
+  });
+
+  it('offers no Undo once another design is open or a later edit is on top', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    useDesignerStore.getState().setParams({ depth: 2 });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+    useDesignerStore.getState().undo();
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+
+  it('refuses when the reader opened another design before Apply', async () => {
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.width).toBe(1);
+  });
+
+  it('saves a new design from the defaults with its name', async () => {
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    expect(card.data).toMatchObject({ target: 'new', name: 'Spice tray', plan: null });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toEqual({
+      outcome: 'applied',
+      created: true,
+      resized: 0,
+      unlinked: 0,
+    });
+    expect(window.location.pathname).toBe('/designer');
+    expect(new URLSearchParams(window.location.search).get('id')).toBeTruthy();
+  });
+});
+
+describe('the design that Apply stores', () => {
+  it('is the design that the card and the preview show, with what the migration moves', async () => {
+    const card = await prepared(call([{ path: 'base.solid', value: true }]));
+    expect((card.data as DesignCallData).changes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ path: 'style', to: 'solid' })])
+    );
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params).toMatchObject({
+      style: 'solid',
+      base: { solid: true },
+    });
+  });
+
+  it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {
+    const card = await prepared(call([{ path: 'height', value: 9 }]));
+    useDesignerStore.getState().setParams({ height: 9 });
+    const steps = useDesignerStore.getState().history.past.length;
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().history.past).toHaveLength(steps);
+  });
+
+  it('makes no new design when the edits to the open design did not save', async () => {
+    gate.saved = false;
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], { target: 'new', name: 'Spice tray' })
+    );
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(window.location.search).not.toContain('Spice');
+  });
+});
+
+describe('the linked bins at Apply', () => {
+  it('unlinks a bin that the layout refuses at its new size, as the plan says', async () => {
+    // The drawer is 12 units tall, so a 15-unit bin does not fit in it.
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'height', value: 15 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 0, unlink: 1 });
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      resized: 0,
+      unlinked: 1,
+    });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ height: heightUnits(3) });
+    expect(useLayoutStore.getState().layout.bins[0]?.linkedDesignId ?? null).toBeNull();
+  });
+
+  it('offers the combined Undo only while both steps are the last of their histories', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    createCqrsMutations(commandBus).updateBin(binId('a'), { label: 'Moved by hand' });
+    expect(designOwner.canUndo(card.id)).toBe(false);
+  });
+});
+
+describe('the design that a card is for', () => {
+  it('refuses at Apply when the reader started another unsaved design', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    const card = await prepared(call([{ path: 'height', value: 9 }]));
+    useDesignerStore.getState().newDesign();
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.height).not.toBe(9);
+  });
+
+  it('checks the design that is open after the variant read, not the one before it', async () => {
+    const params = useDesignerStore.getState().params;
+    const parent = await saveDesign({
+      name: 'Parent',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: parent.value.id,
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    const pending = prepareDesignCall(call([{ path: 'height', value: 9 }]));
+    const session = useDesignerStore.getState().designSession;
+    useDesignerStore.setState({ currentDesignId: variant.value.id, designSession: session + 1 });
+    expect((await pending)?.settled).toMatchObject({ outcome: 'refused' });
+  });
+
+  it('refuses at Apply when the linked-bin plan moved since the card showed it', async () => {
+    useLayoutStore.setState({ layout: createTestLayout({ bins: [linked('a', 0)] }) });
+    const card = await prepared(call([{ path: 'width', value: 2 }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1, unlink: 0 });
+    // A bin placed next to it leaves no room for the wider size.
+    createCqrsMutations(commandBus).addBin(createTestBin({ id: binId('b'), x: gridUnits(1) }));
+    expect(await applyDesignCall(card, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'refused',
+    });
+    expect(useDesignerStore.getState().params.width).toBe(1);
+  });
+
+  it('counts the bins of its variants for a change that keeps the size', async () => {
+    const params = useDesignerStore.getState().params;
+    const variant = await saveDesign({
+      name: 'Variant',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+      variantOf: designId('d1'),
+    });
+    if (!isOk(variant)) throw new Error('no variant');
+    const parent = await saveDesign({
+      id: designId('d1'),
+      name: 'Screw bin',
+      params,
+      thumbnail: null,
+      exportFileNameConfig: null,
+    });
+    if (!isOk(parent)) throw new Error('no parent');
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [createTestBin({ id: binId('v'), linkedDesignId: variant.value.id })],
+      }),
+    });
+    const card = await prepared(call([{ path: 'label.enabled', value: true }]));
+    expect((card.data as DesignCallData).plan).toMatchObject({ variantBins: 1, resize: 0 });
+  });
+});
+
+describe('a new compartment grid', () => {
+  it('builds a fresh grid as the grid buttons do, with the labels carried by position', async () => {
+    const store = useDesignerStore.getState();
+    store.setParams({
+      width: 2,
+      depth: 2,
+      compartments: {
+        ...store.params.compartments,
+        cols: 2,
+        rows: 2,
+        cells: [0, 1, 2, 3],
+        compartmentTexts: ['a', 'b', 'c', 'd'],
+      },
+    });
+    const card = await prepared(call([{ path: 'compartments.cols', value: 1 }]));
+    expect(card.settled).toBeUndefined();
+    await applyDesignCall(card, createCqrsMutations(commandBus));
+    expect(useDesignerStore.getState().params.compartments).toMatchObject({
+      cols: 1,
+      rows: 2,
+      cells: [0, 1],
+      compartmentTexts: ['a', 'c'],
+    });
+  });
+
+  it('refuses a label longer than cloud sync takes', async () => {
+    const card = await prepared(
+      call([{ path: 'compartments.compartmentTexts', value: ['x'.repeat(60)] }])
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused' });
+  });
+});
+
+describe('untrusted numbers', () => {
+  it('refuses a huge compartment grid at once, before anything builds it', async () => {
+    const started = performance.now();
+    const card = await prepared(call([{ path: 'compartments.cols', value: 100_000_000 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'compartments.cols' });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it('refuses a huge footprint before a custom shape resizes to it', async () => {
+    const store = useDesignerStore.getState();
+    store.setParams({ width: 2, depth: 2 });
+    store.setCellMask({
+      cols: 4,
+      rows: 4,
+      cells: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+    });
+    const started = performance.now();
+    const card = await prepared(call([{ path: 'width', value: 100_000_000 }]));
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'width' });
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+});

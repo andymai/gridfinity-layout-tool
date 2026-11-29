@@ -66,6 +66,15 @@ export {
   formatCheckFinding,
 } from './checks';
 export type { CheckCode, CheckFinding, CheckMode } from './checks';
+export {
+  DESIGN_CHANGES_DECLINED,
+  DESIGN_CHANGES_UNAVAILABLE,
+  PROPOSE_DESIGN_CHANGES,
+  formatProposeDesignChanges,
+  proposeDesignChangesData,
+  proposeDesignChangesInput,
+} from './designChanges';
+export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './designChanges';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';

@@ -18,6 +18,14 @@ describe('lazyAdapter', () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  it("gives the tool's own adapter once its code loads, for its changes", async () => {
+    const real = { place: () => 'app/designer/shape', openDesign: () => null };
+    const adapter = lazyAdapter(() => Promise.resolve(real), 'app/designer');
+    expect(adapter.loaded?.()).toBeNull();
+    await adapter.ready?.();
+    expect(adapter.loaded?.()).toBe(real);
+  });
+
   it('fails a check when its code cannot load, instead of finding nothing', async () => {
     const adapter = lazyAdapter(() => Promise.reject(new Error('offline')), 'app/designer');
     await expect(adapter.check?.()).rejects.toThrow();

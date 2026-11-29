@@ -1,0 +1,31 @@
+import type { PreparedCall } from '@/agent/client/session';
+import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+
+/** What a design change does to the placed bins that link to the design. */
+export interface DesignPlan {
+  readonly resize: number;
+  readonly locked: number;
+  readonly unlink: number;
+  /** Bins linked to the design's variants, which follow when their designs save. */
+  readonly variantBins: number;
+  /** The open layout is shared live, so its bins update when the layout opens. */
+  readonly collab: boolean;
+}
+
+/** What a design change carries to the card and to Apply. */
+export interface DesignCallData {
+  readonly tool: 'design';
+  /** The model's own input, which Apply runs again on the design as it is then. */
+  readonly input: unknown;
+  readonly target: 'open' | 'new';
+  /** The open design that the change is for; null for a new design. */
+  readonly designId: string | null;
+  /** The designer's session of that design, which tells two unsaved designs apart. */
+  readonly session?: number | null;
+  readonly name: string | null;
+  readonly changes: readonly SettingDiff[];
+  readonly plan: DesignPlan | null;
+}
+
+export const isDesignCall = (call: PreparedCall): boolean =>
+  (call.data as { tool?: unknown } | null)?.tool === 'design';

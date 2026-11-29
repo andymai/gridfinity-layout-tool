@@ -7083,10 +7083,10 @@ const en: Record<string, string> = {
     'Ask how to do something in the Layout Tool, or ask it to change this layout. You see each change, and you choose whether it applies.',
   'askAi.empty.designer.title': 'Ask about this bin',
   'askAi.empty.designer.body':
-    'Ask how to do something in the bin designer, such as a scoop, a stacking lip or magnet holes.',
+    'Ask how to do something in the bin designer, or ask it to change this bin. You see each change, and you choose whether it applies.',
   'askAi.empty.baseplate.title': 'Ask about this baseplate',
   'askAi.empty.baseplate.body':
-    'Ask how to do something in the baseplate generator, such as how to split a plate for your print bed.',
+    'Ask how to do something in the baseplate generator, or ask it to change this baseplate. You see each change, and you choose whether it applies.',
   'askAi.try': 'Try',
   'askAi.empty.readsAskAll':
     'Ask AI reads your layouts, designs and settings only after you allow it.',
@@ -7181,6 +7181,7 @@ const en: Record<string, string> = {
   'askAi.step.readBaseplate': 'Reading your baseplate settings',
   'askAi.step.proposeChanges': 'Preparing changes to your layout',
   'askAi.step.proposeBaseplateChanges': 'Preparing changes to your baseplate',
+  'askAi.step.proposeDesignChanges': 'Preparing changes to your design',
   'askAi.step.notShared': 'Not shared',
   'askAi.step.notApplied': 'Not applied',
   'askAi.read.layouts': 'Your saved layouts ({count})',
@@ -7226,6 +7227,20 @@ const en: Record<string, string> = {
   'askAi.change.baseplateOnly':
     'These changes are for the baseplate page. Switch to {tool} to apply them.',
   'askAi.change.previewing': 'The baseplate shows these changes until you choose.',
+  'askAi.change.designerOnly':
+    'These changes are for the bin designer. Switch to {tool} to apply them.',
+  'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',
+  'askAi.change.previewingDesign': 'The bin designer shows these changes until you choose.',
+  'askAi.change.building': 'The bin designer builds the preview.',
+  'askAi.change.buildFailed': 'The preview did not build: {reason}',
+  'askAi.change.newDesign': 'New design: “{name}”',
+  'askAi.change.planTitle': 'Placed bins linked to this design',
+  'askAi.change.planResize': 'Resize to match: {count}',
+  'askAi.change.planLocked': 'Keep their size (size-locked): {count}',
+  'askAi.change.planUnlink': 'Unlink (no room for the new size): {count}',
+  'askAi.change.planVariants': 'Linked to its variants, update when the layout opens: {count}',
+  'askAi.change.planCollab':
+    'This layout is shared live, so its bins update when the layout opens.',
   'askAi.setting.default': 'Default',
   'askAi.setting.on': 'On',
   'askAi.setting.off': 'Off',
@@ -7279,6 +7294,7 @@ const en: Record<string, string> = {
   'askAi.plan.stashed_one': '{count} in the stash',
   'askAi.plan.stashed_other': '{count} in the stash',
   'askAi.decision.applied': 'Applied',
+  'askAi.decision.created': 'Created',
   'askAi.plan.bin': '{label}: {width} × {depth}, at {x}, {y}',
   'askAi.plan.binOnLayer': '{label}: {width} × {depth}, at {x}, {y}, on layer {layer}',
   'askAi.plan.stashedBin': '{label}: in the stash, {reason}',

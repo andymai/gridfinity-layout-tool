@@ -15,6 +15,13 @@ import type { StoredBaseplateParams } from '@/core/types';
 type GenerationStatus = 'idle' | 'generating' | 'complete' | 'error';
 type WasmStatus = 'unloaded' | 'loading' | 'ready' | 'error' | 'unsupported';
 
+export type MeshSource = 'preview' | 'live';
+
+const hasMesh = (state: {
+  readonly pieceMeshes: readonly unknown[];
+  readonly generation: { readonly mesh: MeshResult | null };
+}): boolean => state.pieceMeshes.length > 0 || (state.generation.mesh?.vertices ?? null) !== null;
+
 /** View mode for split baseplates: assembled (no gaps) or exploded (gaps between pieces). */
 export type SplitViewMode = 'assembled' | 'exploded';
 
@@ -116,6 +123,14 @@ interface BaseplatePageState {
    * own, and export waits: nothing that the reader saves may come from them.
    */
   previewParams: StoredBaseplateParams | null;
+  /**
+   * Which settings built the mesh on screen. A build that fails keeps the last
+   * mesh, so after a preview the plate can still show it: a thumbnail capture
+   * runs only on a mesh of the layout's own settings.
+   */
+  meshSource: MeshSource | null;
+  /** The settings that the build running now reads. */
+  buildSource: MeshSource;
 
   setGenerationStatus: (status: GenerationStatus) => void;
   setGenerationResult: (result: MeshResult) => void;
@@ -157,16 +172,23 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
     exportFileNameConfig: { style: 'descriptive', customName: '', format: 'stl' },
     exportProgress: null,
     previewParams: null,
+    meshSource: null,
+    buildSource: 'live',
 
     setGenerationStatus: (status) => {
       set((state) => {
         state.generation.status = status;
+        if (status === 'generating') {
+          state.buildSource = state.previewParams === null ? 'live' : 'preview';
+        }
       });
     },
 
     setGenerationResult: (result) => {
       set((state) => {
         state.generation.mesh = result;
+        if (result.vertices !== null) state.meshSource = state.buildSource;
+        else if (!hasMesh(state)) state.meshSource = null;
       });
     },
 
@@ -195,6 +217,8 @@ export const useBaseplatePageStore = create<BaseplatePageState>()(
       set((state) => {
         // Cast needed: immer wraps readonly arrays
         state.pieceMeshes = meshes as PieceMeshEntry[];
+        if (meshes.length > 0) state.meshSource = state.buildSource;
+        else if (!hasMesh(state)) state.meshSource = null;
         state.hoveredPieceLabel = null;
         state.selectedPieceLabel = null;
       });

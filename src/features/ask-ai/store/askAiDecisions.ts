@@ -10,6 +10,10 @@ export interface Decision {
   /** The layout after an applied set, with the bins it added or changed marked. */
   readonly grid?: { readonly width: number; readonly depth: number };
   readonly bins?: readonly PreviewBin[];
+  /** A change of the open bin design, whose Undo the designer owns. */
+  readonly tool?: 'design';
+  /** The change made a new design, which no Undo takes back. */
+  readonly created?: boolean;
 }
 
 // Kept per tab like the chat, so the rows stay after a reload. Each call id is unique.

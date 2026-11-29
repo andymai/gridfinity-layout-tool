@@ -1,0 +1,103 @@
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { PreparedCall } from '@/agent/client/session';
+import { useTranslation } from '@/i18n';
+import { changeOwnerOf } from '../../adapter';
+import type { DesignCallData } from '../../utils/designCalls';
+import { designRows } from '../../utils/settingRows';
+import { AskAiSettingGroups } from '../AskAiSettingChanges';
+
+const noop = (): void => undefined;
+
+/**
+ * A proposed design change on its card: the settings that move, grouped by
+ * the designer page that holds them, what happens to the placed bins that
+ * link to the design, and how the preview in the bin designer builds.
+ */
+export function AskAiDesignChanges({
+  call,
+  previewing,
+}: {
+  readonly call: PreparedCall;
+  /** The card waits in the bin designer, which shows the change. */
+  readonly previewing: boolean;
+}) {
+  const t = useTranslation();
+  const data = call.data as DesignCallData | null;
+  const owner = changeOwnerOf('design');
+  const subscribe = useCallback(
+    (listener: () => void) => owner?.subscribe(listener) ?? noop,
+    [owner]
+  );
+  const build = useSyncExternalStore(subscribe, () =>
+    previewing ? (owner?.build() ?? null) : null
+  );
+  const error = useSyncExternalStore(subscribe, () =>
+    previewing ? (owner?.buildError() ?? null) : null
+  );
+  const groups = useMemo(() => designRows(data?.changes ?? [], t), [data, t]);
+  const plan = data?.plan ?? null;
+  const planRows = plan
+    ? [
+        {
+          key: 'resize',
+          count: plan.resize,
+          text: t('askAi.change.planResize', { count: plan.resize }),
+        },
+        {
+          key: 'locked',
+          count: plan.locked,
+          text: t('askAi.change.planLocked', { count: plan.locked }),
+        },
+        {
+          key: 'unlink',
+          count: plan.unlink,
+          text: t('askAi.change.planUnlink', { count: plan.unlink }),
+        },
+        {
+          key: 'variants',
+          count: plan.variantBins,
+          text: t('askAi.change.planVariants', { count: plan.variantBins }),
+        },
+      ].filter((row) => row.count > 0)
+    : [];
+  return (
+    <div className="space-y-2.5 border-t border-stroke-subtle px-3.5 py-3">
+      {data?.target === 'new' && (
+        <p className="text-xs font-medium text-content">
+          {t('askAi.change.newDesign', { name: data.name ?? '' })}
+        </p>
+      )}
+      <AskAiSettingGroups groups={groups} />
+      {planRows.length > 0 && (
+        <div className="text-xs">
+          <div className="mb-1 font-medium text-content">{t('askAi.change.planTitle')}</div>
+          <ul className="space-y-0.5 text-content-secondary">
+            {planRows.map((row) => (
+              <li key={row.key}>{row.text}</li>
+            ))}
+          </ul>
+          {plan?.collab && (
+            <p className="mt-1 text-content-tertiary">{t('askAi.change.planCollab')}</p>
+          )}
+        </div>
+      )}
+      {call.unavailable && (
+        <p className="text-xs text-content-secondary">
+          {t('askAi.change.openDesigner', { tool: t('toolSwitcher.binDesigner') })}
+        </p>
+      )}
+      {build !== null && (
+        <p
+          className={build === 'failed' ? 'text-xs text-warning' : 'text-xs text-content-tertiary'}
+          role="status"
+        >
+          {build === 'failed'
+            ? t('askAi.change.buildFailed', { reason: error ?? '' })
+            : build === 'building'
+              ? t('askAi.change.building')
+              : t('askAi.change.previewingDesign')}
+        </p>
+      )}
+    </div>
+  );
+}

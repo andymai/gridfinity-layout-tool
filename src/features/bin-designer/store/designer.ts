@@ -57,6 +57,7 @@ export const useDesignerStore = create<DesignerState>()(
 
       // Persistence state
       currentDesignId: null as string | null,
+      designSession: 0,
       designName: 'Untitled Bin',
       lineage: null,
       saveStatus: 'idle',

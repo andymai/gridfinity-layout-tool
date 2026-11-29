@@ -173,14 +173,16 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-5)).toEqual([
+    expect(names('app').slice(-6)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
       'read_my_baseplate',
       'propose_baseplate_changes',
+      'propose_design_changes',
     ]);
     expect(names('docs')).not.toContain('propose_baseplate_changes');
+    expect(names('docs')).not.toContain('propose_design_changes');
     expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).toBe(
       JSON.stringify(toolDefinitions(corpus))
     );
@@ -253,5 +255,35 @@ describe('the design and baseplate reads, for the app door only', () => {
     );
     expect(run?.content).toContain('Measured drawer: 430 x 345 mm.');
     expect(run?.content).toContain('{"magnetHoles":true,"paddingLeft":3}');
+  });
+});
+
+describe('propose_design_changes, the act on the open design', () => {
+  const design = APP_CLIENT_TOOLS.get('propose_design_changes');
+  const input = { summary: 'Make it taller', target: 'open', set: [] };
+
+  it('tells the model what the reader did, and what the linked bins did', () => {
+    if (!design) throw new Error('no propose_design_changes');
+    const applied = clientRun(design, input, {
+      callId: 'c',
+      status: 'shared',
+      data: { outcome: 'applied', created: false, resized: 2, unlinked: 1 },
+    });
+    expect(applied?.content).toContain('applied the design changes ("Make it taller")');
+    expect(applied?.content).toContain('2 linked bins resized to match and 1 could not');
+    expect(
+      clientRun(design, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { outcome: 'applied', created: true, resized: 0, unlinked: 0 },
+      })?.content
+    ).toContain('made the new design');
+    expect(
+      clientRun(design, input, {
+        callId: 'c',
+        status: 'shared',
+        data: { outcome: 'refused', path: 'height', reason: 'Too tall.' },
+      })?.content
+    ).toContain('refused the change to height: "Too tall."');
   });
 });

@@ -130,6 +130,7 @@ export function createPersistenceSlice(set: Set) {
         state.history.past = [];
         state.history.future = [];
         state.currentDesignId = null;
+        state.designSession += 1;
         state.saveStatus = 'idle';
         state.exportFileNameConfig = { ...DEFAULT_EXPORT_FILE_NAME_CONFIG };
         state.pendingBinLink = null;
@@ -178,6 +179,7 @@ export function createPersistenceSlice(set: Set) {
           state.structure = getItemDescriptor(kind).migrate(savedStructure, savedEnvelope);
           state.envelope = savedEnvelope;
           state.currentDesignId = design.id;
+          state.designSession += 1;
           state.designName = design.name;
           state.lineage = design.lineage ?? null;
           state.exportFileNameConfig = design.exportFileNameConfig ?? {
@@ -211,6 +213,7 @@ export function createPersistenceSlice(set: Set) {
         state.envelope = null;
         state.structure = null;
         state.currentDesignId = design.id;
+        state.designSession += 1;
         state.designName = design.name;
         state.lineage = design.lineage ?? null;
         state.exportFileNameConfig = design.exportFileNameConfig ?? {

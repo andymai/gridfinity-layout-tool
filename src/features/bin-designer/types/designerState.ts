@@ -101,6 +101,11 @@ export interface DesignerState {
 
   // Persistence
   currentDesignId: string | null;
+  /**
+   * Counts the designs that the editor opens: a new design and a load each
+   * add one. Two unsaved designs share a null id, so this tells them apart.
+   */
+  designSession: number;
   designName: string;
   /**
    * Remix lineage of the loaded design, lifted into live state (unlike

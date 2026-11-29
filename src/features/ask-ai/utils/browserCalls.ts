@@ -2,6 +2,7 @@ import {
   DESIGN_READER_TOOL_NAMES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
+  PROPOSE_DESIGN_CHANGES,
   READER_TOOL_NAMES,
   formatMyDesigns,
   formatMyLayouts,
@@ -17,6 +18,7 @@ import type {
   MySettingsData,
   ProposeBaseplateChangesData,
   ProposeChangesData,
+  ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyDesignData,
   ReadMyLayoutData,
@@ -27,6 +29,7 @@ import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/cha
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
 import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
+import type { DesignCallData } from './designCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
@@ -135,10 +138,32 @@ const summaryOf = (input: unknown): string => {
   return typeof summary === 'string' ? summary : '';
 };
 
+/** A design change that the tool on screen cannot prepare: the card asks to open Bins. */
+function designElsewhere(call: BrowserCall): PreparedCall {
+  const data: DesignCallData = {
+    tool: 'design',
+    input: call.input,
+    target: 'open',
+    designId: null,
+    name: null,
+    changes: [],
+    plan: null,
+  };
+  return {
+    id: call.id,
+    kind: 'change',
+    title: summaryOf(call.input),
+    preview: null,
+    data,
+    unavailable: true,
+  };
+}
+
 async function prepareCall(
   call: BrowserCall,
   t: TFunction,
-  openDesign: () => OpenDesign | null
+  openDesign: () => OpenDesign | null,
+  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>
 ): Promise<PreparedCall> {
   const unavailable: PreparedCall = {
     id: call.id,
@@ -148,6 +173,13 @@ async function prepareCall(
     unavailable: true,
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
+  if (call.name === PROPOSE_DESIGN_CHANGES) {
+    try {
+      return (await prepareChange?.(call)) ?? designElsewhere(call);
+    } catch {
+      return designElsewhere(call);
+    }
+  }
   if (call.name === PROPOSE_CHANGES) {
     const open = openLayout();
     const data: ChangeCallData = { input: call.input, layoutId: open?.id ?? null };
@@ -181,19 +213,25 @@ async function prepareCall(
 export function prepareCalls(
   calls: readonly BrowserCall[],
   t: TFunction,
-  openDesign: () => OpenDesign | null = () => null
+  openDesign: () => OpenDesign | null = () => null,
+  prepareChange?: (call: BrowserCall) => Promise<PreparedCall | null>
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
-  const mixed = count(PROPOSE_CHANGES) > 0 && count(PROPOSE_BASEPLATE_CHANGES) > 0;
-  const several: Readonly<Record<string, unknown>> = {
-    ...(mixed || count(PROPOSE_CHANGES) > 1
-      ? { [PROPOSE_CHANGES]: mixed ? MIXED_LAYOUT_SETS : SEVERAL_SETS }
-      : {}),
-    ...(mixed || count(PROPOSE_BASEPLATE_CHANGES) > 1
-      ? { [PROPOSE_BASEPLATE_CHANGES]: mixed ? MIXED_BASEPLATE_SETS : SEVERAL_BASEPLATE_SETS }
-      : {}),
+  const kinds = [PROPOSE_CHANGES, PROPOSE_BASEPLATE_CHANGES, PROPOSE_DESIGN_CHANGES].filter(
+    (name) => count(name) > 0
+  );
+  const mixed = kinds.length > 1;
+  const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
+    [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
+    [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
+    [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
   };
+  const several: Readonly<Record<string, unknown>> = Object.fromEntries(
+    kinds
+      .filter((name) => mixed || count(name) > 1)
+      .map((name) => [name, mixed ? refusals[name][0] : refusals[name][1]])
+  );
   return Promise.all(
     calls.map((call) =>
       Object.hasOwn(several, call.name)
@@ -206,7 +244,7 @@ export function prepareCalls(
             unavailable: false,
             settled: several[call.name],
           })
-        : prepareCall(call, t, openDesign)
+        : prepareCall(call, t, openDesign, prepareChange)
     )
   );
 }
@@ -214,12 +252,22 @@ export function prepareCalls(
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
 
 const MIXED =
-  'The layout and the baseplate take their changes in separate cards, each in its own tool. Propose one of them now, and the other in a later answer.';
+  'The layout, the baseplate and the bin design each take their changes in a card of their own, in their own tool. Propose one of them now, and the others in later answers.';
 const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
 const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
   outcome: 'refused',
   path: null,
   reason: MIXED,
+};
+const MIXED_DESIGN_SETS: ProposeDesignChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: MIXED,
+};
+const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of design changes at a time. Put every change in one call.',
 };
 
 /**

@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import { prepareDesignChanges } from './designChanges';
+import type { DesignRules } from './designChanges';
+
+const DEFAULTS = {
+  width: 1,
+  depth: 1,
+  height: 3,
+  style: 'standard',
+  base: { solid: false },
+  label: { enabled: false, width: 100 },
+  lid: { enabled: false, cutouts: [] as unknown[] },
+  cutoutConfig: { topOffset: 0 },
+  compartments: { cols: 1, rows: 1, cells: [0] },
+  cutouts: [{ id: 'k', depth: 21 }],
+};
+
+// A designer that fills missing settings, caps the height at 20, refuses a
+// width over 8, turns a solid base into the solid style, and holds a cutout
+// fill 7 mm under the rim, as the designer's own write does.
+const rules: DesignRules = {
+  migrate: (params) => ({
+    ...DEFAULTS,
+    ...params,
+    height: Math.min(Number(params.height ?? DEFAULTS.height), 20),
+    style: (params.base as { solid?: boolean } | undefined)?.solid ? 'solid' : params.style,
+  }),
+  check: (params) =>
+    Number(params.width) > 8 ? { path: 'width', reason: 'Width goes up to 8 units.' } : null,
+  defaults: () => DEFAULTS,
+  limits: (params) =>
+    Number(params.width) > 100 ? { path: 'width', reason: 'Width goes up to 100.' } : null,
+  // Holds a cutout fill under the rim, derives the cutout depths from the
+  // height, and keeps the label off a bin under 3 units.
+  write: (params, patch) => {
+    const next = { ...params, ...patch };
+    const tall = Number(next.height) >= 3 ? next : { ...next, label: { enabled: false } };
+    return tall.height === params.height
+      ? tall
+      : {
+          ...tall,
+          cutoutConfig: { topOffset: Number(tall.height) * 7 - 7 },
+          cutouts: [{ id: 'k', depth: Number(tall.height) * 7 }],
+        };
+  },
+};
+
+const open = {
+  ...DEFAULTS,
+  width: 2,
+  height: 6,
+  lid: { enabled: true, cutouts: [{ id: 'c1' }] },
+  cutoutConfig: { topOffset: 35 },
+};
+const run = (set: { path: string; value: unknown }[], target: 'open' | 'new' = 'open') =>
+  prepareDesignChanges(
+    open,
+    { summary: 'Change it', target, ...(target === 'new' ? { name: 'Tray' } : {}), set },
+    rules
+  );
+
+describe('prepareDesignChanges', () => {
+  it('sets each path on the open design, and lists what moves', () => {
+    const prepared = run([{ path: 'label.enabled', value: true }]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      target: 'open',
+      params: { label: { enabled: true, width: 100 } },
+      patch: { label: { enabled: true, width: 100 } },
+      changes: [{ path: 'label.enabled', from: false, to: true }],
+    });
+  });
+
+  it('shows the design as the designer writes it, with the settings that the write moves too', () => {
+    const prepared = run([{ path: 'height', value: 9 }]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      params: { height: 9, cutoutConfig: { topOffset: 56 } },
+      changes: [
+        { path: 'height', from: 6, to: 9 },
+        { path: 'cutoutConfig.topOffset', from: 35, to: 56 },
+      ],
+    });
+  });
+
+  it('writes every setting that the migration moves, not only the paths asked for', () => {
+    const prepared = run([{ path: 'base.solid', value: true }]);
+    expect(prepared).toMatchObject({
+      kind: 'preview',
+      patch: { base: { solid: true }, style: 'solid' },
+      changes: [
+        { path: 'base.solid', from: false, to: true },
+        { path: 'style', from: 'standard', to: 'solid' },
+      ],
+    });
+  });
+
+  it('refuses the cutouts, which their own editor owns, and keys that a design does not have', () => {
+    expect(run([{ path: 'cutouts', value: [] }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'cutouts' },
+    });
+    expect(run([{ path: 'drawer', value: 1 }])).toMatchObject({
+      kind: 'refused',
+      data: { reason: 'drawer is not a bin design setting.' },
+    });
+  });
+
+  it("refuses the lid's cutouts, set at their path or through the whole lid", () => {
+    expect(run([{ path: 'lid.cutouts.0.id', value: 'c2' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'lid.cutouts.0.id' },
+    });
+    expect(run([{ path: 'lid', value: { enabled: true } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'lid.cutouts' },
+    });
+    expect(
+      run([{ path: 'lid', value: { enabled: false, cutouts: [{ id: 'c1' }] } }])
+    ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses a value of another kind than the setting holds', () => {
+    expect(run([{ path: 'label.enabled', value: 'false' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.enabled' },
+    });
+    expect(run([{ path: 'label', value: { enabled: 1 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label' },
+    });
+  });
+
+  it('refuses a value that the designer would change or refuse', () => {
+    expect(run([{ path: 'height', value: 30 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'height' },
+    });
+    expect(run([{ path: 'width', value: 12 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'width', reason: 'Width goes up to 8 units.' },
+    });
+  });
+
+  it('makes a new design from the defaults, with its name', () => {
+    expect(run([{ path: 'width', value: 3 }], 'new')).toMatchObject({
+      kind: 'preview',
+      target: 'new',
+      name: 'Tray',
+      params: { width: 3, depth: 1, height: 3 },
+    });
+    expect(
+      prepareDesignChanges(
+        open,
+        { summary: 'New', target: 'new', set: [{ path: 'width', value: 3 }] },
+        rules
+      )
+    ).toMatchObject({ kind: 'refused', data: { reason: 'A new design needs a name.' } });
+  });
+
+  it('needs an open design to change one', () => {
+    expect(
+      prepareDesignChanges(
+        null,
+        { summary: 'Taller', target: 'open', set: [{ path: 'height', value: 9 }] },
+        rules
+      )
+    ).toMatchObject({ kind: 'refused' });
+  });
+
+  it('refuses a path that goes inside a plain value', () => {
+    expect(run([{ path: 'label.enabled.value', value: false }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.enabled.value', reason: expect.stringContaining('label.enabled') },
+    });
+  });
+
+  it('refuses null inside a value, where it would be stored, not removed', () => {
+    expect(run([{ path: 'label', value: { enabled: null, width: 100 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label' },
+    });
+    expect(run([{ path: 'label.width', value: null }])).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses the settings that the designer panel builds, and the whole compartments', () => {
+    for (const path of ['cellMask', 'inserts', 'compartments.cells', 'compartments']) {
+      expect(run([{ path, value: [] }])).toMatchObject({ kind: 'refused', data: { path } });
+    }
+  });
+
+  it('lets the write derive the cutout depths, and lists no cutout change', () => {
+    const prepared = run([{ path: 'height', value: 9 }]);
+    expect(prepared).toMatchObject({ kind: 'preview', params: { cutouts: [{ depth: 63 }] } });
+    if (prepared.kind !== 'preview') throw new Error('refused');
+    expect(prepared.changes.map((change) => change.path)).not.toContain('cutouts');
+  });
+
+  it('refuses a change that the write would undo', () => {
+    expect(
+      run([
+        { path: 'height', value: 2 },
+        { path: 'label.enabled', value: true },
+      ])
+    ).toMatchObject({ kind: 'refused', data: { path: 'label.enabled' } });
+  });
+
+  it('checks the limits before the write, so an untrusted number never reaches it', () => {
+    let wrote = false;
+    const watched: DesignRules = {
+      ...rules,
+      write: (params, patch) => {
+        wrote = true;
+        return rules.write(params, patch);
+      },
+    };
+    const prepared = prepareDesignChanges(
+      open,
+      { summary: 'Wide', target: 'open', set: [{ path: 'width', value: 100_000_000 }] },
+      watched
+    );
+    expect(prepared).toMatchObject({ kind: 'refused', data: { path: 'width' } });
+    expect(wrote).toBe(false);
+  });
+
+  it('refuses a change whose write or check throws, instead of letting the throw out', () => {
+    const throwing = (part: 'write' | 'check'): DesignRules => ({
+      ...rules,
+      [part]: () => {
+        throw new RangeError('Invalid array length');
+      },
+    });
+    for (const part of ['write', 'check'] as const) {
+      expect(
+        prepareDesignChanges(
+          open,
+          { summary: 'Taller', target: 'open', set: [{ path: 'height', value: 9 }] },
+          throwing(part)
+        )
+      ).toMatchObject({ kind: 'refused', data: { path: null } });
+    }
+  });
+});

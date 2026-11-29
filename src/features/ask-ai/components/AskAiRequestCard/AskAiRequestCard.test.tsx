@@ -193,6 +193,41 @@ describe('AskAiRequestCard', () => {
     ).toBeInTheDocument();
   });
 
+  it('lists design changes by designer page, and applies them only in the bin designer', () => {
+    const design = request([
+      {
+        id: 'd',
+        kind: 'change',
+        title: 'Make it taller',
+        preview: null,
+        data: {
+          tool: 'design',
+          input: {},
+          target: 'open',
+          designId: 'd1',
+          name: null,
+          changes: [{ path: 'height', from: 3, to: 6 }],
+          plan: null,
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={design} onAnswer={onAnswer} toolMode="designer" />
+    );
+    expect(screen.getByText('Shape')).toBeInTheDocument();
+    expect(screen.getByText('Height')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+    unmount();
+    render(<AskAiRequestCard request={design} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(
+      screen.getByText('These changes are for the bin designer. Switch to Bins to apply them.')
+    ).toBeInTheDocument();
+  });
+
   it('says what Apply does on the first change card, until the first Apply', () => {
     const change = request([
       {

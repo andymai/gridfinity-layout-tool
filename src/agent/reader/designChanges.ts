@@ -1,0 +1,254 @@
+import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
+import { proposeDesignChangesInput } from '@/agent/contract';
+import type { ProposeDesignChangesData } from '@/agent/contract';
+import type { SettingDiff } from './baseplateChanges';
+import { pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+
+type Settings = Record<string, unknown>;
+
+/** What the bin designer itself decides about a design, given to the preparer. */
+export interface DesignRules {
+  /** The designer's migration, which fills and cleans settings as a load does. */
+  migrate(params: Settings): Settings;
+  /** The designer's own checks, as an English reason and the setting it names, or null. */
+  check(params: Settings): { readonly path: string | null; readonly reason: string } | null;
+  /** The settings of a new design. */
+  defaults(): Settings;
+  /** The design that the designer stores when it writes `patch` over `params`. */
+  write(params: Settings, patch: Settings): Settings;
+  /**
+   * The limits of the numbers that size what the write builds, such as the
+   * compartment grid, checked before the write runs.
+   */
+  limits(params: Settings): { readonly path: string; readonly reason: string } | null;
+}
+
+// The cutout editor owns the cutouts and their files; the grid's second pitch
+// and the nozzle are not design settings.
+const CUTOUT_PATHS = ['cutouts', 'lid.cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'];
+const LOCKED_PATHS = [...CUTOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];
+const LOCKED_KEYS: ReadonlySet<string> = new Set(LOCKED_PATHS.filter((p) => !p.includes('.')));
+// Settings whose shape the designer panel builds: a custom footprint, floor
+// inserts, and the cell layout of the compartments with what keys on it. The
+// grid itself changes through compartments.cols and compartments.rows.
+const PANEL_PATHS = [
+  'cellMask',
+  'inserts',
+  'compartments.cells',
+  'compartments.dividerOverrides',
+  'compartments.labelPlateWidths',
+  'compartments.labelIcons',
+  'compartments.compartmentColors',
+  'compartments.compartmentColorScopes',
+];
+const KEYS: ReadonlySet<string> = new Set(BIN_PARAMS_KEYS as readonly string[]);
+
+// Compartment cells hold one entry per cell of at most a 16 x 16 grid.
+const MAX_LIST_ITEMS = 400;
+
+export type PreparedDesign =
+  | {
+      readonly kind: 'preview';
+      readonly target: 'open' | 'new';
+      readonly name: string | null;
+      /** The design after the change, as the designer stores it. */
+      readonly params: Settings;
+      /** The settings that Apply writes, each a whole top-level value as the write leaves it. */
+      readonly patch: Settings;
+      readonly changes: readonly SettingDiff[];
+    }
+  | { readonly kind: 'refused'; readonly data: ProposeDesignChangesData }
+  | { readonly kind: 'invalid' };
+
+const refused = (path: string | null, reason: string): PreparedDesign => ({
+  kind: 'refused',
+  data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
+});
+
+const under = (path: string, root: string): boolean => path === root || path.startsWith(`${root}.`);
+
+const lockedBy = (path: string): string | undefined =>
+  LOCKED_PATHS.find((locked) => under(path, locked));
+
+/** Why the tool does not set `path`, or null when it may. */
+function panelReason(path: string): string | null {
+  if (path === 'compartments') {
+    return 'Set the fields of compartments one by one, such as compartments.cols and compartments.rows.';
+  }
+  const panel = PANEL_PATHS.find((root) => under(path, root));
+  return panel === undefined
+    ? null
+    : `${panel} is a setting that the designer panel builds, so this tool does not set it.`;
+}
+
+const lockedReason = (locked: string): string =>
+  CUTOUT_PATHS.includes(locked)
+    ? `${locked} belongs to the cutout editor, so this tool keeps it as it is.`
+    : `${locked} is not a setting that this tool changes.`;
+
+const kindOf = (value: unknown): string =>
+  value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value;
+
+/**
+ * Whether `value` has the shape of `expected`: the same kind of value, and in
+ * an object or a list, the same kind for each entry that both hold. Nothing
+ * to compare with passes. Null at the changed path removes an optional
+ * setting; inside a value, it passes only where the setting holds null now.
+ */
+function sameShape(expected: unknown, value: unknown, top = true): boolean {
+  if (value === null) return top || expected === null;
+  if (expected === undefined || expected === null) return true;
+  if (kindOf(expected) !== kindOf(value)) return false;
+  if (Array.isArray(expected) && Array.isArray(value)) {
+    const sample: unknown = expected[0];
+    return value.every((item) => sameShape(sample, item, false));
+  }
+  if (typeof expected === 'object' && typeof value === 'object') {
+    return Object.entries(value as Settings).every(([key, item]) =>
+      sameShape((expected as Settings)[key], item, false)
+    );
+  }
+  return true;
+}
+
+/** The first part of `path` that holds a plain value, which nothing can go inside. */
+function scalarAncestor(path: string, params: Settings, defaults: Settings): string | null {
+  const parts = path.split('.');
+  for (let end = 1; end < parts.length; end++) {
+    const prefix = parts.slice(0, end).join('.');
+    const held = valueAt(params, prefix) ?? valueAt(defaults, prefix);
+    if (held !== undefined && (held === null || typeof held !== 'object')) return prefix;
+  }
+  return null;
+}
+
+const isPlain = (value: unknown): value is Settings =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+// The paths, two levels deep at most, where `after` differs from `before`.
+function changedPaths(before: unknown, after: unknown, prefix: string, depth: number): string[] {
+  if (sameSettings(before, after)) return [];
+  if (depth === 0 || !isPlain(before) || !isPlain(after)) return [prefix];
+  const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])];
+  return keys.flatMap((key) =>
+    changedPaths(before[key], after[key], `${prefix}.${key}`, depth - 1)
+  );
+}
+
+const covers = (path: string, other: string): boolean =>
+  path === other || other.startsWith(`${path}.`) || path.startsWith(`${other}.`);
+
+/**
+ * Runs proposed design changes on the open design's settings, or on a new
+ * design's defaults: each path must name a setting that a change may set, with
+ * a value of the kind the setting holds, the designer's migration must keep
+ * each value as given, and the designer's own checks must pass. The result is
+ * the design as the designer would store it, with every setting that moves.
+ */
+export function prepareDesignChanges(
+  open: Settings | null,
+  input: unknown,
+  rules: DesignRules
+): PreparedDesign {
+  const parsed = proposeDesignChangesInput.safeParse(input);
+  if (!parsed.success) return { kind: 'invalid' };
+  const { target, name, set } = parsed.data;
+  if (target === 'new' && name === undefined) return refused(null, 'A new design needs a name.');
+  const defaults = rules.migrate(rules.defaults());
+  const base = target === 'new' ? defaults : open;
+  if (base === null) return refused(null, 'No bin design is open in the bin designer.');
+  let params = base;
+  for (const change of set) {
+    const key = change.path.split('.')[0];
+    if (!KEYS.has(key)) return refused(change.path, `${key} is not a bin design setting.`);
+    const locked = lockedBy(change.path);
+    if (locked !== undefined) return refused(change.path, lockedReason(locked));
+    const panel = panelReason(change.path);
+    if (panel !== null) return refused(change.path, panel);
+    const scalar = scalarAncestor(change.path, params, defaults);
+    if (scalar !== null) {
+      return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);
+    }
+    if (!pathFits(params, change.path, MAX_LIST_ITEMS)) {
+      return refused(change.path, 'The index is past the end of its list.');
+    }
+    const expected = valueAt(params, change.path) ?? valueAt(defaults, change.path);
+    if (!sameShape(expected, change.value)) {
+      return refused(
+        change.path,
+        `The setting takes a ${kindOf(expected)}, or values of the kinds that it holds now.`
+      );
+    }
+    params = withValueAt(params, change.path, change.value);
+  }
+  let cleaned: Settings;
+  try {
+    cleaned = rules.migrate(params);
+  } catch {
+    return refused(null, 'The designer could not read these settings.');
+  }
+  const paths = [...new Set(set.map((change) => change.path))];
+  for (const path of paths) {
+    // Compared with the settings after every change, since a later change can refine an earlier one.
+    const intended = valueAt(params, path);
+    const kept = valueAt(cleaned, path);
+    if (intended !== undefined && !sameSettings(kept, intended)) {
+      return refused(
+        path,
+        `The designer would store ${JSON.stringify(kept ?? null)} instead, so the value is out of range or does not fit the other settings.`
+      );
+    }
+  }
+  const keys = [...new Set([...Object.keys(base), ...Object.keys(cleaned)])];
+  const patch = Object.fromEntries(
+    keys
+      .filter((key) => !LOCKED_KEYS.has(key) && !sameSettings(base[key], cleaned[key]))
+      .map((key) => [key, cleaned[key]])
+  );
+  // A change to a whole object, such as the lid, must leave the cutouts in it as
+  // they are. The write itself may still derive their depths from the height.
+  const merged = { ...base, ...patch };
+  const touched = LOCKED_PATHS.find((p) => !sameSettings(valueAt(base, p), valueAt(merged, p)));
+  if (touched !== undefined) return refused(touched, lockedReason(touched));
+  // The model's numbers are untrusted: a grid of a hundred million columns must never reach the write.
+  const limit = rules.limits(merged);
+  if (limit !== null) return refused(limit.path, limit.reason);
+  let after: Settings;
+  try {
+    after = rules.write(base, patch);
+  } catch {
+    return refused(null, 'The designer could not write these settings.');
+  }
+  for (const path of paths) {
+    const intended = valueAt(params, path);
+    const written = valueAt(after, path);
+    if (intended !== undefined && !sameSettings(written, intended)) {
+      return refused(
+        path,
+        `The designer would write ${JSON.stringify(written ?? null)} here with the other changes. Make this change in a later call.`
+      );
+    }
+  }
+  let problem: ReturnType<DesignRules['check']>;
+  try {
+    problem = rules.check(after);
+  } catch {
+    return refused(null, 'The designer could not check these settings.');
+  }
+  if (problem !== null) return refused(problem.path, problem.reason);
+  // The write can move settings that no change names, such as an anchored cutout fill.
+  const others = [...new Set([...Object.keys(base), ...Object.keys(after)])]
+    .flatMap((key) => changedPaths(base[key], after[key], key, 1))
+    .filter((path) => !paths.some((asked) => covers(asked, path)) && lockedBy(path) === undefined);
+  const changes = [...paths, ...others]
+    .map((path) => ({ path, from: valueAt(base, path), to: valueAt(after, path) }))
+    .filter((diff) => !sameSettings(diff.from, diff.to));
+  // What Apply writes: each top-level setting as the write leaves it, which the
+  // store's own write then keeps. The store derives the locked ones again.
+  const written = Object.fromEntries(
+    [...new Set([...Object.keys(base), ...Object.keys(after)])]
+      .filter((key) => !LOCKED_KEYS.has(key) && !sameSettings(base[key], after[key]))
+      .map((key) => [key, after[key]])
+  );
+  return { kind: 'preview', target, name: name ?? null, params: after, patch: written, changes };
+}

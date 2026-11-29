@@ -207,6 +207,60 @@ describe('a request with changes for two tools', () => {
   });
 });
 
+describe('a design change', () => {
+  const design = {
+    id: 'd',
+    name: 'propose_design_changes',
+    input: { summary: 'Taller', target: 'open', set: [{ path: 'height', value: 6 }] },
+  };
+
+  it("goes to the tool's own preparer", async () => {
+    const own = {
+      id: 'd',
+      kind: 'change' as const,
+      title: 'Taller',
+      preview: null,
+      data: null,
+      unavailable: false,
+    };
+    const [call] = await prepareCalls(
+      [design],
+      t,
+      () => null,
+      () => Promise.resolve(own)
+    );
+    expect(call).toBe(own);
+  });
+
+  it('asks for the bin designer when the tool on screen cannot prepare it', async () => {
+    const [call] = await prepareCalls([design], t);
+    expect(call).toMatchObject({ unavailable: true, data: { tool: 'design' } });
+    const [failed] = await prepareCalls(
+      [design],
+      t,
+      () => null,
+      () => Promise.reject(new Error('offline'))
+    );
+    expect(failed).toMatchObject({ unavailable: true });
+  });
+
+  it('goes back at once with a change for another tool, or a second design change', async () => {
+    const mixed = await prepareCalls(
+      [design, { id: 'l', name: 'propose_changes', input: addAt(3) }],
+      t
+    );
+    expect(mixed.map((call) => call.settled)).toEqual([
+      expect.objectContaining({ outcome: 'refused' }),
+      expect.objectContaining({ outcome: 'refused' }),
+    ]);
+    const twice = await prepareCalls([design, { ...design, id: 'e' }], t);
+    expect(twice.map((call) => call.settled)).toEqual([
+      expect.objectContaining({ reason: expect.stringContaining('one set of design changes') }),
+      expect.objectContaining({ reason: expect.stringContaining('one set of design changes') }),
+    ]);
+  });
+});
+
 describe('the design and baseplate reads', () => {
   const port = {
     listDesignSummaries: () =>

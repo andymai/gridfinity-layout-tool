@@ -4,7 +4,7 @@ import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import { pathFits, valueAt, withValueAt } from './settingsPatch';
+import { pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
@@ -74,19 +74,7 @@ const refused = (path: string | null, reason: string): PreparedBaseplate => ({
   data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
 });
 
-// Objects compare by their entries, not their key order; lists by their order.
-function stable(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(stable);
-  if (value === null || typeof value !== 'object') return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => [key, stable(item)])
-  );
-}
-
-const same = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+const same = sameSettings;
 
 /**
  * Runs proposed baseplate changes on the settings as they are now: each path

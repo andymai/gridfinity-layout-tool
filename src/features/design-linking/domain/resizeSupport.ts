@@ -4,6 +4,7 @@ import {
   placedSlant,
   slantConflicts,
   withLinkedSlantFacts,
+  type LinkedSlantFacts,
   type SlantConflict,
 } from '@/shared/utils/placedSlant';
 import { insideDrawer } from '@/shared/utils/validationPlacement';
@@ -67,6 +68,36 @@ function cascaded(layout: Layout, linkedDesignId: DesignId, size: Size): Layout 
     ...layout,
     bins: layout.bins.map((bin) => (reached.has(bin.id) ? resized(bin, size) : bin)),
   };
+}
+
+const brokeAgainst = (now: Standing, was: Standing | undefined): Refusal | SlantConflict | null => {
+  if (now.outside && !was?.outside) return now.outside;
+  return (
+    now.conflicts.find(
+      (c) => !was?.conflicts.some((w) => w.with.id === c.with.id && w.kind === c.kind)
+    ) ?? null
+  );
+};
+
+/**
+ * The placements of a design whose end support would newly collide or leave
+ * the drawer once the layout is `after` and the design reads `next` facts.
+ * Each placement as it stands now, with the design's saved facts, is the
+ * baseline, so a problem that the change brings never looks like an old one.
+ */
+export function supportBreaks(
+  before: Layout,
+  after: Layout,
+  linkedDesignId: DesignId,
+  next: (facts: LinkedSlantFacts | undefined) => LinkedSlantFacts | undefined
+): Set<BinId> {
+  const was = standings(before, linkedDesignId);
+  const now = withLinkedSlantFacts(linkedDesignId, next, () => standings(after, linkedDesignId));
+  const broken = new Set<BinId>();
+  for (const [id, standing] of now) {
+    if (brokeAgainst(standing, was.get(id)) !== null) broken.add(id);
+  }
+  return broken;
 }
 
 /**

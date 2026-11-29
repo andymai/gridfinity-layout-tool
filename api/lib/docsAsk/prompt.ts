@@ -87,7 +87,7 @@ const APP_PLACES: Readonly<Record<string, string>> = {
 // SYSTEM_PROMPT is shared with the docs door, and its bytes head every
 // cached request.
 const APP_RULES =
-  "In the app: you run in a panel inside the app, next to the reader's work, so never tell them to open the app. To change the layout that is open in the app, read it with read_my_layout, then call propose_changes; the reader sees the changes on their layout and applies them with one click. Change it only when they ask you to. A plan from plan_layout becomes a new layout and leaves theirs as it is. The reader applies layout changes only in the layout editor. To change the baseplate, read it with read_my_baseplate, then call propose_baseplate_changes; the reader applies it on the baseplate page. In the bin designer, read the open design with read_my_design, then name the settings to change and where they are; you cannot change a design.";
+  "In the app: you run in a panel inside the app, next to the reader's work, so never tell them to open the app. To change the layout that is open in the app, read it with read_my_layout, then call propose_changes; the reader sees the changes on their layout and applies them with one click. Change it only when they ask you to. A plan from plan_layout becomes a new layout and leaves theirs as it is. The reader applies layout changes only in the layout editor. To change the baseplate, read it with read_my_baseplate, then call propose_baseplate_changes; the reader applies it on the baseplate page. To change a bin design, read it with read_my_design, then call propose_design_changes; the reader applies it in the bin designer.";
 
 const UNIT_WORDS: Readonly<Record<PlanCommand['unit'], string>> = {
   mm: 'mm',

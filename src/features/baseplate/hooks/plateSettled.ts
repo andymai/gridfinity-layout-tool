@@ -46,21 +46,25 @@ export function waitForPlateSettled(
 const FRAME_DELAY_MS = 150;
 
 /**
- * Resolves when a thumbnail may capture the plate: settled, the layout's own,
- * and still so after a frame delay that lets the renderer draw it. A preview
- * that starts during the delay sends it back to waiting, and nothing async
- * runs between this check and the capture that follows it.
+ * Resolves true when a thumbnail may capture the plate: settled, the layout's
+ * own, and still so after a frame delay that lets the renderer draw it. A
+ * preview that starts during the delay sends it back to waiting, and nothing
+ * async runs between this check and the capture that follows it. It resolves
+ * false when cancelled, or when the mesh on screen is still a preview's,
+ * which a failed live build leaves in place.
  */
-export async function waitForPlateCapture(isCancelled: () => boolean): Promise<void> {
+export async function waitForPlateCapture(isCancelled: () => boolean): Promise<boolean> {
   for (;;) {
     const waited = await waitForPlateSettled(isCancelled);
-    if (waited === 'cancelled' || isCancelled()) return;
+    if (waited === 'cancelled' || isCancelled()) return false;
     await new Promise((resolve) => setTimeout(resolve, FRAME_DELAY_MS));
-    if (isCancelled()) return;
-    const { previewParams, generation } = useBaseplatePageStore.getState();
+    if (isCancelled()) return false;
+    const { previewParams, generation, meshSource } = useBaseplatePageStore.getState();
     const settled = generation.status === 'complete' || generation.status === 'error';
     // A stuck worker still gets its capture once the wait timed out, as before;
     // only a preview, which is never the reader's plate, sends it back to waiting.
-    if (previewParams === null && (settled || waited === 'timedOut')) return;
+    if (previewParams === null && (settled || waited === 'timedOut')) {
+      return meshSource !== 'preview';
+    }
   }
 }

@@ -38,6 +38,7 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
     clearPreview: () => {
       void ready().then(() => loaded?.clearPreview?.());
     },
+    loaded: () => loaded,
     check: async () => {
       await ready();
       // No code, no checks: an empty list would read as a clean result.

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useLayoutStore } from '@/core/store';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { registerChangeOwner } from '../../adapter';
 import { undoStepOf, useAskAiDecisions } from '../../store/askAiDecisions';
 import { AskAiDecisionRow } from './AskAiDecisionRow';
 
@@ -21,7 +22,11 @@ const applied = {
   ],
 };
 
+const design = vi.hoisted(() => ({ onTop: true, undo: vi.fn() }));
+
 beforeEach(() => {
+  design.onTop = true;
+  design.undo.mockClear();
   collab.isCollaborative = false;
   resetAllStores();
   sessionStorage.clear();
@@ -102,5 +107,48 @@ describe('AskAiDecisionRow', () => {
   it('shows nothing for a call without a decision', () => {
     const { container } = render(<AskAiDecisionRow callId="toolu_none" />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe('the Applied row of a design change', () => {
+  registerChangeOwner('design', {
+    subscribe: () => () => undefined,
+    build: () => null,
+    buildError: () => null,
+    canUndo: () => design.onTop,
+    undo: (callId) => design.undo(callId),
+  });
+  const decision = {
+    outcome: 'applied' as const,
+    summary: 'Make it taller',
+    tool: 'design' as const,
+  };
+
+  it("undoes through the designer's history, only in the bin designer", () => {
+    useAskAiDecisions.getState().record('toolu_d', decision);
+    const { rerender } = render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(design.undo).toHaveBeenCalledWith('toolu_d');
+    rerender(<AskAiDecisionRow callId="toolu_d" toolMode="layout" />);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('offers no Undo once the change is not on top, or in a live shared layout', () => {
+    useAskAiDecisions.getState().record('toolu_d', decision);
+    design.onTop = false;
+    const { unmount } = render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+    unmount();
+    design.onTop = true;
+    collab.isCollaborative = true;
+    render(<AskAiDecisionRow callId="toolu_d" toolMode="designer" />);
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
+  });
+
+  it('says Created for a new design, which no Undo takes back', () => {
+    useAskAiDecisions.getState().record('toolu_n', { ...decision, created: true });
+    render(<AskAiDecisionRow callId="toolu_n" toolMode="designer" />);
+    expect(screen.getByText('Created')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 });

@@ -12,6 +12,14 @@ import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
+import type * as DesignerChanges from './designerChanges';
+
+// The design changes load with the first one, so Bins loads without them.
+let changes: typeof DesignerChanges | null = null;
+const loadChanges = async (): Promise<typeof DesignerChanges> =>
+  (changes ??= await import('./designerChanges'));
+// A clear that comes before the code loads cancels the preview that waits for it.
+let previewToken = 0;
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
 
@@ -69,6 +77,18 @@ export function designerPlace(
 
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  prepareChange: async (call) => (await loadChanges()).prepareDesignCall(call),
+  applyChange: async (call, mutations) => (await loadChanges()).applyDesignCall(call, mutations),
+  preview: (call) => {
+    const token = ++previewToken;
+    void loadChanges().then((loaded) => {
+      if (token === previewToken) loaded.previewDesignCall(call);
+    });
+  },
+  clearPreview: () => {
+    previewToken++;
+    changes?.clearDesignCallPreview();
+  },
   check: () => {
     const state = useDesignerStore.getState();
     if (state.itemKind !== 'bin') return Promise.reject(new CheckUnavailable());
