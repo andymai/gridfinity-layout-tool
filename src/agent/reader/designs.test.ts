@@ -1,0 +1,243 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { isOk, ok } from '@/core/result';
+import type { DesignSummary } from '@/core/storage/designStorePort';
+import { binId, designId, gridUnits, heightUnits, mm } from '@/core/types';
+import type { DrawerOutline } from '@/core/types';
+import { createTestBin, createTestLayout } from '@/test/testUtils';
+import {
+  DESIGN_READER_LIMITS,
+  formatReadMyBaseplate,
+  formatReadMyDesign,
+  myDesignsData,
+  readMyBaseplateData,
+  readMyDesignData,
+} from '@/agent/contract';
+import { runDesignReaderTool, summarizeBaseplate, summarizeDesign } from './designs';
+import type { DesignReaderSource, OpenDesign } from './designs';
+
+const summary = (
+  id: string,
+  name: string,
+  updatedAt: string,
+  params?: Record<string, unknown>
+): DesignSummary => ({
+  id: designId(id),
+  name,
+  createdAt: updatedAt,
+  updatedAt,
+  ...(params === undefined ? {} : { params }),
+  thumbnail: null,
+  remixed: false,
+  untouched: false,
+  versionDates: [],
+});
+
+const layout = createTestLayout({
+  name: 'Desk drawer',
+  drawer: { width: gridUnits(6), depth: gridUnits(4), height: heightUnits(12) },
+  bins: [
+    createTestBin({ id: binId('a'), linkedDesignId: designId('screws') }),
+    createTestBin({ id: binId('b'), x: gridUnits(2), linkedDesignId: designId('screws') }),
+    createTestBin({ id: binId('c'), x: gridUnits(4) }),
+  ],
+});
+
+const saved = [
+  summary('screws', 'Screw bin', '2026-11-20T10:00:00.000Z', { width: 1, depth: 1, height: 6 }),
+  summary('rack', 'Wrench rack', '2026-11-25T10:00:00.000Z'),
+  summary('tray', 'Tray', '2026-11-01T10:00:00.000Z', {
+    width: 3,
+    depth: 2,
+    height: 3,
+    meshAssets: [{ id: 'm', data: 'x'.repeat(5000) }],
+  }),
+];
+
+function source(open: OpenDesign | null): DesignReaderSource {
+  return {
+    designs: () => Promise.resolve(ok(saved)),
+    openDesign: () => open,
+    openLayout: () => layout,
+  };
+}
+
+async function read(open: OpenDesign | null, designIdInput?: string) {
+  const run = await runDesignReaderTool(
+    source(open),
+    'read_my_design',
+    designIdInput === undefined ? {} : { designId: designIdInput }
+  );
+  if (!isOk(run)) throw new Error('read failed');
+  expect(readMyDesignData.safeParse(run.value).success).toBe(true);
+  return run.value as ReturnType<typeof readMyDesignData.parse>;
+}
+
+describe('the design reads', () => {
+  it('lists the saved designs, newest first, with the open one and its linked bins', async () => {
+    const open: OpenDesign = { id: 'screws', name: 'Screw bin', params: { width: 1 } };
+    const run = await runDesignReaderTool(source(open), 'list_my_designs', {});
+    if (!isOk(run)) throw new Error('list failed');
+    const data = myDesignsData.parse(run.value);
+    expect(data.designs.map((design) => design.id)).toEqual(['rack', 'screws', 'tray']);
+    expect(data.designs[0]).toMatchObject({ size: null, open: false, linkedBins: 0 });
+    expect(data.designs[1]).toMatchObject({
+      open: true,
+      linkedBins: 2,
+      size: { width: 1, depth: 1, height: 6 },
+      modified: '2026-11-20',
+    });
+  });
+
+  it('reads the open design with its edits, and a saved one by id', async () => {
+    const open: OpenDesign = { id: 'screws', name: 'Screw bin', params: { width: 2, height: 9 } };
+    const current = await read(open);
+    expect(current.design).toMatchObject({
+      id: 'screws',
+      open: true,
+      linkedBins: 2,
+      modified: '2026-11-20',
+      settings: { width: 2, height: 9 },
+    });
+    const tray = await read(open, 'tray');
+    expect(tray.design).toMatchObject({ id: 'tray', open: false, linkedBins: 0 });
+    expect(tray.design?.settings).not.toHaveProperty('meshAssets');
+    expect(await read({ id: null, name: 'Untitled', params: { width: 1 } })).toMatchObject({
+      design: { id: null, open: true, linkedBins: 0 },
+    });
+  });
+
+  it('says why there is no design', async () => {
+    expect((await read(null)).missing).toBe('notOpen');
+    expect((await read(null, 'gone')).missing).toBe('notFound');
+    expect((await read(null, 'rack')).missing).toBe('notBin');
+  });
+
+  it('cuts a long list, names it, and leaves out the largest setting past the byte budget', () => {
+    const points = Array.from({ length: 300 }, (_, i) => ({ x: i, y: i }));
+    const long = summarizeDesign(
+      {
+        id: 'd',
+        name: 'Pockets',
+        params: { width: 2, cutouts: [{ id: 'c1', points }], label: { text: 'y'.repeat(900) } },
+      },
+      { open: true, layout: null }
+    );
+    expect(long.cut).toEqual([{ path: 'cutouts.0.points', total: 300 }]);
+    expect((long.settings.label as { text: string }).text).toHaveLength(
+      DESIGN_READER_LIMITS.STRING
+    );
+    const text = formatReadMyDesign({ design: long, missing: null });
+    expect(text).toContain('cutouts.0.points (300 items, the first 48 shown)');
+    expect(text).toContain('walls.<side>.width and depth are percentages of the wall');
+    expect(text).not.toContain('other lengths in mm');
+
+    const huge = Object.fromEntries(
+      Array.from({ length: 40 }, (_, i) => [`k${i}`, 'z'.repeat(390)])
+    );
+    const fitted = summarizeDesign(
+      {
+        id: 'd',
+        name: 'Big',
+        params: { width: 2, cutouts: Array.from({ length: 48 }, () => ({ points })), ...huge },
+      },
+      { open: true, layout: null }
+    );
+    expect(fitted.omitted[0]).toBe('cutouts');
+    expect(fitted.cut.some((entry) => entry.path.startsWith('cutouts'))).toBe(false);
+    expect(fitted.settings.width).toBe(2);
+    const bytes = new TextEncoder().encode(
+      JSON.stringify({ design: fitted, missing: null })
+    ).length;
+    expect(bytes).toBeLessThanOrEqual(DESIGN_READER_LIMITS.BYTES);
+    expect(readMyDesignData.safeParse({ design: fitted, missing: null }).success).toBe(true);
+  });
+
+  it('keeps a cut path within the contract, however deep the list sits', () => {
+    const key = (c: string) => c.repeat(64);
+    const params = {
+      width: 1,
+      [key('a')]: {
+        [key('b')]: { [key('c')]: { [key('d')]: Array.from({ length: 49 }, () => 1) } },
+      },
+    };
+    const design = summarizeDesign({ id: 'd', name: 'Deep', params }, { open: true, layout: null });
+    expect(design.cut).toHaveLength(1);
+    expect(design.cut[0].path.length).toBeLessThanOrEqual(DESIGN_READER_LIMITS.CUT_PATH);
+    expect(readMyDesignData.safeParse({ design, missing: null }).success).toBe(true);
+  });
+
+  it('reads a plate sized apart from its layout with its own grid and footprint', () => {
+    const plate = summarizeBaseplate({
+      ...layout,
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        syncWithLayout: false,
+        baseplateWidth: gridUnits(4),
+        baseplateDepth: gridUnits(3),
+        paddingLeft: mm(5),
+        paddingRight: mm(5),
+      },
+    });
+    expect(plate.grid).toEqual({ width: 4, depth: 3 });
+    expect(plate.plateMm).toEqual({ width: 4 * 42 + 10, depth: 3 * 42 });
+    expect(formatReadMyBaseplate({ baseplate: plate })).toContain('Plate footprint: 178 x 126 mm.');
+  });
+
+  it("reads a shaped drawer's plate at the size of its perimeter", () => {
+    const outline: DrawerOutline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 931, y: 0 },
+        { x: 931, y: 327 },
+        { x: 672, y: 327 },
+        { x: 672, y: 189 },
+        { x: 273, y: 189 },
+        { x: 273, y: 327 },
+        { x: 0, y: 327 },
+      ],
+      authoring: { kind: 'pen' },
+    };
+    const plate = summarizeBaseplate({
+      ...layout,
+      drawer: { width: gridUnits(21), depth: gridUnits(7), height: heightUnits(12), outline },
+    });
+    expect(plate.plateMm).toEqual({ width: 931, depth: 327 });
+  });
+
+  it('reads the baseplate of the open layout, with the defaults when it has none', async () => {
+    const run = await runDesignReaderTool(source(null), 'read_my_baseplate', {});
+    if (!isOk(run)) throw new Error('read failed');
+    const data = readMyBaseplateData.parse(run.value);
+    expect(data.baseplate).toMatchObject({
+      layout: 'Desk drawer',
+      grid: { width: 6, depth: 4 },
+      settings: { magnetHoles: DEFAULT_BASEPLATE_PARAMS.magnetHoles },
+      cut: [],
+    });
+    const split = summarizeBaseplate({
+      ...layout,
+      drawer: { ...layout.drawer, width: gridUnits(60) },
+      baseplateParams: {
+        ...DEFAULT_BASEPLATE_PARAMS,
+        splitOverride: {
+          cols: Array.from({ length: 60 }, () => gridUnits(1)),
+          rows: [gridUnits(4)],
+        },
+      },
+    });
+    expect(split.cut).toEqual([{ path: 'splitOverride.cols', total: 60 }]);
+    expect(formatReadMyBaseplate({ baseplate: split })).toContain(
+      'splitOverride.cols (60 items, the first 48 shown)'
+    );
+    expect(formatReadMyBaseplate({ baseplate: split })).toContain(
+      'baseplateWidth, baseplateDepth and the splitOverride cols and rows are in grid units'
+    );
+    const none = await runDesignReaderTool(
+      { ...source(null), openLayout: () => null },
+      'read_my_baseplate',
+      {}
+    );
+    expect(isOk(none) && none.value).toEqual({ baseplate: null });
+  });
+});

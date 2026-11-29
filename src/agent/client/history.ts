@@ -8,6 +8,8 @@ export interface StoredTurn {
   readonly messages: readonly unknown[];
   /** What the reader's browser sent for the turn's reads, as the server signed it. */
   readonly results?: readonly unknown[];
+  /** The task command that the turn asked with, as the server signed it. */
+  readonly command?: unknown;
   /** Kept in this tab only, so the thumbs work after a reload; never sent back. */
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
@@ -79,6 +81,7 @@ function isTurn(value: unknown): value is StoredTurn {
     typeof value.signature === 'string' &&
     Array.isArray(value.messages) &&
     (value.results === undefined || Array.isArray(value.results)) &&
+    (value.command === undefined || isRecord(value.command)) &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans))
   );

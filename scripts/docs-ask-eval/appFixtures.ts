@@ -6,7 +6,10 @@
  * below.
  */
 import type {
+  MyDesignData,
+  MyDesignsData,
   MyLayoutData,
+  ReadMyBaseplateData,
   PlanLayoutInput,
   ProposeChangesData,
 } from '../../api/lib/agent/index.js';
@@ -19,9 +22,20 @@ type Prepared =
   | { kind: 'refused'; data: ProposeChangesData }
   | { kind: 'unavailable' };
 
+/** A bin design as the designer holds it: the designer's defaults with the case's settings over them. */
+export interface AppDesign {
+  readonly id: string;
+  readonly name: string;
+  readonly settings: Readonly<Record<string, unknown>>;
+}
+
 interface AppCode {
   buildPlanLayout(input: PlanLayoutInput): { ok: boolean; value?: { layout: AppLayout } };
   summarizeLayout(layout: AppLayout): MyLayoutData;
+  /** The design's read, open in the bin designer, as the panel sends it. */
+  readDesign(design: AppDesign, layout: AppLayout | null): MyDesignData;
+  listDesigns(design: AppDesign, layout: AppLayout | null): MyDesignsData;
+  readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
   prepareChanges(open: { id: string; layout: AppLayout } | null, input: unknown): Prepared;
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
 }
@@ -29,18 +43,63 @@ interface AppCode {
 // Computed paths, so the type-check of this folder does not follow them.
 const SOURCES = ['src/shared/plan/buildPlanLayout.ts', 'src/agent/reader/readers.ts'];
 const CHANGES = 'src/agent/reader/changes.ts';
+const DESIGNS = [
+  'src/agent/reader/designs.ts',
+  'src/features/bin-designer/constants/defaults.ts',
+  'src/features/bin-designer/constants/paramMigration.ts',
+];
+
+interface DesignCode {
+  summarizeDesign(
+    design: { id: string; name: string; params: unknown },
+    options: { open: boolean; modified?: string; layout: unknown }
+  ): MyDesignData;
+  summarizeDesigns(
+    designs: readonly unknown[],
+    open: { id: string; name: string; params: unknown },
+    layout: unknown
+  ): MyDesignsData;
+  summarizeBaseplate(layout: unknown): NonNullable<ReadMyBaseplateData['baseplate']>;
+}
+
+const MODIFIED = '2026-11-20T10:00:00.000Z';
 
 let loaded: Promise<AppCode> | null = null;
 
 export function appCode(): Promise<AppCode> {
   loaded ??= (async () => {
     const root = new URL('../../', import.meta.url);
-    const [plan, readers, changes] = (await Promise.all(
-      [...SOURCES, CHANGES].map((file) => import(new URL(file, root).href))
-    )) as [Pick<AppCode, 'buildPlanLayout'>, Pick<AppCode, 'summarizeLayout'>, AppCode];
+    const [plan, readers, changes, designs, defaults, migration] = (await Promise.all(
+      [...SOURCES, CHANGES, ...DESIGNS].map((file) => import(new URL(file, root).href))
+    )) as [
+      Pick<AppCode, 'buildPlanLayout'>,
+      Pick<AppCode, 'summarizeLayout'>,
+      AppCode,
+      DesignCode,
+      { DEFAULT_BIN_PARAMS: Record<string, unknown> },
+      { migrateParams(params: unknown): unknown },
+    ];
+    const params = (design: AppDesign): unknown =>
+      migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
+    const open = (design: AppDesign) => ({
+      id: design.id,
+      name: design.name,
+      params: params(design),
+    });
     return {
       buildPlanLayout: plan.buildPlanLayout,
       summarizeLayout: readers.summarizeLayout,
+      readDesign: (design, layout) =>
+        designs.summarizeDesign(open(design), { open: true, modified: MODIFIED, layout }),
+      listDesigns: (design, layout) =>
+        designs.summarizeDesigns(
+          [{ id: design.id, name: design.name, updatedAt: MODIFIED, params: params(design) }],
+          open(design),
+          layout
+        ),
+      readBaseplate: (layout) => ({
+        baseplate: layout === null ? null : designs.summarizeBaseplate(layout),
+      }),
       prepareChanges: changes.prepareChanges,
       appliedChanges: changes.appliedChanges,
     };
@@ -66,3 +125,10 @@ export const WORKBENCH: PlanLayoutInput = {
 
 /** The open layout's id in the app, which a change set must name. */
 export const OPEN_LAYOUT_ID = 'workbench';
+
+/** A small screw bin with a label tab, open in the bin designer. */
+export const SCREW_BIN: AppDesign = {
+  id: 'screw-bin',
+  name: 'Screw bin',
+  settings: { width: 2, depth: 1, height: 6, label: { enabled: true } },
+};

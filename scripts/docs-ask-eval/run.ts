@@ -21,13 +21,17 @@ import type {
   RoundBudget,
 } from '../../api/lib/docsAsk/agent.js';
 import {
+  DESIGN_READER_TOOL_NAMES,
   READER_TOOL_NAMES,
+  listMyDesignsInput,
   listMyLayoutsInput,
+  readMyBaseplateInput,
+  readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
 } from '../../api/lib/agent/index.js';
 import type { PlanView } from '../../api/lib/agent/index.js';
-import { CLIENT_TOOLS, clientRun } from '../../api/lib/docsAsk/clientTools.js';
+import { clientRun, clientToolsFor } from '../../api/lib/docsAsk/clientTools.js';
 import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
 import { pendingMessages, rebuildMessages, userTurn } from '../../api/lib/docsAsk/history.js';
 import type { PendingTurn, StoredTurn } from '../../api/lib/docsAsk/history.js';
@@ -147,12 +151,38 @@ async function readerResult(
     list_my_layouts: listMyLayoutsInput,
     read_my_layout: readMyLayoutInput,
     read_my_settings: readMySettingsInput,
+    list_my_designs: listMyDesignsInput,
+    read_my_design: readMyDesignInput,
+    read_my_baseplate: readMyBaseplateInput,
   }[call.name];
   if (schema === undefined || !schema.safeParse(call.input).success) {
     return { callId: id, status: 'unavailable' };
   }
   if (fixture === undefined || fixture.answer === 'decline')
     return { callId: id, status: 'declined' };
+  if (call.name === 'read_my_baseplate') {
+    const data = (await appCode()).readBaseplate(app?.layout ?? null);
+    return { callId: id, status: 'shared', data };
+  }
+  if (call.name === 'list_my_designs' || call.name === 'read_my_design') {
+    const code = await appCode();
+    const design = fixture.design;
+    const layout = app?.layout ?? null;
+    if (call.name === 'list_my_designs') {
+      const data = design ? code.listDesigns(design, layout) : { total: 0, designs: [] };
+      return { callId: id, status: 'shared', data };
+    }
+    const asked = (call.input as { designId?: unknown } | null)?.designId;
+    if (design === undefined) {
+      const missing = asked === undefined ? 'notOpen' : 'notFound';
+      return { callId: id, status: 'shared', data: { design: null, missing } };
+    }
+    const match = asked === undefined || asked === design.id;
+    const data = match
+      ? { design: code.readDesign(design, layout), missing: null }
+      : { design: null, missing: 'notFound' };
+    return { callId: id, status: 'shared', data };
+  }
   if (call.name === 'list_my_layouts' && fixture.layouts) {
     return { callId: id, status: 'shared', data: fixture.layouts };
   }
@@ -206,7 +236,10 @@ async function proposalResult(
   return { callId: call.id, status: 'shared', data: code.appliedChanges(prepared.result.refs) };
 }
 
-const READ_TOOLS: ReadonlySet<string> = new Set(READER_TOOL_NAMES);
+const READ_TOOLS: ReadonlySet<string> = new Set([
+  ...READER_TOOL_NAMES,
+  ...DESIGN_READER_TOOL_NAMES,
+]);
 
 // Tools whose results the judge gets, since their numbers are not in the docs.
 const CHECKED_TOOLS = new Set([
@@ -228,7 +261,7 @@ async function openLayout(golden: GoldenCase): Promise<{ layout: AppLayout } | n
 async function runCase(golden: GoldenCase): Promise<CaseResult> {
   const locale = source.locale(golden.locale ?? 'en');
   const door = golden.door ?? 'docs';
-  const clientTools = CLIENT_TOOLS;
+  const clientTools = clientToolsFor(door);
   const app = await openLayout(golden);
   const tables = new Map([
     ['en', source.english],
@@ -295,7 +328,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         result = await runAgent({
           client,
           corpus,
-          tools: toolDefinitions(corpus),
+          tools: toolDefinitions(corpus, true, door),
           messages,
           locale,
           run,

@@ -1,4 +1,4 @@
-import type { PlanView } from '@/agent/contract';
+import type { AskCommand, PlanView } from '@/agent/contract';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -79,6 +79,8 @@ export interface Exchange {
   readonly question: string;
   /** Where the reader asked it, as the page value sent with it. */
   readonly page: string;
+  /** The task command that it carries, so Retry asks it the same way. */
+  readonly command?: AskCommand;
   text: string;
   thinking: string;
   steps: Step[];
@@ -140,7 +142,8 @@ export interface RequestAnswer {
 export interface Session {
   /** Shows the chat that this tab kept, when the panel shows none yet. */
   restore(): void;
-  ask(question: string, page: string): Promise<void>;
+  /** A command from the app panel's menu rides with its question and comes back signed in the turn. */
+  ask(question: string, page: string, command?: AskCommand): Promise<void>;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
   retry(page: string): Promise<void>;

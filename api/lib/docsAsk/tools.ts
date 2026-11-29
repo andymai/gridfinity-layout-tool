@@ -5,10 +5,13 @@ import type { AskCorpus, AskLabels, AskPage } from './corpus.js';
 import {
   binSizeForInput,
   drawerFitInput,
+  listMyDesignsInput,
   listMyLayoutsInput,
   planLayoutInput,
   printEstimateInput,
   proposeChangesInput,
+  readMyBaseplateInput,
+  readMyDesignInput,
   readMyLayoutInput,
   readMySettingsInput,
   runBinSizeFor,
@@ -128,13 +131,38 @@ const PROPOSE_CHANGES_TOOL: Anthropic.Beta.BetaToolUnion = {
   input_schema: PROPOSE_CHANGES_SCHEMA,
 };
 
+// Listed after the tools that both doors share, so the docs door's cached prefix stays as it is.
+const APP_READ_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
+  {
+    name: 'list_my_designs',
+    description: `List the reader's own saved bin designs, most recent first: the name, the id, the size, how many bins in the open layout link to it, with the one open in the bin designer marked. Use it to find which design the reader means. ${ASKS_FIRST}`,
+    input_schema: inputSchema(listMyDesignsInput),
+  },
+  {
+    name: 'read_my_design',
+    description: `Read one of the reader's own bin designs: every setting as the bin designer stores it, and how many bins in the open layout link to it. Without designId it reads the design open in the bin designer, with edits that are not saved yet. ${ASKS_FIRST}`,
+    input_schema: inputSchema(readMyDesignInput),
+  },
+  {
+    name: 'read_my_baseplate',
+    description: `Read the baseplate settings of the reader's open layout: the grid, the measured drawer, the print bed, and every setting as the baseplate generator stores it, such as padding, magnets, connectors and the split. ${ASKS_FIRST}`,
+    input_schema: inputSchema(readMyBaseplateInput),
+  },
+];
+
 /**
- * Both doors list the same tools; a door changes what the browser does with a
- * call. `changes: false` leaves out propose_changes.
+ * The docs door lists the tools that the app door lists, less the design and
+ * baseplate reads; a door changes what the browser does with a call.
+ * `changes: false` leaves out propose_changes.
  */
-export function toolDefinitions(corpus: AskCorpus, changes = true): Anthropic.Beta.BetaToolUnion[] {
+export function toolDefinitions(
+  corpus: AskCorpus,
+  changes = true,
+  door: Door = 'docs'
+): Anthropic.Beta.BetaToolUnion[] {
   const tools = listedTools(corpus);
-  return changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
+  const listed = changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
+  return door === 'app' ? [...listed, ...APP_READ_TOOLS] : listed;
 }
 
 function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {

@@ -1,0 +1,13 @@
+import type { OpenDesign } from '@/agent/reader/designs';
+
+/**
+ * What one tool of the app gives Ask AI. The shell holds one adapter for each
+ * tool, because only the shell may import the tools' features, and it loads
+ * each one with its tool.
+ */
+export interface AskAiAdapter {
+  /** The page value for the part of the tool on screen now, which the server words. */
+  place(): string;
+  /** The design that the bin designer shows, for read_my_design; null in the other tools. */
+  openDesign(): OpenDesign | null;
+}

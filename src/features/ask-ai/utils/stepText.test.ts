@@ -29,6 +29,17 @@ describe('stepSentence', () => {
     expect(stepSentence([step('read')], english, 'en')).toBe('Read the docs');
   });
 
+  it('names the design and the baseplate reads apart from the layout reads', () => {
+    const read = (key: string): Step => ({ ...step('yours'), id: key, key });
+    expect(
+      stepSentence(
+        [read('readLayout'), read('readDesign'), read('listDesigns'), read('readBaseplate')],
+        english,
+        'en'
+      )
+    ).toBe('Read your layout, read your design, read your baseplate');
+  });
+
   it('counts the steps that failed, and says nothing without steps', () => {
     expect(stepSentence([step('search'), step('check', 'error')], english, 'en')).toBe(
       'Searched the docs, 1 failed'
