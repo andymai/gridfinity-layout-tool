@@ -1,0 +1,695 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/useGhostFade.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-62
+src/features/generation/bridge/GenerationBridge.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 45,90-91,128-133,175-176,179,424-427,429,440,452-487,830
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 65-68,322,1997-1998,5668-5670,5766,5801,5805-5817
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/core/storage/LayoutManager.lostConnection.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-91
+src/features/generation/bridge/requestMetrics.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-180
+src/features/baseplate/hooks/useEndPreviewOnRestore.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-35
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 32,93-94
+  s_cbdce95362cca9::t_4c80938ae2b390 95
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-244
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15-16,35-52
+  s_cbdce95362cca9::t_8c7a96d61a274c 53-55
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 26,99-100,171,305-314,350-356,358-362,364-374
+src/features/bin-designer/components/PreviewCanvas/previewCanvasCamera.controller.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-109
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22-24
+src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16,25,32-34
+src/features/bin-designer/utils/editorIdle.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 4,8-11,14,28-29,35-39
+src/shell/layoutExport/planLayoutBinExport.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 855-883
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 9,136-137,153-158,173
+src/shell/AskAi/adapters/baseplateAdapter.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-128
+src/features/ask-ai/components/AskAiSettingChanges/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1
+src/shared/outlineCleanup/testing/cleanupFixtures.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-191
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13-14,43-74,106-108,114-116,119,144-145
+src/shared/analytics/posthog/recordMetric.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-48
+api/sync/lib/resourceHandler.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 34,265,288,296,300,345-347
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-64
+src/features/bin-designer/utils/designPreview.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-309
+api/sync/lib/resourceHandler.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 18,88-93,566-617
+  s_cbdce95362cca9::t_f5ac791929bc5c 618-619
+src/features/bin-designer/components/preview/StackPlateMesh/StackPlateMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 17,53
+src/shared/photo/downscalePhoto.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-269
+scripts/i18n-values-allowlist.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 18
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 47-68,71
+src/features/bin-designer/utils/editorIdle.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3-4,42-81
+  s_cbdce95362cca9::t_6c2af53feb2ae2 82
+src/shared/photo/jpegMetadata.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-159
+src/shared/outlineCleanup/cleanOutline.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2-3,6,10,15,33-41,69,73-83,88-89,91-92,94,100-101,103-110,112,129-138,141,146-212,220-221,232-260,264-267,270-273,275,285-286
+src/features/ask-ai/utils/settingRows.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-29
+index.html
+  s_cbdce95362cca9::t_f093b47ad1d2b2 72
+src/agent/reader/layoutChecks.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-77
+src/features/bin-designer/utils/thumbnailRegenerator.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 79-81,241-268
+  s_cbdce95362cca9::t_4126936bee7068 269
+src/features/bin-designer/designPreviewApi.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-28
+src/agent/reader/baseplateChanges.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-117
+src/features/bin-designer/store/displayedDesign.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-153
+src/core/storage/clearAppData.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 17,43-45
+src/features/generation/bridge/meshData.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 178-180
+src/shared/analytics/posthog/emailConsent.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-54
+src/shell/Modals/SettingsModal/tabs/PrivacyTab/PrivacyTab.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 9,42,52,84-90
+  s_cbdce95362cca9::t_fd45e0ba6b5a67 91-92
+src/features/bin-designer/hooks/useActiveColorZones.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,13
+src/agent/reader/baseplateChanges.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-160
+src/shared/photo/testing/photoFixtures.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-196
+src/features/bin-designer/components/preview/LidMesh/LidMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 24,67
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 288-291,2346-2347,4156,5829-5831,5928,5963,5967-5979
+src/features/bin-designer/hooks/useCommunityPublish.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,18,525-585
+  s_cbdce95362cca9::t_f9f26e688f1b3d 586
+src/features/bin-designer/components/PreviewCanvas/ColorToolOverlay.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 18,26,74,214
+src/shared/hooks/useLinkedDesignMeshes.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 405
+src/features/generation/worker/handlers/exportHandler.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 19-20,23,42-47,63,306-396,407-408,415-420,431-433,435,454-455,485,487,491,517,535,544-555
+src/features/baseplate/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 4
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13-28,265-279,281-287,646-783
+  s_cbdce95362cca9::t_7b6549af96fc98 784
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3-4,6-7,54-90
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,4-5,32-33,40,42-44,109-131
+  s_cbdce95362cca9::t_f9867c7d97334d 132
+src/features/bin-designer/components/preview/OverhangHighlight/OverhangHighlight.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,40
+src/agent/server.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 50-64,67
+src/features/bin-designer/components/preview/GhostSurfaceText/GhostSurfaceText.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 19,30-31
+scripts/docs-ask-eval/run.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 172,239-258,383-391,642,648,653,658,660-665
+src/features/ask-ai/components/AskAiGlyph/AskAiGlyph.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-12
+src/features/bin-designer/hooks/useSplitPreview.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13-14,253-305
+  s_cbdce95362cca9::t_e618c13dfea38e 306
+src/shared/outlineCleanup/runs.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 131-133,135-140,155-169,324-342,361,377-384,393,400-402,404-406,425-427
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/features/bin-designer/components/preview/GhostKnives/GhostKnives.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 19,31
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 154-195,326
+src/core/sync/outbox.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2-4,20-23,111-172,300-344
+src/core/storage/clearAppData.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 7,17,28,48-53
+  s_cbdce95362cca9::t_47ff70f60b82e3 54-55
+src/features/bin-designer/utils/generationPayload.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-38
+src/features/bin-designer/components/DesignerPage/DesignerMainContent.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,90,107,124,146
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 9-10,235-344
+  s_cbdce95362cca9::t_7ffaf2bc1545e9 345
+src/agent/reader/layoutChecks.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-54
+api/mcp.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22
+src/features/bin-designer/components/preview/GhostDividers/GhostDividers.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14,26
+src/shared/analytics/posthog/emailConsent.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-50
+src/features/baseplate/hooks/generationTriggers.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-22
+src/shared/generation/generationMetrics.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-263
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16-19,46,65
+src/features/bin-designer/hooks/useExport.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 68,362,486,554-557
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 65-68,322,1997-1998,5668-5670,5766,5801,5805-5817
+src/features/bin-designer/library/libraryTreeImport.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 11,44,50-61,63-96,98-106
+src/shared/outlineCleanup/mirror.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 136-155
+src/features/bin-designer/components/ExportDialog/ExportDialog.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5,253-269
+  s_cbdce95362cca9::t_9d0c1e07e23322 270-271
+src/features/bin-designer/components/PreviewCanvas/previewCanvasCamera.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16,18,41,88-134,149-150,161-172,192-201,243-250,301-311,313-315,317-318
+src/features/bin-designer/components/preview/KnifeRestMesh/KnifeRestMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16,43
+src/features/ask-ai/components/AskAiGlyph/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathDrawingPreview3D.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 204,219,237-242
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 68-71,343,2093-2094,6151-6153,6252,6287,6291-6303
+src/features/baseplate/hooks/useEndPreviewOnRestore.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-30
+src/shared/outlineCleanup/offsetPath.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-190
+src/features/bin-designer/utils/bridgeLease.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-148
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 19,35-36,158-161,206-207,405
+src/features/baseplate/hooks/storedGenerationInput.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 6,8,16-32,37
+api/lib/serverEvents.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-291
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 20-23,89-90,141-194,203,208-211,213,216,231,233,235,253,273-337,386,394,410-411,417-418,421,431,433-435,439-440,442,494-505,509-520,527,529-531,542,544,546,564-565,574,581,732,821-822,829,850,854,857
+src/features/bin-designer/hooks/useExport.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5-6,123-167,711-740,743
+  s_cbdce95362cca9::t_a0d6c5374495ea 741-742
+scripts/ci-generator-routing.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-136
+src/shell/AskAi/adapters/lazyAdapter.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-48
+src/agent/contract/designReader.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 53-54,62,70,78
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-54
+src/features/ask-ai/commands/commands.test.ts
+  s_cbdce95362cca9::t_ef313cf580c416 9,51,59-61
+  s_cbdce95362cca9::t_f093b47ad1d2b2 17-27,33,57-58,62
+src/features/bin-designer/components/preview/GhostScoops/GhostScoops.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 20,56
+src/features/baseplate/utils/splitOverride.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15-21
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 67-70,336,2061-2062,5992-5994,6092,6127,6131-6143
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/shared/analytics/posthog/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 17-18
+src/features/bin-designer/components/panel/CutoutsSection/renderer/ghostPocketMarks.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-144
+src/features/baseplate/hooks/plateSettled.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-66
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21
+src/features/bin-designer/components/preview/DetachableFeetMesh/DetachableFeetMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,41
+src/shared/analytics/posthog/recordMetric.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-167
+src/features/bin-designer/components/preview/SlideTrayMesh/SlideTrayMesh.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 62,71,79-82,102-107
+  s_cbdce95362cca9::t_f8225f70a68702 108-109
+src/features/bin-designer/types/generation.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 95-99
+  s_cbdce95362cca9::t_4563a6d7d1f09b 94
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/features/bin-designer/utils/generationPayload.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-72
+src/shared/photo/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-7
+src/shared/utils/splitOverrideShape.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-109
+src/features/bin-designer/components/panel/CutoutsSection/renderer/GhostPockets3D.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-181
+src/agent/contract/checks.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-105
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,190-209,228-238,270-282
+  s_cbdce95362cca9::t_1a112548dee3c9 283
+src/features/bin-designer/store/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5-9
+  s_cbdce95362cca9::t_aa2319250984eb 4
+src/features/bin-designer/components/preview/GhostWireframe/GhostWireframe.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14,26
+src/agent/reader/designs.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,57-61,65-68,111
+src/features/bin-designer/components/panel/CutoutsSection/renderer/PathEditOverlay3D.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 191-192,200,299,392
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/features/bin-designer/components/DesignPreviewLayer/DesignPreviewLayer.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-74
+src/agent/client/history.ts
+  s_cbdce95362cca9::t_19c1e6ec66c8b7 328
+  s_cbdce95362cca9::t_f093b47ad1d2b2 331-342
+src/features/baseplate/hooks/useBaseplateExport.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,42,64-73
+scripts/docs-ask-eval/golden.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 64-65,73-74,1060-1116
+  s_cbdce95362cca9::t_ade29e0b1f6c57 30
+src/features/ask-ai/components/AskAiLayoutChanges/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1
+src/features/bin-designer/components/preview/GhostHandles/GhostHandles.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,45
+src/features/generation/bridge/types.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14-18
+  s_cbdce95362cca9::t_39ab60017e9b05 13
+src/shell/AskAi/adapters/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-3,5,8,14-20,23-27,30-33,35-36,38-40,43
+src/agent/client/session.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,261-276
+  s_cbdce95362cca9::t_0ed2d03ee8e682 277-278
+src/features/ask-ai/adapter.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-2,5-12,19-20,25-29
+src/shared/analytics/posthog/init.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 81-84,94-95,155-158,183-185,196-199
+src/shared/generation/generationMetrics.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-312
+content/privacy.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22,37,39,98-114,165,171,183,200
+src/agent/client/session.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22,368
+  s_cbdce95362cca9::t_f032548255b87f 517-518
+src/features/ask-ai/utils/baseplateCalls.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-113
+src/features/bin-designer/store/slices/historySlice.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 175-180
+src/core/storage/backends/indexedDB.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 19,31-57,83-84,101,111-126,199-202,238-247,311
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/core/storage/backends/openSingleton.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5,14-20,24-25,28-30,46-52,59-173,188-191,196-201,215,227-229,231-233,235,241-356,363,367-378
+apps/docs/cutouts/photo-trace.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 154
+src/features/bin-designer/components/preview/GhostDividerPieces/useDividerBedFit.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,14
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,11,14,78,87-95,166,174-175,212-233
+src/features/bin-designer/components/preview/LidGuideLine/LidGuideLine.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14,34-35
+src/features/bin-designer/components/panel/CutoutsSection/renderer/ghostPocketMarks.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-110
+src/features/bin-designer/components/CutoutWorkspace/useGhostPocketMarks.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-75
+src/features/baseplate/hooks/generationTriggers.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 78-82
+src/features/bin-designer/hooks/useGeneration.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 26-33,95,99-102,104-108,118-120,125,127-130,141-143,157,159,218,220-223,225-230,232,245,270,302,304,311,324,335,338,340,343
+src/features/generation/bridge/responses.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 10,127-135,163,169-170,215,225,235,248,257-261,274,286,339,362
+src/features/bin-designer/components/preview/GhostSlotLines/GhostSlotLines.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,43
+src/core/cqrs/store/eventStore.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 83,136,162,170,178,188,212
+src/features/bin-designer/hooks/useCommunityPublish.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 28,95-96,124-125,196-200
+src/shared/photo/jpegMetadata.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-225
+src/features/baseplate/components/BaseplatePanel/panelState.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 40-46,48,79,163,178-180
+src/test/indexedDbFaults.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-78
+src/features/bin-designer/store/designPreview.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-45
+src/features/bin-designer/components/preview/LabelPlateMeshes/LabelPlateMeshes.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 20,96-106
+src/features/bin-designer/utils/buildPolicy.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-34
+src/features/bin-designer/components/preview/GhostWallCutouts/GhostWallCutouts.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14,48
+src/features/bin-designer/components/PreviewCanvas/useCanvasViewState.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-154
+.claude/skills/release-and-ci/SKILL.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21
+src/features/generation/bridge/bridgeMessageHandler.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 26-27,55-56,81,103-105,198,205-206,214-215,323,325-328,364
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 156-158
+src/agent/contract/commands.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,29-38,40-41
+src/features/bin-designer/components/DesignerPage/DesignerHeader.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,5,47,241-312
+  s_cbdce95362cca9::t_e43da361225e91 313
+src/features/bin-designer/hooks/useGeneration.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 895-1065
+src/features/bin-designer/components/CutoutWorkspace/useGhostPocketMarks.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-22
+src/features/bin-designer/components/VersionHistory/VersionHistory.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,11,194-239,313-338
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-2,90,92,104
+src/features/bin-designer/components/DesignerPage/DesignerHeader.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 14,78-82,89-93,99,118,123-127,152,154,185,187,189,205,213,363-364,366,386
+src/features/bin-designer/hooks/useZoneColoredMesh.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,69,77,83
+vercel.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 65
+CHANGELOG.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3-26
+src/features/generation/worker/handlers/workerContext.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 10,96-101,122-129,142,239-240,331,358-359,490,584,599
+src/features/generation/README.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 295-311
+src/shared/outlineCleanup/cleanOutline.neverInward.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-254
+src/shell/Modals/SettingsModal/tabs/PrivacyTab/PrivacyTab.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5,31
+src/agent/client/history.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,45-55
+  s_cbdce95362cca9::t_e26ec8d93eb02f 56-57
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/features/bin-designer/components/preview/SplitBinMeshes/SplitBinMeshes.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 12,137
+src/features/bin-designer/utils/bridgeLease.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-155
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 7,9-12,29,131-182
+src/features/bin-designer/components/DesignPreviewLayer/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1
+src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 26-28,66,73-77,105,131,138,157,181,200,205,241,248,277-287
+  s_cbdce95362cca9::t_6f9e397c1ca7ea 25
+scripts/route-generators.core.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-180
+tsconfig.scripts.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 26
+package.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 4,165
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-52
+api/lib/docsAsk/prompt.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 111-136
+src/features/baseplate/hooks/useBaseplateAutoSave.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 30,168,207
+src/features/bin-designer/components/preview/BinSplitLines/BinSplitLines.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,45
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 66-69,329,2029-2030,5829-5831,5928,5963,5967-5979
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-246
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21,46
+src/features/generation/worker/generators/binExporter.slideTray.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-213
+src/features/bin-designer/components/VersionHistory/VersionEntry.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16-17,35,112-113,185
+eslint.config.js
+  s_cbdce95362cca9::t_f093b47ad1d2b2 688-729
+src/features/bin-designer/components/preview/GhostLabelTabs/GhostLabelTabs.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22,52
+src/shared/hooks/useLinkedDesignMeshes.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 346
+src/features/generation/bridge/messages.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 421-425,428-430
+  s_cbdce95362cca9::t_79734c8cba6eab 431
+src/features/baseplate/hooks/plateSettled.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-64
+scripts/route-generators.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-36
+src/features/bin-designer/utils/buildPolicy.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-33
+src/core/sync/outbox.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 109-114,171-181,195-216,228-239,248-250,254-255
+src/features/bin-designer/components/preview/GhostLidCutouts/GhostLidCutouts.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 24-27,45,48
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-61
+api/mcp.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 9,77,137-138
+src/features/ask-ai/commands/commands.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,12-13,36,42,92-98
+  s_cbdce95362cca9::t_749980424b7ab1 99-101
+src/features/baseplate/utils/splitReorder.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 10-12
+src/features/generation/worker/generators/slideOrchestrator.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 6-13,67-88
+.claude/skills/bin-designer/SKILL.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 221-223,275-292
+src/features/bin-designer/components/preview/SlantSupportMesh/SlantSupportMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 12,34
+src/features/bin-designer/components/panel/CutoutsSection/renderer/GhostPockets3D.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-14
+src/shared/generation/meshCacheMetric.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-29
+src/shell/AskAi/adapters/lazyAdapter.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-25
+src/features/bin-designer/store/ghostPockets.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-38
+src/features/ask-ai/utils/settingRows.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-103
+src/shared/outlineCleanup/offsetPath.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-123
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,5,9-13,19-21,23,26-27,48-52,65-66,68,147-153,199,201-203
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 37,125-132,310
+src/features/bin-designer/hooks/useSplitPreview.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 32,34-35,136-137,143,148-149,188,204,246,253
+src/features/bin-designer/library/CutoutLibraryService.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 22-28,133,137-152,154-156,274-301,303-305
+src/features/baseplate/store/baseplatePageStore.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,113-118,136,159,263-266,269-273
+src/features/generation/bridge/bridgeTypes.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 167-172
+  s_cbdce95362cca9::t_c6ce93b180b9bc 166
+src/features/bin-designer/library/cutoutLibraryDb.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 39-43
+src/shared/outlineCleanup/runs.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 126-150
+src/features/bin-designer/components/panel/CutoutsSection/renderer/useGhostFade.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-113
+src/features/bin-designer/components/panel/pages/PrintPage/PrintPage.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 4,29,64-65,70-74
+src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-197
+src/features/bin-designer/components/preview/BinMesh/BinMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 18,53
+scripts/route-generators.core.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-269
+.github/workflows/ci.yml
+  s_cbdce95362cca9::t_f093b47ad1d2b2 72-77,91-92,153-233,235-236,272-277,280,282,393,399-401,403,405,436-461,463-471
+src/agent/contract/baseplateChanges.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-79
+src/features/ask-ai/components/AskAiSettingChanges/AskAiSettingChanges.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-73
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutHandles3D.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 109-116
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 176,181,183
+src/features/ask-ai/components/AskAiGlyph/AskAiGlyph.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-32
+src/features/bin-designer/components/panel/pages/PrintPage/PrintPage.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5-10,81-114
+  s_cbdce95362cca9::t_29ab1e8a22e4b9 115
+src/features/generation/bridge/requestMetrics.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-414
+src/features/generation/worker/handlers/exportHandler.combined.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-147
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 206
+src/features/bin-designer/components/PreviewCanvas/canvasViews.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-73
+src/features/bin-designer/components/PreviewCanvas/useCanvasViewState.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-194
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 78,207,942-943
+src/shared/analytics/posthog/emailContact.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-155
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 412-417,2967-2968,5167,7072-7076,7183,7219,7226-7239
+src/features/bin-designer/utils/thumbnailRegenerator.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 64-66,111-122
+src/features/bin-designer/types/designerState.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 461-462
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,21-22,243-293
+  s_cbdce95362cca9::t_5fd3ec03f2ce03 294
+src/shared/outlineCleanup/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21
+src/shared/generation/meshStore.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 154-170,187-211,213,293-308
+src/features/generation/bridge/requestMetricsSink.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-193
+src/shared/analytics/posthog/init.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 11,26,72-93
+  s_cbdce95362cca9::t_0fc5535384e884 94-95
+src/shared/generation/meshPersistence.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,16-18,173-191
+  s_cbdce95362cca9::t_3b2846cc13178a 192-193
+docker/nginx.conf
+  s_cbdce95362cca9::t_f093b47ad1d2b2 124
+src/features/bin-designer/store/displayedDesign.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-158
+public/privacy/index.html
+  s_cbdce95362cca9::t_f093b47ad1d2b2 103,115-116,155-165,215,228,260,276
+api/lib/docsAsk/clientTools.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 6-8,11,19,29,180-192
+src/features/bin-designer/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 28-43
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 65-68,322,1997-1998,5668-5670,5766,5801,5805-5817
+src/features/bin-designer/components/preview/GhostCompartmentPreview/GhostCompartmentPreview.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,35
+src/features/baseplate/components/BaseplatePage/BaseplatePage.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 52-55
+src/shell/AskAi/adapters/baseplateAdapter.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-65
+src/features/bin-designer/components/DesignerPage/useDesignNameEditor.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 10-13,39-43,70-71,84,87,90,93,96-101,214,219,229
+src/features/generation/bridge/GenerationBridge.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 11,13,672-1060
+src/features/generation/bridge/bridgeGeneration.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 28,40-43,60,92-93,117,236,240,252-253,260-261,263-270,272,274,284
+src/features/bin-designer/storage/DesignVersionService.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 27,250-259
+src/features/bin-designer/components/DesignPreviewLayer/DesignPreviewLayer.test.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-116
+src/agent/reader/settingsPatch.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-20
+src/features/bin-designer/utils/splitPieces.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-65
+src/features/bin-designer/designPreviewApi.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-28
+src/features/baseplate/utils/exportCache.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 148-149,153-154,156-160
+src/features/bin-designer/components/preview/GhostAuthoredDividers/GhostAuthoredDividers.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,37
+src/features/bin-designer/components/preview/GhostDividerPieces/GhostDividerPieces.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21,86
+src/features/bin-designer/storage/designerDb.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 46-50
+src/features/generation/worker/handlers/workerContext.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 31,156-160,164-219
+  s_cbdce95362cca9::t_f3815fb7705051 220
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 5-6,12,17,22,35-36,55-56,67,70-71
+api/lib/serverEvents.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2-3,5-6,11-147
+  s_cbdce95362cca9::t_ed5f138acc532b 148
+src/features/baseplate/hooks/storedGenerationInput.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 8,14-29
+src/shared/analytics/posthog/emailContact.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-259
+src/core/storage/backends/openSingleton.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2,5-11,14-15,180-369
+  s_cbdce95362cca9::t_fcf45e4ca327aa 370
+src/features/generation/bridge/requestMetricsSink.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-131
+src/features/bin-designer/hooks/useAssembledHeight.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 16,42
+src/features/bin-designer/utils/designPreview.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-659
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-401
+src/shared/photo/downscalePhoto.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-236
+src/features/ask-ai/hooks/useChangePreview.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-62
+.release-please-manifest.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2
+src/core/storage/designStorePort.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 32-33
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 13,37-41,43-56
+src/features/bin-designer/components/preview/SlideTrayMesh/SlideTrayMesh.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 7-8,20,50,86-92
+src/features/bin-designer/storage/designMeshFiles.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 15,41-47
+src/features/ask-ai/utils/baseplateCalls.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-67
+src/shell/AskAi/adapters/index.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 23-24
+src/features/baseplate/hooks/useBaseplateGeneration.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 56,108-111,692
+src/agent/reader/designs.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 32-40,45-46,222-224,226,231-234
+src/features/generation/bridge/bridgeExports.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 21,27,39,51-52,64-70,85,90-91,93-111,156-185,197-260
+.claude/skills/analytics-and-labs/SKILL.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 50-55
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_f093b47ad1d2b2 68-71,343,2093-2094,6151-6153,6252,6287,6291-6303
+src/shared/generation/meshCacheMetric.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-16
+src/features/baseplate/components/BaseplatePanel/panelState.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 10,45-56
+src/shared/outlineCleanup/cleanOutline.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 2-4,6-8,10,100-183
+  s_cbdce95362cca9::t_145796a4b8be79 184-185
+src/features/bin-designer/constants/defaults.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 279
+src/features/ask-ai/utils/browserCalls.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 3,18,29,34,76-82,150,186-196,199,207,216-223
+  s_cbdce95362cca9::t_397438f1b48eed 224
+src/features/bin-designer/components/ExportDialog/ExportDialog.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 33-36,81,277,363-364,400-402,404,409-416
+src/features/bin-designer/store/designPreview.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-69
+src/features/bin-designer/store/ghostPockets.test.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-44
+src/features/bin-designer/components/VersionHistory/VersionHistory.tsx
+  s_cbdce95362cca9::t_f093b47ad1d2b2 11-14,47-50,117,139,160-164,229-235,240-244,270,292
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1,3-5,9-54,72-76
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_f093b47ad1d2b2 17,21,99,113-124,137-142,153
+  s_cbdce95362cca9::t_ef313cf580c416 154
+src/features/bin-designer/utils/designPreviewBuild.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 1-200
+src/features/baseplate/hooks/useBaseplateExport.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 33-34,97-100,223
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_f093b47ad1d2b2 9,15,43-56,62,83-95,102-117,141-149
+pnpm-lock.yaml
+  s_cbdce95362cca9::t_b1621d04f9e6f0 171-173,5402-5416,11631-11636
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "abd0e3b4447f0769c18850b06f9bc43b7c673f43",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
