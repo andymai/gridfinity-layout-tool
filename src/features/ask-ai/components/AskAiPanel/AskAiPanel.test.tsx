@@ -4,6 +4,7 @@ import { useLayoutStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
 import { AskAiPanel } from './AskAiPanel';
 
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
+  useAskAiStore.setState({ draft: '' });
 });
 
 describe('AskAiPanel', () => {
@@ -113,6 +115,32 @@ describe('AskAiPanel', () => {
     expect(screen.getByRole('button', { name: '1 change set' })).toBeInTheDocument();
     fireEvent.click(label);
     expect(jump).toHaveBeenCalledOnce();
+  });
+
+  it('keeps an unsent question when the panel closes, and clears it on send', async () => {
+    const first = render(<AskAiPanel variant="overlay" onClose={() => undefined} />);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your question' }), {
+      target: { value: 'Which bins fit a 3 × 2 gap?' },
+    });
+    first.unmount();
+    render(<AskAiPanel variant="overlay" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    expect(field).toHaveValue('Which bins fit a 3 × 2 gap?');
+    expect(sessionStorage.getItem('gridfinity:ask-ai-draft')).toBe('Which bins fit a 3 × 2 gap?');
+
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'A 3 × 2 bin.' }] }],
+        [
+          'done',
+          { turn: { question: 'q', page: 'app/layout', locale: 'en', signature: 'a'.repeat(64) } },
+        ],
+      ])
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(field).toHaveValue('');
+    expect(sessionStorage.getItem('gridfinity:ask-ai-draft')).toBeNull();
+    await screen.findByText('A 3 × 2 bin.');
   });
 
   it('says that Ask AI is off until tomorrow, and takes no question', async () => {

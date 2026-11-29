@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { ShowMe } from '@/agent/client/render';
 import { isLive } from '@/agent/client/session';
@@ -35,7 +35,8 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const resting = useAskAiStore((s) => s.resting) || chat.resting;
   const page = binSelected ? 'app/layout/bin' : 'app/layout';
-  const [draft, setDraft] = useState('');
+  const draft = useAskAiStore((s) => s.draft);
+  const setDraft = useAskAiStore((s) => s.setDraft);
   const input = useRef<HTMLTextAreaElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const working = chat.exchanges.some(isLive);
