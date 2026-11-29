@@ -40,9 +40,10 @@ const items = z
 // the sizes and positions. The commands take any fraction, which the grid
 // never makes, so a set holds whole or half units only.
 const halfUnits = z.number().multipleOf(0.5);
+const place = halfUnits.min(0).max(CONSTRAINTS.GRID_MAX);
 const position = {
-  x: halfUnits.describe('Grid units from the left edge of the grid to the left side of the bin.'),
-  y: halfUnits.describe('Grid units from the front edge of the grid to the front of the bin.'),
+  x: place.describe('Grid units from the left edge of the grid to the left side of the bin.'),
+  y: place.describe('Grid units from the front edge of the grid to the front of the bin.'),
 };
 const size = {
   width: halfUnits.describe('Width in grid units, whole or half.'),

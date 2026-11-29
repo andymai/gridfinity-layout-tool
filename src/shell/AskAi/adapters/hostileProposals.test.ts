@@ -223,6 +223,10 @@ const layoutSubject: HostileSubject = {
     const op = /^ops\.(\d+)(\.|$)/.exec(path);
     return op === null ? null : String(Number(op[1]) + 1);
   },
+  field: (path) => {
+    const inside = /^ops\.\d+\.(.+)$/.exec(path);
+    return inside === null ? null : inside[1];
+  },
   at: (data) => {
     const change = (data as { change?: number | null } | null)?.change ?? null;
     return change === null ? null : String(change);

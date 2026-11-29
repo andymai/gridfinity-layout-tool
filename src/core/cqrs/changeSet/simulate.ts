@@ -69,7 +69,12 @@ function runStep<TPayload, TValue, TEventType extends string, TEventPayload>(
   const schema = getCommandSchema(def.type);
   if (schema) {
     const parsed = z.safeParse(schema, payload);
-    if (!parsed.success) return err(parsed.error.issues.map((issue) => issue.message).join('; '));
+    if (!parsed.success) {
+      const issues = parsed.error.issues.map((issue) =>
+        issue.path.length === 0 ? issue.message : `${issue.path.join('.')}: ${issue.message}`
+      );
+      return err(issues.join('; '));
+    }
   }
   const handled = def.handle(payload, { aggregate: layout });
   if (isErr(handled)) return err(describeError(handled.error));

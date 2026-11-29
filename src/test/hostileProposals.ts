@@ -59,6 +59,8 @@ export interface HostileSubject {
   input(edits: readonly ProposalEdit[], extra?: Readonly<Record<string, unknown>>): unknown;
   /** What a refusal of the change at `path` names; null for a field of the input as a whole. */
   named(path: string): string | null;
+  /** The field inside the change at `path` that the reason names, for a tool whose refusal names an op. */
+  field?(path: string): string | null;
   /** What a refusal names, from its data. */
   at(data: unknown): string | null;
   readonly numbers: readonly NumberField[];
@@ -115,16 +117,18 @@ function deep(levels: number, list: boolean): unknown {
 /** Objects as JSON.parse makes them, where `__proto__` is an own key. */
 const parsed = (json: string): unknown => JSON.parse(json);
 
-/** The same value with the keys of each object in another order. */
-function reordered(value: unknown, shift: number): unknown {
-  if (Array.isArray(value)) return value.map((item) => reordered(item, shift));
+/** The same value with the keys of each object reversed (order 1) or turned by one (order 2). */
+function reordered(value: unknown, order: number): unknown {
+  if (Array.isArray(value)) return value.map((item) => reordered(item, order));
   if (value === null || typeof value !== 'object') return value;
   const entries = Object.entries(value);
-  const turn = entries.length === 0 ? 0 : shift % entries.length;
-  const order = [...entries.slice(turn), ...entries.slice(0, turn)];
-  return Object.fromEntries(
-    (shift % 2 === 1 ? order.reverse() : order).map(([key, item]) => [key, reordered(item, shift)])
-  );
+  const moved =
+    order === 1
+      ? [...entries].reverse()
+      : order === 2
+        ? [...entries.slice(1), ...entries.slice(0, 1)]
+        : entries;
+  return Object.fromEntries(moved.map(([key, item]) => [key, reordered(item, order)]));
 }
 
 const label = (value: unknown): string => {
@@ -265,10 +269,9 @@ export function describeHostileProposals(subject: HostileSubject): void {
     it.each(subject.valid.flatMap((edit) => [0, 1, 2].map((shift) => ({ edit, shift }))))(
       'takes $edit.path in key order $shift',
       async ({ edit, shift }) => {
-        const input = reordered(
-          subject.input([{ ...edit, value: reordered(edit.value, shift) }]),
-          shift
-        );
+        const input = reordered(subject.input([edit]), shift);
+        const plain = JSON.stringify(subject.input([edit]));
+        if (shift > 0) expect(JSON.stringify(input)).not.toBe(plain);
         const run = await one(input);
         expect(run.settled, JSON.stringify(run.settled)).toBeNull();
         expect(run.applied).not.toMatchObject({ outcome: 'refused' });
@@ -305,6 +308,15 @@ export function describeHostileProposals(subject: HostileSubject): void {
             expect(subject.at(run.settled), refused).toBeNull();
             expect(reasonOf(run.settled)).toContain(hostile.path.split('.')[0].slice(0, 40));
           } else expect(covers(subject.at(run.settled), named), `${named}: ${refused}`).toBe(true);
+          const field = subject.field?.(hostile.path) ?? null;
+          // The reason names the field, or the field that the path goes through.
+          if (field !== null) {
+            const parts = field.split('.').map((part) => part.slice(0, 40));
+            expect(
+              parts.some((part) => reasonOf(run.settled).includes(part)),
+              `${field}: ${refused}`
+            ).toBe(true);
+          }
         }
         if (hostile.field !== undefined) expect(reasonOf(run.settled)).toContain(hostile.field);
         expect(run.applied).toBeNull();
