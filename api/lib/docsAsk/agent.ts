@@ -3,7 +3,8 @@ import { CLIENT_TOOLS, OVER_LIMIT_CONTENT, overClientLimit } from './clientTools
 import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
-import { costUsd } from './spend.js';
+import { estimateTokens, requestTokens } from './size.js';
+import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation } from './traces.js';
@@ -40,7 +41,7 @@ export type AgentEvent =
   | { type: 'text'; text: string }
   /** One assistant message as the API returned it, for the panel to send back next turn. */
   | { type: 'message'; content: ContentBlock[] }
-  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' }
+  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' | 'tooLong' }
   /** A plan for the panel to draw where the answer writes its handle. */
   | { type: 'plan'; plan: PlanView };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
@@ -66,16 +67,24 @@ export interface AgentOptions {
   readonly firstRound?: number;
   /** Browser results that the turn already holds, for its read limit. */
   readonly clientResults?: number;
+  /**
+   * The input tokens that one round may send. One turn can add many reads
+   * after the check before its first round, so each round checks again.
+   */
+  readonly sizeBudget?: number;
+  /** The size that the handler counted for the request, which the first round cannot be under. */
+  readonly sizeFloor?: number;
 }
 
 /**
  * The daily cap, held round by round. reserve() sets money aside before a
- * round and answers false at the cap, so concurrent questions cannot all
- * start paid rounds on one reading of the spend. charge() takes each model
- * call's cost, and release() returns the reservation when the round ends.
+ * round, scaled by the round's estimated input tokens, and answers false at
+ * the cap, so concurrent questions cannot all start paid rounds on one
+ * reading of the spend. charge() takes each model call's cost, and release()
+ * returns the reservation when the round ends.
  */
 export interface RoundBudget {
-  reserve(): Promise<boolean>;
+  reserve(inputTokens?: number): Promise<boolean>;
   charge(usd: number): Promise<void>;
   release(): Promise<void>;
 }
@@ -166,10 +175,10 @@ export function requestParams(
   };
 }
 
-type PartialUsage = Anthropic.Beta.BetaUsage & { model: string };
+export type PartialUsage = Anthropic.Beta.BetaUsage & { model: string };
 
 // A delta's counts are running totals, input and cache included.
-function withDelta(
+export function withDelta(
   partial: PartialUsage | null,
   delta: Anthropic.Beta.BetaMessageDeltaUsage
 ): PartialUsage | null {
@@ -187,12 +196,13 @@ async function streamRound(
   options: AgentOptions,
   messages: MessageParam[],
   lastRound: boolean,
-  shown: { visible: boolean }
+  shown: { visible: boolean },
+  inputTokens: number
 ): Promise<RoundResult> {
   const started = performance.now();
   let firstToken: number | null = null;
   // A round that fails or that the reader stops is billed too, so the spend
-  // counter takes what the stream reported before it ended.
+  // counter takes at least the round's estimate.
   let partial: PartialUsage | null = null;
   let outputTokens = 0;
   let charged = false;
@@ -239,23 +249,35 @@ async function streamRound(
       firstTokenSeconds: firstToken === null ? null : (firstToken - started) / 1000,
       latencySeconds: (performance.now() - started) / 1000,
     };
-  } finally {
-    if (!charged && partial) {
-      const usage = { ...partial, output_tokens: Math.max(outputTokens, partial.output_tokens) };
-      await options.budget.charge(costUsd(partial.model, usage)).catch(() => undefined);
+  } catch (error) {
+    if (!charged && !refusedBeforeStart(error, partial !== null)) {
+      const counted = partial && {
+        ...partial,
+        output_tokens: Math.max(outputTokens, partial.output_tokens),
+      };
+      const model = partial?.model ?? options.model ?? MODEL;
+      const usd = unfinishedCostUsd(model, inputTokens, MAX_TOKENS, counted);
+      await options.budget.charge(usd).catch(() => undefined);
     }
+    throw error;
   }
 }
 
+/**
+ * One round, tried again after a dropped stream. Each try can be billed, so
+ * each holds its own reservation; null when the cap refuses one.
+ */
 async function roundWithRetries(
   options: AgentOptions,
   messages: MessageParam[],
-  lastRound: boolean
-): Promise<RoundResult> {
+  lastRound: boolean,
+  inputTokens: number
+): Promise<RoundResult | null> {
   const shown = { visible: false };
   for (let attempt = 0; ; attempt++) {
+    if (!(await options.budget.reserve(inputTokens))) return null;
     try {
-      return await streamRound(options, messages, lastRound, shown);
+      return await streamRound(options, messages, lastRound, shown, inputTokens);
     } catch (error) {
       // A failed stream is worth another try only while the reader has seen
       // nothing of the round, or the retry would repeat what they saw. An API
@@ -267,6 +289,8 @@ async function roundWithRetries(
         attempt >= MAX_RETRIES
       )
         throw error;
+    } finally {
+      await options.budget.release();
     }
   }
 }
@@ -296,17 +320,20 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
   let answer = '';
   let stopReason: string | null = null;
 
+  // What the API reported for the last round, plus the results sent after it:
+  // the estimate alone can count a chat lower than the API does.
+  let floor = options.sizeFloor ?? 0;
   for (let round = options.firstRound ?? 0; round < MAX_ROUNDS; round++) {
-    if (!(await options.budget.reserve())) {
-      options.send({ type: 'notice', code: 'resting' });
+    const size = Math.max(floor, requestTokens(options.corpus, options.tools, messages));
+    if (options.sizeBudget !== undefined && size > options.sizeBudget) {
+      options.send({ type: 'notice', code: 'tooLong' });
       break;
     }
     const lastRound = round === MAX_ROUNDS - 1;
-    let result: RoundResult;
-    try {
-      result = await roundWithRetries(options, messages, lastRound);
-    } finally {
-      await options.budget.release();
+    const result = await roundWithRetries(options, messages, lastRound, size);
+    if (result === null) {
+      options.send({ type: 'notice', code: 'resting' });
+      break;
     }
     const { message } = result;
     const content = echoContent(message.content);
@@ -411,10 +438,15 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       return { answer, steps, links, generations, stopReason, pending };
     }
     messages.push({ role: 'assistant', content });
-    messages.push({
-      role: 'user',
-      content: results.filter((result) => result !== null),
-    });
+    const answered = results.filter((result) => result !== null);
+    messages.push({ role: 'user', content: answered });
+    const used = message.usage;
+    floor =
+      used.input_tokens +
+      (used.cache_read_input_tokens ?? 0) +
+      (used.cache_creation_input_tokens ?? 0) +
+      used.output_tokens +
+      estimateTokens(answered);
   }
   return { answer, steps, links, generations, stopReason, pending: null };
 }

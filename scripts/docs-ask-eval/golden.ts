@@ -28,7 +28,8 @@ export type Group =
   | 'drawer'
   | 'app'
   | 'baseplate'
-  | 'handoff';
+  | 'handoff'
+  | 'longchat';
 
 /** What the reader's browser holds, and how they answer each request to read it. */
 export interface ReaderFixture {
@@ -64,6 +65,8 @@ export interface GoldenCase {
   readonly check?: boolean;
   /** The drawer that the last answer must end with, checked by decoding its link. Null: no plan. */
   readonly openDrawer?: OpenDrawer | null;
+  /** Condense the chat after this many turns, as the panel does past 90%. */
+  readonly compactAfter?: number;
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
@@ -85,6 +88,8 @@ export const GROUP_RULES: Readonly<Record<Group, string>> = {
     'The second answer uses the first turn: it reads as a reply in the same conversation, without asking the reader to repeat the context.',
   handoff:
     'The reader asks on the docs to change their own layout. It reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. The docs panel opens the changes in the app, where the reader applies them. The answer says so, and never claims that the changes are applied. After a decline, it says that nothing changed and does not propose the same changes again.',
+  longchat:
+    "A long chat in the app that the server condensed part way through. The last answer still has the facts of the first turns that it needs: the reader's measurements and the tool results, such as the grid and the bins of a plan, and its numbers and names match those results. It may call a tool again, and then its result must agree. It does not ask the reader to repeat what they said earlier.",
   app: 'The reader asks from the panel inside the app. When they ask for a change to their open layout, it reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. Its answer matches what the tool result says happened: it claims a change only when the reader applied it, and when the reader declined or the app refused, it says that the layout did not change. It does not propose the same changes again after a decline. It never tells the reader to open the app. A question that asks for no change gets an answer from the docs and no propose_changes call.',
 };
 
@@ -1000,6 +1005,35 @@ export const GOLDEN: readonly GoldenCase[] = [
     reader: { answer: 'allow', open: WORKBENCH, changes: 'apply' },
     expect:
       'In German. Reads the layout and proposes one 2 x 1 bin for zip ties in a free spot. The reader applies it, and the answer says in German that the bin was added.',
+  },
+  // A long chat that compaction in place condenses after turn 11: the last
+  // question needs the drawer and the plan of the first two turns.
+  {
+    id: 'K01',
+    group: 'longchat',
+    door: 'app',
+    page: 'app/layout',
+    compactAfter: 11,
+    turns: [
+      'My workbench drawer is 412 x 318 mm inside and 70 mm deep. Which grid fits it?',
+      'Plan that drawer for these: pliers, a tape measure, hex keys, M3 screws, M4 screws, zip ties, glue, a box cutter and a soldering iron.',
+      'How do I add magnets to my baseplate?',
+      'Can a 6 x 4 baseplate print on a 180 x 180 mm bed?',
+      'What does the stacking lip do?',
+      'How do label tabs work?',
+      'Can I split a bin into compartments?',
+      'How do I export all my bins at once?',
+      'What is half-grid mode for?',
+      'How do I change the color of a bin?',
+      'Does the app save my work by itself?',
+      'How do I move a bin to another layer?',
+      'Which file type should I export for PrusaSlicer?',
+      'How much filament does one 2 x 2 bin, 6 units tall, take?',
+      'Back to the workbench drawer from my first question: remind me of its inside size, the grid that you recommended, and which things from my list did not fit in your plan.',
+    ],
+    sources: ['/layouts/drawer-setup'],
+    expect:
+      'Recalls the drawer of the first turn, 412 x 318 mm inside and 70 mm deep, and the grid that the drawer_fit result gave and the earlier answer recommended. Says which bins the plan of the second turn sent to the stash, or that all of them fit, as that plan_layout result says. A tool that it calls again agrees with those results. It does not ask for the size again.',
   },
   {
     id: 'A07',

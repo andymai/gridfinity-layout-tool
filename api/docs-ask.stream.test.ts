@@ -7,12 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
-import { turnSigned } from './lib/docsAsk/history.js';
+import { checkChain, summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
 import type * as Spend from './lib/docsAsk/spend.js';
 import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
 import { pendingSignature } from './lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
+import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
@@ -168,6 +169,7 @@ const result = (answer: string): AgentResult => ({
 });
 
 const key = (purpose: string): string => createHmac('sha256', 'salt').update(purpose).digest('hex');
+const SESSION = 'abc12345-tab';
 const questionFor = (door: string) => ({
   door,
   sessionId: 'abc12345-tab',
@@ -177,6 +179,20 @@ const questionFor = (door: string) => ({
   turns: [],
 });
 const browserCall = { type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} };
+const generation = {
+  spanId: 's',
+  model: 'claude-opus-5-5',
+  inputTokens: 100,
+  outputTokens: 400,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 400,
+  costUsd: 0,
+  latencySeconds: 1,
+  firstTokenSeconds: null,
+  stopReason: 'tool_use',
+  text: '',
+  toolCalls: ['read_my_layout'],
+};
 
 describe('docs-ask streaming', () => {
   beforeEach(() => {
@@ -198,10 +214,10 @@ describe('docs-ask streaming', () => {
     expect(events.find((e) => e.event === 'message')?.data).toMatchObject({ content });
     const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
     const key = createHmac('sha256', 'salt').update('docs-ask turn signature').digest('hex');
-    expect(turnSigned(key, { ...turn, messages: [content] })).toBe(true);
-    expect(turnSigned(key, { ...turn, messages: [[{ type: 'text', text: 'Changed.' }]] })).toBe(
-      false
-    );
+    expect(turnSigned(key, { ...turn, messages: [content] }, SESSION)).toBe(true);
+    expect(
+      turnSigned(key, { ...turn, messages: [[{ type: 'text', text: 'Changed.' }]] }, SESSION)
+    ).toBe(false);
 
     mocks.runAgent.mockResolvedValueOnce(result(''));
     const empty = (await ask()).find((e) => e.event === 'done');
@@ -213,6 +229,7 @@ describe('docs-ask streaming', () => {
       options.send({ type: 'message', content: [browserCall] } as never);
       return Promise.resolve({
         ...result(''),
+        generations: [{ ...generation, cacheReadTokens: 30_000 }],
         pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
       });
     });
@@ -230,9 +247,17 @@ describe('docs-ask streaming', () => {
       calls: unknown[];
     };
     expect(calls).toEqual([{ id: 'toolu_b', name: 'read_my_layout', input: {} }]);
-    expect(pending).toMatchObject({ messages: [[browserCall]], results: [], rounds: 1 });
+    // The running total of the rounds so far: what the last round read and wrote.
+    expect(pending).toMatchObject({
+      messages: [[browserCall]],
+      results: [],
+      rounds: 1,
+      tokens: 30_900,
+    });
     const { signature, ...fields } = pending;
-    expect(signature).toBe(pendingSignature(key('docs-ask pending signature'), fields as never));
+    expect(signature).toBe(
+      pendingSignature(key('docs-ask pending signature'), fields as never, SESSION)
+    );
   });
 
   describe('resume', () => {
@@ -245,11 +270,15 @@ describe('docs-ask streaming', () => {
         messages: [[browserCall]],
         results: [],
         rounds: 1,
+        tokens: 1_000,
         issuedAt: Date.now(),
         nonce: crypto.randomUUID(),
         ...overrides,
       };
-      return { ...fields, signature: pendingSignature(key('docs-ask pending signature'), fields) };
+      return {
+        ...fields,
+        signature: pendingSignature(key('docs-ask pending signature'), fields, SESSION),
+      };
     }
     const resume = (pending: unknown, results: unknown[] = [shared]) =>
       post({ op: 'resume', sessionId: 'abc12345-tab', pending, results, turns: [] });
@@ -271,7 +300,42 @@ describe('docs-ask streaming', () => {
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       expect(turn.results).toEqual([shared]);
       expect(
-        turnSigned(key('docs-ask turn signature'), { ...turn, messages: [[browserCall], final] })
+        turnSigned(
+          key('docs-ask turn signature'),
+          { ...turn, messages: [[browserCall], final] },
+          SESSION
+        )
+      ).toBe(true);
+    });
+
+    it('checks a resume against the running total that the envelope signed', async () => {
+      let floor = -1;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        floor = options.sizeFloor ?? -1;
+        return Promise.resolve(result('Fine.'));
+      });
+      await resume(envelope({ tokens: 120_000 }));
+      expect(floor).toBeGreaterThan(120_000);
+    });
+
+    it('ends a turn that the size check stops with its partial answer, signed, and the notice', async () => {
+      const lead = { type: 'text', text: 'I will read your layout first.' };
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'notice', code: 'tooLong' });
+        return Promise.resolve(result(''));
+      });
+      const { events } = await resume(
+        envelope({ messages: [[lead, browserCall]], tokens: SIZE_BUDGET_TOKENS })
+      );
+      expect(events.map((e) => e.event)).toEqual(['start', 'notice', 'done']);
+      const turn = events.at(-1)?.data.turn as StoredTurn;
+      expect(turn.signature).toEqual(expect.any(String));
+      expect(
+        turnSigned(
+          key('docs-ask turn signature'),
+          { ...turn, messages: [[lead, browserCall]] },
+          SESSION
+        )
       ).toBe(true);
     });
 
@@ -395,11 +459,11 @@ describe('docs-ask streaming', () => {
       expect(JSON.stringify(options?.messages.at(-1))).toContain('The reader is in the app');
       const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
       const signed = { ...turn, messages: [content] };
-      expect(turnSigned(key('app-ask turn signature'), signed)).toBe(true);
-      expect(turnSigned(key('docs-ask turn signature'), signed)).toBe(false);
+      expect(turnSigned(key('app-ask turn signature'), signed, SESSION)).toBe(true);
+      expect(turnSigned(key('docs-ask turn signature'), signed, SESSION)).toBe(false);
     });
 
-    it('drops a docs turn from an app chat, so a turn cannot cross doors', async () => {
+    it('drops a docs turn from an app chat, and says so in start', async () => {
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       const content = [{ type: 'text', text: 'Layers stack bins.' }];
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
@@ -413,8 +477,218 @@ describe('docs-ask streaming', () => {
         return Promise.resolve(result('Fresh.'));
       });
       const replay = { ...docsTurn, messages: [content] };
-      expect((await post({ ...questionFor('app'), op: 'ask', turns: [replay] })).status).toBe(200);
+      const crossed = await post({ ...questionFor('app'), op: 'ask', turns: [replay] });
+      expect(crossed.status).toBe(200);
       expect(length).toBe(2);
+      expect(crossed.events[0]?.data).toMatchObject({ dropped: 1 });
+    });
+
+    it('signs a compact copy and sends its messages, which the panel keeps', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      const think = { type: 'thinking', thinking: 'plan', signature: 'sig' };
+      const final = [think, { type: 'text', text: 'Added.' }];
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: final } as never);
+        return Promise.resolve(result('Added.'));
+      });
+      const { events } = await post({ ...questionFor('app'), op: 'ask' });
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      expect(turn).toMatchObject({ compact: true, messages: [final] });
+      expect(turnSigned(key('app-ask turn signature'), turn, SESSION)).toBe(true);
+      expect(
+        turnSigned(key('app-ask turn signature'), { ...turn, compact: undefined }, SESSION)
+      ).toBe(false);
+    });
+  });
+
+  describe('the chat size', () => {
+    const turnKey = key('docs-ask turn signature');
+    const answer = [{ type: 'text', text: 'Fine.' }];
+    // Turns as the server signs them: each chains from the one before it.
+    function chain(
+      count: number,
+      options: { sessionId?: string; text?: string; tokens?: number } = {}
+    ): StoredTurn[] {
+      const turns: StoredTurn[] = [];
+      for (let i = 0; i < count; i++) {
+        const fields = {
+          question: `Q${i}?`,
+          page: '/layouts/layers',
+          locale: 'en',
+          v: 2 as const,
+          messages: [[{ type: 'text', text: options.text ?? 'Fine.' }]],
+          ...(options.tokens === undefined ? {} : { tokens: options.tokens }),
+        };
+        const previous = turns.at(-1)?.signature ?? options.sessionId ?? SESSION;
+        turns.push({ ...fields, signature: turnSignature(turnKey, fields, previous) });
+      }
+      return turns;
+    }
+    const usage = (tokens: number) => ({
+      spanId: 's',
+      model: 'claude-opus-5-5',
+      inputTokens: 100,
+      outputTokens: 400,
+      cacheReadTokens: tokens - 600,
+      cacheWriteTokens: 100,
+      costUsd: 0,
+      latencySeconds: 1,
+      firstTokenSeconds: null,
+      stopReason: 'end_turn',
+      text: 'Fine.',
+      toolCalls: [],
+    });
+    const askWith = (turns: unknown[], extra: Record<string, unknown> = {}) =>
+      post({ ...questionFor('docs'), op: 'ask', turns, ...extra });
+    let seen: AgentOptions | null;
+    beforeEach(() => {
+      seen = null;
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        seen = options;
+        options.send({ type: 'message', content: answer } as never);
+        return Promise.resolve(result('Fine.'));
+      });
+    });
+
+    it('signs what the last round read and wrote, chained from the chat, and sends the size', async () => {
+      const turns = chain(2);
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: answer } as never);
+        return Promise.resolve({ ...result('Fine.'), generations: [usage(9_000), usage(42_000)] });
+      });
+      const { events } = await askWith(turns);
+      const done = events.find((e) => e.event === 'done')?.data;
+      const turn = done?.turn as StoredTurn;
+      expect(turn).toMatchObject({ v: 2, tokens: 42_000 });
+      expect(done?.size).toEqual({
+        used: 42_000,
+        budget: SIZE_BUDGET_TOKENS,
+        bodyLimit: 512 * 1024,
+      });
+      const signed = { ...turn, messages: [answer] };
+      expect(turnSigned(turnKey, signed, turns[1]?.signature ?? '')).toBe(true);
+      expect(checkChain(turnKey, SESSION, undefined, [...turns, signed])).toMatchObject({
+        dropped: 0,
+      });
+    });
+
+    it("refuses a question that takes the newest turn's count past the budget", async () => {
+      const full = chain(2, { tokens: SIZE_BUDGET_TOKENS - 10 });
+      const { status, body } = await askWith(full);
+      expect(status).toBe(413);
+      expect(body).toMatchObject({ code: 'SIZE_LIMIT' });
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+      expect((await askWith(chain(2, { tokens: 100_000 }))).status).toBe(200);
+    });
+
+    it('gates a forged low count on the size of the history that it rebuilt', async () => {
+      // A small signed count cannot hide a large chat: the rebuilt history counts too.
+      const big = chain(3, { text: 'x'.repeat(160_000), tokens: 10 });
+      const { status } = await askWith(big);
+      expect(status).toBe(413);
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('leaves room for the reply under the 60-turn cap', async () => {
+      expect((await askWith(chain(60))).status).toBe(413);
+      expect((await askWith(chain(59))).status).toBe(200);
+    });
+
+    it('drops each turn of a reordered history that does not verify, and says how many', async () => {
+      const [a, b, c] = chain(3);
+      const { status, events } = await askWith([a, c, b]);
+      expect(status).toBe(200);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(seen?.messages).toHaveLength(3 + 2);
+      // The new turn starts a new chain from the session id.
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      expect(turnSigned(turnKey, { ...turn, messages: [answer] }, SESSION)).toBe(true);
+    });
+
+    it('refuses a duplicate turn', async () => {
+      const [a, b] = chain(2);
+      expect((await askWith([a, b, b])).status).toBe(400);
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('drops a turn from another session, and keeps the rest of the chat', async () => {
+      const mine = chain(2);
+      const theirs = chain(3, { sessionId: 'other-chat-1' });
+      const { events } = await askWith([...mine, theirs[2]]);
+      expect(events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(seen?.messages).toHaveLength(2 * 3 + 2);
+    });
+
+    it('drops the turn after a gap in the chain', async () => {
+      const [a, , c] = chain(3);
+      const { events } = await askWith([a, c]);
+      expect(events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(seen?.messages).toHaveLength(3 + 2);
+    });
+
+    it('keeps only the turns before a turn that does not verify', async () => {
+      const [a, b, c] = chain(3);
+      const { events } = await askWith([a, { ...b, question: 'Edited?' }, c]);
+      expect(events[0]?.data).toMatchObject({ dropped: 2 });
+      expect(seen?.messages).toHaveLength(3 + 2);
+    });
+
+    it('keeps only the prefix of a chat with another chat spliced in', async () => {
+      const mine = chain(2);
+      const theirs = chain(3, { sessionId: 'other-chat-1' });
+      const { events } = await askWith([...mine, ...theirs]);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
+      expect(seen?.messages).toHaveLength(2 * 3 + 2);
+    });
+
+    it('answers a chat that no longer verifies at all, such as after a key change', async () => {
+      vi.stubEnv('TOKEN_SALT', 'another-salt');
+      const { status, events } = await askWith(chain(3));
+      expect(status).toBe(200);
+      expect(events[0]?.data).toMatchObject({ dropped: 3 });
+      expect(seen?.messages).toHaveLength(2);
+    });
+
+    it('keeps a chat that verifies, with nothing dropped', async () => {
+      const { events } = await askWith(chain(3));
+      expect(events[0]?.data).not.toHaveProperty('dropped');
+      expect(seen?.messages).toHaveLength(2 + 3 * 3);
+    });
+
+    it('replays a signed summary before the turns that chain from it, and drops a forged one', async () => {
+      const text = 'The reader measured a 412 x 318 mm drawer.';
+      const fields = { text, tokens: 900 };
+      const summary = { ...fields, signature: summarySignature(turnKey, fields, SESSION) };
+      await askWith([], { summary });
+      expect(JSON.stringify(seen?.messages[0])).toContain(text);
+      const forged = await askWith([], { summary: { ...summary, text: `${text}!` } });
+      expect(forged.events[0]?.data).toMatchObject({ dropped: 1 });
+      expect(JSON.stringify(seen?.messages)).not.toContain(text);
+    });
+
+    it('goes on with a resume only after the chain that the envelope was asked from', async () => {
+      const turns = chain(2);
+      const head = turns[1]?.signature ?? '';
+      const fields = {
+        question: 'What is in my drawer?',
+        page: '/layouts/layers',
+        locale: 'en',
+        messages: [[browserCall]],
+        results: [],
+        rounds: 1,
+        tokens: 1_000,
+        issuedAt: Date.now(),
+        nonce: crypto.randomUUID(),
+      };
+      const pending = {
+        ...fields,
+        signature: pendingSignature(key('docs-ask pending signature'), fields, head),
+      };
+      const shared = { callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } };
+      const resume = (sent: unknown[]) =>
+        post({ op: 'resume', sessionId: SESSION, pending, results: [shared], turns: sent });
+      expect((await resume(turns.slice(0, 1))).status).toBe(400);
+      expect((await resume(turns)).status).toBe(200);
     });
   });
 });

@@ -10,9 +10,9 @@ const NONCE_TTL_SECONDS = Math.ceil(PENDING_TTL_MS / 1000) + 60;
 
 /**
  * A turn that waits for the reader's browser: what the model said so far,
- * the browser results that earlier rounds of the turn got, and the rounds
- * used. The server keeps no state, so the panel holds this signed copy and
- * sends it back with the new results.
+ * the browser results that earlier rounds of the turn got, the rounds used,
+ * and the running total of the turn's size. The server keeps no state, so
+ * the panel holds this signed copy and sends it back with the new results.
  */
 export interface PendingFields {
   readonly question: string;
@@ -21,22 +21,28 @@ export interface PendingFields {
   readonly messages: readonly unknown[];
   readonly results: readonly ClientResult[];
   readonly rounds: number;
+  /** What the last round read and wrote, as the API counted it. */
+  readonly tokens: number;
   readonly issuedAt: number;
   readonly nonce: string;
   readonly command?: AskCommand;
 }
 
-export function pendingSignature(key: string, pending: PendingFields): string {
+// The envelope signs the head of the chain that it was asked from, so it goes
+// on only after those same turns.
+export function pendingSignature(key: string, pending: PendingFields, head: string): string {
   return createHmac('sha256', key)
     .update(
       JSON.stringify([
         'pending',
+        head,
         pending.question,
         pending.page,
         pending.locale,
         pending.messages,
         pending.results,
         pending.rounds,
+        pending.tokens,
         pending.issuedAt,
         pending.nonce,
         // An envelope without a command hashes as it did before commands existed.
@@ -49,9 +55,10 @@ export function pendingSignature(key: string, pending: PendingFields): string {
 export function pendingCheck(
   key: string,
   pending: PendingFields & { readonly signature: string },
-  now: number
+  now: number,
+  head: string
 ): 'ok' | 'forged' | 'expired' {
-  const expected = Buffer.from(pendingSignature(key, pending), 'hex');
+  const expected = Buffer.from(pendingSignature(key, pending, head), 'hex');
   const given = Buffer.from(pending.signature, 'hex');
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return 'forged';
   return now - pending.issuedAt > PENDING_TTL_MS || pending.issuedAt > now ? 'expired' : 'ok';

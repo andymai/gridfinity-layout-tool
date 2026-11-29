@@ -10,19 +10,30 @@ const fields = {
   messages: [[{ type: 'tool_use', id: 'toolu_b', name: 'read_my_layout', input: {} }]],
   results: [],
   rounds: 1,
+  tokens: 42_000,
   issuedAt: 1_000_000,
   nonce: '6f1c1a9e-8f53-4a43-9b4e-3c2a8a6d1f00',
 };
-const signed = { ...fields, signature: pendingSignature(KEY, fields) };
+const SESSION = 'abc12345-tab';
+const signed = { ...fields, signature: pendingSignature(KEY, fields, SESSION) };
 
 describe('the pending envelope', () => {
   it('holds for 15 minutes, and not after an edit or with another key', () => {
-    expect(pendingCheck(KEY, signed, fields.issuedAt + PENDING_TTL_MS)).toBe('ok');
-    expect(pendingCheck(KEY, signed, fields.issuedAt + PENDING_TTL_MS + 1)).toBe('expired');
-    expect(pendingCheck(KEY, signed, fields.issuedAt - 1)).toBe('expired');
-    expect(pendingCheck(KEY, { ...signed, rounds: 0 }, fields.issuedAt)).toBe('forged');
-    expect(pendingCheck(KEY, { ...signed, question: 'Other?' }, fields.issuedAt)).toBe('forged');
-    expect(pendingCheck('other-key', signed, fields.issuedAt)).toBe('forged');
+    expect(pendingCheck(KEY, signed, fields.issuedAt + PENDING_TTL_MS, SESSION)).toBe('ok');
+    expect(pendingCheck(KEY, signed, fields.issuedAt + PENDING_TTL_MS + 1, SESSION)).toBe(
+      'expired'
+    );
+    expect(pendingCheck(KEY, signed, fields.issuedAt - 1, SESSION)).toBe('expired');
+    expect(pendingCheck(KEY, { ...signed, rounds: 0 }, fields.issuedAt, SESSION)).toBe('forged');
+    // The running total is signed, so a panel cannot lower the size check of a resume.
+    expect(pendingCheck(KEY, { ...signed, tokens: 1_000 }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+    expect(pendingCheck(KEY, { ...signed, question: 'Other?' }, fields.issuedAt, SESSION)).toBe(
+      'forged'
+    );
+    expect(pendingCheck('other-key', signed, fields.issuedAt, SESSION)).toBe('forged');
+    expect(pendingCheck(KEY, signed, fields.issuedAt, 'f'.repeat(64))).toBe('forged');
   });
 
   it('claims a nonce once through Redis', async () => {

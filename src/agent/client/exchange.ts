@@ -1,0 +1,177 @@
+import { askCommand } from '@/agent/contract/commands';
+import type { AskCommand } from '@/agent/contract/commands';
+import { answerText, appliedChanges, changeCalls, sharedData } from './history';
+import type { Conversation, StoredTurn } from './history';
+import type {
+  BrowserCall,
+  CallResult,
+  Exchange,
+  NoticeCode,
+  PreparedCall,
+  RequestAnswer,
+  Step,
+} from './sessionTypes';
+
+export const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
+
+export function isLive(exchange: Exchange): boolean {
+  return exchange.status === 'waiting' || exchange.status === 'streaming';
+}
+
+export const STREAM_NOTICES: ReadonlySet<string> = new Set([
+  'refusal',
+  'truncated',
+  'resting',
+  'tooLong',
+]);
+
+export function errorNotice(status: number, code: unknown): NoticeCode {
+  if (code === 'RESTING') return 'resting';
+  if (status === 429) return 'rateLimited';
+  if (status === 413) return 'tooLong';
+  if (code === 'busy') return 'busy';
+  return 'failed';
+}
+
+export function isCall(value: unknown): value is BrowserCall {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { id?: unknown }).id === 'string' &&
+    typeof (value as { name?: unknown }).name === 'string'
+  );
+}
+
+/** The turn that a done event signed. The server's compact copy, when it sends one, is what it signed. */
+export function signedTurn(
+  turn: Record<string, unknown>,
+  signature: string,
+  streamed: readonly unknown[]
+): StoredTurn {
+  return {
+    question: String(turn.question),
+    page: String(turn.page),
+    locale: String(turn.locale),
+    signature,
+    messages: Array.isArray(turn.messages) ? (turn.messages as unknown[]) : [...streamed],
+    ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
+    ...(typeof turn.v === 'number' ? { v: turn.v } : {}),
+    ...(turn.compact === true ? { compact: true as const } : {}),
+    ...(typeof turn.tokens === 'number' ? { tokens: turn.tokens } : {}),
+  };
+}
+
+export const sendable = (turns: readonly StoredTurn[]): unknown[] =>
+  turns.map(({ traceId: _local, plans: _drawn, personal: _private, ...turn }) => turn);
+
+export function exchange(
+  id: number,
+  question: string,
+  page: string,
+  command?: AskCommand
+): Exchange {
+  return {
+    id,
+    question,
+    page,
+    ...(command === undefined ? {} : { command }),
+    text: '',
+    thinking: '',
+    steps: [],
+    plans: {},
+    status: 'waiting',
+    request: null,
+    personal: false,
+    notice: null,
+    applied: false,
+    traceId: null,
+    feedback: null,
+    stored: false,
+  };
+}
+
+export function settleSteps(current: Exchange): void {
+  current.steps = current.steps.map((step) =>
+    step.state === 'running' ? { ...step, state: 'error' } : step
+  );
+}
+
+// A stored command that no longer parses asks again as a plain question.
+function storedCommand(value: unknown): AskCommand | undefined {
+  const parsed = askCommand.safeParse(value);
+  return parsed.success ? parsed.data : undefined;
+}
+
+/** What a stored chat shows after a reload: the condensed exchanges, then the kept turns. */
+export function restoredExchanges(
+  chat: Conversation,
+  nextId: () => number
+): { earlier: Exchange[]; exchanges: Exchange[] } {
+  // Shared data stays in the model's context for the rest of the chat.
+  let shared = chat.summary?.shared === true;
+  const earlier = (chat.earlier ?? []).map((turn) => ({
+    ...exchange(nextId(), turn.question, turn.page ?? ''),
+    text: turn.text,
+    plans: { ...turn.plans },
+    personal: turn.personal === true,
+    status: 'done' as const,
+  }));
+  const exchanges = chat.turns.map((turn) => ({
+    ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
+    text: answerText(turn),
+    steps: changeCalls(turn).map(({ id, summary }) => ({
+      id,
+      kind: 'change' as const,
+      state: 'done' as const,
+      label: summary,
+    })),
+    plans: { ...turn.plans },
+    personal: (shared ||= sharedData(turn)),
+    applied: appliedChanges(turn),
+    traceId: turn.traceId ?? null,
+    status: 'done' as const,
+    stored: true,
+  }));
+  return { earlier, exchanges };
+}
+
+/** What the browser sends for one call. A call that it could not run goes as unavailable either way. */
+export async function resultOf(
+  call: PreparedCall,
+  answer: RequestAnswer,
+  apply: ((call: PreparedCall) => Promise<unknown>) | undefined
+): Promise<CallResult> {
+  if (call.settled !== undefined) return { callId: call.id, status: 'shared', data: call.settled };
+  if (call.unavailable) return { callId: call.id, status: 'unavailable' };
+  const change = call.kind === 'change';
+  if ((change ? answer.changes : answer.reads) !== true) {
+    return { callId: call.id, status: 'declined' };
+  }
+  if (!change) return { callId: call.id, status: 'shared', data: call.data };
+  if (apply === undefined) return { callId: call.id, status: 'unavailable' };
+  try {
+    return { callId: call.id, status: 'shared', data: await apply(call) };
+  } catch {
+    return { callId: call.id, status: 'unavailable' };
+  }
+}
+
+/** The steps of a request once the browser answered it: each call done, a declined one with the host's label. */
+export function answeredSteps(
+  steps: readonly Step[],
+  asked: ReadonlyMap<string, PreparedCall>,
+  results: readonly CallResult[],
+  declinedLabel: (call: PreparedCall) => string
+): Step[] {
+  const declined = new Set(
+    results.filter((result) => result.status === 'declined').map((result) => result.callId)
+  );
+  return steps.map((step) => {
+    const call = asked.get(step.id);
+    if (call === undefined) return step;
+    if (!declined.has(step.id)) return { ...step, state: 'done' };
+    // The host's label replaces the server's, key and values with it.
+    const { key: _key, vars: _vars, ...rest } = step;
+    return { ...rest, state: 'done', label: declinedLabel(call) };
+  });
+}

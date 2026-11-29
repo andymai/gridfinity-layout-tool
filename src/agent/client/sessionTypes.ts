@@ -72,7 +72,9 @@ export type NoticeCode =
   /** Changes applied, and the answer after them failed; Retry asks for the answer alone. */
   | 'appliedRetry'
   /** Changes applied, and the answer after them cannot come back. */
-  | 'appliedNoAnswer';
+  | 'appliedNoAnswer'
+  /** The server could not use the chat's earlier messages, so the answer starts a new chat. */
+  | 'earlierDropped';
 
 export interface Exchange {
   readonly id: number;
@@ -102,8 +104,12 @@ export interface Exchange {
 /** What the session writes. A panel may hold it in a reactive object of its own. */
 export interface SessionState {
   resting: boolean;
-  /** The chat holds MAX_TURNS turns, the most that the server takes back. */
-  full: boolean;
+  /** How full the chat is, from 0 to 1, by the server's last count. Null before the first answer. */
+  fill: number | null;
+  /** The server is condensing the earlier messages into a summary. */
+  compacting: boolean;
+  /** The exchanges that the summary stands for, kept on the device for display only. */
+  earlier: Exchange[];
   exchanges: Exchange[];
 }
 
@@ -148,6 +154,13 @@ export interface Session {
   stop(): void;
   retry(page: string): Promise<void>;
   newChat(): void;
+  /**
+   * Condenses all but the last few questions and answers into one summary
+   * that the server writes. True when the chat was condensed.
+   */
+  compact(focus?: string): Promise<boolean>;
+  /** The chat has questions and answers that compaction would condense. */
+  canCompact(): boolean;
   sendFeedback(target: Exchange, value: 1 | -1): void;
   busy(): boolean;
 }

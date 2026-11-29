@@ -3,13 +3,39 @@ import type { Redis } from 'ioredis';
 import {
   DEFAULT_APP_DAILY_CAP_USD,
   DEFAULT_DAILY_CAP_USD,
+  ROUND_RESERVE_USD,
   costUsd,
   dailyCapUsd,
   readSpend,
   releaseSpend,
   reserveSpend,
+  roundReserveUsd,
   spendDay,
+  unfinishedCostUsd,
 } from './spend.js';
+
+describe('unfinishedCostUsd', () => {
+  it('charges the input that the stream counted and every output token that the call may write', () => {
+    const model = 'claude-opus-5-5';
+    const counted = {
+      input_tokens: 0,
+      output_tokens: 1,
+      cache_read_input_tokens: 0,
+      cache_creation_input_tokens: 100_000,
+    };
+    expect(unfinishedCostUsd(model, 100_000, 16_000, counted)).toBeCloseTo(
+      costUsd(model, { ...counted, output_tokens: 16_000 })
+    );
+    // Without counts, the estimate of the input stands in for them.
+    expect(unfinishedCostUsd(model, 100_000, 16_000, null)).toBeCloseTo(
+      costUsd(model, { input_tokens: 100_000, output_tokens: 16_000 })
+    );
+    // Output past the cap that the stream counted still counts.
+    expect(unfinishedCostUsd(model, 10, 100, { input_tokens: 10, output_tokens: 500 })).toBeCloseTo(
+      costUsd(model, { input_tokens: 10, output_tokens: 500 })
+    );
+  });
+});
 
 describe('costUsd', () => {
   it('prices each kind of token at the Opus 5.5 rate', () => {
@@ -20,6 +46,13 @@ describe('costUsd', () => {
       cache_creation_input_tokens: 1_000_000,
     };
     expect(costUsd('claude-opus-5-5', usage)).toBeCloseTo(4 + 20 + 0.2 + 5);
+  });
+
+  it('prices Haiku 5.5 on its card for the prompt length', () => {
+    const short = { input_tokens: 1_000_000 / 20, output_tokens: 1_000_000 };
+    expect(costUsd('claude-haiku-5-5', short)).toBeCloseTo(0.1 / 20 + 0.5);
+    const long = { input_tokens: 200_000, output_tokens: 0 };
+    expect(costUsd('claude-haiku-5-5', long)).toBeCloseTo(0.5 / 5);
   });
 
   it('prices an unlisted fallback model above Opus 5.5', () => {
@@ -41,6 +74,22 @@ describe('dailyCapUsd', () => {
     vi.stubEnv('DOCS_ASSISTANT_DAILY_CAP_USD', '-1');
     expect(dailyCapUsd()).toBe(DEFAULT_DAILY_CAP_USD);
   });
+});
+
+it('gives the app door a default cap of 5 dollars a day', () => {
+  expect(DEFAULT_APP_DAILY_CAP_USD).toBe(5);
+  expect(dailyCapUsd('app')).toBe(5);
+});
+
+it('holds more for a round with a larger request, enough to write it all to the cache', () => {
+  expect(roundReserveUsd(0)).toBe(ROUND_RESERVE_USD);
+  expect(roundReserveUsd(200_000)).toBeGreaterThan(ROUND_RESERVE_USD);
+  const cold = costUsd('claude-some-fallback', {
+    input_tokens: 0,
+    output_tokens: 16_000,
+    cache_creation_input_tokens: 200_000,
+  });
+  expect(roundReserveUsd(200_000)).toBeGreaterThanOrEqual(cold);
 });
 
 it('counts the app door apart, against its own cap', async () => {
