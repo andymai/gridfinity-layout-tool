@@ -1,0 +1,59 @@
+src/agent/tools/drawerFit.fitGridCard.test.tsx
+  s_cbdce95362cca9::t_bfa7acc28c1b27 1-37
+src/shared/plan/drawerPlan.ts
+  s_cbdce95362cca9::t_8e0fa5dc1c43f8 5,20-23,59-64,82-83,95,97-105
+api/lib/mcp/server.ts
+  s_cbdce95362cca9::t_495a9716f319e2 66-73
+  s_cbdce95362cca9::t_9a86766f3a0cf6 36-37,40,60
+  s_cbdce95362cca9::t_e8135c0ad6064c 38-39
+src/shared/plan/drawerPlan.test.ts
+  s_cbdce95362cca9::t_8aee875917f122 5,27-28,73-92
+api/lib/docsAsk/tools.test.ts
+  s_cbdce95362cca9::t_27eaa69133ae78 98-106,110-112
+src/agent/contract/tool.ts
+  s_cbdce95362cca9::t_9a44384be2c5ef 16-20
+src/agent/tools/drawerFit.test.ts
+  s_cbdce95362cca9::t_56b77319cebdf5 2-4,19-56
+  s_cbdce95362cca9::t_7e3ac62b56e7aa 57
+apps/docs/.vitepress/theme/components/DrawerCalculator.vue
+  s_cbdce95362cca9::t_f6116feb3b5444 6,61-65,69-70
+api/lib/mcp/server.test.ts
+  s_cbdce95362cca9::t_052743c8a288c0 83-99
+skills/gridfinity-layout-tool/references/tools.md
+  s_cbdce95362cca9::t_a118c7b5cedda9 17
+src/agent/tools/planLayout.test.ts
+  s_cbdce95362cca9::t_d9f75c28990aea 144-170
+apps/docs/.vitepress/theme/components/PlanDrawerButton.vue
+  s_cbdce95362cca9::t_f6116feb3b5444 22,24
+src/agent/tools/drawerFit.ts
+  s_cbdce95362cca9::t_9a44384be2c5ef 5,11,15-22,56,65,86
+src/shared/utils/drawerFit.test.ts
+  s_cbdce95362cca9::t_4dbe761017f28d 80-114
+  s_cbdce95362cca9::t_d9ce2339e91a47 3,8
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_495a9716f319e2 314
+src/shared/utils/drawerFit.ts
+  s_cbdce95362cca9::t_825c8b519d3f0d 49
+  s_cbdce95362cca9::t_e07a8dcb8e4502 50-89
+  s_cbdce95362cca9::t_8f181c4a7c4ed9 90
+src/shared/hooks/useDrawerFitSuggestion.ts
+  s_cbdce95362cca9::t_311aa4f8e76c6b 12-13
+src/shared/utils/drawerLink.ts
+  s_cbdce95362cca9::t_c47ca0b76a91b4 7,109-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02b3d15b45463bf7ffcb8bddd9c8538ce1aea62c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
