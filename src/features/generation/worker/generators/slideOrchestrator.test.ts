@@ -3,7 +3,14 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildParams } from './__kernel-tests__/scenarioTypes';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { exportSlideTray, shouldGenerateSlideTray, slideInputForParams } from './slideOrchestrator';
+import { getBounds } from 'brepjs';
+import {
+  buildSeatedSlideTray,
+  exportSlideTray,
+  generateSlideTray,
+  shouldGenerateSlideTray,
+  slideInputForParams,
+} from './slideOrchestrator';
 import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
 
 const enabled = { ...DEFAULT_BIN_PARAMS.slide, enabled: true };
@@ -57,4 +64,26 @@ describe('slide tray export', () => {
     expect(g.tray).not.toBeNull();
     expect(g.rails.length).toBeGreaterThan(0);
   });
+
+  it('gives the preview the XY where the STEP assembly seats the tray', () => {
+    // A one-sided overhang moves the cavity, and the rail with it.
+    const params = buildParams({
+      width: 3,
+      depth: 2,
+      height: 6,
+      slide: enabled,
+      overhang: { enabled: true, left: 6, right: 0, front: 4, back: 0, feet: false },
+    });
+    const preview = generateSlideTray(params);
+    const seated = buildSeatedSlideTray(params);
+    if (!preview || !seated) throw new Error('expected a tray');
+    try {
+      const b = getBounds(seated);
+      expect(Math.abs(preview.restY)).toBeGreaterThan(1);
+      expect(preview.restX).toBeCloseTo((b.xMin + b.xMax) / 2, 3);
+      expect(preview.restY).toBeCloseTo((b.yMin + b.yMax) / 2, 3);
+    } finally {
+      seated.delete();
+    }
+  }, 60_000);
 });

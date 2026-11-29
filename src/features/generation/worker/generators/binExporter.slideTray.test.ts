@@ -126,6 +126,11 @@ const rim = scenarioParams('rim track on a lipped bin');
 // The 20mm default tray on the tall bin reaches up into the lip's taper, so
 // the seating check uses a tray that stays below it.
 const shortInterior: BinParams = { ...interior, slide: { ...interior.slide, trayDepthMm: 15 } };
+// A one-sided overhang moves the cavity, and the rail with it, off the origin.
+const overhung: BinParams = {
+  ...shortInterior,
+  overhang: { enabled: true, left: 6, right: 0, front: 4, back: 0, feet: false },
+};
 
 describe('combined export: slide tray as the only extra part', () => {
   it('ships the tray as its own STL piece beside the bin', async () => {
@@ -172,6 +177,7 @@ describe('combined export: slide tray as the only extra part', () => {
   it.each([
     ['interior', shortInterior],
     ['rim', rim],
+    ['overhung interior', overhung],
   ])(
     'rests the seated tray on its %s rail, clear of the bin',
     async (_mount, params) => {

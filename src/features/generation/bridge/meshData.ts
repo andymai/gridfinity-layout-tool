@@ -175,6 +175,9 @@ export interface SlideTrayMeshData {
   readonly indices: Uint32Array;
   readonly edgeVertices: Float32Array;
   readonly triangleCount: number;
+  /** X and Y of the tray's centre on its rail: the cavity offset, 0 without one. */
+  readonly restX: number;
+  readonly restY: number;
   /** Z the tray's underside rests at, in the bin's own (box) frame. */
   readonly restZ: number;
 }
