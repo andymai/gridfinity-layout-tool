@@ -28,6 +28,9 @@ export const POCKET_SHAPES = [
   'text',
 ] as const;
 
+/** How the pockets of a group combine, as the cutout editor's Pathfinder sets it. */
+export const GROUP_OPS = ['union', 'subtract', 'intersect', 'exclude'] as const;
+
 const pocket = z
   .object({
     id: z.string().max(64),
@@ -51,6 +54,9 @@ const pocket = z
       })
       .strict()
       .nullable(),
+    groupOp: z.enum(GROUP_OPS).nullable(),
+    /** The shape that a subtract group cuts away from the rest of its group. */
+    front: z.boolean(),
   })
   .strict();
 export type PocketSummary = z.infer<typeof pocket>;
@@ -95,7 +101,23 @@ function depthOf(p: PocketSummary): string {
 
 function cutOf(p: PocketSummary): string {
   if (p.shape === 'text') return 'a text caption, cuts no pocket';
-  return p.hidden ? 'hidden, so not cut' : depthOf(p);
+  if (p.hidden) return 'hidden, so not cut';
+  if (p.front)
+    return 'cuts nothing: it leaves an island of solid floor where it covers the other shapes of its group';
+  return depthOf(p);
+}
+
+const GROUP_CUTS: Record<NonNullable<PocketSummary['groupOp']>, string> = {
+  union: 'which cuts all its shapes as one pocket',
+  subtract: 'which cuts its other shapes less its front shape',
+  intersect: 'which cuts only where all its shapes overlap',
+  exclude: 'which cuts where its shapes do not overlap',
+};
+
+function groupOf(p: PocketSummary): string {
+  if (p.group === null) return '';
+  const op = p.groupOp ?? 'union';
+  return `in ${op} group ${quote(p.group)}, ${GROUP_CUTS[op]}`;
 }
 
 function pocketLine(p: PocketSummary): string {
@@ -111,7 +133,7 @@ function pocketLine(p: PocketSummary): string {
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
     cutOf(p),
-    p.group === null ? '' : `in group ${quote(p.group)}`,
+    groupOf(p),
   ].filter((part) => part !== '');
   const copy = p.repeat === null ? '' : ` (copy ${p.repeat.index} of ${p.repeat.of} of a repeat)`;
   return `- id ${quote(p.id)}${copy}: ${parts.join(', ')}.`;
