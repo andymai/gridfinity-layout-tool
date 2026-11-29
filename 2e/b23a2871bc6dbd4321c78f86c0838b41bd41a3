@@ -1,0 +1,27 @@
+src/shared/hooks/useAutoSave.ts
+  s_cbdce95362cca9::t_f203637f7af37e 22,61-77,108-110
+src/shared/hooks/useLayoutSwitcher.races.test.ts
+  s_cbdce95362cca9::t_d827304357d641 502-507
+  s_cbdce95362cca9::t_155299024d4597 13,20,481-501
+  s_cbdce95362cca9::t_8008187a3c1469 508
+src/shared/hooks/useAutoSave.tabs.test.ts
+  s_cbdce95362cca9::t_ed801c0ffcf20b 205-251
+src/shared/hooks/useLayoutSwitcher.ts
+  s_cbdce95362cca9::t_b6e1be6d8c2282 10,48,93-95,97-104,180-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2eb23a2871bc6dbd4321c78f86c0838b41bd41a3",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
