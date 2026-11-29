@@ -14,7 +14,6 @@ import { bridgeManager } from '@/shared/generation/bridge';
 import type { BinParams } from '@/features/bin-designer/types';
 import { LID_FIT_CLEARANCE, resolveLidCavityExtraMm } from '@/features/bin-designer/types';
 import { ISOMETRIC_DIRECTION, calculateIdealDistance } from './cameraFraming';
-import { acquireBridgeLease, liveBuilding } from './bridgeLease';
 import { THREE_COLORS } from '@/shared/hooks/useThemeEffect';
 import {
   binLipTopWorldZ,
@@ -109,6 +108,8 @@ async function renderThumbnail(
 
     // Checked here, at the head of the queue: a caller's own check went stale
     // while it waited for the renders before it.
+    // Loaded here, like three: background renders run only at idle time.
+    const { acquireBridgeLease, liveBuilding } = await import('./bridgeLease');
     const lease = await acquireBridgeLease('background', signal, EDITOR_IDLE_MAX_WAIT_MS);
     if (!lease) return null;
     let result: Awaited<ReturnType<typeof bridge.generateImmediate>>;

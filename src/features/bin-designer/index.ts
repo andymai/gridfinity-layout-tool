@@ -28,14 +28,9 @@ export {
 
 // --- Design preview ---
 // A proposed design shown over the live 3D view. It writes nothing to the
-// design until `applyDesignPreview` runs the caller's mutation; its build
-// loads with the designer chunk, so this entry stays light.
-export {
-  startDesignPreview,
-  clearDesignPreview,
-  applyDesignPreview,
-  finishDesignPreviewLeave,
-} from './utils/designPreview';
+// design until `applyDesignPreview` runs the caller's mutation. The calls load
+// the preview controller on first use, so this barrel stays light.
+export { startDesignPreview, clearDesignPreview, applyDesignPreview } from './designPreviewApi';
 export {
   isDesignPreviewActive,
   useDesignPreviewActive,

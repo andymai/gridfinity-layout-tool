@@ -77,6 +77,8 @@ function stubToDataURL(): void {
 
 import { regenerateThumbnail } from './thumbnailRegenerator';
 import { useDesignPreviewStore } from '../store/designPreview';
+// Loaded up front so the render's own dynamic import of it is instant.
+import { _resetBridgeLease } from './bridgeLease';
 import { bridgeManager } from '@/shared/generation/bridge';
 
 function makeMesh(
@@ -238,6 +240,7 @@ describe('regenerateThumbnail', () => {
   });
 
   it('waits for a design preview that is building before it sends', async () => {
+    _resetBridgeLease();
     generateImmediate.mockResolvedValue({ mesh: makeMesh() });
     const building = {
       id: 1,
@@ -252,7 +255,8 @@ describe('regenerateThumbnail', () => {
     const render = regenerateThumbnail(makeParams());
     // The render has reached the bridge; only the lease holds it now.
     await vi.waitFor(() => expect(bridgeManager.acquire).toHaveBeenCalled());
-    for (let i = 0; i < 20; i++) await Promise.resolve();
+    // Room for the lease module to load and answer; a granted lease sends at once.
+    await new Promise((resolve) => setTimeout(resolve, 100));
     expect(generateImmediate).not.toHaveBeenCalled();
 
     useDesignPreviewStore.setState({
