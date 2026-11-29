@@ -10,7 +10,8 @@
  * orientation (walls up, no overhangs, nothing to bridge).
  */
 
-import { exportSTEP, mesh, meshEdges, getKernelCapabilities } from 'brepjs';
+import { exportSTEP, mesh, meshEdges, getKernelCapabilities, translate } from 'brepjs';
+import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { ExportFormat, SlideTrayMeshData } from '../../bridge/types';
 import { buildSlideTray } from './slideRailBuilder';
@@ -37,6 +38,26 @@ export function slideInputForParams(params: BinParams): ReturnType<typeof slideI
 /** True when this design produces a tray worth exporting. */
 export function shouldGenerateSlideTray(params: BinParams): boolean {
   return resolveSlideGeometry(slideInputForParams(params)).tray !== null;
+}
+
+/**
+ * The tray resting on its rail in the bin's export frame, for the STEP
+ * assembly, or null when the design makes no tray. The rail fuses on before
+ * the translate stage lifts the body by `baseOffsetZ`, so the tray rides up
+ * by the same amount, as `SlideTrayMesh` does in the preview.
+ */
+export function buildSeatedSlideTray(params: BinParams): Shape3D | null {
+  const dims = deriveDimensions(params, true);
+  const input = slideInputFromDims(params, dims, isPartialMask(params.cellMask));
+  const { tray } = resolveSlideGeometry(input);
+  if (!tray) return null;
+  const solid = buildSlideTray(input);
+  if (!solid) return null;
+  try {
+    return translate(solid, [0, 0, dims.baseOffsetZ + tray.restZ]);
+  } finally {
+    solid.delete();
+  }
 }
 
 /**

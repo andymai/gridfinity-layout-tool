@@ -708,6 +708,39 @@ describe('useExport', () => {
 
       dom.restore();
     });
+
+    it('puts the slide tray in the ZIP when it is the only extra part', async () => {
+      setOversizedBin({
+        height: 6,
+        slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true },
+      });
+      mockExportSplitBin.mockResolvedValue({
+        pieces: [{ data: new ArrayBuffer(50), label: 'piece-1x1', col: 1, row: 1 }],
+      });
+      mockExportCombined.mockResolvedValue({
+        pieces: [
+          { data: new ArrayBuffer(30), label: 'bin' },
+          { data: new ArrayBuffer(20), label: 'slide-tray' },
+        ],
+        faceGroups: [],
+      });
+      const dom = mockDownloadDom();
+
+      const { result } = renderHook(() => useExport());
+      await act(async () => {
+        await result.current.downloadSplit('stl', {
+          style: 'descriptive',
+          customName: '',
+          format: 'stl',
+        });
+      });
+
+      expect(mockExportCombined).toHaveBeenCalledTimes(1);
+      const blob = mockCreateObjectURL.mock.calls[0][0] as Blob;
+      expect(await blob.text()).toContain('slide-tray.stl');
+
+      dom.restore();
+    });
   });
 
   // ─── Export attribution tests ────────────────────────────────────────────
