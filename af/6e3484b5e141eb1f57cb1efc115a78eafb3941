@@ -1,15 +1,15 @@
-src/core/sync/outbox.test.ts
-  s_cbdce95362cca9::t_c25044f38e94a7 20-23
-  s_cbdce95362cca9::t_5ee024fe341a43 111-163
-  s_cbdce95362cca9::t_f9ac80c6324abb 2-4
-src/test/indexedDbFaults.ts
-  s_cbdce95362cca9::t_81953ab00e61c8 23-24,34-35,39,47,51-56
-  s_cbdce95362cca9::t_1083fa8648fc04 57-58
 src/core/sync/outbox.ts
   s_cbdce95362cca9::t_22c25a41cdb1bf 130
-  s_cbdce95362cca9::t_8c9f0f5dcb6655 297
   s_cbdce95362cca9::t_e494d3cb7f4c0d 109-116,119-124,126,128-129,132,149-159,161
-  s_cbdce95362cca9::t_c54869a43c3907 118,160,162
+  s_cbdce95362cca9::t_8c9f0f5dcb6655 297
+  s_cbdce95362cca9::t_3e565a1c1cd033 118,160,162
+src/core/sync/outbox.test.ts
+  s_cbdce95362cca9::t_f9ac80c6324abb 2-4
+  s_cbdce95362cca9::t_5ee024fe341a43 111-163
+  s_cbdce95362cca9::t_c25044f38e94a7 20-23
+src/test/indexedDbFaults.ts
+  s_cbdce95362cca9::t_81953ab00e61c8 23-24,34-35,39,47,51-56
+  s_cbdce95362cca9::t_778ae70c0c8c73 57-58
 ---
 {
   "schema_version": "authorship/3.0.0",
