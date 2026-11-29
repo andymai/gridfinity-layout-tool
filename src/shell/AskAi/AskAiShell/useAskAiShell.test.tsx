@@ -104,6 +104,12 @@ describe('useAskAiShell', () => {
     expect(scroller.scrollTop).toBe(240);
   });
 
+  it('holds the dock width from the moment it opens, before the panel loads', () => {
+    useAskAiStore.getState().setOpen(true);
+    render(<App mode="layout" />);
+    expect(screen.getByTestId('mount').parentElement).toHaveClass('w-[392px]', 'flex-none');
+  });
+
   it('picks a dock from 1280 px, a side sheet below it, then the overlay and the sheet', () => {
     const forms: AskAiShellVariant[] = [
       askAiVariant(false, false, 1280),

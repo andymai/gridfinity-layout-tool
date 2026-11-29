@@ -47,7 +47,8 @@ export interface AskAiShell {
 
 // The right panel's width transition takes 200 ms; the grid fits to the room after it.
 const REFIT_DELAY_MS = 250;
-const DOCK_CLASS = 'flex h-full';
+// The dock holds its width while the panel's code loads, so the grid fits once, to the final room.
+const DOCK_CLASS = 'flex h-full w-[392px] flex-none';
 const DOCK_WIDTH = '392px';
 const SIDE_CLASS = 'absolute inset-y-0 right-0 z-30 flex shadow-[var(--shadow-floating)]';
 
