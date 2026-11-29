@@ -1,3 +1,21 @@
+/**
+ * Whether a dotted path stays within the lists it passes through: an index may
+ * name an item or the end of its list, and no more than `maxItems` in all.
+ */
+export function pathFits(settings: unknown, path: string, maxItems: number): boolean {
+  let at: unknown = settings;
+  for (const key of path.split('.')) {
+    if (Array.isArray(at)) {
+      if (!/^\d+$/.test(key)) return false;
+      const index = Number(key);
+      if (index > at.length || index >= maxItems) return false;
+    }
+    if (at === null || typeof at !== 'object') return true;
+    at = (at as Record<string, unknown>)[key];
+  }
+  return true;
+}
+
 /** A value at a dotted path of plain settings, or undefined when the path is not there. */
 export function valueAt(settings: unknown, path: string): unknown {
   let at: unknown = settings;

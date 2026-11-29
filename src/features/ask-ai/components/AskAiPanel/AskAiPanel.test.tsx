@@ -199,6 +199,22 @@ describe('AskAiPanel', () => {
     });
   });
 
+  it('says when the checks could not run, and sends nothing', async () => {
+    const adapter = {
+      place: () => 'app/layout',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.reject(new Error('offline'))),
+    };
+    render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('The checks could not run');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('asks before reads again after New chat, unless the reader chose Always allow', async () => {
     useAskAiPrefs.getState().allowReadsForChat();
     fetchMock.mockResolvedValueOnce(

@@ -26,12 +26,15 @@ export function shownBaseplateParams(): StoredBaseplateParams {
   );
 }
 
-export function storedGenerationInput(): StoredGenerationInput {
+/** The generation input of the shown settings, or of the given ones. */
+export function storedGenerationInput(
+  stored: StoredBaseplateParams = shownBaseplateParams()
+): StoredGenerationInput {
   const { layout } = useLayoutStore.getState();
   const bedWidthMm = layout.printBedSize;
   const bedDepthMm = layout.printBedDepth ?? layout.printBedSize;
   const params = buildFullParams(
-    shownBaseplateParams(),
+    stored,
     layout.drawer.width,
     layout.drawer.depth,
     layout.gridUnitMm,

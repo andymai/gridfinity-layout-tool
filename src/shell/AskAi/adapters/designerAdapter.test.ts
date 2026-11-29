@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
+import { useLayoutStore } from '@/core/store';
+import { mm } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
 import { checkDesign, designerAdapter, designerPlace } from './designerAdapter';
 
@@ -55,6 +57,19 @@ describe('checkDesign', () => {
     expect(checkDesign(params)).toEqual([]);
     expect(checkDesign({ ...params, width: 16, depth: 16 })).toContainEqual(
       expect.objectContaining({ code: 'needsSplit', severity: 'warning' })
+    );
+  });
+
+  it('checks the bed of the open layout, and a part that prints whole past it', () => {
+    const params = useDesignerStore.getState().params;
+    useLayoutStore.setState((state) => ({
+      layout: { ...state.layout, printBedSize: mm(180), printBedDepth: mm(180) },
+    }));
+    expect(checkDesign({ ...params, width: 5, depth: 5 })).toContainEqual(
+      expect.objectContaining({ code: 'needsSplit', mm: 180 })
+    );
+    expect(checkDesign({ ...params, width: 8, depth: 8, splitToFitBed: false })).toContainEqual(
+      expect.objectContaining({ code: 'partOverBed', severity: 'problem' })
     );
   });
 

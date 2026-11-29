@@ -17,4 +17,9 @@ describe('lazyAdapter', () => {
     expect(adapter.place()).toBe('app/designer/shape');
     expect(load).toHaveBeenCalledTimes(2);
   });
+
+  it('fails a check when its code cannot load, instead of finding nothing', async () => {
+    const adapter = lazyAdapter(() => Promise.reject(new Error('offline')), 'app/designer');
+    await expect(adapter.check?.()).rejects.toThrow();
+  });
 });

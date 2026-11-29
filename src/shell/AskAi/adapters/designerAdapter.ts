@@ -1,7 +1,7 @@
 import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
-import { readPrinterSettings } from '@/core/storage';
+import { useLayoutStore } from '@/core/store';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
@@ -10,6 +10,7 @@ import { checkLidCompatibility } from '@/features/bin-designer/utils/lidCompatib
 import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
+import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
 
@@ -38,12 +39,15 @@ export function checkDesign(params: BinParams): CheckFinding[] {
       });
     }
   }
-  const settings = readPrinterSettings();
-  if (isOk(settings)) {
-    const bed = settings.value.printBedMm;
-    if (binNeedsSplit(params, binBedFit(params, bed.width, bed.depth))) {
-      findings.push({ code: 'needsSplit', severity: 'warning', mm: bed.width });
-    }
+  // The bin prints on the open layout's bed, as the designer's own split does.
+  const { layout } = useLayoutStore.getState();
+  const bedWidth = layout.printBedSize;
+  const bedDepth = layout.printBedDepth ?? layout.printBedSize;
+  const fit = binBedFit(params, bedWidth, bedDepth);
+  if (!slantedBinFitsBed(params, bedWidth, bedDepth) || fit.keptWhole) {
+    findings.push({ code: 'partOverBed', severity: 'problem', mm: bedWidth });
+  } else if (binNeedsSplit(params, fit)) {
+    findings.push({ code: 'needsSplit', severity: 'warning', mm: bedWidth });
   }
   return findings.slice(0, 30);
 }

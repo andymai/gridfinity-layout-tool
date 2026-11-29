@@ -175,9 +175,9 @@ export function useBaseplatePanelDerived(): BaseplatePanelDerived {
       baseplateParams: state.layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS,
     }))
   );
-  // The readouts follow a preview of proposed settings, as the plate does.
-  const previewParams = useBaseplatePageStore((s) => s.previewParams);
-  const baseplateParams = previewParams ?? storedParams;
+  // The panel shows and edits the layout's own settings, even while the plate
+  // shows a preview: its edits derive whole patches from these values.
+  const baseplateParams = storedParams;
   const exportFormat = useBaseplatePageStore((s) => s.exportFileNameConfig.format);
 
   const synced = baseplateParams.syncWithLayout !== false;

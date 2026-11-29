@@ -5,18 +5,25 @@ import { useLayoutStore } from '@/core/store';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { isBaseplateCall } from '@/features/ask-ai/utils/baseplateCalls';
 import type { BaseplateCallData } from '@/features/ask-ai/utils/baseplateCalls';
-import {
-  setBaseplatePreview,
-  useBaseplatePageStore,
-} from '@/features/baseplate/store/baseplatePageStore';
+import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
+import { storedGenerationInput } from '@/features/baseplate/hooks/storedGenerationInput';
+import { setBaseplatePreview } from '@/features/baseplate/store/baseplatePageStore';
+import { computeBaseplateTiling } from '@/features/baseplate/utils/splitPlanner';
 
 // A plate within this much of the drawer fits; the panel rounds to tenths too.
 const FIT_SLACK_MM = 0.05;
 
-/** The baseplate page's checks: pieces past the print bed, and a plate past the measured drawer. */
+/**
+ * The baseplate page's checks, on the layout's own settings even while a
+ * preview shows others: pieces past the print bed, and a plate past the
+ * measured drawer.
+ */
 export function checkBaseplate(): CheckFinding[] {
   const findings: CheckFinding[] = [];
-  const over = useBaseplatePageStore.getState().tiling?.bedOverages ?? [];
+  const { activeLayoutId, layout } = useLayoutStore.getState();
+  if (!isRealLayoutId(activeLayoutId)) return findings;
+  const live = storedGenerationInput(layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS);
+  const over = computeBaseplateTiling(live.params, live.bedWidthMm, live.bedDepthMm).bedOverages;
   if (over.length > 0) {
     findings.push({
       code: 'pieceOverBed',
@@ -25,9 +32,8 @@ export function checkBaseplate(): CheckFinding[] {
       names: over.slice(0, 5).map((piece) => piece.label.slice(0, 48)),
     });
   }
-  const { activeLayoutId, layout } = useLayoutStore.getState();
   const measured = layout.drawer.measuredMm;
-  if (isRealLayoutId(activeLayoutId) && measured) {
+  if (measured) {
     const plate = summarizeBaseplate(layout).plateMm;
     const overMm = Math.max(plate.width - measured.width, plate.depth - measured.depth);
     if (overMm > FIT_SLACK_MM) {
@@ -45,8 +51,11 @@ export const baseplateAdapter: AskAiAdapter = {
   place: () => 'app/baseplate',
   openDesign: () => null,
   preview: (call) => {
-    const params = isBaseplateCall(call) ? (call.data as BaseplateCallData).params : null;
-    if (params !== null) setBaseplatePreview(params);
+    if (!isBaseplateCall(call)) return;
+    const data = call.data as BaseplateCallData;
+    // A card stays in the chat across layouts; it shows only on its own.
+    if (data.params === null || data.layoutId !== useLayoutStore.getState().activeLayoutId) return;
+    setBaseplatePreview(data.params);
   },
   clearPreview: () => setBaseplatePreview(null),
   check: () => Promise.resolve(checkBaseplate()),

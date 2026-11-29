@@ -187,6 +187,26 @@ describe('applyChange', () => {
   });
 });
 
+describe('a request with changes for two tools', () => {
+  it('sends both back at once, since one Apply would approve both', async () => {
+    const prepared = await prepareCalls(
+      [
+        { id: 'l', name: 'propose_changes', input: addAt(3) },
+        {
+          id: 'b',
+          name: 'propose_baseplate_changes',
+          input: { summary: 'Magnets', set: [{ path: 'magnetHoles', value: true }] },
+        },
+      ],
+      t
+    );
+    expect(prepared.map((call) => call.settled)).toEqual([
+      expect.objectContaining({ outcome: 'refused' }),
+      expect.objectContaining({ outcome: 'refused' }),
+    ]);
+  });
+});
+
 describe('the design and baseplate reads', () => {
   const port = {
     listDesignSummaries: () =>

@@ -7059,6 +7059,8 @@ const en: Record<string, string> = {
   'askAi.command.planGridSize':
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.check': 'Run the checks of this tool and explain what they find',
+  'askAi.command.checkFailed':
+    'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',

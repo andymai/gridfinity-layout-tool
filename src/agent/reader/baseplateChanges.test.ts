@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
-import { mm } from '@/core/types';
+import { gridUnits, mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import { prepareBaseplateChanges } from './baseplateChanges';
 
@@ -66,6 +66,27 @@ describe('prepareBaseplateChanges', () => {
   it('refuses a value that the app would quietly change', () => {
     const prepared = run([{ path: 'paddingAnchor', value: 'middle' }]);
     expect(prepared.kind).toBe('refused');
+  });
+
+  it('refuses an index past the end of a list, before it builds anything', () => {
+    const split = prepareBaseplateChanges(
+      { ...stored, splitOverride: { cols: [gridUnits(2), gridUnits(2)], rows: [gridUnits(3)] } },
+      {
+        summary: 'Split',
+        set: [{ path: 'splitOverride.cols.4294967294', value: 1 }],
+      }
+    );
+    expect(split).toMatchObject({
+      kind: 'refused',
+      data: { path: 'splitOverride.cols.4294967294' },
+    });
+  });
+
+  it('takes an object in any key order', () => {
+    const prepared = run([
+      { path: 'screwHoles', value: { headStyle: 'countersink', diameter: 3.4, enabled: true } },
+    ]);
+    expect(prepared.kind).toBe('preview');
   });
 
   it('takes nothing but the tool input', () => {

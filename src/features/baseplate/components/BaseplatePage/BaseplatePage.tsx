@@ -34,6 +34,7 @@ import { useBaseplateLibraryInit } from '../../hooks/useBaseplateLibraryInit';
 import { useBaseplateAutoSave } from '../../hooks/useBaseplateAutoSave';
 import { useBaseplateExport } from '../../hooks/useBaseplateExport';
 import { useBaseplateUndo } from '../../hooks/useBaseplateUndo';
+import { useEndPreviewOnRestore } from '../../hooks/useEndPreviewOnRestore';
 import { BaseplateMenuItems, BaseplateSelector } from '../BaseplateSelector';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import { generateBaseplateFileName, toNamingParams } from '../../utils/fileNaming';
@@ -125,6 +126,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
     useBaseplateExport();
   // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
   const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
+  useEndPreviewOnRestore();
   useEffect(() => {
     return () => useBaseplatePageStore.getState().setPreviewParams(null);
   }, [activeLayoutId]);

@@ -15,6 +15,7 @@ import type {
   MyDesignsData,
   MyLayoutsData,
   MySettingsData,
+  ProposeBaseplateChangesData,
   ProposeChangesData,
   ReadMyBaseplateData,
   ReadMyDesignData,
@@ -182,12 +183,15 @@ export function prepareCalls(
   t: TFunction,
   openDesign: () => OpenDesign | null = () => null
 ): Promise<PreparedCall[]> {
-  // One card applies one set of each kind; more than one goes back to the model at once.
+  // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
+  const mixed = count(PROPOSE_CHANGES) > 0 && count(PROPOSE_BASEPLATE_CHANGES) > 0;
   const several: Readonly<Record<string, unknown>> = {
-    ...(count(PROPOSE_CHANGES) > 1 ? { [PROPOSE_CHANGES]: SEVERAL_SETS } : {}),
-    ...(count(PROPOSE_BASEPLATE_CHANGES) > 1
-      ? { [PROPOSE_BASEPLATE_CHANGES]: SEVERAL_BASEPLATE_SETS }
+    ...(mixed || count(PROPOSE_CHANGES) > 1
+      ? { [PROPOSE_CHANGES]: mixed ? MIXED_LAYOUT_SETS : SEVERAL_SETS }
+      : {}),
+    ...(mixed || count(PROPOSE_BASEPLATE_CHANGES) > 1
+      ? { [PROPOSE_BASEPLATE_CHANGES]: mixed ? MIXED_BASEPLATE_SETS : SEVERAL_BASEPLATE_SETS }
       : {}),
   };
   return Promise.all(
@@ -208,6 +212,15 @@ export function prepareCalls(
 }
 
 const OTHER_LAYOUT = 'Nothing changed: the reader opened another layout before applying.';
+
+const MIXED =
+  'The layout and the baseplate take their changes in separate cards, each in its own tool. Propose one of them now, and the other in a later answer.';
+const MIXED_LAYOUT_SETS: ProposeChangesData = { outcome: 'refused', change: null, reason: MIXED };
+const MIXED_BASEPLATE_SETS: ProposeBaseplateChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: MIXED,
+};
 
 /**
  * Applies a change that the reader approved, on the layout as it is now: the

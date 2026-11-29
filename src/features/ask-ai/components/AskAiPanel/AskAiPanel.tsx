@@ -180,9 +180,14 @@ export function AskAiPanel({
       check: (typed) => {
         setDraft('');
         void (async () => {
-          // A check that fails sends no findings, and the answer says that it found nothing.
-          const findings = await (adapter?.check?.() ?? Promise.resolve([])).catch(() => []);
-          ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
+          try {
+            const findings = (await adapter?.check?.()) ?? [];
+            ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
+          } catch {
+            // A failed check asks nothing: no findings would read as a clean result.
+            setDraft(typed);
+            setCommandError(t('askAi.command.checkFailed'));
+          }
         })();
       },
     });

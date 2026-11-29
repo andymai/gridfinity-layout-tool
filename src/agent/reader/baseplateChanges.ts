@@ -3,7 +3,10 @@ import { getCommandSchema } from '@/core/cqrs/validation/schemas';
 import type { StoredBaseplateParams } from '@/core/types';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import { valueAt, withValueAt } from './settingsPatch';
+import { pathFits, valueAt, withValueAt } from './settingsPatch';
+
+// The most items a list in the baseplate settings may hold, such as split columns.
+const MAX_LIST_ITEMS = 100;
 
 /** Every setting a baseplate change may set. The drawer size is the layout's, not the plate's. */
 export const BASEPLATE_KEYS: readonly (keyof StoredBaseplateParams)[] = [
@@ -70,7 +73,19 @@ const refused = (path: string | null, reason: string): PreparedBaseplate => ({
   data: { outcome: 'refused', path, reason: reason.slice(0, 400) },
 });
 
-const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+// Objects compare by their entries, not their key order; lists by their order.
+function stable(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([key, item]) => [key, stable(item)])
+  );
+}
+
+const same = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(stable(a)) === JSON.stringify(stable(b));
 
 /**
  * Runs proposed baseplate changes on the settings as they are now: each path
@@ -89,6 +104,9 @@ export function prepareBaseplateChanges(
     const key = change.path.split('.')[0];
     if (!KEYS.has(key)) {
       return refused(change.path, `${key} is not a baseplate setting.`);
+    }
+    if (!pathFits(params, change.path, MAX_LIST_ITEMS)) {
+      return refused(change.path, 'The index is past the end of its list.');
     }
     params = withValueAt(params, change.path, change.value);
   }

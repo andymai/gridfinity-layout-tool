@@ -18,6 +18,7 @@ export const CHECK_CODES = [
   'featureUnavailable',
   'lidIssue',
   'needsSplit',
+  'partOverBed',
   'pieceOverBed',
   'plateOverDrawer',
 ] as const;
@@ -75,6 +76,8 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `The lid check reports ${key}.`;
       case 'needsSplit':
         return `The bin is larger than the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed, so it prints in pieces.`;
+      case 'partOverBed':
+        return `The bin is larger than the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed at every angle, and it prints whole, so it does not fit this bed.`;
       case 'pieceOverBed':
         return `${finding.count === 1 ? '1 baseplate piece is' : `${finding.count ?? 'Some'} baseplate pieces are`} larger than the print bed${names}.`;
       case 'plateOverDrawer':
