@@ -94,7 +94,13 @@ describe('the golden set', () => {
   it('has unique ids, a question in every case, and two turns for a follow-up', () => {
     expect(new Set(GOLDEN.map((c) => c.id)).size).toBe(GOLDEN.length);
     for (const c of GOLDEN) {
-      expect(c.turns.length).toBe(c.group === 'followup' ? 2 : 1);
+      if (c.group === 'longchat') {
+        // The chat condenses part way, after more turns than compaction keeps.
+        expect(c.compactAfter, c.id).toBeGreaterThan(4);
+        expect(c.turns.length, c.id).toBeGreaterThan(c.compactAfter ?? Infinity);
+      } else {
+        expect(c.turns.length).toBe(c.group === 'followup' ? 2 : 1);
+      }
       // An app door case is in the app, at a place that the context names.
       expect(c.page.startsWith(c.door === 'app' ? 'app/' : '/')).toBe(true);
       for (const source of c.sources) expect(source.startsWith('/')).toBe(true);

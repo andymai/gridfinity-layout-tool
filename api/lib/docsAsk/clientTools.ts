@@ -9,6 +9,7 @@ import {
   DESIGN_CHANGES_UNAVAILABLE,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_DESIGN_CHANGES,
+  READER_LIMITS,
   formatMyDesigns,
   formatProposeDesignChanges,
   formatProposeBaseplateChanges,
@@ -58,9 +59,33 @@ export interface ClientTool {
   /** What the model reads when the reader says no, for a tool whose no is not a refusal to share. */
   readonly declined?: string;
   readonly unavailable?: string;
+  /** The data that an earlier, compact turn keeps; it must still pass `output`. Absent: all of it. */
+  compact?(data: unknown): unknown;
 }
 
 export type ClientTools = ReadonlyMap<string, ClientTool>;
+
+// A layout read past this size keeps its bins, ids, places and sizes, and
+// counts each bin's items instead of listing them.
+const LAYOUT_COMPACT_CHARS = 6000;
+
+function compactLayoutRead(data: unknown): unknown {
+  const parsed = readMyLayoutData.safeParse(data);
+  if (!parsed.success || parsed.data.layout === null) return data;
+  if (formatReadMyLayout(parsed.data).length <= LAYOUT_COMPACT_CHARS) return data;
+  const { layout } = parsed.data;
+  return {
+    layout: {
+      ...layout,
+      bins: layout.bins.map((bin) => ({
+        ...bin,
+        items: [],
+        // The trimmed copy must still pass the read's schema on each rebuild.
+        moreItems: Math.min(READER_LIMITS.COUNT, bin.moreItems + bin.items.length),
+      })),
+    },
+  };
+}
 
 const READS: readonly (readonly [string, ClientTool])[] = [
   [
@@ -81,6 +106,7 @@ const READS: readonly (readonly [string, ClientTool])[] = [
       step: { key: 'readLayout' },
       output: readMyLayoutData,
       format: (data) => formatReadMyLayout(data as ReadMyLayoutData),
+      compact: compactLayoutRead,
     },
   ],
   [

@@ -35,6 +35,8 @@ export type RateLimitAction =
   | 'community.print'
   | 'docs.ask'
   | 'app.ask'
+  | 'docs.compact'
+  | 'app.compact'
   | 'mcp.call'
   | 'docs.feedback';
 
@@ -134,7 +136,11 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // posting a print is the same order of deliberate act as publishing a design.
   'community.print': { limit: 10, windowSeconds: 24 * 60 * 60 }, // 10/day per user
   'docs.ask': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP; the daily spend cap backs it
-  'app.ask': { limit: 20, windowSeconds: 60 * 60 }, // Ask AI in the app, with its own spend cap
+  // Ask AI in the app: editing chats run long, and its own spend cap backs it.
+  'app.ask': { limit: 60, windowSeconds: 60 * 60 }, // 60/hour per IP
+  // Compaction in place condenses a chat at most once every few questions.
+  'docs.compact': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP
+  'app.compact': { limit: 20, windowSeconds: 60 * 60 }, // 20/hour per IP
   'docs.feedback': { limit: 60, windowSeconds: 60 * 60 }, // 60/hour per IP
   // Hosted MCP clients share egress IPs across their users, so the per-IP
   // limit is loose; the daily cap in api/mcp.ts bounds the total.

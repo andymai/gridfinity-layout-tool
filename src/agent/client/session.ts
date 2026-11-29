@@ -1,26 +1,46 @@
 import {
-  MAX_TURNS,
-  answerText,
-  appliedChanges,
-  changeCalls,
+  AUTO_COMPACT_FILL,
+  AUTO_COMPACT_TURNS,
+  KEEP_TURNS,
+  MAX_FOCUS_CHARS,
+  chatFill,
+  reportedSize,
+  condensedOf,
+  moveEarlier,
+  summaryField,
+} from './condense';
+import {
   changedLayout,
+  condensed,
   hasToolCall,
   isPlanView,
   loadConversation,
   messageText,
   newConversation,
+  restarted,
   saveConversation,
   commandShares,
   sharedData,
   withTurn,
   withoutLastTurn,
 } from './history';
-import { askCommand } from '@/agent/contract/commands';
+import type { Conversation } from './history';
 import type { AskCommand } from '@/agent/contract/commands';
-import type { Conversation, StoredTurn } from './history';
+import {
+  STREAM_NOTICES,
+  errorNotice,
+  exchange,
+  answeredSteps,
+  isCall,
+  restoredExchanges,
+  resultOf,
+  sendable,
+  settleSteps,
+  signedTurn,
+  statusOf,
+} from './exchange';
 import { readEvents } from './stream';
 import type {
-  BrowserCall,
   CallResult,
   Exchange,
   NoticeCode,
@@ -47,66 +67,7 @@ export type {
   StepKind,
 } from './sessionTypes';
 
-const statusOf = (exchange: Exchange): Exchange['status'] => exchange.status;
-
-export function isLive(exchange: Exchange): boolean {
-  return exchange.status === 'waiting' || exchange.status === 'streaming';
-}
-
-const STREAM_NOTICES: ReadonlySet<string> = new Set(['refusal', 'truncated', 'resting']);
-
-function errorNotice(status: number, code: unknown): NoticeCode {
-  if (code === 'RESTING') return 'resting';
-  if (status === 429) return 'rateLimited';
-  if (status === 413) return 'tooLong';
-  if (code === 'busy') return 'busy';
-  return 'failed';
-}
-
-function isCall(value: unknown): value is BrowserCall {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { id?: unknown }).id === 'string' &&
-    typeof (value as { name?: unknown }).name === 'string'
-  );
-}
-
-const sendable = (turns: readonly StoredTurn[]): unknown[] =>
-  turns.map(({ traceId: _local, plans: _drawn, ...turn }) => turn);
-
-function exchange(id: number, question: string, page: string, command?: AskCommand): Exchange {
-  return {
-    id,
-    question,
-    page,
-    ...(command === undefined ? {} : { command }),
-    text: '',
-    thinking: '',
-    steps: [],
-    plans: {},
-    status: 'waiting',
-    request: null,
-    personal: false,
-    notice: null,
-    applied: false,
-    traceId: null,
-    feedback: null,
-    stored: false,
-  };
-}
-
-// A stored command that no longer parses asks again as a plain question.
-function storedCommand(value: unknown): AskCommand | undefined {
-  const parsed = askCommand.safeParse(value);
-  return parsed.success ? parsed.data : undefined;
-}
-
-function settleSteps(current: Exchange): void {
-  current.steps = current.steps.map((step) =>
-    step.state === 'running' ? { ...step, state: 'error' } : step
-  );
-}
+export { isLive } from './exchange';
 
 /**
  * The Ask AI session that both panels run: it sends questions and the reader's
@@ -119,7 +80,6 @@ export function createSession(host: SessionHost): Session {
   let conversation: Conversation | null = null;
   let controller: AbortController | null = null;
   let nextId = 1;
-  // A request that needs no decision, held until the request that brought it ends.
   // An answer that arrives while the stream that asked is still open waits
   // for that stream to settle, because one request runs at a time.
   let queued: { readonly target: Exchange; readonly answer: RequestAnswer } | null = null;
@@ -155,8 +115,88 @@ export function createSession(host: SessionHost): Session {
 
   function keep(next: Conversation): void {
     conversation = next;
-    state.full = next.turns.length >= MAX_TURNS;
+    state.fill = chatFill(next);
     saveConversation(host.storage(), host.storageKey, next);
+  }
+
+  // A full chat of a few huge turns condenses too: the server keeps fewer of them.
+  const condensable = (): boolean => {
+    const turns = chat().turns.length;
+    return turns > KEEP_TURNS || (turns > 0 && (state.fill ?? 0) > AUTO_COMPACT_FILL);
+  };
+
+  // The server could not verify the chat, so it starts a new chain. The
+  // answers so far stay readable behind the divider.
+  function restart(): void {
+    moveEarlier(state, Infinity);
+    keep(restarted(chat()));
+  }
+  // A function, so a check after an await reads the controller as it is then.
+  const busy = (): boolean => controller !== null;
+  const canCompact = (): boolean => !busy() && condensable();
+
+  // Condensing signs the chain again, which moves the head that a waiting
+  // request or a saved envelope signed, so neither can go on after it.
+  function abandonOpen(): void {
+    queued = null;
+    abandonRequests();
+    for (const id of unanswered.keys()) {
+      const target = state.exchanges.find((item) => item.id === id);
+      if (target) target.notice = 'appliedNoAnswer';
+    }
+    unanswered.clear();
+  }
+
+  async function condense(focus: string | undefined, signal: AbortSignal): Promise<boolean> {
+    const started = generation;
+    abandonOpen();
+    const before = chat();
+    const { analytics } = host.settings();
+    const wanted = focus?.trim().slice(0, MAX_FOCUS_CHARS);
+    state.compacting = true;
+    changed();
+    try {
+      const response = await post(
+        {
+          op: 'compact',
+          sessionId: before.sessionId,
+          ...summaryField(before),
+          turns: sendable(before.turns),
+          ...(wanted ? { focus: wanted } : {}),
+          analytics,
+        },
+        signal
+      );
+      const body: unknown = await response.json().catch(() => null);
+      if (started !== generation || chat() !== before) return false;
+      if ((body as { code?: unknown } | null)?.code === 'RESTING') state.resting = true;
+      if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
+        restart();
+        return false;
+      }
+      const next = response.ok ? condensedOf(body) : null;
+      if (next === null) return false;
+      moveEarlier(state, before.turns.length - next.turns.length);
+      keep(condensed(before, next));
+      return true;
+    } catch {
+      return false;
+    } finally {
+      state.compacting = false;
+      changed();
+    }
+  }
+
+  async function compact(focus?: string): Promise<boolean> {
+    if (!canCompact()) return false;
+    const abort = new AbortController();
+    controller = abort;
+    try {
+      return await condense(focus, abort.signal);
+    } finally {
+      controller = null;
+      changed();
+    }
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
@@ -200,10 +240,15 @@ export function createSession(host: SessionHost): Session {
     current.status = 'streaming';
     changed();
     let roundEnded = false;
+    let overBudget = false;
     for await (const { event, data } of readEvents(body)) {
       const payload = data as Record<string, unknown>;
       if (event === 'start') {
         current.traceId = typeof payload.traceId === 'string' ? payload.traceId : null;
+        if (typeof payload.dropped === 'number' && payload.dropped > 0) {
+          restart();
+          current.notice = 'earlierDropped';
+        }
       } else if (event === 'step') {
         const step = payload as unknown as Step;
         const at = current.steps.findIndex((s) => s.id === step.id);
@@ -225,6 +270,7 @@ export function createSession(host: SessionHost): Session {
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;
         if (payload.code === 'resting') state.resting = true;
+        if (payload.code === 'tooLong') overBudget = true;
       } else if (event === 'error') {
         current.status = 'error';
         current.notice = errorNotice(500, payload.code);
@@ -242,22 +288,25 @@ export function createSession(host: SessionHost): Session {
         // A reload shows only the last message, so the live view does too.
         if (messages.length > 0) current.text = messageText(messages.at(-1));
         const turn = payload.turn as Record<string, unknown> | undefined;
+        const size = reportedSize(payload.size, overBudget);
+        const sized = (next: Conversation): Conversation => (size ? { ...next, size } : next);
         if (turn && typeof turn.signature === 'string') {
           keep(
             // The turn goes back whole, as the server signed it, so a field that a newer
             // server adds survives a page that an older deploy loaded.
-            withTurn(chat(), {
-              ...turn,
-              question: String(turn.question),
-              page: String(turn.page),
-              locale: String(turn.locale),
-              signature: turn.signature,
-              messages,
-              ...(current.traceId ? { traceId: current.traceId } : {}),
-              ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
-            })
+            sized(
+              withTurn(chat(), {
+                ...turn,
+                ...signedTurn(turn, turn.signature, messages),
+                ...(current.personal ? { personal: true as const } : {}),
+                ...(current.traceId ? { traceId: current.traceId } : {}),
+                ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
+              })
+            )
           );
           current.stored = true;
+        } else if (size) {
+          keep(sized(chat()));
         }
       }
       changed();
@@ -305,6 +354,11 @@ export function createSession(host: SessionHost): Session {
   async function ask(question: string, page: string, command?: AskCommand): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
+    const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
+    const started = generation;
+    if (full) await compact();
+    // New chat during the compaction ends this question too.
+    if (busy() || started !== generation) return;
     abandonRequests();
     const current = push(text, page, command);
     const { analytics, locale } = host.settings();
@@ -313,24 +367,37 @@ export function createSession(host: SessionHost): Session {
     current.personal =
       commandShares(command) ||
       before.turns.some(sharedData) ||
+      before.summary?.shared === true ||
       state.exchanges.some((earlier) => earlier.personal);
     const abort = new AbortController();
     controller = abort;
     changed();
-    try {
-      const response = await post(
+    const send = (): Promise<Response> => {
+      const now = chat();
+      return post(
         {
           op: 'ask',
-          sessionId: before.sessionId,
+          sessionId: now.sessionId,
           question: text,
           page,
           locale,
-          turns: sendable(before.turns),
+          ...summaryField(now),
+          turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
           analytics,
         },
         abort.signal
       );
+    };
+    try {
+      let response = await send();
+      // A chat that grew past the budget in one turn condenses, and the question goes again once.
+      if (
+        response.status === 413 &&
+        chat().turns.length > 0 &&
+        (await condense(undefined, abort.signal))
+      )
+        response = await send();
       if (!response.ok || !response.body) {
         await failed(current, response, false);
         return;
@@ -364,19 +431,11 @@ export function createSession(host: SessionHost): Session {
     const abort = new AbortController();
     controller = abort;
     changed();
-    const results = await Promise.all(request.calls.map((call) => resultOf(call, answer)));
-    const declined = new Set(
-      results.filter((result) => result.status === 'declined').map((result) => result.callId)
+    const results = await Promise.all(
+      request.calls.map((call) => resultOf(call, answer, host.apply))
     );
     const asked = new Map(request.calls.map((call) => [call.id, call]));
-    target.steps = target.steps.map((step) => {
-      const call = asked.get(step.id);
-      if (call === undefined) return step;
-      if (!declined.has(step.id)) return { ...step, state: 'done' };
-      // The host's label replaces the server's, key and values with it.
-      const { key: _key, vars: _vars, ...rest } = step;
-      return { ...rest, state: 'done', label: host.declinedLabel(call) };
-    });
+    target.steps = answeredSteps(target.steps, asked, results, host.declinedLabel);
     if (results.some((result) => result.status === 'shared')) target.personal = true;
     const appliedNow = results.some(
       (result) =>
@@ -402,6 +461,7 @@ export function createSession(host: SessionHost): Session {
           sessionId: before.sessionId,
           pending: sent.pending,
           results: sent.results,
+          ...summaryField(before),
           turns: sendable(before.turns),
           analytics,
         },
@@ -433,24 +493,6 @@ export function createSession(host: SessionHost): Session {
     }
   }
 
-  // A call that this browser could not run goes as unavailable either way.
-  async function resultOf(call: PreparedCall, answer: RequestAnswer): Promise<CallResult> {
-    if (call.settled !== undefined)
-      return { callId: call.id, status: 'shared', data: call.settled };
-    if (call.unavailable) return { callId: call.id, status: 'unavailable' };
-    const change = call.kind === 'change';
-    if ((change ? answer.changes : answer.reads) !== true) {
-      return { callId: call.id, status: 'declined' };
-    }
-    if (!change) return { callId: call.id, status: 'shared', data: call.data };
-    if (host.apply === undefined) return { callId: call.id, status: 'unavailable' };
-    try {
-      return { callId: call.id, status: 'shared', data: await host.apply(call) };
-    } catch {
-      return { callId: call.id, status: 'unavailable' };
-    }
-  }
-
   function stop(): void {
     generation++;
     queued = null;
@@ -460,25 +502,10 @@ export function createSession(host: SessionHost): Session {
   function restore(): void {
     if (state.exchanges.length > 0) return;
     const restored = chat();
-    state.full = restored.turns.length >= MAX_TURNS;
-    // Shared data stays in the model's context for the rest of the chat.
-    let shared = false;
-    state.exchanges = restored.turns.map((turn) => ({
-      ...exchange(nextId++, turn.question, turn.page, storedCommand(turn.command)),
-      text: answerText(turn),
-      steps: changeCalls(turn).map(({ id, summary }) => ({
-        id,
-        kind: 'change' as const,
-        state: 'done' as const,
-        label: summary,
-      })),
-      plans: { ...turn.plans },
-      personal: (shared ||= sharedData(turn)),
-      applied: appliedChanges(turn),
-      traceId: turn.traceId ?? null,
-      status: 'done' as const,
-      stored: true,
-    }));
+    state.fill = chatFill(restored);
+    const shown = restoredExchanges(restored, () => nextId++);
+    state.earlier = shown.earlier;
+    state.exchanges = shown.exchanges;
     changed();
   }
 
@@ -487,9 +514,8 @@ export function createSession(host: SessionHost): Session {
     if (!last || controller) return;
     const sent = unanswered.get(last.id);
     if (sent) {
-      const abort = new AbortController();
-      controller = abort;
-      await resume(last, sent, abort);
+      controller = new AbortController();
+      await resume(last, sent, controller);
       return;
     }
     // Its question asked again could propose the same changes again.
@@ -503,6 +529,7 @@ export function createSession(host: SessionHost): Session {
     stop();
     unanswered.clear();
     keep(newConversation(host.newId));
+    state.earlier = [];
     state.exchanges = [];
     changed();
   }
@@ -528,7 +555,9 @@ export function createSession(host: SessionHost): Session {
     stop,
     retry,
     newChat,
+    compact,
+    canCompact,
     sendFeedback,
-    busy: () => controller !== null,
+    busy,
   };
 }

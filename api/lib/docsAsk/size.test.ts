@@ -1,0 +1,69 @@
+import { describe, expect, it } from 'vitest';
+import type { AskCorpus } from './corpus.js';
+import { SYSTEM_PROMPT } from './prompt.js';
+import {
+  MAX_BODY_BYTES,
+  SIZE_BUDGET_TOKENS,
+  chatSize,
+  estimateTokens,
+  messageTokens,
+  requestTokens,
+  roundTokens,
+} from './size.js';
+
+const corpus: AskCorpus = { version: 'test', map: 'map', pages: {} };
+
+describe('the chat size', () => {
+  it('estimates three bytes of JSON as one token, rounded up', () => {
+    expect(estimateTokens('ab')).toBe(2);
+    expect(estimateTokens({ a: 'é' })).toBe(Math.ceil(Buffer.byteLength('{"a":"é"}') / 3));
+  });
+
+  it('estimates a request from the system prompt, the page map, the tools and the messages', () => {
+    const bare = requestTokens(corpus, [], []);
+    expect(bare).toBeGreaterThan(SYSTEM_PROMPT.length / 3);
+    const messages = [{ role: 'user' as const, content: 'x'.repeat(3000) }];
+    expect(requestTokens(corpus, [], messages)).toBeGreaterThan(bare + 999);
+  });
+
+  it('leaves out the signatures of thinking blocks, which are opaque data and not text', () => {
+    const thinking = (signature: string) => [
+      {
+        role: 'assistant' as const,
+        content: [
+          { type: 'thinking' as const, thinking: 'Check the drawer.', signature },
+          { type: 'text' as const, text: 'It fits.' },
+        ],
+      },
+    ];
+    expect(requestTokens(corpus, [], thinking('s'.repeat(90_000)))).toBe(
+      requestTokens(corpus, [], thinking(''))
+    );
+    expect(messageTokens(thinking('s'.repeat(90_000)))).toBe(messageTokens(thinking('')));
+  });
+
+  it('counts all that the last round read and wrote, which the next request sends again', () => {
+    const generation = {
+      spanId: 's',
+      model: 'claude-opus-5-5',
+      inputTokens: 300,
+      outputTokens: 900,
+      cacheReadTokens: 40_000,
+      cacheWriteTokens: 2_000,
+      costUsd: 0,
+      latencySeconds: 1,
+      firstTokenSeconds: null,
+      stopReason: 'end_turn',
+      text: '',
+      toolCalls: [],
+    };
+    expect(roundTokens(generation)).toBe(43_200);
+    expect(roundTokens(undefined)).toBeUndefined();
+  });
+
+  it('holds 15% of the context window, with the 512 KiB body cap as a second limit', () => {
+    expect(SIZE_BUDGET_TOKENS).toBe(150_000);
+    expect(MAX_BODY_BYTES).toBe(512 * 1024);
+    expect(chatSize(50_000)).toEqual({ used: 50_000, budget: 150_000, bodyLimit: 512 * 1024 });
+  });
+});

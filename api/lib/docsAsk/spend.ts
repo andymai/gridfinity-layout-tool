@@ -1,3 +1,4 @@
+import Anthropic from '@anthropic-ai/sdk';
 import type { Redis } from 'ioredis';
 import { appAskSpendKey, docsAskSpendKey } from '../redisKeys.js';
 import type { Door } from './tools.js';
@@ -8,11 +9,23 @@ interface Prices {
   readonly output: number;
   readonly cacheRead: number;
   readonly cacheWrite: number;
+  /** A second card for a prompt of more than `above` tokens. */
+  readonly longPrompt?: { readonly above: number; readonly prices: Prices };
 }
 
 const PRICES: Readonly<Record<string, Prices>> = {
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },
+  'claude-haiku-5-5': {
+    input: 0.1,
+    output: 0.5,
+    cacheRead: 0.01,
+    cacheWrite: 0.125,
+    longPrompt: {
+      above: 100_000,
+      prices: { input: 0.5, output: 2.5, cacheRead: 0.05, cacheWrite: 0.625 },
+    },
+  },
 };
 // A refusal fallback can answer on a model this table does not list. Pricing
 // it like an older Opus keeps the cap on the safe side.
@@ -20,13 +33,18 @@ const UNLISTED: Prices = { input: 5, output: 25, cacheRead: 0.5, cacheWrite: 6.2
 
 export const DEFAULT_DAILY_CAP_USD = 5;
 /** The app door's own share, counted apart, so neither door can spend the other's money. */
-export const DEFAULT_APP_DAILY_CAP_USD = 2;
+export const DEFAULT_APP_DAILY_CAP_USD = 5;
 /**
  * Set aside before each round. It covers a round's full MAX_TOKENS of output
  * even at the unlisted price of a fallback model, so rounds that start
  * together cannot run far past the cap.
  */
 export const ROUND_RESERVE_USD = 0.5;
+
+/** The reserve plus a cold write of the whole request to the cache, at the unlisted price. */
+export function roundReserveUsd(inputTokens: number): number {
+  return ROUND_RESERVE_USD + (Math.max(0, inputTokens) * UNLISTED.cacheWrite) / 1_000_000;
+}
 const SPEND_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 export interface Usage {
@@ -37,7 +55,12 @@ export interface Usage {
 }
 
 export function costUsd(model: string, usage: Usage): number {
-  const p = PRICES[model] ?? UNLISTED;
+  const card = PRICES[model] ?? UNLISTED;
+  const prompt =
+    usage.input_tokens +
+    (usage.cache_read_input_tokens ?? 0) +
+    (usage.cache_creation_input_tokens ?? 0);
+  const p = card.longPrompt && prompt > card.longPrompt.above ? card.longPrompt.prices : card;
   return (
     (usage.input_tokens * p.input +
       usage.output_tokens * p.output +
@@ -45,6 +68,30 @@ export function costUsd(model: string, usage: Usage): number {
       (usage.cache_creation_input_tokens ?? 0) * p.cacheWrite) /
     1_000_000
   );
+}
+
+/**
+ * What a call that ended without its final usage costs. The API bills a call
+ * that stops early, and a client could start calls and leave to spend past
+ * the cap, so the charge is at least the reserved estimate: the input and
+ * every output token that the call may write. The input that the stream
+ * counted, with that output, wins when it is larger.
+ */
+export function unfinishedCostUsd(
+  model: string,
+  inputTokens: number,
+  maxTokens: number,
+  counted: Usage | null
+): number {
+  const estimate = costUsd(model, { input_tokens: inputTokens, output_tokens: maxTokens });
+  if (counted === null) return estimate;
+  const output = Math.max(counted.output_tokens, maxTokens);
+  return Math.max(estimate, costUsd(model, { ...counted, output_tokens: output }));
+}
+
+/** The API answered with an error status before the stream began, so it bills nothing. */
+export function refusedBeforeStart(error: unknown, started: boolean): boolean {
+  return !started && error instanceof Anthropic.APIError && error.status !== undefined;
 }
 
 export function dailyCapUsd(door: Door = 'docs'): number {

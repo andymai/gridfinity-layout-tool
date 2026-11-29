@@ -77,6 +77,45 @@ export function sendAskTrace(trace: AskTrace): void {
   });
 }
 
+export interface CompactionTrace {
+  readonly traceId: string;
+  readonly door: 'docs' | 'app';
+  readonly sessionId: string;
+  /** The turns that the summary stands for. */
+  readonly condensed: number;
+  readonly generation: Generation;
+}
+
+/** That a chat was condensed, with the summary call's counts and cost, and none of its text. */
+export function sendCompactionTrace(trace: CompactionTrace): void {
+  const g = trace.generation;
+  const shared = { $ai_trace_id: trace.traceId, $ai_session_id: trace.sessionId };
+  send('$ai_generation', trace.sessionId, {
+    ...shared,
+    $ai_span_id: g.spanId,
+    $ai_parent_id: trace.traceId,
+    $ai_provider: 'anthropic',
+    $ai_model: g.model,
+    $ai_stream: false,
+    $ai_input_tokens: g.inputTokens,
+    $ai_output_tokens: g.outputTokens,
+    $ai_cache_read_input_tokens: g.cacheReadTokens,
+    $ai_cache_creation_input_tokens: g.cacheWriteTokens,
+    $ai_total_cost_usd: g.costUsd,
+    $ai_cost_passthrough: true,
+    $ai_latency: g.latencySeconds,
+  });
+  send('$ai_trace', trace.sessionId, {
+    ...shared,
+    $ai_span_name: 'docs-ask-compact',
+    $ai_latency: g.latencySeconds,
+    $ai_is_error: false,
+    docs_ask_door: trace.door,
+    docs_ask_condensed_turns: trace.condensed,
+    docs_ask_cost_usd: g.costUsd,
+  });
+}
+
 export function sendAskFeedback(sessionId: string, traceId: string, value: 1 | -1): void {
   send('$ai_metric', sessionId, {
     $ai_trace_id: traceId,

@@ -23,7 +23,11 @@ export interface ChatBridge {
 
 export interface ChatSnapshot {
   readonly resting: boolean;
-  readonly full: boolean;
+  /** How full the chat is, from 0 to 1; null before its first answer. */
+  readonly fill: number | null;
+  readonly compacting: boolean;
+  /** The condensed exchanges, for display behind the divider. */
+  readonly earlier: readonly Exchange[];
   readonly exchanges: readonly Exchange[];
 }
 
@@ -34,22 +38,44 @@ export function setChatBridge(next: ChatBridge | null): void {
   bridge = next;
 }
 
-const state: SessionState = { resting: false, full: false, exchanges: [] };
+const state: SessionState = {
+  resting: false,
+  fill: null,
+  compacting: false,
+  earlier: [],
+  exchanges: [],
+};
+
+const copyExchange = (exchange: Exchange): Exchange => ({
+  ...exchange,
+  steps: [...exchange.steps],
+  plans: { ...exchange.plans },
+  request: exchange.request ? { ...exchange.request, calls: [...exchange.request.calls] } : null,
+});
+
+// The condensed messages change only when the session moves more behind the
+// divider or takes a thumb on one, so a streamed answer does not copy them.
+let earlierFrom: { readonly list: readonly Exchange[]; readonly thumbs: string } | null = null;
+let earlierCopy: readonly Exchange[] = [];
+
+function copyEarlier(): readonly Exchange[] {
+  const thumbs = state.earlier.map((exchange) => exchange.feedback ?? 0).join();
+  if (earlierFrom?.list !== state.earlier || earlierFrom.thumbs !== thumbs) {
+    earlierFrom = { list: state.earlier, thumbs };
+    earlierCopy = state.earlier.map(copyExchange);
+  }
+  return earlierCopy;
+}
 
 // The session writes into `state` in place. React needs a new object for
 // each change, or a memoized child keeps showing the old one.
 function copy(): ChatSnapshot {
   return {
     resting: state.resting,
-    full: state.full,
-    exchanges: state.exchanges.map((exchange) => ({
-      ...exchange,
-      steps: [...exchange.steps],
-      plans: { ...exchange.plans },
-      request: exchange.request
-        ? { ...exchange.request, calls: [...exchange.request.calls] }
-        : null,
-    })),
+    fill: state.fill,
+    compacting: state.compacting,
+    earlier: copyEarlier(),
+    exchanges: state.exchanges.map(copyExchange),
   };
 }
 
@@ -107,5 +133,5 @@ export function chatSession(): Session {
 
 /** The session's own exchange for a snapshot's copy, which the session's actions take. */
 export function liveExchange(id: number): Exchange | undefined {
-  return state.exchanges.find((exchange) => exchange.id === id);
+  return [...state.exchanges, ...state.earlier].find((exchange) => exchange.id === id);
 }

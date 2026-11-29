@@ -7060,6 +7060,9 @@ const en: Record<string, string> = {
   'askAi.command.menu': 'Commands',
   'askAi.command.new': 'Start a new chat',
   'askAi.command.help': 'Show what Ask AI can do here',
+  'askAi.command.compact': 'Condense the earlier messages',
+  'askAi.command.compactArgs': '[focus]',
+  'askAi.command.compactNothing': 'There is nothing to condense yet.',
   'askAi.command.plan': 'Plan a drawer and open it as a preview',
   'askAi.command.planArgs': '<W>x<D> [what it holds]',
   'askAi.command.planNeedsSize':
@@ -7095,6 +7098,10 @@ const en: Record<string, string> = {
   'askAi.meter.hint':
     'Ask AI reads the whole chat again with each question. Past 90%, it condenses the earlier messages into a summary and keeps the last four questions and answers word for word.',
   'askAi.meter.compact': 'Compact now',
+  'askAi.earlier.label': 'Earlier messages condensed',
+  'askAi.earlier.show': 'Show',
+  'askAi.earlier.hide': 'Hide',
+  'askAi.condensing': 'Condensing the earlier messages…',
   'askAi.starter.add': 'Add a 1 × 1 bin for M3 screws to this layout.',
   'askAi.starter.room': 'Where is there room for another 2 × 2 bin?',
   'askAi.starter.printBed': 'How do I set the size of my print bed?',
@@ -7109,7 +7116,6 @@ const en: Record<string, string> = {
   'askAi.stop': 'Stop',
   'askAi.fine': 'Answers can be wrong. Check each change before you apply it.',
   'askAi.resting': 'Ask AI reached its limit for today. Ask again tomorrow, or search the docs.',
-  'askAi.full': 'This chat is full.',
   'askAi.thinking': 'Thinking…',
   'askAi.working': 'Working on it…',
   'askAi.steps': 'Steps',
@@ -7123,6 +7129,7 @@ const en: Record<string, string> = {
   'askAi.announce.answering': 'Ask AI is answering.',
   'askAi.announce.asking': 'Ask AI is waiting for your answer.',
   'askAi.announce.done': 'Ask AI answered.',
+  'askAi.announce.condensing': 'Ask AI is condensing the earlier messages.',
   'askAi.notice.refusal': 'Ask AI cannot answer this question. Ask it in another way.',
   'askAi.notice.truncated': 'The answer stopped before its end. Ask again for a shorter answer.',
   'askAi.notice.resting':
@@ -7138,6 +7145,8 @@ const en: Record<string, string> = {
     'Ask AI applied the changes, but its answer did not arrive. Retry gets the answer without changing the layout again.',
   'askAi.notice.appliedNoAnswer':
     'Ask AI applied the changes, but its answer did not arrive. One Undo reverts the changes.',
+  'askAi.notice.earlierDropped':
+    'Ask AI could not use the earlier messages of this chat, so this answer starts a new chat.',
   'askAi.notice.stopped': 'Stopped.',
   'askAi.did.search': 'searched the docs',
   'askAi.did.read': 'read the docs',

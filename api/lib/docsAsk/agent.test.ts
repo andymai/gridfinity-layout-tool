@@ -9,6 +9,8 @@ import { EFFORT, MODEL, runAgent } from './agent.js';
 import type { AgentEvent, AgentOptions, AgentProgress, RoundBudget } from './agent.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
+import { requestTokens } from './size.js';
+import { costUsd } from './spend.js';
 import { createToolRunner, toolDefinitions } from './tools.js';
 import { z } from 'zod';
 import type { ClientTool } from './clientTools.js';
@@ -31,6 +33,7 @@ interface Round {
   readonly events: unknown[];
   readonly content: unknown[];
   readonly stopReason: string;
+  readonly usage?: typeof usage;
 }
 
 const usage = {
@@ -91,7 +94,7 @@ function scripted(rounds: (Round | Error)[]) {
         Promise.resolve({
           id: `msg_${next}`,
           model: MODEL,
-          usage,
+          usage: round.usage ?? usage,
           content: round.content,
           stop_reason: round.stopReason,
         }),
@@ -103,7 +106,7 @@ function scripted(rounds: (Round | Error)[]) {
 
 function budget(open: () => boolean = () => true) {
   return {
-    reserve: vi.fn(async () => open()),
+    reserve: vi.fn(async (_inputTokens?: number) => open()),
     charge: vi.fn(async (_usd: number) => {}),
     release: vi.fn(async () => {}),
   } satisfies RoundBudget;
@@ -257,6 +260,10 @@ describe('runAgent', () => {
     expect(held.charge).toHaveBeenCalledTimes(2);
     expect(held.reserve).toHaveBeenCalledTimes(2);
     expect(held.release).toHaveBeenCalledTimes(2);
+    // Each round holds money for the request that it sends, which grows with each tool result.
+    const sizes = held.reserve.mock.calls.map(([tokens]) => tokens ?? 0);
+    expect(sizes[0]).toBeGreaterThan(0);
+    expect(sizes[1]).toBeGreaterThan(sizes[0] ?? 0);
     expect(calls[1]?.messages.at(-1)).toEqual({
       role: 'user',
       content: [
@@ -300,6 +307,35 @@ describe('runAgent', () => {
     expect(calls[1]?.messages.at(-1)).toMatchObject({
       content: [{ type: 'tool_result', tool_use_id: 'toolu_1' }],
     });
+  });
+
+  it('stops a turn when the last round reported more than the size budget leaves', async () => {
+    const big = { ...usage, cache_read_input_tokens: 149_000, output_tokens: 900 };
+    const { client, calls } = scripted([{ ...toolRound, usage: big }, answerRound]);
+    const events: AgentEvent[] = [];
+    await runAgent({ ...options(client, events), sizeBudget: 150_000 });
+    expect(calls).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+  });
+
+  it('starts from the size that the handler counted for the chat', async () => {
+    const { client, calls } = scripted([answerRound]);
+    const events: AgentEvent[] = [];
+    await runAgent({ ...options(client, events), sizeBudget: 150_000, sizeFloor: 150_001 });
+    expect(calls).toHaveLength(0);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+  });
+
+  it('stops a turn before a round that would pass the size budget', async () => {
+    const { client, calls } = scripted([toolRound, answerRound]);
+    const events: AgentEvent[] = [];
+    const first = requestTokens(corpus, toolDefinitions(corpus), [
+      { role: 'user', content: 'How do layers work?' },
+    ]);
+    const result = await runAgent({ ...options(client, events), sizeBudget: first + 50 });
+    expect(calls).toHaveLength(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'tooLong' });
+    expect(result.answer).toBe('');
   });
 
   it('asks with the cache, the fallback and the thinking binding', async () => {
@@ -373,6 +409,19 @@ describe('runAgent', () => {
     expect(calls).toHaveLength(2);
   });
 
+  it('holds money for each try of a round, and rests when the cap refuses the next try', async () => {
+    const { client, calls } = scripted([new Error('socket hang up'), answerRound]);
+    const events: AgentEvent[] = [];
+    let tries = 0;
+    const held = budget(() => tries++ < 1);
+    await runAgent(options(client, events, held));
+    expect(calls).toHaveLength(1);
+    expect(held.reserve).toHaveBeenCalledTimes(2);
+    expect(held.charge).toHaveBeenCalledTimes(1);
+    expect(held.release).toHaveBeenCalledTimes(1);
+    expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
+  });
+
   it('stops between rounds once the day reaches the cap', async () => {
     const { client, calls } = scripted([toolRound, answerRound]);
     const events: AgentEvent[] = [];
@@ -388,7 +437,50 @@ describe('runAgent', () => {
     expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
   });
 
-  it('charges a round that fails after the stream started', async () => {
+  // What a first round of `options` can cost: its input and every output token it may write.
+  const firstRoundEstimate = (): number =>
+    costUsd(MODEL, {
+      input_tokens: requestTokens(corpus, toolDefinitions(corpus), [
+        { role: 'user', content: 'How do layers work?' },
+      ]),
+      output_tokens: 16_000,
+    });
+  const failing = (error: Error) =>
+    ({
+      beta: {
+        messages: {
+          stream: () => ({
+            async *[Symbol.asyncIterator]() {
+              yield* [];
+              throw error;
+            },
+            finalMessage: () => Promise.reject(error),
+          }),
+        },
+      },
+    }) as unknown as Anthropic;
+
+  it('charges the estimate for a round that the reader stops before its stream starts', async () => {
+    const held = budget();
+    const stopped = new Anthropic.APIUserAbortError();
+    await expect(runAgent(options(failing(stopped), [], held))).rejects.toThrow();
+    expect(held.charge).toHaveBeenCalledTimes(1);
+    expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
+  });
+
+  it('charges nothing for a round that the API refused before it started', async () => {
+    const held = budget();
+    const refused = new Anthropic.APIError(
+      529,
+      { type: 'overloaded_error' },
+      'Overloaded',
+      new Headers()
+    );
+    await expect(runAgent(options(failing(refused), [], held))).rejects.toThrow();
+    expect(held.charge).not.toHaveBeenCalled();
+  });
+
+  it('charges at least the estimate for a round that fails after the stream started', async () => {
     const started = {
       type: 'message_start',
       message: { model: MODEL, usage: { ...usage, output_tokens: 0 } },
@@ -414,7 +506,7 @@ describe('runAgent', () => {
     const held = budget();
     await expect(runAgent(options(client, [], held))).rejects.toThrow('reset');
     expect(held.charge).toHaveBeenCalledTimes(1);
-    expect(held.charge.mock.calls[0]?.[0]).toBeCloseTo((1500 * 4 + 40 * 20) / 1_000_000);
+    expect(held.charge.mock.calls[0]?.[0]).toBeGreaterThanOrEqual(firstRoundEstimate());
     expect(held.release).toHaveBeenCalledTimes(1);
   });
 

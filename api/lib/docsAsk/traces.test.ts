@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sendAskFeedback, sendAskTrace } from './traces.js';
+import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './traces.js';
 import type { AskTrace } from './traces.js';
 
 vi.mock('@vercel/functions', () => ({ waitUntil: (promise: Promise<unknown>) => promise }));
@@ -68,6 +68,26 @@ describe('Ask AI traces', () => {
       });
     }
     expect(bodies[1]?.properties).toMatchObject({ docs_ask_pages: ['/layouts/layers'] });
+  });
+
+  it('records a compaction with its counts and cost, and none of the chat text', () => {
+    const generation = { ...trace.generations[0], text: '' } as AskTrace['generations'][number];
+    sendCompactionTrace({
+      traceId: 't-2',
+      door: 'app',
+      sessionId: 'chat-1',
+      condensed: 7,
+      generation,
+    });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);
+    expect(bodies[1]?.properties).toMatchObject({
+      $ai_span_name: 'docs-ask-compact',
+      docs_ask_door: 'app',
+      docs_ask_condensed_turns: 7,
+    });
+    const sent = JSON.stringify(bodies);
+    expect(sent).not.toContain('How do layers work?');
+    expect(sent).not.toContain('$ai_input"');
   });
 
   it('sends nothing outside production', () => {

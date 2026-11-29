@@ -31,6 +31,8 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
     'The changes opened in the Layout Tool, but the answer did not arrive. Retry gets the answer without opening them again.',
   appliedNoAnswer:
     'The changes opened in the Layout Tool, but the answer did not arrive. Ask again in a new chat for more help.',
+  earlierDropped:
+    'Ask AI could not use the earlier messages of this chat, so this answer starts a new chat.',
 };
 
 export const noticeText = (code: NoticeCode | null): string | null =>
@@ -46,8 +48,11 @@ export const askAi = reactive({
   checked: false,
   docked: false,
   resting: false,
-  /** The chat holds MAX_TURNS turns, the most that the server takes back. */
-  full: false,
+  /** How full the chat is, from 0 to 1; null before its first answer. */
+  fill: null as number | null,
+  compacting: false,
+  /** The condensed exchanges, shown behind the divider. */
+  earlier: [] as Exchange[],
   exchanges: [] as Exchange[],
 });
 
@@ -191,5 +196,7 @@ export const answerRequest = (target: Exchange, answer: RequestAnswer): Promise<
 export const stop = (): void => chat.stop();
 export const retry = (page: string): Promise<void> => chat.retry(page);
 export const newChat = (): void => chat.newChat();
+export const compact = (focus?: string): Promise<boolean> => chat.compact(focus);
+export const canCompact = (): boolean => chat.canCompact();
 export const sendFeedback = (target: Exchange, value: 1 | -1): void =>
   chat.sendFeedback(target, value);
