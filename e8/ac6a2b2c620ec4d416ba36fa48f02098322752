@@ -1,0 +1,53 @@
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_1dbd1d97ea1e29 176,182,185,260-287
+  s_cbdce95362cca9::t_c9e4ad6d0516d5 288-289
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 9-10,16,27,42-43,79-80
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 69-77
+api/lib/docsAsk/clientTools.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 8-9,11,13,23,34,173-183
+  s_cbdce95362cca9::t_d41bfbed6de8f4 184-185
+src/agent/contract/designChanges.ts
+  s_cbdce95362cca9::t_65566a990b45f9 1-88
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 90
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 10,160-164
+  s_cbdce95362cca9::t_c99a275eae31b6 165
+src/agent/server.ts
+  s_cbdce95362cca9::t_a21e4bfe1f4c71 64-72
+src/agent/reader/designChanges.test.ts
+  s_cbdce95362cca9::t_67f6818624fd65 1-43,45-54,56-91
+  s_0eaada1aff8e6a::t_3c5d65016d97f1 44,55
+src/agent/reader/baseplateChanges.ts
+  s_cbdce95362cca9::t_4e4a1c8a072c0d 7,77
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_4e4a1c8a072c0d 62-76
+src/agent/reader/designChanges.ts
+  s_cbdce95362cca9::t_bd3924c7418252 1-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8ac6a2b2c620ec4d416ba36fa48f02098322752",
+  "prompts": {},
+  "sessions": {
+    "s_0eaada1aff8e6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18064946-4471-43f0-a5e5-f15b03b56205",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
