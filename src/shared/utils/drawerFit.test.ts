@@ -3,6 +3,7 @@ import {
   axisFits,
   drawerHeightDisplayMm,
   fitAxisUnits,
+  fitsDrawer,
   halfUnitUpgrade,
   measuredHeightUnits,
   tightestFit,
@@ -109,6 +110,18 @@ describe('axisFits', () => {
   it('holds while the grid stays inside the drawer', () => {
     expect(axisFits({ units: 0.5, slackMm: 0 })).toBe(true);
     expect(axisFits({ units: 0.5, slackMm: -1 })).toBe(false);
+  });
+});
+
+describe('fitsDrawer', () => {
+  it.each([
+    [21, 300, false, true],
+    [20.9, 300, false, false],
+    [300, 20, false, false],
+    [20, 20, true, false],
+    [21, 21, true, true],
+  ])('gives a %s x %s mm drawer (half-grid %s) a grid: %s', (w, d, half, fits) => {
+    expect(fitsDrawer(tightestFit({ width: w, depth: d }, 42, 42, half))).toBe(fits);
   });
 });
 

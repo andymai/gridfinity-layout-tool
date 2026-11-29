@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Ajouter la taille mesurée du tiroir",
   "drawerDims.heightLabel": "Hauteur mesurée",
   "drawerDims.overflow": "La grille dépasse le tiroir mesuré de {width} × {depth} {unit}",
+  "drawerDims.noFit": "Aucune grille ne tient dans votre tiroir. La plus petite grille mesure {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Laisse {freeWidth} × {freeDepth} {unit} libres.",
   "drawerDims.suggestionDismiss": "Ignorer la suggestion",
   "drawerDims.suggestionHalfNote": "Active le mode demi-grille.",

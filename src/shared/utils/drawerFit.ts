@@ -89,6 +89,14 @@ export function tightestFit(
 }
 
 /**
+ * False when the drawer is under the smallest grid on an axis, where
+ * `tightestFit` still returns that grid, clamped up past the drawer.
+ */
+export function fitsDrawer(fit: TightestFit): boolean {
+  return axisFits(fit.width) && axisFits(fit.depth);
+}
+
+/**
  * Height units recorded for a measured drawer height. Floored at the 0.01-unit
  * resolution, since rounding could exceed the measured drawer by a hair, and
  * clamped to `drawerUpdateSchema`'s range, which otherwise rejects the whole

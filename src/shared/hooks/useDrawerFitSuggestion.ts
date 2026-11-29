@@ -9,7 +9,8 @@ import { batch } from '@/core/cqrs';
 import { useLayoutStore, useToastStore } from '@/core/store';
 import { useDrawerFitOfferStore } from '@/core/store/drawerFitOffer';
 import type { Mutations } from '@/shared/contexts';
-import { measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
+import { CONSTRAINTS } from '@/core/constants';
+import { fitsDrawer, measuredHeightUnits, tightestFit } from '@/shared/utils/drawerFit';
 import type { TightestFit } from '@/shared/utils/drawerFit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
 import {
@@ -54,11 +55,18 @@ export interface DrawerFitInputs {
   activeLayoutId: string;
 }
 
+/** The smallest grid, given only when even it is larger than the measured drawer. */
+export interface DrawerNoFit {
+  readonly minWidthMm: number;
+  readonly minDepthMm: number;
+}
+
 function suggestionFor(
   fit: TightestFit,
   drawerWidth: number,
   drawerDepth: number
 ): DrawerFitSuggestion | null {
+  if (!fitsDrawer(fit)) return null;
   if (fit.width.units === drawerWidth && fit.depth.units === drawerDepth) return null;
   return {
     width: gridUnits(fit.width.units),
@@ -105,11 +113,12 @@ export function useDrawerFitSuggestion({
   const t = useTranslation();
   const addToast = useToastStore((state) => state.addToast);
 
-  // The suggestion is anchored to the layout, drawer dims, AND grid pitch it was
-  // computed against; the derived value below discards it the moment any drifts
-  // (layout switch, undo, stepper edit, canvas drag-resize, or a pitch change),
-  // so accepting can never apply unit counts derived at a different pitch — e.g.
-  // 9.5 units fitted at 42mm would be the wrong physical size at 40mm.
+  // The suggestion is anchored to the layout, drawer dims, grid pitch AND
+  // measurement it was computed against. The derived value below discards it
+  // the moment any drifts (layout switch, undo, stepper edit, canvas
+  // drag-resize, or a pitch change), so accepting never applies unit counts
+  // derived at a different pitch (9.5 units fitted at 42mm are the wrong
+  // physical size at 40mm) or for a measurement that undo replaced.
   const [halfFit, setHalfFit] = useState<{
     suggestion: DrawerFitSuggestion;
     layoutId: string;
@@ -117,6 +126,8 @@ export function useDrawerFitSuggestion({
     baseDepth: number;
     basePitchX: number;
     basePitchY: number;
+    measuredWidthMm: number;
+    measuredDepthMm: number;
   } | null>(null);
   // Remembers a dismissed fit so re-committing the SAME measured drawer doesn't
   // re-nag. Keyed by layout + measured mm; cleared when the measurement is
@@ -136,7 +147,9 @@ export function useDrawerFitSuggestion({
     halfFit.baseWidth === (drawerWidth as number) &&
     halfFit.baseDepth === (drawerDepth as number) &&
     halfFit.basePitchX === gridUnitMm &&
-    halfFit.basePitchY === gridUnitMmY
+    halfFit.basePitchY === gridUnitMmY &&
+    halfFit.measuredWidthMm === measuredMm?.width &&
+    halfFit.measuredDepthMm === measuredMm.depth
       ? halfFit.suggestion
       : null;
 
@@ -160,6 +173,15 @@ export function useDrawerFitSuggestion({
       : null;
 
   const drawerFitSuggestion = committedSuggestion ?? linkSuggestion;
+
+  const drawerNoFit: DrawerNoFit | null =
+    measuredMm !== undefined &&
+    !fitsDrawer(tightestFit(measuredMm, gridUnitMm, gridUnitMmY, halfGridMode))
+      ? {
+          minWidthMm: CONSTRAINTS.GRID_MIN * gridUnitMm,
+          minDepthMm: CONSTRAINTS.GRID_MIN * gridUnitMmY,
+        }
+      : null;
 
   // Measured-mm commit: record the measurement (and height) but LEAVE the grid
   // alone — resizing it silently surprised users. Instead, the tightest
@@ -205,6 +227,8 @@ export function useDrawerFitSuggestion({
               baseDepth: drawerDepth,
               basePitchX: gridUnitMm,
               basePitchY: gridUnitMmY,
+              measuredWidthMm: widthMm,
+              measuredDepthMm: depthMm,
             }
       );
 
@@ -279,6 +303,7 @@ export function useDrawerFitSuggestion({
 
   return {
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,

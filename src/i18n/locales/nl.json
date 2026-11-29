@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Gemeten ladematen toevoegen",
   "drawerDims.heightLabel": "Gemeten hoogte",
   "drawerDims.overflow": "Het raster is {width} × {depth} {unit} groter dan de gemeten lade",
+  "drawerDims.noFit": "Er past geen raster in je lade. Het kleinste raster is {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Laat {freeWidth} × {freeDepth} {unit} vrij.",
   "drawerDims.suggestionDismiss": "Suggestie negeren",
   "drawerDims.suggestionHalfNote": "Schakelt half-rastermodus in.",

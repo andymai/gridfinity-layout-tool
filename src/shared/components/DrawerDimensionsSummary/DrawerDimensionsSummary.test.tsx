@@ -16,6 +16,7 @@ describe('DrawerDimensionsSummary', () => {
     maxHeightMm: 350,
     onCommit: vi.fn(),
     suggestion: null,
+    noFit: null,
     onAcceptSuggestion: vi.fn(),
     onDismissSuggestion: vi.fn(),
     onClearMeasurement: vi.fn(),
@@ -72,6 +73,22 @@ describe('DrawerDimensionsSummary', () => {
 
     expect(screen.getByText('Grid exceeds your measured drawer by 20 × 0 mm')).toBeInTheDocument();
     expect(screen.queryByText(/free/)).not.toBeInTheDocument();
+  });
+
+  it('names the smallest grid in place of the overflow when no grid fits', () => {
+    render(
+      <DrawerDimensionsSummary
+        {...defaultProps}
+        measuredMm={{ width: 20, depth: 300 }}
+        noFit={{ minWidthMm: 21, minDepthMm: 21 }}
+      />
+    );
+
+    expect(
+      screen.getByText('No grid fits your drawer. The smallest grid is 21 × 21 mm.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Grid exceeds/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('commits typed mm, dropping the seeded height the user never edited', () => {

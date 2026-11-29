@@ -81,6 +81,7 @@ export function Sidebar() {
     plateRiseMm,
     lowProfileBase,
     drawerFitSuggestion,
+    drawerNoFit,
     handleMeasuredCommit,
     acceptDrawerFitSuggestion,
     dismissDrawerFitSuggestion,
@@ -360,6 +361,7 @@ export function Sidebar() {
                     maxHeightMm={CONSTRAINTS.GRID_MAX * heightUnitMm}
                     onCommit={handleMeasuredCommit}
                     suggestion={drawerFitSuggestion}
+                    noFit={drawerNoFit}
                     onAcceptSuggestion={acceptDrawerFitSuggestion}
                     onDismissSuggestion={dismissDrawerFitSuggestion}
                     onClearMeasurement={clearMeasurement}

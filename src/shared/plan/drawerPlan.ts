@@ -2,7 +2,7 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { baseplateFloorDepth } from '@/shared/printSettings/baseplateHeight';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { axisFits, tightestFit } from '@/shared/utils/drawerFit';
+import { axisFits, fitsDrawer, tightestFit } from '@/shared/utils/drawerFit';
 import type { AxisFit } from '@/shared/utils/drawerFit';
 import { solveUnitsUnderCeiling, stackedTotalMm } from '@/shared/utils/heightUnits';
 
@@ -97,7 +97,7 @@ export function planDrawer(size: DrawerSize): DrawerPlan | null {
   if (!withinGridMax(size.widthMm) || !withinGridMax(size.depthMm)) return null;
 
   const fit = tightestFit({ width: size.widthMm, depth: size.depthMm }, GRID_MM, GRID_MM, false);
-  if (!axisFits(fit.width) || !axisFits(fit.depth)) return null;
+  if (!fitsDrawer(fit)) return null;
   const grid =
     axisFits(fit.plainWidth) && axisFits(fit.plainDepth)
       ? gridFit(fit.plainWidth, fit.plainDepth)

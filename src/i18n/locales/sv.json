@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Lägg till uppmätt lådstorlek",
   "drawerDims.heightLabel": "Uppmätt höjd",
   "drawerDims.overflow": "Rutnätet är {width} × {depth} {unit} större än den uppmätta lådan",
+  "drawerDims.noFit": "Inget rutnät passar i din låda. Det minsta rutnätet är {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Lämnar {freeWidth} × {freeDepth} {unit} fritt.",
   "drawerDims.suggestionDismiss": "Avfärda förslag",
   "drawerDims.suggestionHalfNote": "Aktiverar halvrutsläge.",

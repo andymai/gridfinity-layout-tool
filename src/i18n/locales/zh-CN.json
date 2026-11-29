@@ -3397,6 +3397,7 @@
   "drawerDims.addMeasured": "添加测量的抽屉尺寸",
   "drawerDims.heightLabel": "测量高度",
   "drawerDims.overflow": "网格比你测量的抽屉超出 {width} × {depth} {unit}",
+  "drawerDims.noFit": "没有网格适合你的抽屉。最小的网格为 {width} × {depth} {unit}。",
   "drawerDims.suggestionDetail": "留出 {freeWidth} × {freeDepth} {unit} 空余。",
   "drawerDims.suggestionDismiss": "忽略建议",
   "drawerDims.suggestionHalfNote": "会开启半网格模式。",

@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Añadir la medida de tu cajón",
   "drawerDims.heightLabel": "Altura medida",
   "drawerDims.overflow": "La cuadrícula supera el cajón medido en {width} × {depth} {unit}",
+  "drawerDims.noFit": "Ninguna cuadrícula cabe en tu cajón. La cuadrícula más pequeña mide {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Deja {freeWidth} × {freeDepth} {unit} libres.",
   "drawerDims.suggestionDismiss": "Descartar sugerencia",
   "drawerDims.suggestionHalfNote": "Activa el modo media cuadrícula.",

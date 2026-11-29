@@ -3462,6 +3462,7 @@
   "drawerDims.addMeasured": "Gemessene Schubladengröße hinzufügen",
   "drawerDims.heightLabel": "Gemessene Höhe",
   "drawerDims.overflow": "Das Raster ist {width} × {depth} {unit} größer als die gemessene Schublade",
+  "drawerDims.noFit": "In Ihre Schublade passt kein Raster. Das kleinste Raster misst {width} × {depth} {unit}.",
   "drawerDims.suggestionDetail": "Lässt {freeWidth} × {freeDepth} {unit} frei.",
   "drawerDims.suggestionDismiss": "Vorschlag verwerfen",
   "drawerDims.suggestionHalfNote": "Aktiviert den Halb-Raster-Modus.",
