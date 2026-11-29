@@ -1,0 +1,21 @@
+src/shell/defaultLanding.ts
+  s_cbdce95362cca9::t_025ebbe4c78596 101-107,118,120
+src/shell/defaultLanding.test.ts
+  s_cbdce95362cca9::t_d924dcb69c3417 290-302
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cc05f354beda4456c3f221f1367a11e08cd96f86",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
