@@ -9,7 +9,11 @@ import { layoutId as toLayoutId } from '@/core/types';
 import { Button, Dialog } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { decodeChangeLink } from '@/shared/changes/changeLink';
-import { changeLinkFromURL, clearChangeLinkFromURL } from '@/shared/changes/changeLinkFragment';
+import {
+  changeLinkFromURL,
+  clearChangeLinkFromURL,
+  settleChangeLink,
+} from '@/shared/changes/changeLinkFragment';
 import { useMutations } from '@/shared/contexts';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { previewChanges } from '../../utils/changePreview';
@@ -33,6 +37,12 @@ export function AskAiChangesLink() {
   const { switchLayout } = useLayoutSwitcher();
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
   const [open, setOpen] = useState(true);
+  // A remount, as when the editor moves to a collab room, shows the changes
+  // again; Apply or a close ends them.
+  const close = (): void => {
+    settleChangeLink();
+    setOpen(false);
+  };
   const { activeLayoutId, layout } = useLayoutStore(
     useShallow((s) => ({ activeLayoutId: s.activeLayoutId, layout: s.layout }))
   );
@@ -55,7 +65,9 @@ export function AskAiChangesLink() {
           message:
             decoded.error.kind === 'newer-version'
               ? t('askAi.handoff.update')
-              : t('askAi.handoff.damaged'),
+              : decoded.error.kind === 'unsupported'
+                ? t('askAi.handoff.unsupported')
+                : t('askAi.handoff.damaged'),
         });
         return;
       }
@@ -103,17 +115,12 @@ export function AskAiChangesLink() {
     const result = mutations.applyChangeSet(prepared.changeSet);
     if (isOk(result)) addToast(t('askAi.handoff.applied'), 'success');
     else addToast(t('askAi.handoff.failed'), 'error');
-    setOpen(false);
+    close();
   }
 
   if (loaded.kind === 'loading') return null;
   return (
-    <Dialog.Root
-      open={open}
-      onClose={() => setOpen(false)}
-      size="md"
-      aria-label={t('askAi.handoff.title')}
-    >
+    <Dialog.Root open={open} onClose={close} size="md" aria-label={t('askAi.handoff.title')}>
       <Dialog.Header title={t('askAi.handoff.title')} closeAriaLabel={t('askAi.close')} />
       <Dialog.Body className="space-y-3 pb-4">
         {loaded.kind === 'failed' ? (
@@ -161,7 +168,7 @@ export function AskAiChangesLink() {
       <Dialog.Footer>
         {loaded.kind === 'ready' && preview?.kind === 'preview' ? (
           <>
-            <Button variant="secondary" onClick={() => setOpen(false)}>
+            <Button variant="secondary" onClick={close}>
               {t('askAi.change.dontApply')}
             </Button>
             <Button variant="primary" onClick={apply}>
@@ -169,7 +176,7 @@ export function AskAiChangesLink() {
             </Button>
           </>
         ) : (
-          <Button variant="secondary" onClick={() => setOpen(false)}>
+          <Button variant="secondary" onClick={close}>
             {t('askAi.handoff.close')}
           </Button>
         )}

@@ -7167,6 +7167,8 @@ const en: Record<string, string> = {
   'askAi.handoff.layout': 'For your layout “{name}”, as it is now:',
   'askAi.handoff.update':
     'These changes need a newer version of the app. Reload the page to update.',
+  'askAi.handoff.unsupported':
+    'This browser cannot open links to changes. Update the browser, or open the link in a recent Chrome, Edge, Firefox or Safari.',
   'askAi.handoff.damaged':
     'This link to changes is damaged. Ask for the changes on the docs again.',
   'askAi.handoff.noLayout':

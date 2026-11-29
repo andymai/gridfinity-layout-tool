@@ -5925,6 +5925,7 @@
   "askAi.handoff.title": "Modifications d'Ask AI",
   "askAi.handoff.layout": "Pour votre layout « {name} », dans son état actuel :",
   "askAi.handoff.update": "Ces modifications nécessitent une version plus récente de l'application. Rechargez la page pour la mettre à jour.",
+  "askAi.handoff.unsupported": "Ce navigateur ne peut pas ouvrir les liens vers des modifications. Mettez le navigateur à jour, ou ouvrez le lien dans un Chrome, Edge, Firefox ou Safari récent.",
   "askAi.handoff.damaged": "Ce lien vers des modifications est endommagé. Redemandez les modifications dans la documentation.",
   "askAi.handoff.noLayout": "Le layout concerné par ces modifications n'est pas dans ce navigateur. Ouvrez le lien dans le navigateur où vous avez créé le layout.",
   "askAi.handoff.applied": "Modifications d'Ask AI appliquées. Une seule commande Annuler les défait.",

@@ -5925,6 +5925,7 @@
   "askAi.handoff.title": "Änderungen von Ask AI",
   "askAi.handoff.layout": "Für dein Layout „{name}“ im aktuellen Stand:",
   "askAi.handoff.update": "Diese Änderungen brauchen eine neuere Version der App. Lade die Seite neu, um sie zu aktualisieren.",
+  "askAi.handoff.unsupported": "Dieser Browser kann Links zu Änderungen nicht öffnen. Aktualisiere den Browser oder öffne den Link in einem aktuellen Chrome, Edge, Firefox oder Safari.",
   "askAi.handoff.damaged": "Dieser Link zu Änderungen ist beschädigt. Frag in der Doku erneut nach den Änderungen.",
   "askAi.handoff.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist nicht in diesem Browser. Öffne den Link in dem Browser, in dem du das Layout erstellt hast.",
   "askAi.handoff.applied": "Änderungen von Ask AI angewendet. Ein einziges Rückgängig nimmt sie zurück.",

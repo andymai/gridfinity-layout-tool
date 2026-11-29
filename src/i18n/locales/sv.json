@@ -5925,6 +5925,7 @@
   "askAi.handoff.title": "Ändringar från Ask AI",
   "askAi.handoff.layout": "För din layout ”{name}”, så som den är nu:",
   "askAi.handoff.update": "De här ändringarna kräver en nyare version av appen. Ladda om sidan för att uppdatera.",
+  "askAi.handoff.unsupported": "Den här webbläsaren kan inte öppna länkar till ändringar. Uppdatera webbläsaren eller öppna länken i en aktuell Chrome, Edge, Firefox eller Safari.",
   "askAi.handoff.damaged": "Den här länken till ändringar är skadad. Be om ändringarna i dokumentationen igen.",
   "askAi.handoff.noLayout": "Layouten som de här ändringarna gäller finns inte i den här webbläsaren. Öppna länken i webbläsaren där du skapade layouten.",
   "askAi.handoff.applied": "Ändringarna från Ask AI har tillämpats. Ett enda Ångra återställer dem.",

@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import { isOk } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
+import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiChangesLink } from './AskAiChangesLink';
 
@@ -59,7 +60,11 @@ beforeEach(() => {
     },
   });
 });
-afterEach(() => window.history.replaceState(null, '', '/'));
+afterEach(() => {
+  settleChangeLink();
+  vi.unstubAllGlobals();
+  window.history.replaceState(null, '', '/');
+});
 
 describe('AskAiChangesLink', () => {
   it('shows the changes on the open layout and applies them when the reader says so', async () => {
@@ -71,6 +76,29 @@ describe('AskAiChangesLink', () => {
     const before = useLayoutStore.getState().layout.bins.length;
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(useLayoutStore.getState().layout.bins).toHaveLength(before + 1);
+  });
+
+  it('shows the changes again after a remount, until the reader closes them', async () => {
+    openLink('desk');
+    const first = render(<AskAiChangesLink />);
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    expect(window.location.hash).toBe('');
+    first.unmount();
+    const second = render(<AskAiChangesLink />);
+    fireEvent.click(await screen.findByRole('button', { name: "Don't apply" }));
+    second.unmount();
+    render(<AskAiChangesLink />);
+    await act(() => Promise.resolve());
+    expect(screen.queryByText('Add a bin for M3 screws')).not.toBeInTheDocument();
+  });
+
+  it('tells a browser that cannot inflate the link to update, not that it is damaged', async () => {
+    vi.stubGlobal('DecompressionStream', undefined);
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(
+      await screen.findByText(/This browser cannot open links to changes/)
+    ).toBeInTheDocument();
   });
 
   it('applies nothing while another layout is open', async () => {

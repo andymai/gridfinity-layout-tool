@@ -6098,6 +6098,7 @@
   "askAi.handoff.title": "Změny od Ask AI",
   "askAi.handoff.layout": "Pro tvé rozvržení „{name}“ v současné podobě:",
   "askAi.handoff.update": "Tyto změny potřebují novější verzi aplikace. K aktualizaci načti stránku znovu.",
+  "askAi.handoff.unsupported": "Tento prohlížeč neumí otevřít odkazy na změny. Aktualizuj prohlížeč, nebo otevři odkaz v aktuálním Chrome, Edge, Firefoxu nebo Safari.",
   "askAi.handoff.damaged": "Tento odkaz na změny je poškozený. Požádej o změny znovu v dokumentaci.",
   "askAi.handoff.noLayout": "Rozvržení, pro které jsou tyto změny, v tomto prohlížeči není. Otevři odkaz v prohlížeči, ve kterém rozvržení vzniklo.",
   "askAi.handoff.applied": "Změny od Ask AI byly použity. Jedno Zpět je vrátí.",
