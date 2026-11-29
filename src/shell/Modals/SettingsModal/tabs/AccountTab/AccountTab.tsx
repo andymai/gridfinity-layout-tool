@@ -28,10 +28,10 @@ export function AccountTab() {
     }))
   );
   const layoutCount = useLibraryStore((s) => s.library.entries.length);
-  const { analyticsEnabled, productEmailsOptIn, updateSetting } = useSettingsStore(
+  const { analyticsEnabled, productEmailsOptInUserId, updateSetting } = useSettingsStore(
     useShallow((s) => ({
       analyticsEnabled: s.settings.analyticsEnabled,
-      productEmailsOptIn: s.settings.productEmailsOptIn,
+      productEmailsOptInUserId: s.settings.productEmailsOptInUserId,
       updateSetting: s.updateSetting,
     }))
   );
@@ -121,8 +121,10 @@ export function AccountTab() {
               </p>
             </div>
             <Switch
-              checked={analyticsEnabled && productEmailsOptIn}
-              onChange={(enabled) => updateSetting('productEmailsOptIn', enabled)}
+              checked={analyticsEnabled && productEmailsOptInUserId === user.userId}
+              onChange={(enabled) =>
+                updateSetting('productEmailsOptInUserId', enabled ? user.userId : '')
+              }
               disabled={!analyticsEnabled}
               aria-label={t('account.emails.label')}
             />

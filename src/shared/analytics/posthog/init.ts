@@ -191,6 +191,7 @@ export function optOutAnalytics(): void {
 export function optInAnalytics(): void {
   if (posthogInstance) {
     posthogInstance.opt_in_capturing();
+    void import('./emailContact').then(({ resyncEmailContact }) => resyncEmailContact());
     // A launch from the installed app while analytics was off went unrecorded.
     void import('./events').then(({ noteCurrentDisplayMode }) => noteCurrentDisplayMode());
   } else {

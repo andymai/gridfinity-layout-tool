@@ -133,7 +133,7 @@ describe('AccountTab', () => {
     const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     fireEvent.click(toggle);
-    expect(useSettingsStore.getState().settings.productEmailsOptIn).toBe(true);
+    expect(useSettingsStore.getState().settings.productEmailsOptInUserId).toBe('u1');
   });
 
   it('disables product emails while usage data is off', () => {
@@ -146,6 +146,17 @@ describe('AccountTab', () => {
     const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
     expect((toggle as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(/product emails need usage data/i)).toBeTruthy();
+  });
+
+  it("shows another account's consent as off", () => {
+    useSettingsStore.getState().updateSetting('productEmailsOptInUserId', 'someone-else');
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', provider: 'google', email: 'a@x', displayName: 'A' },
+    });
+    render(<AccountTab />);
+    const toggle = screen.getByRole('switch', { name: /send me tips and product news/i });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
   });
 
   it('hides product emails when signed out', () => {
