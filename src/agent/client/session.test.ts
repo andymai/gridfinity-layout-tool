@@ -519,6 +519,30 @@ describe('the chat size', () => {
     expect(state.exchanges).toEqual([]);
   });
 
+  it('condenses before the next question when a turn stopped at the size budget', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'tool_use', id: 't', name: 'read_page', input: {} }] }],
+        ['notice', { code: 'tooLong' }],
+        [
+          'done',
+          {
+            turn: { question: 'F?', page: '/', locale: 'en', signature: null },
+            size: { used: 10_000, budget: 200_000, bodyLimit: BODY_LIMIT },
+          },
+        ],
+      ])
+    );
+    await session.ask('F?', '/');
+    expect(state.exchanges.at(-1)?.notice).toBe('tooLong');
+    expect(state.fill).toBeGreaterThanOrEqual(1);
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(20_000, 'F?'));
+    await session.retry('/');
+    expect([bodyOf(6).op, bodyOf(7).op]).toEqual(['compact', 'ask']);
+  });
+
   it('starts a new chat with no fill and nothing condensed', async () => {
     await chat(['A?', 'B?', 'C?', 'D?', 'E?']);
     fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));

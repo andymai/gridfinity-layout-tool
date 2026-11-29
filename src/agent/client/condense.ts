@@ -1,6 +1,6 @@
 import { isLive, sendable } from './exchange';
 import { isSummary, isTurn, sizeOf } from './history';
-import type { Condensed, Conversation } from './history';
+import type { ChatSize, Condensed, Conversation } from './history';
 import type { Exchange, SessionState } from './sessionTypes';
 
 /** The server's KEEP_TURNS: compaction keeps these questions and answers word for word. */
@@ -48,6 +48,12 @@ export function compactable(
     !exchanges.some((item) => item.status === 'asking') &&
     !(last !== undefined && retryable(last.id))
   );
+}
+
+/** The size that a done event reports. A turn that stopped at the budget leaves the chat full. */
+export function reportedSize(value: unknown, overBudget: boolean): ChatSize | null {
+  const size = sizeOf(value);
+  return size && overBudget ? { ...size, used: Math.max(size.used, size.budget) } : size;
 }
 
 export function condensedOf(body: unknown): Condensed | null {

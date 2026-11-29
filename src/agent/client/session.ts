@@ -3,6 +3,7 @@ import {
   MAX_CHAT_TURNS,
   chatFill,
   compactable,
+  reportedSize,
   condensedOf,
   moveEarlier,
   summaryField,
@@ -20,7 +21,6 @@ import {
   restarted,
   saveConversation,
   sharedData,
-  sizeOf,
   withTurn,
   withoutLastTurn,
 } from './history';
@@ -218,6 +218,7 @@ export function createSession(host: SessionHost): Session {
     current.status = 'streaming';
     changed();
     let roundEnded = false;
+    let overBudget = false;
     for await (const { event, data } of readEvents(body)) {
       const payload = data as Record<string, unknown>;
       if (event === 'start') {
@@ -247,6 +248,7 @@ export function createSession(host: SessionHost): Session {
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;
         if (payload.code === 'resting') state.resting = true;
+        if (payload.code === 'tooLong') overBudget = true;
       } else if (event === 'error') {
         current.status = 'error';
         current.notice = errorNotice(500, payload.code);
@@ -264,7 +266,7 @@ export function createSession(host: SessionHost): Session {
         // A reload shows only the last message, so the live view does too.
         if (messages.length > 0) current.text = messageText(messages.at(-1));
         const turn = payload.turn as Record<string, unknown> | undefined;
-        const size = sizeOf(payload.size);
+        const size = reportedSize(payload.size, overBudget);
         const sized = (next: Conversation): Conversation => (size ? { ...next, size } : next);
         if (turn && typeof turn.signature === 'string') {
           keep(
