@@ -317,7 +317,18 @@ async function condense(
   const kept = turns.slice(-KEEP_TURNS);
   const transcript = transcriptOf(
     previous?.text ?? null,
-    rebuildMessages(corpus, earlier, runner, source.locale, () => true, clientToolsFor(door), door)
+    earlier.map((turn) => ({
+      messages: rebuildMessages(
+        corpus,
+        [turn],
+        runner,
+        source.locale,
+        () => true,
+        clientToolsFor(door),
+        door
+      ),
+      command: turn.command,
+    }))
   );
   if (!(await budget.reserve(estimateTokens(transcript))))
     throw new Error('cap reached before compaction');
@@ -464,6 +475,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
           question,
           page: golden.page,
           locale,
+          ...(command === undefined ? {} : { command }),
           v: TURN_VERSION,
           messages: sent,
           ...(shared.length > 0 ? { results: shared } : {}),

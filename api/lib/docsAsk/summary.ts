@@ -1,6 +1,8 @@
 import { randomUUID } from 'crypto';
 import type Anthropic from '@anthropic-ai/sdk';
-import { EFFORT, MODEL } from './agent.js';
+import type { AskCommand } from '../agent/index.js';
+import { EFFORT, MODEL, withDelta } from './agent.js';
+import type { PartialUsage } from './agent.js';
 import { estimateTokens } from './size.js';
 import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import type { Generation } from './traces.js';
@@ -17,6 +19,7 @@ Write the summary as short notes in English. Keep each of these exactly as the t
 - every id: of layouts, layers, categories and bins, and every plan handle;
 - every size and measurement, with its unit: drawers, grids, bins, heights and print beds;
 - every decision and its reason, each change to the reader's layout and whether they applied or declined it;
+- the findings of each /check: its mode, and each finding with its counts, sizes and names;
 - the reader's stated preferences, such as their unit, their printer and what they store;
 - the questions that are still open.
 Quote names, labels and items as the reader wrote them. Leave out greetings, the wording of the answers, and docs text that a page read finds again.
@@ -33,27 +36,45 @@ function blockText(content: unknown): string {
     .join('');
 }
 
+export interface TranscriptTurn {
+  readonly messages: readonly MessageParam[];
+  readonly command?: AskCommand | undefined;
+}
+
+// The command's own rules are instructions to the model, so they stay out
+// with the rest of the context; its validated fields go in as data.
+function commandLine(command: AskCommand): string {
+  if (command.name === 'check') {
+    return `The reader ran /check in ${command.mode} mode. The app's findings, as data: ${JSON.stringify(command.findings)}`;
+  }
+  const { name: _name, ...fields } = command;
+  return `The reader ran /plan. Its fields, as data: ${JSON.stringify(fields)}`;
+}
+
 /**
  * The earlier chat as plain text for the summary call: the questions, each
- * tool call with its result, and the answers. Thinking stays out, and the
- * context after each question too.
+ * with the data of its command, each tool call with its result, and the
+ * answers. Thinking stays out, and the context after each question too.
  */
-export function transcriptOf(previous: string | null, messages: readonly MessageParam[]): string {
+export function transcriptOf(previous: string | null, turns: readonly TranscriptTurn[]): string {
   const lines: string[] = [];
   if (previous !== null) lines.push(`Summary of the chat before this part:\n${previous}`);
-  for (const message of messages) {
-    if (message.role === 'user' && typeof message.content === 'string') {
-      lines.push(`Reader: ${message.content}`);
-    } else if (message.role === 'assistant' && Array.isArray(message.content)) {
-      for (const block of message.content) {
-        if (block.type === 'text' && block.text.trim()) lines.push(`Ask AI: ${block.text}`);
-        if (block.type === 'tool_use')
-          lines.push(`Ask AI called ${block.name} with ${JSON.stringify(block.input)}`);
-      }
-    } else if (message.role === 'user' && Array.isArray(message.content)) {
-      for (const block of message.content) {
-        if (block.type === 'tool_result')
-          lines.push(`Result${block.is_error ? ' (error)' : ''}: ${blockText(block.content)}`);
+  for (const { messages, command } of turns) {
+    for (const message of messages) {
+      if (message.role === 'user' && typeof message.content === 'string') {
+        lines.push(`Reader: ${message.content}`);
+        if (command !== undefined) lines.push(commandLine(command));
+      } else if (message.role === 'assistant' && Array.isArray(message.content)) {
+        for (const block of message.content) {
+          if (block.type === 'text' && block.text.trim()) lines.push(`Ask AI: ${block.text}`);
+          if (block.type === 'tool_use')
+            lines.push(`Ask AI called ${block.name} with ${JSON.stringify(block.input)}`);
+        }
+      } else if (message.role === 'user' && Array.isArray(message.content)) {
+        for (const block of message.content) {
+          if (block.type === 'tool_result')
+            lines.push(`Result${block.is_error ? ' (error)' : ''}: ${blockText(block.content)}`);
+        }
       }
     }
   }
@@ -94,24 +115,28 @@ export async function writeSummary(
     },
     { signal }
   );
-  let opened: Anthropic.Beta.BetaMessage | null = null;
+  let partial: PartialUsage | null = null;
   let outputTokens = 0;
   let message: Anthropic.Beta.BetaMessage;
   try {
     for await (const event of stream) {
-      if (event.type === 'message_start') opened = event.message;
-      else if (event.type === 'message_delta') outputTokens = event.usage.output_tokens;
+      if (event.type === 'message_start') {
+        partial = { ...event.message.usage, model: event.message.model };
+      } else if (event.type === 'message_delta') {
+        outputTokens = event.usage.output_tokens;
+        partial = withDelta(partial, event.usage);
+      }
     }
     message = await stream.finalMessage();
   } catch (caught) {
     const error = caught instanceof Error ? caught : new Error(String(caught));
-    if (refusedBeforeStart(caught, opened !== null)) throw error;
-    const counted = opened && {
-      ...opened.usage,
-      output_tokens: Math.max(outputTokens, opened.usage.output_tokens),
+    if (refusedBeforeStart(caught, partial !== null)) throw error;
+    const counted = partial && {
+      ...partial,
+      output_tokens: Math.max(outputTokens, partial.output_tokens),
     };
     const input = estimateTokens([SUMMARY_PROMPT, ask]);
-    const usd = unfinishedCostUsd(opened?.model ?? MODEL, input, MAX_TOKENS, counted);
+    const usd = unfinishedCostUsd(partial?.model ?? MODEL, input, MAX_TOKENS, counted);
     throw Object.assign(error, { costUsd: usd });
   }
   const cost = costUsd(message.model, message.usage);

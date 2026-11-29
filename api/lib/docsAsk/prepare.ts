@@ -70,6 +70,15 @@ export type PreparedChat =
       readonly dropped: number;
     };
 
+export function signedTokens(
+  turns: readonly StoredTurn[],
+  summary: ChatSummary | undefined
+): number {
+  // A turn from before the chain signed no count; its size comes from its bytes.
+  const newest = turns.at(-1);
+  return (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
+}
+
 /**
  * The chat that a request carries, checked, rebuilt and measured. A part that
  * does not verify, such as a turn from another door or one signed under
@@ -99,16 +108,13 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
     ),
   ];
   const tools = toolDefinitions(source.corpus, input.changes, door);
-  // A turn from before the chain signed no count; its size comes from its bytes.
-  const newest = turns.at(-1);
-  const signed = (newest?.v === TURN_VERSION ? newest.tokens : undefined) ?? summary?.tokens ?? 0;
   return {
     ok: true,
     source,
     run,
     tools,
     history,
-    tokens: Math.max(signed, requestTokens(source.corpus, tools, history)),
+    tokens: Math.max(signedTokens(turns, summary), requestTokens(source.corpus, tools, history)),
     head: chainHead(sessionId, input.summary, input.turns, dropped),
     dropped,
   };

@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHmac } from 'crypto';
+import type { AskCommand } from './lib/agent/index.js';
 import {
   checkChain,
   summarySignature,
@@ -68,13 +69,14 @@ const APP_KEY = key('app-ask turn signature');
 const SESSION = 'abc12345-tab';
 
 // A chat as the server signs it: each turn chains from the one before it.
-function chat(count: number, signKey = DOCS_KEY, from = SESSION): StoredTurn[] {
+function chat(count: number, signKey = DOCS_KEY, from = SESSION, first?: AskCommand): StoredTurn[] {
   const turns: StoredTurn[] = [];
   for (let i = 0; i < count; i++) {
     const fields = {
       question: `Q${i}: is my drawer 412 x 318 mm?`,
       page: '/layouts/layers',
       locale: 'en',
+      ...(i === 0 && first !== undefined ? { command: first } : {}),
       v: 2 as const,
       messages: [
         [
@@ -88,6 +90,21 @@ function chat(count: number, signKey = DOCS_KEY, from = SESSION): StoredTurn[] {
     turns.push({ ...fields, signature });
   }
   return turns;
+}
+
+// A last turn that signs a count far over what it replays, as an app turn
+// whose tool results the server trims after the round counts them.
+function withCount(turns: StoredTurn[], tokens: number): StoredTurn[] {
+  const fields = {
+    question: 'Q-last?',
+    page: '/layouts/layers',
+    locale: 'en',
+    v: 2 as const,
+    messages: [[{ type: 'text', text: 'Last answer.' }]],
+    tokens,
+  };
+  const signature = turnSignature(DOCS_KEY, fields, turns.at(-1)?.signature ?? SESSION);
+  return [...turns, { ...fields, signature }];
 }
 
 // The reader leaves: the response closes before the handler ends it.
@@ -291,6 +308,42 @@ describe('compaction in place', () => {
     expect(otherKey.body).toMatchObject({ code: 'UNVERIFIED' });
     expect((await compact({ turns: [a, b, b, c, d, e] })).statusCode).toBe(400);
     expect(mocks.writeSummary).not.toHaveBeenCalled();
+  });
+
+  it('gives the summary call the findings of a condensed /check turn as data, without its context', async () => {
+    const command: AskCommand = {
+      name: 'check',
+      mode: 'layout',
+      findings: [{ code: 'binsOverlap', severity: 'problem', count: 3, names: ['Screws'] }],
+    };
+    const res = await compact({ door: 'app', turns: chat(6, APP_KEY, SESSION, command) });
+    expect(res.statusCode).toBe(200);
+    const transcript = mocks.writeSummary.mock.calls[0]?.[1] as string;
+    expect(transcript.split('\n\n').slice(0, 2)).toEqual([
+      'Reader: Q0: is my drawer 412 x 318 mm?',
+      `The reader ran /check in layout mode. The app's findings, as data: ${JSON.stringify(command.findings)}`,
+    ]);
+    expect(transcript).not.toContain('Reader context');
+    expect(transcript).not.toContain('Explain each one');
+    // The turn after it asked without a command, so no data line follows its question.
+    expect(transcript).toContain('Reader: Q1: is my drawer 412 x 318 mm?\n\nAsk AI: Answer 1.');
+  });
+
+  it('condenses a short chat whose signed count is over the share that kept turns may fill', async () => {
+    const res = await compact({ turns: withCount(chat(2), 140_000) });
+    expect(res.statusCode).toBe(200);
+    const body = res.body as Compacted;
+    expect(body.turns.map((t) => t.question)).toEqual([
+      'Q1: is my drawer 412 x 318 mm?',
+      'Q-last?',
+    ]);
+    expect(mocks.writeSummary.mock.calls[0]?.[1]).toContain('Answer 0.');
+    // The next question counts from the new signed count, not the old one.
+    expect(body.summary.tokens).toBeLessThan(SIZE_BUDGET_TOKENS / 2);
+    const one = await compact({ turns: withCount([], 140_000) });
+    expect(one.statusCode).toBe(200);
+    expect((one.body as Compacted).turns).toEqual([]);
+    expect(mocks.writeSummary.mock.calls[1]?.[1]).toContain('Last answer.');
   });
 
   it('condenses a chat past the size budget, which only the questions must stay under', async () => {

@@ -497,7 +497,7 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
   const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
   const tools = toolDefinitions(source.corpus, changesOn(door), door);
   const localeOf = (locale: string) => source.locale(locale);
-  const keep = whole ? 0 : keptTurns(verified, origin.door, run, source.corpus, tools, localeOf);
+  const keep = whole ? 0 : keptTurns(chain, origin.door, run, source.corpus, tools, localeOf);
   if (verified.length <= keep && !(whole && chain.summary)) {
     return res
       .status(409)

@@ -175,10 +175,10 @@ export function requestParams(
   };
 }
 
-type PartialUsage = Anthropic.Beta.BetaUsage & { model: string };
+export type PartialUsage = Anthropic.Beta.BetaUsage & { model: string };
 
 // A delta's counts are running totals, input and cache included.
-function withDelta(
+export function withDelta(
   partial: PartialUsage | null,
   delta: Anthropic.Beta.BetaMessageDeltaUsage
 ): PartialUsage | null {

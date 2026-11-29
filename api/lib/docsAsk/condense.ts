@@ -12,6 +12,7 @@ import {
   turnSignature,
 } from './history.js';
 import type { ChatSummary, StoredTurn, TurnFields } from './history.js';
+import { signedTokens } from './prepare.js';
 import { MAX_BODY_BYTES, SIZE_BUDGET_TOKENS, estimateTokens, requestTokens } from './size.js';
 import { transcriptOf, writeSummary } from './summary.js';
 import type { Generation } from './traces.js';
@@ -84,14 +85,19 @@ const KEPT_SHARE = 0.5;
  * few huge turns still condenses into the summary alone.
  */
 export function keptTurns(
-  turns: readonly StoredTurn[],
+  chat: { readonly turns: readonly StoredTurn[]; readonly summary: ChatSummary | undefined },
   door: Door,
   run: ToolRunner,
   corpus: AskCorpus,
   tools: readonly Anthropic.Beta.BetaToolUnion[],
   localeOf: (locale: string) => string
 ): number {
-  for (let keep = Math.min(KEEP_TURNS, turns.length); keep > 0; keep--) {
+  const { turns } = chat;
+  // An app turn's count covers its full round, but its copy keeps trimmed tool
+  // results, so the count can be far over the replay. prepareChat takes the
+  // larger one, and only a new summary resets it, so one turn must condense.
+  const over = signedTokens(turns, chat.summary) > SIZE_BUDGET_TOKENS * KEPT_SHARE;
+  for (let keep = Math.min(KEEP_TURNS, turns.length - (over ? 1 : 0)); keep > 0; keep--) {
     const copies = turns.slice(turns.length - keep).map((turn) => keptCopy(turn, door, run));
     const signed = copies.map((copy) => ({ ...copy, signature: '' })) as StoredTurn[];
     const rebuilt = rebuildMessages(
@@ -123,7 +129,10 @@ export async function condenseChat(input: CondenseInput): Promise<CondenseResult
     rebuildMessages(corpus, part, run, input.localeOf, () => true, clientToolsFor(door), door);
   const cut = turns.length - input.keep;
   const earlier = turns.slice(0, cut);
-  const transcript = transcriptOf(input.previous?.text ?? null, rebuild(earlier));
+  const transcript = transcriptOf(
+    input.previous?.text ?? null,
+    earlier.map((turn) => ({ messages: rebuild([turn]), command: turn.command }))
+  );
   if (!(await input.budget.reserve(estimateTokens(transcript))))
     return { ok: false, reason: 'resting' };
   let written: Awaited<ReturnType<typeof writeSummary>>;
