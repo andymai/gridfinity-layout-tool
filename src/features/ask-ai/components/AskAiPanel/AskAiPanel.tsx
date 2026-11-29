@@ -116,7 +116,7 @@ export function AskAiPanel({ variant, onClose, findControl, onLeave }: AskAiPane
       aria-labelledby="ask-ai-title"
       className={cn(
         'flex h-full min-h-0 flex-col bg-surface text-content',
-        variant === 'docked' && 'w-[360px] flex-none border-l border-stroke-subtle xl:w-[400px]',
+        variant === 'docked' && 'w-[360px] flex-none border-l border-stroke-subtle 2xl:w-[400px]',
         variant === 'overlay' && 'w-[400px] max-w-full border-l border-stroke-subtle shadow-xl'
       )}
     >

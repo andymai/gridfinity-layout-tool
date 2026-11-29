@@ -1,4 +1,5 @@
-import { Suspense, useCallback, useEffect, useMemo } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useSyncExternalStore } from 'react';
+import { BREAKPOINTS } from '@/core/constants';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
@@ -12,6 +13,17 @@ const AskAiPanel = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiPanel').then(namedExport('AskAiPanel'))
 );
 
+// Both sidebars and the dock take 936 px: below this, the dock leaves the grid too little room.
+const DOCK_QUERY = `(min-width: ${BREAKPOINTS.XL}px)`;
+
+function onDockChange(changed: () => void): () => void {
+  const query = window.matchMedia(DOCK_QUERY);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+}
+
+const dockFits = (): boolean => window.matchMedia(DOCK_QUERY).matches;
+
 export interface AskAiMountProps {
   readonly variant: 'desktop' | 'tablet' | 'phone';
   /** Tablet: the left panel holds the controls that a label shows. */
@@ -21,15 +33,18 @@ export interface AskAiMountProps {
 }
 
 /**
- * Ask AI in the layout editor: a column beside the editor on a desktop, an
- * overlay on a tablet, and a sheet on a phone. A label in an answer shows its
- * control where the sidebar is on screen; a phone has no sidebar.
+ * Ask AI in the layout editor: a column beside the editor on a wide desktop,
+ * an overlay on a narrower desktop or a tablet, and a sheet on a phone. A
+ * label in an answer shows its control where the sidebar is on screen; a
+ * phone has no sidebar.
  */
 export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) {
   const t = useTranslation();
   const open = useAskAiStore((s) => s.open);
   const setOpen = useAskAiStore((s) => s.setOpen);
   const close = useCallback(() => setOpen(false), [setOpen]);
+  const wide = useSyncExternalStore(onDockChange, dockFits, () => true);
+  const docked = variant === 'desktop' && wide;
 
   useEffect(() => {
     if (open) onOpen?.();
@@ -46,11 +61,11 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
 
   const onLeave = useCallback(
     (to: 'control' | 'plan') => {
-      if (variant === 'desktop') return;
+      if (docked) return;
       close();
-      if (to === 'control') onShowSidebar?.();
+      if (to === 'control' && variant === 'tablet') onShowSidebar?.();
     },
-    [variant, close, onShowSidebar]
+    [docked, variant, close, onShowSidebar]
   );
 
   const panel = (kind: 'docked' | 'overlay' | 'sheet') => (
@@ -61,8 +76,8 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
     </PanelErrorBoundary>
   );
 
-  if (variant === 'desktop') return open ? panel('docked') : null;
-  if (variant === 'tablet') {
+  if (docked) return open ? panel('docked') : null;
+  if (variant !== 'phone') {
     return (
       <TabletPanelOverlay isOpen={open} onClose={close} side="right">
         {open && panel('overlay')}
