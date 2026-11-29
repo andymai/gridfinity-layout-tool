@@ -7,14 +7,16 @@ import { AskAiMount } from './AskAiMount';
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
+    mode,
     findControl,
     onLeave,
   }: {
     variant: string;
+    mode: string;
     findControl?: (label: string) => (() => void) | null;
     onLeave: (to: 'control' | 'plan') => void;
   }) => (
-    <div data-testid="panel" data-variant={variant}>
+    <div data-testid="panel" data-variant={variant} data-mode={mode}>
       <textarea aria-label="Your question" ref={(field) => field?.focus()} />
       {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
       <button type="button" onClick={() => onLeave('control')}>
@@ -24,20 +26,6 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   ),
 }));
 
-// The test window matches no media query unless a test says so.
-function wideWindow(): void {
-  vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
-    matches: query === '(min-width: 1280px)',
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: () => false,
-  }));
-}
-
 beforeEach(() => {
   resetAllStores();
   vi.restoreAllMocks();
@@ -45,9 +33,8 @@ beforeEach(() => {
 });
 
 describe('AskAiMount', () => {
-  it('docks the panel beside the editor on a wide desktop, once it is open', async () => {
-    wideWindow();
-    render(<AskAiMount variant="desktop" />);
+  it('docks the panel at the right edge on a desktop, once it is open', async () => {
+    render(<AskAiMount variant="desktop" mode="layout" />);
     expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
@@ -55,23 +42,21 @@ describe('AskAiMount', () => {
     expect(panel).toHaveTextContent('jumps');
   });
 
-  it('opens over the editor on a narrow desktop, where a dock leaves no room, and Show me closes it', async () => {
-    const onShowSidebar = vi.fn();
-    render(<AskAiMount variant="desktop" onShowSidebar={onShowSidebar} />);
+  it('shows the controls of the tool on screen, and stays open after Show me', async () => {
+    render(<AskAiMount variant="desktop" mode="designer" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
-    expect(panel).toHaveAttribute('data-variant', 'overlay');
-    expect(panel).toHaveTextContent('jumps');
+    expect(panel).toHaveAttribute('data-mode', 'designer');
+    expect(panel).toHaveTextContent('plain');
     fireEvent.click(screen.getByRole('button', { name: 'Show me' }));
-    expect(useAskAiStore.getState().open).toBe(false);
-    expect(onShowSidebar).not.toHaveBeenCalled();
+    expect(useAskAiStore.getState().open).toBe(true);
   });
 
   it('makes the overlay a modal dialog that keeps Tab inside, and gives focus back on close', async () => {
     render(
       <>
         <button type="button">Opener</button>
-        <AskAiMount variant="tablet" />
+        <AskAiMount variant="tablet" mode="layout" />
       </>
     );
     const opener = screen.getByRole('button', { name: 'Opener' });
@@ -107,7 +92,7 @@ describe('AskAiMount', () => {
   it('keeps keys in the overlay from the editor shortcuts behind it, and Escape still closes it', async () => {
     const editor = vi.fn();
     window.addEventListener('keydown', editor);
-    render(<AskAiMount variant="tablet" />);
+    render(<AskAiMount variant="tablet" mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const dialog = await screen.findByRole('dialog', { name: 'Ask AI' });
     fireEvent.keyDown(within(dialog).getByRole('button', { name: 'Show me' }), { key: 'Delete' });
@@ -120,14 +105,14 @@ describe('AskAiMount', () => {
 
   it('closes the inspector when it opens on a tablet', async () => {
     const onOpen = vi.fn();
-    render(<AskAiMount variant="tablet" onOpen={onOpen} />);
+    render(<AskAiMount variant="tablet" mode="layout" onOpen={onOpen} />);
     act(() => useAskAiStore.getState().setOpen(true));
     expect(await screen.findByTestId('panel')).toHaveAttribute('data-variant', 'overlay');
     expect(onOpen).toHaveBeenCalled();
   });
 
   it('opens as a sheet on a phone, where labels stay plain', async () => {
-    render(<AskAiMount variant="phone" />);
+    render(<AskAiMount variant="phone" mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(true));
     const panel = await screen.findByTestId('panel');
     expect(panel).toHaveAttribute('data-variant', 'sheet');

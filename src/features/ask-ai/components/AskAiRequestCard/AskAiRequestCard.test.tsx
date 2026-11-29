@@ -4,6 +4,8 @@ import type { ReaderRequest } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import { useAskAiDecisions } from '../../store/askAiDecisions';
+import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiRequestCard } from './AskAiRequestCard';
 
 const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
@@ -15,6 +17,8 @@ const request = (calls: ReaderRequest['calls']): ReaderRequest => ({
 
 beforeEach(() => {
   resetAllStores();
+  localStorage.clear();
+  useAskAiPrefs.setState({ appliedOnce: false });
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
 });
 
@@ -41,6 +45,29 @@ describe('AskAiRequestCard', () => {
     expect(onAnswer).toHaveBeenCalledWith({ reads: false });
   });
 
+  it('says what Apply does on the first change card, until the first Apply', () => {
+    const change = request([
+      {
+        id: 'c',
+        kind: 'change',
+        title: 'Add a bin',
+        preview: null,
+        data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+        unavailable: false,
+      },
+    ]);
+    const { unmount } = render(<AskAiRequestCard request={change} onAnswer={vi.fn()} />);
+    expect(
+      screen.getByText('Nothing changes until you press Apply. One Undo reverts it.')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('One Undo reverts all of it.')).not.toBeInTheDocument();
+    unmount();
+    useAskAiPrefs.getState().markApplied();
+    render(<AskAiRequestCard request={change} onAnswer={vi.fn()} />);
+    expect(screen.queryByText(/Nothing changes until/)).not.toBeInTheDocument();
+    expect(screen.getByText('One Undo reverts all of it.')).toBeInTheDocument();
+  });
+
   it('says when a change no longer fits, from the layout as it is now', () => {
     const onAnswer = vi.fn();
     const input = {
@@ -62,10 +89,76 @@ describe('AskAiRequestCard', () => {
         onAnswer={onAnswer}
       />
     );
-    expect(screen.getByText('Ask AI suggests changes to this layout')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Add a bin' })).toHaveTextContent('Proposed change');
     expect(screen.getByRole('status')).toHaveTextContent('These changes do not fit the layout now');
+    expect(screen.queryByText('1 × 1 × 3u')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+  });
+
+  it('shows the map first, then the set grouped by kind with no places, and one Undo for all', () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const add = (label: string) => ({
+      op: 'addBin',
+      layer: { id: 'layer1' },
+      x: 0,
+      y: 0,
+      width: 2,
+      depth: 2,
+      height: 6,
+      label,
+    });
+    const input = { summary: 'Spices', ops: [add('Paprika'), { ...add('Cumin'), x: 2 }] };
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Spice drawer',
+            preview: null,
+            data: { input, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={vi.fn()}
+      />
+    );
+    const card = screen.getByRole('group', { name: 'Spice drawer' });
+    expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
+    expect(card).toHaveTextContent('2 bins 2 × 2 × 6u');
+    expect(card).toHaveTextContent('Paprika, Cumin');
+    expect(card).not.toHaveTextContent(/at \d/);
+    expect(card).toHaveTextContent('New');
+    expect(card).toHaveTextContent('Already there');
+    expect(card).toHaveTextContent('Nothing changes until you press Apply.');
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
+  });
+
+  it("remembers Don't apply, so the card leaves a Not applied row", () => {
+    const onAnswer = vi.fn();
+    render(
+      <AskAiRequestCard
+        request={request([
+          {
+            id: 'c',
+            kind: 'change',
+            title: 'Add a bin',
+            preview: null,
+            data: { input: { summary: 'Add a bin', ops: [] }, layoutId: 'desk' },
+            unavailable: false,
+          },
+        ])}
+        onAnswer={onAnswer}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: "Don't apply" }));
+    expect(onAnswer).toHaveBeenCalledWith({ changes: false });
+    expect(useAskAiDecisions.getState().decisions.c).toEqual({
+      outcome: 'declined',
+      summary: 'Add a bin',
+    });
   });
 
   it('waits for the layout that the changes are for before Apply', () => {

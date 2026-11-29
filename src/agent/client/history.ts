@@ -139,6 +139,18 @@ export function messageText(content: unknown): string {
     .join('');
 }
 
+/** The change sets that a stored turn proposed, so a reload can show what became of each. */
+export function changeCalls(turn: Pick<StoredTurn, 'messages'>): { id: string; summary: string }[] {
+  return turn.messages.flatMap((content) =>
+    contentBlocks(content).flatMap((block) => {
+      if (block.type !== 'tool_use' || block.name !== 'propose_changes') return [];
+      if (typeof block.id !== 'string') return [];
+      const summary = isRecord(block.input) ? block.input.summary : undefined;
+      return [{ id: block.id, summary: typeof summary === 'string' ? summary : '' }];
+    })
+  );
+}
+
 export function answerText(turn: StoredTurn): string {
   return messageText(turn.messages.at(-1));
 }

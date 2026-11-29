@@ -1,0 +1,149 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { BREAKPOINTS, SHORTCUTS } from '@/core/constants';
+import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import { MutationsContext } from '@/shared/contexts';
+import { useResponsive } from '@/shared/hooks/useResponsive';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
+import { AskAiMount } from '../AskAiMount';
+import { useMutationsRelay } from '../mutationsRelay';
+import { DockSlot } from './DockSlot';
+
+/**
+ * dock: a column in the page's main row, from 1280 px. side: a sheet over the
+ * right of the work area, which stays visible and usable beside it.
+ */
+export type AskAiShellVariant = 'dock' | 'side' | 'tablet' | 'phone';
+
+export interface AskAiShellOptions {
+  readonly isDesignerRoute: boolean;
+  readonly isBaseplateRoute: boolean;
+  /** Any page but the layout editor; Ask AI shows in the three tools only. */
+  readonly isNonLayoutRoute: boolean;
+  /** Tablet: the left panel holds the controls that a label shows. */
+  readonly openLeftPanel?: () => void;
+  /** Tablet: Ask AI and the inspector share the right edge. */
+  readonly closeRightPanel?: () => void;
+}
+
+/** The tool on screen, or null on a page that is not a tool, which shows no Ask AI. */
+export function askAiModeOf(routes: AskAiShellOptions): AskAiMode | null {
+  if (routes.isDesignerRoute) return 'designer';
+  if (routes.isBaseplateRoute) return 'baseplate';
+  return routes.isNonLayoutRoute ? null : 'layout';
+}
+
+export interface AskAiShell {
+  /** What the shell hands each tool's page. */
+  readonly slots: AskAiSlots;
+  /** The panel itself, rendered once beside the route's content. */
+  readonly mount: ReactNode;
+  /** The panel is a dock in the layout editor's row, in the right panel's place. */
+  readonly docked: boolean;
+}
+
+// The right panel's width transition takes 200 ms; the grid fits to the room after it.
+const REFIT_DELAY_MS = 250;
+const DOCK_CLASS = 'flex h-full';
+const DOCK_WIDTH = '392px';
+const SIDE_CLASS = 'absolute inset-y-0 right-0 z-30 flex shadow-[var(--shadow-floating)]';
+
+export function askAiVariant(
+  isMobile: boolean,
+  isTablet: boolean,
+  viewportWidth: number
+): AskAiShellVariant {
+  if (isMobile) return 'phone';
+  if (isTablet) return 'tablet';
+  return viewportWidth >= BREAKPOINTS.XL ? 'dock' : 'side';
+}
+
+/**
+ * Ask AI around the tools: each tool's header gets the Ask AI button, and on
+ * a desktop the panel sits at the right end of the tool's main row, under its
+ * header. The shell renders the panel once, and each page places the slots.
+ */
+export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
+  const mode = askAiModeOf(options);
+  const { isMobile, isTablet, viewportWidth } = useResponsive();
+  const variant = askAiVariant(isMobile, isTablet, viewportWidth);
+  const open = useAskAiStore((s) => s.open);
+  const inspectorShown = useAskAiStore((s) => s.inspectorShown);
+  const mutations = useMutationsRelay((s) => s.mutations);
+  // The portal's own element passes its box through, so the wrapper inside lays it out.
+  const [dock] = useState(() => {
+    const el = document.createElement('div');
+    el.className = 'contents';
+    return el;
+  });
+  const desktop = variant === 'dock' || variant === 'side';
+  const side = variant === 'side';
+
+  // Only the dock changes the grid's room, so the drawer fits to it again.
+  const refits = variant === 'dock' && mode === 'layout';
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (!refits) return;
+    const timer = window.setTimeout(
+      () => window.dispatchEvent(new CustomEvent('fit-to-screen')),
+      REFIT_DELAY_MS
+    );
+    return () => window.clearTimeout(timer);
+  }, [refits, open, inspectorShown]);
+
+  // Ctrl or Cmd with I opens Ask AI from anywhere in a tool, also from a field.
+  const tool = mode !== null;
+  useEffect(() => {
+    if (!tool) return;
+    const onKey = (event: KeyboardEvent): void => {
+      if (!(event.ctrlKey || event.metaKey) || event.shiftKey || event.altKey) return;
+      if (event.key.toLowerCase() !== SHORTCUTS.ASK_AI) return;
+      if (!useAskAiStore.getState().available) return;
+      event.preventDefault();
+      useAskAiStore.getState().focusQuestion();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [tool]);
+
+  // Toasts and other fixed parts at the bottom right move left of the open panel.
+  const room = desktop && open && tool ? DOCK_WIDTH : '0px';
+  useEffect(() => {
+    document.documentElement.style.setProperty('--ask-ai-dock', room);
+  }, [room]);
+
+  const slots = useMemo<AskAiSlots>(
+    () =>
+      tool ? { AskAiButton, askAiDock: desktop ? <DockSlot dock={dock} side={side} /> : null } : {},
+    [tool, desktop, side, dock]
+  );
+
+  if (mode === null) return { slots, mount: null, docked: false };
+  const panel = (
+    <MutationsContext.Provider value={mutations}>
+      <AskAiMount
+        variant={side ? 'side' : desktop ? 'desktop' : variant}
+        mode={mode}
+        onShowSidebar={options.openLeftPanel}
+        onOpen={options.closeRightPanel}
+      />
+    </MutationsContext.Provider>
+  );
+  return {
+    slots,
+    mount: desktop
+      ? createPortal(
+          <div className={open ? (side ? SIDE_CLASS : DOCK_CLASS) : 'contents'}>{panel}</div>,
+          dock
+        )
+      : panel,
+    docked: variant === 'dock' && mode === 'layout',
+  };
+}

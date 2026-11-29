@@ -9,6 +9,7 @@
  */
 
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { ParameterPanel } from '@/features/bin-designer/components/ParameterPanel';
 import { PreviewCanvas } from '@/features/bin-designer/components/PreviewCanvas';
 import { CutoutWorkspace } from '@/features/bin-designer/components/CutoutWorkspace';
@@ -24,6 +25,8 @@ import { useVariantContext } from '@/features/bin-designer/hooks/useVariantConte
 import { openParentDesign } from '@/features/bin-designer/utils/openParentDesign';
 
 interface DesignerMainContentProps {
+  /** Ask AI's desktop panel, at the right end of the main row. */
+  dock?: ReactNode;
   isDesktop: boolean;
   isMobile: boolean;
   isLandscape: boolean;
@@ -32,6 +35,7 @@ interface DesignerMainContentProps {
 }
 
 export function DesignerMainContent({
+  dock,
   isDesktop,
   isMobile,
   isLandscape,
@@ -83,6 +87,7 @@ export function DesignerMainContent({
           <ExperimentalKernelBadge />
           <PerfOverlay />
         </div>
+        {dock}
       </main>
     );
   }
@@ -97,6 +102,7 @@ export function DesignerMainContent({
           <ExperimentalKernelBadge />
           <PerfOverlay />
         </div>
+        {dock}
       </main>
     );
   }

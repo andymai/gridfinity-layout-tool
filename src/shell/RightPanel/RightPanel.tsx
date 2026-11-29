@@ -1,6 +1,7 @@
 import React, { Suspense, useState, useRef, useCallback, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useViewStore } from '@/core/store/view';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_CATEGORY_COLOR } from '@/core/constants';
 import { PRINT_SETTINGS_CONSTRAINTS } from '@/shared/printSettings';
@@ -36,7 +37,15 @@ const SnapshotHistory = lazyWithRetry(() =>
 
 type RightPanelTab = 'inspector' | 'history';
 
-export function RightPanel() {
+export interface RightPanelProps {
+  /**
+   * Desktop: the Ask AI dock takes this panel's place while it is open, and
+   * the collapsed strip brings Inspector and History back beside it.
+   */
+  readonly askAiDock?: boolean;
+}
+
+export function RightPanel({ askAiDock = false }: RightPanelProps = {}) {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<RightPanelTab>('inspector');
   const [printListExpanded, setPrintListExpanded] = useState(true);
@@ -51,13 +60,21 @@ export function RightPanel() {
     }
   }, []);
 
-  const { collapsed, toggle, setLayoutExportOpen } = useViewStore(
+  const view = useViewStore(
     useShallow((state) => ({
       collapsed: state.rightPanelCollapsed,
       toggle: state.toggleRightPanel,
       setLayoutExportOpen: state.setLayoutExportOpen,
     }))
   );
+  const { setLayoutExportOpen } = view;
+  const docked = useAskAiStore((s) => askAiDock && s.open);
+  const inspectorShown = useAskAiStore((s) => s.inspectorShown);
+  // The reader's own collapse choice stays as it was for when Ask AI closes.
+  const collapsed = docked ? !inspectorShown : view.collapsed;
+  const toggle = docked
+    ? () => useAskAiStore.getState().setInspectorShown(!inspectorShown)
+    : view.toggle;
 
   // Use shared inspector hook
   const inspector = useBinInspector();
@@ -96,8 +113,8 @@ export function RightPanel() {
             size="sm"
             touchTarget={false}
             onClick={toggle}
-            title={t('rightPanel.expandPanel')}
-            aria-label={t('rightPanel.expandRightPanel')}
+            title={docked ? t('askAi.showInspector') : t('rightPanel.expandPanel')}
+            aria-label={docked ? t('askAi.showInspector') : t('rightPanel.expandRightPanel')}
           >
             <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               {ICON_PATHS.chevronDoubleLeft.map((d) => (

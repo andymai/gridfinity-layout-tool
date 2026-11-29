@@ -536,4 +536,6 @@ export const SHORTCUTS = {
   NEW_LAYOUT: 'n', // with Shift; Ctrl/Cmd+N too, where the browser passes it on
   // Tool switching
   TOOL_SWITCH: 'D', // Shift+D — toggle between Layout and Bins
+  // Ask AI, in every tool
+  ASK_AI: 'i', // with Ctrl/Cmd: open Ask AI and focus its question
 } as const;

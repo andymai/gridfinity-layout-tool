@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import type { Step } from '@/agent/client/session';
+import en from '@/i18n/locales/en';
+import { stepSentence } from './stepText';
+
+const english = (key: string, vars?: Record<string, unknown>): string => {
+  const plural = vars?.count === undefined ? key : `${key}_${vars.count === 1 ? 'one' : 'other'}`;
+  return (en[plural] ?? en[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
+    String(vars?.[name])
+  );
+};
+const step = (kind: Step['kind'], state: Step['state'] = 'done'): Step => ({
+  id: `${kind}-${state}`,
+  kind,
+  state,
+  label: kind,
+});
+
+describe('stepSentence', () => {
+  it('says what Ask AI did in one sentence, each kind once, in the order it did them', () => {
+    expect(
+      stepSentence(
+        [step('search'), step('read'), step('check'), step('read'), step('plan')],
+        english,
+        'en'
+      )
+    ).toBe('Searched the docs, checked the drawer, planned it');
+    expect(stepSentence([step('yours')], english, 'en')).toBe('Read your layout');
+    expect(stepSentence([step('read')], english, 'en')).toBe('Read the docs');
+  });
+
+  it('counts the steps that failed, and says nothing without steps', () => {
+    expect(stepSentence([step('search'), step('check', 'error')], english, 'en')).toBe(
+      'Searched the docs, 1 failed'
+    );
+    expect(stepSentence([], english, 'en')).toBe('');
+  });
+});

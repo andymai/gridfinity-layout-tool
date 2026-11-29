@@ -2,6 +2,7 @@ import {
   MAX_TURNS,
   answerText,
   appliedChanges,
+  changeCalls,
   changedLayout,
   hasToolCall,
   isPlanView,
@@ -71,10 +72,11 @@ function isCall(value: unknown): value is BrowserCall {
 const sendable = (turns: readonly StoredTurn[]): unknown[] =>
   turns.map(({ traceId: _local, plans: _drawn, ...turn }) => turn);
 
-function exchange(id: number, question: string): Exchange {
+function exchange(id: number, question: string, page: string): Exchange {
   return {
     id,
     question,
+    page,
     text: '',
     thinking: '',
     steps: [],
@@ -146,8 +148,8 @@ export function createSession(host: SessionHost): Session {
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
-  function push(question: string): Exchange {
-    state.exchanges.push(exchange(nextId++, question));
+  function push(question: string, page: string): Exchange {
+    state.exchanges.push(exchange(nextId++, question, page));
     return state.exchanges[state.exchanges.length - 1];
   }
 
@@ -231,13 +233,15 @@ export function createSession(host: SessionHost): Session {
         const turn = payload.turn as Record<string, unknown> | undefined;
         if (turn && typeof turn.signature === 'string') {
           keep(
+            // The turn goes back whole, as the server signed it, so a field that a newer
+            // server adds survives a page that an older deploy loaded.
             withTurn(chat(), {
+              ...turn,
               question: String(turn.question),
               page: String(turn.page),
               locale: String(turn.locale),
               signature: turn.signature,
               messages,
-              ...(Array.isArray(turn.results) ? { results: turn.results as unknown[] } : {}),
               ...(current.traceId ? { traceId: current.traceId } : {}),
               ...(Object.keys(current.plans).length > 0 ? { plans: { ...current.plans } } : {}),
             })
@@ -288,7 +292,7 @@ export function createSession(host: SessionHost): Session {
     const text = question.trim();
     if (!text || controller) return;
     abandonRequests();
-    const current = push(text);
+    const current = push(text, page);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
@@ -430,8 +434,14 @@ export function createSession(host: SessionHost): Session {
     // Shared data stays in the model's context for the rest of the chat.
     let shared = false;
     state.exchanges = restored.turns.map((turn) => ({
-      ...exchange(nextId++, turn.question),
+      ...exchange(nextId++, turn.question, turn.page),
       text: answerText(turn),
+      steps: changeCalls(turn).map(({ id, summary }) => ({
+        id,
+        kind: 'change' as const,
+        state: 'done' as const,
+        label: summary,
+      })),
       plans: { ...turn.plans },
       personal: (shared ||= sharedData(turn)),
       applied: appliedChanges(turn),

@@ -242,7 +242,8 @@ export function ToastContainer() {
   // modal — e.g. settings section reset/undo — stay visible.
   const containerClasses = isMobile
     ? 'fixed top-0 left-0 right-0 z-[60] flex flex-col items-center gap-2 p-3 pt-[max(12px,env(safe-area-inset-top))]'
-    : 'fixed bottom-4 right-4 z-[60] flex flex-col gap-2';
+    : // An open Ask AI panel sets --ask-ai-dock, so toasts never cover its question field.
+      'fixed bottom-4 right-[calc(1rem+var(--ask-ai-dock,0px))] z-[60] flex flex-col gap-2';
 
   const toastWidth = isMobile ? 'w-full max-w-md' : 'w-80';
 

@@ -24,8 +24,8 @@ export const SharedLayoutBanner = lazyWithRetry(() =>
     namedExport('SharedLayoutBanner')
   )
 );
-export const DesignerPage = lazyWithRetry(() =>
-  import('@/features/bin-designer/components/DesignerPage').then(namedExport('DesignerPage'))
+export const DesignerRoute = lazyWithRetry(() =>
+  import('@/shell/DesignerRoute/DesignerRoute').then(namedExport('DesignerRoute'))
 );
 export const BaseplateRoute = lazyWithRetry(() =>
   import('@/shell/BaseplateRoute/BaseplateRoute').then(namedExport('BaseplateRoute'))

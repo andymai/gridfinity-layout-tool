@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
-import { LAYOUT_LABEL_TARGETS, findLabelTarget, layoutLabelTargets } from './labelTargets';
+import { LAYOUT_LABEL_TARGETS, findLabelTarget, labelTargetsFor } from './labelTargets';
 import type { LabelTarget } from './labelTargets';
 
 const LOCALES = path.resolve(__dirname, '../../i18n/locales');
 const english = (key: string): readonly (string | undefined)[] => [en[key]];
 
 describe('findLabelTarget', () => {
-  const targets = layoutLabelTargets();
+  const targets = labelTargetsFor('layout');
 
   it('finds the control that a label names in the layout editor', () => {
     expect(findLabelTarget('Half-grid mode', targets, english)).toEqual({
@@ -23,6 +23,19 @@ describe('findLabelTarget', () => {
   it('names nothing for a label without a target, such as the cutout editor’s fit test', () => {
     expect(findLabelTarget('Print fit test', targets, english)).toBeNull();
     expect(findLabelTarget('', targets, english)).toBeNull();
+  });
+
+  it('finds the controls of the tool on screen, and only those', () => {
+    const designer = labelTargetsFor('designer');
+    expect(findLabelTarget('Bin dimensions', designer, english)).toEqual({
+      surface: 'binDesigner:shape',
+      controlId: 'bd-dimensions',
+    });
+    expect(findLabelTarget('Half-grid mode', designer, english)).toBeNull();
+    expect(findLabelTarget('Bin dimensions', targets, english)).toBeNull();
+    expect(
+      findLabelTarget('Print bed size (baseplate)', labelTargetsFor('baseplate'), english)
+    ).toEqual({ surface: 'baseplate:print-settings', controlId: 'bp-print-bed-size' });
   });
 
   it('names nothing when two targets share the text', () => {

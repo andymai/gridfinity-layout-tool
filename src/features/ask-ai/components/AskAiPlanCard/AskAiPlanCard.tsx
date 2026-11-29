@@ -1,5 +1,5 @@
 import type { PlanView } from '@/agent/contract';
-import { Button } from '@/design-system';
+import { Button, Tooltip } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 
@@ -33,10 +33,30 @@ export function AskAiPlanCard({ plan, onOpen }: AskAiPlanCardProps) {
     ),
   ];
   return (
-    <figure className="my-3 space-y-2 rounded-lg border border-stroke-subtle p-3">
-      <AskAiDrawerMap grid={plan.grid} bins={plan.bins} label={`${plan.title}: ${caption}`} />
-      <figcaption className="text-xs text-content-secondary">
-        <span className="font-semibold text-content">{plan.title}</span> {caption}
+    <figure className="m-0 overflow-hidden rounded-[10px] border border-stroke-subtle bg-surface/50">
+      <div className="flex justify-center bg-surface px-3.5 pt-3.5 pb-2.5">
+        <AskAiDrawerMap
+          grid={plan.grid}
+          bins={plan.bins}
+          label={`${plan.title}: ${caption}`}
+          className="max-w-[300px]"
+        />
+      </div>
+      <figcaption className="flex items-center gap-3 border-t border-stroke-subtle px-3.5 py-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-content">{plan.title}</p>
+          <p className="mt-0.5 font-mono text-xs text-content-tertiary">{caption}</p>
+        </div>
+        <Tooltip content={t('askAi.plan.openHint')}>
+          <Button
+            size="sm"
+            variant="secondary"
+            className="h-8 flex-none px-3"
+            onClick={() => onOpen(plan)}
+          >
+            {t('askAi.plan.open')}
+          </Button>
+        </Tooltip>
       </figcaption>
       {lines.length > 0 && (
         <ul className="sr-only">
@@ -45,10 +65,6 @@ export function AskAiPlanCard({ plan, onOpen }: AskAiPlanCardProps) {
           ))}
         </ul>
       )}
-      <Button size="sm" variant="primary" onClick={() => onOpen(plan)}>
-        {t('askAi.plan.open')}
-      </Button>
-      <p className="text-xs text-content-tertiary">{t('askAi.plan.openHint')}</p>
     </figure>
   );
 }

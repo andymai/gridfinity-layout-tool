@@ -26,6 +26,7 @@ import { getAllHelpEntries } from './helpEntryAggregator';
 import { searchHelpEntries } from './helpSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import {
   trackHelpSearchEmpty,
   trackHelpSearchJump,
@@ -58,6 +59,7 @@ interface HelpContentProps {
 
 function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const t = useTranslation();
+  const askAiOn = useAskAiStore((s) => s.available);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<HelpTab>('shortcuts');
 
@@ -158,7 +160,13 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
             </div>
 
             {SHORTCUT_CATEGORIES.map((category) => (
-              <ShortcutCategorySection key={category.id} category={category} />
+              <ShortcutCategorySection
+                key={category.id}
+                category={{
+                  ...category,
+                  shortcuts: category.shortcuts.filter((item) => askAiOn || !item.askAi),
+                }}
+              />
             ))}
 
             <MouseInteractionsSection />

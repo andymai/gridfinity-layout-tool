@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import type { AskAiSlots } from '@/shared/types/askAiSlots';
+import { resetAllStores } from '@/test/testUtils';
+import { askAiVariant, useAskAiShell } from './useAskAiShell';
+import type { AskAiShellVariant } from './useAskAiShell';
+
+// A stand-in panel with real state: a scroller, and the real composer with its menu.
+function Panel({ variant, mode }: { readonly variant: string; readonly mode: string }) {
+  const [draft, setDraft] = useState('');
+  return (
+    <div data-testid="mount" data-variant={variant} data-mode={mode}>
+      <div data-testid="scroller" data-keep-scroll />
+      <AskAiComposer
+        value={draft}
+        onChange={setDraft}
+        onSubmit={vi.fn()}
+        working={false}
+        onStop={vi.fn()}
+        placeholder="Ask"
+        commands={draft === '/' ? [{ name: 'help', description: 'Help' }] : []}
+      />
+    </div>
+  );
+}
+vi.mock('../AskAiMount', () => ({ AskAiMount: Panel }));
+
+function Page({ name, slots }: { readonly name: string; readonly slots: AskAiSlots }) {
+  const { AskAiButton, askAiDock } = slots;
+  return (
+    <main>
+      {name}
+      {AskAiButton ? 'with button' : 'no button'}
+      <div data-testid={`row-${name}`}>{askAiDock}</div>
+    </main>
+  );
+}
+// A tool switch mounts a new page, so each tool is its own component here.
+const LayoutPage = (props: { readonly slots: AskAiSlots }) => <Page name="Layout" {...props} />;
+const BinsPage = (props: { readonly slots: AskAiSlots }) => <Page name="Bins" {...props} />;
+
+const width = vi.hoisted(() => ({ value: 1440, mobile: false, tablet: false }));
+vi.mock('@/shared/hooks/useResponsive', () => ({
+  useResponsive: () => ({
+    isMobile: width.mobile,
+    isTablet: width.tablet,
+    viewportWidth: width.value,
+  }),
+}));
+
+function App({ mode }: { readonly mode: AskAiMode | null }) {
+  const askAi = useAskAiShell({
+    isDesignerRoute: mode === 'designer',
+    isBaseplateRoute: mode === 'baseplate',
+    isNonLayoutRoute: mode !== 'layout',
+  });
+  const ToolPage = mode === 'designer' ? BinsPage : LayoutPage;
+  return (
+    <>
+      <ToolPage slots={askAi.slots} />
+      {askAi.mount}
+    </>
+  );
+}
+
+beforeEach(() => {
+  resetAllStores();
+  Object.assign(width, { value: 1440, mobile: false, tablet: false });
+  useAskAiStore.setState({ available: true, open: false });
+});
+
+describe('useAskAiShell', () => {
+  it('gives each tool the button and one panel that stays mounted as the tool changes', () => {
+    const { rerender } = render(<App mode="layout" />);
+    expect(screen.getByRole('main')).toHaveTextContent('with button');
+    const mount = screen.getByTestId('mount');
+    expect(screen.getByTestId('row-Layout')).toContainElement(mount);
+    rerender(<App mode="designer" />);
+    expect(screen.getByTestId('mount')).toBe(mount);
+    expect(mount).toHaveAttribute('data-mode', 'designer');
+    expect(screen.getByTestId('row-Bins')).toContainElement(mount);
+  });
+
+  it('keeps the node, the draft, the scroll, the open command menu and the focus across a mode switch', () => {
+    const { rerender } = render(<App mode="layout" />);
+    const mount = screen.getByTestId('mount');
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/' } });
+    field.focus();
+    const scroller = screen.getByTestId('scroller');
+    scroller.scrollTop = 240;
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    rerender(<App mode="designer" />);
+    expect(screen.getByTestId('row-Bins')).toContainElement(mount);
+    expect(screen.getByTestId('mount')).toBe(mount);
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toBe(field);
+    expect(field).toHaveValue('/');
+    expect(field).toHaveFocus();
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    expect(scroller.scrollTop).toBe(240);
+  });
+
+  it('picks a dock from 1280 px, a side sheet below it, then the overlay and the sheet', () => {
+    const forms: AskAiShellVariant[] = [
+      askAiVariant(false, false, 1280),
+      askAiVariant(false, false, 1279),
+      askAiVariant(false, true, 820),
+      askAiVariant(true, false, 390),
+    ];
+    expect(forms).toEqual(['dock', 'side', 'tablet', 'phone']);
+  });
+
+  it('lays the open panel over the right edge below 1280 px, and outside the page on a tablet', () => {
+    width.value = 1180;
+    useAskAiStore.getState().setOpen(true);
+    const { rerender } = render(<App mode="layout" />);
+    const mount = screen.getByTestId('mount');
+    expect(mount.parentElement).toHaveClass('absolute', 'right-0');
+    expect(mount).toHaveAttribute('data-variant', 'side');
+    Object.assign(width, { value: 820, tablet: true });
+    rerender(<App mode="layout" />);
+    expect(screen.getByTestId('row-Layout')).toBeEmptyDOMElement();
+    expect(screen.getByTestId('mount')).toHaveAttribute('data-variant', 'tablet');
+  });
+
+  it('shows no Ask AI on a page that is not a tool', () => {
+    render(<App mode={null} />);
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveTextContent('no button');
+  });
+
+  it('fits the layout grid again after the dock opens or Inspector comes back', () => {
+    vi.useFakeTimers();
+    const fit = vi.fn();
+    window.addEventListener('fit-to-screen', fit);
+    render(<App mode="layout" />);
+    vi.advanceTimersByTime(1000);
+    expect(fit).not.toHaveBeenCalled();
+    act(() => useAskAiStore.getState().setOpen(true));
+    vi.advanceTimersByTime(300);
+    expect(fit).toHaveBeenCalledTimes(1);
+    act(() => useAskAiStore.getState().setInspectorShown(true));
+    vi.advanceTimersByTime(300);
+    expect(fit).toHaveBeenCalledTimes(2);
+    window.removeEventListener('fit-to-screen', fit);
+    vi.useRealTimers();
+  });
+
+  it('opens Ask AI and asks for the question field on Ctrl or Cmd with I, in a tool only', () => {
+    const { rerender } = render(<App mode={null} />);
+    fireEvent.keyDown(window, { key: 'i', ctrlKey: true });
+    expect(useAskAiStore.getState().open).toBe(false);
+    rerender(<App mode="baseplate" />);
+    const press = createEvent.keyDown(window, { key: 'i', metaKey: true });
+    fireEvent(window, press);
+    expect(press.defaultPrevented).toBe(true);
+    expect(useAskAiStore.getState()).toMatchObject({ open: true, focusTick: 1 });
+  });
+});

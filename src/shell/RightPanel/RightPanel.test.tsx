@@ -1,6 +1,7 @@
 import type * as Storage from '@/core/storage';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { RightPanel } from '@/shell/RightPanel';
 import { useLayoutStore, useViewStore, useSettingsStore } from '@/core/store';
 import type { EnhancedPrintRow } from '@/core/types';
@@ -244,6 +245,29 @@ describe('RightPanel', () => {
 
       const aside = container.querySelector('aside');
       expect(aside).toHaveStyle({ width: '48px' });
+    });
+  });
+
+  describe('beside the Ask AI dock', () => {
+    it('gives the dock its place, brings Inspector and History back, and keeps the reader choice', () => {
+      useAskAiStore.setState({ available: true });
+      useAskAiStore.getState().setOpen(true);
+      const { container } = render(<RightPanel askAiDock />);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '48px' });
+      fireEvent.click(screen.getByRole('button', { name: 'Show Inspector and History' }));
+      expect(useAskAiStore.getState().inspectorShown).toBe(true);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+      expect(useViewStore.getState().rightPanelCollapsed).toBe(false);
+      act(() => useAskAiStore.getState().setOpen(false));
+      expect(useAskAiStore.getState().inspectorShown).toBe(false);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
+    });
+
+    it('stays as it is where Ask AI is not a dock', () => {
+      useAskAiStore.setState({ available: true });
+      useAskAiStore.getState().setOpen(true);
+      const { container } = render(<RightPanel />);
+      expect(container.querySelector('aside')).toHaveStyle({ width: '288px' });
     });
   });
 
