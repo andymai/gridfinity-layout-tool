@@ -1,0 +1,24 @@
+src/shared/plan/planLink.ts
+  s_cbdce95362cca9::t_238e75e9c4e796 70
+src/shared/changes/changeLink.test.ts
+  s_cbdce95362cca9::t_21de30a89ad0f9 62-65
+  s_cbdce95362cca9::t_94bb9431cc08d9 59-61,66-74
+src/shared/changes/changeLink.ts
+  s_cbdce95362cca9::t_238e75e9c4e796 6-12,25,34-35,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1b6d0bb3e8cbee0245de3e69ebf3ddb67ca839fe",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
