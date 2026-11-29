@@ -24,6 +24,7 @@ import type {
   LabelPlateExportOptions,
   LabelPlateExportSpec,
 } from './types';
+import { KERNEL_CRASHED_REFUSAL } from './types';
 import {
   computeBaseplateExportTimeoutMs,
   computeExportTimeoutMs,
@@ -60,8 +61,8 @@ export interface BridgeExportContext {
   postPrepared: (prepared: PreparedMeshes, message: WorkerMessage) => void;
   /** Replace the worker with a new one, which has a new kernel and an empty heap. */
   resetWorker: (reason: string) => void;
-  /** Cancel the generation in flight, so its timeout cannot reset a later worker. */
-  cancelCurrentRequest: () => void;
+  /** Cancel the preview, in flight or in its debounce, as `resetWorker` does. */
+  cancel: () => void;
 }
 
 /**
@@ -147,16 +148,26 @@ type CombinedAttempt = CombinedExportResult & {
   readonly unfinished?: readonly CombinedCompanion[];
 };
 
-function isOutOfMemory(error: unknown): boolean {
-  return error instanceof WorkerRequestError && error.code === 'OUT_OF_MEMORY';
+/**
+ * A combined export that can run again on the worker that the crash reply
+ * started: the kernel ran out of memory, or it had trapped on an earlier
+ * request (an earlier export's parts, for example) and did no work.
+ */
+function canRunAgain(error: unknown): boolean {
+  if (!(error instanceof WorkerRequestError)) return false;
+  return (
+    error.code === 'OUT_OF_MEMORY' ||
+    (error.code === 'KERNEL_CRASHED' && error.message === KERNEL_CRASHED_REFUSAL)
+  );
 }
 
 /**
  * Export the bin and its companion parts in one worker call. The heap of a
  * wasm32 kernel never shrinks, so the call can run out of memory on a worker
  * that holds earlier previews, or on the parts after a heavy bin:
- * - Out of memory before the bin is done: the call runs once more on a new
- *   worker. A second failure means the bin is too big on its own.
+ * - Out of memory before the bin is done, or a worker that an earlier request
+ *   left crashed: the call runs once more on a new worker. A second
+ *   out-of-memory failure means the bin is too big on its own.
  * - Out of memory on a part: the worker sends back the bin and the parts it
  *   did not build, and each of those runs alone on a new worker.
  */
@@ -199,10 +210,10 @@ export async function exportCombined(
   try {
     attempt = await request(undefined, options?.onProgress);
   } catch (error) {
-    if (!isOutOfMemory(error) || !isLatest()) throw error;
+    if (!canRunAgain(error) || !isLatest()) throw error;
     // The crash reply already replaced the worker, and a second reset would
     // orphan the start of that new worker.
-    ctx.cancelCurrentRequest();
+    ctx.cancel();
     attempt = await request(undefined, options?.onProgress);
   }
 

@@ -7,6 +7,7 @@
  */
 
 import type { WorkerResponse, MeshData, KernelName, ExportErrorCode } from '../../bridge/types';
+import { KERNEL_CRASHED_REFUSAL } from '../../bridge/types';
 import { clearAllCaches } from '../generators/shapeCache';
 import { clearBaseplateCaches } from '../generators/baseplateGenerator';
 import { clearMeshImprintCache } from '../generators/meshImprint';
@@ -81,8 +82,6 @@ function maybeRecoverPoisonedKernel(errorMsg: string): void {
   }
 }
 
-const KERNEL_CRASHED_MESSAGE = 'Geometry kernel crashed and must be restarted';
-
 /** occt-wasm links with MAXIMUM_MEMORY at the wasm32 ceiling. */
 const WASM32_HEAP_CEILING_BYTES = 4 * 1024 * 1024 * 1024;
 
@@ -134,7 +133,7 @@ function requireKernel(requestId: string): boolean {
     respond({
       type: 'ERROR',
       requestId,
-      error: KERNEL_CRASHED_MESSAGE,
+      error: KERNEL_CRASHED_REFUSAL,
       errorCode: 'KERNEL_CRASHED',
     });
     return false;

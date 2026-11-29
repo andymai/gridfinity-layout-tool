@@ -8,6 +8,7 @@ import { __resetMeshStoreForTests } from '@/shared/generation/meshStore';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { MeshUnavailableError } from './meshDelivery';
 import { FeatureTag } from '@/shared/types/generation';
+import { KERNEL_CRASHED_REFUSAL } from './types';
 import type { WorkerResponse, MeshResultResponse } from './types';
 import type { CombinedExportResult } from './bridgeTypes';
 
@@ -791,6 +792,82 @@ describe('GenerationBridge', () => {
       const result = (await done) as CombinedExportResult;
       expect(result.pieces.map((p) => p.label)).toEqual(['bin', 'lid']);
       expect(workersCreated).toBe(2);
+    });
+
+    const generateRequests = (worker: MockWorker): unknown[] =>
+      worker.messages.filter((m) => (m as { type: string }).type === 'GENERATE');
+
+    it('drops a preview that still waits for its debounce when the bin runs out', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+
+      outOfMemory(first);
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
+      expect(generateRequests(getWorker())).toHaveLength(0);
+      void done;
+    });
+
+    it('drops a preview that still waits for its debounce before a part runs', async () => {
+      const { done } = await startCombined();
+      const first = getWorker();
+      const generation = bridge.generate(DEFAULT_BIN_PARAMS).catch((e: unknown) => e);
+      first.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: onlyCombinedRequest(first).payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      expect(await generation).toMatchObject({ message: 'Generation cancelled' });
+      expect(generateRequests(getWorker())).toHaveLength(0);
+      void done;
+    });
+
+    // A newer export sent before the older one's answer lands on a worker
+    // that the older one's parts left crashed, and the worker refuses it.
+    it('runs a newer export again when the crashed worker refuses it', async () => {
+      const { done: older } = await startCombined();
+      const worker = getWorker();
+      const newer = bridge.exportCombined(DEFAULT_BIN_PARAMS, 'stl').catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(0);
+      const [olderRequest, newerRequest] = combinedRequests(worker);
+
+      worker.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: olderRequest.payload.requestId,
+        pieces: [piece('bin')],
+        format: 'stl',
+        unfinished: ['lid'],
+      });
+      worker.simulateResponse({
+        type: 'ERROR',
+        requestId: newerRequest.payload.requestId,
+        error: KERNEL_CRASHED_REFUSAL,
+        errorCode: 'KERNEL_CRASHED',
+      });
+      await vi.advanceTimersByTimeAsync(10);
+
+      const replacement = getWorker();
+      expect(replacement).not.toBe(worker);
+      const retry = onlyCombinedRequest(replacement);
+      expect(retry.payload.only).toBeUndefined();
+      replacement.simulateResponse({
+        type: 'COMBINED_EXPORT_RESULT',
+        requestId: retry.payload.requestId,
+        pieces: [piece('bin'), piece('lid')],
+        format: 'stl',
+      });
+
+      expect(((await newer) as CombinedExportResult).pieces.map((p) => p.label)).toEqual([
+        'bin',
+        'lid',
+      ]);
+      expect(await older).toMatchObject({ message: 'Export superseded' });
     });
 
     it('keeps the out-of-memory error when the bin runs out on a new worker too', async () => {
