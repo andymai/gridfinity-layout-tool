@@ -1,0 +1,54 @@
+import { useEffect } from 'react';
+import type { Exchange, PreparedCall } from '@/agent/client/session';
+import type { AskAiAdapter } from '../adapter';
+import { useAskAiDecisions } from '../store/askAiDecisions';
+import { isBaseplateCall } from '../utils/baseplateCalls';
+import type { AskAiMode } from '../utils/askAiMode';
+
+const toolOf = (call: PreparedCall): AskAiMode => (isBaseplateCall(call) ? 'baseplate' : 'layout');
+
+/** The change that waits for the reader in this tool, and that the tool can show. */
+function waitingChange(
+  exchanges: readonly Exchange[],
+  mode: AskAiMode,
+  decided: Readonly<Record<string, unknown>>
+): PreparedCall | null {
+  for (const exchange of exchanges) {
+    const request = exchange.request;
+    // Through Apply as well, so the tool shows the change until the applied one replaces it.
+    if (request === null || (request.state !== 'asking' && request.state !== 'sending')) continue;
+    const call = request.calls.find(
+      (candidate) =>
+        candidate.kind === 'change' &&
+        !candidate.unavailable &&
+        candidate.settled === undefined &&
+        toolOf(candidate) === mode &&
+        !Object.hasOwn(decided, candidate.id)
+    );
+    if (call) return call;
+  }
+  return null;
+}
+
+/**
+ * Shows the change that a card proposes in the tool on screen, for as long as
+ * the card waits: Apply, Don't apply, Stop, New chat, a new question or a
+ * switch of tool ends it, because each one ends the wait.
+ */
+export function useChangePreview(
+  exchanges: readonly Exchange[],
+  adapter: AskAiAdapter | null,
+  mode: AskAiMode
+): void {
+  const decisions = useAskAiDecisions((s) => s.decisions);
+  // Not applied, as Don't apply records it: the tool stops showing it at once.
+  const declined = Object.fromEntries(
+    Object.entries(decisions).filter(([, decision]) => decision.outcome === 'declined')
+  );
+  const call = waitingChange(exchanges, mode, declined);
+  useEffect(() => {
+    if (call === null || adapter?.preview === undefined) return;
+    adapter.preview(call);
+    return () => adapter.clearPreview?.();
+  }, [call, adapter]);
+}

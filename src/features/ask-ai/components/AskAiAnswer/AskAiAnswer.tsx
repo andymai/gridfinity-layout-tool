@@ -203,11 +203,7 @@ export function AskAiAnswer({
       )}
 
       {exchange.request && (
-        <AskAiRequestCard
-          request={exchange.request}
-          onAnswer={onAnswer}
-          inLayout={toolMode === 'layout'}
-        />
+        <AskAiRequestCard request={exchange.request} onAnswer={onAnswer} toolMode={toolMode} />
       )}
       {/* While a card asks, it is the live answer; the row it leaves comes after. */}
       {!exchange.request &&

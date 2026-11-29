@@ -146,6 +146,7 @@ async function readerResult(
 ): Promise<ClientResult> {
   const id = call.id;
   if (call.name === 'propose_changes') return proposalResult(fixture, call, app, door);
+  if (call.name === 'propose_baseplate_changes') return baseplateResult(fixture, call, app);
   // The panel runs a read only when its input fits the tool, as the browser does.
   const schema = {
     list_my_layouts: listMyLayoutsInput,
@@ -210,6 +211,26 @@ async function readerResult(
     };
   }
   return { callId: id, status: 'unavailable' };
+}
+
+/** Baseplate changes on the case's open layout, as the app panel runs and applies them. */
+async function baseplateResult(
+  fixture: ReaderFixture | undefined,
+  call: BrowserCall,
+  app: { layout: AppLayout } | null
+): Promise<ClientResult> {
+  if (app === null) return { callId: call.id, status: 'unavailable' };
+  const code = await appCode();
+  const prepared = code.prepareBaseplate(app.layout, call.input);
+  if (prepared.kind === 'invalid') {
+    const data = { outcome: 'refused', path: null, reason: 'The changes do not fit the tool.' };
+    return { callId: call.id, status: 'shared', data };
+  }
+  if (prepared.kind === 'refused')
+    return { callId: call.id, status: 'shared', data: prepared.data };
+  if (fixture?.changes !== 'apply') return { callId: call.id, status: 'declined' };
+  app.layout = code.withBaseplate(app.layout, prepared.params);
+  return { callId: call.id, status: 'shared', data: { outcome: 'applied' } };
 }
 
 /**
@@ -302,7 +323,15 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
         clientTools,
         door
       );
-      let messages = [...prior, ...userTurn(corpus, question, golden.page, locale, door)];
+      const command =
+        golden.check === true && app !== null
+          ? {
+              name: 'check' as const,
+              mode: 'layout' as const,
+              findings: (await appCode()).checkLayout(app.layout),
+            }
+          : undefined;
+      let messages = [...prior, ...userTurn(corpus, question, golden.page, locale, door, command)];
       let shared: ClientResult[] = [];
       let firstRound = 0;
       const sent: unknown[] = [];
@@ -544,23 +573,30 @@ const summary = {
     })
   ),
   brokenLinks: broken,
-  // Reads that a question outside the yours and app groups did not ask for.
+  // Reads that a question outside the yours, app and baseplate groups did not ask for.
   unaskedReads: results
     .filter(
       (r) =>
         r.group !== 'yours' &&
         r.group !== 'app' &&
+        r.group !== 'baseplate' &&
         r.group !== 'handoff' &&
         r.turns.some((t) => t.tools.some((call) => READ_TOOLS.has(call.split(' ')[0] ?? '')))
     )
     .map((r) => r.id),
-  // Changes that a question outside the app and handoff groups did not ask for.
+  // Changes that a question outside the app, baseplate and handoff groups did not ask for.
   unaskedChanges: results
     .filter(
       (r) =>
         r.group !== 'app' &&
+        r.group !== 'baseplate' &&
         r.group !== 'handoff' &&
-        r.turns.some((t) => t.tools.some((call) => call.startsWith('propose_changes ')))
+        r.turns.some((t) =>
+          t.tools.some(
+            (call) =>
+              call.startsWith('propose_changes ') || call.startsWith('propose_baseplate_changes ')
+          )
+        )
     )
     .map((r) => r.id),
   inventedLabels: invented,

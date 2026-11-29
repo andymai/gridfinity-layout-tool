@@ -1,7 +1,52 @@
+import type { CheckFinding } from '@/agent/contract';
 import { BREAKPOINTS } from '@/core/constants';
+import { isOk } from '@/core/result';
+import { readPrinterSettings } from '@/core/storage';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
+import type { BinParams } from '@/features/bin-designer/types';
+import { checkLidCompatibility } from '@/features/bin-designer/utils/lidCompatibility';
+import { validateBinParams } from '@/features/bin-designer/utils/validation';
+import { getAllFeatureStatuses } from '@/shared/constraints/engine';
+import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
+
+const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
+
+/**
+ * The designer's own checks of the open bin: its ranges, features that the
+ * other settings rule out, the lid when it has one, and the fit on the bed.
+ */
+export function checkDesign(params: BinParams): CheckFinding[] {
+  const findings: CheckFinding[] = [];
+  const valid = validateBinParams(params);
+  if (!isOk(valid)) {
+    const key = (valid.error.field ?? valid.error.code).replace(SAFE_KEY, '').slice(0, 64);
+    findings.push({ code: 'sizeOutOfRange', severity: 'problem', ...(key ? { key } : {}) });
+  }
+  for (const status of getAllFeatureStatuses(params).values()) {
+    if (status.enabled && !status.available) {
+      findings.push({ code: 'featureUnavailable', severity: 'warning', key: status.feature });
+    }
+  }
+  if (params.lid.enabled) {
+    for (const issue of checkLidCompatibility(params)) {
+      findings.push({
+        code: 'lidIssue',
+        severity: issue.severity === 'blocker' ? 'problem' : 'warning',
+        key: issue.id,
+      });
+    }
+  }
+  const settings = readPrinterSettings();
+  if (isOk(settings)) {
+    const bed = settings.value.printBedMm;
+    if (binNeedsSplit(params, binBedFit(params, bed.width, bed.depth))) {
+      findings.push({ code: 'needsSplit', severity: 'warning', mm: bed.width });
+    }
+  }
+  return findings.slice(0, 30);
+}
 
 /** The part of the bin designer on screen, as the page value that the server words. */
 export function designerPlace(
@@ -19,6 +64,10 @@ export function designerPlace(
 
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
+  check: () => {
+    const state = useDesignerStore.getState();
+    return Promise.resolve(state.itemKind === 'bin' ? checkDesign(state.params) : []);
+  },
   openDesign: () => {
     const state = useDesignerStore.getState();
     return {

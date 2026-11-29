@@ -1,0 +1,40 @@
+/** A value at a dotted path of plain settings, or undefined when the path is not there. */
+export function valueAt(settings: unknown, path: string): unknown {
+  let at: unknown = settings;
+  for (const key of path.split('.')) {
+    if (at === null || typeof at !== 'object') return undefined;
+    at = (at as Record<string, unknown>)[key];
+  }
+  return at;
+}
+
+function withKey(target: unknown, key: string, value: unknown): unknown {
+  if (Array.isArray(target) && /^\d+$/.test(key)) {
+    const next: unknown[] = [...(target as unknown[])];
+    next[Number(key)] = value;
+    return next;
+  }
+  const base: Record<string, unknown> =
+    target !== null && typeof target === 'object' ? { ...target } : {};
+  if (value === null) return Object.fromEntries(Object.entries(base).filter(([k]) => k !== key));
+  return { ...base, [key]: value };
+}
+
+/**
+ * Plain settings with one dotted path set, as new objects along the path; the
+ * input stays as it was. A null value removes the key, so an optional setting
+ * goes back to its default. A missing object on the way starts empty.
+ */
+export function withValueAt<T>(settings: T, path: string, value: unknown): T {
+  const keys = path.split('.');
+  const set = (target: unknown, depth: number): unknown => {
+    const key = keys[depth];
+    if (depth === keys.length - 1) return withKey(target, key, value);
+    const child =
+      target !== null && typeof target === 'object'
+        ? (target as Record<string, unknown>)[key]
+        : undefined;
+    return withKey(target, key, set(child, depth + 1));
+  };
+  return set(settings, 0) as T;
+}

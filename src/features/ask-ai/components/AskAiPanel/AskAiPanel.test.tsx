@@ -6,6 +6,7 @@ import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession } from '../../utils/askAiChat';
+import type { CheckFinding } from '@/agent/contract';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { AskAiPanel } from './AskAiPanel';
 
@@ -167,6 +168,35 @@ describe('AskAiPanel', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
     await screen.findAllByText('How deep?');
     expect(bodyOf(0)).toMatchObject({ page: 'app/designer/interior' });
+  });
+
+  it('runs the tool checks for /check and sends their findings with the question', async () => {
+    const finding: CheckFinding = {
+      code: 'pieceOverBed',
+      severity: 'problem',
+      count: 1,
+      names: ['A1'],
+    };
+    const adapter = {
+      place: () => 'app/baseplate',
+      openDesign: () => null,
+      check: vi.fn(() => Promise.resolve([finding])),
+    };
+    render(
+      <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+    );
+    fetchMock.mockResolvedValueOnce(
+      sse([['message', { content: [{ type: 'text', text: 'One piece is too big.' }] }]])
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await screen.findAllByText('/check');
+    expect(adapter.check).toHaveBeenCalledOnce();
+    expect(bodyOf(0)).toMatchObject({
+      question: '/check',
+      command: { name: 'check', mode: 'baseplate', findings: [finding] },
+    });
   });
 
   it('asks before reads again after New chat, unless the reader chose Always allow', async () => {

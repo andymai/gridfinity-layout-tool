@@ -3,7 +3,11 @@ import {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,
   PROPOSE_CHANGES,
+  BASEPLATE_CHANGES_DECLINED,
+  BASEPLATE_CHANGES_UNAVAILABLE,
+  PROPOSE_BASEPLATE_CHANGES,
   formatMyDesigns,
+  formatProposeBaseplateChanges,
   formatMyLayouts,
   formatMySettings,
   formatProposeChanges,
@@ -11,6 +15,7 @@ import {
   formatReadMyDesign,
   formatReadMyLayout,
   myDesignsData,
+  proposeBaseplateChangesData,
   myLayoutsData,
   mySettingsData,
   proposeChangesData,
@@ -20,6 +25,7 @@ import {
 } from '../agent/index.js';
 import type {
   MyDesignsData,
+  ProposeBaseplateChangesData,
   MyLayoutsData,
   MySettingsData,
   ProposeChangesData,
@@ -145,6 +151,19 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
 export const APP_CLIENT_TOOLS: ClientTools = new Map<string, ClientTool>([
   ...CLIENT_TOOLS,
   ...APP_READS,
+  [
+    PROPOSE_BASEPLATE_CHANGES,
+    {
+      kind: 'change',
+      label: () => 'Preparing changes to your baseplate',
+      step: { key: 'proposeBaseplateChanges' },
+      output: proposeBaseplateChangesData,
+      format: (data, input) =>
+        formatProposeBaseplateChanges(data as ProposeBaseplateChangesData, summaryOf(input)),
+      declined: BASEPLATE_CHANGES_DECLINED,
+      unavailable: BASEPLATE_CHANGES_UNAVAILABLE,
+    },
+  ],
 ]);
 
 /** The browser tools of a door. A call to a tool outside its door's map never runs. */

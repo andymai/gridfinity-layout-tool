@@ -50,7 +50,8 @@ const day = z
   .nullable();
 const entityId = z.string().max(64);
 
-function bounded(value: unknown, depth: number): boolean {
+/** Plain JSON within the read bounds: depth, list length, string length and keys. */
+export function isBoundedJson(value: unknown, depth: number): boolean {
   if (value === null || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
   if (typeof value === 'string') return value.length <= DESIGN_READER_LIMITS.STRING;
@@ -58,7 +59,7 @@ function bounded(value: unknown, depth: number): boolean {
   if (Array.isArray(value)) {
     return (
       value.length <= DESIGN_READER_LIMITS.LIST_ITEMS &&
-      value.every((item) => bounded(item, depth + 1))
+      value.every((item) => isBoundedJson(item, depth + 1))
     );
   }
   if (typeof value !== 'object') return false;
@@ -66,7 +67,7 @@ function bounded(value: unknown, depth: number): boolean {
   return (
     entries.length <= DESIGN_READER_LIMITS.KEYS &&
     entries.every(
-      ([key, item]) => key.length <= DESIGN_READER_LIMITS.KEY && bounded(item, depth + 1)
+      ([key, item]) => key.length <= DESIGN_READER_LIMITS.KEY && isBoundedJson(item, depth + 1)
     )
   );
 }
@@ -74,7 +75,7 @@ function bounded(value: unknown, depth: number): boolean {
 /** Stored settings as plain JSON, bounded in depth, size and string length. */
 const settings = z
   .record(z.string().max(DESIGN_READER_LIMITS.KEY), z.unknown())
-  .refine((value) => bounded(value, 0), 'Settings out of bounds.');
+  .refine((value) => isBoundedJson(value, 0), 'Settings out of bounds.');
 
 const cutList = z
   .array(z.object({ path: z.string().max(DESIGN_READER_LIMITS.CUT_PATH), total: count }).strict())

@@ -7,6 +7,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { mm } from '@/core/types';
 import type { StoredBaseplateParams } from '@/core/types';
 import { resetAllStores } from '@/test/testUtils';
+import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import {
   finishBaseplateParamsDrag,
   previewBaseplateParam,
@@ -41,6 +42,18 @@ beforeEach(() => {
 });
 
 describe('updateBaseplateParams', () => {
+  it('ends a preview of a proposed change when the reader edits a setting', () => {
+    useBaseplatePageStore
+      .getState()
+      .setPreviewParams({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true });
+    updateBaseplateParam('paddingLeft', mm(3));
+    expect(useBaseplatePageStore.getState().previewParams).toBeNull();
+    expect(useLayoutStore.getState().layout.baseplateParams).toMatchObject({
+      paddingLeft: 3,
+      magnetHoles: DEFAULT_BASEPLATE_PARAMS.magnetHoles,
+    });
+  });
+
   it('merges the patch over current params in the layout store', () => {
     updateBaseplateParams({ magnetHoles: true });
 

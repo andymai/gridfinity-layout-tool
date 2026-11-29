@@ -1,4 +1,7 @@
 import { useEffect } from 'react';
+import { checkLayout } from '@/agent/reader/layoutChecks';
+import { isRealLayoutId } from '@/core/constants';
+import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import type { AskAiAdapter } from '@/features/ask-ai/adapter';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
@@ -8,12 +11,17 @@ const layoutAdapter: AskAiAdapter = {
   place: () =>
     useSelectionStore.getState().selectedBinIds.length > 0 ? 'app/layout/bin' : 'app/layout',
   openDesign: () => null,
+  check: () => {
+    const { activeLayoutId, layout } = useLayoutStore.getState();
+    return Promise.resolve(isRealLayoutId(activeLayoutId) ? checkLayout(layout) : []);
+  },
 };
 
-const baseplateAdapter: AskAiAdapter = {
-  place: () => 'app/baseplate',
-  openDesign: () => null,
-};
+// The baseplate's adapter shows a preview through the baseplate page's store, which loads with the page.
+const baseplateAdapter = lazyAdapter(
+  () => import('./baseplateAdapter').then((module) => module.baseplateAdapter),
+  'app/baseplate'
+);
 
 // The designer's adapter reads its store, so it loads with the designer and stays out of the main chunk.
 const designerAdapter = lazyAdapter(
@@ -25,6 +33,7 @@ const designerAdapter = lazyAdapter(
 export function useAskAiAdapter(mode: AskAiMode): AskAiAdapter {
   useEffect(() => {
     if (mode === 'designer') void designerAdapter.ready?.();
+    if (mode === 'baseplate') void baseplateAdapter.ready?.();
   }, [mode]);
   if (mode === 'layout') return layoutAdapter;
   if (mode === 'baseplate') return baseplateAdapter;

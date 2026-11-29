@@ -6,11 +6,13 @@
  * below.
  */
 import type {
+  CheckFinding,
   MyDesignData,
   MyDesignsData,
   MyLayoutData,
   ReadMyBaseplateData,
   PlanLayoutInput,
+  ProposeBaseplateChangesData,
   ProposeChangesData,
 } from '../../api/lib/agent/index.js';
 
@@ -38,11 +40,26 @@ interface AppCode {
   readBaseplate(layout: AppLayout | null): ReadMyBaseplateData;
   prepareChanges(open: { id: string; layout: AppLayout } | null, input: unknown): Prepared;
   appliedChanges(refs: Record<string, string>): ProposeChangesData;
+  /** Baseplate changes on the layout's settings, as the panel runs them, and the layout after Apply. */
+  prepareBaseplate(layout: AppLayout, input: unknown): PreparedBaseplate;
+  withBaseplate(layout: AppLayout, params: unknown): AppLayout;
+  /** The layout's checks, as /check runs them. */
+  checkLayout(layout: AppLayout): CheckFinding[];
+}
+
+type PreparedBaseplate =
+  | { kind: 'preview'; params: unknown }
+  | { kind: 'refused'; data: ProposeBaseplateChangesData }
+  | { kind: 'invalid' };
+
+interface BaseplateCode {
+  prepareBaseplateChanges(stored: unknown, input: unknown): PreparedBaseplate;
 }
 
 // Computed paths, so the type-check of this folder does not follow them.
 const SOURCES = ['src/shared/plan/buildPlanLayout.ts', 'src/agent/reader/readers.ts'];
 const CHANGES = 'src/agent/reader/changes.ts';
+const BASEPLATE = ['src/agent/reader/baseplateChanges.ts', 'src/agent/reader/layoutChecks.ts'];
 const DESIGNS = [
   'src/agent/reader/designs.ts',
   'src/features/bin-designer/constants/defaults.ts',
@@ -63,22 +80,41 @@ interface DesignCode {
 }
 
 const MODIFIED = '2026-11-20T10:00:00.000Z';
+// A plan builds its layout with these settings, so a layout without its own reads them.
+const DEFAULT_PLATE = {
+  magnetHoles: false,
+  magnetDiameter: 6.5,
+  magnetDepth: 2,
+  paddingLeft: 0,
+  paddingRight: 0,
+  paddingFront: 0,
+  paddingBack: 0,
+  lightweight: true,
+  solidFloor: false,
+  solidFloorThickness: 0.8,
+};
 
 let loaded: Promise<AppCode> | null = null;
 
 export function appCode(): Promise<AppCode> {
   loaded ??= (async () => {
     const root = new URL('../../', import.meta.url);
-    const [plan, readers, changes, designs, defaults, migration] = (await Promise.all(
-      [...SOURCES, CHANGES, ...DESIGNS].map((file) => import(new URL(file, root).href))
-    )) as [
-      Pick<AppCode, 'buildPlanLayout'>,
-      Pick<AppCode, 'summarizeLayout'>,
-      AppCode,
-      DesignCode,
-      { DEFAULT_BIN_PARAMS: Record<string, unknown> },
-      { migrateParams(params: unknown): unknown },
-    ];
+    const [plan, readers, changes, designs, defaults, migration, baseplate, checks] =
+      (await Promise.all(
+        [...SOURCES, CHANGES, ...DESIGNS, ...BASEPLATE].map(
+          (file) => import(new URL(file, root).href)
+        )
+      )) as [
+        Pick<AppCode, 'buildPlanLayout'>,
+        Pick<AppCode, 'summarizeLayout'>,
+        AppCode,
+        DesignCode,
+        { DEFAULT_BIN_PARAMS: Record<string, unknown> },
+        { migrateParams(params: unknown): unknown },
+        BaseplateCode,
+        { checkLayout(layout: unknown): CheckFinding[] },
+      ];
+    type Plain = { baseplateParams?: unknown };
     const params = (design: AppDesign): unknown =>
       migration.migrateParams({ ...defaults.DEFAULT_BIN_PARAMS, ...design.settings });
     const open = (design: AppDesign) => ({
@@ -102,6 +138,14 @@ export function appCode(): Promise<AppCode> {
       }),
       prepareChanges: changes.prepareChanges,
       appliedChanges: changes.appliedChanges,
+      prepareBaseplate: (layout, input) =>
+        baseplate.prepareBaseplateChanges(
+          (layout as unknown as Plain).baseplateParams ?? DEFAULT_PLATE,
+          input
+        ),
+      withBaseplate: (layout, params) =>
+        ({ ...(layout as unknown as Plain), baseplateParams: params }) as unknown as AppLayout,
+      checkLayout: (layout) => checks.checkLayout(layout),
     };
   })();
   return loaded;

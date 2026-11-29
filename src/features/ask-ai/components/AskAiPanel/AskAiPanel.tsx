@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ShowMe } from '@/agent/client/render';
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { AskCommand } from '@/agent/contract';
 import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
@@ -9,6 +10,7 @@ import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
+import { useChangePreview } from '../../hooks/useChangePreview';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
@@ -70,6 +72,7 @@ export function AskAiPanel({
   const t = useTranslation();
   useChatBridge(adapter);
   const chat = useAskAiChat();
+  useChangePreview(chat.exchanges, adapter, mode);
   const openPlan = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
   const resting = useAskAiStore((s) => s.resting) || chat.resting;
@@ -174,6 +177,14 @@ export function AskAiPanel({
         setHelpOpen(true);
       },
       ask,
+      check: (typed) => {
+        setDraft('');
+        void (async () => {
+          // A check that fails sends no findings, and the answer says that it found nothing.
+          const findings = await (adapter?.check?.() ?? Promise.resolve([])).catch(() => []);
+          ask(typed, { name: 'check', mode, findings: findings.slice(0, CHECK_LIMITS.FINDINGS) });
+        })();
+      },
     });
     if (failed !== null) setCommandError(t(failed));
   }

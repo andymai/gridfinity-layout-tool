@@ -151,6 +151,48 @@ describe('AskAiRequestCard', () => {
     expect(onAnswer).toHaveBeenCalledWith({ reads: true, changes: true });
   });
 
+  it('lists baseplate changes by kind, and applies them only on the baseplate page', () => {
+    const plate = request([
+      {
+        id: 'b',
+        kind: 'change',
+        title: 'Add magnets',
+        preview: null,
+        data: {
+          tool: 'baseplate',
+          input: {},
+          layoutId: 'desk',
+          changes: [
+            { path: 'magnetHoles', from: false, to: true },
+            { path: 'paddingLeft', from: 0, to: 5 },
+          ],
+          params: {},
+        },
+        unavailable: false,
+      },
+    ]);
+    const onAnswer = vi.fn();
+    const { unmount } = render(
+      <AskAiRequestCard request={plate} onAnswer={onAnswer} toolMode="baseplate" />
+    );
+    expect(screen.getByText('Magnets')).toBeInTheDocument();
+    expect(screen.getByText('Magnet holes')).toBeInTheDocument();
+    expect(screen.getByText('Padding')).toBeInTheDocument();
+    expect(
+      screen.getByText('The baseplate shows these changes until you choose.')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(onAnswer).toHaveBeenCalledWith({ changes: true });
+    unmount();
+    render(<AskAiRequestCard request={plate} onAnswer={vi.fn()} toolMode="layout" />);
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    expect(
+      screen.getByText(
+        'These changes are for the baseplate page. Switch to Baseplate to apply them.'
+      )
+    ).toBeInTheDocument();
+  });
+
   it('says what Apply does on the first change card, until the first Apply', () => {
     const change = request([
       {
@@ -281,7 +323,7 @@ describe('AskAiRequestCard', () => {
           },
         ])}
         onAnswer={vi.fn()}
-        inLayout={false}
+        toolMode="designer"
       />
     );
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();

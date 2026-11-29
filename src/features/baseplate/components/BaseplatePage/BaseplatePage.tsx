@@ -121,7 +121,13 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
   const showBaseplateLibrary = useViewStore((s) => s.showBaseplateLibrary);
   const setShowBaseplateLibrary = useViewStore((s) => s.setShowBaseplateLibrary);
 
-  const { isExporting, canExport, exportProgress, downloadBaseplate } = useBaseplateExport();
+  const { isExporting, canExport, previewShowing, exportProgress, downloadBaseplate } =
+    useBaseplateExport();
+  // A preview from Ask AI belongs to this page: leaving it, or another layout, ends it.
+  const activeLayoutId = useLayoutStore((s) => s.activeLayoutId);
+  useEffect(() => {
+    return () => useBaseplatePageStore.getState().setPreviewParams(null);
+  }, [activeLayoutId]);
   const { isStandalone } = useBaseplateRouting();
   const setBaseplateParams = useLayoutStore((s) => s.setBaseplateParams);
   const hasBaseplateParams = useLayoutStore((s) => s.layout.baseplateParams !== undefined);
@@ -299,7 +305,7 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             onClick={() => setExportDialogOpen(true)}
             disabled={!canExport || isExporting}
             className="flex h-8 items-center gap-1.5 px-2 text-sm font-normal text-content-secondary hover:text-content"
-            title={t('common.export')}
+            title={previewShowing ? t('baseplate.previewBlocksExport') : t('common.export')}
             aria-label={t('common.export')}
           >
             {isExporting ? (

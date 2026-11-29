@@ -31,5 +31,16 @@ export function lazyAdapter(load: () => Promise<AskAiAdapter>, place: string): A
       if (loaded === null) void ready();
       return loaded?.openDesign() ?? null;
     },
+    // After the load, in the order called, so a clear never runs before its preview.
+    preview: (call) => {
+      void ready().then(() => loaded?.preview?.(call));
+    },
+    clearPreview: () => {
+      void ready().then(() => loaded?.clearPreview?.());
+    },
+    check: async () => {
+      await ready();
+      return (await loaded?.check?.()) ?? [];
+    },
   };
 }

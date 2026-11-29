@@ -1,3 +1,5 @@
+import type { PreparedCall } from '@/agent/client/session';
+import type { CheckFinding } from '@/agent/contract';
 import type { OpenDesign } from '@/agent/reader/designs';
 
 /**
@@ -12,4 +14,9 @@ export interface AskAiAdapter {
   place(): string;
   /** The design that the bin designer shows, for read_my_design; null in the other tools. */
   openDesign(): OpenDesign | null;
+  /** Shows a proposed change in the tool until `clearPreview`; nothing is stored. */
+  preview?(call: PreparedCall): void;
+  clearPreview?(): void;
+  /** The tool's own checks, for /check. */
+  check?(): Promise<readonly CheckFinding[]>;
 }

@@ -173,12 +173,14 @@ describe('the design and baseplate reads, for the app door only', () => {
   it('keeps the docs door as it was and lists the reads last on the app door', () => {
     expect(names('docs')).not.toContain('read_my_design');
     expect(names('docs')).not.toContain('read_my_baseplate');
-    expect(names('app').slice(-4)).toEqual([
+    expect(names('app').slice(-5)).toEqual([
       'propose_changes',
       'list_my_designs',
       'read_my_design',
       'read_my_baseplate',
+      'propose_baseplate_changes',
     ]);
+    expect(names('docs')).not.toContain('propose_baseplate_changes');
     expect(JSON.stringify(toolDefinitions(corpus, true, 'docs'))).toBe(
       JSON.stringify(toolDefinitions(corpus))
     );

@@ -10,6 +10,7 @@ import type { ChatSnapshot } from '../utils/askAiChat';
 import { useAskAiDecisions } from '../store/askAiDecisions';
 import { useAskAiPrefs } from '../store/askAiPrefs';
 import { applyChange, openLayout, prepareCalls } from '../utils/browserCalls';
+import { applyBaseplateCall, isBaseplateCall } from '../utils/baseplateCalls';
 import type { ChangeCallData } from '../utils/browserCalls';
 import { previewChanges } from '../utils/changePreview';
 
@@ -39,6 +40,20 @@ export function useChatBridge(adapter: AskAiAdapter | null = null): void {
         return prepareCalls(calls, t, () => adapter?.openDesign() ?? null);
       },
       apply: async (call: PreparedCall) => {
+        if (isBaseplateCall(call)) {
+          const result = await applyBaseplateCall(call, mutations);
+          if (result.outcome === 'applied') {
+            useAskAiPrefs.getState().markApplied();
+            useAskAiDecisions
+              .getState()
+              .record(
+                call.id,
+                { outcome: 'applied', summary: call.title },
+                useHistoryStore.getState().past.at(-1)
+              );
+          }
+          return result;
+        }
         // The map of the layout after the set, taken before it applies, for the row that stays.
         const preview = previewChanges(
           openLayout(),

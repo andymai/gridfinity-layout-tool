@@ -1,5 +1,6 @@
 import {
   DESIGN_READER_TOOL_NAMES,
+  PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
   READER_TOOL_NAMES,
   formatMyDesigns,
@@ -24,6 +25,7 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { SEVERAL_SETS, appliedChanges, prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { runDesignReaderTool } from '@/agent/reader/designs';
+import { SEVERAL_BASEPLATE_SETS, prepareBaseplateCall } from './baseplateCalls';
 import type { DesignReaderSource, OpenDesign } from '@/agent/reader/designs';
 import { runReaderTool } from '@/agent/reader/readers';
 import type { ReaderSource } from '@/agent/reader/readers';
@@ -144,6 +146,7 @@ async function prepareCall(
     data: null,
     unavailable: true,
   };
+  if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
   if (call.name === PROPOSE_CHANGES) {
     const open = openLayout();
     const data: ChangeCallData = { input: call.input, layoutId: open?.id ?? null };
@@ -179,10 +182,17 @@ export function prepareCalls(
   t: TFunction,
   openDesign: () => OpenDesign | null = () => null
 ): Promise<PreparedCall[]> {
-  const several = calls.filter((call) => call.name === PROPOSE_CHANGES).length > 1;
+  // One card applies one set of each kind; more than one goes back to the model at once.
+  const count = (name: string): number => calls.filter((call) => call.name === name).length;
+  const several: Readonly<Record<string, unknown>> = {
+    ...(count(PROPOSE_CHANGES) > 1 ? { [PROPOSE_CHANGES]: SEVERAL_SETS } : {}),
+    ...(count(PROPOSE_BASEPLATE_CHANGES) > 1
+      ? { [PROPOSE_BASEPLATE_CHANGES]: SEVERAL_BASEPLATE_SETS }
+      : {}),
+  };
   return Promise.all(
     calls.map((call) =>
-      several && call.name === PROPOSE_CHANGES
+      Object.hasOwn(several, call.name)
         ? Promise.resolve<PreparedCall>({
             id: call.id,
             kind: 'change',
@@ -190,7 +200,7 @@ export function prepareCalls(
             preview: null,
             data: null,
             unavailable: false,
-            settled: SEVERAL_SETS,
+            settled: several[call.name],
           })
         : prepareCall(call, t, openDesign)
     )

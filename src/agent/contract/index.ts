@@ -44,9 +44,31 @@ export type {
   ReadMyBaseplateData,
   ReadMyDesignData,
 } from './designReader';
+export {
+  BASEPLATE_CHANGES_DECLINED,
+  BASEPLATE_CHANGES_UNAVAILABLE,
+  PROPOSE_BASEPLATE_CHANGES,
+  formatProposeBaseplateChanges,
+  proposeBaseplateChangesData,
+  proposeBaseplateChangesInput,
+} from './baseplateChanges';
+export type {
+  ProposeBaseplateChangesData,
+  ProposeBaseplateChangesInput,
+  SettingChange,
+} from './baseplateChanges';
+export {
+  CHECK_CODES,
+  CHECK_LIMITS,
+  CHECK_MODES,
+  checkFinding,
+  checkRules,
+  formatCheckFinding,
+} from './checks';
+export type { CheckCode, CheckFinding, CheckMode } from './checks';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
-export type { AskCommand } from './commands';
+export type { AskCommand, CheckCommand, PlanCommand } from './commands';
 export {
   CHANGES_DECLINED,
   CHANGES_UNAVAILABLE,

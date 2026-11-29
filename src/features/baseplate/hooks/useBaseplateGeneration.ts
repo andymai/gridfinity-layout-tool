@@ -27,7 +27,6 @@ import { useEffect, useRef, useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLayoutStore } from '@/core/store/layout';
 import { useTranslation } from '@/i18n';
-import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import {
   bridgeManager,
   workerPoolManager,
@@ -54,7 +53,7 @@ import {
   shouldAwaitPreviewBridge,
   shouldDeferBrepPreview,
 } from '../utils/previewComplexity';
-import { storedGenerationInput } from './storedGenerationInput';
+import { shownBaseplateParams, storedGenerationInput } from './storedGenerationInput';
 import { groupPiecesByFingerprint } from '../utils/pieceFingerprint';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import type { MarginMeshEntry, PieceMeshEntry } from '../store/baseplatePageStore';
@@ -106,7 +105,10 @@ export function useBaseplateGeneration(): void {
   // object reference stable until any tracked field changes, so depending on the
   // whole object is equivalent to listing every field — without the duplication
   // that previously let `connectorStyle` fall out of the trigger set.
-  const generationTriggers = useLayoutStore(useShallow(selectGenerationTriggers));
+  const preview = useBaseplatePageStore((s) => s.previewParams);
+  const generationTriggers = useLayoutStore(
+    useShallow((s) => selectGenerationTriggers(s, preview))
+  );
   const {
     drawerWidth,
     drawerDepth,
@@ -687,7 +689,7 @@ export function useBaseplateGeneration(): void {
   // Re-generate on every params change. Direct-mesh runs synchronously here
   // (renders before bridge is ready); BREP runs in background once bridge exists.
   useEffect(() => {
-    const stored = useLayoutStore.getState().layout.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS;
+    const stored = shownBaseplateParams();
     const bedDepth = printBedDepth ?? printBedSize;
     const params = buildFullParams(
       stored,

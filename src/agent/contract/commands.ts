@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CONSTRAINTS } from '@/core/constants';
+import { CHECK_LIMITS, CHECK_MODES, checkFinding } from './checks';
 
 const isGridSize = (value: number): boolean =>
   value >= CONSTRAINTS.GRID_MIN && value <= CONSTRAINTS.GRID_MAX && Number.isInteger(value * 2);
@@ -25,5 +26,16 @@ const planCommand = z
     'A grid is 0.5 to 50 units on each side, in whole or half units.'
   );
 
-export const askCommand = planCommand;
+/** /check: the app's own checks of the tool on screen, as findings that the server words. */
+const checkCommand = z
+  .object({
+    name: z.literal('check'),
+    mode: z.enum(CHECK_MODES),
+    findings: z.array(checkFinding).max(CHECK_LIMITS.FINDINGS),
+  })
+  .strict();
+
+export const askCommand = z.union([planCommand, checkCommand]);
 export type AskCommand = z.infer<typeof askCommand>;
+export type PlanCommand = z.infer<typeof planCommand>;
+export type CheckCommand = z.infer<typeof checkCommand>;
