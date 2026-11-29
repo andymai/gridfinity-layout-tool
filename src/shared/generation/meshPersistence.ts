@@ -95,6 +95,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin35`: a lightweight pad around a magnet over 7.2mm is clipped to its
+ * foot, so it no longer stands out of the foot's side at the bottom edge.
  * `bin33`: on a grid smaller than 42mm, detachable feet drill the corners an
  * integral foot drills in the same cell, and none when the cell centres its
  * hole.
@@ -160,7 +162,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin34';
+const BIN_MESH_REVISION = 'bin35';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for

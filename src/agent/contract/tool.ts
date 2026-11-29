@@ -13,7 +13,11 @@ export interface ToolOutput {
 }
 
 export interface DrawerFitOutput extends ToolOutput {
-  /** The `?drawer=` link, or null when nothing fits. Kept out of `content`: each door decides whether the model sees it. */
+  /**
+   * The `?drawer=` link, or null when no whole-unit grid fits: the link opens
+   * whole units only. Kept out of `content`: each door decides whether the
+   * model sees it.
+   */
   readonly drawerLink: string | null;
 }
 

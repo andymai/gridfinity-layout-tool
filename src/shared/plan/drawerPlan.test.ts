@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultLayout } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { buildDrawerLinkLayout, parseDrawerLink } from '@/shared/utils/drawerLink';
-import { drawerLink, planDrawer, toMm } from './drawerPlan';
+import { MIN_DRAWER_MM, drawerLink, planDrawer, toMm } from './drawerPlan';
 
 const ORIGIN = 'https://gridfinitylayouttool.com';
 
@@ -24,8 +24,8 @@ describe('planDrawer', () => {
     ]) {
       const plan = planDrawer(size);
       const layout = openedLayout(drawerLink(ORIGIN, size));
-      expect(plan?.grid.width).toBe(layout.drawer.width);
-      expect(plan?.grid.depth).toBe(layout.drawer.depth);
+      expect(plan?.grid?.width).toBe(layout.drawer.width);
+      expect(plan?.grid?.depth).toBe(layout.drawer.depth);
     }
   });
 
@@ -70,8 +70,26 @@ describe('planDrawer', () => {
     ]);
   });
 
-  it('refuses a drawer outside 1 to 50 grid units', () => {
-    expect(planDrawer({ widthMm: 41, depthMm: 260 })).toBeNull();
+  it('fits half units alone under one grid unit, where no whole unit fits', () => {
+    expect(planDrawer({ widthMm: 30, depthMm: 30 })).toEqual({
+      grid: null,
+      half: {
+        width: 0.5,
+        depth: 0.5,
+        gridWidthMm: 21,
+        gridDepthMm: 21,
+        freeWidthMm: 9,
+        freeDepthMm: 9,
+      },
+      stacks: [],
+    });
+    expect(planDrawer({ widthMm: 21, depthMm: 50 })?.half).toMatchObject({ width: 0.5, depth: 1 });
+  });
+
+  it('refuses a drawer outside 0.5 to 50 grid units', () => {
+    expect(MIN_DRAWER_MM).toBe(21);
+    expect(planDrawer({ widthMm: 21, depthMm: 21 })).not.toBeNull();
+    expect(planDrawer({ widthMm: 20.9, depthMm: 260 })).toBeNull();
     expect(planDrawer({ widthMm: 345, depthMm: 2101 })).toBeNull();
     expect(planDrawer({ widthMm: Number.NaN, depthMm: 260 })).toBeNull();
   });
