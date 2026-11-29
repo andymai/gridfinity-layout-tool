@@ -1,0 +1,46 @@
+src/shared/generation/meshPersistence.ts
+  s_cbdce95362cca9::t_f8f78f0b1192e2 168
+  s_cbdce95362cca9::t_d42da162098e94 98-100
+src/features/generation/worker/generators/binGenerator.scenario.largeMagnets.test.ts
+  s_cbdce95362cca9::t_aaae896c92d00b 390-395,397
+  s_cbdce95362cca9::t_d33fed7f1e605d 387-388
+  s_cbdce95362cca9::t_21222f3f60dac6 422-424
+  s_cbdce95362cca9::t_d6933480ee4c19 37-38
+  s_cbdce95362cca9::t_41db6a31c79a3f 380-386,389,396,398-421,425-440,443-446
+  s_cbdce95362cca9::t_b3d36c147e1626 18
+  s_cbdce95362cca9::t_1a930eb64c51cb 441-442
+src/features/generation/worker/generators/lightweightBaseBuilder.ts
+  s_cbdce95362cca9::t_eed01323e5a8ab 558-560
+  s_cbdce95362cca9::t_0499cc0bb4e649 468
+  s_cbdce95362cca9::t_921b74a77915a7 109-114
+  s_cbdce95362cca9::t_ffd30d50457c71 561-564,569
+  s_cbdce95362cca9::t_ae417d2d21ce3f 61-64
+  s_cbdce95362cca9::t_1ffe9024491c7b 206-229,231-271
+  s_cbdce95362cca9::t_a886db2dfd8153 230
+  s_cbdce95362cca9::t_5c2a2f3b73155c 571,573-576
+  s_cbdce95362cca9::t_c9a2d3918be9d0 108
+  s_cbdce95362cca9::t_55e3043def969c 552-557,565,570,572,577-578,580-587,592,603-606,615-619
+  s_cbdce95362cca9::t_e945bd965453f4 719-720
+  s_cbdce95362cca9::t_8a1d23ea0c92d8 721-723
+  s_cbdce95362cca9::t_bf7b24594a434f 596-599
+  s_cbdce95362cca9::t_3fba705550c351 588-591,593-595,600-602
+  s_cbdce95362cca9::t_d6013e72023450 566-568
+  s_cbdce95362cca9::t_66d42f30ae9a90 579
+  s_cbdce95362cca9::t_bb2941d0927159 501-506
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ff07754a4ac713c329d7930c8f82378f6455d26",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
