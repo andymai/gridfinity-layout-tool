@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { BREAKPOINTS } from '@/core/constants';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
-import { Dialog, useFocusTrap } from '@/design-system';
+import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -23,6 +23,9 @@ function onDockChange(changed: () => void): () => void {
 }
 
 const dockFits = (): boolean => window.matchMedia(DOCK_QUERY).matches;
+
+const FOCUSABLE =
+  'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 export interface AskAiMountProps {
   readonly variant: 'desktop' | 'tablet' | 'phone';
@@ -53,16 +56,46 @@ export function AskAiMount({ variant, onShowSidebar, onOpen }: AskAiMountProps) 
   // The overlay covers the editor, so it is a modal dialog, as the phone's sheet is.
   const overlayRef = useRef<HTMLDivElement>(null);
   const overlay = open && !docked && variant !== 'phone';
-  // Before the trap's effect, which moves the focus into the panel.
+  // Read as the store opens the panel, before the panel or the dialog takes the focus.
+  const openerRef = useRef<Element | null>(null);
+  useEffect(
+    () =>
+      useAskAiStore.subscribe((state, before) => {
+        if (state.open && !before.open) openerRef.current = document.activeElement;
+      }),
+    []
+  );
   useEffect(() => {
     if (!overlay) return;
-    const opener = document.activeElement;
+    const opener = openerRef.current;
     return () => {
       // Show me moves the focus to a control; otherwise it goes back to the opener.
       if (opener instanceof HTMLElement && document.activeElement === document.body) opener.focus();
     };
   }, [overlay]);
-  useFocusTrap(overlayRef, overlay, 'container');
+  useEffect(() => {
+    const container = overlayRef.current;
+    if (!overlay || !container) return;
+    // The panel focuses its question field when it is loaded; until then the dialog holds the focus.
+    if (!container.contains(document.activeElement)) container.focus();
+    const wrap = (event: KeyboardEvent): void => {
+      if (event.key !== 'Tab') return;
+      const focusable = container.querySelectorAll<HTMLElement>(FOCUSABLE);
+      const first = focusable.item(0) as HTMLElement | null;
+      const last = focusable.item(focusable.length - 1) as HTMLElement | null;
+      const at = document.activeElement;
+      // From the dialog itself, Tab and Shift+Tab also wrap inside it.
+      if (event.shiftKey && (at === first || at === container)) {
+        event.preventDefault();
+        (last ?? container).focus();
+      } else if (!event.shiftKey && (at === last || at === container)) {
+        event.preventDefault();
+        (first ?? container).focus();
+      }
+    };
+    container.addEventListener('keydown', wrap);
+    return () => container.removeEventListener('keydown', wrap);
+  }, [overlay]);
 
   const findControl = useMemo(() => {
     if (variant === 'phone') return undefined;

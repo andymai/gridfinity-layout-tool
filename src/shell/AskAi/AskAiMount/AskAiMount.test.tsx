@@ -15,6 +15,7 @@ vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
     onLeave: (to: 'control' | 'plan') => void;
   }) => (
     <div data-testid="panel" data-variant={variant}>
+      <textarea aria-label="Your question" ref={(field) => field?.focus()} />
       {findControl?.('Half-grid mode') ? 'jumps' : 'plain'}
       <button type="button" onClick={() => onLeave('control')}>
         Show me
@@ -78,7 +79,14 @@ describe('AskAiMount', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     const dialog = await screen.findByRole('dialog', { name: 'Ask AI' });
     expect(dialog).toHaveAttribute('aria-modal', 'true');
+    // The panel's own focus stays; Shift+Tab from the dialog itself wraps to its end.
+    expect(within(dialog).getByRole('textbox', { name: 'Your question' })).toHaveFocus();
     const last = within(dialog).getByRole('button', { name: 'Show me' });
+    dialog.focus();
+    const back = createEvent.keyDown(dialog, { key: 'Tab', shiftKey: true });
+    fireEvent(dialog, back);
+    expect(back.defaultPrevented).toBe(true);
+    expect(last).toHaveFocus();
     last.focus();
     const tab = createEvent.keyDown(last, { key: 'Tab' });
     fireEvent(last, tab);
