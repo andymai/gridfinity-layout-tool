@@ -120,7 +120,7 @@ When you sign in, you can get emails with print tips, new features and gallery p
 
 The switch needs <Ui k="settings.helpImprove" />, because the analytics service (PostHog) sends the emails. When you turn it on, the Layout Tool adds your email address and display name to the usage events of this browser. Then an email can come at a useful time, for example print tips after your first export.
 
-Each email has a link to a page where you can stop one kind of email or all of them. When you turn off the switch, turn off <Ui k="settings.helpImprove" /> or sign out, the Layout Tool removes your email address and name from the analytics service.
+Each email has a link to a page where you can stop one kind of email or all of them. When you turn off the switch, turn off <Ui k="settings.helpImprove" />, sign out or delete your account, the Layout Tool removes your email address and name from the analytics service for this browser. Another browser where you turned on emails removes them the next time you open the Layout Tool there. To stop the emails at once on every browser, use the link in an email.
 
 ### Page view counts
 
