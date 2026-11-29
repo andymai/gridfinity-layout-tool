@@ -211,4 +211,22 @@ describe('AskAiMount', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: 'Theme' }), { key: 'i', ctrlKey: true });
     expect(useAskAiStore.getState().open).toBe(false);
   });
+
+  it('keeps the offline message when the reader comes back online with Ask AI open, and loads on Retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const missing = () => {
+      throw new Error('Failed to fetch dynamically imported module: /assets/AskAiPanel.js');
+    };
+    vi.mocked(askAiPanel).mockImplementationOnce(() => missing as never);
+    const { rerender } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    online.mockReturnValue(true);
+    rerender(<AskAiMount variant="desktop" mode="designer" />);
+    expect(screen.getByText(/Ask AI needs a connection/)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByTestId('panel')).toBeInTheDocument();
+  });
 });

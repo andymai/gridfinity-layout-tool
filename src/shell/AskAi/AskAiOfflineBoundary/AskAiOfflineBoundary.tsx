@@ -14,6 +14,8 @@ export interface AskAiOfflineBoundaryProps {
 
 interface State {
   readonly error: Error | null;
+  /** The error was a load of the panel's code without a connection. */
+  readonly offlineMiss: boolean;
 }
 
 const offline = (): boolean => typeof navigator !== 'undefined' && !navigator.onLine;
@@ -24,20 +26,26 @@ const offline = (): boolean => typeof navigator !== 'undefined' && !navigator.on
  * Every other error goes on to the panel's own boundary.
  */
 export class AskAiOfflineBoundary extends Component<AskAiOfflineBoundaryProps, State> {
-  state: State = { error: null };
+  state: State = { error: null, offlineMiss: false };
 
+  // Decided once, as the error happens: a later render back online must not
+  // turn the miss into an error that reloads the page.
   static getDerivedStateFromError(error: Error): State {
-    return { error };
+    return { error, offlineMiss: isChunkLoadError(error) && offline() };
   }
+
+  private retry = (): void => {
+    this.setState({ error: null, offlineMiss: false });
+  };
 
   componentDidCatch(error: Error): void {
     if (isChunkLoadError(error) && offline()) this.props.onOffline?.();
   }
 
   render(): ReactNode {
-    const { error } = this.state;
+    const { error, offlineMiss } = this.state;
     if (error === null) return this.props.children;
-    if (!isChunkLoadError(error) || !offline()) throw error;
+    if (!offlineMiss) throw error;
     const { variant, onClose } = this.props;
     return (
       <div
@@ -47,7 +55,7 @@ export class AskAiOfflineBoundary extends Component<AskAiOfflineBoundaryProps, S
           variant === 'overlay' && 'w-[400px] max-w-full'
         )}
       >
-        <AskAiOffline onClose={onClose} touch={variant === 'sheet'} />
+        <AskAiOffline onClose={onClose} onRetry={this.retry} touch={variant === 'sheet'} />
       </div>
     );
   }

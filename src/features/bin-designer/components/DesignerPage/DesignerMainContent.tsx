@@ -78,14 +78,17 @@ export function DesignerMainContent({
     /* Desktop: workspace + resizable divider + 3D preview */
     return (
       <main className="flex flex-1 overflow-hidden">
-        <div className="overflow-hidden" style={{ width: `${splitRatio * 100}%` }}>
-          {workspace}
-        </div>
-        <ResizeDivider ratio={splitRatio} onRatioChange={setSplitRatio} />
-        <div className="relative flex-1 overflow-hidden">
-          <PreviewCanvas />
-          <ExperimentalKernelBadge />
-          <PerfOverlay />
+        {/* The split ratio shares the room left of the dock, not the dock's own. */}
+        <div className="flex min-w-0 flex-1 overflow-hidden">
+          <div className="overflow-hidden" style={{ width: `${splitRatio * 100}%` }}>
+            {workspace}
+          </div>
+          <ResizeDivider ratio={splitRatio} onRatioChange={setSplitRatio} />
+          <div className="relative flex-1 overflow-hidden">
+            <PreviewCanvas />
+            <ExperimentalKernelBadge />
+            <PerfOverlay />
+          </div>
         </div>
         {dock}
       </main>
