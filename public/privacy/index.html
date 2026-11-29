@@ -162,7 +162,7 @@
 </ul>
 <p>PostHog then links the analytics from this browser to your email address. We use this link to send emails at a useful time, for example print tips after your first export, and to stop emails that do not apply to you. PostHog records when an email is delivered, opened or clicked.</p>
 <p>Emails come in separate topics: product updates, collaboration activity, community and inspiration, tips and guides, and research and feedback. Each email has a link to a preferences page, where you can stop one topic or all of them.</p>
-<p>To stop product emails, use the link in any email, turn off the setting, turn off analytics, sign out, or delete your account. When you do one of these in the app, it removes your email address and name from the analytics profile of that browser in PostHog. If you turned product emails on in more than one browser, each other browser removes them the next time you open the app there. The link in an email stops the emails at once, from every browser.</p>
+<p>To stop product emails everywhere at once, use the link in any email. The setting, the analytics switch and signing out act on one browser only: the app removes your email address and name from the analytics profile of that browser in PostHog. If you turned product emails on in more than one browser, turn them off in each one, or use the link in an email. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the app there.</p>
 <h4 class="content-h4">Synced layouts and designs</h4>
 <p>When you&#39;re signed in, layouts and bin designs you create are uploaded to our <a href="https://vercel.com/docs/storage/vercel-blob" target="_blank" rel="noopener">Vercel Blob</a> storage under per-account paths that aren&#39;t listed publicly. Reads and writes go through our authenticated server endpoints, which check your session cookie before returning data. Clients don&#39;t access blob URLs directly. Per-account limits currently apply: up to 100 layouts and 100 bin designs, with each layout up to 500 KB, each design up to 100 KB, and 10 MB total per kind.</p>
 <h4 class="content-h4">Authentication cookies</h4>
@@ -273,7 +273,7 @@
 <li><strong>Page view counts:</strong> Retained by Vercel per their data retention policy</li>
 <li><strong>Server error logs:</strong> 14 days, then PostHog deletes them</li>
 <li><strong>Ask AI questions:</strong> We keep no copy. Anthropic, and PostHog if analytics is enabled, retain them per their policies</li>
-<li><strong>Product email address:</strong> Kept in PostHog until you turn product emails off, turn analytics off, sign out, or delete your account in that browser. Other browsers remove it the next time you open the app there</li>
+<li><strong>Product email address:</strong> Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there</li>
 <li><strong>Account session cookies:</strong> 30 days from sign-in</li>
 <li><strong>Account profile (name, email, provider account ID):</strong> 1 year, refreshed on every sign-in. Profiles for accounts that don&#39;t sign in for a year are automatically deleted</li>
 <li><strong>Synced layouts and designs:</strong> Retained until you delete them, or until you delete your account</li>

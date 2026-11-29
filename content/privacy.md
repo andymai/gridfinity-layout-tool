@@ -111,7 +111,7 @@ PostHog then links the analytics from this browser to your email address. We use
 
 Emails come in separate topics: product updates, collaboration activity, community and inspiration, tips and guides, and research and feedback. Each email has a link to a preferences page, where you can stop one topic or all of them.
 
-To stop product emails, use the link in any email, turn off the setting, turn off analytics, sign out, or delete your account. When you do one of these in the app, it removes your email address and name from the analytics profile of that browser in PostHog. If you turned product emails on in more than one browser, each other browser removes them the next time you open the app there. The link in an email stops the emails at once, from every browser.
+To stop product emails everywhere at once, use the link in any email. The setting, the analytics switch and signing out act on one browser only: the app removes your email address and name from the analytics profile of that browser in PostHog. If you turned product emails on in more than one browser, turn them off in each one, or use the link in an email. When you delete your account, every browser is signed out, and each one removes your email address and name the next time you open the app there.
 
 #### Synced layouts and designs
 
@@ -197,7 +197,7 @@ You can:
 - **Page view counts:** Retained by Vercel per their data retention policy
 - **Server error logs:** 14 days, then PostHog deletes them
 - **Ask AI questions:** We keep no copy. Anthropic, and PostHog if analytics is enabled, retain them per their policies
-- **Product email address:** Kept in PostHog until you turn product emails off, turn analytics off, sign out, or delete your account in that browser. Other browsers remove it the next time you open the app there
+- **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted
 - **Synced layouts and designs:** Retained until you delete them, or until you delete your account
