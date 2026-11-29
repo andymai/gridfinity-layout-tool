@@ -1,0 +1,104 @@
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5725-5728
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/shell/defaultLanding.ts
+  s_cbdce95362cca9::t_46003c914306a6 30-31,34
+  s_cbdce95362cca9::t_7a80279fbfcafe 2,5,8-13,32-33,35-44,58-68,70-74,77,83-86,91-97
+src/shell/hooks/useRecordLastTool.ts
+  s_cbdce95362cca9::t_03dbd020c7738b 1-4,21-24
+  s_cbdce95362cca9::t_5380a346602a4e 5-20
+apps/docs/settings/settings.md
+  s_cbdce95362cca9::t_3fa806c17b2ef7 39
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/shell/Modals/SettingsModal/startInOptions.ts
+  s_cbdce95362cca9::t_1aa930b280115f 1-8
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/features/whats-new/latest.ts
+  s_cbdce95362cca9::t_f46961b2148d58 19
+src/shell/Modals/SettingsModal/tabs/GeneralTab/GeneralTab.tsx
+  s_cbdce95362cca9::t_9604e71d2ce7cf 99-120
+  s_cbdce95362cca9::t_4c7bb3164dad3e 77-86
+  s_cbdce95362cca9::t_941161065634cb 20-21
+  s_cbdce95362cca9::t_6213cff7c1c67a 98
+src/features/whats-new/entries.ts
+  s_cbdce95362cca9::t_42e13f1616574a 29-37
+  s_cbdce95362cca9::t_6110981d74731b 28
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5308-5311
+src/core/store/settings.types.ts
+  s_cbdce95362cca9::t_4fb1ec3e8a2db8 266-270,353-359,410
+  s_cbdce95362cca9::t_943d210985e38a 265
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5588-5591
+src/shell/hooks/useRecordLastTool.test.ts
+  s_cbdce95362cca9::t_1dc0abbb4f744e 7-11,18-19,23,25-27,31-32,34-40
+  s_cbdce95362cca9::t_4700d917f0f90f 1-6,12-17,20-22,24,28-30,33,41-42
+src/shell/Mobile/MobileSettingsPanel/MobileSettingsPanel.tsx
+  s_cbdce95362cca9::t_727705324babf6 328,330-342
+  s_cbdce95362cca9::t_12cd74b4e4cd58 101-106
+  s_cbdce95362cca9::t_ccb31690580c04 25-27
+  s_cbdce95362cca9::t_331aa72a054943 329
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/shell/defaultLanding.test.ts
+  s_cbdce95362cca9::t_2cedbac7bd9179 10-13,19-25
+  s_cbdce95362cca9::t_0f28710074c32f 145-177,179-181,183-241
+  s_cbdce95362cca9::t_fa7f4edb49252b 178,182
+  s_cbdce95362cca9::t_6f13270596df7c 51
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5725-5728
+src/shell/Modals/SettingsModal/tabs/GeneralTab/GeneralTab.test.tsx
+  s_cbdce95362cca9::t_39ffadae344228 28
+  s_cbdce95362cca9::t_0393073d6007fb 1
+  s_cbdce95362cca9::t_a61868538ed09a 34-48
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5308-5311
+src/shell/Modals/SettingsModal/settingsRegistry.ts
+  s_cbdce95362cca9::t_e142b2f1a1892b 28-32
+  s_cbdce95362cca9::t_4f03a96062f8b5 27
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5306-5309
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_da88d57df0723d 6632-6637
+src/core/store/settings.loadSettings.test.ts
+  s_cbdce95362cca9::t_310ca1d42b0278 86-99
+src/shell/Mobile/MobileSettingsPanel/MobileSettingsPanel.test.tsx
+  s_cbdce95362cca9::t_6a94f48d202595 122
+  s_cbdce95362cca9::t_15ffea756c78f8 2,5-6,22,24,117-121,123-129
+  s_cbdce95362cca9::t_de1b28cccf6340 130
+src/core/store/settings.normalize.ts
+  s_cbdce95362cca9::t_4fb1ec3e8a2db8 13
+  s_cbdce95362cca9::t_6a94f48d202595 174-175
+src/App.tsx
+  s_cbdce95362cca9::t_95b76fa25e1df0 131
+  s_cbdce95362cca9::t_98a1d548ec0631 85
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5308-5311
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_c6993d07b4e0b8 5447-5450
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "711f24bec3fd5693666371ed7912b63fa02d06b8",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
