@@ -104,7 +104,12 @@ export const designerAdapter: AskAiAdapter = {
       id: state.currentDesignId,
       name: state.designName,
       params: state.params,
-      board: { width: innerW, depth: innerD, shaped: isPartialMask(state.params.cellMask) },
+      board: {
+        width: innerW,
+        depth: innerD,
+        shaped: isPartialMask(state.params.cellMask),
+        solid: state.params.style === 'solid',
+      },
     };
   },
 };

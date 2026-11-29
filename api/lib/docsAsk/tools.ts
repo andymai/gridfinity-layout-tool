@@ -154,8 +154,7 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
   },
   {
     name: 'read_my_cutouts',
-    description:
-      "Read the pockets on the floor of the bin design open in the bin designer: each pocket's id, shape, label, position and size in mm, its depth and its group, and the floor's size inside the walls. x and y are a pocket's lower-left corner from the left and the front inner walls. Use it when the reader asks about the pockets or cutouts of the open design, before you suggest where a new one fits.",
+    description: `Read the pockets on the floor of the bin design open in the bin designer: each pocket's id, shape, label, position and size in mm, its depth and its group, and the floor's size inside the walls. x and y are a pocket's lower-left corner from the left and the front inner walls. Only a solid bin cuts pockets. Use it when the reader asks about the pockets or cutouts of the open design, before you suggest where a new one fits. ${ASKS_FIRST}`,
     input_schema: inputSchema(readMyCutoutsInput),
   },
   {

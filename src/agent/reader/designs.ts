@@ -31,7 +31,13 @@ export interface OpenDesign {
   /** Absent for a design that is not a parametric bin, such as a tool rack. */
   readonly params?: unknown;
   /** The floor inside the walls that the pockets sit on, in mm, for a parametric bin. */
-  readonly board?: { readonly width: number; readonly depth: number; readonly shaped: boolean };
+  readonly board?: {
+    readonly width: number;
+    readonly depth: number;
+    readonly shaped: boolean;
+    /** Only a solid bin cuts its pockets. */
+    readonly solid: boolean;
+  };
 }
 
 /** One saved design, as the design store loads it. */

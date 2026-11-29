@@ -1,5 +1,6 @@
 import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutReader';
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { OpenDesign } from './designs';
 
 type Raw = Record<string, unknown>;
@@ -39,18 +40,38 @@ function pocketOf(raw: unknown): PocketSummary | null {
 
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
+const count = (value: number): number => Math.min(value, 100_000);
+
+const bytes = (value: unknown): number => new TextEncoder().encode(JSON.stringify(value)).length;
+
+// Character limits cannot bound bytes: a CJK character takes three, so the
+// last pockets go until the read fits, and the total still counts them all.
+function withinBudget(data: ReadMyCutoutsData): ReadMyCutoutsData {
+  let fitted = data;
+  while (fitted.cutouts !== null && fitted.cutouts.pockets.length > 0) {
+    if (bytes(fitted) <= DESIGN_READER_LIMITS.BYTES) break;
+    fitted = {
+      ...fitted,
+      cutouts: { ...fitted.cutouts, pockets: fitted.cutouts.pockets.slice(0, -1) },
+    };
+  }
+  return fitted;
+}
+
 /** The pockets on the floor of the design open in the bin designer, for read_my_cutouts. */
 export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   if (open === null) return { cutouts: null, missing: 'notOpen' };
   if (open.params === undefined || open.board === undefined) {
     return { cutouts: null, missing: 'notBin' };
   }
+  // The pockets of a bin that is not solid stay stored, but the print has none.
+  if (!open.board.solid) return { cutouts: null, missing: 'notSolid' };
   const params = open.params as Raw;
   const pockets = listOf(params.cutouts)
     .map(pocketOf)
     .filter((pocket): pocket is PocketSummary => pocket !== null);
   const lid = params.lid !== null && typeof params.lid === 'object' ? (params.lid as Raw) : {};
-  return {
+  return withinBudget({
     cutouts: {
       design: open.name.slice(0, 64),
       floorMm: {
@@ -58,10 +79,10 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
         depth: bounded(open.board.depth, 0, 10_000),
       },
       shapedFloor: open.board.shaped,
-      total: pockets.length,
+      total: count(pockets.length),
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
-      lidPockets: listOf(lid.cutouts).length,
+      lidPockets: lid.enabled === true ? count(listOf(lid.cutouts).length) : 0,
     },
     missing: null,
-  };
+  });
 }

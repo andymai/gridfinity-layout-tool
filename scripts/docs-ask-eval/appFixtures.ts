@@ -220,7 +220,12 @@ export function appCode(): Promise<AppCode> {
         const { innerW, innerD } = dimensions.cutoutInterior(settings);
         return cutouts.readCutouts({
           ...open(design),
-          board: { width: innerW, depth: innerD, shaped: false },
+          board: {
+            width: innerW,
+            depth: innerD,
+            shaped: false,
+            solid: (settings as { style?: unknown }).style === 'solid',
+          },
         });
       },
       prepareDesign: (design, input) =>
@@ -282,6 +287,8 @@ export const TOOL_TRAY: AppDesign = {
     width: 3,
     depth: 1,
     height: 6,
+    style: 'solid',
+    base: { solid: true },
     cutouts: [
       pocket('c1', 'Pliers', 4, 40, 22),
       pocket('c2', 'Cutters', 48, 32, 22),

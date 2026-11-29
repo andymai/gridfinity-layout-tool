@@ -65,8 +65,11 @@ export type MyCutoutsData = z.infer<typeof myCutoutsData>;
 export const readMyCutoutsData = z
   .object({
     cutouts: myCutoutsData.nullable(),
-    /** Why there are no pockets to read: nothing open, or an item that is not a bin. */
-    missing: z.enum(['notOpen', 'notBin']).nullable(),
+    /**
+     * Why there are no pockets to read: nothing open, an item that is not a
+     * bin, or a bin that is not solid, which cuts no pockets.
+     */
+    missing: z.enum(['notOpen', 'notBin', 'notSolid']).nullable(),
   })
   .strict();
 export type ReadMyCutoutsData = z.infer<typeof readMyCutoutsData>;
@@ -82,6 +85,11 @@ function depthOf(p: PocketSummary): string {
   return `${n(p.cutDepth)} mm deep`;
 }
 
+function cutOf(p: PocketSummary): string {
+  if (p.shape === 'text') return 'a text caption, cuts no pocket';
+  return p.hidden ? 'hidden, so not cut' : depthOf(p);
+}
+
 function pocketLine(p: PocketSummary): string {
   const size =
     p.shape === 'circle'
@@ -91,9 +99,8 @@ function pocketLine(p: PocketSummary): string {
     `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
-    depthOf(p),
+    cutOf(p),
     p.group === null ? '' : `in group ${quote(p.group)}`,
-    p.hidden ? 'hidden' : '',
   ].filter((part) => part !== '');
   return `- id ${quote(p.id)}: ${parts.join(', ')}.`;
 }
@@ -101,6 +108,9 @@ function pocketLine(p: PocketSummary): string {
 export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   const cut = data.cutouts;
   if (cut === null) {
+    if (data.missing === 'notSolid') {
+      return `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets; the cutout editor makes the bin solid.`;
+    }
     return data.missing === 'notBin'
       ? `${FRAME}\nThe open design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no pockets to read.`
       : `${FRAME}\nNo design is open in the bin designer, so there are no pockets to read.`;
