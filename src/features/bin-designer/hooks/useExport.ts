@@ -551,12 +551,10 @@ export function useExport(): UseExportReturn {
         // body is already covered by the split pieces.
         const companionPieces: { data: ArrayBuffer; label: string }[] = [];
         let lidFaceGroups: readonly FaceGroupData[] | undefined;
-        // Feet belong in this gate for the same reason dividers and the lid do.
-        // Third copy of it in the codebase; the other two are the worker's
-        // combined export and the layout planner, and all three dropped the
-        // feet the same way — an archive of bins that cannot stand. The knife
-        // block's handle rest is in all three for the same reason.
-        if (hasDividers || hasLid || hasFeet || hasKnifeRest) {
+        // Every extra part the combined export ships belongs in this gate. A
+        // slanted bin never splits, so its end support is not here. A slide tray
+        // only has to be asked for: the worker drops one its rail cannot carry.
+        if (hasDividers || hasLid || hasFeet || hasKnifeRest || params.slide.enabled) {
           // Companion retries roll into the totals, on top of what the split
           // export itself already spent.
           const splitAttempts = { retryCount, restartCount };

@@ -230,6 +230,8 @@ export function runGeneration(
           indices: maybeCopy(meshData.slideTrayMesh.indices),
           edgeVertices: maybeCopy(meshData.slideTrayMesh.edgeVertices),
           triangleCount: meshData.slideTrayMesh.triangleCount,
+          restX: meshData.slideTrayMesh.restX,
+          restY: meshData.slideTrayMesh.restY,
           restZ: meshData.slideTrayMesh.restZ,
         }
       : undefined;
@@ -346,6 +348,8 @@ export function runGeneration(
             slideTrayIndices: slideTray.indices,
             slideTrayEdgeVertices: slideTray.edgeVertices,
             slideTrayTriangleCount: slideTray.triangleCount,
+            slideTrayRestX: slideTray.restX,
+            slideTrayRestY: slideTray.restY,
             slideTrayRestZ: slideTray.restZ,
           }
         : {}),

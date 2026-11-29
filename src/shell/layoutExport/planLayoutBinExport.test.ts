@@ -852,6 +852,35 @@ describe('planLayoutBinExport', () => {
     });
   });
 
+  describe('slide tray', () => {
+    const planFor = (params: Partial<BinParams>) =>
+      planLayoutBinExport({
+        bins: [linkedBin('d1')],
+        loaded: [{ id: designId('d1'), design: design('d1', 'Box', params) }],
+        format: 'stl',
+        fileNameConfig: CONFIG,
+        printSettings: DEFAULT_PRINT_SETTINGS,
+        drawer: DRAWER,
+        baseplate: undefined,
+        printBed: PRINT_BED,
+      });
+
+    it('counts the tray as a companion part when it is the only one', () => {
+      // A bin with no companion takes the body-only path, which has no tray.
+      const plan = planFor({
+        width: 3,
+        height: 6,
+        slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true },
+      });
+      expect(plan.exportable[0]?.companions).toEqual(['slide-tray']);
+      expect(plan.manifestBins[0]?.companions).toEqual(['slide-tray']);
+    });
+
+    it('leaves an ordinary bin simple', () => {
+      expect(planFor({}).exportable[0]?.companions).toEqual([]);
+    });
+  });
+
   describe('placed slant', () => {
     const designSlant = { angleDeg: 40, side: 'back' as const };
     const plan = (bins: Bin[]) =>

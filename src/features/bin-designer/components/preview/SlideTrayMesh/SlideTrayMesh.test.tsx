@@ -59,7 +59,7 @@ const tri = {
   edgeVertices: new Float32Array([0, 0, 0, 1, 0, 0]),
 };
 
-function seedTray(restZ = 21): void {
+function seedTray(restZ = 21, restX = 0, restY = 0): void {
   useDesignerStore.setState({
     generation: {
       ...DEFAULT_GENERATION_STATE,
@@ -68,7 +68,7 @@ function seedTray(restZ = 21): void {
         ...tri,
         error: null,
         timingMs: 1,
-        slideTrayMesh: { ...tri, triangleCount: 1, restZ },
+        slideTrayMesh: { ...tri, triangleCount: 1, restX, restY, restZ },
       },
       progress: 0,
       epoch: 0,
@@ -76,8 +76,10 @@ function seedTray(restZ = 21): void {
   });
 }
 
-const groupZ = (container: HTMLElement): number =>
-  Number(container.querySelector('group')?.getAttribute('position')?.split(',')[2]);
+const groupPosition = (container: HTMLElement): number[] =>
+  (container.querySelector('group')?.getAttribute('position') ?? '').split(',').map(Number);
+
+const groupZ = (container: HTMLElement): number => groupPosition(container)[2];
 
 describe('SlideTrayMesh', () => {
   it('renders nothing when no tray mesh is in the store', () => {
@@ -95,6 +97,14 @@ describe('SlideTrayMesh', () => {
       <SlideTrayMesh color="#cccccc" lidOffsetMm={0} wireframe={false} />
     );
     expect(groupZ(container)).toBeGreaterThanOrEqual(21);
+  });
+
+  it('seats the tray at the XY of its rail, which an overhang moves off the origin', () => {
+    seedTray(21, 3, -2);
+    const { container } = render(
+      <SlideTrayMesh color="#cccccc" lidOffsetMm={0} wireframe={false} />
+    );
+    expect(groupPosition(container).slice(0, 2)).toEqual([3, -2]);
   });
 
   it('rides the explode slider so the assembly opens as one', () => {

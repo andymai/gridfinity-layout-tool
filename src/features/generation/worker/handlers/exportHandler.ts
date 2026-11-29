@@ -38,13 +38,13 @@ import {
   buildAssembledFeetSolids,
   exportDetachableFeet,
 } from '../generators/detachableFeetOrchestrator';
-import { exportSlideTray, shouldGenerateSlideTray } from '../generators/slideOrchestrator';
-import { buildKnifeRestSolid, exportKnifeRest } from '../generators/knifeRestBuilder';
 import {
-  knifeRestMatedOffset,
-  planKnifeRest,
-  shouldGenerateKnifeRest,
-} from '@/shared/utils/knifeRestPlan';
+  buildSeatedSlideTray,
+  exportSlideTray,
+  shouldGenerateSlideTray,
+} from '../generators/slideOrchestrator';
+import { buildKnifeRestSolid, exportKnifeRest } from '../generators/knifeRestBuilder';
+import { knifeRestMatedOffset, planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
 import { exportFitTestSlice } from '../generators/fitTestSlice';
@@ -428,21 +428,11 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
         reportProgress(requestId, 'merge', p * 0.95)
       );
 
-      const hasDividers = hasRemovableDividers(params);
-      // Lid emits a separate solid alongside the bin; included as its own
-      // labeled piece for STL/3MF and folded into the STEP compound below.
-      const hasLid = shouldGenerateLid(params);
-      // Same gate as the dividers and the lid: left out, a plain bin with
-      // detachable feet takes the bin-only early return and its feet are
-      // silently dropped from the export.
-      const hasFeet = hasDetachableFeet(params.base);
-      // A knife block's handle rest is a second solid printed beside the block,
-      // so it belongs in this gate for the same reason the feet do — without it
-      // the block takes the bin-only return and the rest never ships.
-      const hasKnifeRest = shouldGenerateKnifeRest(params);
-      const slantSupportPlan = planSlantSupport(params);
+      // Read from the same list the piece loop below walks, so a part added
+      // there cannot take the bin-only return and drop out of the export.
+      const companions = COMPANIONS.filter((c) => hasCompanion(c, params));
 
-      if (!hasDividers && !hasLid && !hasFeet && !hasKnifeRest && !slantSupportPlan) {
+      if (companions.length === 0) {
         reportProgress(requestId, 'merge', 1);
         return {
           pieces: [{ data: binResult.data, label: 'bin' }] as CombinedExportPiece[],
@@ -461,7 +451,8 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
         const wallHeight = stepDims.wallHeight;
         const hasLip = params.base.stackingLip;
 
-        const dividerSolids = hasDividers
+        const hasLid = companions.includes('lid');
+        const dividerSolids = companions.includes('dividers')
           ? buildUniqueDividerPieces(params, innerW, innerD, wallHeight, hasLip).map((p) => p.shape)
           : [];
         // Lid is built in lid-local Z (Y=0 = lid floor top). Lift it so the
@@ -491,11 +482,13 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
         // The rest is built in its own print frame, centred on itself, so the
         // assembly has to step it out past the exit wall — left where it is, it
         // would sit inside the block it stands next to.
-        const restPlan = hasKnifeRest ? planKnifeRest(params) : null;
+        const restPlan = companions.includes('knife-rest') ? planKnifeRest(params) : null;
         let restSolid = restPlan ? buildKnifeRestSolid(params, restPlan, true) : null;
+        const slantSupportPlan = planSlantSupport(params);
         const supportSolid = slantSupportPlan
           ? buildPlacedSlantSupport(params, slantSupportPlan, true)
           : null;
+        const traySolid = companions.includes('slide-tray') ? buildSeatedSlideTray(params) : null;
         try {
           if (lidSolid) {
             const positioned = translate(lidSolid, [0, 0, lidZ]);
@@ -521,6 +514,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
             ...feetSolids,
             ...(restSolid ? [restSolid] : []),
             ...(supportSolid ? [supportSolid] : []),
+            ...(traySolid ? [traySolid] : []),
           ]);
           const blob = unwrap(exportSTEP(assembly));
 
@@ -538,6 +532,7 @@ export async function handleExportCombined(message: ExportCombinedMessage): Prom
           stackPlateSolid?.delete();
           restSolid?.delete();
           supportSolid?.delete();
+          traySolid?.delete();
         }
       }
 

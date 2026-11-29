@@ -1,0 +1,213 @@
+// @vitest-environment node
+/**
+ * The sliding tray as a combined-export piece, on a design whose only extra
+ * part is the tray. A tray left out of the export still leaves a valid bin
+ * file, so each claim here reads the exported buffer back and measures it.
+ */
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { importSTEP, intersect, measureVolume, mesh, translate, isOk as isBrepOk } from 'brepjs';
+import type { Shape3D, ValidSolid } from 'brepjs';
+import { isOk } from '@/core/result';
+import { parseSTLBinary } from '@/shared/generation/stlParser';
+import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
+import type { BinParams } from '@/shared/types/bin';
+import { resolveSlideGeometry } from '@/shared/utils/slideGeometry';
+import type { ExportFormat } from '../../bridge/types';
+import { handleExportCombined } from '../handlers/exportHandler';
+import { setKernelInitialized } from '../handlers/workerContext';
+import { initBrepjs, getKernelName } from './__kernel-tests__/wasmInit';
+import { buildParams } from './__kernel-tests__/scenarioTypes';
+import { boundingBox } from './__kernel-tests__/meshAssertions';
+import type { BoundingBox } from './__kernel-tests__/meshAssertions';
+import { exportBin } from './binGenerator';
+import { getLastSolid } from './shapeCache';
+import { buildSeatedSlideTray, slideInputForParams } from './slideOrchestrator';
+import { slideTray } from './scenarios/slideTray';
+
+beforeAll(async () => {
+  await initBrepjs();
+  setKernelInitialized(getKernelName(), false, 1);
+}, 60000);
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+interface Piece {
+  readonly data: ArrayBuffer;
+  readonly label: string;
+}
+
+function asPost(value: unknown): { type?: unknown; error?: unknown; pieces?: unknown } {
+  return typeof value === 'object' && value !== null ? value : {};
+}
+
+async function exportCombined(
+  params: BinParams,
+  format: ExportFormat,
+  separatePieces?: boolean
+): Promise<readonly Piece[]> {
+  const posts: unknown[] = [];
+  vi.stubGlobal('self', {
+    postMessage: (response: unknown): void => {
+      posts.push(response);
+    },
+  });
+  await handleExportCombined({
+    type: 'EXPORT_COMBINED',
+    payload: {
+      requestId: 'slide-tray-combined',
+      params,
+      format,
+      ...(separatePieces === true ? { separatePieces: true } : {}),
+    },
+  });
+  const failure = posts.map(asPost).find((p) => p.type === 'ERROR');
+  if (failure) throw new Error(String(failure.error));
+  const result = posts.map(asPost).find((p) => p.type === 'COMBINED_EXPORT_RESULT');
+  if (!result) throw new Error('handler posted no COMBINED_EXPORT_RESULT');
+  return result.pieces as readonly Piece[];
+}
+
+function pieceLabeled(pieces: readonly Piece[], label: string): Piece {
+  const piece = pieces.find((p) => p.label === label);
+  if (!piece) throw new Error(`no piece '${label}' (got ${pieces.map((p) => p.label).join(', ')})`);
+  return piece;
+}
+
+function stlBox(data: ArrayBuffer): BoundingBox {
+  const parsed = parseSTLBinary(data);
+  if (!isOk(parsed)) throw new Error('exported STL did not parse');
+  return boundingBox(parsed.value.vertices);
+}
+
+async function withStep<T>(data: ArrayBuffer, read: (shape: Shape3D) => T): Promise<T> {
+  const result = await importSTEP(new Blob([data]));
+  if (!isBrepOk(result)) throw new Error('STEP re-import failed');
+  const shape = result.value as Shape3D;
+  try {
+    return read(shape);
+  } finally {
+    shape.delete();
+  }
+}
+
+function stepBox(data: ArrayBuffer): Promise<BoundingBox> {
+  return withStep(data, (shape) => {
+    const m = mesh(shape, { tolerance: 0.05, angularTolerance: 10 });
+    return boundingBox(
+      m.vertices instanceof Float32Array ? m.vertices : new Float32Array(m.vertices)
+    );
+  });
+}
+
+function stepVolume(data: ArrayBuffer): Promise<number> {
+  return withStep(data, (shape) => {
+    const volume = measureVolume(shape);
+    if (!isBrepOk(volume)) throw new Error('measureVolume failed');
+    return volume.value;
+  });
+}
+
+function scenarioParams(name: string): BinParams {
+  const scenario = slideTray.find((s) => s.name === name);
+  if (!scenario) throw new Error(`no slide tray scenario '${name}'`);
+  return buildParams(scenario.params);
+}
+
+function trayOf(params: BinParams) {
+  const { tray } = resolveSlideGeometry(slideInputForParams(params));
+  if (!tray) throw new Error('expected the design to have a tray');
+  return tray;
+}
+
+const interior = scenarioParams('interior ledges on a tall bin');
+const rim = scenarioParams('rim track on a lipped bin');
+// The 20mm default tray on the tall bin reaches up into the lip's taper, so
+// the seating check uses a tray that stays below it.
+const shortInterior: BinParams = { ...interior, slide: { ...interior.slide, trayDepthMm: 15 } };
+// A one-sided overhang moves the cavity, and the rail with it, off the origin.
+const overhung: BinParams = {
+  ...shortInterior,
+  overhang: { enabled: true, left: 6, right: 0, front: 4, back: 0, feet: false },
+};
+
+describe('combined export: slide tray as the only extra part', () => {
+  it('ships the tray as its own STL piece beside the bin', async () => {
+    const tray = trayOf(interior);
+    const pieces = await exportCombined(interior, 'stl');
+    expect(pieces.map((p) => p.label)).toEqual(['bin', 'slide-tray']);
+
+    // A piece that is the bin again spans the bin's 125.5mm, not the tray's.
+    const box = stlBox(pieceLabeled(pieces, 'slide-tray').data);
+    expect(box.maxX - box.minX).toBeCloseTo(tray.widthMm, 1);
+    expect(box.maxY - box.minY).toBeCloseTo(tray.depthMm, 1);
+    expect(box.minZ).toBeCloseTo(0, 1);
+    expect(box.maxZ).toBeCloseTo(tray.heightMm, 1);
+  }, 180000);
+
+  it('puts the tray in the STEP compound with the bin', async () => {
+    const tray = trayOf(interior);
+    const [assembly] = await exportCombined(interior, 'step');
+    expect(assembly.label).toBe('assembly');
+    const parts = await exportCombined(interior, 'step', true);
+    expect(parts.map((p) => p.label)).toEqual(['bin', 'slide-tray']);
+
+    // The interior tray sits inside the bin's outline, so only the volume
+    // shows that the compound holds it.
+    const trayVolume = await stepVolume(pieceLabeled(parts, 'slide-tray').data);
+    expect(trayVolume).toBeGreaterThan(0.1 * tray.widthMm * tray.depthMm * tray.wallMm);
+    const binVolume = await stepVolume(pieceLabeled(parts, 'bin').data);
+    expect(await stepVolume(assembly.data)).toBeCloseTo(binVolume + trayVolume, 0);
+  }, 180000);
+
+  it('seats the tray on its rim track in the STEP compound, as the preview does', async () => {
+    const tray = trayOf(rim);
+    const [assembly] = await exportCombined(rim, 'step');
+    expect(assembly.label).toBe('assembly');
+
+    // The preview stands the tray at the floor Z plus its rest Z. On a rim
+    // track that puts its top above everything the bin carries.
+    const seatedTop = socketHeightMm(rim.base.lowProfile) + tray.restZ + tray.heightMm;
+    const box = await stepBox(assembly.data);
+    expect(box.maxZ).toBeCloseTo(seatedTop, 1);
+    expect(box.minZ).toBeCloseTo(0, 1);
+  }, 180000);
+
+  it.each([
+    ['interior', shortInterior],
+    ['rim', rim],
+    ['overhung interior', overhung],
+  ])(
+    'rests the seated tray on its %s rail, clear of the bin',
+    async (_mount, params) => {
+      await exportBin(params, 'step');
+      const bin = getLastSolid();
+      if (!bin) throw new Error('exportBin left no solid');
+      const tray = buildSeatedSlideTray(params);
+      if (!tray) throw new Error('expected a seated tray');
+      // Half a millimetre lower, the tray sinks into the rail it rests on.
+      const lowered = translate(tray, [0, 0, -0.5]);
+      try {
+        expect(overlapMm3(bin, tray)).toBeLessThan(1);
+        expect(overlapMm3(bin, lowered)).toBeGreaterThan(10);
+      } finally {
+        tray.delete();
+        lowered.delete();
+      }
+    },
+    180000
+  );
+});
+
+function overlapMm3(a: Shape3D, b: Shape3D): number {
+  const result = intersect(a as ValidSolid, b as ValidSolid);
+  if (!result.ok) return 0;
+  try {
+    const volume = measureVolume(result.value);
+    if (!isBrepOk(volume)) throw new Error('measureVolume failed');
+    return volume.value;
+  } finally {
+    result.value.delete();
+  }
+}

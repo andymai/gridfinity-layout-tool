@@ -10,7 +10,8 @@
  * orientation (walls up, no overhangs, nothing to bridge).
  */
 
-import { exportSTEP, mesh, meshEdges, getKernelCapabilities } from 'brepjs';
+import { exportSTEP, mesh, meshEdges, getKernelCapabilities, translate } from 'brepjs';
+import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { ExportFormat, SlideTrayMeshData } from '../../bridge/types';
 import { buildSlideTray } from './slideRailBuilder';
@@ -37,6 +38,38 @@ export function slideInputForParams(params: BinParams): ReturnType<typeof slideI
 /** True when this design produces a tray worth exporting. */
 export function shouldGenerateSlideTray(params: BinParams): boolean {
   return resolveSlideGeometry(slideInputForParams(params)).tray !== null;
+}
+
+interface TraySeat {
+  readonly input: ReturnType<typeof slideInputFromDims>;
+  readonly tray: NonNullable<ReturnType<typeof resolveSlideGeometry>['tray']>;
+  readonly dims: ReturnType<typeof deriveDimensions>;
+}
+
+function traySeat(params: BinParams): TraySeat | null {
+  const dims = deriveDimensions(params, true);
+  const input = slideInputFromDims(params, dims, isPartialMask(params.cellMask));
+  const { tray } = resolveSlideGeometry(input);
+  return tray ? { input, tray, dims } : null;
+}
+
+/**
+ * The tray resting on its rail in the bin's export frame, for the STEP
+ * assembly, or null when the design makes no tray. The feature runner moves
+ * the rail by the cavity offsets, and the translate stage lifts the body by
+ * `baseOffsetZ`, so the tray takes both, as `SlideTrayMesh` does.
+ */
+export function buildSeatedSlideTray(params: BinParams): Shape3D | null {
+  const seat = traySeat(params);
+  if (!seat) return null;
+  const solid = buildSlideTray(seat.input);
+  if (!solid) return null;
+  const { dims, tray } = seat;
+  try {
+    return translate(solid, [dims.innerOffsetX, dims.innerOffsetY, dims.baseOffsetZ + tray.restZ]);
+  } finally {
+    solid.delete();
+  }
 }
 
 /**
@@ -70,20 +103,20 @@ export async function exportSlideTray(
 /**
  * Tessellate the tray for the 3D preview, or null when the config makes none.
  *
- * `restZ` rides along so the preview can seat the tray on its rail. The solid
- * itself is built floor-down at the origin (its print orientation), so placing
- * it is the renderer's job, not the builder's.
+ * The rest position rides along so the preview can seat the tray on its rail.
+ * The solid itself is built floor-down at the origin (its print orientation),
+ * so placing it is the renderer's job, not the builder's.
  */
 export function generateSlideTray(
   params: BinParams,
   signal?: AbortSignal
 ): SlideTrayMeshData | null {
-  const input = slideInputForParams(params);
-  const { tray } = resolveSlideGeometry(input);
-  if (!tray) return null;
+  const seat = traySeat(params);
+  if (!seat) return null;
+  const { tray, dims } = seat;
 
   checkCancelled(signal);
-  const solid = buildSlideTray(input);
+  const solid = buildSlideTray(seat.input);
   if (!solid) return null;
 
   // Same WASM-heap discipline as generateLid: release the OCCT solid once
@@ -108,6 +141,8 @@ export function generateSlideTray(
       indices: indexed.indices,
       edgeVertices: indexed.edgeVertices,
       triangleCount: indexed.triangleCount,
+      restX: dims.innerOffsetX,
+      restY: dims.innerOffsetY,
       restZ: tray.restZ,
     };
   } finally {

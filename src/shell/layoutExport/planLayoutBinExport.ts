@@ -153,6 +153,9 @@ function binCompanions(params: BinParams): string[] {
   // cannot produce.
   if (shouldGenerateKnifeRest(params)) companions.push('knife-rest');
   if (planSlantSupport(params)) companions.push('slant-support');
+  // Whether the tray exists needs the worker's dimensions, so a design that
+  // asks for one takes the combined export, which leaves it out if not.
+  if (params.slide.enabled) companions.push('slide-tray');
   if (params.style === 'slotted' && (params.slotConfig.x.enabled || params.slotConfig.y.enabled)) {
     companions.push('dividers');
   }

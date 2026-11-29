@@ -188,13 +188,15 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
                   triangleCount: response.stackPlateTriangleCount,
                 }
               : undefined;
-          // Sliding-tray mesh is optional; all six fields arrive together.
+          // Sliding-tray mesh is optional; all eight fields arrive together.
           const slideTrayMesh =
             response.slideTrayVertices &&
             response.slideTrayNormals &&
             response.slideTrayIndices &&
             response.slideTrayEdgeVertices &&
             response.slideTrayTriangleCount !== undefined &&
+            response.slideTrayRestX !== undefined &&
+            response.slideTrayRestY !== undefined &&
             response.slideTrayRestZ !== undefined
               ? {
                   vertices: response.slideTrayVertices,
@@ -202,6 +204,8 @@ export function installMessageHandler(ctx: MessageHandlerContext): void {
                   indices: response.slideTrayIndices,
                   edgeVertices: response.slideTrayEdgeVertices,
                   triangleCount: response.slideTrayTriangleCount,
+                  restX: response.slideTrayRestX,
+                  restY: response.slideTrayRestY,
                   restZ: response.slideTrayRestZ,
                 }
               : undefined;

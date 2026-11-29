@@ -4,7 +4,8 @@
  * The tray is BUILT floor-down at the origin, which is its print orientation.
  * Seating it is this component's job: the resolver reports `restZ` in the bin's
  * own (box) frame, and the world position is that plus the base offset, the
- * same conversion `LidMesh` makes for the lip top.
+ * same conversion `LidMesh` makes for the lip top. `restX`/`restY` are the
+ * cavity offset that an overhang or a pull tab gives the rail.
  *
  * Showing it in place rather than beside the bin is deliberate. The mechanism
  * is the whole point of the feature, and how far the tray stands proud of the
@@ -82,7 +83,13 @@ export function SlideTrayMesh({
   if (!geometry || !slideTrayMesh) return null;
 
   return (
-    <group position={[0, 0, floorZ + slideTrayMesh.restZ + lidOffsetMm]}>
+    <group
+      position={[
+        slideTrayMesh.restX,
+        slideTrayMesh.restY,
+        floorZ + slideTrayMesh.restZ + lidOffsetMm,
+      ]}
+    >
       <mesh geometry={geometry}>
         <meshStandardMaterial {...matProps} />
       </mesh>

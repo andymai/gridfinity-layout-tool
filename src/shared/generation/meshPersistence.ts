@@ -95,6 +95,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin38`: a slide tray's preview mesh carries the X and Y of its rail, which
+ * an overhang or a pull tab moves off the origin.
  * `bin37`: where a lightweight pad comes within 0.4mm of closing the corner of
  * its cup, the cup keeps that corner solid up to the pad's top, so a 9mm
  * magnet no longer meshes with open edges.
@@ -165,7 +167,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin37';
+const BIN_MESH_REVISION = 'bin38';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
