@@ -115,7 +115,8 @@ export function useLabelTabsSection() {
   );
   // The stepper offers the collar even to a shelf that does not follow it yet:
   // the store marks the label as following on the first height write, so the
-  // value lands in the frame that admits it.
+  // value lands in the frame that admits it. The depth and mode handlers lift a
+  // height to this plane for the same reason.
   const followedShelfTopMm = useMemo(
     () =>
       defaultLabelShelfTopMm(
@@ -159,12 +160,12 @@ export function useLabelTabsSection() {
       // builder drop the tab.
       const currentHeight = label.height;
       if (currentHeight !== undefined && currentHeight <= depth) {
-        updateLabel({ depth, height: Math.min(depth + 1, defaultShelfTopMm) });
+        updateLabel({ depth, height: Math.min(depth + 1, followedShelfTopMm) });
       } else {
         updateLabel({ depth });
       }
     },
-    [label.height, updateLabel, defaultShelfTopMm]
+    [label.height, updateLabel, followedShelfTopMm]
   );
 
   const toggleSpan = useCallback(
@@ -206,13 +207,13 @@ export function useLabelTabsSection() {
         updateLabel({
           mode,
           depth,
-          ...(liftHeight ? { height: Math.min(depth + 1, defaultShelfTopMm) } : {}),
+          ...(liftHeight ? { height: Math.min(depth + 1, followedShelfTopMm) } : {}),
         });
       } else {
         updateLabel({ mode });
       }
     },
-    [label.depth, label.height, updateLabel, defaultShelfTopMm]
+    [label.depth, label.height, updateLabel, followedShelfTopMm]
   );
 
   const setPlateFitOffset = useCallback(
