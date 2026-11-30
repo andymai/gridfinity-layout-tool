@@ -107,6 +107,11 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
     modeOf(before, t) === modeOf(after, t)
       ? []
       : [line(t, 'binDesigner.cutouts.depthMode', modeOf(before, t), modeOf(after, t))];
+  const islands = (pocket: Pocket) => (Array.isArray(pocket.holes) ? pocket.holes.length : 0);
+  const kept =
+    islands(before) === islands(after)
+      ? []
+      : [line(t, 'askAi.pockets.islands', String(islands(before)), String(islands(after)))];
   const group =
     before.groupId !== after.groupId && (after.groupId === null || after.groupId === undefined)
       ? [t('askAi.pockets.leavesGroup')]
@@ -115,7 +120,7 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
   const other = [...keys].some(
     (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
-  return [...moved, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
+  return [...moved, ...mode, ...kept, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
 }
 
 // A removal or a change of a repeated pocket goes for each of its copies.

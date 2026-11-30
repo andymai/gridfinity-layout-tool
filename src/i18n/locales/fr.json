@@ -6002,6 +6002,7 @@
   "askAi.pockets.place": "{width} × {depth} mm à x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Quitte son groupe, donc il est découpé seul",
+  "askAi.pockets.islands": "Îlots",
   "askAi.pockets.other": "D’autres réglages changent comme l’éditeur de découpes les écrit",
   "askAi.pockets.repeat": "Cela vaut pour les {count} copies de sa répétition",
   "askAi.change.planTitle": "Bacs placés liés à ce design",

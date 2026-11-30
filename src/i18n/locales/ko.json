@@ -5840,6 +5840,7 @@
   "askAi.pockets.place": "{width} × {depth} mm, 위치 x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "그룹에서 빠져 따로 잘립니다",
+  "askAi.pockets.islands": "섬",
   "askAi.pockets.other": "다른 설정도 컷아웃 편집기가 쓰는 대로 바뀝니다",
   "askAi.pockets.repeat": "반복의 {count}개 사본 모두에 적용됩니다",
   "askAi.change.planTitle": "이 디자인에 연결된 배치된 수납통",

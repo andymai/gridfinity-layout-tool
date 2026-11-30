@@ -6166,6 +6166,7 @@
   "askAi.pockets.place": "{width} × {depth} mm na x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Opouští svou skupinu, takže se řeže samostatně",
+  "askAi.pockets.islands": "Ostrůvky",
   "askAi.pockets.other": "Další nastavení se mění tak, jak je editor výřezů zapisuje",
   "askAi.pockets.repeat": "Platí to pro všech {count} kopií jejího opakování",
   "askAi.change.planTitle": "Umístěné biny propojené s tímto návrhem",

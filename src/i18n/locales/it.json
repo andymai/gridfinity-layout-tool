@@ -6002,6 +6002,7 @@
   "askAi.pockets.place": "{width} × {depth} mm a x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Esce dal suo gruppo, quindi viene tagliata da sola",
+  "askAi.pockets.islands": "Isole",
   "askAi.pockets.other": "Altre impostazioni cambiano come le scrive l’editor dei ritagli",
   "askAi.pockets.repeat": "Vale per tutte le {count} copie della sua ripetizione",
   "askAi.change.planTitle": "Bin posizionati collegati a questo design",

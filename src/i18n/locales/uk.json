@@ -6326,6 +6326,7 @@
   "askAi.pockets.place": "{width} × {depth} мм на x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Виходить зі своєї групи, тож вирізається окремо",
+  "askAi.pockets.islands": "Острівці",
   "askAi.pockets.other": "Інші налаштування змінюються так, як їх записує редактор вирізів",
   "askAi.pockets.repeat": "Це стосується всіх {count} копій його повтору",
   "askAi.change.planTitle": "Розміщені біни, пов’язані з цим дизайном",

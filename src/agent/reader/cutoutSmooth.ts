@@ -1,4 +1,4 @@
-import { smoothOp } from '@/agent/contract';
+import { CUTOUT_CHANGE_LIMITS, smoothOp } from '@/agent/contract';
 import type { SmoothOp } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 import { addedIssue, issueWhat, type ArrangeRules, type ArrangeRun } from './cutoutArrange';
@@ -10,8 +10,14 @@ export type SmoothStep =
   | { readonly outcome: 'smoothed'; readonly params: Settings }
   /** The pocket has no outline to clean: it is not a traced or drawn path. */
   | { readonly outcome: 'notPath' }
+  /** The pocket is a part of a tool set, whose outline comes from the tool catalog. */
+  | { readonly outcome: 'toolSetPart' }
   /** No cleaned outline holds the original, or the one that comes out crosses itself. */
-  | { readonly outcome: 'none' };
+  | { readonly outcome: 'none' }
+  /** The pocket cuts away from its group, so a looser outline makes the group's pocket tighter. */
+  | { readonly outcome: 'cutsAway'; readonly op: 'subtract' | 'exclude' }
+  /** The looser outline thins an island, or reaches further under the stacking lip, past what prints. */
+  | { readonly outcome: 'worse'; readonly kind: 'island' | 'lip'; readonly mm: number };
 
 export type PocketSmooth = (params: Settings, op: SmoothOp) => SmoothStep;
 
@@ -50,6 +56,12 @@ export function applySmooth(
         'This cleanup changes nothing. Set simplify above 0, or curves, straighten or roundInside.',
     };
   }
+  if (run.smooths.size >= CUTOUT_CHANGE_LIMITS.SMOOTHS) {
+    return {
+      path,
+      reason: `Clean at most ${CUTOUT_CHANGE_LIMITS.SMOOTHS} pockets in one call, and the rest in a later call.`,
+    };
+  }
   // The editor starts every setting from the outline as it stood, so cleanups never compound.
   if ([...run.smooths.values()].some((earlier) => earlier.id === op.id)) {
     return { path, reason: 'Give each pocket one cleanup, with all its settings.' };
@@ -71,6 +83,29 @@ export function applySmooth(
         path,
         reason: `No cleaned outline of ${named} holds the original at these settings. Try a smaller simplify, or leave curves or straighten off.`,
       };
+    case 'toolSetPart':
+      return {
+        path,
+        reason: `${named} is a part of a tool set, whose outline comes from the tool catalog. Leave it as it is.`,
+      };
+    case 'cutsAway':
+      return {
+        path,
+        reason:
+          step.op === 'subtract'
+            ? `${named} is the front shape of a subtract group, so a looser outline makes the group's pocket tighter. Clean the group's other shapes instead.`
+            : `${named} is a shape of an exclude group, where a looser outline leaves more of the group uncut. Leave this shape as it is.`,
+      };
+    case 'worse': {
+      const mm = Math.round(step.mm * 100) / 100;
+      return {
+        path,
+        reason:
+          step.kind === 'island'
+            ? `The cleanup leaves islands of ${mm} mm in ${named}, too thin to print. Give a smaller simplify or roundInside.`
+            : `The cleanup reaches ${named} ${mm} mm under the stacking lip. Give a smaller simplify, or move the pocket in from the wall with x and y.`,
+      };
+    }
     case 'smoothed':
       added.set(head, op.id);
       run.smooths.set(head, op);
@@ -79,7 +114,7 @@ export function applySmooth(
 }
 
 const SMOOTH_ADVICE =
-  'Give a smaller simplify, or move the pockets apart and in from the walls with x and y.';
+  'Move the pockets apart and in from the walls with x and y, or give a smaller simplify.';
 
 /**
  * Why the cleaned pockets cannot stand where they are: past the floor, or
@@ -94,17 +129,22 @@ export function smoothProblem(
 ): { readonly path: string; readonly reason: string } | null {
   const cleaned = new Map([...smooths].map(([head, op]) => [op.id, head]));
   try {
-    const past = rules.offFloor(after).ids.find((id) => cleaned.has(id));
+    // A pocket that was past the floor before keeps that fault, as the corner rule keeps one.
+    const already = new Set(rules.offFloor(open).ids);
+    const past = rules.offFloor(after).ids.find((id) => cleaned.has(id) && !already.has(id));
     if (past !== undefined) {
       return {
         path: cleaned.get(past) ?? '',
-        reason: `The cleanup puts ${JSON.stringify(past)} past the floor. ${SMOOTH_ADVICE}`,
+        reason: `With these changes, the cleanup puts ${JSON.stringify(past)} past the floor. ${SMOOTH_ADVICE}`,
       };
     }
     const added = addedIssue(rules.issues(open), rules.issues(after), cleaned);
     if (added === undefined) return null;
     const by = added.ids.map((id) => cleaned.get(id)).find((head) => head !== undefined) ?? '';
-    return { path: by, reason: `The cleanup ${issueWhat(added)}. ${SMOOTH_ADVICE}` };
+    return {
+      path: by,
+      reason: `With these changes, the cleanup ${issueWhat(added)}. ${SMOOTH_ADVICE}`,
+    };
   } catch {
     return {
       path: [...smooths.keys()].at(0) ?? '',

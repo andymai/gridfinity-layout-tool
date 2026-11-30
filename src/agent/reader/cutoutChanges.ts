@@ -480,7 +480,7 @@ function prepareOn(
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
     const arranged =
-      (run.moved.has(pocket.id) && !run.placed.has(pocket.id)) || smoothed.has(pocket.id);
+      (run.moved.has(pocket.id) || smoothed.has(pocket.id)) && !run.placed.has(pocket.id);
     const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
     if (place !== null) return refused(named, place);
   }

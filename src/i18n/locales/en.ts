@@ -7266,6 +7266,7 @@ const en: Record<string, string> = {
   'askAi.pockets.place': '{width} × {depth} mm at x {x}, y {y}',
   'askAi.pockets.field': '{field}: {from} → {to}',
   'askAi.pockets.leavesGroup': 'Leaves its group, so it cuts on its own',
+  'askAi.pockets.islands': 'Islands',
   'askAi.pockets.other': 'Other settings change as the cutout editor writes them',
   'askAi.pockets.repeat': 'This goes for all {count} copies of its repeat',
   'askAi.change.planTitle': 'Placed bins linked to this design',

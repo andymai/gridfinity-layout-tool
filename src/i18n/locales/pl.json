@@ -6326,6 +6326,7 @@
   "askAi.pockets.place": "{width} × {depth} mm w x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Opuszcza swoją grupę, więc jest wycinane osobno",
+  "askAi.pockets.islands": "Wysepki",
   "askAi.pockets.other": "Inne ustawienia zmieniają się tak, jak zapisuje je edytor wycięć",
   "askAi.pockets.repeat": "Dotyczy to wszystkich {count} kopii jego powtórzenia",
   "askAi.change.planTitle": "Umieszczone biny połączone z tym projektem",

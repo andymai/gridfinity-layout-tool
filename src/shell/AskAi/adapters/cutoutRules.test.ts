@@ -16,7 +16,9 @@ import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSectio
 import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
 import {
   ROUND_MAX_MM,
+  ROUND_STEP_MM,
   SIMPLIFY_MAX_MM,
+  SIMPLIFY_STEP_MM,
 } from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
 import type { PathPoint } from '@/features/bin-designer/types';
 import {
@@ -29,6 +31,8 @@ import {
 import { handMadeOutlines, tracedOutlines } from '@/shared/outlineCleanup/testing/cleanupFixtures';
 import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/cutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
+import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -117,6 +121,8 @@ describe('cutoutRules', () => {
     expect(NAMED_IN_ADAPTER).toBe(PROPOSE_CUTOUT_CHANGES);
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_MAX_MM).toBe(SIMPLIFY_MAX_MM);
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_MAX_MM).toBe(ROUND_MAX_MM);
+    expect(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_STEP_MM).toBe(SIMPLIFY_STEP_MM);
+    expect(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_STEP_MM).toBe(ROUND_STEP_MM);
   });
 });
 
@@ -177,7 +183,10 @@ describe('an Outline cleanup', () => {
   ];
   const OUTLINES: [string, Region][] = [...tracedOutlines(), ...handMadeOutlines()];
   const smoothOf = (region: Region, rotation: number, op: Omit<SmoothOp, 'id'>) =>
-    cutoutRules(DESIGN_RULES).smooth({ cutouts: [traced(region, rotation)] }, { id: 't', ...op });
+    cutoutRules(DESIGN_RULES).smooth(
+      { ...params(), cutouts: [traced(region, rotation)] },
+      { id: 't', ...op }
+    );
 
   it('cleans a traced pocket through the tool, with the cleanup on the card before the pocket', () => {
     const [, blob] = handMadeOutlines().find(([name]) => name === 'a lumpy blob') ?? [];
@@ -242,6 +251,115 @@ describe('an Outline cleanup', () => {
     });
   });
 
+  const jagged = (x0: number, x1: number, y: number, dy: number): PathPoint[] => {
+    const n = Math.round(Math.abs(x1 - x0) / 0.6);
+    return Array.from({ length: n + 1 }, (_, i) =>
+      corner({ x: x0 + ((x1 - x0) * i) / n, y: y + (i % 2 === 0 ? 0 : dy) })
+    );
+  };
+  const solidBin = (cutouts: Cutout[]) =>
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 3,
+      depth: 3,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts,
+    } as never);
+
+  it('refuses a cleanup that thins an island of the pocket below what prints', () => {
+    // A 1.6 mm island whose long edges dip 0.3 mm into it: the hold keeps it inside them.
+    const island = [...jagged(30, 50, 34.2, 0.3), ...jagged(50, 30, 35.8, -0.3)];
+    const square = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 20, y: 50 },
+    ];
+    solidBin([
+      pocket('i', {
+        shape: 'path',
+        x: 20,
+        y: 20,
+        width: 40,
+        depth: 30,
+        path: square.map(corner),
+        holes: [island],
+      }),
+    ]);
+    const thinIslands = (design: Settings) =>
+      checkPockets(
+        (design as unknown as BinParams).cutouts,
+        design as unknown as BinParams,
+        binBoard(design as unknown as BinParams)
+      ).filter((issue) => issue.kind === 'island').length;
+    expect(thinIslands(params())).toBe(0);
+    expect(smoothAll(['i'], { simplify: 0.5 })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'smooth.1', reason: expect.stringContaining('too thin to print') },
+    });
+  });
+
+  it('refuses a cleanup that reaches under the stacking lip', () => {
+    solidBin([]);
+    const wall = tool.floor(params()).width;
+    solidBin([{ ...traced(disc(wall - 20.3 - 1.5, 60), 0), id: 'u', cutDepth: 30 }]);
+    expect(tool.offFloor(params()).ids).toEqual([]);
+    expect(smoothAll(['u'], { simplify: 2, curves: true })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'smooth.1', reason: expect.stringContaining('under the stacking lip') },
+    });
+  });
+
+  it('refuses the front shape of a subtract group and a shape of an exclude group, which a looser outline makes tighter', () => {
+    const member = (id: string, groupOp: 'subtract' | 'exclude', zIndex: number) => ({
+      ...traced(disc(60, 60), 0),
+      id,
+      groupId: 'G',
+      groupOp,
+      zIndex,
+    });
+    for (const op of ['subtract', 'exclude'] as const) {
+      solidBin([member('back', op, 0), member('front', op, 1)]);
+      expect(smoothAll(['front'], { simplify: 1, curves: true })).toMatchObject({
+        kind: 'refused',
+        data: { path: 'smooth.1', reason: expect.stringContaining(`${op} group`) },
+      });
+    }
+    // The shapes that a subtract group cuts away from only grow its pocket.
+    solidBin([member('back', 'subtract', 0), member('front', 'subtract', 1)]);
+    expect(tool.smooth(params(), { id: 'back', simplify: 1, curves: true })).toMatchObject({
+      outcome: 'smoothed',
+    });
+  });
+
+  it('runs each cleanup once for the card, the preview and Apply', () => {
+    solidBin([]);
+    const design = { ...params(), cutouts: [{ ...traced(disc(60, 60), 0), id: 'a' }] };
+    const once = tool.smooth(design, { id: 'a', simplify: 0.5, curves: true });
+    const again = tool.smooth(design, { id: 'a', simplify: 0.5, curves: true });
+    if (once.outcome !== 'smoothed' || again.outcome !== 'smoothed') {
+      throw new Error(
+        JSON.stringify([once, again].map((step) => ({ ...step, params: undefined })))
+      );
+    }
+    expect((again.params.cutouts as Cutout[])[0].path).toBe(
+      (once.params.cutouts as Cutout[])[0].path
+    );
+  });
+
+  it('refuses a part of a tool set, whose outline comes from the catalog', () => {
+    expect(
+      tool.smooth(
+        {
+          ...params(),
+          cutouts: [{ ...traced(disc(60, 60), 0), id: 'a', toolSetPart: 'pocket:10' }],
+        },
+        { id: 'a', simplify: 0.5 }
+      )
+    ).toEqual({ outcome: 'toolSetPart' });
+  });
+
   it('takes only a path pocket', () => {
     expect(cutoutRules(DESIGN_RULES).smooth(params(), { id: 'b', simplify: 0.5 })).toEqual({
       outcome: 'notPath',
@@ -291,7 +409,28 @@ describe('an Outline cleanup', () => {
         const r = R + 0.3 * Math.sin(40 * t);
         return { x: 60 + r * Math.cos(t), y: 60 + r * Math.sin(t) };
       }),
+      holes: [],
       margin: (p: { x: number; y: number }) => Math.hypot(p.x - 60, p.y - 60) - radius(p),
+      inner: () => Infinity,
+      ops: [{ simplify: 1, curves: true }, { simplify: 0.5 }, { simplify: 0.3, roundInside: 2 }],
+    },
+    {
+      // The island is a disc with 24 bumps: the pocket holds it only while no island grows.
+      name: 'a disc with a bumpy island',
+      outline: Array.from({ length: 2000 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 2000;
+        return { x: 60 + R * Math.cos(t), y: 60 + R * Math.sin(t) };
+      }),
+      holes: [
+        Array.from({ length: 2000 }, (_, i) => {
+          const t = (2 * Math.PI * i) / 2000;
+          const r = 8 + 0.3 * Math.sin(24 * t);
+          return { x: 60 + r * Math.cos(t), y: 60 + r * Math.sin(t) };
+        }),
+      ],
+      margin: (p: { x: number; y: number }) => Math.hypot(p.x - 60, p.y - 60) - R,
+      inner: (p: { x: number; y: number }) =>
+        8 + 0.3 * Math.sin(24 * Math.atan2(p.y - 60, p.x - 60)) - Math.hypot(p.x - 60, p.y - 60),
       ops: [{ simplify: 1, curves: true }, { simplify: 0.5 }, { simplify: 0.3, roundInside: 2 }],
     },
     {
@@ -300,6 +439,8 @@ describe('an Outline cleanup', () => {
         [corner3(-30, -15), corner3(30, -15), corner3(30, 15), corner3(-30, 15)],
         0.1
       ),
+      holes: [],
+      inner: () => Infinity,
       margin: (p: { x: number; y: number }) => {
         const { u, v } = local(p);
         return Math.max(Math.abs(u) - 30, Math.abs(v) - 15);
@@ -326,31 +467,42 @@ describe('an Outline cleanup', () => {
       Infinity
     );
 
-  it.each(ANALYTIC)('cuts inside $name only without the hold', ({ outline, margin, ops }) => {
+  /** The least margin of a cleaned pocket: its outline outside the shape, its islands inside the shape's. */
+  const leastOf = (
+    cleaned: { readonly path: readonly PathPoint[]; readonly holes: readonly PathPoint[][] },
+    shape: (typeof ANALYTIC)[number],
+    back?: (p: { x: number; y: number }) => { x: number; y: number }
+  ) =>
+    Math.min(
+      leastMargin(cleaned.path, shape.margin, back),
+      ...cleaned.holes.map((ring) => leastMargin(ring, shape.inner, back))
+    );
+
+  it.each(ANALYTIC)('cuts inside $name only without the hold', (shape) => {
+    const { outline, holes, ops } = shape;
     const worst = Math.min(
       ...ops.map((op) => {
-        const plain = cleanOutline({ outline, holes: [] }, { ...NO_CLEANUP, ...op });
-        return plain ? leastMargin(plain.path, margin) : Infinity;
+        const plain = cleanOutline({ outline, holes }, { ...NO_CLEANUP, ...op });
+        return plain ? leastOf(plain, shape) : Infinity;
       })
     );
     expect(worst).toBeLessThan(-0.1);
   });
 
-  describe.each(ANALYTIC)('on $name', ({ outline, margin, ops }) => {
+  describe.each(ANALYTIC)('on $name', (shape) => {
+    const { outline, holes, ops } = shape;
     it.each([0, 30, 90])('never cuts inside the shape, turned %i°', (rotation) => {
-      const original = traced({ outline, holes: [] }, rotation);
+      const original = traced({ outline, holes }, rotation);
       const [mx, my] = [original.x + original.width / 2, original.y + original.depth / 2];
       const back = (p: { x: number; y: number }) => {
         const [x, y] = rotateAbout(p.x, p.y, mx, my, -rotation);
         return { x, y };
       };
       for (const op of ops) {
-        const step = smoothOf({ outline, holes: [] }, rotation, op);
+        const step = smoothOf({ outline, holes }, rotation, op);
         if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
         const after = curved((step.params.cutouts as Cutout[])[0]);
-        expect(leastMargin(after.path, margin, back), JSON.stringify(op)).toBeGreaterThan(
-          -SPACING_MM
-        );
+        expect(leastOf(after, shape, back), JSON.stringify(op)).toBeGreaterThan(-SPACING_MM);
       }
     });
   });

@@ -6002,6 +6002,7 @@
   "askAi.pockets.place": "{width} × {depth} mm op x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Verlaat zijn groep, dus hij wordt los gesneden",
+  "askAi.pockets.islands": "Eilanden",
   "askAi.pockets.other": "Andere instellingen veranderen zoals de uitsnede-editor ze schrijft",
   "askAi.pockets.repeat": "Dit geldt voor alle {count} kopieën van de herhaling",
   "askAi.change.planTitle": "Geplaatste bakken die aan dit ontwerp gekoppeld zijn",

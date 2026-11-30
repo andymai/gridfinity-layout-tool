@@ -221,3 +221,14 @@ describe('pocketRows', () => {
     ]);
   });
 });
+
+describe('a cleanup that drops islands', () => {
+  it('names how many islands the pocket keeps', () => {
+    const traced = { id: 'g', shape: 'path', x: 2, y: 3, width: 40, depth: 30, holes: [[], []] };
+    const rows = pocketRows(
+      [{ path: 'cutouts.g', from: traced, to: { ...traced, holes: undefined } }],
+      t
+    );
+    expect(rows.at(0)?.details).toContain('Islands: 2 → 0');
+  });
+});

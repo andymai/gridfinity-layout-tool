@@ -6002,6 +6002,7 @@
   "askAi.pockets.place": "{width} × {depth} mm vid x {x}, y {y}",
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Lämnar sin grupp, så den skärs ut ensam",
+  "askAi.pockets.islands": "Öar",
   "askAi.pockets.other": "Andra inställningar ändras som urtagsredigeraren skriver dem",
   "askAi.pockets.repeat": "Detta gäller alla {count} kopior i upprepningen",
   "askAi.change.planTitle": "Placerade fack länkade till den här designen",

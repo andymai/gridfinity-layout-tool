@@ -20,7 +20,10 @@ import { cleanOutline, NO_CLEANUP } from '@/shared/outlineCleanup';
 import {
   drawnRegion,
   storedPatch,
+  type OutlinePatch,
 } from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
+import type { Region } from '@/shared/outlineCleanup';
+import type { SmoothOp } from '@/agent/contract';
 import { isSelfIntersecting } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometrySegments';
 import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
@@ -33,6 +36,7 @@ import { getStaticTranslation } from '@/i18n';
 import { arrangeRules } from './arrangeRules';
 import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { hasCutSize, planCutoutCuts, subtractFront } from '@/shared/utils/cutoutCutPlan';
 
 type Settings = Record<string, unknown>;
 
@@ -40,6 +44,73 @@ const listOf = (params: Settings): Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
 const withList = (params: Settings, cutouts: Cutout[]): Settings => ({ ...params, cutouts });
+
+// The card, the preview and Apply each prepare the same call: each cleanup runs once.
+const cleaned = new Map<string, OutlinePatch | null>();
+const CLEANED_KEPT = 16;
+
+/** The editor's Outline cleanup of a pocket, held so that it never moves inside the original. */
+function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp): OutlinePatch | null {
+  const settings = {
+    ...NO_CLEANUP,
+    simplify: op.simplify,
+    curves: op.curves ?? false,
+    straighten: op.straighten ?? false,
+    roundInside: op.roundInside ?? 0,
+    neverInward: true,
+  };
+  const key = JSON.stringify([cutout.path, cutout.holes ?? null, cutout.rotation, settings]);
+  const known = cleaned.get(key);
+  if (known !== undefined) return known;
+  const outline = cleanOutline(region, settings);
+  const patch =
+    outline && !isSelfIntersecting(outline.path) ? storedPatch(outline, cutout.rotation) : null;
+  if (cleaned.size >= CLEANED_KEPT) cleaned.delete(cleaned.keys().next().value ?? '');
+  cleaned.set(key, patch);
+  return patch;
+}
+
+/**
+ * The group op under which a looser outline of the pocket makes the group's
+ * pocket tighter: the front shape of a subtract, or any shape of an exclude.
+ */
+function cutsAway(params: Settings, id: string): 'subtract' | 'exclude' | null {
+  const bin = params as unknown as BinParams;
+  for (const unit of planCutoutCuts(listOf(params), bin, { through: true })) {
+    if (unit.kind !== 'group' || !unit.members.some((member) => member.id === id)) continue;
+    if (subtractFront(unit)?.id === id) return 'subtract';
+    if (unit.op === 'exclude' && unit.members.filter(hasCutSize).length > 1) return 'exclude';
+  }
+  return null;
+}
+
+/**
+ * A pocket check inside the pocket that its new outline adds or makes worse:
+ * thinner islands, or a cut further under the stacking lip. The place checks
+ * after the changes cover the walls and the other pockets.
+ */
+function worseInside(
+  before: Settings,
+  after: Settings,
+  id: string
+): { readonly kind: 'island' | 'lip'; readonly mm: number } | null {
+  const inside = (design: Settings) => {
+    const bin = design as unknown as BinParams;
+    return checkPockets(bin.cutouts, bin, binBoard(bin)).filter(
+      (issue): issue is typeof issue & { kind: 'island' | 'lip' } =>
+        issue.ids.includes(id) && (issue.kind === 'island' || issue.kind === 'lip')
+    );
+  };
+  const had = new Map(inside(before).map((issue) => [issue.kind, issue.mm]));
+  const found = inside(after).find((issue) => {
+    const was = had.get(issue.kind);
+    // Under the lip, more mm is worse; in an island, less is.
+    return (
+      was === undefined || (issue.kind === 'lip' ? issue.mm > was + 1e-6 : issue.mm < was - 1e-6)
+    );
+  });
+  return found ? { kind: found.kind, mm: found.mm } : null;
+}
 
 /**
  * What the cutout slice does after each of its writes: a tool set part that
@@ -115,19 +186,14 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       const cutout = listOf(params).find((c) => c.id === op.id);
       const region = cutout?.shape === 'path' ? drawnRegion(cutout) : null;
       if (!cutout || !region) return { outcome: 'notPath' };
-      const cleaned = cleanOutline(region, {
-        ...NO_CLEANUP,
-        simplify: op.simplify,
-        curves: op.curves ?? false,
-        straighten: op.straighten ?? false,
-        roundInside: op.roundInside ?? 0,
-        neverInward: true,
-      });
-      if (!cleaned || isSelfIntersecting(cleaned.path)) return { outcome: 'none' };
-      return {
-        outcome: 'smoothed',
-        params: update(params, op.id, storedPatch(cleaned, cutout.rotation)),
-      };
+      if (cutout.toolSetPart !== undefined) return { outcome: 'toolSetPart' };
+      const away = cutsAway(params, op.id);
+      if (away !== null) return { outcome: 'cutsAway', op: away };
+      const patch = cleanedPatch(cutout, region, op);
+      if (patch === null) return { outcome: 'none' };
+      const next = update(params, op.id, patch);
+      const worse = worseInside(params, next, op.id);
+      return worse ? { outcome: 'worse', ...worse } : { outcome: 'smoothed', params: next };
     },
     // As the check list's Fix button on the issue of that kind.
     fix: (params, id, kind) => {
