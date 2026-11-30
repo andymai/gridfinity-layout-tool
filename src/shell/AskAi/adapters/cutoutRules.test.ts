@@ -521,6 +521,29 @@ describe('an Outline cleanup', () => {
     expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 0)).toEqual({
       outcome: 'toolSetPart',
     });
+    const looped = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 30, y: 50 },
+      { x: 35, y: 45 },
+      { x: 35, y: 52 },
+      { x: 20, y: 50 },
+    ].map(corner);
+    solidBin([pocket('r', { shape: 'path', x: 20, y: 20, width: 40, depth: 32, path: looped })]);
+    expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 0)).toEqual({ outcome: 'uncut' });
+    const member = (id: string, zIndex: number) => ({
+      ...traced(disc(60, 60), 0),
+      id,
+      groupId: 'G',
+      groupOp: 'subtract' as const,
+      zIndex,
+    });
+    solidBin([member('back', 0), member('r', 1)]);
+    expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 0)).toEqual({
+      outcome: 'cutsAway',
+      op: 'subtract',
+    });
   });
 
   // The builder cuts each curve as 12 chords; where a curve bows into the pocket, they reach past it.
@@ -620,6 +643,17 @@ describe('an Outline cleanup', () => {
     expect(tool.smooth(params(), { id: 'i', simplify: 1.5 })).toMatchObject({
       outcome: 'smoothed',
     });
+    // The builder cuts each shape of a subtract or intersect group but the front of a subtract.
+    const front = pocket('f', { x: 22, y: 22, width: 4, depth: 4, groupId: 'G', zIndex: 1 });
+    for (const groupOp of ['subtract', 'intersect'] as const) {
+      solidBin([
+        pocket('i', { ...notched, groupId: 'G', groupOp, zIndex: 0 }),
+        { ...front, groupOp },
+      ]);
+      expect(tool.smooth(params(), { id: 'i', simplify: 1.5 }), groupOp).toMatchObject({
+        outcome: 'worse',
+      });
+    }
   });
 
   it('refuses a cleanup that reaches under the stacking lip', () => {

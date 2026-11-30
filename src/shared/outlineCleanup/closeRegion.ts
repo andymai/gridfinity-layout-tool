@@ -113,7 +113,6 @@ export function closeRegion(region: Region, radius: number): ClosedRegion | null
     ring.map((p) => ({ x: (p.x - minX) / pixel, y: (p.y - minY) / pixel }));
 
   const pocket = fillPolygon(toPx(region.outline), width, height);
-  // Each island clears only its own rows: a raster of its own each would cost the whole raster.
   for (const hole of region.holes) paintPolygon(pocket, toPx(hole), width, height, 0);
   const r2 = (radius / pixel) ** 2;
   const toPocket = squaredDistance(pocket, width, height, 1);

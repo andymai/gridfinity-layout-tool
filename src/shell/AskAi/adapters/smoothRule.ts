@@ -10,14 +10,18 @@ import { isSelfIntersecting } from '@/features/bin-designer/components/panel/Cut
 import {
   checkPockets,
   MIN_MATERIAL_MM,
-  placedCopies,
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometry';
 import type { PathPoint } from '@/features/bin-designer/types';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { cleanOutline, NO_CLEANUP, type Pt, type Region } from '@/shared/outlineCleanup';
-import { hasCutSize, planCutoutCuts, subtractFront } from '@/shared/utils/cutoutCutPlan';
+import {
+  cutsCavityTool,
+  hasCutSize,
+  planCutoutCuts,
+  subtractFront,
+} from '@/shared/utils/cutoutCutPlan';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { cuttablePolyline, pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
 import { withoutIslands } from './arrangeRules';
@@ -187,9 +191,8 @@ export function smoothRule(update: Update): PocketSmooth {
     if (patch === null) return { outcome: 'none' };
     const next = update(params, op.id, patch);
     const after = listOf(next).find((c) => c.id === op.id);
-    // The island check reads only the pockets that the builder cuts.
-    const cut = placedCopies(listOf(params)).some((copy) => copy.owner === op.id);
-    const island = after && cut ? thinnerIsland(cutout, after) : null;
+    // A pocket that the builder does not cut prints no island.
+    const island = after && cutsCavityTool(cutout) ? thinnerIsland(cutout, after) : null;
     if (island !== null) return { outcome: 'worse', kind: 'island', mm: island };
     const lipNow = underLip(next, op.id);
     const lipWas = underLip(params, op.id);

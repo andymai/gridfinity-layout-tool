@@ -154,6 +154,7 @@ describe('contextMessage on the app door', () => {
     expect(smoothed).toContain('The reader used the /smooth command');
     expect(smoothed).toContain('read_my_cutouts');
     expect(smoothed).toContain('smooth.<n>');
+    expect(smoothed).toContain('in a later call');
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/smooth');
   });
 
