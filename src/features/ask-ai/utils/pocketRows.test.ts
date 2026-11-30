@@ -148,6 +148,7 @@ describe('pocketRows', () => {
       ['cutouts.n1', 'Add a Rectangle, 10 × 8 mm at x 2, y 20'],
     ]);
     expect(rows[1].details).toEqual([
+      '10 × 8 mm at x 2, y 20',
       'Sizes: 8, 10, 13',
       'Fit clearance: 0.4 mm',
       'Engrave sizes: 5 mm',
@@ -167,6 +168,10 @@ describe('pocketRows', () => {
       t
     );
     expect(plain.text).toBe('Add a tool set: Wrenches 1/2 to 1/2 in');
-    expect(plain.details).toEqual(['Sizes: 1/2', 'Fit clearance: 0.4 mm']);
+    expect(plain.details).toEqual([
+      '10 × 8 mm at x 2, y 20',
+      'Sizes: 1/2',
+      'Fit clearance: 0.4 mm',
+    ]);
   });
 });

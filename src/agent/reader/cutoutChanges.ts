@@ -86,7 +86,13 @@ const refused = (
   room?: readonly RoomChange[]
 ): PreparedCutouts => ({
   kind: 'refused',
-  data: { outcome: 'refused', path, reason, ...(room ? { room: [...room] } : {}) },
+  // The server takes a reason of 400 characters at most, and a zod message can list each unknown key.
+  data: {
+    outcome: 'refused',
+    path,
+    reason: reason.slice(0, 400),
+    ...(room ? { room: [...room] } : {}),
+  },
 });
 
 type Step =
@@ -187,7 +193,7 @@ const parseReason = (
   issue: { path: PropertyKey[]; message: string } | undefined,
   subject: string,
   fallback: string
-): string => `${issue?.path.join('.') ?? subject}: ${issue?.message ?? fallback}`;
+): string => `${issue?.path.join('.') || subject}: ${issue?.message ?? fallback}`;
 
 /** Why the sizes are not a set the catalog makes, or null when they are. */
 function catalogProblem(spec: ToolSetSpec): string | null {

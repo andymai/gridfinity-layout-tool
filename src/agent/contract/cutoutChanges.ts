@@ -23,6 +23,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   DEPTH_MM: 500,
   LABEL: 50,
   POLYGON_SIDES: { min: 3, max: 12 },
+  /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
+  TOOL_SET_LABEL_MIN_MM: 2,
 } as const;
 
 /** The pocket shapes that a change can add and size; the others only move, turn, relabel or go. */
@@ -89,9 +91,13 @@ export const newToolSet = z
       .max(TOOL_SET_LIMITS.clearanceMm.max)
       .optional(),
     labelSizeMm: z
-      .number()
-      .min(TOOL_SET_LIMITS.labelSizeMm.min)
-      .max(TOOL_SET_LIMITS.labelSizeMm.max)
+      .union([
+        z.literal(0),
+        z
+          .number()
+          .min(CUTOUT_CHANGE_LIMITS.TOOL_SET_LABEL_MIN_MM)
+          .max(TOOL_SET_LIMITS.labelSizeMm.max),
+      ])
       .optional(),
     fingerChannel: z.boolean().optional(),
   })

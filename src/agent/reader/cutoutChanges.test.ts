@@ -317,6 +317,25 @@ describe('a tool set', () => {
     expect(twice).toMatchObject({ data: { reason: expect.stringContaining('already') } });
   });
 
+  it("takes engraved sizes of 0 or from the editor's 2 mm floor, and keeps each reason to the server's 400 characters", () => {
+    expect(runWith(rules, { ...wrenches, labelSizeMm: 0 })).toMatchObject({ kind: 'preview' });
+    expect(runWith(rules, { ...wrenches, labelSizeMm: 2 })).toMatchObject({ kind: 'preview' });
+    expect(runWith(rules, { ...wrenches, labelSizeMm: 0.3 })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'toolSet.1' },
+    });
+    const keys = Object.fromEntries(
+      Array.from({ length: 8 }, (_, i) => [`${'k'.repeat(60)}${i}`, 1])
+    );
+    const long = runWith(rules, { ...wrenches, ...keys });
+    expect(long.kind).toBe('refused');
+    if (long.kind !== 'refused') return;
+    expect(proposeCutoutChangesData.safeParse(long.data).success).toBe(true);
+    expect(runWith(rules, null)).toMatchObject({
+      data: { reason: expect.stringMatching(/^the tool set: /) },
+    });
+  });
+
   it('refuses a set that needs a larger bin, and names the design changes that make room', () => {
     const prepared = runWith(
       stepping({ kind: 'grow', size: { width: 5, depth: 3 }, height: 7, fillHeld: false })

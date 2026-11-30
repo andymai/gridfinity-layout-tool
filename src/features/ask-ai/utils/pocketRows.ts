@@ -134,6 +134,32 @@ const isRecipe = (value: unknown): value is ToolSetSpec =>
   typeof value.family === 'string' &&
   Object.hasOwn(TOOL_FAMILIES, value.family);
 
+const at = (pocket: Pocket, field: string): number => {
+  const value = pocket[field];
+  return typeof value === 'number' ? value : 0;
+};
+
+/** The room that a set takes and its lower-left corner, with each part's clearance, as the generator measures it. */
+function footprintOf(parts: readonly Pocket[], t: TFunction): string {
+  const boxes = parts.map((p) => {
+    const pad = at(p, 'clearance');
+    return [
+      at(p, 'x') - pad,
+      at(p, 'y') - pad,
+      at(p, 'x') + at(p, 'width') + pad,
+      at(p, 'y') + at(p, 'depth') + pad,
+    ];
+  });
+  const minX = Math.min(...boxes.map((b) => b[0]));
+  const minY = Math.min(...boxes.map((b) => b[1]));
+  return t('askAi.pockets.place', {
+    width: number(Math.max(...boxes.map((b) => b[2])) - minX),
+    depth: number(Math.max(...boxes.map((b) => b[3])) - minY),
+    x: number(minX),
+    y: number(minY),
+  });
+}
+
 /** One line for a new tool set, named as the editor names it, with the choices of its recipe. */
 function setRow(
   id: string,
@@ -153,6 +179,7 @@ function setRow(
     key: `${SET_PATH}${id}`,
     text: t('askAi.pockets.addSet', { set }),
     details: [
+      footprintOf(parts, t),
       `${t('binDesigner.toolSets.sizes')}: ${sizes.join(', ')}`,
       `${t('binDesigner.toolSets.clearance')}: ${valueOf(spec.clearanceMm, ' mm')}`,
       ...(spec.labelSizeMm > 0

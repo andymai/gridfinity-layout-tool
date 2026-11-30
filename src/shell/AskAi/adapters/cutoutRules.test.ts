@@ -12,6 +12,8 @@ import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSection/useTypeSection';
+import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -150,6 +152,19 @@ describe('a tool set', () => {
     const { store, setId } = insertWithEditor();
     expect([store.width, store.depth, store.height]).toEqual([6, 5, 8]);
     expect(withoutIds(step.params, 'S2')).toEqual(withoutIds(store as unknown as Settings, setId));
+  });
+
+  it("writes parts that cloud sync takes, at the editor's smallest engraved size", () => {
+    expect(CUTOUT_CHANGE_LIMITS.TOOL_SET_LABEL_MIN_MM).toBe(TYPE_BOUNDS.fixedSize.min);
+    useDesignerStore.getState().setParams({ width: 6, depth: 5, height: 8 });
+    let n = 0;
+    const step = cutoutRules(DESIGN_RULES).toolSet(
+      params(),
+      { ...spec, labelSizeMm: CUTOUT_CHANGE_LIMITS.TOOL_SET_LABEL_MIN_MM },
+      { setId: 'S2', partId: () => `part${n++}` }
+    );
+    if (step.kind !== 'placed') throw new Error(JSON.stringify(step));
+    expect(validateCutouts(step.params.cutouts)).toBeNull();
   });
 
   it('hands back the exact size and height that the editor grows the bin to', () => {
