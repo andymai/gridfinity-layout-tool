@@ -16,7 +16,7 @@ export interface LatestEntry {
  */
 export const LATEST_ENTRIES: readonly LatestEntry[] = [
   { id: 'your-2026', showFrom: '2026-12-01' },
-  { id: 'start-where-you-left-off' },
+  { id: 'ask-ai-labs' },
 ];
 
 /**

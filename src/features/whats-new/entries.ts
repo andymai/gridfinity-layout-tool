@@ -26,6 +26,17 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     action: { kind: 'yearReview' },
   },
   {
+    id: 'ask-ai-labs',
+    date: '2026-11-30',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Ask AI, inside the app' },
+    body: {
+      en: 'Ask a question in any tool. With your OK, Ask AI reads your layout or bin, suggests changes, and shows each one before you apply it. One Undo takes it back. Try it from Labs.',
+    },
+    labs: 'ask_ai',
+  },
+  {
     id: 'start-where-you-left-off',
     date: '2026-11-28',
     kind: 'improved',
