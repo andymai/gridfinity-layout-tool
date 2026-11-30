@@ -56,8 +56,10 @@ describe('the command registry', () => {
       'help',
       'check',
       'arrange',
+      'smooth',
     ]);
     expect(commandsFor('layout').map((command) => command.name)).not.toContain('arrange');
+    expect(commandsFor('layout').map((command) => command.name)).not.toContain('smooth');
     expect(menuCommands('/', 'layout')).toHaveLength(5);
     expect(menuCommands('/c', 'layout').map((command) => command.name)).toEqual([
       'compact',
@@ -123,8 +125,8 @@ describe('the command registry', () => {
   });
 });
 
-describe('/arrange', () => {
-  it('asks with the typed question and the arrange command', () => {
+describe('/arrange and /smooth', () => {
+  it.each(['arrange', 'smooth'])('asks with the typed question and the %s command', (name) => {
     const asked: unknown[] = [];
     const host = {
       newChat: () => undefined,
@@ -133,8 +135,8 @@ describe('/arrange', () => {
       ask: (question: string, command?: unknown) => asked.push([question, command]),
       check: () => undefined,
     };
-    const arrange = ASK_AI_COMMANDS.find((entry) => entry.name === 'arrange');
-    expect(arrange?.run('', '/arrange', host)).toBeNull();
-    expect(asked).toEqual([['/arrange', { name: 'arrange' }]]);
+    const command = ASK_AI_COMMANDS.find((entry) => entry.name === name);
+    expect(command?.run('', `/${name}`, host)).toBeNull();
+    expect(asked).toEqual([[`/${name}`, { name }]]);
   });
 });
