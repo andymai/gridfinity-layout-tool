@@ -151,7 +151,8 @@ describe('contextMessage on the app door', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');
     expect(app).toContain("in grid units and in the reader's unit");
-    expect(app).toContain('the pitch that read_my_layout returns');
+    expect(app).toContain("the units of a layout's or a baseplate's grid");
+    expect(app).toContain("gridUnitMm and heightUnitMm in a design's settings");
     expect(app).toContain('numbered steps');
     expect(app).toContain('each finding of /check');
     expect(app).toContain('Write nothing before a tool call');

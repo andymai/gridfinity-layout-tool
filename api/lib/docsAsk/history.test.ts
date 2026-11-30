@@ -125,6 +125,22 @@ describe('rebuildMessages', () => {
     });
   });
 
+  it('keeps no narration from before a call that a fallback dropped', () => {
+    const fallback = { type: 'fallback', from: { model: 'a' }, to: { model: 'b' } };
+    const narration = { type: 'text', text: 'The reader wants the page read first.' };
+    const messages = rebuildMessages(
+      corpus,
+      [turn([[narration, call, fallback, answer]])],
+      run,
+      localeOf,
+      signed
+    );
+    expect(messages.at(-1)).toEqual({
+      role: 'assistant',
+      content: [{ type: 'text', text: 'Layers stack bins.' }],
+    });
+  });
+
   it('drops a turn that stopped at a tool call with no answer', () => {
     expect(rebuildMessages(corpus, [turn([[thinking, call]])], run, localeOf, signed)).toEqual([]);
   });

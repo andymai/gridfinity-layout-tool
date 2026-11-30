@@ -39,7 +39,7 @@ type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) =
 const listOf = (params: Settings): Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
-/** Edges in a sample point's cell, on average, past which the gauge is too slow: even rings read about 5. */
+/** Edges in a sample point's cell, on average, past which a pocket is too crowded to gauge: even rings read about 5. */
 const MAX_GAUGE_LOAD = 64;
 
 // The card, the preview and Apply each prepare the same call: each cleanup runs once.
@@ -198,7 +198,7 @@ export function smoothRule(update: Update): PocketSmooth {
     const cost = mm + points * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST;
     // Too large for any call, so refused before the gauge's grid is built for it.
     if (cost > CUTOUT_CHANGE_LIMITS.SMOOTH_COST) return { outcome: 'tooLarge', cost, mm, points };
-    // Edges packed many to a cell slow every measure whatever their length, in any call.
+    // Edges packed many to a cell make each measure read them all, in any call.
     if (gaugeLoad(region) > MAX_GAUGE_LOAD)
       return { outcome: 'tooLarge', cost: Infinity, mm, points };
     if (cost > room) return { outcome: 'tooLarge', cost, mm, points };
