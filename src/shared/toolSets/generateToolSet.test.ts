@@ -152,6 +152,11 @@ describe('generateToolSet', () => {
 });
 
 describe('generateToolSet on the real tables', () => {
+  it.each(['metric', 'sae'] as const)('lists the %s wrenches smallest jaw first', (units) => {
+    const jaws = TOOL_FAMILIES.combinationWrench.table[units].map((e) => e.jawMm);
+    expect(jaws).toEqual([...jaws].sort((a, b) => a - b));
+  });
+
   it.each(['metric', 'sae'] as const)(
     'keeps every %s pocket within the path point limit',
     (units) => {

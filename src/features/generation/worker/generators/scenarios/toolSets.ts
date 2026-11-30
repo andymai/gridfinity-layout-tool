@@ -30,6 +30,7 @@ const spec: ToolSetSpec = {
 };
 
 const hexKeys: ToolSetSpec = { ...spec, family: 'hexKey', sizes: ['2', '4', '8'] };
+const sae13 = [...(TOOL_FAMILIES.hexKey.presets.sae.at(1) ?? [])];
 
 function toolSetBin(spec: ToolSetSpec): Partial<BinParams> {
   let n = 0;
@@ -111,6 +112,32 @@ export const toolSets = [
         channel.cutDepth,
         0
       );
+    },
+  }),
+  defineScenario('toolSets', 'an SAE hex key set of 13: the tilted channel cuts every wall', {
+    params: toolSetBin({ ...hexKeys, units: 'sae', sizes: sae13, labelSizeMm: 0 }),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      const pockets = params.cutouts.filter((c) => c.shape === 'path');
+      const channel = params.cutouts.find((c) => c.shape === 'slot');
+      if (!channel) throw new Error('expected a channel');
+      expect(Math.abs(channel.rotation)).toBeGreaterThan(10);
+      const turn = (channel.rotation * Math.PI) / 180;
+      const cx = channel.x + channel.width / 2;
+      const cy = channel.y + channel.depth / 2;
+      const straight = channel.depth / 2 - channel.width / 2;
+      let walls = 0;
+      for (let i = 0; i + 1 < pockets.length; i++) {
+        const [inner, outer] = [pockets[i], pockets[i + 1]];
+        const wallY = (outer.y + outer.cutDepth + inner.y) / 2;
+        // Along the slot's axis, which leans `rotation` clockwise from +y.
+        if (Math.abs((wallY - cy) / Math.cos(turn)) > straight) continue;
+        const x = cx + (wallY - cy) * Math.tan(turn);
+        expect(dropAt(result, params, x, wallY)).toBeCloseTo(channel.cutDepth, 0);
+        walls++;
+      }
+      expect(walls).toBeGreaterThan(6);
     },
   }),
 ];

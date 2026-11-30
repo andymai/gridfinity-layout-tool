@@ -7,7 +7,7 @@ import { closerThan } from './nestLayout';
 const STEP_MM = 1;
 const REFINE_STEPS = 8;
 const MAX_PUSH_MM = 100;
-/** Keys further in than this sit behind a nearer one and cannot touch a new key. */
+/** Keys placed further out than this sit behind a nearer one and cannot touch a new key. */
 const NEIGHBOURS = 3;
 /**
  * Columns for the engraved sizes past the tips. Rows of the smallest keys sit
@@ -15,6 +15,12 @@ const NEIGHBOURS = 3;
  * largest engraving spans four rows of the smallest keys.
  */
 const LABEL_COLUMNS = 5;
+/**
+ * Straight arm kept between the channel and an arm's bend or tip. A channel
+ * side that meets a pocket's corner, lead-ins and all, leaves the export with
+ * open edges.
+ */
+const CHANNEL_END_MM = 3;
 
 interface Nested {
   readonly entry: HexKeySizeEntry;
@@ -104,27 +110,53 @@ export function layOutHexKeys(
 }
 
 /**
- * A channel across every long arm where it runs straight: upright when they
- * share a stretch, else tilted from the outermost arm's middle to the
- * innermost's, since each key nests further along than the one around it.
- * It reaches down beside the thickest key, and so under the thin ones.
+ * A slot along the line `xAt`, its round ends stopping on `bottom` and `top`.
+ * An end on an arm's edge would meet that pocket's lead-in at one point, which
+ * leaves the export with open edges, so the ends stop on arm centre lines.
+ */
+function slotAlong(
+  xAt: (y: number) => number,
+  slope: number,
+  bottom: number,
+  top: number,
+  width: number
+): { from: [number, number]; to: [number, number] } {
+  const r = width / 2;
+  const stretch = Math.hypot(1, slope);
+  const ux = slope / stretch;
+  const uy = 1 / stretch;
+  let low = bottom + r;
+  let high = top - r;
+  if (high < low) low = high = (low + high) / 2;
+  return {
+    from: [xAt(low) - r * ux, low - r * uy],
+    to: [xAt(high) + r * ux, high + r * uy],
+  };
+}
+
+/**
+ * A channel across every long arm where it runs straight, from the outermost
+ * arm's centre line to the innermost's: upright when the arms share a stretch,
+ * else tilted from the outermost arm's middle to the innermost's, since each
+ * key nests further along than the one around it. It reaches down beside the
+ * thickest key, and so under the thin ones.
  */
 function channelAcross(nested: readonly Nested[], ctx: LayoutContext): LaidOutSet['channel'] {
   const arms = nested.map((n) => ({
-    lo: n.corner + hexKeyStraightFrom(n.entry),
-    hi: n.corner + n.entry.longArmMm,
+    lo: n.corner + hexKeyStraightFrom(n.entry) + CHANNEL_END_MM,
+    hi: n.corner + n.entry.longArmMm - CHANNEL_END_MM,
     y: n.corner + n.entry.acrossCornersMm / 2,
     half: n.entry.acrossCornersMm / 2,
   }));
   const outer = arms[0];
   const inner = arms[arms.length - 1];
-  const top = inner.y + inner.half;
   const underMm = Math.max(...nested.map((n) => n.entry.acrossCornersMm));
   const lo = Math.max(...arms.map((a) => a.lo));
   const hi = Math.min(...arms.map((a) => a.hi));
   if (hi - lo >= ctx.channelMm.min) {
+    const width = Math.min(ctx.channelMm.max, hi - lo);
     const mid = (lo + hi) / 2;
-    return { from: [mid, 0], to: [mid, top], width: Math.min(ctx.channelMm.max, hi - lo), underMm };
+    return { ...slotAlong(() => mid, 0, outer.y, inner.y, width), width, underMm };
   }
 
   const fromX = (outer.lo + outer.hi) / 2;
@@ -139,17 +171,5 @@ function channelAcross(nested: readonly Nested[], ctx: LayoutContext): LaidOutSe
     )
   );
   if (width < ctx.channelMm.min) return null;
-  // A tilted slot's round ends reach past its axis ends, so the ends' centres
-  // sit a radius inside the outermost and innermost arms.
-  const r = width / 2;
-  const low = r;
-  const high = Math.max(low, top - r);
-  const ux = slope / stretch;
-  const uy = 1 / stretch;
-  return {
-    from: [xAt(low) - r * ux, low - r * uy],
-    to: [xAt(high) + r * ux, high + r * uy],
-    width,
-    underMm,
-  };
+  return { ...slotAlong(xAt, slope, outer.y, inner.y, width), width, underMm };
 }

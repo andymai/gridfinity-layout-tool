@@ -2,7 +2,7 @@ import type { Cutout, PathPoint } from '@/shared/types/bin';
 import { maxEntryChamfer } from '@/shared/types/bin';
 import { labelPart, pocketPart, type ToolSetPart, type ToolSetSpec } from '@/shared/types/toolSet';
 import { textElementFootprint } from '@/shared/utils/cutoutLabel';
-import { ringBounds, type OutlineRing } from '@/shared/utils/cutoutOutline';
+import { ringBounds, rotateAbout, type OutlineRing } from '@/shared/utils/cutoutOutline';
 import { onSideB, toSplitFrame } from '@/shared/utils/cutoutSplit';
 import { FINGER_WIDTH_MM } from '@/shared/utils/fingerAccess';
 import {
@@ -234,19 +234,13 @@ function commonHandleSpan(rows: readonly Placed[]): { lo: number; hi: number } |
   return hi - lo >= MIN_CHANNEL_MM ? { lo, hi } : null;
 }
 
-/** The channel's footprint: its axis widened to either side. */
-function channelRing(channel: NonNullable<LaidOutSet['channel']>): OutlineRing {
-  const [x0, y0] = channel.from;
-  const [x1, y1] = channel.to;
-  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
-  const nx = ((y1 - y0) / len) * (channel.width / 2);
-  const ny = (-(x1 - x0) / len) * (channel.width / 2);
-  return [
-    [x0 + nx, y0 + ny],
-    [x1 + nx, y1 + ny],
-    [x1 - nx, y1 - ny],
-    [x0 - nx, y0 - ny],
-  ];
+/** The channel's footprint as written, turned with it. */
+function channelRing(channel: Cutout): OutlineRing {
+  const cx = channel.x + channel.width / 2;
+  const cy = channel.y + channel.depth / 2;
+  return rectRing(cx, cy, channel.width, channel.depth).map(([x, y]) =>
+    rotateAbout(x, y, cx, cy, channel.rotation)
+  );
 }
 
 function channelFor(channel: LaidOutSet['channel'], opts: GenerateOptions): Cutout | null {
@@ -426,7 +420,7 @@ export function generateToolSet(
   const channel = spec.fingerChannel ? channelFor(laid.channel, opts) : null;
 
   const blockers: OutlineRing[] = tools.map((tool) => tool.ring);
-  const channelArea = channel && laid.channel ? channelRing(laid.channel) : null;
+  const channelArea = channel ? channelRing(channel) : null;
   if (channelArea) blockers.push(channelArea);
   const labels: Cutout[] = [];
   if (spec.labelSizeMm > 0) {
