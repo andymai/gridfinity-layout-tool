@@ -600,6 +600,25 @@ describe('the chat size', () => {
     expect(state.fill).toBe(0.25);
   });
 
+  it('says whether it took the question, and not when Stop ends the compaction before it', async () => {
+    await chat(['A?', 'B?', 'C?', 'D?']);
+    await chat(['E?'], 181_000);
+    let condensed: (response: Response) => void = () => undefined;
+    fetchMock.mockImplementationOnce(
+      () => new Promise<Response>((resolve) => (condensed = resolve))
+    );
+    const asked = session.ask('F?', '/');
+    await vi.waitFor(() => expect(state.compacting).toBe(true));
+    session.stop();
+    condensed(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    expect(await asked).toBe(false);
+    expect(state.exchanges.map((e) => e.question)).not.toContain('F?');
+    fetchMock.mockResolvedValueOnce(condensedChat(['B?', 'C?', 'D?', 'E?']));
+    fetchMock.mockResolvedValueOnce(sized(50_000, 'G?'));
+    expect(await session.ask('G?', '/')).toBe(true);
+    expect(await session.ask('  ', '/')).toBe(false);
+  });
+
   it('asks without condensing a short chat that has room, and when condensing fails', async () => {
     await chat(['A?'], 100_000);
     fetchMock.mockResolvedValueOnce(sized(120_000, 'B?'));

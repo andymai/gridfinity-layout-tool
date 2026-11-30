@@ -345,14 +345,14 @@ export function createSession(host: SessionHost): Session {
     page: string,
     command?: AskCommand,
     photo?: AskPhoto
-  ): Promise<void> {
+  ): Promise<boolean> {
     const text = question.trim();
-    if (!text || controller) return;
+    if (!text || controller) return false;
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
     const started = generation;
     if (full) await compact();
     // New chat during the compaction ends this question too.
-    if (busy() || started !== generation) return;
+    if (busy() || started !== generation) return false;
     abandonRequests();
     const current = push(text, page, command, photo);
     const { analytics, locale } = host.settings();
@@ -396,7 +396,7 @@ export function createSession(host: SessionHost): Session {
         response = await send();
       if (!response.ok || !response.body) {
         await failed(state, current, response, false);
-        return;
+        return true;
       }
       await consume(current, response.body, []);
     } catch {
@@ -407,6 +407,7 @@ export function createSession(host: SessionHost): Session {
     } finally {
       settle(current);
     }
+    return true;
   }
 
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {

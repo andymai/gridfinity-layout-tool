@@ -162,8 +162,11 @@ export interface RequestAnswer {
 export interface Session {
   /** Shows the chat that this tab kept, when the panel shows none yet. */
   restore(): void;
-  /** A command from the app panel's menu rides with its question and comes back signed in the turn. A photo goes with it too. */
-  ask(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Promise<void>;
+  /**
+   * A command from the app panel's menu rides with its question and comes back signed in the turn. A photo goes with it too.
+   * False when no exchange took the question: an empty one, one while another runs, or one that Stop or New chat ended during its compaction.
+   */
+  ask(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Promise<boolean>;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
   retry(page: string): Promise<void>;

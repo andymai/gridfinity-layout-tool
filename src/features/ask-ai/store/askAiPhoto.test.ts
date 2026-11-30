@@ -41,4 +41,23 @@ describe('useAskAiPhoto', () => {
     await slow;
     expect(useAskAiPhoto.getState().photo).toEqual(second);
   });
+
+  it('gives a taken photo back, unless the reader picked or removed one since', async () => {
+    useAskAiPhoto.setState({ photo });
+    const taken = useAskAiPhoto.getState().take();
+    expect(taken?.photo).toEqual(photo);
+    expect(useAskAiPhoto.getState().photo).toBeNull();
+    if (taken === null) throw new Error('nothing taken');
+    useAskAiPhoto.getState().giveBack(taken);
+    expect(useAskAiPhoto.getState().photo).toEqual(photo);
+
+    const again = useAskAiPhoto.getState().take();
+    if (again === null) throw new Error('nothing taken');
+    vi.mocked(readyPhoto).mockResolvedValueOnce({ ...photo, width: 320 });
+    await useAskAiPhoto.getState().attach(file);
+    useAskAiPhoto.getState().giveBack(again);
+    expect(useAskAiPhoto.getState().photo?.width).toBe(320);
+    expect(useAskAiPhoto.getState().take()).not.toBeNull();
+    expect(useAskAiPhoto.getState().take()).toBeNull();
+  });
 });

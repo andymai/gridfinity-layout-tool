@@ -491,10 +491,50 @@ describe('AskAiPanel', () => {
     const field = screen.getByRole('textbox', { name: 'Your question' });
     fireEvent.change(field, { target: { value: '/check' } });
     fireEvent.keyDown(field, { key: 'Enter' });
-    fireEvent.click(await screen.findByRole('button', { name: 'Send photos to Ask AI' }));
+    const send = await screen.findByRole('button', { name: 'Send photos to Ask AI' });
+    // The question waits in the field, so a card that goes without a send loses nothing.
+    expect(field).toHaveValue('/check');
+    fireEvent.click(send);
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(check).toHaveBeenCalledTimes(2);
     expect(bodyOf(0)).toMatchObject({ command: { findings: [finding(2)] }, photo: {} });
+  });
+
+  it('puts the question and the photo back when the session does not take the question', async () => {
+    const photo = { data: '/9j/AAAA', width: 64, height: 48 };
+    useAskAiPrefs.setState({ photosAllowed: true });
+    useAskAiPhoto.setState({ photo });
+    let refuse: (taken: boolean) => void = () => undefined;
+    const ask = vi
+      .spyOn(chatSession(), 'ask')
+      .mockImplementation(() => new Promise<boolean>((resolve) => (refuse = resolve)));
+    try {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: 'What is this tool?' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(field).toHaveValue('');
+      expect(useAskAiPhoto.getState().photo).toBeNull();
+      // Stop during the compaction before an ask ends it with no exchange.
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('What is this tool?');
+      expect(useAskAiPhoto.getState().photo).toEqual(photo);
+
+      // A newer edit and a newer pick stay as the reader left them.
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.change(field, { target: { value: 'Newer' } });
+      const newer = { data: '/9j/BBBB', width: 64, height: 48 };
+      act(() => {
+        // A newer pick counts as one, as `attach` does.
+        useAskAiPhoto.getState().remove();
+        useAskAiPhoto.setState({ photo: newer });
+      });
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('Newer');
+      expect(useAskAiPhoto.getState().photo).toEqual(newer);
+    } finally {
+      ask.mockRestore();
+    }
   });
 
   it('holds a /check whose findings arrive while a new photo is made ready', async () => {

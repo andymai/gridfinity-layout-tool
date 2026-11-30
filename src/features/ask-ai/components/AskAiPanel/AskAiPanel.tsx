@@ -197,15 +197,25 @@ export function AskAiPanel({
     const photo = useAskAiPhoto.getState().photo;
     // Send on the card submits the text again, so a /check runs on the tool as it is then.
     if (photo !== null && !useAskAiPrefs.getState().photosAllowed) {
+      // A /check or a menu pick took the question out of the field: it waits there again.
+      setDraft(question);
       setHeld(question);
       useInteractionStore.getState().announceToScreenReader(t('askAi.photo.title'));
       return;
     }
     setHeld(null);
     setDraft('');
-    if (photo === null) useAskAiPhoto.setState({ problem: null });
-    else useAskAiPhoto.getState().remove();
-    void chatSession().ask(question, placeNow(), command, photo ?? undefined);
+    const taken = useAskAiPhoto.getState().take();
+    if (taken === null) useAskAiPhoto.setState({ problem: null });
+    void chatSession()
+      .ask(question, placeNow(), command, taken?.photo)
+      .then((took) => {
+        if (took) return;
+        // Stop or New chat during a compaction ends a question before any exchange
+        // holds it, so it goes back unless the reader typed or picked since.
+        if (useAskAiStore.getState().draft === '') setDraft(question);
+        if (taken !== null) useAskAiPhoto.getState().giveBack(taken);
+      });
   }
 
   function submit(question: string = draft, allowPhotos = false): void {

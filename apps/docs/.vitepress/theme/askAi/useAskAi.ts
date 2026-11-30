@@ -190,7 +190,7 @@ export function useAskAiHost(): void {
 }
 
 export const busy = (): boolean => chat.busy();
-export const ask = (question: string, page: string): Promise<void> => chat.ask(question, page);
+export const ask = (question: string, page: string): Promise<boolean> => chat.ask(question, page);
 export const answerRequest = (target: Exchange, answer: RequestAnswer): Promise<void> =>
   chat.answerRequest(target, answer);
 export const stop = (): void => chat.stop();
