@@ -82,6 +82,8 @@ class PocketIndex {
   private readonly prev: Int32Array;
   /** The pocket turns left at the vertex: inside it is inside both edges there. */
   private readonly convex: Uint8Array;
+  /** Each vertex's ring, as its place in the rings given: 0 is the outline, the rest islands. */
+  private readonly ringOf: Int32Array;
   private readonly cells = new Map<number, number[]>();
   private readonly size: number;
   private readonly minX: number;
@@ -91,21 +93,22 @@ class PocketIndex {
 
   constructor(rings: readonly (readonly Pt[])[]) {
     const wound = rings
-      .map((ring, i) => pocketOnLeft(ring, i > 0))
-      .filter((ring) => ring.length >= 3);
-    const n = wound.reduce((sum, ring) => sum + ring.length, 0);
+      .map((ring, i) => ({ ring: pocketOnLeft(ring, i > 0), index: i }))
+      .filter(({ ring }) => ring.length >= 3);
+    const n = wound.reduce((sum, { ring }) => sum + ring.length, 0);
     this.xs = new Float64Array(n);
     this.ys = new Float64Array(n);
     this.next = new Int32Array(n);
     this.prev = new Int32Array(n);
     this.convex = new Uint8Array(n);
+    this.ringOf = new Int32Array(n);
     let base = 0;
     let perimeter = 0;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const ring of wound) {
+    for (const { ring, index } of wound) {
       const m = ring.length;
       ring.forEach((p, k) => {
         const i = base + k;
@@ -115,6 +118,7 @@ class PocketIndex {
         this.prev[i] = base + ((k - 1 + m) % m);
         const a = ring[(k - 1 + m) % m];
         const b = ring[(k + 1) % m];
+        this.ringOf[i] = index;
         this.convex[i] = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) > 0 ? 1 : 0;
         perimeter += Math.hypot(b.x - p.x, b.y - p.y);
         minX = Math.min(minX, p.x);
@@ -223,8 +227,10 @@ class PocketIndex {
   }
 
   /**
-   * Whether `p` lies inside the pocket: an odd number of edges cross the ray
-   * from it along the shorter way out of the grid.
+   * Whether `p` lies inside the pocket: inside the outline and in no island,
+   * each ring counted on its own by the edges of it that cross the ray from
+   * `p` along the shorter way out of the grid. Islands that overlap, nest or
+   * stray past the outline cut as their union, as the builder cuts them.
    */
   private contains(p: Pt): boolean {
     const cx = this.cell(p.x, this.minX);
@@ -238,7 +244,7 @@ class PocketIndex {
     ] as const;
     const way = ways.reduce((a, b) => (b.cells < a.cells ? b : a));
     const seen = new Set<number>();
-    let inside = false;
+    const odd = new Set<number>();
     for (let k = 0; k < way.cells; k++) {
       const ix = way.along === 'x' ? cx + way.step * k : cx;
       const iy = way.along === 'y' ? cy + way.step * k : cy;
@@ -253,10 +259,13 @@ class PocketIndex {
             : [p.y, p.x, this.ys[e], this.xs[e], this.ys[f], this.xs[f]];
         if (av > v === bv > v) continue;
         const at = au + ((v - av) * (bu - au)) / (bv - av);
-        if ((at - u) * way.step > 0) inside = !inside;
+        if ((at - u) * way.step <= 0) continue;
+        const ring = this.ringOf[e];
+        if (odd.has(ring)) odd.delete(ring);
+        else odd.add(ring);
       }
     }
-    return inside;
+    return odd.has(0) && odd.size === 1;
   }
 
   /**
