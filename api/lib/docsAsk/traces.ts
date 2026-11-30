@@ -46,11 +46,21 @@ export interface AskTrace {
 // A tab's chat id is the distinct id, so events carry no person profile.
 const send = captureServerEvent;
 
+// A saved layout's id is also the key of its share link, and a trace knows the reader by a chat id alone.
+const ID_KEYS = new Set(['layoutId', 'designId']);
+
+function withoutIds(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
+  return Object.fromEntries(
+    Object.entries(input).map(([key, value]) => [key, ID_KEYS.has(key) ? 'id' : value])
+  );
+}
+
 function outputChoices(g: Generation): unknown[] {
   if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
   const calls = g.toolCalls.map((call) => ({
     type: 'function',
-    function: { name: call.name, arguments: call.input },
+    function: { name: call.name, arguments: withoutIds(call.input) },
   }));
   return [
     {
