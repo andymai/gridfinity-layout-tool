@@ -294,8 +294,11 @@ export function BinScrollPanel({
       {/* `relative` is the containing block for the `sr-only` (position:absolute)
           toggle inputs the sections render; without it their block is the
           viewport and their static position deep in the list extends the
-          document, letting the page scroll into blank space below the panel. */}
-      <div className="relative min-h-0 flex-1 overflow-y-auto scrollbar-thin">
+          document, letting the page scroll into blank space below the panel.
+          The stable gutter keeps the width fixed when the scrollbar comes and
+          goes: the shape grid sizes itself to that width, and a width change
+          that toggles the scrollbar would resize it again on each frame. */}
+      <div className="relative min-h-0 flex-1 overflow-y-auto scrollbar-thin [scrollbar-gutter:stable]">
         {header}
         {wrapContent ? wrapContent(groups) : groups}
         {footer}
