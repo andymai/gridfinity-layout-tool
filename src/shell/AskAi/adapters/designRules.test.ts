@@ -1,12 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
-import { designRules } from './designRules';
+import { OBJECT_DEFS, designRules } from './designRules';
 
 type Schema = Record<string, unknown>;
 
-const document = JSON.parse(
+const schema = JSON.parse(
   readFileSync(join(process.cwd(), 'public/schema/bin-design.schema.json'), 'utf8')
 ) as { $defs: Record<string, Schema> };
 
@@ -24,13 +27,13 @@ const SKIPPED = [
 ];
 
 /** The `$defs` name of an object subschema, through `anyOf` or `oneOf`. */
-function defOf(schema: Schema): string | null {
-  if (typeof schema.$ref === 'string') {
-    const name = schema.$ref.split('/').at(-1) ?? '';
-    return document.$defs[name]?.properties === undefined ? null : name;
+function defOf(subschema: Schema): string | null {
+  if (typeof subschema.$ref === 'string') {
+    const name = subschema.$ref.split('/').at(-1) ?? '';
+    return schema.$defs[name]?.properties === undefined ? null : name;
   }
   for (const key of ['anyOf', 'oneOf'] as const) {
-    const options = schema[key];
+    const options = subschema[key];
     if (!Array.isArray(options)) continue;
     for (const option of options as Schema[]) {
       const found = defOf(option);
@@ -40,27 +43,38 @@ function defOf(schema: Schema): string | null {
   return null;
 }
 
-/** Each object path under BinParams, with `*` for a list item, and its `$defs` name. */
+/**
+ * Each object path under BinParams, with `*` for a list item, and its `$defs`
+ * name. A map of objects in the bin schema is keyed by wall side.
+ */
 function objectPaths(def: string, prefix: string, out: Map<string, string>): Map<string, string> {
-  const properties = (document.$defs[def].properties ?? {}) as Record<string, Schema>;
-  for (const [key, schema] of Object.entries(properties)) {
+  const properties = (schema.$defs[def].properties ?? {}) as Record<string, Schema>;
+  for (const [key, subschema] of Object.entries(properties)) {
     const path = prefix === '' ? key : `${prefix}.${key}`;
     if (SKIPPED.includes(path)) continue;
-    const items = schema.type === 'array' ? (schema.items as Schema | undefined) : undefined;
+    const items = subschema.type === 'array' ? (subschema.items as Schema | undefined) : undefined;
+    const entries = subschema.additionalProperties as Schema | undefined;
+    const own = defOf(subschema);
     const item = items === undefined ? null : defOf(items);
-    const own = defOf(schema);
+    const entry = typeof entries === 'object' ? defOf(entries) : null;
     if (own !== null) objectPaths(own, path, out.set(path, own));
     else if (item !== null) objectPaths(item, `${path}.*`, out.set(`${path}.*`, item));
+    else if (entry !== null) {
+      for (const side of WALL_TEXT_SIDES) {
+        objectPaths(entry, `${path}.${side}`, out.set(`${path}.${side}`, entry));
+      }
+    }
   }
   return out;
 }
 
+const rules = designRules({ defaults: () => ({ ...DEFAULT_BIN_PARAMS }), t: (key) => key });
+
 describe('designRules keys', () => {
-  const rules = designRules({ defaults: () => ({}), t: (key) => key });
   const paths = [...objectPaths('BinParams', '', new Map())];
 
-  it('covers each object setting of the bin design schema', () => {
-    expect(paths.length).toBeGreaterThan(40);
+  it('names each object setting of the bin design schema, and no other path', () => {
+    expect([...OBJECT_DEFS.keys()].sort()).toEqual(paths.map(([path]) => path).sort());
   });
 
   it.each(paths)('%s holds the keys of %s', (path, def) => {
@@ -70,5 +84,34 @@ describe('designRules keys', () => {
 
   it('takes any key in a map, such as the lip colors', () => {
     expect(rules.keys('featureColors.lip.cells')).toBeNull();
+  });
+});
+
+describe('a design change with a key that its setting does not have', () => {
+  const open = rules.migrate({ ...DEFAULT_BIN_PARAMS });
+  const reason = (path: string, value: unknown): unknown => {
+    const prepared = prepareDesignChanges(
+      open,
+      { summary: 'Change it', target: 'open', set: [{ path, value }] },
+      rules
+    );
+    return prepared.kind === 'refused' && prepared.data.outcome === 'refused'
+      ? prepared.data.reason
+      : prepared.kind;
+  };
+
+  it('refuses the key deep inside an object or a list item', () => {
+    expect(reason('label', { ...(open.label as object), textStyle: { bogus: 1 } })).toBe(
+      'label.textStyle.bogus is not a bin design setting.'
+    );
+    expect(reason('label.textStyle', { offset: { x: 0, y: 0, z: 1 } })).toBe(
+      'label.textStyle.offset.z is not a bin design setting.'
+    );
+    expect(reason('compartments.stash', [{ w: 1, h: 1, bogus: 1 }])).toBe(
+      'compartments.stash.0.bogus is not a bin design setting.'
+    );
+    expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
+      'surfaceText.wallStyles.front.bogus is not a bin design setting.'
+    );
   });
 });

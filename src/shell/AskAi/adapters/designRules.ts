@@ -156,7 +156,7 @@ const TEXT_STYLES = ['style', 'lidStyle', 'floorStyle', 'insideStyle'] as const;
  * for a list index, as the bin design schema has it. A path that is not here,
  * such as a map of colors, takes any key.
  */
-const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName>([
+export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName>([
   ['base', 'BaseConfig'],
   ['base.trayBottom', 'TrayBottomConfig'],
   ['base.trayBottom.clickRails', 'SideFlags'],
@@ -190,10 +190,12 @@ const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName>([
   ['textDefaults', 'TextStyleDefaults'],
   ['textDefaults.offset', 'TextOffset'],
   ['surfaceText', 'SurfaceTextConfig'],
-  ...TEXT_STYLES.flatMap((style): [string, DefName][] => [
-    [`surfaceText.${style}`, 'TextStyleOverride'],
-    [`surfaceText.${style}.offset`, 'TextOffset'],
-  ]),
+  ...[...TEXT_STYLES, ...SIDES.map((side) => `wallStyles.${side}`)].flatMap(
+    (style): [string, DefName][] => [
+      [`surfaceText.${style}`, 'TextStyleOverride'],
+      [`surfaceText.${style}.offset`, 'TextOffset'],
+    ]
+  ),
   ['lid', 'LidConfig'],
   ['lid.clickRails', 'SideFlags'],
   ['lid.retentionMagnet', 'LidMagnetConfig'],
