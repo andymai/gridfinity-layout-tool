@@ -126,6 +126,42 @@ function repeatOf(pocket: Pocket, t: TFunction): string[] {
 }
 
 const SET_PATH = 'cutoutToolSets.';
+const OP_PATH = /^(arrange|align|distribute|center)\.[1-9][0-9]?$/;
+
+// The label of each arrange tool in the cutout editor, by its option.
+const OP_LABELS: Readonly<Partial<Record<string, string>>> = {
+  arrange: 'binDesigner.cutouts.autoArrange',
+  'align.left': 'binDesigner.cutouts.alignLeft',
+  'align.centerX': 'binDesigner.cutouts.alignCenterH',
+  'align.right': 'binDesigner.cutouts.alignRight',
+  'align.top': 'binDesigner.cutouts.alignTop',
+  'align.middleY': 'binDesigner.cutouts.alignCenterV',
+  'align.bottom': 'binDesigner.cutouts.alignBottom',
+  'distribute.horizontal': 'binDesigner.cutouts.distributeH',
+  'distribute.vertical': 'binDesigner.cutouts.distributeV',
+  'center.both': 'binDesigner.cutouts.centerInBin',
+  'center.x': 'binDesigner.cutouts.centerH',
+  'center.y': 'binDesigner.cutouts.centerV',
+};
+
+/** The line for an arrange op: the editor's label for its tool; the pockets it moves follow. */
+function opRow(path: string, op: unknown, t: TFunction): PocketChangeRow[] {
+  if (!isPocket(op) || typeof op.kind !== 'string') return [];
+  const option = op.mode ?? op.axis;
+  const key = OP_LABELS[typeof option === 'string' ? `${op.kind}.${option}` : op.kind];
+  if (key === undefined) return [];
+  const details =
+    op.kind === 'arrange'
+      ? [
+          ...(typeof op.gap === 'number'
+            ? [`${t('binDesigner.cutouts.gap')}: ${valueOf(op.gap, ' mm')}`]
+            : []),
+          ...(op.staggered === true ? [t('binDesigner.cutouts.staggered')] : []),
+          ...(op.turn === true ? [t('binDesigner.cutouts.turnToFit')] : []),
+        ]
+      : [];
+  return [{ key: path, text: t(key), details }];
+}
 
 const isRecipe = (value: unknown): value is ToolSetSpec =>
   isPocket(value) &&
@@ -214,6 +250,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
   );
   const shown = new Set<string>();
   return changes.flatMap((change): PocketChangeRow[] => {
+    if (OP_PATH.test(change.path)) return opRow(change.path, change.to, t);
     if (change.path.startsWith(SET_PATH)) return [];
     const before = isPocket(change.from) ? change.from : null;
     const after = isPocket(change.to) ? change.to : null;

@@ -1,0 +1,137 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
+import type { ArrangeOp } from '@/agent/contract';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { useDesignerStore } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
+import {
+  centerInBin,
+  distributeHorizontally,
+} from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
+import { MIN_MATERIAL_MM } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import type { Cutout } from '@/features/bin-designer/types';
+import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { resetAllStores } from '@/test/testUtils';
+import { cutoutRules } from './cutoutRules';
+import { DESIGN_RULES } from './designerChanges';
+
+type Settings = Record<string, unknown>;
+
+const pocket = (id: string, x: number, y: number, extra: Partial<Cutout> = {}): Cutout => ({
+  ...createDefaultCutout(id, 'rectangle', x, y, 10, 8),
+  ...extra,
+});
+const params = (): Settings => useDesignerStore.getState().params as unknown as Settings;
+const cutouts = (design: Settings): Cutout[] => design.cutouts as Cutout[];
+
+beforeEach(() => {
+  resetAllStores();
+  useDesignerStore.getState().setParams({
+    ...DEFAULT_BIN_PARAMS,
+    width: 3,
+    depth: 2,
+    style: 'solid',
+    base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+    cutouts: [
+      pocket('a', 5, 5),
+      pocket('b', 40, 30, { rotation: 90 }),
+      // A pair in one group, which an op moves as one body.
+      pocket('g1', 70, 10, { groupId: 'g' }),
+      pocket('g2', 85, 10, { groupId: 'g' }),
+      pocket('locked', 100, 40, { locked: true }),
+    ],
+  } as never);
+});
+
+describe('arrangeRules', () => {
+  // Each op against the header's own call, written with updateCutoutsBatch as the header does.
+  const { innerW, innerD } = (() => {
+    resetAllStores();
+    return cutoutInterior({ ...DEFAULT_BIN_PARAMS, width: 3, depth: 2 });
+  })();
+  const targets = (ids: readonly string[]): Cutout[] => {
+    const all = useDesignerStore.getState().params.cutouts;
+    return all.filter((c) => ids.includes(c.id) || (c.groupId === 'g' && ids.includes('g1')));
+  };
+  it.each<[string, ArrangeOp, () => ReadonlyMap<string, Partial<Cutout>>]>([
+    [
+      'Auto-arrange',
+      { kind: 'arrange', ids: ['a', 'b', 'g1'], gap: 3, turn: true },
+      () =>
+        new Map(
+          Object.entries(
+            autoArrangeCutouts(targets(['a', 'b', 'g1']), {
+              binWidth: innerW,
+              binDepth: innerD,
+              gap: 3,
+              staggered: false,
+              turn: true,
+              keepOut: [],
+            })
+          )
+        ),
+    ],
+    [
+      'Align left',
+      { kind: 'align', ids: ['a', 'b', 'g1'], mode: 'left' },
+      () => alignSelection(targets(['a', 'b', 'g1']), 'left'),
+    ],
+    [
+      'Distribute horizontally',
+      { kind: 'distribute', ids: ['a', 'b', 'g1'], axis: 'horizontal' },
+      () => new Map(Object.entries(distributeHorizontally(targets(['a', 'b', 'g1']), innerW))),
+    ],
+    [
+      'Center in bin',
+      { kind: 'center', ids: ['a', 'g1'], axis: 'both' },
+      () => new Map(Object.entries(centerInBin(targets(['a', 'g1']), innerW, innerD, 'both'))),
+    ],
+  ])('%s moves the pockets as the editor does, groups whole', (_, op, editor) => {
+    const viaRules = cutoutRules(DESIGN_RULES).arrange(params(), op);
+    useDesignerStore.getState().updateCutoutsBatch(editor());
+    expect(cutouts(viaRules)).toEqual(cutouts(params()));
+    // The group moved as one body: its two shapes keep their offset.
+    const [g1, g2] = ['g1', 'g2'].map((id) => cutouts(viaRules).find((c) => c.id === id));
+    expect((g2?.x ?? 0) - (g1?.x ?? 0)).toBe(15);
+  });
+
+  it('finds pockets past the floor, with the size of Grow bin to fit, and the checks of a thin wall', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const moved = rules.update(params(), 'a', { x: innerW - 4 });
+    expect(rules.offFloor(moved)).toEqual({ ids: ['a'], room: { width: 4, depth: 2 } });
+    expect(rules.offFloor(params())).toEqual({ ids: [], room: null });
+
+    // Half a millimetre from the locked pocket at x 100.
+    const close = rules.update(params(), 'a', { x: 89.5, y: 40 });
+    expect(rules.issues(params())).toEqual([]);
+    expect(rules.issues(close)).toContainEqual(
+      expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
+    );
+    expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+  });
+
+  it('places the pockets once propose_design_changes takes the room that the refusal names', () => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      pocket(`p${i}`, 2 + i, 2, { width: 40, depth: 25 })
+    );
+    useDesignerStore.getState().setParams({ cutouts: many });
+    const input = { summary: 'Pack them', set: [{ path: 'arrange.1', value: {} }] };
+    const refused = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    const room = refused.data.room ?? [];
+    expect(room.map((change) => change.path)).toEqual(['width', 'depth']);
+    const grown = prepareDesignChanges(
+      params(),
+      { summary: 'Make room', target: 'open', set: room },
+      DESIGN_RULES
+    );
+    if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
+    expect(prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'preview',
+    });
+  });
+});

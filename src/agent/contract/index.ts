@@ -88,9 +88,11 @@ export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutRe
 export {
   CUTOUT_CHANGES_DECLINED,
   CUTOUT_CHANGES_UNAVAILABLE,
+  ARRANGE_OPS,
   CUTOUT_CHANGE_LIMITS,
   POCKET_FIELDS,
   PROPOSE_CUTOUT_CHANGES,
+  arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
   newPocket,
@@ -99,6 +101,8 @@ export {
   proposeCutoutChangesInput,
 } from './cutoutChanges';
 export type {
+  ArrangeOp,
+  ArrangeOpKind,
   NewPocket,
   NewToolSet,
   ProposeCutoutChangesData,
