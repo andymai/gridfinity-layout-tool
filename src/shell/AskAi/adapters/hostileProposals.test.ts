@@ -3,9 +3,11 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import {
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
+  PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   proposeBaseplateChangesData,
   proposeChangesData,
+  proposeCutoutChangesData,
   proposeDesignChangesData,
 } from '@/agent/contract';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
@@ -27,6 +29,7 @@ import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostilePr
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { baseplateAdapter } from './baseplateAdapter';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
+import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
 
@@ -437,6 +440,65 @@ const newDesignSubject: HostileSubject = {
   retarget: undefined,
 };
 
+/** A solid design with two pockets on its floor, for pocket changes. */
+async function openPockets(): Promise<void> {
+  await openDesign();
+  const params = useDesignerStore.getState().params;
+  const pocket = { rotation: 0, cornerRadius: 0, label: '', groupId: null, cutDepth: 5 };
+  useDesignerStore.getState().setParams({
+    style: 'solid',
+    base: { ...params.base, solid: true },
+    cutouts: [
+      { ...pocket, id: 'p1', shape: 'rectangle', x: 5, y: 5, width: 20, depth: 10 },
+      { ...pocket, id: 'p2', shape: 'circle', x: 40, y: 5, width: 10, depth: 10 },
+    ],
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+  resetCounts();
+}
+
+const cutoutSubject: HostileSubject = {
+  tool: PROPOSE_CUTOUT_CHANGES,
+  neighbour: PROPOSE_DESIGN_CHANGES,
+  output: proposeCutoutChangesData,
+  valid: [
+    { path: 'p1.x', value: 12 },
+    { path: 'p1.label', value: 'Bits' },
+    { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 20, width: 10, depth: 8 } },
+    { path: 'p2', value: null },
+  ],
+  named: settingNamed,
+  at: pathOf,
+  numbers: [
+    { path: 'p1.x' },
+    { path: 'p1.y' },
+    { path: 'p1.width' },
+    { path: 'p1.depth' },
+    { path: 'p1.rotation' },
+    { path: 'p1.cutDepth' },
+  ],
+  lists: [],
+  objects: ['new.1'],
+  scalars: ['p1.x', 'p1.label'],
+  texts: ['p1.label'],
+  input: settingsInput({}),
+  otherTargets: [{ target: 'new' }, { designId: 'd2' }],
+  reset: openPockets,
+  run: (calls, beforeApply) =>
+    panelRun(
+      calls,
+      {
+        prepareChange: prepareCutoutCall,
+        preview: previewCutoutCall,
+        apply: (card) => Promise.resolve(applyCutoutCall(card)),
+      },
+      beforeApply
+    ),
+  retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
+  writes: () => counts.writes,
+  previews: () => counts.previews,
+};
+
 beforeAll(async () => {
   // The first call loads the designer's code and storage, which no case should pay for.
   await openDesign();
@@ -464,3 +526,4 @@ describeHostileProposals(layoutSubject);
 describeHostileProposals(baseplateSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
+describeHostileProposals(cutoutSubject);

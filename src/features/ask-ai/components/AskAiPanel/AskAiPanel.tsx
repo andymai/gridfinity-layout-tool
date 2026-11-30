@@ -477,6 +477,8 @@ export function AskAiPanel({
             ref={input}
             value={draft}
             onChange={(next) => {
+              // An edit passes a /check that still waits, as a newer question does.
+              checkToken.current++;
               setCommandError(null);
               setHeld(null);
               setDraft(next);

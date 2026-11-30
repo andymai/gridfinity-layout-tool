@@ -2,6 +2,7 @@ import {
   DESIGN_READER_TOOL_NAMES,
   PROPOSE_BASEPLATE_CHANGES,
   PROPOSE_CHANGES,
+  PROPOSE_CUTOUT_CHANGES,
   PROPOSE_DESIGN_CHANGES,
   READER_TOOL_NAMES,
   formatMyDesigns,
@@ -19,6 +20,7 @@ import type {
   MySettingsData,
   ProposeBaseplateChangesData,
   ProposeChangesData,
+  ProposeCutoutChangesData,
   ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
@@ -149,6 +151,7 @@ const summaryOf = (input: unknown): string => {
 function designElsewhere(call: BrowserCall): PreparedCall {
   const data: DesignCallData = {
     tool: 'design',
+    ...(call.name === PROPOSE_CUTOUT_CHANGES ? { pockets: true } : {}),
     input: call.input,
     target: 'open',
     designId: null,
@@ -180,7 +183,7 @@ async function prepareCall(
     unavailable: true,
   };
   if (call.name === PROPOSE_BASEPLATE_CHANGES) return prepareBaseplateCall(call);
-  if (call.name === PROPOSE_DESIGN_CHANGES) {
+  if (call.name === PROPOSE_DESIGN_CHANGES || call.name === PROPOSE_CUTOUT_CHANGES) {
     try {
       return (await prepareChange?.(call)) ?? designElsewhere(call);
     } catch {
@@ -225,14 +228,18 @@ export function prepareCalls(
 ): Promise<PreparedCall[]> {
   // One card applies one set, in one tool, with one Apply; anything more goes back to the model at once.
   const count = (name: string): number => calls.filter((call) => call.name === name).length;
-  const kinds = [PROPOSE_CHANGES, PROPOSE_BASEPLATE_CHANGES, PROPOSE_DESIGN_CHANGES].filter(
-    (name) => count(name) > 0
-  );
+  const kinds = [
+    PROPOSE_CHANGES,
+    PROPOSE_BASEPLATE_CHANGES,
+    PROPOSE_DESIGN_CHANGES,
+    PROPOSE_CUTOUT_CHANGES,
+  ].filter((name) => count(name) > 0);
   const mixed = kinds.length > 1;
   const refusals: Readonly<Record<string, readonly [unknown, unknown]>> = {
     [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
     [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
     [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
+    [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
   };
   const several: Readonly<Record<string, unknown>> = Object.fromEntries(
     kinds
@@ -275,6 +282,17 @@ const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
   outcome: 'refused',
   path: null,
   reason: 'The app takes one set of design changes at a time. Put every change in one call.',
+};
+const SEVERAL_CUTOUT_SETS: ProposeCutoutChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason: 'The app takes one set of pocket changes at a time. Put every change in one call.',
+};
+const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason:
+    'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
 };
 
 /**

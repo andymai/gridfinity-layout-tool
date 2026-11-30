@@ -568,6 +568,26 @@ describe('AskAiPanel', () => {
     expect(field).toHaveValue('/check');
   });
 
+  it('drops a /check whose findings arrive after the reader edited the field', async () => {
+    let found: (findings: CheckFinding[]) => void = () => undefined;
+    const check = vi.fn(() => new Promise<CheckFinding[]>((resolve) => (found = resolve)));
+    const adapter = { place: () => 'app/baseplate', openDesign: () => null, check };
+    useAskAiPrefs.setState({ photosAllowed: true });
+    render(
+      <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(check).toHaveBeenCalledOnce();
+    fireEvent.change(field, { target: { value: 'A newer question' } });
+    act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+    await act(async () => found([]));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(field).toHaveValue('A newer question');
+    expect(useAskAiPhoto.getState().photo).not.toBeNull();
+  });
+
   it('clears the reason a photo could not go once a question goes', async () => {
     useAskAiPhoto.setState({ problem: 'tooLarge' });
     render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);

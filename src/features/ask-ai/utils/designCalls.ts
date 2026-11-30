@@ -15,6 +15,8 @@ export interface DesignPlan {
 /** What a design change carries to the card and to Apply. */
 export interface DesignCallData {
   readonly tool: 'design';
+  /** Pocket changes on the open design's floor, which the board shows as ghost pockets. */
+  readonly pockets?: boolean;
   /** The model's own input, which Apply runs again on the design as it is then. */
   readonly input: unknown;
   readonly target: 'open' | 'new';

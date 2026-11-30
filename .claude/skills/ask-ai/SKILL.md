@@ -41,7 +41,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 ## When to use
 
 - Work in a path of the description, or on a new reader, change tool, command or preview.
-- A review of an Ask AI PR, or an eval run after a prompt, tool or docs change.
+- A review of an Ask AI PR, or a prompt, tool or docs change.
 
 ## Mental model
 
@@ -60,7 +60,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
 3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
 4. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
-5. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
+5. Register the tool in the hostile-input suite: a subject and `describeHostileProposals(subject)` in `src/shell/AskAi/adapters/hostileProposals.test.ts`, and its name in `prepareCalls` (`browserCalls.ts`). Every case must pass.
 
 ## Recipe: add a command
 
@@ -75,12 +75,7 @@ pnpm run typecheck
 pnpm run test:run src/agent src/features/ask-ai src/shell/AskAi api/lib/docsAsk api/docs-ask apps/docs/.vitepress/theme/askAi
 ```
 
-For a prompt, tool or reader change, build the inputs, then run only the affected eval groups, at about $1 to $2 each. `vercel env run` gives the key and also the production Redis URL, so keep live scripts off Redis.
-
-```bash
-pnpm run build:en-locale && pnpm run build:agent-server && pnpm run docs:build && pnpm run docs:llms
-vercel env run -e development -- pnpm run docs:ask-eval -- --group app --max-usd 3
-```
+Don't run the paid eval. Andy reviews PostHog LLM traces (`api/lib/docsAsk/traces.ts`). Cover a prompt change with deterministic tests: the prompt assembly, the tool lists for each door, and the refusal paths.
 
 For bundle size, build main and the branch in two fresh worktrees and compare the startup output of `pnpm run size`. A local build in the main checkout reads high.
 
@@ -89,7 +84,7 @@ For bundle size, build main and the branch in two fresh worktrees and compare th
 | Symptom                                               | Cause                                               | Fix                                                                                                                   |
 | ----------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | The grid clips the drawer when the dock opens         | The dock had no width while its chunk loaded        | Give the dock its width as soon as it opens                                                                           |
-| An eval case drops after a prompt edit                | `APP_RULES` left the per-question context           | Keep it in `contextMessage`; a move needs an A/B eval that shows no loss                                              |
+| A model answer drops after a prompt edit              | `APP_RULES` left the per-question context           | Keep it in `contextMessage`; test the prompt assembly for each door                                                   |
 | Retry or a reload loses a command's guidance          | `command` did not go through restore or resume      | Carry it through each path of the command recipe                                                                      |
 | A hand edit during a preview applies the proposal     | An edit handler built its patch from preview values | Show and edit live values only                                                                                        |
 | A library thumbnail shows a proposal                  | The capture ran on a preview mesh                   | Capture only a live mesh (`waitForPlateCapture`)                                                                      |

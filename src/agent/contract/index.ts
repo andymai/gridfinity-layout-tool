@@ -85,6 +85,23 @@ export {
   readMyCutoutsInput,
 } from './cutoutReader';
 export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './cutoutReader';
+export {
+  CUTOUT_CHANGES_DECLINED,
+  CUTOUT_CHANGES_UNAVAILABLE,
+  CUTOUT_CHANGE_LIMITS,
+  POCKET_FIELDS,
+  PROPOSE_CUTOUT_CHANGES,
+  SIZED_POCKET_SHAPES,
+  formatProposeCutoutChanges,
+  newPocket,
+  proposeCutoutChangesData,
+  proposeCutoutChangesInput,
+} from './cutoutChanges';
+export type {
+  NewPocket,
+  ProposeCutoutChangesData,
+  ProposeCutoutChangesInput,
+} from './cutoutChanges';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';
 export type { AskCommand, CheckCommand, PlanCommand } from './commands';
