@@ -7,6 +7,9 @@ import { LazyAskAiMount } from './LazyAskAiMount';
 const link = vi.hoisted(() => ({ value: null as string | null }));
 vi.mock('@/shared/changes/changeLinkFragment', () => ({
   changeLinkFromURL: () => link.value,
+  settleChangeLink: () => {
+    link.value = null;
+  },
 }));
 
 const loads = vi.hoisted(() => ({ mount: 0, changesDialog: 0, mountThrows: false }));
@@ -96,6 +99,21 @@ describe('LazyAskAiMount', () => {
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     }
   );
+
+  it('settles a failed #changes= link on Close, so a remount does not offer it again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    link.value = 'encoded';
+    loads.mountThrows = true;
+    const { unmount } = render(<LazyAskAiMount variant="phone" mode="layout" />);
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(link.value).toBeNull();
+  });
 
   it('keeps a failed mount in the dock on a desktop', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

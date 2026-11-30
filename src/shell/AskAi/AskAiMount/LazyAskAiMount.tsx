@@ -2,7 +2,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { Button } from '@/design-system';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useTranslation } from '@/i18n';
-import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
+import { changeLinkFromURL, settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import type { AskAiMountProps } from './AskAiMount';
@@ -66,6 +66,8 @@ export function LazyAskAiMount(props: AskAiMountProps) {
           onClick={() => {
             setOpen(false);
             setDismissed(true);
+            // As the changes dialog's own Close does, so a remount does not offer the link again.
+            if (changesLink) settleChangeLink();
           }}
         >
           {t('common.close')}
