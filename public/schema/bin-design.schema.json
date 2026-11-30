@@ -890,7 +890,7 @@
             "maximum": "MAX_CUTOUT_CLEARANCE",
             "default": "DEFAULT_CUTOUT_CLEARANCE"
           },
-          "description": "Extra clearance in mm around the cut. A circle, polygon or slot grows by this in total; a path or mesh grows by this on each side."
+          "description": "Extra clearance in mm around the cut. A circle, polygon, slot or trapezoid grows by this in total; a path or mesh grows by this on each side."
         },
         "chamferWidth": {
           "type": "number",

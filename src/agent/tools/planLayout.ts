@@ -1,5 +1,6 @@
 import { CATEGORY_COLOR_PALETTE } from '@/core/constants';
 import { getUserMessage, isOk } from '@/core/result';
+import type { LayerId, Layout } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import type { StashReason } from '@/shared/plan/buildPlanLayout';
 import { PLAN_LINK_MAX_CHARS, planLinkUrl } from '@/shared/plan/planLink';
@@ -25,6 +26,37 @@ export function planHandle(input: PlanInput): string {
 
 const units = (value: number): string => String(value);
 
+/** The largest empty rectangle on a layer, in grid units, from the row histograms of free cells. */
+function largestFree(layout: Layout, on: LayerId, step: number): { width: number; depth: number } {
+  const cols = Math.round(layout.drawer.width / step);
+  const rows = Math.round(layout.drawer.depth / step);
+  const taken = new Uint8Array(cols * rows);
+  for (const bin of layout.bins) {
+    if (bin.layerId !== on) continue;
+    for (let y = Math.round(bin.y / step); y < Math.round((bin.y + bin.depth) / step); y++) {
+      for (let x = Math.round(bin.x / step); x < Math.round((bin.x + bin.width) / step); x++) {
+        taken[y * cols + x] = 1;
+      }
+    }
+  }
+  const heights = new Array<number>(cols).fill(0);
+  let best = { width: 0, depth: 0 };
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) heights[x] = taken[y * cols + x] ? 0 : heights[x] + 1;
+    const open: number[] = [];
+    for (let x = 0; x <= cols; x++) {
+      const height = x === cols ? 0 : heights[x];
+      while (open.length > 0 && heights[open[open.length - 1]] >= height) {
+        const depth = heights[open.pop() ?? 0];
+        const width = x - (open.length > 0 ? open[open.length - 1] + 1 : 0);
+        if (width * depth > best.width * best.depth) best = { width, depth };
+      }
+      open.push(x);
+    }
+  }
+  return { width: best.width * step, depth: best.depth * step };
+}
+
 export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayoutOutput {
   const built = buildPlanLayout(input);
   if (!isOk(built)) return { isError: true, content: getUserMessage(built.error), plan: null };
@@ -36,7 +68,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       plan: null,
     };
   }
-  const { layout, placed, stashed, half } = built.value;
+  const { layout, placed, stashed, half, splits } = built.value;
   const handle = planHandle(input);
 
   const counted = new Map<string, number>();
@@ -75,8 +107,24 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       `Categories and their colors: ${layout.categories.map((c) => `${c.name} (${colorName(c.color)})`).join(', ')}.`
     );
   }
+  if (built.value.arrangement === 'largest-first') {
+    lines.push(
+      'The plan places the largest bins first, because category blocks fit fewer bins or could not be found.'
+    );
+  }
+  if (splits.length > 0) {
+    const named = input.categories !== undefined;
+    const parts = splits.map(
+      (s) =>
+        `${named ? s.category : `layer ${s.layer}`}${named && s.layer > 1 ? ` on layer ${s.layer}` : ''} in ${s.blocks} blocks`
+    );
+    lines.push(
+      `${named ? 'No single block held each of these categories' : 'No single block held all the bins'}, so the plan splits them: ${parts.join('; ')}.`
+    );
+  }
+  const free = largestFree(layout, layerOne, half ? 0.5 : 1);
   lines.push(
-    `Free on layer 1: ${units(layout.drawer.width * layout.drawer.depth - usedCells)} of ${units(layout.drawer.width * layout.drawer.depth)} grid cells.`
+    `Free on layer 1: ${units(layout.drawer.width * layout.drawer.depth - usedCells)} of ${units(layout.drawer.width * layout.drawer.depth)} grid cells${free.width > 0 ? `; the largest free area is ${units(free.width)} x ${units(free.depth)} units` : ''}.`
   );
   if (stashed.length > 0) {
     lines.push(
