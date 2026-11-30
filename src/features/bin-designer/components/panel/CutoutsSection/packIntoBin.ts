@@ -8,7 +8,7 @@ import type { Bounds } from './geometryCore';
 import { getOffBoardCutoutIds, type CutoutBoard } from './offBoardCutouts';
 
 /** The editor's Arrange defaults, so a phone's packing matches what the editor would do. */
-const PACK_GAP_MM = 2;
+export const PACK_GAP_MM = 2;
 const MAX_GROWS = 4;
 
 export interface BinPacking {

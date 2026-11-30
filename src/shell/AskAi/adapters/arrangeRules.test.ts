@@ -102,8 +102,12 @@ describe('arrangeRules', () => {
   it('finds pockets past the floor, with the size of Grow bin to fit, and the checks of a thin wall', () => {
     const rules = cutoutRules(DESIGN_RULES);
     const moved = rules.update(params(), 'a', { x: innerW - 4 });
-    expect(rules.offFloor(moved)).toEqual({ ids: ['a'], room: { width: 4, depth: 2 } });
-    expect(rules.offFloor(params())).toEqual({ ids: [], room: null });
+    expect(rules.offFloor(moved)).toEqual({
+      ids: ['a'],
+      room: { width: 4, depth: 2 },
+      grows: true,
+    });
+    expect(rules.offFloor(params())).toEqual({ ids: [], room: null, grows: true });
 
     // Half a millimetre from the locked pocket at x 100.
     const close = rules.update(params(), 'a', { x: 89.5, y: 40 });
@@ -112,6 +116,53 @@ describe('arrangeRules', () => {
       expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
     );
     expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+  });
+
+  it('refuses an op that puts a pocket on another one, which the checks leave alone as drawn', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const input = {
+      summary: 'Line them up',
+      set: [{ path: 'align.1', value: { ids: ['a', 'b'], mode: 'left' } }],
+    };
+    useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5), pocket('b', 40, 5)] });
+    expect(prepareCutoutChanges(params(), input, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+    // A finger cut drawn over its pocket overlaps on purpose, and an op that leaves it is fine.
+    useDesignerStore.getState().setParams({
+      cutouts: [pocket('a', 5, 5), pocket('f', 8, 8, { width: 4, depth: 4 }), pocket('b', 40, 30)],
+    });
+    expect(
+      prepareCutoutChanges(
+        params(),
+        { summary: 'Center', set: [{ path: 'center.1', value: { ids: ['b'], axis: 'x' } }] },
+        rules
+      )
+    ).toMatchObject({ kind: 'preview' });
+  });
+
+  it.each([
+    ['a packed row, staggered', { path: 'arrange.1', value: { staggered: true } }],
+    ['a centred row past both walls', { path: 'center.1', value: { axis: 'both' } }],
+  ])('names a room that holds %s once propose_design_changes takes it', (_, op) => {
+    const many = Array.from({ length: 12 }, (_, i) =>
+      pocket(`p${i}`, 2 + i * 20, 2, { width: 30 + (i % 3) * 6, depth: 22 + (i % 2) * 9 })
+    );
+    useDesignerStore.getState().setParams({ cutouts: many });
+    const input = { summary: 'Arrange', set: [op] };
+    const refused = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+    expect(refused.data.room?.map((change) => change.path)).toEqual(['width', 'depth']);
+    const grown = prepareDesignChanges(
+      params(),
+      { summary: 'Make room', target: 'open', set: refused.data.room ?? [] },
+      DESIGN_RULES
+    );
+    if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
+    expect(prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'preview',
+    });
   });
 
   it('places the pockets once propose_design_changes takes the room that the refusal names', () => {

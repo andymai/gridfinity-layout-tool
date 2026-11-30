@@ -66,13 +66,16 @@ const rules: CutoutRules = {
       ),
     };
   },
-  // Past x 70 is off the floor; growing makes room up to 6 x 3 units.
+  // The floor ends at 65 mm plus 5 mm for each unit of width, and growing adds one unit at a
+  // time, as a packing that moves its rows in a wider bin needs.
   offFloor: (params) => {
+    const width = Number(params.width ?? 1);
     const ids = list(params)
-      .filter((p) => p.x > 70)
+      .filter((p) => p.x > 65 + 5 * width)
       .map((p) => p.id);
-    return { ids, room: ids.length > 0 ? { width: 6, depth: 3 } : null };
+    return { ids, room: ids.length > 0 ? { width: width + 1, depth: 3 } : null, grows: true };
   },
+  units: (_params, ids) => ids.length,
   issues: () => [],
 };
 
@@ -468,9 +471,9 @@ describe('an arrange op', () => {
         outcome: 'refused',
         path: 'arrange.1',
         reason:
-          'The arrangement puts "t1" past the floor. The bin needs 6 x 3 grid units, and this tool does not resize the bin.',
+          'The arrangement puts "t1" past the floor. The bin needs 3 x 3 grid units, and this tool does not resize the bin.',
         room: [
-          { path: 'width', value: 6 },
+          { path: 'width', value: 3 },
           { path: 'depth', value: 3 },
         ],
       },
@@ -487,6 +490,15 @@ describe('an arrange op', () => {
       data: { reason: expect.stringContaining('no bin size that the designer allows holds them') },
     });
     expect(runOps([{ path: 'arrange.1', value: {} }], noGrow)).not.toHaveProperty('data.room');
+    const footprint: CutoutRules = {
+      ...rules,
+      offFloor: (p) => ({ ...rules.offFloor(p), room: null, grows: false }),
+    };
+    const masked = runOps([{ path: 'arrange.1', value: {} }], footprint);
+    expect(masked).toMatchObject({
+      data: { reason: expect.stringContaining('cannot grow a bin with a custom footprint') },
+    });
+    expect(JSON.stringify(masked)).not.toContain('remove');
   });
 
   it('refuses a check that the arrangement adds, and keeps one that the floor had', () => {
@@ -504,7 +516,7 @@ describe('an arrange op', () => {
           outcome: 'refused',
           path: 'align.1',
           reason:
-            'The arrangement leaves 0.4 mm of plastic between pockets "p1" and "k1", under the 1.2 mm that prints well. Give a larger gap, arrange fewer pockets, or move them apart with x and y.',
+            'The arrangement leaves 0.4 mm of plastic between pockets "p1" and "k1", under the 1.2 mm that prints well. Align other pockets, or move the pockets apart with x and y.',
         },
       }
     );
@@ -512,6 +524,52 @@ describe('an arrange op', () => {
     expect(
       runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], had)
     ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('takes an id once, and refuses an op on fewer pockets or groups than its tool needs', () => {
+    let asked: readonly string[] = [];
+    const watching: CutoutRules = {
+      ...rules,
+      arrange: (params, op) => {
+        asked = op.ids ?? [];
+        return rules.arrange(params, op);
+      },
+    };
+    runOps([{ path: 'arrange.1', value: { ids: ['p1', 'p1', 'k1'] } }], watching);
+    expect(asked).toEqual(['p1', 'k1']);
+    const oneGroup: CutoutRules = { ...rules, units: () => 1 };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], oneGroup)
+    ).toMatchObject({
+      data: {
+        path: 'align.1',
+        reason:
+          'align needs 2 or more pockets or groups, and a group counts as one. These ids name fewer.',
+      },
+    });
+  });
+
+  it('refuses a check that the floor had once the arrangement makes the cuts meet', () => {
+    const thinning: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        {
+          kind: 'wall',
+          ids: ['k1'],
+          mm: list(params).some((p) => p.id === 'k1' && p.x === 20) ? -0.3 : 0.8,
+        },
+      ],
+    };
+    expect(
+      runOps([{ path: 'center.1', value: { ids: ['p1', 'k1'], axis: 'x' } }], thinning)
+    ).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'center.1',
+        reason:
+          'The arrangement cuts pocket "k1" through the bin wall. Center other pockets, or move the pockets apart with x and y.',
+      },
+    });
   });
 
   it('runs no arrange check for a change without an op', () => {

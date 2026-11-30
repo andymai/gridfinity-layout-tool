@@ -8,26 +8,38 @@ type Settings = Record<string, unknown>;
 export interface PlaceIssue {
   readonly kind: 'merge' | 'wall' | 'thin';
   readonly ids: readonly string[];
-  /** Plastic left between the cuts, or in the wall, in mm. */
+  /** Plastic left between the cuts, or in the wall, in mm: zero or less once they meet. */
   readonly mm: number;
 }
+
+type Size = { readonly width: number; readonly depth: number };
 
 /** The cutout editor's arrange tools and the checks of their result, given to the preparer. */
 export interface ArrangeRules {
   /** The design after one of the editor's arrange tools, on whole groups. */
   arrange(params: Settings, op: ArrangeOp): Settings;
-  /** The pockets off the floor, and the size that the editor's Grow bin to fit gives, or null. */
+  /** How many units an op on these ids moves as one: a group counts once. */
+  units(params: Settings, ids: readonly string[]): number;
+  /**
+   * The pockets past the floor, and the size of the editor's Grow bin to fit
+   * that holds their span. `grows` is false for a bin that cannot grow, such
+   * as one with a custom footprint.
+   */
   offFloor(params: Settings): {
     readonly ids: readonly string[];
-    readonly room: { readonly width: number; readonly depth: number } | null;
+    readonly room: Size | null;
+    readonly grows: boolean;
   };
-  /** The editor's pocket checks that the place of the pockets decides. */
+  /** The editor's pocket checks that the place of the pockets decides, overlaps of drawn outlines as merges. */
   issues(params: Settings): readonly PlaceIssue[];
 }
 
-type Step =
-  | { readonly params: Settings }
-  | { readonly path: string; readonly reason: string; readonly room?: readonly RoomChange[] };
+type Refusal = {
+  readonly path: string;
+  readonly reason: string;
+  readonly room?: readonly RoomChange[];
+};
+type Step = { readonly params: Settings } | Refusal;
 
 const OP_HEAD = new RegExp(`^(${ARRANGE_OPS.join('|')})\\.[1-9][0-9]?$`);
 
@@ -37,6 +49,9 @@ const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
 const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
+
+// The units each tool needs to do anything, as the editor's own routines count them.
+const MIN_UNITS: Readonly<Partial<Record<ArrangeOpKind, number>>> = { align: 2, distribute: 3 };
 
 /** The ops of one call: the pockets that each one moves, by the op's path. */
 export interface ArrangeRun {
@@ -67,12 +82,21 @@ export function runArrangeOp(
       reason: `${issue?.path.join('.') || 'the op'}: ${issue?.message ?? 'not an op'}`,
     };
   }
-  const op = { kind, ...parsed.data } as ArrangeOp;
+  // A read lists each repeat under one id, so the same id can come twice.
+  const ids = parsed.data.ids ? [...new Set(parsed.data.ids)] : undefined;
+  const op = { ...parsed.data, kind, ...(ids ? { ids } : {}) } as ArrangeOp;
   const list = cutoutsOf(params);
   const known = new Set(list.map((c) => c.id));
-  const missing = op.ids?.find((id) => !known.has(id));
+  const missing = ids?.find((id) => !known.has(id));
   if (missing !== undefined) {
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(missing)}.` };
+  }
+  const least = MIN_UNITS[kind];
+  if (least !== undefined && ids !== undefined && rules.units(params, ids) < least) {
+    return {
+      path,
+      reason: `${kind} needs ${least} or more pockets or groups, and a group counts as one. These ids name fewer.`,
+    };
   }
   const next = rules.arrange(params, op);
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
@@ -85,17 +109,64 @@ export function runArrangeOp(
 
 const key = (issue: PlaceIssue): string => `${issue.kind}:${[...issue.ids].sort().join(',')}`;
 
-function issueReason(issue: PlaceIssue): string {
+const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
+  arrange:
+    'Give a larger gap, arrange every pocket together by leaving ids out, or move the pockets apart with x and y.',
+  align: 'Align other pockets, or move the pockets apart with x and y.',
+  distribute: 'Distribute other pockets, or move the pockets apart with x and y.',
+  center: 'Center other pockets, or move the pockets apart with x and y.',
+};
+
+function issueReason(issue: PlaceIssue, head: string): string {
   const ids = issue.ids.map((id) => JSON.stringify(id)).join(' and ');
   const min = CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const mm = Math.round(issue.mm * 100) / 100;
   const what =
-    issue.kind === 'merge'
-      ? `makes pockets ${ids} run into each other`
+    issue.kind === 'merge' || issue.mm <= 0
+      ? issue.kind === 'wall'
+        ? `cuts pocket ${ids} through the bin wall`
+        : `makes pockets ${ids} run into each other`
       : issue.kind === 'thin'
         ? `leaves ${mm} mm of plastic between pockets ${ids}, under the ${min} mm that prints well`
         : `leaves ${mm} mm of wall beside pocket ${ids}, under the ${min} mm that prints well`;
-  return `The arrangement ${what}. Give a larger gap, arrange fewer pockets, or move them apart with x and y.`;
+  const kind = head.split('.')[0] as ArrangeOpKind;
+  return `The arrangement ${what}. ${ADVICE[kind]}`;
+}
+
+/** A new check, or one that the floor had and that now goes through: two cuts meet, or a cut breaks the wall. */
+function addedIssue(
+  before: readonly PlaceIssue[],
+  after: readonly PlaceIssue[],
+  moved: ReadonlyMap<string, string>
+): PlaceIssue | undefined {
+  const had = new Map(before.map((issue) => [key(issue), issue]));
+  return after.find((issue) => {
+    if (!issue.ids.some((id) => moved.has(id))) return false;
+    const was = had.get(key(issue));
+    return was === undefined || (issue.mm <= 0 && was.mm > 0);
+  });
+}
+
+/** The design that a resize to `size` gives, with the changes run on it, and what they move. */
+export type Replay = (
+  size: Size
+) => { readonly after: Settings; readonly moved: ReadonlyMap<string, string> } | null;
+
+// As the editor's packing: growing the bin moves the rows, so the size is tried again.
+const MAX_GROWS = 4;
+
+/** The size that holds the arranged pockets once the changes run on it, or null. */
+function roomThatHolds(first: Size, replay: Replay, rules: ArrangeRules): Size | null {
+  let size = first;
+  for (let attempt = 0; attempt < MAX_GROWS; attempt++) {
+    const run = replay(size);
+    if (run === null) return null;
+    const off = rules.offFloor(run.after);
+    if (!off.ids.some((id) => run.moved.has(id))) return size;
+    if (off.room === null) return null;
+    size = off.room;
+  }
+  return null;
 }
 
 /**
@@ -106,8 +177,9 @@ export function arrangeProblem(
   open: Settings,
   after: Settings,
   moved: ReadonlyMap<string, string>,
-  rules: ArrangeRules
-): Step | null {
+  rules: ArrangeRules,
+  replay: Replay
+): Refusal | null {
   const off = rules.offFloor(after);
   const offBefore = new Set(rules.offFloor(open).ids);
   const pushed = off.ids.filter((id) => moved.has(id) && !offBefore.has(id));
@@ -115,28 +187,32 @@ export function arrangeProblem(
   if (first !== undefined) {
     const path = moved.get(first) ?? first;
     const what = `The arrangement puts ${pushed.map((id) => JSON.stringify(id)).join(', ')} past the floor`;
-    if (off.room === null) {
+    if (!off.grows) {
       return {
         path,
-        reason: `${what}, and no bin size that the designer allows holds them. Arrange fewer pockets, or remove some.`,
+        reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once, or ask the reader to make room in the bin designer.`,
+      };
+    }
+    const room = off.room === null ? null : roomThatHolds(off.room, replay, rules);
+    if (room === null) {
+      return {
+        path,
+        reason: `${what}, and no bin size that the designer allows holds them. Arrange fewer pockets at once.`,
       };
     }
     return {
       path,
-      reason: `${what}. The bin needs ${off.room.width} x ${off.room.depth} grid units, and this tool does not resize the bin.`,
+      reason: `${what}. The bin needs ${room.width} x ${room.depth} grid units, and this tool does not resize the bin.`,
       room: [
-        { path: 'width', value: off.room.width },
-        { path: 'depth', value: off.room.depth },
+        { path: 'width', value: room.width },
+        { path: 'depth', value: room.depth },
       ],
     };
   }
-  const had = new Set(rules.issues(open).map(key));
-  const added = rules
-    .issues(after)
-    .find((issue) => !had.has(key(issue)) && issue.ids.some((id) => moved.has(id)));
+  const added = addedIssue(rules.issues(open), rules.issues(after), moved);
   if (added === undefined) return null;
-  const by = added.ids.map((id) => moved.get(id)).find((head) => head !== undefined);
-  return { path: by ?? added.ids[0], reason: issueReason(added) };
+  const by = added.ids.map((id) => moved.get(id)).find((head) => head !== undefined) ?? '';
+  return { path: by, reason: issueReason(added, by) };
 }
 
 /** The ops of the changes, in order, for the card. */

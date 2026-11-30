@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { TOOL_SET_LIMITS } from '@/shared/types/toolSet';
 import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
+import { CUTOUT_READER_LIMITS } from './cutoutReader';
 import { isBoundedJson } from './designReader';
 
 /**
@@ -25,10 +26,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   POLYGON_SIDES: { min: 3, max: 12 },
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
-  /** The pockets that one arrange op names, as a read lists them at most. */
-  ARRANGE_IDS: 100,
   /** The widest gap that Auto-arrange's control takes, in mm. */
-  ARRANGE_GAP_MM: 20,
+  ARRANGE_GAP_MAX_MM: 20,
   /** Less plastic than this between two cuts, or in a wall, prints weak; the pocket checks' floor. */
   WALL_MIN_MM: 1.2,
 } as const;
@@ -118,14 +117,14 @@ export type NewToolSet = z.infer<typeof newToolSet>;
 const pocketIds = z
   .array(z.string().regex(/^[A-Za-z0-9_-]{1,64}$/))
   .min(1)
-  .max(CUTOUT_CHANGE_LIMITS.ARRANGE_IDS);
+  .max(CUTOUT_READER_LIMITS.POCKETS);
 
 /** Each arrange tool's options, as its control in the cutout editor takes them. */
 export const arrangeOps = {
   arrange: z
     .object({
       ids: pocketIds.optional(),
-      gap: z.number().min(0).max(CUTOUT_CHANGE_LIMITS.ARRANGE_GAP_MM).optional(),
+      gap: z.number().min(0).max(CUTOUT_CHANGE_LIMITS.ARRANGE_GAP_MAX_MM).optional(),
       staggered: z.boolean().optional(),
       turn: z.boolean().optional(),
     })
@@ -171,7 +170,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family combinationWrench, units (metric or sae), sizes as the catalog names them (such as "10" or "1/2"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered and turn; "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y). Locked pockets stay where they are.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family combinationWrench, units (metric or sae), sizes as the catalog names them (such as "10" or "1/2"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y). Locked pockets stay where they are.'
       ),
   })
   .strict();

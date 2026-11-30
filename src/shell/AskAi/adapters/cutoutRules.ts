@@ -59,11 +59,6 @@ const namesFor = (spec: ToolSetSpec): ToolSetNames => ({
   channel: getStaticTranslation('binDesigner.toolSets.fingerChannel'),
 });
 
-/**
- * The cutout editor's own steps on the floor, for the pocket preparer: the
- * shape a click places, the update the inspector writes, and the removal that
- * dissolves a group of one and drops the names and models nothing uses.
- */
 /** The update that the inspector writes, with the slice's clean-up after it. */
 const update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings =>
   settled(
@@ -74,6 +69,11 @@ const update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>):
     )
   );
 
+/**
+ * The cutout editor's own steps on the floor, for the pocket preparer: the
+ * shape a click places, the update the inspector writes, and the removal that
+ * dissolves a group of one and drops the names and models nothing uses.
+ */
 export function cutoutRules(design: DesignRules): CutoutRules {
   return {
     design,
