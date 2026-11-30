@@ -37,6 +37,12 @@ const planBin = z
     depth: gridSize.describe('Depth in grid units of 42 mm, whole or half.'),
     height: heightUnits.describe('Height in height units of 7 mm.'),
     category: shortName.optional().describe('One of the category names.'),
+    use: z
+      .enum(['everyday', 'occasional'])
+      .optional()
+      .describe(
+        'How often people use the bin: everyday puts it at the front of the drawer, occasional at the back. Leave it out when you do not know.'
+      ),
     layer: z
       .number()
       .int()
@@ -95,7 +101,9 @@ export const planInput = z
       .min(1)
       .max(PLAN_LIMITS.CATEGORIES_MAX)
       .optional()
-      .describe('Category names. Bins of one category share a color.'),
+      .describe(
+        'Category names. Bins of one category share a color and sit together in one block.'
+      ),
     bins: z
       .array(planBin)
       .max(PLAN_LIMITS.BINS_MAX)

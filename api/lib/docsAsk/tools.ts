@@ -234,7 +234,7 @@ function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {
     {
       name: 'plan_layout',
       description:
-        "Plan a whole drawer with the Layout Tool's own placement code. Give the measured drawer (or a grid size when there is no measurement) and a bin for each kind of thing to store, or no bins for the drawer alone. The app fits the grid, places the bins largest first, puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Returns what it placed and stashed. The panel draws the plan with a button that opens it in the app, so never write a link to it.",
+        "Plan a whole drawer with the Layout Tool's own placement code. Give the measured drawer (or a grid size when there is no measurement) and a bin for each kind of thing to store, or no bins for the drawer alone. Give bins categories, and a use when the reader says how often they take from a bin. The app fits the grid and gives each category one block of straight rows, with everyday and short bins at the front of the drawer and occasional and tall bins at the back. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Returns what it placed and stashed, the free space, and each category that needed more than one block. The panel draws the plan with a button that opens it in the app, so never write a link to it.",
       input_schema: PLAN_LAYOUT_SCHEMA,
       eager_input_streaming: true,
     },

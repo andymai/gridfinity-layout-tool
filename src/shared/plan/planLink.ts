@@ -1,11 +1,15 @@
 import { deflateSync, strToU8 } from 'fflate';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
+import type { PlanArrangement } from './buildPlanLayout';
 import { planInput } from './planInput';
 import type { PlanInput } from './planInput';
 
-/** The newest link version that this app reads. */
-export const PLAN_LINK_VERSION = 2;
+/**
+ * The newest link version that this app reads, and the one it writes. A link
+ * before v3 places its bins largest first, as the answer that gave it did.
+ */
+export const PLAN_LINK_VERSION = 3;
 /** Longest encoded plan, so a link stays far below what browsers and chat apps cut. */
 export const PLAN_LINK_MAX_CHARS = 6144;
 export const PLAN_HASH_PREFIX = '#plan=';
@@ -34,15 +38,13 @@ export interface PlanTooLarge {
   readonly chars: number;
 }
 
-// A v1 decoder needs at least one bin and rejects halfGrid. Such a plan is
-// marked v2, so an app from before v2 asks to update instead of calling the
-// link damaged; every other plan stays v1, which both versions read.
-function linkVersion(input: PlanInput): number {
-  return input.bins.length === 0 || input.halfGrid !== undefined ? 2 : 1;
+export interface DecodedPlanLink {
+  readonly input: PlanInput;
+  readonly arrangement: PlanArrangement;
 }
 
 export function encodePlanLink(input: PlanInput): Result<string, PlanTooLarge> {
-  const encoded = `v${linkVersion(input)}.${toBase64Url(deflateSync(strToU8(JSON.stringify(input))))}`;
+  const encoded = `v${PLAN_LINK_VERSION}.${toBase64Url(deflateSync(strToU8(JSON.stringify(input))))}`;
   return encoded.length > PLAN_LINK_MAX_CHARS
     ? err({ kind: 'too-large', chars: encoded.length })
     : ok(encoded);
@@ -96,7 +98,9 @@ export async function inflateRaw(bytes: Uint8Array<ArrayBuffer>): Promise<string
   return new TextDecoder().decode(joined);
 }
 
-export async function decodePlanLink(value: string): Promise<Result<PlanInput, PlanLinkError>> {
+export async function decodePlanLink(
+  value: string
+): Promise<Result<DecodedPlanLink, PlanLinkError>> {
   if (value.length > PLAN_LINK_MAX_CHARS) return err({ kind: 'malformed' });
   const match = /^v(\d+)\.([A-Za-z0-9_-]+)$/.exec(value);
   if (match === null) return err({ kind: 'malformed' });
@@ -113,5 +117,5 @@ export async function decodePlanLink(value: string): Promise<Result<PlanInput, P
   if (!parsed.success) {
     return err({ kind: 'invalid', issues: parsed.error.issues.map((issue) => issue.message) });
   }
-  return ok(parsed.data);
+  return ok({ input: parsed.data, arrangement: version < 3 ? 'largest-first' : 'zones' });
 }

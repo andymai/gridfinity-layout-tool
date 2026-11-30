@@ -12,7 +12,10 @@ import { buildDrawerLinkLayout } from '@/shared/utils/drawerLink';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
 import type { FitRect } from '@/shared/utils/findFirstFit';
 import { findUnevenlySupported, resolveRestingStack } from '@/shared/utils/restingStack';
+import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
 import type { PlanBin, PlanInput } from './planInput';
+import { packZones } from './zonePack';
+import type { CellRect, ZonePack } from './zonePack';
 
 const GRID_UNIT_MM = 42;
 const HEIGHT_UNIT_MM = 7;
@@ -20,8 +23,16 @@ const DEFAULT_DRAWER_HEIGHT = 12;
 const DEFAULT_LAYER_HEIGHT = 3;
 const DEFAULT_TITLE = 'Drawer plan';
 const MM_PER_UNIT = { mm: 1, cm: 10, in: 25.4 } as const;
+const USE_RANK = { everyday: 0, occasional: 2 } as const;
 
 export type StashReason = 'too-tall' | 'no-room' | 'no-support';
+
+/**
+ * `zones` gives each category one block of rows, with everyday and short bins
+ * at the front. `largest-first` is how plan links before v3 placed bins, so an
+ * old link still opens the layout that its answer drew.
+ */
+export type PlanArrangement = 'zones' | 'largest-first';
 
 export interface PlannedBin {
   readonly label: string;
@@ -41,11 +52,19 @@ export interface StashedBin {
   readonly reason: StashReason;
 }
 
+export interface PlanSplit {
+  readonly category: string;
+  readonly layer: number;
+  readonly blocks: number;
+}
+
 export interface PlanResult {
   readonly layout: Layout;
   readonly placed: readonly PlannedBin[];
   readonly stashed: readonly StashedBin[];
   readonly half: boolean;
+  /** Categories that no single block held, with the number of blocks that each one took. */
+  readonly splits: readonly PlanSplit[];
 }
 
 function planCategories(input: PlanInput): Category[] {
@@ -167,13 +186,48 @@ function coveredBelow(layout: Layout, layer: number): (rect: FitRect) => boolean
 }
 
 /**
- * The layout that a plan describes: the grid for the drawer, and the bins
- * placed largest first. A bin above layer 1 must rest on bins below it, which
- * is stricter than the app, where such a bin may rest on the plate. Bins that
- * do not fit go to the stash. The same input always gives the same layout, so
- * the server and the app that opens a `#plan=` link build the same thing.
+ * For each cell of a layer, front-left first: -1 outside the drawer's shape,
+ * else the height that a bin there would rest at, on the plate or on the
+ * lower bins.
  */
-export function buildPlanLayout(input: PlanInput): Result<PlanResult, ValidationError> {
+function restingLevels(layout: Layout, layer: number, step: number): Float64Array {
+  const cols = Math.round(layout.drawer.width / step);
+  const rows = Math.round(layout.drawer.depth / step);
+  const level = new Float64Array(cols * rows);
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const cell = { x: gridUnits(x * step), y: gridUnits(y * step), width: gridUnits(step) };
+      if (!insideDrawer({ ...cell, depth: gridUnits(step) }, layout).valid)
+        level[y * cols + x] = -1;
+    }
+  }
+  if (layer === 1) return level;
+  const lower = new Set(layout.layers.slice(0, layer - 1).map((l) => l.id));
+  const stack = resolveRestingStack(layout.bins, layout.layers);
+  for (const bin of layout.bins) {
+    if (!lower.has(bin.layerId)) continue;
+    const top = stack.bins.get(bin.id)?.stackTop ?? 0;
+    for (let y = Math.round(bin.y / step); y < Math.round((bin.y + bin.depth) / step); y++) {
+      for (let x = Math.round(bin.x / step); x < Math.round((bin.x + bin.width) / step); x++) {
+        if (level[y * cols + x] >= 0) level[y * cols + x] = Math.max(level[y * cols + x], top);
+      }
+    }
+  }
+  return level;
+}
+
+/**
+ * The layout that a plan describes: the grid for the drawer, and the bins
+ * placed as `arrangement` says. A bin above layer 1 must rest on bins below
+ * it, which is stricter than the app, where such a bin may rest on the plate.
+ * Bins that do not fit go to the stash. The same input always gives the same
+ * layout, so the server and the app that opens a `#plan=` link build the
+ * same thing.
+ */
+export function buildPlanLayout(
+  input: PlanInput,
+  arrangement: PlanArrangement = 'zones'
+): Result<PlanResult, ValidationError> {
   const categories = planCategories(input);
   const layers = planLayers(input.bins);
   const halfBins =
@@ -186,102 +240,231 @@ export function buildPlanLayout(input: PlanInput): Result<PlanResult, Validation
   // half unit does not fill keeps whole units, and its bins keep whole steps.
   const { width: gridWidth, depth: gridDepth } = base.value.drawer;
   const half = halfBins || !Number.isInteger(gridWidth) || !Number.isInteger(gridDepth);
+  return ok(placePlanBins(base.value, input.bins, half, arrangement));
+}
 
-  const categoryOf = (bin: PlanBin): Category =>
-    categories.find((c) => c.name.toLowerCase() === bin.category?.toLowerCase()) ?? categories[0];
-  const expanded = input.bins.flatMap((bin) => Array.from({ length: bin.count ?? 1 }, () => bin));
-  const order = expanded
-    .map((bin, index) => ({ bin, index }))
-    .sort(
+interface Unit {
+  readonly bin: PlanBin;
+  readonly index: number;
+  readonly layer: number;
+  readonly group: number;
+}
+
+/**
+ * Places a plan's bins on an empty drawer layout whose categories and layers
+ * the plan made. Apart from `buildPlanLayout`, only tests call it, with a
+ * drawer that a plan cannot describe, such as a shaped one.
+ */
+export function placePlanBins(
+  base: Layout,
+  bins: readonly PlanBin[],
+  half: boolean,
+  arrangement: PlanArrangement
+): PlanResult {
+  const { categories } = base;
+  const groupOf = (bin: PlanBin): number =>
+    Math.max(
+      0,
+      categories.findIndex((c) => c.name.toLowerCase() === bin.category?.toLowerCase())
+    );
+  const units: Unit[] = bins
+    .flatMap((bin) => Array.from({ length: bin.count ?? 1 }, () => bin))
+    .map((bin, index) => ({ bin, index, layer: bin.layer ?? 1, group: groupOf(bin) }));
+  const step = half ? 0.5 : 1;
+
+  const binAt = (unit: Unit, rect: FitRect, on: LayerId): Bin => ({
+    id: binId(`plan-bin-${unit.index + 1}`),
+    layerId: on,
+    ...rect,
+    height: heightUnits(unit.bin.height),
+    category: categories[unit.group].id,
+    label: unit.bin.label,
+    notes: '',
+    ...(unit.bin.items?.length
+      ? { items: unit.bin.items.map((name, k) => ({ id: `item-${k + 1}`, name })) }
+      : {}),
+  });
+  const supported = (layout: Layout, candidate: Bin): boolean => {
+    const all = [...layout.bins, candidate];
+    const stack = resolveRestingStack(all, layout.layers);
+    const rest = stack.bins.get(candidate.id);
+    return (
+      rest !== undefined &&
+      rest.restsOn.length > 0 &&
+      !findUnevenlySupported(all, stack).has(candidate.id)
+    );
+  };
+  const reasonFor = (layout: Layout, unit: Unit): StashReason => {
+    if (unit.bin.height > layout.drawer.height) return 'too-tall';
+    const on = layout.layers[unit.layer - 1].id;
+    const { width, depth, height } = unit.bin;
+    return unit.layer > 1 &&
+      findFirstFit(layout, on, width, depth, heightUnits(height), { step }) !== null
+      ? 'no-support'
+      : 'no-room';
+  };
+  const planned = (unit: Unit, rect: FitRect): PlannedBin => ({
+    label: unit.bin.label,
+    layer: unit.layer,
+    x: rect.x,
+    y: rect.y,
+    width: rect.width,
+    depth: rect.depth,
+    height: unit.bin.height,
+    category: categories[unit.group].name,
+    color: categories[unit.group].color,
+  });
+
+  const stashed: StashedBin[] = [];
+  const stash: Bin[] = [];
+  const toStash = (unit: Unit, reason: StashReason): void => {
+    stashed.push({ label: unit.bin.label, layer: unit.layer, reason });
+    const { width, depth } = unit.bin;
+    stash.push(
+      binAt(
+        unit,
+        { x: gridUnits(0), y: gridUnits(0), width: gridUnits(width), depth: gridUnits(depth) },
+        STAGING_ID
+      )
+    );
+  };
+
+  if (arrangement === 'largest-first') {
+    let layout = base;
+    const placed: PlannedBin[] = [];
+    const order = [...units].sort(
       (a, b) =>
-        (a.bin.layer ?? 1) - (b.bin.layer ?? 1) ||
+        a.layer - b.layer ||
         b.bin.width * b.bin.depth - a.bin.width * a.bin.depth ||
         a.index - b.index
     );
-
-  let layout = base.value;
-  // A size that found no place keeps failing until another bin is placed, so
-  // identical bins do not repeat the same search.
-  const failed = new Map<string, StashReason>();
-  const placed: PlannedBin[] = [];
-  const stashed: StashedBin[] = [];
-  const stash: Bin[] = [];
-
-  for (const { bin, index } of order) {
-    const layer = bin.layer ?? 1;
-    const layerIdOf: LayerId = layout.layers[layer - 1].id;
-    const category = categoryOf(bin);
-    const id = binId(`plan-bin-${index + 1}`);
-    const binAt = (rect: FitRect, on: LayerId): Bin => ({
-      id,
-      layerId: on,
-      ...rect,
-      height: heightUnits(bin.height),
-      category: category.id,
-      label: bin.label,
-      notes: '',
-      ...(bin.items?.length
-        ? { items: bin.items.map((name, k) => ({ id: `item-${k + 1}`, name })) }
-        : {}),
-    });
-    const supported = (rect: FitRect): boolean => {
-      const candidate = binAt(rect, layerIdOf);
-      const bins = [...layout.bins, candidate];
-      const stack = resolveRestingStack(bins, layout.layers);
-      const rest = stack.bins.get(id);
-      return (
-        rest !== undefined && rest.restsOn.length > 0 && !findUnevenlySupported(bins, stack).has(id)
-      );
-    };
-    const step = half ? 0.5 : 1;
-    const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}`;
-    const fit =
-      bin.height > layout.drawer.height || failed.has(sizeKey)
-        ? null
-        : findFirstFit(layout, layerIdOf, bin.width, bin.depth, heightUnits(bin.height), {
-            step,
-            ...(layer > 1 ? { prefilter: coveredBelow(layout, layer), accept: supported } : {}),
-          });
-    if (fit === null) {
-      const reason: StashReason =
-        failed.get(sizeKey) ??
-        (bin.height > layout.drawer.height
-          ? 'too-tall'
-          : layer > 1 &&
-              findFirstFit(layout, layerIdOf, bin.width, bin.depth, heightUnits(bin.height), {
-                step,
-              }) !== null
-            ? 'no-support'
-            : 'no-room');
-      failed.set(sizeKey, reason);
-      stashed.push({ label: bin.label, layer, reason });
-      stash.push(
-        binAt(
-          {
-            x: gridUnits(0),
-            y: gridUnits(0),
-            width: gridUnits(bin.width),
-            depth: gridUnits(bin.depth),
-          },
-          STAGING_ID
-        )
-      );
-      continue;
+    // A size that found no place keeps failing until another bin is placed, so
+    // identical bins do not repeat the same search.
+    const failed = new Map<string, StashReason>();
+    for (const unit of order) {
+      const { bin, layer } = unit;
+      const on = layout.layers[layer - 1].id;
+      const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}`;
+      const current = layout;
+      const fit =
+        bin.height > layout.drawer.height || failed.has(sizeKey)
+          ? null
+          : findFirstFit(layout, on, bin.width, bin.depth, heightUnits(bin.height), {
+              step,
+              ...(layer > 1
+                ? {
+                    prefilter: coveredBelow(layout, layer),
+                    accept: (rect: FitRect) => supported(current, binAt(unit, rect, on)),
+                  }
+                : {}),
+            });
+      if (fit === null) {
+        const reason = failed.get(sizeKey) ?? reasonFor(layout, unit);
+        failed.set(sizeKey, reason);
+        toStash(unit, reason);
+        continue;
+      }
+      layout = { ...layout, bins: [...layout.bins, binAt(unit, fit, on)] };
+      failed.clear();
+      placed.push(planned(unit, fit));
     }
-    layout = { ...layout, bins: [...layout.bins, binAt(fit, layerIdOf)] };
-    failed.clear();
-    placed.push({
-      label: bin.label,
-      layer,
-      x: fit.x,
-      y: fit.y,
-      width: fit.width,
-      depth: fit.depth,
-      height: bin.height,
-      category: category.name,
-      color: category.color,
-    });
+    return {
+      layout: { ...layout, bins: [...layout.bins, ...stash] },
+      placed,
+      stashed,
+      half,
+      splits: [],
+    };
   }
 
-  return ok({ layout: { ...layout, bins: [...layout.bins, ...stash] }, placed, stashed, half });
+  const toRect = (rect: CellRect): FitRect => ({
+    x: gridUnits(rect.x * step),
+    y: gridUnits(rect.y * step),
+    width: gridUnits(rect.width * step),
+    depth: gridUnits(rect.depth * step),
+  });
+  const tooTall = (layer: number): Unit[] =>
+    units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
+  const packLayer = (below: Layout, layer: number): ZonePack[] => {
+    const on = below.layers[layer - 1].id;
+    const items = units
+      .filter((unit) => unit.layer === layer && !tooTall(layer).includes(unit))
+      .map((unit) => ({
+        id: unit.index,
+        group: unit.group,
+        width: unit.bin.width / step,
+        depth: unit.bin.depth / step,
+        height: unit.bin.height,
+        use: unit.bin.use === undefined ? 1 : USE_RANK[unit.bin.use],
+      }));
+    return packZones(items, {
+      cols: Math.round(below.drawer.width / step),
+      rows: Math.round(below.drawer.depth / step),
+      level: restingLevels(below, layer, step),
+      onBins: layer > 1,
+      ceiling: below.drawer.height,
+      accepts: (item, rect, sofar) => {
+        const current = {
+          ...below,
+          bins: [...below.bins, ...sofar.map((p) => binAt(units[p.item.id], toRect(p.rect), on))],
+        };
+        const candidate = binAt(units[item.id], toRect(rect), on);
+        return (
+          canPlaceBin({ ...toRect(rect), height: candidate.height }, on, current).valid &&
+          (layer === 1 || supported(current, candidate))
+        );
+      },
+    });
+  };
+  interface Outcome {
+    readonly layout: Layout;
+    readonly placed: readonly PlannedBin[];
+    readonly left: readonly Unit[];
+    readonly splits: readonly PlanSplit[];
+  }
+  const withLayer = (from: Outcome, layer: number, pack: ZonePack): Outcome => {
+    const on = from.layout.layers[layer - 1].id;
+    return {
+      layout: {
+        ...from.layout,
+        bins: [
+          ...from.layout.bins,
+          ...pack.placed.map((p) => binAt(units[p.item.id], toRect(p.rect), on)),
+        ],
+      },
+      placed: [
+        ...from.placed,
+        ...pack.placed.map((p) => planned(units[p.item.id], toRect(p.rect))),
+      ],
+      left: [...from.left, ...tooTall(layer), ...pack.unplaced.map((item) => units[item.id])],
+      splits: [
+        ...from.splits,
+        ...[...pack.split].map(([group, blocks]) => ({
+          category: categories[group].name,
+          layer,
+          blocks,
+        })),
+      ],
+    };
+  };
+  const upward = (from: Outcome, layer: number): Outcome =>
+    layer > base.layers.length
+      ? from
+      : upward(withLayer(from, layer, packLayer(from.layout, layer)[0]), layer + 1);
+  const empty: Outcome = { layout: base, placed: [], left: [], splits: [] };
+  // The best floor can leave a bin above with nothing flat to rest on, so
+  // each floor that the beam kept is tried under the layers above.
+  const floors = packLayer(base, 1);
+  const best = (base.layers.length > 1 ? floors : floors.slice(0, 1))
+    .map((floor) => upward(withLayer(empty, 1, floor), 2))
+    .reduce((a, b) => (b.left.length < a.left.length ? b : a));
+  const left = [...best.left].sort((a, b) => a.layer - b.layer || a.index - b.index);
+  for (const unit of left) toStash(unit, reasonFor(best.layout, unit));
+  return {
+    layout: { ...best.layout, bins: [...best.layout.bins, ...stash] },
+    placed: [...best.placed],
+    stashed,
+    half,
+    splits: [...best.splits],
+  };
 }
