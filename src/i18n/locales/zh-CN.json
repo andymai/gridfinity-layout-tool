@@ -1858,6 +1858,7 @@
   "binDesigner.loadingMessage.8": "正在挤出多边形…",
   "binDesigner.loadingMessage.9": "正在为边角倒圆…",
   "binDesigner.loadingSharedDesign": "正在加载分享的设计",
+  "binDesigner.restoreFailed": "暂时无法打开你上次的设计。请点击“重试”再试一次。",
   "binDesigner.moreActionsForDesign": "{name} 的更多操作",
   "binDesigner.moreOptions": "更多选项",
   "binDesigner.multiColor.enableHint": "为收纳盒各部分指定不同耗材，并导出多色 3MF。",

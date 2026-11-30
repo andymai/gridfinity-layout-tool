@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Estrusione dei poligoni...",
   "binDesigner.loadingMessage.9": "Raccordo degli angoli...",
   "binDesigner.loadingSharedDesign": "Caricamento del design condiviso",
+  "binDesigner.restoreFailed": "Al momento non è possibile aprire il tuo ultimo design. Premi Riprova per tentare di nuovo.",
   "binDesigner.moreActionsForDesign": "Altre azioni per {name}",
   "binDesigner.moreOptions": "Altre opzioni",
   "binDesigner.multiColor.enableHint": "Assegna filamenti diversi alle parti del bin ed esporta un 3MF multicolore.",

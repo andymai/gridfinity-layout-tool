@@ -11,17 +11,19 @@
  * 3. If no URL param and no currentDesignId, initialize:
  *    - Try to load previously active design from storage
  *    - If not found, create a new "Untitled Bin" design
+ *    - If storage fails, keep the active design ID and report `restoreFailed`
  * 4. Set currentDesignId so auto-save works immediately
  *
  * Also handles when newDesign() is called (sets currentDesignId to null):
  * - Creates a new design immediately to keep auto-save working
  */
 
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { isOk } from '@/core/result';
 import {
   initializeDesigner,
   createNewDesign,
+  getActiveDesignId,
   setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignerStore } from '../store';
@@ -46,6 +48,17 @@ function hasCreateFromBinParams(): boolean {
   return urlParams.get('createFrom') === 'bin';
 }
 
+export interface DesignerInit {
+  /**
+   * The remembered design did not open, and the editor still holds the blank,
+   * unsaved bin that it showed in its place.
+   */
+  restoreFailed: boolean;
+  retrying: boolean;
+  /** Load the remembered design again, and open it if it loads. */
+  retry: () => void;
+}
+
 /**
  * Initialize the designer with an active design.
  *
@@ -53,9 +66,10 @@ function hasCreateFromBinParams(): boolean {
  * Skips initialization if URL contains a design ID (defers to useDesignerUrlSync)
  * or createFrom=bin params (defers to useCreateFromBin).
  */
-export function useDesignerInit(): void {
+export function useDesignerInit(): DesignerInit {
   const { designIdFromUrl } = useDesignerRouting();
   const currentDesignId = useDesignerStore((s) => s.currentDesignId);
+  const designSession = useDesignerStore((s) => s.designSession);
   const pendingBinLink = useDesignerStore((s) => s.pendingBinLink);
   const loadDesign = useDesignerStore((s) => s.loadDesign);
   const setCurrentDesignId = useDesignerStore((s) => s.setCurrentDesignId);
@@ -64,6 +78,17 @@ export function useDesignerInit(): void {
   // (vs. being null on mount which needs full initialization)
   const hasInitialized = useRef(false);
   const initInProgress = useRef(false);
+  const [failedSession, setFailedSession] = useState<number | null>(null);
+  const [retrying, setRetrying] = useState(false);
+
+  const openDesign = useCallback(
+    (design: SavedDesign) => {
+      loadDesign(design);
+      setActiveDesignId(design.id);
+      if (isBinDesign(design)) syncToRegistry(design);
+    },
+    [loadDesign]
+  );
 
   useEffect(() => {
     // Skip if URL has a design ID - useDesignerUrlSync will handle it
@@ -108,10 +133,11 @@ export function useDesignerInit(): void {
         // First load - try to restore previous session or create new
         const result = await initializeDesigner();
         if (isOk(result)) {
-          const design = result.value;
-          loadDesign(design);
-          setActiveDesignId(design.id);
-          if (isBinDesign(design)) syncToRegistry(design);
+          openDesign(result.value);
+        } else if (getActiveDesignId() !== null) {
+          // initializeDesigner clears the ID only when the design is not
+          // found, so an ID that is still set names a design that did not open.
+          setFailedSession(state.designSession);
         }
       } else {
         // newDesign() was called - create a fresh design
@@ -129,7 +155,26 @@ export function useDesignerInit(): void {
     };
 
     void doInit();
-  }, [designIdFromUrl, currentDesignId, pendingBinLink, loadDesign, setCurrentDesignId]);
+  }, [designIdFromUrl, currentDesignId, pendingBinLink, openDesign, setCurrentDesignId]);
+
+  const retry = useCallback(() => {
+    const session = useDesignerStore.getState().designSession;
+    setRetrying(true);
+    void initializeDesigner().then((result) => {
+      setRetrying(false);
+      const state = useDesignerStore.getState();
+      // A design that the user opened or started meanwhile stays in the editor.
+      if (isOk(result) && state.designSession === session && state.currentDesignId === null) {
+        openDesign(result.value);
+      }
+    });
+  }, [openDesign]);
+
+  return {
+    restoreFailed: failedSession === designSession && currentDesignId === null,
+    retrying,
+    retry,
+  };
 }
 
 function syncToRegistry(design: SavedDesign & { params: BinParams }): void {

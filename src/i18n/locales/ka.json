@@ -3873,6 +3873,7 @@
   "binDesigner.placeInLayout.placed": "„{name}“ მოთავსებულია. მდებარეობის შესაცვლელად გადაათრიეთ.",
   "binDesigner.placeInLayout.staged": "„{name}“ დაემატა დროებით საცავს. ბადეზე გადასატანად გადაათრიეთ.",
   "binDesigner.loadingSharedDesign": "გაზიარებული დიზაინი იტვირთება",
+  "binDesigner.restoreFailed": "თქვენი ბოლო დიზაინის გახსნა ახლა ვერ მოხერხდა. თავიდან საცდელად დააჭირეთ „ხელახლა ცდას“.",
   "binDesigner.fractionalEdgeMismatch": "ამ დიზაინის ბადის ნახევარი ერთეულის ფეხი იმ კიდეზე არ არის, სადაც დაკავშირებული ყუთი უჯრაში დგას.",
   "binDesigner.fractionalEdgeMatchDrawer": "განლაგებას შეუსაბამეთ",
   "binDesigner.footLatticeMismatch": "ეს ყუთი ბადეს ნახევარი ერთეულით არის აცდენილი, თუმცა მისი ფეხები ბადისთვისაა განლაგებული, ამიტომ საბაზისო ფირფიტაში ვერ ჩაჯდება.",

@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Polygonen extruderen...",
   "binDesigner.loadingMessage.9": "Hoeken afronden...",
   "binDesigner.loadingSharedDesign": "Gedeeld design laden",
+  "binDesigner.restoreFailed": "Je laatste ontwerp kan nu niet worden geopend. Druk op Opnieuw proberen om het nog een keer te proberen.",
   "binDesigner.moreActionsForDesign": "Meer acties voor {name}",
   "binDesigner.moreOptions": "Meer opties",
   "binDesigner.multiColor.enableHint": "Wijs verschillende filamenten toe aan bakonderdelen en exporteer een meerkleurig 3MF-bestand.",

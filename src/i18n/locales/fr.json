@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Extrusion des polygones...",
   "binDesigner.loadingMessage.9": "Congé des arêtes en cours...",
   "binDesigner.loadingSharedDesign": "Chargement du design partagé",
+  "binDesigner.restoreFailed": "Votre dernier design ne peut pas être ouvert pour le moment. Appuyez sur Réessayer pour essayer à nouveau.",
   "binDesigner.moreActionsForDesign": "Plus d'actions pour {name}",
   "binDesigner.moreOptions": "Plus d'options",
   "binDesigner.multiColor.enableHint": "Assignez différents filaments aux pièces du bac et exportez un 3MF multicolore.",

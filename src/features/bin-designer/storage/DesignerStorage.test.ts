@@ -7,6 +7,7 @@ vi.mock('@/shared/analytics/posthog', () => ({
     trackDesignCreatedMock();
   },
 }));
+vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 vi.mock('@/shared/generation/meshRefs', async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, storeHolderMeshes: vi.fn(actual.storeHolderMeshes as () => unknown) };
@@ -37,6 +38,7 @@ import { THUMBNAIL_VERSION } from '../types';
 import type { BinParams, SavedDesign } from '../types';
 import { getDb } from '@/features/bin-designer/storage/designerDb';
 import { expectOk, expectErr } from '@/test/testUtils';
+import { breakDatabase, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { designId } from '@/core/types';
 import type { DesignId } from '@/core/types';
 import type { StorageError, StorageCorruptedError } from '@/core/result';
@@ -884,6 +886,33 @@ describe('DesignerStorage', () => {
 
       // Should have cleared the stale reference
       expect(getActiveDesignId()).not.toBe('deleted-design');
+    });
+
+    it('keeps the remembered design when storage fails, and opens it once storage works', async () => {
+      expectOk(
+        await saveDesign({
+          id: designId('kept-design'),
+          name: 'Kept',
+          params: DEFAULT_BIN_PARAMS,
+          thumbnail: null,
+          exportFileNameConfig: null,
+        })
+      );
+      setActiveDesignId(designId('kept-design'));
+      const uninstallFaults = installIndexedDbFaults();
+      try {
+        breakDatabase('gridfinity-designer-v1');
+
+        const failed = expectErr(await initializeDesigner());
+
+        expect(failed.code).toBe('STORAGE_UNAVAILABLE');
+        expect(getActiveDesignId()).toBe('kept-design');
+      } finally {
+        uninstallFaults();
+      }
+
+      expect(expectOk(await initializeDesigner()).id).toBe('kept-design');
+      expect(expectOk(await listDesigns()).map((d) => d.id)).toEqual(['kept-design']);
     });
   });
 

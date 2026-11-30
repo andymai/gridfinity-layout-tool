@@ -4838,6 +4838,8 @@ const en: Record<string, string> = {
   'binDesigner.placeInLayout.placed': 'Placed "{name}". Drag to reposition.',
   'binDesigner.placeInLayout.staged': '"{name}" added to staging. Drag it onto the grid.',
   'binDesigner.loadingSharedDesign': 'Loading shared design',
+  'binDesigner.restoreFailed':
+    'Your last design could not be opened right now. Press Retry to try again.',
   'binDesigner.fractionalEdgeMismatch':
     "This design's half-unit foot is on a different edge than where the linked bin sits in the drawer.",
   'binDesigner.fractionalEdgeMatchDrawer': 'Match layout',

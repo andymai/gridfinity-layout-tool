@@ -1954,6 +1954,7 @@
   "binDesigner.loadingMessage.8": "Видавлюємо полігони...",
   "binDesigner.loadingMessage.9": "Скруглюємо кути...",
   "binDesigner.loadingSharedDesign": "Завантаження спільного дизайну",
+  "binDesigner.restoreFailed": "Зараз не вдалося відкрити ваш останній дизайн. Натисніть «Повторити», щоб спробувати ще раз.",
   "binDesigner.moreActionsForDesign": "Більше дій для {name}",
   "binDesigner.moreOptions": "Більше параметрів",
   "binDesigner.multiColor.enableHint": "Призначте різні філаменти для частин контейнера і експортуйте багатоколірний файл 3MF.",

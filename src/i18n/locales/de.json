@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Polygone extrudieren...",
   "binDesigner.loadingMessage.9": "Kantenverrundung berechnen...",
   "binDesigner.loadingSharedDesign": "Geteiltes Design wird geladen",
+  "binDesigner.restoreFailed": "Dein letztes Design lässt sich gerade nicht öffnen. Drücke auf Erneut versuchen, um es noch einmal zu probieren.",
   "binDesigner.moreActionsForDesign": "Weitere Aktionen für {name}",
   "binDesigner.moreOptions": "Weitere Optionen",
   "binDesigner.multiColor.enableHint": "Weise verschiedenen Bin-Teilen unterschiedliche Filamente zu und exportiere eine mehrfarbige 3MF-Datei.",

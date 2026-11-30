@@ -110,4 +110,43 @@ describe('useDesignerInit', () => {
     // Should not crash, currentDesignId stays null
     expect(useDesignerStore.getState().currentDesignId).toBeNull();
   });
+
+  it('reports no restore failure when there was no remembered design to open', async () => {
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValue(
+      err(storageUnavailable('indexedDB', new Error('storage error')))
+    );
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(null);
+
+    const { result } = renderHook(() => useDesignerInit());
+
+    await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
+    await act(() => Promise.resolve());
+    expect(result.current.restoreFailed).toBe(false);
+  });
+
+  it('keeps a design that the user opens while Retry runs', async () => {
+    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(mockDesign.id);
+    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValueOnce(
+      err(storageUnavailable('indexedDB', new Error('storage error')))
+    );
+    const { result } = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+
+    let finishRetry: (
+      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+    ) => void = () => undefined;
+    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finishRetry = resolve;
+      })
+    );
+    act(() => result.current.retry());
+    const picked: SavedDesign = { ...mockDesign, id: designId('picked-design'), name: 'Picked' };
+    act(() => useDesignerStore.getState().loadDesign(picked));
+    await act(async () => finishRetry(ok(mockDesign)));
+
+    expect(useDesignerStore.getState().currentDesignId).toBe('picked-design');
+    expect(result.current.restoreFailed).toBe(false);
+    expect(result.current.retrying).toBe(false);
+  });
 });

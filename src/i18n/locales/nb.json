@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Ekstruderer polygoner...",
   "binDesigner.loadingMessage.9": "Avrunder hjørner...",
   "binDesigner.loadingSharedDesign": "Laster delt design",
+  "binDesigner.restoreFailed": "Det siste designet ditt kan ikke åpnes akkurat nå. Trykk Prøv igjen for å prøve en gang til.",
   "binDesigner.moreActionsForDesign": "Flere handlinger for {name}",
   "binDesigner.moreOptions": "Flere alternativer",
   "binDesigner.multiColor.enableHint": "Tildel ulike filamenter til delene av bingen og eksporter en flerfarget 3MF-fil.",

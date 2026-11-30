@@ -1922,6 +1922,7 @@
   "binDesigner.loadingMessage.8": "Vytlačuji polygony…",
   "binDesigner.loadingMessage.9": "Zaobluji rohy…",
   "binDesigner.loadingSharedDesign": "Načítání sdíleného návrhu",
+  "binDesigner.restoreFailed": "Tvůj poslední návrh teď nejde otevřít. Stiskni Zkusit znovu a zkus to ještě jednou.",
   "binDesigner.moreActionsForDesign": "Další akce pro {name}",
   "binDesigner.moreOptions": "Další možnosti",
   "binDesigner.multiColor.enableHint": "Přiřaď různým částem binu různé filamenty a exportuj vícebarevné 3MF.",
