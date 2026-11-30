@@ -63,10 +63,7 @@ export function useToolSets(): ToolSetActions {
 
   const names = useCallback(
     (spec: ToolSetSpec): ToolSetNames => ({
-      pocket: (size) =>
-        spec.units === 'metric'
-          ? t('binDesigner.toolSets.pocketNameMetric', { size })
-          : t('binDesigner.toolSets.pocketNameSae', { size }),
+      pocket: (size) => t(TOOL_FAMILIES[spec.family].text.pocket[spec.units], { size }),
       channel: t('binDesigner.toolSets.fingerChannel'),
     }),
     [t]

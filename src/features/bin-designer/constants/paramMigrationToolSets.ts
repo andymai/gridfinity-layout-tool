@@ -7,7 +7,7 @@ import {
   TOOL_UNITS,
 } from '@/features/bin-designer/types';
 import { isRecord } from '@/shared/utils/isRecord';
-import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import combinationWrenchTable from '@/shared/toolSets/tables/combinationWrench.json';
 import { labelPart, pocketPart, type ToolSetPart } from '@/shared/types/toolSet';
 import { toolSetOf, withoutPart } from '../utils/toolSetMembership';
 
@@ -140,6 +140,17 @@ export function withoutLidParts(cutouts: Cutout[] | undefined): Cutout[] | undef
   return cutouts.map((c) => (c.toolSetPart === undefined ? c : withoutPart(c)));
 }
 
+/**
+ * The sizes of a set saved before cutouts carried a part, smallest first. Every
+ * such set is a wrench set, so the wrench table alone orders them, and this
+ * load path keeps the rest of the catalog out of the startup chunk.
+ */
+function legacyKeys(spec: ToolSetSpec): string[] {
+  if (spec.family !== 'combinationWrench') return [];
+  const wanted = new Set(spec.sizes);
+  return combinationWrenchTable[spec.units].map((e) => e.key).filter((key) => wanted.has(key));
+}
+
 function withLegacyParts(
   cutouts: Cutout[],
   sets: Readonly<Record<string, ToolSetSpec>> | undefined,
@@ -156,7 +167,7 @@ function withLegacyParts(
     if (list.some((c) => c.toolSetPart !== undefined)) continue;
     const spec = sets[setId];
     const pockets = list.filter((c) => c.shape === 'path');
-    const keys = sizeEntries(TOOL_FAMILIES[spec.family], spec.units, spec.sizes).map((e) => e.key);
+    const keys = legacyKeys(spec);
     pockets.forEach((c, i) => {
       parts.set(c.id, pocketPart(keys.length === pockets.length ? keys[i] : `#${i}`));
     });

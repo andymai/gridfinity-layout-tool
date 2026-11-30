@@ -2,10 +2,17 @@ import type { Cutout, PathPoint } from '@/shared/types/bin';
 import { maxEntryChamfer } from '@/shared/types/bin';
 import { labelPart, pocketPart, type ToolSetPart, type ToolSetSpec } from '@/shared/types/toolSet';
 import { textElementFootprint } from '@/shared/utils/cutoutLabel';
-import { ringBounds, type OutlineRing } from '@/shared/utils/cutoutOutline';
-import { onSideB, toSplitFrame, type SplitPt } from '@/shared/utils/cutoutSplit';
+import { ringBounds, rotateAbout, type OutlineRing } from '@/shared/utils/cutoutOutline';
+import { onSideB, toSplitFrame } from '@/shared/utils/cutoutSplit';
 import { FINGER_WIDTH_MM } from '@/shared/utils/fingerAccess';
-import { sizeEntries, type ToolFamily, type WrenchSizeEntry, type WrenchTable } from './catalog';
+import {
+  sizeEntries,
+  type ToolFamily,
+  type WrenchFamily,
+  type WrenchSizeEntry,
+  type WrenchTable,
+} from './catalog';
+import { layOutHexKeys } from './hexKeyLayout';
 import {
   closerThan,
   nestHeadToTailCompact,
@@ -65,6 +72,53 @@ interface GenerateOptions {
   readonly maxWidthMm?: number;
 }
 
+/** What a family's layout knows of the set it lays out. */
+export interface LayoutContext {
+  /** Kept between two pocket outlines: the wall and both pockets' flare. */
+  readonly gap: number;
+  /** Kept between an engraved size and anything else. */
+  readonly labelGap: number;
+  /** The widest the pockets may spread, with room for the sizes taken off. */
+  readonly maxWidthMm: number;
+  readonly wantsChannel: boolean;
+  /** The narrowest stretch a finger channel needs, and the width it takes when there is room. */
+  readonly channelMm: { readonly min: number; readonly max: number };
+  readonly widestLabelMm: number;
+}
+
+type Pt = readonly [number, number];
+type TextSize = { readonly width: number; readonly depth: number };
+
+/** One tool of a laid-out set, in the set's frame. */
+export interface LaidOutTool {
+  readonly key: string;
+  readonly ring: OutlineRing;
+  readonly cutDepth: number;
+  /** A deeper well on the side of the line a to b that holds `inside`. */
+  readonly deepWell?: {
+    readonly a: Pt;
+    readonly b: Pt;
+    readonly inside: Pt;
+    readonly cutDepth: number;
+  };
+  /** Centres for the engraved size, best first. */
+  readonly labelSpots: (size: TextSize) => Pt[];
+}
+
+export interface LaidOutSet {
+  readonly tools: readonly LaidOutTool[];
+  /**
+   * The finger channel's axis from end to end, its width, and the pocket depth
+   * it stops above. Null when the tools share no stretch for it.
+   */
+  readonly channel: {
+    readonly from: Pt;
+    readonly to: Pt;
+    readonly width: number;
+    readonly underMm: number;
+  } | null;
+}
+
 interface Placed {
   readonly entry: WrenchSizeEntry;
   readonly placement: NestPlacement;
@@ -90,8 +144,8 @@ function rectRing(cx: number, cy: number, w: number, h: number): OutlineRing {
   ];
 }
 
-function pocketFor(row: Row, spec: ToolSetSpec, opts: GenerateOptions): Cutout {
-  const path: PathPoint[] = row.placed.map(([x, y]) => ({
+function pocketFor(tool: LaidOutTool, spec: ToolSetSpec, opts: GenerateOptions): Cutout {
+  const path: PathPoint[] = tool.ring.map(([x, y]) => ({
     x: round2(x),
     y: round2(y),
     handleIn: null,
@@ -99,9 +153,7 @@ function pocketFor(row: Row, spec: ToolSetSpec, opts: GenerateOptions): Cutout {
     symmetric: false,
   }));
   const bounds = ringBounds(path.map((p): [number, number] => [p.x, p.y]));
-  const { entry } = row;
-  const shallow = entry.openThicknessMm;
-  const part = pocketPart(entry.key);
+  const part = pocketPart(tool.key);
   const pocket: Cutout = {
     id: opts.idFor(part),
     shape: 'path',
@@ -109,37 +161,60 @@ function pocketFor(row: Row, spec: ToolSetSpec, opts: GenerateOptions): Cutout {
     y: bounds.minY,
     width: bounds.maxX - bounds.minX,
     depth: bounds.maxY - bounds.minY,
-    cutDepth: shallow,
+    cutDepth: tool.cutDepth,
     rotation: 0,
     cornerRadius: 0,
     label: '',
     groupId: null,
     parentGroups: [opts.setId],
     path,
-    name: opts.names.pocket(entry.key),
+    name: opts.names.pocket(tool.key),
     clearance: spec.clearanceMm,
-    chamferWidth: Math.min(TOOL_SET_ENTRY_MM, maxEntryChamfer(shallow)),
+    chamferWidth: Math.min(TOOL_SET_ENTRY_MM, maxEntryChamfer(tool.cutDepth)),
     toolSetPart: part,
   };
-  if (entry.boxHeightMm <= shallow) return pocket;
+  const well = tool.deepWell;
+  if (!well || well.cutDepth <= tool.cutDepth) return pocket;
 
-  // The box end is the thicker part, so its well goes deeper and the wrench
-  // lies level with its top flush.
-  const splitPoint = (x: number, y = 0): SplitPt => {
-    const [sx, sy] = alongToSet(row, x, y);
-    return toSplitFrame(pocket, sx, sy);
-  };
-  const reach = entry.boxWidthMm * 2;
-  const a = splitPoint(entry.boxWidthMm, -reach);
-  const b = splitPoint(entry.boxWidthMm, reach);
-  const boxCentre = splitPoint(entry.boxWidthMm / 2);
-  const line = onSideB({ a, b }, boxCentre) ? { a, b } : { a: b, b: a };
+  const a = toSplitFrame(pocket, ...well.a);
+  const b = toSplitFrame(pocket, ...well.b);
+  const line = onSideB({ a, b }, toSplitFrame(pocket, ...well.inside)) ? { a, b } : { a: b, b: a };
   return {
     ...pocket,
     split: {
       a: { x: round2(line.a.x), y: round2(line.a.y) },
       b: { x: round2(line.b.x), y: round2(line.b.y) },
+      cutDepth: well.cutDepth,
+    },
+  };
+}
+
+function wrenchTool(row: Row, labelGap: number): LaidOutTool {
+  const { entry } = row;
+  const reach = entry.boxWidthMm * 2;
+  const boxR = entry.boxWidthMm / 2;
+  return {
+    key: entry.key,
+    ring: row.placed,
+    cutDepth: entry.openThicknessMm,
+    // The box end is the thicker part, so its well goes deeper and the wrench
+    // lies level with its top flush.
+    deepWell: {
+      a: alongToSet(row, entry.boxWidthMm, -reach),
+      b: alongToSet(row, entry.boxWidthMm, reach),
+      inside: alongToSet(row, boxR),
       cutDepth: entry.boxHeightMm,
+    },
+    // Past the box tip, else beside its ring, else past the open end.
+    labelSpots: (size) => {
+      const along = size.width / 2 + labelGap;
+      const across = boxR + size.depth / 2 + labelGap;
+      return [
+        alongToSet(row, -along),
+        alongToSet(row, boxR, across),
+        alongToSet(row, boxR, -across),
+        alongToSet(row, entry.lengthMm + along),
+      ];
     },
   };
 }
@@ -159,24 +234,31 @@ function commonHandleSpan(rows: readonly Placed[]): { lo: number; hi: number } |
   return hi - lo >= MIN_CHANNEL_MM ? { lo, hi } : null;
 }
 
-function channelFor(rows: readonly Row[], opts: GenerateOptions): Cutout | null {
-  const span = commonHandleSpan(rows);
-  if (!span) return null;
-  const width = Math.min(FINGER_WIDTH_MM, span.hi - span.lo);
-  const extent = ringBounds(rows.flatMap((r) => r.placed));
-  const depth = Math.max(
-    MIN_CHANNEL_DEPTH_MM,
-    Math.min(...rows.map((r) => r.entry.openThicknessMm)) - CHANNEL_FLOOR_LIFT_MM
+/** The channel's footprint as written, turned with it. */
+function channelRing(channel: Cutout): OutlineRing {
+  const cx = channel.x + channel.width / 2;
+  const cy = channel.y + channel.depth / 2;
+  return rectRing(cx, cy, channel.width, channel.depth).map(([x, y]) =>
+    rotateAbout(x, y, cx, cy, channel.rotation)
   );
+}
+
+function channelFor(channel: LaidOutSet['channel'], opts: GenerateOptions): Cutout | null {
+  if (!channel) return null;
+  const [x0, y0] = channel.from;
+  const [x1, y1] = channel.to;
+  const length = Math.hypot(x1 - x0, y1 - y0);
+  const depth = Math.max(MIN_CHANNEL_DEPTH_MM, channel.underMm - CHANNEL_FLOOR_LIFT_MM);
   return {
     id: opts.idFor('channel'),
     shape: 'slot',
-    x: round2((span.lo + span.hi) / 2 - width / 2),
-    y: round2(extent.minY),
-    width: round2(width),
-    depth: round2(extent.maxY - extent.minY),
+    x: round2((x0 + x1) / 2 - channel.width / 2),
+    y: round2((y0 + y1) / 2 - length / 2),
+    width: round2(channel.width),
+    depth: round2(length),
     cutDepth: depth,
-    rotation: 0,
+    // Clockwise from +y, as a cutout turns.
+    rotation: round2((Math.atan2(x1 - x0, y1 - y0) * 180) / Math.PI),
     cornerRadius: 0,
     label: '',
     groupId: null,
@@ -190,28 +272,18 @@ function channelFor(rows: readonly Row[], opts: GenerateOptions): Cutout | null 
 }
 
 /**
- * The size engraved on the top beside the box end: past its tip, else beside
- * its ring, else past the open end. Null when every spot is taken, and the
- * caller engraves it on the pocket floor instead.
+ * The first of a tool's spots for its engraved size that is clear of every
+ * blocker. Null when every spot is taken, and the caller engraves it on the
+ * pocket floor instead.
  */
 function labelSpot(
-  row: Row,
-  size: { readonly width: number; readonly depth: number },
+  tool: LaidOutTool,
+  size: TextSize,
   blockers: readonly OutlineRing[],
   gap: number
-): [number, number] | null {
-  const { entry } = row;
-  const boxR = entry.boxWidthMm / 2;
-  const along = size.width / 2 + gap;
-  const across = boxR + size.depth / 2 + gap;
-  const candidates: [number, number][] = [
-    alongToSet(row, -along),
-    alongToSet(row, boxR, across),
-    alongToSet(row, boxR, -across),
-    alongToSet(row, entry.lengthMm + along),
-  ];
+): Pt | null {
   return (
-    candidates.find(([cx, cy]) => {
+    tool.labelSpots(size).find(([cx, cy]) => {
       const ring = rectRing(cx, cy, size.width, size.depth);
       return blockers.every((other) => !closerThan(other, ring, gap));
     }) ?? null
@@ -278,64 +350,84 @@ function nestOf(
   return nest;
 }
 
+/** Wrenches nested head to tail, the channel across the handles. */
+function layOutWrenches(
+  spec: ToolSetSpec,
+  family: WrenchFamily,
+  ctx: LayoutContext
+): LaidOutSet | null {
+  const outlines = sizeEntries(family, spec.units, spec.sizes).flatMap((entry) => {
+    const ring = outlineOf(entry, family.table.jawAngleDeg);
+    return ring ? [{ entry, ring }] : [];
+  });
+  if (outlines.length === 0) return null;
+  const nest = nestOf(family.table, outlines, ctx.gap, ctx.maxWidthMm, ctx.wantsChannel);
+  const rows: Row[] = outlines.map((o, i) => {
+    const placement = nest.placements[i];
+    return { entry: o.entry, placement, placed: placeRing(o.ring, o.entry.lengthMm, placement) };
+  });
+  const span = ctx.wantsChannel ? commonHandleSpan(rows) : null;
+  const extent = ringBounds(rows.flatMap((r) => r.placed));
+  const mid = span ? (span.lo + span.hi) / 2 : 0;
+  return {
+    tools: rows.map((row) => wrenchTool(row, ctx.labelGap)),
+    channel: span && {
+      from: [mid, extent.minY],
+      to: [mid, extent.maxY],
+      width: Math.min(ctx.channelMm.max, span.hi - span.lo),
+      underMm: Math.min(...rows.map((r) => r.entry.openThicknessMm)),
+    },
+  };
+}
+
 /**
- * The cutouts for one tool set: a shaped pocket per tool nested head to tail,
- * an engraved size beside each, and a finger channel across the handles. Null
- * when no size in the spec is in the family's table.
+ * The cutouts for one tool set: a shaped pocket per tool, laid out as its
+ * family lays them, an engraved size beside each, and a finger channel across
+ * them. Null when no size in the spec is in the family's table.
  */
 export function generateToolSet(
   spec: ToolSetSpec,
   family: ToolFamily,
   opts: GenerateOptions
 ): GeneratedToolSet | null {
-  const outlines = sizeEntries(family, spec.units, spec.sizes).flatMap((entry) => {
-    const ring = outlineOf(entry, family.table.jawAngleDeg);
-    return ring ? [{ entry, ring }] : [];
-  });
-  if (outlines.length === 0) return null;
-
   const flare = spec.clearanceMm + TOOL_SET_ENTRY_MM;
-  const gap = TOOL_SET_WALL_MM + 2 * flare + ROUNDING_MARGIN_MM;
   const labelGap = LABEL_GAP_MM + flare;
-  // Sizes past the box tips widen the set after the layout is chosen, on
-  // either side, so the bed limit the layout sees leaves room for them.
+  // Sizes past the tips widen the set after the layout is chosen, on either
+  // side, so the bed limit the layout sees leaves room for them.
   const widestLabel = Math.max(
     0,
-    ...outlines.map((o) => textElementFootprint(o.entry.key, spec.labelSizeMm).width)
+    ...sizeEntries(family, spec.units, spec.sizes).map(
+      (entry) => textElementFootprint(entry.key, spec.labelSizeMm).width
+    )
   );
   const labelRoom = spec.labelSizeMm > 0 ? 2 * (widestLabel + labelGap) : 0;
-  const nest = nestOf(
-    family.table,
-    outlines,
-    gap,
-    (opts.maxWidthMm ?? Infinity) - labelRoom,
-    spec.fingerChannel
-  );
-  const rows: Row[] = outlines.map((o, i) => {
-    const placement = nest.placements[i];
-    return { entry: o.entry, placement, placed: placeRing(o.ring, o.entry.lengthMm, placement) };
-  });
+  const ctx: LayoutContext = {
+    gap: TOOL_SET_WALL_MM + 2 * flare + ROUNDING_MARGIN_MM,
+    labelGap,
+    maxWidthMm: (opts.maxWidthMm ?? Infinity) - labelRoom,
+    wantsChannel: spec.fingerChannel,
+    channelMm: { min: MIN_CHANNEL_MM, max: FINGER_WIDTH_MM },
+    widestLabelMm: widestLabel,
+  };
+  const laid =
+    family.id === 'hexKey'
+      ? layOutHexKeys(sizeEntries(family, spec.units, spec.sizes), ctx)
+      : layOutWrenches(spec, family, ctx);
+  if (!laid) return null;
+  const { tools } = laid;
 
-  const pockets = rows.map((row) => pocketFor(row, spec, opts));
-  const channel = spec.fingerChannel ? channelFor(rows, opts) : null;
+  const pockets = tools.map((tool) => pocketFor(tool, spec, opts));
+  const channel = spec.fingerChannel ? channelFor(laid.channel, opts) : null;
 
-  const blockers: OutlineRing[] = rows.map((r) => r.placed);
-  if (channel) {
-    blockers.push(
-      rectRing(
-        channel.x + channel.width / 2,
-        channel.y + channel.depth / 2,
-        channel.width,
-        channel.depth
-      )
-    );
-  }
+  const blockers: OutlineRing[] = tools.map((tool) => tool.ring);
+  const channelArea = channel ? channelRing(channel) : null;
+  if (channelArea) blockers.push(channelArea);
   const labels: Cutout[] = [];
   if (spec.labelSizeMm > 0) {
-    rows.forEach((row, i) => {
-      const caption = row.entry.key;
+    tools.forEach((tool, i) => {
+      const caption = tool.key;
       const size = textElementFootprint(caption, spec.labelSizeMm);
-      const spot = labelSpot(row, size, blockers, labelGap);
+      const spot = labelSpot(tool, size, blockers, labelGap);
       if (!spot) {
         pockets[i] = { ...pockets[i], label: caption, engraveLabel: true, textAnchor: 'center' };
         return;
@@ -365,21 +457,22 @@ export function generateToolSet(
   }
 
   const all = [...pockets, ...(channel ? [channel] : []), ...labels];
-  const b = ringBounds(
-    all.flatMap((c): OutlineRing => {
+  const b = ringBounds([
+    ...[...pockets, ...labels].flatMap((c): OutlineRing => {
       const pad = c.clearance ?? 0;
       return [
         [c.x - pad, c.y - pad],
         [c.x + c.width + pad, c.y + c.depth + pad],
       ];
-    })
-  );
+    }),
+    ...(channelArea ?? []),
+  ]);
   return {
     cutouts: all.map((c) => shiftCutout(c, -b.minX, -b.minY)),
     width: b.maxX - b.minX,
     depth: b.maxY - b.minY,
     deepestCutMm: Math.max(
-      ...rows.map(({ entry }) => Math.max(entry.boxHeightMm, entry.openThicknessMm))
+      ...tools.map((tool) => Math.max(tool.cutDepth, tool.deepWell?.cutDepth ?? 0))
     ),
     channelDropped: spec.fingerChannel && channel === null,
   };

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import en from '@/i18n/locales/en';
+import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { generateToolSet } from '@/shared/toolSets/generateToolSet';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { pocketRows } from './pocketRows';
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
@@ -173,6 +176,36 @@ describe('pocketRows', () => {
       'Sizes: 1/2',
       'Fit clearance: 0.4 mm',
     ]);
+  });
+
+  it('measures a hex key set with a tilted channel as the generator does', () => {
+    const recipe: ToolSetSpec = {
+      family: 'hexKey',
+      units: 'sae',
+      sizes: [...(TOOL_FAMILIES.hexKey.presets.sae.at(1) ?? [])],
+      style: 'flat',
+      clearanceMm: 0.4,
+      labelSizeMm: 5,
+      fingerChannel: true,
+    };
+    let n = 0;
+    const set = generateToolSet(recipe, TOOL_FAMILIES.hexKey, {
+      setId: 'S1',
+      idFor: () => `c${n++}`,
+      names: { pocket: (s) => s, channel: '' },
+    });
+    if (!set) throw new Error('expected a set');
+    expect(set.cutouts.find((c) => c.shape === 'slot')?.rotation).not.toBe(0);
+    const [row] = pocketRows(
+      [
+        ...set.cutouts.map((c) => ({ path: `cutouts.${c.id}`, from: null, to: c })),
+        { path: 'cutoutToolSets.S1', from: null, to: recipe },
+      ],
+      t
+    );
+    const mm = (v: number) => (Math.round(v * 100) / 100).toString();
+    expect(row.text).toBe('Add a tool set: Hex keys 0.050 to 3/8 in');
+    expect(row.details[0]).toBe(`${mm(set.width)} × ${mm(set.depth)} mm at x 0, y 0`);
   });
 
   it("names each arrange op by the editor's label for its tool, before the pockets it moves", () => {

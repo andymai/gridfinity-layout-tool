@@ -22,6 +22,9 @@ describe('toolSetName', () => {
     expect(toolSetName({ ...spec, units: 'sae', sizes: ['1/2', '3/8'] }, t)).toBe(
       'binDesigner.toolSets.groupNameSae(3/8-1/2)'
     );
+    expect(toolSetName({ ...spec, family: 'hexKey', sizes: ['10', '2.5', '5'] }, t)).toBe(
+      'binDesigner.toolSets.groupNameHexKeyMetric(2.5-10)'
+    );
   });
 });
 

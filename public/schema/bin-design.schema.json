@@ -1214,7 +1214,7 @@
       "required": ["family", "units", "sizes", "style", "clearanceMm", "labelSizeMm"],
       "properties": {
         "family": {
-          "enum": ["combinationWrench"],
+          "enum": ["combinationWrench", "hexKey"],
           "x-constant": { "enum": "TOOL_FAMILY_IDS" },
           "description": "The tool family, which picks the outline and the size table."
         },
@@ -1239,7 +1239,7 @@
         "style": {
           "enum": ["flat"],
           "x-constant": { "enum": "TOOL_SET_STYLES" },
-          "description": "How the tools sit. 'flat': shaped pockets, nested head to tail."
+          "description": "How the tools sit. 'flat': shaped pockets, nested as the family lays them out (wrenches head to tail, hex keys L inside L)."
         },
         "clearanceMm": {
           "type": "number",

@@ -384,7 +384,16 @@ export const DESIGNER_OPTION_RECORDS: readonly DesignerOptionRecord[] = [
     labelKey: 'binDesigner.toolSets.addTitle',
     section: 'bd-interior',
     target: TOOL_SET_TARGET,
-    keywords: ['wrench set', 'spanner', 'tool set', 'tool holder', 'shadow board'],
+    keywords: [
+      'wrench set',
+      'spanner',
+      'hex key',
+      'allen key',
+      'allen wrench',
+      'tool set',
+      'tool holder',
+      'shadow board',
+    ],
   },
   {
     id: 'opt-interior-solid',

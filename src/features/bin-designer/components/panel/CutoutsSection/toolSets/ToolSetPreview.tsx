@@ -32,6 +32,7 @@ export function ToolSetPreview({ set }: ToolSetPreviewProps) {
               width={c.width}
               height={c.depth}
               rx={Math.min(c.width, c.depth) / 2}
+              transform={`rotate(${c.rotation} ${x(c.x + c.width / 2)} ${y(c.y + c.depth / 2)})`}
               className="fill-accent/15"
             />
           );

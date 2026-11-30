@@ -7,12 +7,11 @@ import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
  * never stored, so it follows the sizes and the app's language.
  */
 export function toolSetName(spec: ToolSetSpec, t: TFunction): string {
-  const sizes = sizeEntries(TOOL_FAMILIES[spec.family], spec.units, spec.sizes);
+  const family = TOOL_FAMILIES[spec.family];
+  const sizes = sizeEntries(family, spec.units, spec.sizes);
   const from = sizes.at(0)?.key ?? '';
   const to = sizes.at(-1)?.key ?? '';
-  return spec.units === 'metric'
-    ? t('binDesigner.toolSets.groupNameMetric', { from, to })
-    : t('binDesigner.toolSets.groupNameSae', { from, to });
+  return t(family.text.group[spec.units], { from, to });
 }
 
 /** Group display names: a typed name, else a tool set's derived one. */
