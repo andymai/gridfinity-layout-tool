@@ -5,7 +5,7 @@ import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
-import { OBJECT_DEFS, OPEN_MAPS, designRules } from './designRules';
+import { LIST_FIELDS, OBJECT_DEFS, OPEN_MAPS, OR_VALUE, designRules } from './designRules';
 
 type Schema = Record<string, unknown>;
 
@@ -68,40 +68,74 @@ function objectPaths(def: string, prefix: string, out: Map<string, string>): Map
   return out;
 }
 
-/** The maps inside the object settings: keys that hold entries, such as wall sides, not settings. */
-function mapPaths(objects: ReadonlyMap<string, string>): string[] {
+/** The kinds of value that a subschema takes, through `$ref`, `anyOf` and `oneOf`. */
+function kindsOf(subschema: Schema): Set<string> {
+  const kinds = new Set<string>();
+  if (typeof subschema.$ref === 'string') kinds.add(defOf(subschema) === null ? 'value' : 'object');
+  const type = subschema.type;
+  for (const name of Array.isArray(type) ? type : type === undefined ? [] : [type]) {
+    if (name !== 'null') kinds.add(name === 'array' || name === 'object' ? name : 'value');
+  }
+  if (Array.isArray(subschema.enum)) kinds.add('value');
+  for (const key of ['anyOf', 'oneOf'] as const) {
+    const options = subschema[key];
+    if (Array.isArray(options))
+      for (const option of options as Schema[]) kindsOf(option).forEach((kind) => kinds.add(kind));
+  }
+  return kinds;
+}
+
+/** The keys of each object setting, with their subschemas, as `[path, subschema]`. */
+function keysUnder(objects: ReadonlyMap<string, string>): [string, Schema][] {
   return [...objects].flatMap(([path, def]) =>
     Object.entries((schema.$defs[def].properties ?? {}) as Record<string, Schema>)
-      .filter(
-        ([, subschema]) => 'additionalProperties' in subschema || 'propertyNames' in subschema
-      )
-      .map(([key]) => `${path}.${key}`)
+      .map(([key, subschema]): [string, Schema] => [`${path}.${key}`, subschema])
+      .filter(([key]) => !SKIPPED.includes(key))
   );
 }
 
 const rules = designRules({ defaults: () => ({ ...DEFAULT_BIN_PARAMS }), t: (key) => key });
 
-describe('designRules keys', () => {
+describe('designRules shapes', () => {
   const paths = [...objectPaths('BinParams', '', new Map())];
+  const keys = keysUnder(new Map(paths));
+  const sorted = (list: Iterable<string>): string[] => [...list].sort();
 
   it('names each object setting of the bin design schema, and no other path', () => {
-    expect([...OBJECT_DEFS.keys()].sort()).toEqual(paths.map(([path]) => path).sort());
+    expect(sorted(OBJECT_DEFS.keys())).toEqual(sorted(paths.map(([path]) => path)));
   });
 
   it.each(paths)('%s holds the keys of %s', (path, def) => {
-    const keys = rules.keys(path.replaceAll('*', '0'));
-    expect(keys).toEqual((SCHEMA_KEYS as Record<string, readonly string[]>)[def]);
+    expect(rules.shape(path.replaceAll('*', '0'))).toMatchObject({
+      kind: 'object',
+      keys: (SCHEMA_KEYS as Record<string, readonly string[]>)[def],
+    });
   });
 
-  it('takes any key in a map, such as the lip colors, and names each map of the schema', () => {
-    expect(rules.keys('featureColors.lip.cells')).toBeNull();
-    expect([...OPEN_MAPS].sort()).toEqual(mapPaths(new Map(paths)).sort());
+  it('names each map, each list and each setting that also takes a plain value', () => {
+    const maps = keys.filter(([, sub]) => 'additionalProperties' in sub || 'propertyNames' in sub);
+    const lists = keys.filter(([, sub]) => kindsOf(sub).has('array'));
+    const either = paths.filter(([path]) => {
+      const parent = path.slice(0, path.lastIndexOf('.'));
+      const key = path.slice(path.lastIndexOf('.') + 1);
+      const owner = parent === '' ? 'BinParams' : OBJECT_DEFS.get(parent);
+      const sub = (schema.$defs[owner ?? '']?.properties as Record<string, Schema> | undefined)?.[
+        key
+      ];
+      return sub !== undefined && kindsOf(sub).has('value');
+    });
+    expect(sorted(OPEN_MAPS)).toEqual(sorted(maps.map(([path]) => path)));
+    expect(sorted(LIST_FIELDS)).toEqual(sorted(lists.map(([path]) => path)));
+    expect(sorted(OR_VALUE)).toEqual(sorted(either.map(([path]) => path)));
   });
 
-  it('holds a plain value or a list in each other key of an object setting', () => {
-    expect(rules.keys('label.textStyle.font')).toBe('value');
-    expect(rules.keys('compartments.stash')).toBe('value');
-    expect(rules.keys('width')).toBeNull();
+  it('holds a plain value in each other key of an object setting, and in each list item', () => {
+    expect(rules.shape('featureColors.lip.cells')).toBeNull();
+    expect(rules.shape('label.textStyle.font')).toEqual({ kind: 'value' });
+    expect(rules.shape('label.rowTexts')).toEqual({ kind: 'list' });
+    expect(rules.shape('label.rowTexts.0')).toEqual({ kind: 'value' });
+    expect(rules.shape('compartments.stash.0')).toMatchObject({ kind: 'object' });
+    expect(rules.shape('width')).toBeNull();
   });
 });
 
@@ -128,17 +162,33 @@ describe('a design change with a key that its setting does not have', () => {
     expect(reason('compartments.stash', [{ w: 1, h: 1, bogus: 1 }])).toBe(
       'compartments.stash.0.bogus is not a bin design setting.'
     );
+    expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
+      'surfaceText.wallStyles.front.bogus is not a bin design setting.'
+    );
+  });
+
+  it('refuses a value of the wrong kind, and a path inside a plain value', () => {
     expect(reason('label.textStyle', [{ notASetting: 1 }])).toBe(
       'label.textStyle holds an object of settings.'
     );
     expect(reason('label.textStyle.font.notASetting', 1)).toBe(
-      'label.textStyle.font holds a single value or a list, so a path cannot go inside it.'
+      'label.textStyle.font holds a single value, so a path cannot go inside it.'
     );
     expect(reason('label.textStyle', { font: { notASetting: 1 } })).toBe(
-      'label.textStyle.font holds a single value or a list, not an object.'
+      'label.textStyle.font holds a single value, not a list or an object.'
     );
-    expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
-      'surfaceText.wallStyles.front.bogus is not a bin design setting.'
+    expect(reason('label.textStyle', { font: [{ notASetting: 1 }] })).toBe(
+      'label.textStyle.font holds a single value, not a list or an object.'
+    );
+    expect(reason('label.textStyle.font', [{ notASetting: 1 }])).toBe(
+      'label.textStyle.font holds a single value, not a list or an object.'
+    );
+    expect(reason('label.rowTexts', 'Front')).toBe('label.rowTexts holds a list.');
+  });
+
+  it('takes a plain value where the setting also takes one, such as one lip color', () => {
+    expect(reason('featureColors.lip', '#336699')).not.toMatch(
+      /holds (a single value|a list|an object of settings)|is not a bin design setting/
     );
   });
 });

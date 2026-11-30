@@ -6,6 +6,12 @@ import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './se
 
 type Settings = Record<string, unknown>;
 
+/** An object with these keys (also a plain value where `orValue`), a list, or one plain value. */
+export type SettingShape =
+  | { readonly kind: 'object'; readonly keys: readonly string[]; readonly orValue: boolean }
+  | { readonly kind: 'list' }
+  | { readonly kind: 'value' };
+
 /** What the bin designer itself decides about a design, given to the preparer. */
 export interface DesignRules {
   /** The designer's migration, which fills and cleans settings as a load does. */
@@ -21,11 +27,8 @@ export interface DesignRules {
    * compartment grid, checked before the write runs.
    */
   limits(params: Settings): { readonly path: string; readonly reason: string } | null;
-  /**
-   * The keys that the object at `path` may hold; 'value' where the setting
-   * holds a plain value or a list; or null where any key may, as in a map of colors.
-   */
-  keys(path: string): readonly string[] | 'value' | null;
+  /** What the setting at `path` holds, or null where any value may go, as in a map of colors. */
+  shape(path: string): SettingShape | null;
 }
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
@@ -139,14 +142,15 @@ function changedPaths(before: unknown, after: unknown, prefix: string, depth: nu
   );
 }
 
+const INDEX = /^(0|[1-9]\d*)$/;
+
 /**
- * Why `path` or `value` does not fit the object settings that it names: a key
- * that its object does not hold, a value other than an object where the
- * setting is one, or an object or a path inside a plain value. A path goes
- * into a list only where `params` holds one. Null at the changed path
- * removes the setting.
+ * Why `path` or `value` does not fit the shape of the settings that it names:
+ * a key that its object does not hold, a value of another kind, or a path
+ * inside a plain value. A path goes into a list only by the index of an item
+ * that `params` holds. Null removes a setting, so it fits any shape.
  */
-function keyProblem(
+function shapeProblem(
   path: string,
   value: unknown,
   rules: DesignRules,
@@ -155,25 +159,32 @@ function keyProblem(
   const parts = path.split('.');
   for (let end = 1; end < parts.length; end++) {
     const at = parts.slice(0, end).join('.');
-    const allowed = rules.keys(at);
-    if (allowed === 'value' && !Array.isArray(valueAt(params, at))) {
-      return `${at} holds a single value or a list, so a path cannot go inside it.`;
+    const shape = rules.shape(at);
+    const next = parts[end];
+    if (shape?.kind === 'value')
+      return `${at} holds a single value, so a path cannot go inside it.`;
+    if (shape?.kind === 'list' && !(INDEX.test(next) && Array.isArray(valueAt(params, at)))) {
+      return `${at} holds a list. Set it whole, or name an item that it holds by its index.`;
     }
-    if (allowed !== null && allowed !== 'value' && !allowed.includes(parts[end])) {
-      return `${at}.${parts[end]} is not a bin design setting.`;
+    if (shape?.kind === 'object' && !shape.keys.includes(next)) {
+      return `${at}.${next} is not a bin design setting.`;
     }
   }
   const walk = (at: string, item: unknown): string | null => {
-    const allowed = rules.keys(at);
-    if (allowed === 'value' && isPlain(item))
-      return `${at} holds a single value or a list, not an object.`;
-    const object = allowed !== null && allowed !== 'value' ? allowed : null;
-    if (object !== null && item !== null && !isPlain(item))
+    if (item === null) return null;
+    const shape = rules.shape(at);
+    const plain = typeof item !== 'object';
+    if (shape?.kind === 'value' && !plain)
+      return `${at} holds a single value, not a list or an object.`;
+    if (shape?.kind === 'list' && !Array.isArray(item)) return `${at} holds a list.`;
+    if (shape?.kind === 'object' && !isPlain(item) && !(shape.orValue && plain)) {
       return `${at} holds an object of settings.`;
-    if (item === null || typeof item !== 'object') return null;
+    }
+    if (plain) return null;
     for (const [key, inner] of Object.entries(item)) {
-      if (object !== null && !object.includes(key))
+      if (shape?.kind === 'object' && !shape.keys.includes(key)) {
         return `${at}.${key} is not a bin design setting.`;
+      }
       const found = walk(`${at}.${key}`, inner);
       if (found !== null) return found;
     }
@@ -215,8 +226,8 @@ export function prepareDesignChanges(
     if (locked !== undefined) return refused(change.path, lockedReason(locked));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
-    const keys = keyProblem(change.path, change.value, rules, params);
-    if (keys !== null) return refused(change.path, keys);
+    const shape = shapeProblem(change.path, change.value, rules, params);
+    if (shape !== null) return refused(change.path, shape);
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {
       return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);

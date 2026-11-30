@@ -1,4 +1,4 @@
-import type { DesignRules } from '@/agent/reader/designChanges';
+import type { DesignRules, SettingShape } from '@/agent/reader/designChanges';
 import { valueAt } from '@/agent/reader/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
@@ -222,6 +222,41 @@ export const OPEN_MAPS: ReadonlySet<string> = new Set([
   'surfaceText.wallFaces',
 ]);
 
+/** The lists inside the object settings. Each other key holds one plain value. */
+export const LIST_FIELDS: ReadonlySet<string> = new Set([
+  ...[
+    'cells',
+    'compartmentTexts',
+    'labelPlateWidths',
+    'labelIcons',
+    'compartmentColors',
+    'compartmentColorScopes',
+    'floorRaises',
+    'drawnUnitCells',
+    'stash',
+    'backgroundIds',
+  ].map((key) => `compartments.${key}`),
+  'compartments.stash.*.cells',
+  'slotConfig.customGrid.cells',
+  'label.rowTexts',
+  'pullTab.walls',
+  'scoop.sides',
+]);
+
+/** Object settings that also take one plain value, such as a single lip color. */
+export const OR_VALUE: ReadonlySet<string> = new Set(['featureColors.lip', 'featureColors.lidLip']);
+
+function shapeOf(path: string): SettingShape | null {
+  const at = path.replace(/\.\d+(?=\.|$)/g, '.*');
+  const def = OBJECT_DEFS.get(at);
+  if (def !== undefined)
+    return { kind: 'object', keys: SCHEMA_KEYS[def], orValue: OR_VALUE.has(at) };
+  if (LIST_FIELDS.has(at)) return { kind: 'list' };
+  const parent = at.slice(0, Math.max(0, at.lastIndexOf('.')));
+  if (at.endsWith('.*')) return LIST_FIELDS.has(parent) ? { kind: 'value' } : null;
+  return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? { kind: 'value' } : null;
+}
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
 function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
   const next = patch.compartments;
@@ -261,14 +296,7 @@ export function designRules(options: {
     check: (params) => checkDesign(asParams(params), options.t),
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
-    keys: (path) => {
-      const at = path.replace(/\.\d+(?=\.|$)/g, '.*');
-      const def = OBJECT_DEFS.get(at);
-      if (def !== undefined) return SCHEMA_KEYS[def];
-      const parent = at.slice(0, Math.max(0, at.lastIndexOf('.')));
-      // Each other key of an object setting holds a plain value or a list.
-      return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? 'value' : null;
-    },
+    shape: shapeOf,
     write: (params, patch) => {
       const base = asParams(params);
       const written = paramsAfterSet(base, withGrid(base, patch));

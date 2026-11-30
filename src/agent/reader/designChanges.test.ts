@@ -30,7 +30,8 @@ const rules: DesignRules = {
   defaults: () => DEFAULTS,
   limits: (params) =>
     Number(params.width) > 100 ? { path: 'width', reason: 'Width goes up to 100.' } : null,
-  keys: (path) => (path === 'label' ? ['enabled', 'width'] : null),
+  shape: (path) =>
+    path === 'label' ? { kind: 'object', keys: ['enabled', 'width'], orValue: false } : null,
   // Holds a cutout fill under the rim, derives the cutout depths from the
   // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {
