@@ -57,6 +57,12 @@ export interface ZoneSpace {
   readonly onBins: boolean;
   readonly ceiling: number;
   readonly budget: ZoneBudget;
+  /**
+   * Gather the free space: the score counts free regions, and a back group
+   * rests on the bins in front of it instead of on the back edge. Off for v3
+   * plan links, which keep their layout.
+   */
+  readonly compact: boolean;
 }
 
 export interface ZonePack {
@@ -225,6 +231,12 @@ function firstFit(
   { relaxed = false, fromBack = false } = {}
 ): { x: number; y: number } | null {
   const { cols, rows } = space;
+  const rests = (x: number, y: number): boolean => {
+    if (!fromBack || !space.compact || y === 0) return true;
+    for (let i = x; i < x + block.width; i++)
+      if (state.occ[(y - 1) * cols + i] === BIN) return true;
+    return false;
+  };
   const tallest = Math.max(...block.spots.map((s) => s.item.height));
   const last = rows - block.depth;
   for (let row = 0; row <= last; row++) {
@@ -243,7 +255,7 @@ function firstFit(
         sums[y * (cols + 1) + x1] -
         sums[y1 * (cols + 1) + x] +
         sums[y * (cols + 1) + x];
-      if (open === block.width * block.depth) return { x, y };
+      if (open === block.width * block.depth && rests(x, y)) return { x, y };
     }
   }
   return null;
@@ -362,6 +374,7 @@ function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): numbe
   const { placed } = state;
   spend(space.budget, placed.length * placed.length);
   let useOrder = 0;
+  let wrongWay = 0;
   let inversions = 0;
   let reach = 0;
   let right = 0;
@@ -376,6 +389,7 @@ function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): numbe
       if (a.item.group === b.item.group && a.item.use !== b.item.use) {
         const [more, less] = a.item.use < b.item.use ? [a, b] : [b, a];
         if (less.rect.y < more.rect.y + more.rect.depth) useOrder++;
+        if (less.rect.y + less.rect.depth <= more.rect.y) wrongWay++;
       }
       if (!xOverlap(a.rect, b.rect)) continue;
       const [front, rear] =
@@ -391,7 +405,44 @@ function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): numbe
     }
   }
   const extra = [...state.blocks.values()].reduce((sum, n) => sum + n - 1, 0);
-  return [state.unplaced.length, extra, useOrder, state.held, inversions, reach, right];
+  const rest = [useOrder, state.held, inversions, reach, right];
+  return space.compact
+    ? [
+        state.unplaced.length,
+        extra,
+        wrongWay,
+        exposure(state, space),
+        useOrder,
+        inversions,
+        reach,
+        right,
+      ]
+    : [state.unplaced.length, extra, ...rest];
+}
+
+/**
+ * How much free space touches bins: the edges between an open cell, a hole
+ * held inside a block included, and a bin. Free space against the drawer's
+ * walls costs nothing, so the least exposure is one compact area at an edge.
+ */
+function exposure(state: State, space: ZoneSpace): number {
+  const { cols, rows } = space;
+  spend(space.budget, cols * rows);
+  const open = (at: number): boolean =>
+    space.level[at] >= 0 && !(space.onBins && space.level[at] === 0) && state.occ[at] !== BIN;
+  let edges = 0;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const at = y * cols + x;
+      if (x + 1 < cols && open(at) !== open(at + 1)) {
+        if (state.occ[open(at) ? at + 1 : at] === BIN) edges++;
+      }
+      if (y + 1 < rows && open(at) !== open(at + cols)) {
+        if (state.occ[open(at) ? at + cols : at] === BIN) edges++;
+      }
+    }
+  }
+  return edges;
 }
 
 const compareScores = (a: readonly number[], b: readonly number[]): number => {
@@ -427,16 +478,22 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
     const area = group.reduce((sum, i) => sum + i.width * i.depth, 0);
     return group.reduce((sum, i) => sum + of(i) * i.width * i.depth, 0) / area;
   };
-  const order = [...groups].sort(
-    ([g, a], [h, b]) =>
-      weigh(a, (i) => i.use) - weigh(b, (i) => i.use) ||
-      weigh(a, (i) => i.height) - weigh(b, (i) => i.height) ||
-      g - h
-  );
-
   const count = (group: readonly ZoneItem[], use: number): number =>
     group.filter((i) => i.use === use).length;
-  const back = new Set(order.filter(([, m]) => count(m, 2) > count(m, 0)).map(([g]) => g));
+  const leansBack = (group: readonly ZoneItem[]): number =>
+    count(group, 2) > count(group, 0) ? 1 : 0;
+  const area = (group: readonly ZoneItem[]): number =>
+    group.reduce((sum, i) => sum + i.width * i.depth, 0);
+  // Gathering the free space packs the largest blocks first, front groups
+  // before back ones; v3 keeps its order by use, then height.
+  const order = [...groups].sort(([g, a], [h, b]) =>
+    space.compact
+      ? leansBack(a) - leansBack(b) || area(b) - area(a) || g - h
+      : weigh(a, (i) => i.use) - weigh(b, (i) => i.use) ||
+        weigh(a, (i) => i.height) - weigh(b, (i) => i.height) ||
+        g - h
+  );
+  const back = new Set(order.filter(([, m]) => leansBack(m) === 1).map(([g]) => g));
   let beam: State[] = [start];
   for (const [group, members] of order) {
     const fromBack = back.has(group);

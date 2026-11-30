@@ -23,7 +23,7 @@ describe('runPlanLayout', () => {
       'In the stash, not placed: Extra (no room left on its layer).'
     );
     expect(result.plan?.stashed).toEqual([{ label: 'Extra', reason: 'no room left on its layer' }]);
-    expect(result.plan?.link).toMatch(/^https:\/\/example\.test\/#plan=v3\./);
+    expect(result.plan?.link).toMatch(/^https:\/\/example\.test\/#plan=v4\./);
   });
 
   it('names the categories with their colors when the plan gives them', () => {

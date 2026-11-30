@@ -7,9 +7,10 @@ import type { PlanInput } from './planInput';
 
 /**
  * The newest link version that this app reads, and the one it writes. A link
- * before v3 places its bins largest first, as the answer that gave it did.
+ * opens with the placement of its own version, as the answer that gave it
+ * drew: largest first before v3, and zones without gathered free space at v3.
  */
-export const PLAN_LINK_VERSION = 3;
+export const PLAN_LINK_VERSION = 4;
 /** Longest encoded plan, so a link stays far below what browsers and chat apps cut. */
 export const PLAN_LINK_MAX_CHARS = 6144;
 export const PLAN_HASH_PREFIX = '#plan=';
@@ -117,5 +118,6 @@ export async function decodePlanLink(
   if (!parsed.success) {
     return err({ kind: 'invalid', issues: parsed.error.issues.map((issue) => issue.message) });
   }
-  return ok({ input: parsed.data, arrangement: version < 3 ? 'largest-first' : 'zones' });
+  const arrangement = version < 3 ? 'largest-first' : version === 3 ? 'zones-v3' : 'zones';
+  return ok({ input: parsed.data, arrangement });
 }
