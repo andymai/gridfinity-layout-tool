@@ -1,0 +1,41 @@
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_cbdce95362cca9::t_2a8dbc50456ce6 173,180,184,193
+src/features/bin-designer/hooks/useDesignerInit.storageFailure.test.ts
+  s_cbdce95362cca9::t_611723ea2c668a 17-18,21-22,24
+  s_cbdce95362cca9::t_15c661f498d7d1 13
+  s_cbdce95362cca9::t_eb6b44b19950d9 48
+  s_cbdce95362cca9::t_3f79285831f463 122-151
+  s_0eaada1aff8e6a::t_d0bb0af13c2b7c 23
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_cbdce95362cca9::t_45c4d70a961d97 151-153,156-157,166-167
+  s_cbdce95362cca9::t_9385d9115a9c37 155
+  s_cbdce95362cca9::t_8d9e3cafd9bfa2 86-88,91-94
+  s_cbdce95362cca9::t_d954e410311e2a 127
+  s_cbdce95362cca9::t_33ff4207311cbc 165
+  s_cbdce95362cca9::t_4a56564b36a01b 184
+  s_cbdce95362cca9::t_5b1de5d1494442 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9731a338cfa318530cd613a2cf452cc5d9c53b3d",
+  "prompts": {},
+  "sessions": {
+    "s_0eaada1aff8e6a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18064946-4471-43f0-a5e5-f15b03b56205",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
