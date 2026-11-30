@@ -7,6 +7,7 @@ import {
   drawerFitInput,
   listMyDesignsInput,
   proposeBaseplateChangesInput,
+  proposeCutoutChangesInput,
   proposeDesignChangesInput,
   listMyLayoutsInput,
   planLayoutInput,
@@ -168,6 +169,12 @@ const APP_ONLY_TOOLS: readonly Anthropic.Beta.BetaToolUnion[] = [
     description:
       "Change the bin design open in the bin designer, or make a new design. Read the open design with read_my_design first, and name each setting by its path in that read, such as height, label.enabled or walls.left.depth, with values in the units that the read names; null removes an optional setting. The cutouts belong to the cutout editor, so this tool does not set them. The bin designer shows the change as a preview, and the reader applies it with one click; one Undo in the designer reverts it, and placed bins that link to the design resize with it. The app checks each value with the designer's own rules and refuses a value out of range: fix it and call again. It refuses a variant of another design: change the parent instead. Use it only when the reader asks you to change a design or make one.",
     input_schema: inputSchema(proposeDesignChangesInput),
+  },
+  {
+    name: 'propose_cutout_changes',
+    description:
+      "Add, change or remove pockets on the floor of the bin design open in the bin designer. Read the pockets with read_my_cutouts first, and name a pocket by its id from that read. Each change sets one field of a pocket (x, y, width, depth and cutDepth in mm, rotation in degrees clockwise, or label), removes a pocket with null, or adds a rectangle, circle, slot or polygon at new.1, new.2 and so on. A path, a mesh, a caption or a knife slot keeps its size, and a knife slot turns only by quarter turns. The board shows the change as ghost pockets, and the reader applies it with one click; one Undo in the designer reverts it. The app checks each value with the cutout editor's own limits and refuses one that does not fit: fix it and call again. Only a solid bin cuts pockets. Use it only when the reader asks you to change the pockets.",
+    input_schema: inputSchema(proposeCutoutChangesInput),
   },
 ];
 

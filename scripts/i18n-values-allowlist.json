@@ -364,7 +364,9 @@
     "askAi.title",
     "askAi.beta",
     "askAi.send",
-    "askAi.change.group.size"
+    "askAi.change.group.size",
+    "askAi.pockets.field",
+    "askAi.pockets.place"
   ],
   "valuePatterns": [
     "^\\{[\\w,\\s]+\\}$",

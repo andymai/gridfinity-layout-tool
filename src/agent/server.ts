@@ -72,6 +72,15 @@ export {
 } from './contract/designChanges';
 export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './contract/designChanges';
 export {
+  CUTOUT_CHANGES_DECLINED,
+  CUTOUT_CHANGES_UNAVAILABLE,
+  PROPOSE_CUTOUT_CHANGES,
+  formatProposeCutoutChanges,
+  proposeCutoutChangesData,
+  proposeCutoutChangesInput,
+} from './contract/cutoutChanges';
+export type { ProposeCutoutChangesData, ProposeCutoutChangesInput } from './contract/cutoutChanges';
+export {
   CUTOUT_READER_LIMITS,
   POCKET_SHAPES,
   READ_MY_CUTOUTS,
