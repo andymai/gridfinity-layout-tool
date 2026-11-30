@@ -1,0 +1,34 @@
+src/agent/tools/planLayout.ts
+  s_cbdce95362cca9::t_3ca07831d525f8 110-114
+src/shared/plan/zonePack.test.ts
+  s_cbdce95362cca9::t_0660f405f9dc2d 2,7,9
+  s_cbdce95362cca9::t_dbca8923e40b29 289-351
+src/shared/plan/zonePack.ts
+  s_cbdce95362cca9::t_c4b230f484b010 35-37,163,238
+  s_cbdce95362cca9::t_70185e80ab587a 151,155-157,160-161,166
+  s_cbdce95362cca9::t_062f301054193a 162,193,221,236-237,242-243,250-251,442,448
+  s_cbdce95362cca9::t_745c6940d56c34 23-34,38-43,54
+  s_cbdce95362cca9::t_7e6ee9e032a0b5 354,356,444,450
+src/shared/plan/buildPlanLayout.ts
+  s_cbdce95362cca9::t_c8c11f894c71c5 17-18,27,30,195-196,199,204,207-221,280-281,351,395,398-399,409-410,423-425,429,432,434-435,441,443,445-446,487-488,492,505-508,516
+  s_cbdce95362cca9::t_059dc31a6cceae 436-440
+  s_cbdce95362cca9::t_3b0bc93b743d68 489-491,493-504
+  s_cbdce95362cca9::t_3ca07831d525f8 31
+  s_cbdce95362cca9::t_e73e3638c2a605 28-29,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "69a08f55844e9725d3dc4eb5e533f48dc439b8e1",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
