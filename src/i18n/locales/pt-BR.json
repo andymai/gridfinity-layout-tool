@@ -5994,7 +5994,7 @@
   "askAi.change.previewingPockets": "O designer de caixas mostra a mudança, e o editor de recortes marca os encaixes como fantasmas.",
   "askAi.pockets.add": "Adicionar {pocket}, {place}",
   "askAi.pockets.addSet": "Adicionar um jogo de ferramentas: {set}",
-  "askAi.pockets.smallestBin": "Menor caixa: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Menor caixa: {width} × {depth} unidades",
   "askAi.pockets.remove": "Remover {pocket}, {place}",
   "askAi.pockets.change": "Alterar {pocket}, {place}",
   "askAi.pockets.named": "{shape} «{label}»",

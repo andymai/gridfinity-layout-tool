@@ -47,17 +47,46 @@ function targetsOf(params: BinParams, ids: readonly string[] | undefined): reado
   return expandSelectionToGroups(all, chosen);
 }
 
+type Size = { readonly width: number; readonly depth: number };
+type Placed = Readonly<Record<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>>>;
+
+/** Whether every copy that shows stands on the floor of the bin at `size`, packed as placed. */
+function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
+  const cutouts = params.cutouts.map((c) =>
+    c.id in placed ? translateCutoutPreview(c, placed[c.id]) : c
+  );
+  const board = binBoard({ ...params, ...size, cutouts });
+  return !copiesOf(cutouts, true).some((copy) => isCutoutOffBoard(copy.cutout, board));
+}
+
 /**
- * The editor's own packing of every pocket, started from the smallest bin, so
- * its grow loop picks the size, as the phone's tool list packs.
+ * The smallest bin, no larger than this one on either side, that the editor's
+ * packing holds every pocket in. The packing makes its rows as wide as the
+ * floor and grows the depth, so each width that this bin allows gets a try.
+ * With none smaller, the pockets pack on this bin as it is.
  */
-function smallestPacking(params: BinParams, turn: boolean | undefined) {
+function smallestPacking(
+  params: BinParams,
+  turn: boolean | undefined
+): { readonly size: Size; readonly placements: Placed } {
   const halfGrid = useDesignerStore.getState().ui.halfGridMode;
-  const start = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
-  const packing = packIntoBin({ ...params, width: start, depth: start }, halfGrid, {
-    turn: turn ?? true,
-  });
-  return { ...packing, size: packing.size ?? { width: start, depth: start } };
+  const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
+  const start = step;
+  const pack = (width: number, depth: number) =>
+    packIntoBin({ ...params, width, depth }, halfGrid, { turn: turn ?? true });
+  let best: { readonly size: Size; readonly placements: Placed } | null = null;
+  for (let width = start; width <= params.width + 1e-9; width += step) {
+    const packing = pack(width, start);
+    const size = packing.size ?? { width, depth: start };
+    if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
+    if (!standsIn(params, size, packing.placements)) continue;
+    if (best === null || size.width * size.depth < best.size.width * best.size.depth) {
+      best = { size, placements: packing.placements };
+    }
+  }
+  if (best !== null) return best;
+  const here = { width: params.width, depth: params.depth };
+  return { size: here, placements: pack(here.width, here.depth).placements };
 }
 
 /** Where one arrange tool moves the pockets, as its control in the workspace header does. */

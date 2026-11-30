@@ -28,6 +28,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
   ARRANGE_GAP_MAX_MM: 20,
+  /** The bin sizes that the designer takes, in grid units, in half-unit steps. */
+  BIN_UNITS: { min: 0.5, max: 16 },
   /** Less plastic than this between two cuts, or in a wall, prints weak; the pocket checks' floor. */
   WALL_MIN_MM: 1.2,
 } as const;
@@ -187,6 +189,22 @@ export type ProposeCutoutChangesInput = z.infer<typeof proposeCutoutChangesInput
 // against a runaway number: a write that Apply made must always reach the model.
 const count = z.number().int().min(0).max(100_000);
 
+const binSide = <P extends 'width' | 'depth'>(path: P) =>
+  z
+    .object({
+      path: z.literal(path),
+      value: z
+        .number()
+        .min(CUTOUT_CHANGE_LIMITS.BIN_UNITS.min)
+        .max(CUTOUT_CHANGE_LIMITS.BIN_UNITS.max)
+        .refine((units) => Number.isInteger(units * 2), 'Whole or half units.'),
+    })
+    .strict();
+
+/** A bin size as propose_design_changes takes it: a width, then a depth. */
+export const binRoom = z.tuple([binSide('width'), binSide('depth')]);
+export type BinRoom = z.infer<typeof binRoom>;
+
 const roomList = z
   .array(roomChange)
   .min(1)
@@ -211,7 +229,7 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       changed: count,
       removed: count,
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
-      room: roomList.optional(),
+      room: binRoom.optional(),
     })
     .strict(),
   z

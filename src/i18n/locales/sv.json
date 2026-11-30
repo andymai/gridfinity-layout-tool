@@ -5994,7 +5994,7 @@
   "askAi.change.previewingPockets": "Behållardesignern visar ändringen, och urtagsredigeraren markerar facken som spöken.",
   "askAi.pockets.add": "Lägg till {pocket}, {place}",
   "askAi.pockets.addSet": "Lägg till en verktygssats: {set}",
-  "askAi.pockets.smallestBin": "Minsta låda: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Minsta låda: {width} × {depth} enheter",
   "askAi.pockets.remove": "Ta bort {pocket}, {place}",
   "askAi.pockets.change": "Ändra {pocket}, {place}",
   "askAi.pockets.named": "{shape} ”{label}”",

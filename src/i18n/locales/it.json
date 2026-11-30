@@ -5994,7 +5994,7 @@
   "askAi.change.previewingPockets": "Il progettista di contenitori mostra la modifica, e l’editor dei ritagli segna le tasche come fantasmi.",
   "askAi.pockets.add": "Aggiungi {pocket}, {place}",
   "askAi.pockets.addSet": "Aggiungi un set di utensili: {set}",
-  "askAi.pockets.smallestBin": "Contenitore più piccolo: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Contenitore più piccolo: {width} × {depth} unità",
   "askAi.pockets.remove": "Rimuovi {pocket}, {place}",
   "askAi.pockets.change": "Modifica {pocket}, {place}",
   "askAi.pockets.named": "{shape} «{label}»",

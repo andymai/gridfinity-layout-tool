@@ -103,6 +103,7 @@ export {
 export type {
   ArrangeOp,
   ArrangeOpKind,
+  BinRoom,
   NewPocket,
   NewToolSet,
   ProposeCutoutChangesData,

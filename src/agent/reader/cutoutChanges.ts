@@ -6,7 +6,7 @@ import {
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
+import type { BinRoom, NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import {
@@ -90,7 +90,7 @@ export type PreparedCutouts =
       readonly rows: readonly PocketRow[];
       readonly changes: readonly SettingDiff[];
       /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
-      readonly room?: readonly RoomChange[];
+      readonly room?: BinRoom;
     }
   | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
 
@@ -337,6 +337,7 @@ function applyChange(
   if (field === undefined) {
     if (value !== null)
       return { path, reason: 'A pocket id alone takes null, which removes the pocket.' };
+    run.moved.delete(id);
     return { params: rules.remove(params, id) };
   }
   if (!FIELDS.has(field)) {
@@ -357,6 +358,8 @@ function applyChange(
   }
   const problem = fieldProblem(named, value);
   if (problem !== null) return { path, reason: problem };
+  // A pocket placed by this change is checked by the single-change rules, not as an op's.
+  if (named === 'x' || named === 'y' || named === 'rotation') run.moved.delete(id);
   return { params: rules.update(params, id, { [named]: value }) };
 }
 
@@ -490,18 +493,18 @@ function prepareOn(
   const recipes = Object.entries(recipesOf(after))
     .filter(([id]) => !Object.hasOwn(recipesBefore, id))
     .map(([id, spec]) => ({ path: `cutoutToolSets.${id}`, from: null, to: spec }));
-  const changes = [
-    ...opChanges(set, run.fits),
-    ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
-    ...recipes,
-  ];
-  const current = { width: Number(after.width), depth: Number(after.depth) };
-  let room: RoomChange[] | undefined;
+  let room: BinRoom | undefined;
   try {
-    room = fitRoom(current, run.fits, replay);
+    room = fitRoom(after, run.fits, rules);
   } catch {
     room = undefined;
   }
+  const changes = [
+    // The card names the smallest bin only where Apply names it too.
+    ...opChanges(set, room ? run.fits : new Map()),
+    ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
+    ...recipes,
+  ];
   return {
     kind: 'preview',
     params: after,

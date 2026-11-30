@@ -5832,7 +5832,7 @@
   "askAi.change.previewingPockets": "ビンデザイナーに変更が表示され、カットアウトエディターでポケットがゴーストとして示されます。",
   "askAi.pockets.add": "{pocket}を追加（{place}）",
   "askAi.pockets.addSet": "工具セットを追加：{set}",
-  "askAi.pockets.smallestBin": "最小のビン：{width} × {depth}",
+  "askAi.pockets.smallestBin": "最小のビン：{width} × {depth} ユニット",
   "askAi.pockets.remove": "{pocket}を削除（{place}）",
   "askAi.pockets.change": "{pocket}を変更（{place}）",
   "askAi.pockets.named": "{shape}「{label}」",

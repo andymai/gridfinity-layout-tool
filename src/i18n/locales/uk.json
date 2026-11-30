@@ -6318,7 +6318,7 @@
   "askAi.change.previewingPockets": "Конструктор контейнерів показує зміну, а редактор вирізів позначає гнізда як привиди.",
   "askAi.pockets.add": "Додати {pocket}, {place}",
   "askAi.pockets.addSet": "Додати набір інструментів: {set}",
-  "askAi.pockets.smallestBin": "Найменший контейнер: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Найменший контейнер: {width} × {depth} одиниць",
   "askAi.pockets.remove": "Прибрати {pocket}, {place}",
   "askAi.pockets.change": "Змінити {pocket}, {place}",
   "askAi.pockets.named": "{shape} «{label}»",

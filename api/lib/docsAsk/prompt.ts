@@ -96,13 +96,13 @@ const UNIT_WORDS: Readonly<Record<PlanCommand['unit'], string>> = {
   u: 'units',
 };
 
+const ARRANGE_RULES =
+  "The reader used the /arrange command. Read the pockets with read_my_cutouts, then call propose_cutout_changes once with the arrangement: fit.1 packs every pocket as for the smallest bin, and arrange.1, align.1, distribute.1 and center.1 follow what the reader asked for. The app's checks keep the pockets apart and clear of the walls, so fix a refused arrangement and call again. Say in one or two sentences what the arrangement does. When a fit leaves a smaller bin, name its size, and change the bin only with propose_design_changes, after the reader asks for it.";
+
 /**
  * Fixed guidance for a task command from the panel's command menu. Only
  * checked numbers and the reader's quoted words reach the model.
  */
-const ARRANGE_RULES =
-  "The reader used the /arrange command. Read the pockets with read_my_cutouts, then call propose_cutout_changes once with the arrangement: fit.1 packs every pocket as for the smallest bin, and arrange.1, align.1, distribute.1 and center.1 follow what the reader asked for. The app's checks keep the pockets apart and clear of the walls, so fix a refused arrangement and call again. Say in one or two sentences what the arrangement does. When a fit leaves a smaller bin, name its size, and change the bin only with propose_design_changes, after the reader asks for it.";
-
 function commandRules(command: AskCommand): string {
   if (command.name === 'check') return checkRules(command.mode, command.findings);
   if (command.name === 'arrange') return ARRANGE_RULES;

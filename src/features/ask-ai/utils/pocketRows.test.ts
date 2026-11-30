@@ -196,7 +196,7 @@ describe('pocketRows', () => {
       ['align.1', 'Center vertically', []],
       ['distribute.1', 'Distribute vertically', []],
       ['center.1', 'Center in bin', []],
-      ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5']],
+      ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
       ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20', ['X position: 2 mm → 4 mm']],
     ]);
   });

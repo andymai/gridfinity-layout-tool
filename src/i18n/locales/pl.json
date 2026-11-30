@@ -6318,7 +6318,7 @@
   "askAi.change.previewingPockets": "Projektant pojemników pokazuje zmianę, a edytor wycięć oznacza gniazda jako duchy.",
   "askAi.pockets.add": "Dodaj {pocket}, {place}",
   "askAi.pockets.addSet": "Dodaj zestaw narzędzi: {set}",
-  "askAi.pockets.smallestBin": "Najmniejszy pojemnik: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Najmniejszy pojemnik: {width} × {depth} jednostek",
   "askAi.pockets.remove": "Usuń {pocket}, {place}",
   "askAi.pockets.change": "Zmień {pocket}, {place}",
   "askAi.pockets.named": "{shape} „{label}”",

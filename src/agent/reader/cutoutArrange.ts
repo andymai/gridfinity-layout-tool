@@ -2,10 +2,12 @@ import { ARRANGE_OPS, CUTOUT_CHANGE_LIMITS, arrangeOps } from '@/agent/contract'
 import type {
   ArrangeOp,
   ArrangeOpKind,
+  BinRoom,
   ProposeCutoutChangesData,
   RoomChange,
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
+import type { DesignRules } from './designChanges';
 
 type Settings = Record<string, unknown>;
 
@@ -320,17 +322,25 @@ export function opChanges(
 
 /**
  * The smaller bin that a fit leaves the pockets in, as propose_design_changes
- * takes it, when the call goes through at that size; else nothing.
+ * takes it, when the design that Apply writes stands in it: the designer
+ * takes the size, every copy stays on the floor, and no check is added.
  */
 export function fitRoom(
-  current: Size,
+  after: Settings,
   fits: ReadonlyMap<string, Size>,
-  replay: Replay | null
-): RoomChange[] | undefined {
+  rules: ArrangeRules & { readonly design: DesignRules }
+): BinRoom | undefined {
   const smallest = [...fits.values()].at(-1);
-  if (smallest === undefined || replay === null) return undefined;
-  if (smallest.width >= current.width && smallest.depth >= current.depth) return undefined;
-  if (replay(smallest)?.outcome !== 'applied') return undefined;
+  if (smallest === undefined) return undefined;
+  const current = { width: Number(after.width), depth: Number(after.depth) };
+  const within = smallest.width <= current.width && smallest.depth <= current.depth;
+  const smaller = smallest.width < current.width || smallest.depth < current.depth;
+  if (!within || !smaller) return undefined;
+  const shrunk = rules.design.write(after, { ...smallest });
+  if (rules.design.check(shrunk) !== null) return undefined;
+  if (rules.offFloor(shrunk).ids.length > 0) return undefined;
+  const had = new Set(rules.issues(after).map(key));
+  if (rules.issues(shrunk).some((issue) => !had.has(key(issue)))) return undefined;
   return [
     { path: 'width', value: smallest.width },
     { path: 'depth', value: smallest.depth },

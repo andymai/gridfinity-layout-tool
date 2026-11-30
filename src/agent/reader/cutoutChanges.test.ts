@@ -666,6 +666,18 @@ describe('an arrange op', () => {
     });
   });
 
+  it('checks a pocket by the single-change rules once a later change sets its place', () => {
+    expect(
+      runOps([
+        { path: 'center.1', value: { ids: ['p1'], axis: 'x' } },
+        { path: 'p1.x', value: 85 },
+      ])
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.x', reason: expect.stringContaining('start off the floor') },
+    });
+  });
+
   it('runs no arrange check for a change without an op', () => {
     let checked = false;
     const watched: CutoutRules = {
@@ -706,6 +718,14 @@ describe('a fit op', () => {
     const done = fit(tighter);
     expect(done).toMatchObject({ kind: 'preview' });
     expect(done).not.toHaveProperty('room');
+  });
+
+  it('names no bin that is larger on one side, and shows the smallest bin only when it names one', () => {
+    const deeper: CutoutRules = { ...rules, smallestBin: () => ({ width: 3, depth: 3 }) };
+    const done = fit(deeper);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done).not.toHaveProperty('room');
+    expect(done.changes.at(0)).toEqual({ path: 'fit.1', from: null, to: { kind: 'fit' } });
   });
 
   it('refuses a bin with a custom footprint, which this tool does not size', () => {

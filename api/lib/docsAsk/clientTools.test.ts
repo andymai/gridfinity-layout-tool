@@ -350,6 +350,19 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
     expect(clientRun(pockets, input, { callId: 'c', status: 'shared', data })?.content).toContain(
       'call propose_design_changes with target "open" and set [{"path":"width","value":2},{"path":"depth","value":1}]'
     );
+    // Only a width and a depth that the designer takes, in that order.
+    for (const bad of [
+      [room[1], room[0]],
+      [room[0]],
+      [...room, { path: 'height', value: 3 }],
+      [{ path: 'width', value: 2.3 }, room[1]],
+      [{ path: 'width', value: 40 }, room[1]],
+    ]) {
+      const refused = { ...data, room: bad };
+      expect(
+        clientRun(pockets, input, { callId: 'c', status: 'shared', data: refused })
+      ).toBeNull();
+    }
   });
 
   it('takes the counts of an Apply that moves many pockets, so a written change always reaches the model', () => {

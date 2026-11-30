@@ -5994,7 +5994,7 @@
   "askAi.change.previewingPockets": "Der Bin-Designer zeigt die Änderung, und der Ausschnitt-Editor markiert die Taschen als Geister.",
   "askAi.pockets.add": "{pocket} hinzufügen, {place}",
   "askAi.pockets.addSet": "Werkzeugsatz hinzufügen: {set}",
-  "askAi.pockets.smallestBin": "Kleinster Behälter: {width} × {depth}",
+  "askAi.pockets.smallestBin": "Kleinster Behälter: {width} × {depth} Einheiten",
   "askAi.pockets.remove": "{pocket} entfernen, {place}",
   "askAi.pockets.change": "{pocket} ändern, {place}",
   "askAi.pockets.named": "{shape} „{label}“",

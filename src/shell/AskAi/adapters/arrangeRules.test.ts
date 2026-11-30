@@ -5,6 +5,7 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
@@ -14,6 +15,7 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
 import { MIN_MATERIAL_MM } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
+import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
@@ -119,6 +121,10 @@ describe('arrangeRules', () => {
       expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
     );
     expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+    expect(CUTOUT_CHANGE_LIMITS.BIN_UNITS).toEqual({
+      min: DESIGNER_CONSTRAINTS.MIN_DIMENSION,
+      max: DESIGNER_CONSTRAINTS.MAX_DIMENSION,
+    });
   });
 
   it('refuses an op that puts a pocket on another one, which the checks leave alone as drawn', () => {
@@ -369,6 +375,61 @@ describe('arrangeRules', () => {
       kind: 'refused',
       data: { path: 'center.1', reason: expect.stringContaining('"r" past the floor') },
     });
+  });
+
+  // Each pocket's own box against the floor at a size, apart from the floor check that the rules use.
+  const holds = (design: Settings, size: { width: number; depth: number }) => {
+    const { innerW, innerD } = cutoutInterior({ ...DEFAULT_BIN_PARAMS, ...size });
+    return cutouts(design).every((c) => {
+      const b = getRotatedBounds(c);
+      return (
+        b.minX >= -1e-6 && b.minY >= -1e-6 && b.maxX <= innerW + 1e-6 && b.maxY <= innerD + 1e-6
+      );
+    });
+  };
+  const squares = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      pocket(`p${i}`, 2 + (i % 5) * 24, 2 + Math.floor(i / 5) * 24, { width: 20, depth: 20 })
+    );
+
+  it.each([
+    ['12 squares on a 4 x 4 bin', 4, 4, 12],
+    ['40 squares on a 6 x 6 bin', 6, 6, 40],
+  ])(
+    'finds a bin no larger than this one for %s, and the pockets stand in it',
+    (_, width, depth, n) => {
+      useDesignerStore.getState().setParams({ width, depth, cutouts: squares(n) });
+      const input = { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] };
+      const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+      if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+      const room = packed.room ?? [];
+      const size = {
+        width: room.find((c) => c.path === 'width')?.value ?? width,
+        depth: room.find((c) => c.path === 'depth')?.value ?? depth,
+      };
+      expect(size.width).toBeLessThanOrEqual(width);
+      expect(size.depth).toBeLessThanOrEqual(depth);
+      expect(holds(packed.params, size)).toBe(true);
+    }
+  );
+
+  it('names no smaller bin that the pockets do not stand in once an op after the fit moves them', () => {
+    useDesignerStore.getState().setParams({ width: 6, depth: 5, cutouts: squares(2) });
+    const input = {
+      summary: 'Pack and center',
+      set: [
+        { path: 'fit.1', value: {} },
+        { path: 'center.1', value: { axis: 'both' } },
+      ],
+    };
+    const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    if (packed.room === undefined) return;
+    const size = {
+      width: packed.room.find((c) => c.path === 'width')?.value ?? 6,
+      depth: packed.room.find((c) => c.path === 'depth')?.value ?? 5,
+    };
+    expect(holds(packed.params, size)).toBe(true);
   });
 
   it('packs for the smallest bin, and the design tool takes the bin that it names', () => {

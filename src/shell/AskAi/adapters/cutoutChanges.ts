@@ -204,6 +204,6 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
     added: count('add'),
     changed: count('change'),
     removed: count('remove'),
-    ...(prepared.room ? { room: [...prepared.room] } : {}),
+    ...(prepared.room ? { room: prepared.room } : {}),
   };
 }
