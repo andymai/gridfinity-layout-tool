@@ -1,0 +1,47 @@
+src/shell/AskAi/adapters/arrangeRules.ts
+  s_cbdce95362cca9::t_aa8ed0ea87feb5 323
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_962395d63ecd0b 11
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_79bcb8b644832c 119
+src/features/ask-ai/commands/commands.test.ts
+  s_cbdce95362cca9::t_13bf9e96438488 126-127,136-138
+src/agent/contract/commands.ts
+  s_cbdce95362cca9::t_97e62db3dd3891 41
+src/features/bin-designer/components/OutlineCleanup/OutlineCleanupControls.tsx
+  s_cbdce95362cca9::t_74c5bc53b52fb1 37-39,64,130
+src/shared/generation/meshRefs.ts
+  s_cbdce95362cca9::t_932d99ed8389f5 201,206,208-229
+src/agent/reader/cutoutArrange.ts
+  s_cbdce95362cca9::t_7ff857cc9bbfea 183,188,191,193-202,206
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_ffb3cfb5d1239e 487
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_e664b0abd57cb5 92-94,106,223,352,374
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_cbdce95362cca9::t_64afcf997ae13b 58
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_cbdce95362cca9::t_5506297e13fbf3 56,62
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_cbea9218160087 48,50,193
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_fb65d151b4cf7e 176
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_67356f4fa44ec9 468,530
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5c1ec469e1c8c74f0e36bad74e6e2fc54685dd7e",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
