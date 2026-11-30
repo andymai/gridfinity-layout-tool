@@ -7,6 +7,7 @@ import {
   type MirrorAxisKind,
   type MirrorKeep,
 } from '@/shared/outlineCleanup';
+import { ROUND_MAX_MM, SIMPLIFY_MAX_MM } from './cleanupFrame';
 
 interface OutlineCleanupControlsProps {
   readonly settings: CleanupSettings;
@@ -33,9 +34,6 @@ const SIDE_KEYS = {
   top: 'binDesigner.cutouts.outline.keep.top',
   bottom: 'binDesigner.cutouts.outline.keep.bottom',
 } as const;
-
-const SIMPLIFY_MAX_MM = 2;
-const ROUND_MAX_MM = 5;
 
 export function OutlineCleanupControls({
   settings,

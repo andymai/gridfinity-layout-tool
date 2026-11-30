@@ -5993,6 +5993,7 @@
   "askAi.command.planGridSize": "Mřížka má na každé straně 0,5 až 50 jednotek, v celých nebo polovičních jednotkách, například /plan 6x4.",
   "askAi.command.check": "Spustit kontroly tohoto nástroje a vysvětlit, co zjistí",
   "askAi.command.arrange": "Rozmístit a zarovnat kapsy a najít nejmenší box",
+  "askAi.command.smooth": "Vyčistit obkreslené obrysy, nikdy těsněji, než jsou",
   "askAi.command.checkFailed": "Kontroly se nepodařilo spustit. Ověř, že jsi online, a zkus /check znovu.",
   "askAi.command.checkNothing": "Tady není co kontrolovat. Otevři jedno ze svých rozvržení nebo binů a zkus /check znovu.",
   "askAi.command.unknown": "Příkaz /{name} tu není. Napiš / a zobrazí se příkazy.",

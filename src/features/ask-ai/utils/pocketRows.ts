@@ -129,6 +129,26 @@ function repeatOf(pocket: Pocket, t: TFunction): string[] {
 const SET_PATH = 'cutoutToolSets.';
 const OP_PATH = /^(arrange|align|distribute|center|fit)\.[1-9][0-9]?$/;
 const FIX_PATH = /^applyFix\.[1-9][0-9]?$/;
+const SMOOTH_PATH = /^smooth\.[1-9][0-9]?$/;
+
+/** The line for an Outline cleanup: the editor's section label, with the settings that it uses. */
+function smoothRow(path: string, op: unknown, t: TFunction): PocketChangeRow[] {
+  if (!isPocket(op)) return [];
+  const mm = (key: string, value: unknown) =>
+    typeof value === 'number' && value > 0 ? [`${t(key)}: ${valueOf(value, ' mm')}`] : [];
+  return [
+    {
+      key: path,
+      text: t('binDesigner.cutouts.outline.section'),
+      details: [
+        ...mm('binDesigner.cutouts.outline.simplify', op.simplify),
+        ...(op.curves === true ? [t('binDesigner.cutouts.outline.curves')] : []),
+        ...(op.straighten === true ? [t('binDesigner.cutouts.outline.straighten')] : []),
+        ...mm('binDesigner.cutouts.outline.roundInside', op.roundInside),
+      ],
+    },
+  ];
+}
 
 /** The line for an editor fix: the label of the check list's own Fix button; the pocket follows. */
 function fixRow(path: string, fix: unknown, t: TFunction): PocketChangeRow[] {
@@ -279,6 +299,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
   return changes.flatMap((change): PocketChangeRow[] => {
     if (OP_PATH.test(change.path)) return opRow(change.path, change.to, t);
     if (FIX_PATH.test(change.path)) return fixRow(change.path, change.to, t);
+    if (SMOOTH_PATH.test(change.path)) return smoothRow(change.path, change.to, t);
     if (change.path.startsWith(SET_PATH)) return [];
     const before = isPocket(change.from) ? change.from : null;
     const after = isPocket(change.to) ? change.to : null;

@@ -5669,6 +5669,7 @@
   "askAi.command.planGridSize": "グリッドは各辺 0.5〜50 ユニットで、整数または 0.5 刻みです。例: /plan 6x4",
   "askAi.command.check": "このツールのチェックを実行し、結果を説明",
   "askAi.command.arrange": "ポケットを並べて揃え、最小のビンを探す",
+  "askAi.command.smooth": "トレースした輪郭を整える（今より狭くはしない）",
   "askAi.command.checkFailed": "チェックを実行できませんでした。オンラインであることを確認してから、もう一度 /check を試してください。",
   "askAi.command.checkNothing": "ここにはチェックするものがありません。自分のレイアウトかビンを開いてから、もう一度 /check を試してください。",
   "askAi.command.unknown": "ここには /{name} コマンドはありません。/ を入力するとコマンドが表示されます。",

@@ -16,6 +16,12 @@ import { withTextFootprint } from '@/shared/utils/cutoutLabel';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { releaseMovedParts, setsWithParts } from '@/features/bin-designer/utils/toolSetMembership';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { cleanOutline, NO_CLEANUP } from '@/shared/outlineCleanup';
+import {
+  drawnRegion,
+  storedPatch,
+} from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
+import { isSelfIntersecting } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometrySegments';
 import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
@@ -104,6 +110,25 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     },
     update,
     ...arrangeRules(update),
+    // As the Outline section's cleanup, with the pocket never tighter than it was.
+    smooth: (params, op) => {
+      const cutout = listOf(params).find((c) => c.id === op.id);
+      const region = cutout?.shape === 'path' ? drawnRegion(cutout) : null;
+      if (!cutout || !region) return { outcome: 'notPath' };
+      const cleaned = cleanOutline(region, {
+        ...NO_CLEANUP,
+        simplify: op.simplify,
+        curves: op.curves ?? false,
+        straighten: op.straighten ?? false,
+        roundInside: op.roundInside ?? 0,
+        neverInward: true,
+      });
+      if (!cleaned || isSelfIntersecting(cleaned.path)) return { outcome: 'none' };
+      return {
+        outcome: 'smoothed',
+        params: update(params, op.id, storedPatch(cleaned, cutout.rotation)),
+      };
+    },
     // As the check list's Fix button on the issue of that kind.
     fix: (params, id, kind) => {
       const issuesOf = (design: Settings) => {

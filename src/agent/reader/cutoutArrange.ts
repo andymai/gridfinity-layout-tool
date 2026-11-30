@@ -5,6 +5,7 @@ import type {
   BinRoom,
   ProposeCutoutChangesData,
   RoomChange,
+  SmoothOp,
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 import type { DesignRules } from './designChanges';
@@ -99,6 +100,8 @@ export interface ArrangeRun {
   readonly placed: Set<string>;
   /** The editor's fixes that the changes apply, by path, for the card. */
   readonly fixes: Map<string, PocketFixKind>;
+  /** The Outline cleanups that the changes run, by path, for the card. */
+  readonly smooths: Map<string, SmoothOp>;
 }
 
 /** The fixes that the editor's pocket checks offer. */

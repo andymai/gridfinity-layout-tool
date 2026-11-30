@@ -93,6 +93,7 @@ export {
   POCKET_FIELDS,
   PROPOSE_CUTOUT_CHANGES,
   applyFixOp,
+  smoothOp,
   arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
@@ -110,6 +111,7 @@ export type {
   ProposeCutoutChangesData,
   ProposeCutoutChangesInput,
   RoomChange,
+  SmoothOp,
 } from './cutoutChanges';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';

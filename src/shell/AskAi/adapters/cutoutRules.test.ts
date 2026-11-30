@@ -14,6 +14,20 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSection/useTypeSection';
 import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
+import {
+  ROUND_MAX_MM,
+  SIMPLIFY_MAX_MM,
+} from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
+import type { PathPoint } from '@/features/bin-designer/types';
+import {
+  cleanOutline,
+  inwardDeviation,
+  NO_CLEANUP,
+  type CleanupSettings,
+  type Region,
+} from '@/shared/outlineCleanup';
+import { handMadeOutlines, tracedOutlines } from '@/shared/outlineCleanup/testing/cleanupFixtures';
+import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/cutoutOutline';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -100,6 +114,124 @@ describe('cutoutRules', () => {
     expect(CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM).toBe(MIN_CUTOUT_SIZE);
     expect(CUTOUT_CHANGE_LIMITS.LABEL).toBe(TEXT_MAX_LENGTH);
     expect(NAMED_IN_ADAPTER).toBe(PROPOSE_CUTOUT_CHANGES);
+    expect(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_MAX_MM).toBe(SIMPLIFY_MAX_MM);
+    expect(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_MAX_MM).toBe(ROUND_MAX_MM);
+  });
+});
+
+describe('an Outline cleanup', () => {
+  /**
+   * What still counts as no inward deviation at all, in mm. Turning an outline into the
+   * bin and back moves its points by float rounding, and where a squared edge sits on the
+   * outermost point that it squares, the gauge's exact test reads that as a miss of half its
+   * 0.02 mm sample spacing. A fit that strays reads far past it, as the test below shows.
+   */
+  const NONE_MM = 0.01 + 1e-3;
+  const corner = (p: { x: number; y: number }): PathPoint => ({
+    x: p.x,
+    y: p.y,
+    handleIn: null,
+    handleOut: null,
+    symmetric: false,
+  });
+  const traced = (region: Region, rotation: number): Cutout => {
+    const xs = region.outline.map((p) => p.x);
+    const ys = region.outline.map((p) => p.y);
+    const [x, y] = [Math.min(...xs), Math.min(...ys)];
+    return pocket('t', {
+      shape: 'path',
+      x,
+      y,
+      width: Math.max(...xs) - x,
+      depth: Math.max(...ys) - y,
+      rotation,
+      path: region.outline.map(corner),
+      holes: region.holes.length > 0 ? region.holes.map((h) => h.map(corner)) : undefined,
+    });
+  };
+  // The pocket as the builder cuts it, turned about the middle of its stored size.
+  const cut = (c: Cutout): Region => ({
+    outline: (cutoutOutlineRing(c) ?? []).map(([x, y]) => ({ x, y })),
+    holes: cutoutHoleRings(c).map((ring) => ring.map(([x, y]) => ({ x, y }))),
+  });
+  // The same with its curves kept, so the gauge flattens them as finely as it needs.
+  const curved = (c: Cutout) => {
+    const [cx, cy] = [c.x + c.width / 2, c.y + c.depth / 2];
+    const handle = (h: PathPoint['handleIn']) => {
+      if (!h) return null;
+      const [dx, dy] = rotateAbout(h.dx, h.dy, 0, 0, c.rotation);
+      return { dx, dy };
+    };
+    const turn = (ring: readonly PathPoint[]) =>
+      ring.map((p) => {
+        const [x, y] = rotateAbout(p.x, p.y, cx, cy, c.rotation);
+        return { ...p, x, y, handleIn: handle(p.handleIn), handleOut: handle(p.handleOut) };
+      });
+    return { path: turn(c.path ?? []), holes: (c.holes ?? []).map(turn) };
+  };
+  const SETTINGS = [
+    { simplify: 0.5, curves: true },
+    { simplify: 1, straighten: true },
+    { simplify: 0.3, roundInside: 2 },
+  ];
+  const OUTLINES: [string, Region][] = [...tracedOutlines(), ...handMadeOutlines()];
+  const smoothOf = (region: Region, rotation: number, op: (typeof SETTINGS)[number]) =>
+    cutoutRules(DESIGN_RULES).smooth({ cutouts: [traced(region, rotation)] }, { id: 't', ...op });
+
+  it('cleans a traced pocket through the tool, with the cleanup on the card before the pocket', () => {
+    const [, blob] = handMadeOutlines().find(([name]) => name === 'a lumpy blob') ?? [];
+    if (!blob) throw new Error('no blob');
+    const inBin = (p: { x: number; y: number }) => ({ x: p.x + 60, y: p.y + 60 });
+    const original = traced({ outline: blob.outline.map(inBin), holes: [] }, 0);
+    useDesignerStore.getState().setParams({ width: 3, depth: 3, cutouts: [original] });
+    const op = { id: 't', simplify: 0.5, curves: true };
+    const prepared = prepareCutoutChanges(
+      params(),
+      { summary: 'Smooth', set: [{ path: 'smooth.1', value: op }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (prepared.kind !== 'preview') throw new Error(JSON.stringify(prepared));
+    expect(prepared.changes.map((change) => change.path)).toEqual(['smooth.1', 'cutouts.t']);
+    const after = (prepared.params.cutouts as Cutout[])[0];
+    expect(after.path?.length).toBeLessThan(original.path?.length ?? 0);
+    expect(inwardDeviation(curved(after), cut(original))).toBeLessThan(NONE_MM);
+  });
+
+  it('takes only a path pocket', () => {
+    expect(cutoutRules(DESIGN_RULES).smooth(params(), { id: 'b', simplify: 0.5 })).toEqual({
+      outcome: 'notPath',
+    });
+  });
+
+  // The editor's own fit, without the hold, strays inside these outlines, so the gauge can fail.
+  it('sees a fit that strays inside', () => {
+    let worst = 0;
+    for (const [, region] of OUTLINES) {
+      const original = traced(region, 30);
+      const settings: CleanupSettings = { ...NO_CLEANUP, simplify: 1, straighten: true };
+      const plain = cleanOutline(cut(original), settings);
+      if (plain) worst = Math.max(worst, inwardDeviation(plain, cut(original)));
+    }
+    expect(worst).toBeGreaterThan(0.1);
+  });
+
+  describe.each(OUTLINES)('on %s', (_name, region) => {
+    // A quarter turn keeps straight edges square to the bin, so straighten squares them there too.
+    it.each([0, 30, 90])('cuts a pocket that holds the whole original, turned %i°', (rotation) => {
+      const original = traced(region, rotation);
+      let smoothed = 0;
+      for (const op of SETTINGS) {
+        const step = smoothOf(region, rotation, op);
+        if (step.outcome !== 'smoothed') continue;
+        smoothed += 1;
+        const after = (step.params.cutouts as Cutout[])[0];
+        expect(after.rotation).toBe(rotation);
+        expect(inwardDeviation(curved(after), cut(original)), JSON.stringify(op)).toBeLessThan(
+          NONE_MM
+        );
+      }
+      expect(smoothed).toBeGreaterThan(0);
+    });
   });
 });
 

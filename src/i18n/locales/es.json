@@ -5830,6 +5830,7 @@
   "askAi.command.planGridSize": "Una cuadrícula mide de 0,5 a 50 unidades por lado, en unidades enteras o medias, por ejemplo /plan 6x4.",
   "askAi.command.check": "Ejecutar las comprobaciones de esta herramienta y explicar lo que encuentran",
   "askAi.command.arrange": "Organizar y alinear los huecos, y encontrar el contenedor más pequeño",
+  "askAi.command.smooth": "Limpiar los contornos trazados, nunca más ajustados de lo que son",
   "askAi.command.checkFailed": "No se pudieron ejecutar las comprobaciones. Asegúrate de estar en línea y vuelve a probar /check.",
   "askAi.command.checkNothing": "Aquí no hay nada que revisar. Abre uno de tus diseños o bins y vuelve a probar /check.",
   "askAi.command.unknown": "Aquí no hay ningún comando /{name}. Escribe / para ver los comandos.",

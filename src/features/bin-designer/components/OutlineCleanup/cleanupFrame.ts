@@ -14,6 +14,10 @@ import { getPathBounds } from '../panel/CutoutsSection/pathGeometry';
 /** Flattening step for the dense outline cleanup starts from, in mm. */
 const BASELINE_STEP_MM = 0.05;
 
+/** The widest settings of the cleanup controls, in mm. */
+export const SIMPLIFY_MAX_MM = 2;
+export const ROUND_MAX_MM = 5;
+
 /** `p` turned by `deg` about the origin, the way a cutout is drawn: clockwise for positive. */
 function turn(p: Pt, deg: number): Pt {
   const a = (-deg * Math.PI) / 180;

@@ -95,6 +95,19 @@ const rules: CutoutRules = {
       : { outcome: 'none' },
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
+  // The cleanup takes only the path pocket g1, and finds no outline at a simplify of 2.
+  smooth: (params, op) => {
+    const pocket = list(params).find((p) => p.id === op.id);
+    if (pocket?.shape !== 'path') return { outcome: 'notPath' };
+    if (op.simplify === 2) return { outcome: 'none' };
+    return {
+      outcome: 'smoothed',
+      params: {
+        ...params,
+        cutouts: list(params).map((p) => (p.id === op.id ? { ...p, width: 31 } : p)),
+      },
+    };
+  },
 };
 
 const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
@@ -818,6 +831,66 @@ describe('an editor fix', () => {
       runFix([
         { path: 'applyFix.1', value: { id: 'p1' } },
         { path: 'applyFix.1', value: { id: 'p1' } },
+      ])
+    ).toMatchObject({ data: { reason: expect.stringContaining('already') } });
+  });
+});
+
+describe('an Outline cleanup', () => {
+  const traced: Settings = {
+    cutouts: [
+      ...list(open),
+      { id: 'g1', shape: 'path', x: 5, y: 20, width: 30, rotation: 0, cutDepth: 5 },
+    ],
+  };
+  const runSmooth = (set: { path: string; value: unknown }[]) =>
+    prepareCutoutChanges(traced, { summary: 'Smooth', set }, rules);
+
+  it('runs the cleanup, and lists it before the pocket that it changes', () => {
+    const op = { id: 'g1', simplify: 0.3, curves: true };
+    const done = runSmooth([{ path: 'smooth.1', value: op }]);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.changes.map((change) => change.path)).toEqual(['smooth.1', 'cutouts.g1']);
+    expect(done.changes.at(0)).toEqual({
+      path: 'smooth.1',
+      from: null,
+      to: { kind: 'smooth', ...op },
+    });
+    expect(done.rows.map((r) => [r.kind, r.id])).toEqual([['change', 'g1']]);
+  });
+
+  it('refuses a pocket that is not a path, a cleanup with no outline, and one that changes nothing', () => {
+    expect(runSmooth([{ path: 'smooth.1', value: { id: 'p1', simplify: 0.3 } }])).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('not a traced or drawn outline') },
+    });
+    expect(runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 2 } }])).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('holds the original') },
+    });
+    expect(
+      runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 0, roundInside: 0 } }])
+    ).toMatchObject({ data: { reason: expect.stringContaining('changes nothing') } });
+  });
+
+  it('refuses settings past the cleanup controls, a mirror, a field of the cleanup and a second cleanup of one number', () => {
+    expect(runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 2.5 } }])).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('simplify') },
+    });
+    expect(
+      runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 0.3, roundInside: 6 } }])
+    ).toMatchObject({ data: { reason: expect.stringContaining('roundInside') } });
+    expect(
+      runSmooth([{ path: 'smooth.1', value: { id: 'g1', simplify: 0.3, mirror: 'vertical' } }])
+    ).toMatchObject({ kind: 'refused' });
+    expect(runSmooth([{ path: 'smooth.1.simplify', value: 0.3 }])).toMatchObject({
+      data: { path: 'smooth.1.simplify', reason: expect.stringContaining('whole cleanup') },
+    });
+    expect(runSmooth([{ path: 'smooth.1', value: { id: 'zz', simplify: 0.3 } }])).toMatchObject({
+      data: { reason: 'The floor has no pocket with the id "zz".' },
+    });
+    expect(
+      runSmooth([
+        { path: 'smooth.1', value: { id: 'g1', simplify: 0.3 } },
+        { path: 'smooth.1', value: { id: 'g1', simplify: 0.3 } },
       ])
     ).toMatchObject({ data: { reason: expect.stringContaining('already') } });
   });

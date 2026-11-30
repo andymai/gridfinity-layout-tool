@@ -6152,6 +6152,7 @@
   "askAi.command.planGridSize": "Siatka ma od 0,5 do 50 jednostek na bok, w pełnych lub połówkowych jednostkach, na przykład /plan 6x4.",
   "askAi.command.check": "Uruchom sprawdzenia tego narzędzia i wyjaśnij, co znalazły",
   "askAi.command.arrange": "Rozmieść i wyrównaj gniazda oraz znajdź najmniejszy pojemnik",
+  "askAi.command.smooth": "Wyczyść obrysowane kontury, nigdy ciaśniej, niż są",
   "askAi.command.checkFailed": "Nie udało się uruchomić sprawdzeń. Upewnij się, że masz połączenie, i spróbuj /check ponownie.",
   "askAi.command.checkNothing": "Tu nie ma czego sprawdzać. Otwórz jeden ze swoich układów lub binów i spróbuj /check ponownie.",
   "askAi.command.unknown": "Nie ma tu polecenia /{name}. Wpisz /, aby zobaczyć polecenia.",

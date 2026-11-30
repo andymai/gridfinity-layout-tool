@@ -7074,6 +7074,7 @@ const en: Record<string, string> = {
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.check': 'Run the checks of this tool and explain what they find',
   'askAi.command.arrange': 'Pack and line up the pockets, and find the smallest bin',
+  'askAi.command.smooth': 'Clean up traced outlines, never tighter than they are',
   'askAi.command.checkFailed':
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
