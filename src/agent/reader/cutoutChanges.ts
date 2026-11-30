@@ -338,6 +338,7 @@ function applyChange(
     if (value !== null)
       return { path, reason: 'A pocket id alone takes null, which removes the pocket.' };
     run.moved.delete(id);
+    run.placed.delete(id);
     return { params: rules.remove(params, id) };
   }
   if (!FIELDS.has(field)) {
@@ -358,8 +359,8 @@ function applyChange(
   }
   const problem = fieldProblem(named, value);
   if (problem !== null) return { path, reason: problem };
-  // A pocket placed by this change is checked by the single-change rules, not as an op's.
-  if (named === 'x' || named === 'y' || named === 'rotation') run.moved.delete(id);
+  // A pocket placed by this change is checked by the single-change rules, as well as an op's.
+  if (named === 'x' || named === 'y' || named === 'rotation') run.placed.add(id);
   return { params: rules.update(params, id, { [named]: value }) };
 }
 
@@ -384,7 +385,12 @@ function runChanges(
     } {
   const no = (prepared: PreparedCutouts) => ({ kind: 'refused' as const, prepared });
   const added = new Map<string, string>();
-  const run: ArrangeRun = { heads: new Set(), moved: new Map(), fits: new Map() };
+  const run: ArrangeRun = {
+    heads: new Set(),
+    moved: new Map(),
+    fits: new Map(),
+    placed: new Set(),
+  };
   let params = open;
   try {
     for (const change of set) {
@@ -446,7 +452,8 @@ function prepareOn(
   for (const pocket of cutoutsOf(after)) {
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
-    const place = placeProblem(pocket, was.get(pocket.id), floor, run.moved.has(pocket.id));
+    const arranged = run.moved.has(pocket.id) && !run.placed.has(pocket.id);
+    const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
     if (place !== null) return refused(named, place);
   }
   // The changes again on the bin at a new size, as propose_design_changes would write it.

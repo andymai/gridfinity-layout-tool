@@ -62,7 +62,8 @@ function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
 /**
  * The smallest bin, no larger than this one on either side, that the editor's
  * packing holds every pocket in. The packing makes its rows as wide as the
- * floor and grows the depth, so each width that this bin allows gets a try.
+ * floor, and turns a shape only where it fits the floor it starts from, so
+ * each width and depth that this bin allows gets a try, smallest first.
  * With none smaller, the pockets pack on this bin as it is.
  */
 function smallestPacking(
@@ -75,13 +76,19 @@ function smallestPacking(
   const pack = (width: number, depth: number) =>
     packIntoBin({ ...params, width, depth }, halfGrid, { turn: turn ?? true });
   let best: { readonly size: Size; readonly placements: Placed } | null = null;
+  const area = (size: Size): number => size.width * size.depth;
   for (let width = start; width <= params.width + 1e-9; width += step) {
-    const packing = pack(width, start);
-    const size = packing.size ?? { width, depth: start };
-    if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
-    if (!standsIn(params, size, packing.placements)) continue;
-    if (best === null || size.width * size.depth < best.size.width * best.size.depth) {
-      best = { size, placements: packing.placements };
+    for (let depth = start; depth <= params.depth + 1e-9; depth += step) {
+      if (best !== null && width * depth >= area(best.size)) break;
+      const packing = pack(width, depth);
+      const size = packing.size ?? { width, depth };
+      if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
+      if (!standsIn(params, size, packing.placements)) continue;
+      if (best === null || area(size) < area(best.size)) {
+        best = { size, placements: packing.placements };
+      }
+      // A deeper start at this width only packs into a deeper bin.
+      break;
     }
   }
   if (best !== null) return best;

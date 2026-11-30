@@ -111,7 +111,8 @@ export async function prepareCutoutCall(
   const open = openBin();
   const prepared = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') return settled(base, prepared.data);
-  if (prepared.rows.length === 0) return settled(base, SAME);
+  // A fit can find a smaller bin for pockets that already sit where it packs them.
+  if (prepared.rows.length === 0 && prepared.room === undefined) return settled(base, SAME);
   const data: DesignCallData = {
     tool: 'design',
     pockets: true,
@@ -175,7 +176,12 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
   }
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.rows.length === 0) return SAME;
+  if (prepared.rows.length === 0) {
+    // Nothing to write, so no transaction and no undo step: only the smaller bin to name.
+    return prepared.room
+      ? { outcome: 'applied', added: 0, changed: 0, removed: 0, room: prepared.room }
+      : SAME;
+  }
   if (!sameRows(data, prepared)) {
     return refusal(
       null,

@@ -95,6 +95,8 @@ export interface ArrangeRun {
   readonly moved: Map<string, string>;
   /** The smallest bin of each fit op, by its path. */
   readonly fits: Map<string, Size>;
+  /** Moved pockets whose place a later single change set, which its own rules check too. */
+  readonly placed: Set<string>;
 }
 
 /**
@@ -339,8 +341,8 @@ export function fitRoom(
   const shrunk = rules.design.write(after, { ...smallest });
   if (rules.design.check(shrunk) !== null) return undefined;
   if (rules.offFloor(shrunk).ids.length > 0) return undefined;
-  const had = new Set(rules.issues(after).map(key));
-  if (rules.issues(shrunk).some((issue) => !had.has(key(issue)))) return undefined;
+  const everyPocket = new Map(cutoutsOf(after).map((c) => [c.id, '']));
+  if (addedIssue(rules.issues(after), rules.issues(shrunk), everyPocket)) return undefined;
   return [
     { path: 'width', value: smallest.width },
     { path: 'depth', value: smallest.depth },

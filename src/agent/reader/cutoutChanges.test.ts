@@ -728,6 +728,18 @@ describe('a fit op', () => {
     expect(done.changes.at(0)).toEqual({ path: 'fit.1', from: null, to: { kind: 'fit' } });
   });
 
+  it('names no smaller bin that makes a check that the bin had worse', () => {
+    const walls: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        { kind: 'wall', ids: ['p1'], mm: Number(params.width ?? 1) >= 4 ? 0.8 : 0.5 },
+      ],
+    };
+    const done = fit(walls);
+    expect(done).toMatchObject({ kind: 'preview' });
+    expect(done).not.toHaveProperty('room');
+  });
+
   it('refuses a bin with a custom footprint, which this tool does not size', () => {
     expect(fit({ ...rules, smallestBin: () => null })).toMatchObject({
       kind: 'refused',

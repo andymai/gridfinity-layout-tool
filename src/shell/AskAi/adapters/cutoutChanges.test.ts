@@ -132,3 +132,20 @@ describe('pocket changes on the open design', () => {
     expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
   });
 });
+
+describe('a fit that moves nothing', () => {
+  it('shows its smaller bin, and Apply names it without a write or an undo step', async () => {
+    // p1 already sits where the packing puts it, in a bin larger than it needs.
+    useDesignerStore.getState().setParams({ width: 4, depth: 4 });
+    const packed = await prepared(call([{ path: 'fit.1', value: {} }]));
+    const before = useDesignerStore.getState().params;
+    const steps = useDesignerStore.getState().history.past.length;
+    expect(packed.data).not.toBeNull();
+    expect(packed.settled).toBeUndefined();
+    const result = applyCutoutCall(packed);
+    expect(result).toMatchObject({ outcome: 'applied', added: 0, changed: 0, removed: 0 });
+    expect(result).toHaveProperty('room');
+    expect(useDesignerStore.getState().params).toBe(before);
+    expect(useDesignerStore.getState().history.past).toHaveLength(steps);
+  });
+});

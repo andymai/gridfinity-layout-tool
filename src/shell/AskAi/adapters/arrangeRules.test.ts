@@ -432,6 +432,43 @@ describe('arrangeRules', () => {
     expect(holds(packed.params, size)).toBe(true);
   });
 
+  it('finds the smaller bin that a turned pocket fits, deeper than the first probe', () => {
+    // 70 mm across fits neither way on a 1 x 1 floor, but turned it fits a 1 x 2 one.
+    useDesignerStore.getState().setParams({
+      width: 1,
+      depth: 3,
+      cutouts: [pocket('long', 2, 2, { width: 70, depth: 10 })],
+    });
+    const packed = prepareCutoutChanges(
+      params(),
+      { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(packed).toMatchObject({
+      kind: 'preview',
+      room: [
+        { path: 'width', value: 1 },
+        { path: 'depth', value: 2 },
+      ],
+    });
+  });
+
+  it('keeps a pocket that an op moved in the collision checks after a change sets its x', () => {
+    useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5), pocket('b', 40, 5)] });
+    const input = {
+      summary: 'Center, then line up',
+      set: [
+        { path: 'center.1', value: { ids: ['a'], axis: 'y' } },
+        { path: 'a.x', value: 40 },
+        { path: 'a.y', value: 5 },
+      ],
+    };
+    expect(prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('run into each other') },
+    });
+  });
+
   it('packs for the smallest bin, and the design tool takes the bin that it names', () => {
     useDesignerStore.getState().setParams({
       width: 6,
