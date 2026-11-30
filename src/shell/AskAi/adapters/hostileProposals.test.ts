@@ -381,9 +381,6 @@ function designTodo(hostile: HostileCase): string | null {
   ) {
     return 'the designer and cloud sync check label sizes only while the label is on; a check of an unused label is a product call';
   }
-  if (/\.notASetting(\.|$)/.test(edit.path) || edit.path.endsWith('.prototype')) {
-    return 'a key that the setting does not have is stored as given; the check against the key manifests follows in its own PR';
-  }
   return null;
 }
 
@@ -423,8 +420,17 @@ const designSubject: HostileSubject = {
     { path: 'compartments.compartmentTexts', item: 'M5', indexed: true },
     { path: 'label.rowTexts', item: 'Back', indexed: true },
   ],
-  objects: ['label', 'scoop', 'walls.left', 'lid.retentionMagnet', 'textDefaults'],
-  scalars: ['width', 'label.enabled', 'style'],
+  // label.textStyle is an optional object that the design does not hold yet.
+  objects: [
+    'label',
+    'label.textStyle',
+    'scoop',
+    'walls.left',
+    'lid.retentionMagnet',
+    'textDefaults',
+  ],
+  // label.textStyle.font is a plain value of an object that the design does not hold yet.
+  scalars: ['width', 'label.enabled', 'style', 'label.textStyle.font'],
   texts: ['style', 'label.alignment', 'compartments.compartmentTexts.0', 'label.rowTexts.0'],
   input: settingsInput({ target: 'open' }),
   otherTargets: [{ target: 'd2' }, { designId: 'd2' }],

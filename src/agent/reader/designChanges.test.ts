@@ -30,6 +30,10 @@ const rules: DesignRules = {
   defaults: () => DEFAULTS,
   limits: (params) =>
     Number(params.width) > 100 ? { path: 'width', reason: 'Width goes up to 100.' } : null,
+  shape: (path) =>
+    path === 'label'
+      ? { kind: 'object', keys: ['enabled', 'width'], nullable: [], orValue: false }
+      : null,
   // Holds a cutout fill under the rim, derives the cutout depths from the
   // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {
@@ -104,6 +108,20 @@ describe('prepareDesignChanges', () => {
       kind: 'refused',
       data: { reason: 'drawer is not a bin design setting.' },
     });
+  });
+
+  it('refuses a key that its object does not hold, at its path or inside a value', () => {
+    expect(run([{ path: 'label.color', value: 'red' }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.color', reason: 'label.color is not a bin design setting.' },
+    });
+    expect(
+      run([{ path: 'label', value: { enabled: true, width: 100, color: 'red' } }])
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label', reason: 'label.color is not a bin design setting.' },
+    });
+    expect(run([{ path: 'cutoutConfig.anything', value: 1 }]).kind).not.toBe('refused');
   });
 
   it("refuses the lid's cutouts, set at their path or through the whole lid", () => {
