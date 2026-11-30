@@ -30,6 +30,8 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 
 The assistant chooses the bin sizes in a plan, so treat them as a starting point. The other numbers come from the same code that the app runs.
 
+A plan keeps each category together in its own block of straight rows. Tell the assistant what you use every day, and the plan puts those bins at the front of the drawer.
+
 The tools can't see or change your saved layouts. A plan opens in the layout editor with a banner at the top. Click <Ui k="share.banner.saveToMyLayouts" /> to keep it, as with a [shared layout](../sharing/share-links).
 
 ## Connect the server
