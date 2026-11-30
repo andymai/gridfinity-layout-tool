@@ -99,6 +99,9 @@ const UNIT_WORDS: Readonly<Record<PlanCommand['unit'], string>> = {
 const ARRANGE_RULES =
   "The reader used the /arrange command. Read the pockets with read_my_cutouts, then call propose_cutout_changes once with the arrangement: fit.1 packs every pocket as for the smallest bin, and arrange.1, align.1, distribute.1 and center.1 follow what the reader asked for. The app's checks keep the pockets apart and clear of the walls, so fix a refused arrangement and call again. Say in one or two sentences what the arrangement does. When a fit leaves a smaller bin, name its size, and change the bin only with propose_design_changes, after the reader asks for it.";
 
+const SMOOTH_RULES =
+  'The reader used the /smooth command. Read the pockets with read_my_cutouts, then call propose_cutout_changes once with a smooth.<n> change for each traced or drawn pocket (shape path) that the reader means, or for each one when they name none. Leave out the parts of a tool set, the front shape of a subtract group and the shapes of an exclude group. Clean at most 8 pockets in one call. Start with a small simplify, such as 0.3 mm, and turn on curves for rounded tools and straighten for boxy ones. The cleanup never makes a pocket tighter. Say in one or two sentences what changes.';
+
 /**
  * Fixed guidance for a task command from the panel's command menu. Only
  * checked numbers and the reader's quoted words reach the model.
@@ -106,6 +109,7 @@ const ARRANGE_RULES =
 function commandRules(command: AskCommand): string {
   if (command.name === 'check') return checkRules(command.mode, command.findings);
   if (command.name === 'arrange') return ARRANGE_RULES;
+  if (command.name === 'smooth') return SMOOTH_RULES;
   const size = `${command.width} x ${command.depth} ${UNIT_WORDS[command.unit]}`;
   const what = command.unit === 'u' ? `a grid of ${size}` : `a drawer of ${size}`;
   const holds =

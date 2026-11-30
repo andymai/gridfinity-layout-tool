@@ -13,6 +13,8 @@ import {
 } from '@/features/bin-designer/utils/designPreview';
 import type { BinParams } from '@/features/bin-designer/types';
 import { sameSettings } from '@/agent/reader/settingsPatch';
+import { useLayoutStore } from '@/core/store/layout';
+import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
 import { cutoutRules } from './cutoutRules';
 import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
 import { DESIGN_RULES } from './designerChanges';
@@ -53,13 +55,40 @@ const NOT_SOLID = refusal(
   'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
 );
 
-/** The card, the preview and Apply each prepare here, so each refuses the same way. */
+/** The last call prepared, with what its rules read: the same again gives the same result. */
+let held: {
+  readonly callId: string;
+  readonly input: unknown;
+  readonly reads: readonly unknown[];
+  readonly prepared: PreparedCutouts;
+} | null = null;
+
+/**
+ * The card, the preview and Apply each prepare here, so each refuses the same
+ * way. A call prepares once while the design and what its rules read stay as
+ * they were: cleanups can take seconds of the main thread.
+ */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();
   if (open !== null && !useDesignerStore.getState().params.base.solid) {
     return { kind: 'refused', data: NOT_SOLID };
   }
-  return prepareCutoutChanges(open?.params ?? null, input, rulesFor(callId));
+  const reads = [
+    open?.params ?? null,
+    useDesignerStore.getState().ui.halfGridMode,
+    useLayoutStore.getState().layout.printBedSize,
+    meshOutlinesRevision(),
+  ];
+  if (
+    held?.callId === callId &&
+    held.input === input &&
+    held.reads.every((value, i) => value === reads[i])
+  ) {
+    return held.prepared;
+  }
+  const prepared = prepareCutoutChanges(open?.params ?? null, input, rulesFor(callId));
+  held = { callId, input, reads, prepared };
+  return prepared;
 }
 
 const settled = (

@@ -251,6 +251,22 @@ describe('pocketFindings', () => {
     expect(pocketFindings(missing)).toContainEqual(
       expect.objectContaining({ code: 'pocketsUnchecked', count: 1, names: ['m'] })
     );
+    // An inline model kept with no outline gives the checks nothing to measure either.
+    const empty = {
+      ...params,
+      meshAssets: {
+        ref: {
+          name: 'Drill',
+          data: '',
+          triangleCount: 12,
+          sizeMm: { x: 20, y: 20, z: 5 },
+          outlines: [],
+        },
+      },
+    } as unknown as BinParams;
+    expect(pocketFindings(empty)).toContainEqual(
+      expect.objectContaining({ code: 'pocketsUnchecked', names: ['m'] })
+    );
   });
 
   it('refuses a fix for a pocket that the checks find nothing on', () => {
