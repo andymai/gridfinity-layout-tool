@@ -45,6 +45,7 @@ const open: Settings = {
     { id: 'p1', shape: 'rectangle', x: 5, y: 5, label: '', rotation: 0, cutDepth: 5 },
     { id: 'm1', shape: 'mesh', x: 30, y: 5, rotation: 0, cutDepth: 5 },
     { id: 'k1', shape: 'knifeSlot', x: 40, y: 5, rotation: 0, cutDepth: 5 },
+    { id: 'off', shape: 'knifeSlot', x: 85, y: 5, rotation: 0, cutDepth: 5 },
     { id: 't1', shape: 'text', x: 50, y: 5, rotation: 0, cutDepth: 0 },
   ],
 };
@@ -73,7 +74,7 @@ describe('prepareCutoutChanges', () => {
       ['remove', 'm1'],
     ]);
     expect(Object.keys(done.patch)).toEqual(['cutouts']);
-    expect(list(done.params).map((p) => p.id)).toEqual(['p1', 'k1', 't1', 'n1']);
+    expect(list(done.params).map((p) => p.id)).toEqual(['p1', 'k1', 'off', 't1', 'n1']);
   });
 
   it('refuses a pocket that is not there, a field it does not take, and a second new.<n> of one number', () => {
@@ -143,6 +144,19 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'p1.cutDepth', value: 21 }])).toMatchObject({
       kind: 'refused',
       data: { reason: expect.stringContaining('fill depth') },
+    });
+  });
+
+  it('keeps a fault that a pocket had, but refuses a change that adds one or moves it further', () => {
+    // "off" already starts past the 80 mm floor.
+    expect(run([{ path: 'off.label', value: 'Chef' }])).toMatchObject({ kind: 'preview' });
+    expect(run([{ path: 'off.rotation', value: 45 }])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('quarter turns') },
+    });
+    expect(run([{ path: 'off.x', value: 95 }])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('off the floor') },
     });
   });
 

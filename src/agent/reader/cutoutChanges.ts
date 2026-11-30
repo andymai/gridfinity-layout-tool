@@ -94,17 +94,49 @@ function fieldProblem(field: Field, value: unknown): string | null {
   return value >= min && value <= max ? null : `${field} is in mm, from ${min} to ${max}.`;
 }
 
-/** Why the pocket cannot stand where the change puts it, or null when it can. */
-function placeProblem(pocket: Cutout, floor: ReturnType<CutoutRules['floor']>): string | null {
-  if (pocket.x >= floor.width || pocket.y >= floor.depth) {
-    return `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`;
-  }
-  if (pocket.shape !== 'text' && pocket.cutDepth > floor.fillMm) {
-    return `cutDepth goes down to the fill depth, ${floor.fillMm} mm, at most.`;
-  }
-  // The editor turns a knife slot by quarter turns: off the walls, it loses its wall opening.
-  if (pocket.shape === 'knifeSlot' && pocket.rotation % 90 !== 0) {
-    return 'A knife slot turns by quarter turns: 0, 90, 180 or 270 degrees.';
+type Floor = ReturnType<CutoutRules['floor']>;
+
+/**
+ * Each way that a pocket cannot stand, with the fields that decide it: a
+ * pocket that starts off the floor, cuts below the fill, or turns a knife slot
+ * off the walls, which the editor's quarter turns keep it from.
+ */
+const PLACE_RULES: readonly {
+  readonly fields: readonly (keyof Cutout)[];
+  readonly fails: (pocket: Cutout, floor: Floor) => boolean;
+  readonly reason: (floor: Floor) => string;
+}[] = [
+  {
+    fields: ['x', 'y'],
+    fails: (p, floor) => p.x >= floor.width || p.y >= floor.depth,
+    reason: (floor) =>
+      `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
+  },
+  {
+    fields: ['cutDepth'],
+    fails: (p, floor) => p.shape !== 'text' && p.cutDepth > floor.fillMm,
+    reason: (floor) => `cutDepth goes down to the fill depth, ${floor.fillMm} mm, at most.`,
+  },
+  {
+    fields: ['rotation'],
+    fails: (p) => p.shape === 'knifeSlot' && p.rotation % 90 !== 0,
+    reason: () => 'A knife slot turns by quarter turns: 0, 90, 180 or 270 degrees.',
+  },
+];
+
+/**
+ * Why the pocket cannot stand where the change puts it, or null when it can.
+ * A fault that the pocket had before stays only while the change leaves the
+ * fields that decide it as they were.
+ */
+function placeProblem(pocket: Cutout, earlier: Cutout | undefined, floor: Floor): string | null {
+  for (const rule of PLACE_RULES) {
+    if (!rule.fails(pocket, floor)) continue;
+    const kept =
+      earlier !== undefined &&
+      rule.fails(earlier, floor) &&
+      rule.fields.every((field) => earlier[field] === pocket[field]);
+    if (!kept) return rule.reason(floor);
   }
   return null;
 }
@@ -217,12 +249,8 @@ export function prepareCutoutChanges(
   for (const pocket of cutoutsOf(after)) {
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
-    const place = placeProblem(pocket, floor);
-    // A pocket that stood so before the change keeps its place.
-    const earlier = was.get(pocket.id);
-    if (place !== null && (earlier === undefined || placeProblem(earlier, floor) !== place)) {
-      return refused(named, place);
-    }
+    const place = placeProblem(pocket, was.get(pocket.id), floor);
+    if (place !== null) return refused(named, place);
   }
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
