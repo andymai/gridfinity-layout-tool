@@ -1,0 +1,26 @@
+src/shared/generation/meshRefs.test.ts
+  s_cbdce95362cca9::t_263fab632cbdb5 255-256
+  s_cbdce95362cca9::t_30dd02098162fb 234-254,257-261
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_cbdce95362cca9::t_30dd02098162fb 254-269
+src/shared/generation/meshRefs.ts
+  s_cbdce95362cca9::t_4b5aeb2d1e6fa5 201-202,207-224,226-241
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_cbdce95362cca9::t_4b5aeb2d1e6fa5 58-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5527646f5be385c61f4c2d07c0059e48083f69cc",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
