@@ -58,6 +58,14 @@ describe('one preparation for the card, the preview and Apply', () => {
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(1);
   });
 
+  it('prepares again when a setting that the rules read changes', async () => {
+    const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
+    const ui = useDesignerStore.getState().ui;
+    useDesignerStore.setState({ ui: { ...ui, halfGridMode: !ui.halfGridMode } });
+    applyCutoutCall(card);
+    expect(prepareCutoutChanges).toHaveBeenCalledTimes(2);
+  });
+
   it('prepares again on the live design after an edit, and refuses what changed', async () => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
     useDesignerStore.getState().updateCutout('p1', { y: 6 });

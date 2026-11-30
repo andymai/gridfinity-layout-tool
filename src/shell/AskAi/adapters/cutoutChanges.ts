@@ -66,7 +66,7 @@ let held: {
 /**
  * The card, the preview and Apply each prepare here, so each refuses the same
  * way. A call prepares once while the design and what its rules read stay as
- * they were: a cleanup can take a second of the main thread.
+ * they were: cleanups can take seconds of the main thread.
  */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();

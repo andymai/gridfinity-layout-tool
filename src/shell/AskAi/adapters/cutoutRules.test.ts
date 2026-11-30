@@ -32,6 +32,7 @@ import { handMadeOutlines, tracedOutlines } from '@/shared/outlineCleanup/testin
 import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/cutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { cuttablePolyline } from '@/shared/utils/pathCutoutOutline';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
@@ -340,6 +341,87 @@ describe('an Outline cleanup', () => {
     expect(smoothAll(['i'], { simplify: 1.5 })).toMatchObject({
       kind: 'refused',
       data: { path: 'smooth.1', reason: expect.stringContaining('too thin to print') },
+    });
+  });
+
+  // The builder cuts an outline that crosses itself as its box, and leaves out such an island.
+  it('refuses a pocket with a ring that crosses itself, which the builder does not cut as drawn', () => {
+    const square = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 20, y: 50 },
+    ].map(corner);
+    const looped = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 30, y: 50 },
+      { x: 35, y: 45 },
+      { x: 35, y: 52 },
+      { x: 20, y: 50 },
+    ].map(corner);
+    const loopedIsland = [
+      { x: 30, y: 30 },
+      { x: 50, y: 30 },
+      { x: 50, y: 40 },
+      { x: 40, y: 40 },
+      { x: 45, y: 35 },
+      { x: 45, y: 42 },
+      { x: 30, y: 40 },
+    ].map(corner);
+    expect(cuttablePolyline(looped)).toBeNull();
+    expect(cuttablePolyline(loopedIsland)).toBeNull();
+    const cases: [PathPoint[], PathPoint[][] | undefined][] = [
+      [looped, undefined],
+      [square, [loopedIsland]],
+    ];
+    for (const [path, holes] of cases) {
+      solidBin([pocket('x', { shape: 'path', x: 20, y: 20, width: 40, depth: 32, path, holes })]);
+      expect(smoothAll(['x'], { simplify: 1 })).toMatchObject({
+        kind: 'refused',
+        data: { path: 'smooth.1', reason: expect.stringContaining('crosses itself') },
+      });
+    }
+  });
+
+  it('measures a thin island against the island it comes from, not one whose box holds it', () => {
+    const square = [
+      { x: 10, y: 10 },
+      { x: 110, y: 10 },
+      { x: 110, y: 110 },
+      { x: 10, y: 110 },
+    ].map(corner);
+    // A U-shaped island, and a 0.9 mm strip in its notch: a finding already, left as it was.
+    const u = [
+      { x: 30, y: 30 },
+      { x: 90, y: 30 },
+      { x: 90, y: 90 },
+      { x: 70, y: 90 },
+      { x: 70, y: 50 },
+      { x: 50, y: 50 },
+      { x: 50, y: 90 },
+      { x: 30, y: 90 },
+    ].map(corner);
+    const strip = [
+      { x: 59.55, y: 55 },
+      { x: 60.45, y: 55 },
+      { x: 60.45, y: 85 },
+      { x: 59.55, y: 85 },
+    ].map(corner);
+    solidBin([
+      pocket('u', {
+        shape: 'path',
+        x: 10,
+        y: 10,
+        width: 100,
+        depth: 100,
+        path: square,
+        holes: [u, strip],
+      }),
+    ]);
+    expect(tool.smooth(params(), { id: 'u', simplify: 0.5 })).toMatchObject({
+      outcome: 'smoothed',
     });
   });
 

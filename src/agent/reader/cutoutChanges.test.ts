@@ -1016,6 +1016,34 @@ describe('an Outline cleanup', () => {
     });
   });
 
+  it('cleans pockets of at most 4000 outline points in all in one call, and always the first', () => {
+    const ring = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i, y: i % 2 }));
+    const heavy: Settings = {
+      cutouts: ['h0', 'h1'].map((id) => ({
+        id,
+        shape: 'path',
+        x: 5,
+        y: 5,
+        width: 10,
+        path: ring(1500),
+        holes: [ring(1000)],
+      })),
+    };
+    const smooth = (ids: string[]) =>
+      prepareCutoutChanges(
+        heavy,
+        {
+          summary: 'Smooth',
+          set: ids.map((id, i) => ({ path: `smooth.${i + 1}`, value: { id, simplify: 0.5 } })),
+        },
+        rules
+      );
+    expect(smooth(['h0'])).toMatchObject({ kind: 'preview' });
+    expect(smooth(['h0', 'h1'])).toMatchObject({
+      data: { path: 'smooth.2', reason: expect.stringContaining('4000 outline points') },
+    });
+  });
+
   it('cleans at most 8 pockets in one call', () => {
     const many: Settings = {
       cutouts: Array.from({ length: 9 }, (_, i) => ({

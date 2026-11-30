@@ -12,6 +12,8 @@ export type SmoothStep =
   | { readonly outcome: 'notPath' }
   /** The pocket is a part of a tool set, whose outline comes from the tool catalog. */
   | { readonly outcome: 'toolSetPart' }
+  /** A ring of the pocket crosses itself, so the builder does not cut it as drawn. */
+  | { readonly outcome: 'uncut' }
   /** No cleaned outline holds the original, or the one that comes out crosses itself. */
   | { readonly outcome: 'none' }
   /** The pocket cuts away from its group, so a looser outline makes the group's pocket tighter. */
@@ -70,6 +72,21 @@ export function applySmooth(
   if (!list.some((c) => c.id === op.id)) {
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(op.id)}.` };
   }
+  // Each cleanup runs on the reader's main thread, so one call holds a bounded outline.
+  const points = (id: string): number => {
+    const pocket = list.find((c) => c.id === id);
+    return [pocket?.path ?? [], ...(pocket?.holes ?? [])].reduce(
+      (sum, ring) => sum + ring.length,
+      0
+    );
+  };
+  const held = [...run.smooths.values()].reduce((sum, earlier) => sum + points(earlier.id), 0);
+  if (run.smooths.size > 0 && held + points(op.id) > CUTOUT_CHANGE_LIMITS.SMOOTH_POINTS) {
+    return {
+      path,
+      reason: `Clean pockets of at most ${CUTOUT_CHANGE_LIMITS.SMOOTH_POINTS} outline points in all in one call, and the rest in a later call.`,
+    };
+  }
   const step = smooth(params, op);
   const named = JSON.stringify(op.id);
   switch (step.outcome) {
@@ -82,6 +99,11 @@ export function applySmooth(
       return {
         path,
         reason: `No cleaned outline of ${named} holds the original at these settings. Try a smaller simplify, or leave curves or straighten off.`,
+      };
+    case 'uncut':
+      return {
+        path,
+        reason: `A ring of ${named} crosses itself, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
       };
     case 'toolSetPart':
       return {

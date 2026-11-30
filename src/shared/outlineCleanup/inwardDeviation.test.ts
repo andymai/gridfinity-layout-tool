@@ -275,13 +275,13 @@ describe('inwardDeviation, with islands that the cleaned pocket drops', () => {
 });
 
 describe('inwardDeviation, with islands that do not sit apart inside the outline', () => {
-  // The cleaned islands cut as their union, so each case leaves no pocket over the original:
-  // the original lies 8, 5 and 8 mm inside what the islands cover.
+  // Each case leaves no pocket over the original. The ray test reads these rings as the
+  // search for the nearest edge does: 8, 5 and 8 mm from the edge that the original lies past.
   const original = { outline: denseBox(10, 10, 20, 20), holes: [] };
   const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
   const outline = rings(denseBox(0, 0, 30, 30));
 
-  it('reads islands that overlap, nest or sit outside the outline as the builder cuts them', () => {
+  it('reads islands that overlap, nest or sit outside the outline as the plain search does', () => {
     const overlapping = [rings(denseBox(2, 2, 25, 28)), rings(denseBox(5, 2, 28, 28))];
     const nested = [rings(denseBox(2, 2, 28, 28)), rings(denseBox(5, 5, 25, 25))];
     expect(inwardDeviation({ path: outline, holes: overlapping }, original)).toBeCloseTo(8, 6);

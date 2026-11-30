@@ -16,7 +16,8 @@ import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { cleanOutline, NO_CLEANUP, type Pt, type Region } from '@/shared/outlineCleanup';
 import { hasCutSize, planCutoutCuts, subtractFront } from '@/shared/utils/cutoutCutPlan';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
-import { pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
+import { cuttablePolyline, pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
+import { withoutIslands } from './arrangeRules';
 
 type Settings = Record<string, unknown>;
 type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings;
@@ -71,7 +72,7 @@ function underLip(params: Settings, id: string): number | undefined {
   const unit = list.filter(
     (c) => c.id === id || (group !== null && group !== undefined && c.groupId === group)
   );
-  return checkPockets(unit, bin, binBoard(bin)).find(
+  return checkPockets(withoutIslands(unit), bin, binBoard(bin)).find(
     (issue) => issue.kind === 'lip' && issue.ids.includes(id)
   )?.mm;
 }
@@ -105,18 +106,27 @@ const holds = (outer: Box, inner: Box): boolean =>
   inner.maxX <= outer.maxX + DRAWN_MM &&
   inner.maxY <= outer.maxY + DRAWN_MM;
 
+const area = (b: Box): number => (b.maxX - b.minX) * (b.maxY - b.minY);
+
 /**
  * The thinnest island that the cleanup leaves too thin to print and thinner
- * than the island it comes from. Held, each cleaned island lies inside one
- * original island, so the original that holds its box is the one it shrank from.
+ * than the island it comes from. Held, each cleaned island lies inside the
+ * island it comes from, so that one is the smallest original that holds its box.
  */
 function thinnerIsland(before: Cutout, after: Cutout): number | null {
+  const thin = islands(after).filter((island) => island.mm < MIN_MATERIAL_MM - 1e-6);
+  if (thin.length === 0) return null;
   const was = islands(before).map((island) => ({ box: boxOf(island.ring), mm: island.mm }));
-  const thinner = islands(after).filter((island) => {
-    if (island.mm >= MIN_MATERIAL_MM - 1e-6) return false;
+  const thinner = thin.filter((island) => {
     const box = boxOf(island.ring);
-    const from = was.filter((original) => holds(original.box, box));
-    return from.length === 0 || island.mm < Math.max(...from.map((o) => o.mm)) - 1e-6;
+    const from = was
+      .filter((original) => holds(original.box, box))
+      .reduce<(typeof was)[number] | null>(
+        (best, original) =>
+          best === null || area(original.box) < area(best.box) ? original : best,
+        null
+      );
+    return from === null || island.mm < from.mm - 1e-6;
   });
   return thinner.length > 0 ? Math.min(...thinner.map((island) => island.mm)) : null;
 }
@@ -132,6 +142,9 @@ export function smoothRule(update: Update): PocketSmooth {
     const region = cutout?.shape === 'path' ? drawnRegion(cutout) : null;
     if (!cutout || !region) return { outcome: 'notPath' };
     if (cutout.toolSetPart !== undefined) return { outcome: 'toolSetPart' };
+    // The builder cuts such an outline as its box, and leaves out such an island.
+    const rings = [cutout.path ?? [], ...(cutout.holes ?? [])];
+    if (rings.some((ring) => cuttablePolyline(ring) === null)) return { outcome: 'uncut' };
     const away = cutsAway(params, op.id);
     if (away !== null) return { outcome: 'cutsAway', op: away };
     const patch = cleanedPatch(cutout, region, op);
