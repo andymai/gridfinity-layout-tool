@@ -7073,6 +7073,7 @@ const en: Record<string, string> = {
   'askAi.command.planGridSize':
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.check': 'Run the checks of this tool and explain what they find',
+  'askAi.command.arrange': 'Pack and line up the pockets, and find the smallest bin',
   'askAi.command.checkFailed':
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
@@ -7257,6 +7258,7 @@ const en: Record<string, string> = {
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
   'askAi.pockets.add': 'Add a {pocket}, {place}',
   'askAi.pockets.addSet': 'Add a tool set: {set}',
+  'askAi.pockets.smallestBin': 'Smallest bin: {width} × {depth}',
   'askAi.pockets.remove': 'Remove the {pocket}, {place}',
   'askAi.pockets.change': 'Change the {pocket}, {place}',
   'askAi.pockets.named': '{shape} “{label}”',

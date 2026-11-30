@@ -17,6 +17,7 @@ import {
 import type { SettingDiff } from './baseplateChanges';
 import {
   arrangeProblem,
+  fitRoom,
   isArrangeHead,
   opChanges,
   runArrangeOp,
@@ -88,6 +89,8 @@ export type PreparedCutouts =
       readonly patch: Settings;
       readonly rows: readonly PocketRow[];
       readonly changes: readonly SettingDiff[];
+      /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
+      readonly room?: readonly RoomChange[];
     }
   | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
 
@@ -378,7 +381,7 @@ function runChanges(
     } {
   const no = (prepared: PreparedCutouts) => ({ kind: 'refused' as const, prepared });
   const added = new Map<string, string>();
-  const run: ArrangeRun = { heads: new Set(), moved: new Map() };
+  const run: ArrangeRun = { heads: new Set(), moved: new Map(), fits: new Map() };
   let params = open;
   try {
     for (const change of set) {
@@ -443,17 +446,17 @@ function prepareOn(
     const place = placeProblem(pocket, was.get(pocket.id), floor, run.moved.has(pocket.id));
     if (place !== null) return refused(named, place);
   }
+  // The changes again on the bin at a new size, as propose_design_changes would write it.
+  const replay: Replay | null = canReplay
+    ? (size) => {
+        const grown = prepareOn(rules.design.write(open, { ...size }), set, rules, false);
+        return grown.kind === 'refused'
+          ? grown.data
+          : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
+      }
+    : null;
   if (run.heads.size > 0) {
     let arranged: ReturnType<typeof arrangeProblem>;
-    // The changes again on the bin at a new size, as propose_design_changes would write it.
-    const replay: Replay | null = canReplay
-      ? (size) => {
-          const grown = prepareOn(rules.design.write(open, { ...size }), set, rules, false);
-          return grown.kind === 'refused'
-            ? grown.data
-            : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
-        }
-      : null;
     try {
       arranged = arrangeProblem(open, after, run.moved, rules, replay);
     } catch {
@@ -488,9 +491,23 @@ function prepareOn(
     .filter(([id]) => !Object.hasOwn(recipesBefore, id))
     .map(([id, spec]) => ({ path: `cutoutToolSets.${id}`, from: null, to: spec }));
   const changes = [
-    ...opChanges(set),
+    ...opChanges(set, run.fits),
     ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];
-  return { kind: 'preview', params: after, patch: stored, rows, changes };
+  const current = { width: Number(after.width), depth: Number(after.depth) };
+  let room: RoomChange[] | undefined;
+  try {
+    room = fitRoom(current, run.fits, replay);
+  } catch {
+    room = undefined;
+  }
+  return {
+    kind: 'preview',
+    params: after,
+    patch: stored,
+    rows,
+    changes,
+    ...(room ? { room } : {}),
+  };
 }

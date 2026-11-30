@@ -43,10 +43,10 @@ export const POCKET_FIELDS = ['x', 'y', 'width', 'depth', 'rotation', 'cutDepth'
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n> or an
 // arrange op with its number, then at most one field.
 export const CUTOUT_CHANGE_PATH =
-  /^((?:new|toolSet|arrange|align|distribute|center)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
+  /^((?:new|toolSet|arrange|align|distribute|center|fit)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
 
 /** The cutout editor's arrange tools, which a change runs by name. */
-export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center'] as const;
+export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center', 'fit'] as const;
 export type ArrangeOpKind = (typeof ARRANGE_OPS)[number];
 
 export const cutoutChange = z
@@ -139,6 +139,8 @@ export const arrangeOps = {
     .object({ ids: pocketIds.min(3), axis: z.enum(['horizontal', 'vertical']) })
     .strict(),
   center: z.object({ ids: pocketIds.optional(), axis: z.enum(['both', 'x', 'y']) }).strict(),
+  /** Every pocket packed as for the smallest bin that holds them, from the editor's own packing. */
+  fit: z.object({ turn: z.boolean().optional() }).strict(),
 } as const;
 
 /** One arrange tool's run, with the tool's name. */
@@ -175,7 +177,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family combinationWrench, units (metric or sae), sizes as the catalog names them (such as "10" or "1/2"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y). Locked pockets stay where they are.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family combinationWrench, units (metric or sae), sizes as the catalog names them (such as "10" or "1/2"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are.'
       ),
   })
   .strict();
@@ -185,6 +187,21 @@ export type ProposeCutoutChangesInput = z.infer<typeof proposeCutoutChangesInput
 // against a runaway number: a write that Apply made must always reach the model.
 const count = z.number().int().min(0).max(100_000);
 
+const roomList = z
+  .array(roomChange)
+  .min(1)
+  .max(4)
+  .refine(
+    (room) => new Set(room.map((change) => change.path)).size === room.length,
+    'Each setting once.'
+  )
+  .refine(
+    (room) =>
+      !room.some((change) => change.path === 'cutoutConfig.topOffset') ||
+      room.some((change) => change.path === 'height'),
+    'The fill top goes with a new height.'
+  );
+
 /** What the browser sends back for pocket changes that the reader saw. */
 export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
   z
@@ -193,6 +210,8 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       added: count,
       changed: count,
       removed: count,
+      /** The smaller bin that a fit leaves the pockets in, as propose_design_changes takes it. */
+      room: roomList.optional(),
     })
     .strict(),
   z
@@ -202,21 +221,7 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       path: z.string().max(120).nullable(),
       reason: z.string().max(400),
       /** The bin settings that would make room for a tool set that does not fit. */
-      room: z
-        .array(roomChange)
-        .min(1)
-        .max(4)
-        .refine(
-          (room) => new Set(room.map((change) => change.path)).size === room.length,
-          'Each setting once.'
-        )
-        .refine(
-          (room) =>
-            !room.some((change) => change.path === 'cutoutConfig.topOffset') ||
-            room.some((change) => change.path === 'height'),
-          'The fill top goes with a new height.'
-        )
-        .optional(),
+      room: roomList.optional(),
     })
     .strict(),
 ]);
@@ -238,5 +243,7 @@ export function formatProposeCutoutChanges(
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }
-  return `The reader applied the pocket changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the pockets as they are now.`;
+  const applied = `The reader applied the pocket changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the pockets as they are now.`;
+  if (data.room === undefined) return applied;
+  return `${applied} The pockets now fit a smaller bin. To shrink the bin to it, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}, if the reader wants that.`;
 }

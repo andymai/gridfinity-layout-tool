@@ -99,6 +99,16 @@ export const ASK_AI_COMMANDS: readonly AskAiCommand[] = [
       return null;
     },
   },
+  {
+    name: 'arrange',
+    modes: ['designer'],
+    kind: 'task',
+    descriptionKey: 'askAi.command.arrange',
+    run: (_args, typed, host) => {
+      host.ask(typed, { name: 'arrange' });
+      return null;
+    },
+  },
 ];
 
 export const commandsFor = (mode: AskAiMode): AskAiCommand[] =>

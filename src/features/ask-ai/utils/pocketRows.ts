@@ -126,11 +126,12 @@ function repeatOf(pocket: Pocket, t: TFunction): string[] {
 }
 
 const SET_PATH = 'cutoutToolSets.';
-const OP_PATH = /^(arrange|align|distribute|center)\.[1-9][0-9]?$/;
+const OP_PATH = /^(arrange|align|distribute|center|fit)\.[1-9][0-9]?$/;
 
 // The label of each arrange tool in the cutout editor, by its option.
 const OP_LABELS: Readonly<Partial<Record<string, string>>> = {
   arrange: 'binDesigner.cutouts.autoArrange',
+  fit: 'binDesigner.cutouts.autoArrange',
   'align.left': 'binDesigner.cutouts.alignLeft',
   'align.centerX': 'binDesigner.cutouts.alignCenterH',
   'align.right': 'binDesigner.cutouts.alignRight',
@@ -150,6 +151,18 @@ function opRow(path: string, op: unknown, t: TFunction): PocketChangeRow[] {
   const option = op.mode ?? op.axis;
   const key = OP_LABELS[typeof option === 'string' ? `${op.kind}.${option}` : op.kind];
   if (key === undefined) return [];
+  const smallest = op.smallest;
+  if (op.kind === 'fit') {
+    const size = isPocket(smallest)
+      ? [
+          t('askAi.pockets.smallestBin', {
+            width: number(smallest.width),
+            depth: number(smallest.depth),
+          }),
+        ]
+      : [];
+    return [{ key: path, text: t(key), details: size }];
+  }
   const details =
     op.kind === 'arrange'
       ? [

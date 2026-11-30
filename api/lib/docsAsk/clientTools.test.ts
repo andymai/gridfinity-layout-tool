@@ -340,6 +340,18 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('names the smaller bin that a fit leaves, as a design change the reader can ask for', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const room = [
+      { path: 'width', value: 2 },
+      { path: 'depth', value: 1 },
+    ];
+    const data = { outcome: 'applied', added: 0, changed: 2, removed: 0, room };
+    expect(clientRun(pockets, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      'call propose_design_changes with target "open" and set [{"path":"width","value":2},{"path":"depth","value":1}]'
+    );
+  });
+
   it('takes the counts of an Apply that moves many pockets, so a written change always reaches the model', () => {
     if (!pockets) throw new Error('no propose_cutout_changes');
     const data = { outcome: 'applied', added: 0, changed: 5000, removed: 0 };

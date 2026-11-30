@@ -371,6 +371,30 @@ describe('arrangeRules', () => {
     });
   });
 
+  it('packs for the smallest bin, and the design tool takes the bin that it names', () => {
+    useDesignerStore.getState().setParams({
+      width: 6,
+      depth: 5,
+      cutouts: [pocket('a', 150, 120), pocket('b', 40, 90)],
+    });
+    const input = { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] };
+    const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    const room = packed.room ?? [];
+    expect(room.map((change) => change.path)).toEqual(['width', 'depth']);
+    const shrunk = prepareDesignChanges(
+      packed.params,
+      { summary: 'Shrink', target: 'open', set: room },
+      DESIGN_RULES
+    );
+    if (shrunk.kind !== 'preview') throw new Error(JSON.stringify(shrunk));
+    // At that size, the pockets sit on the floor, and a second fit names no smaller bin.
+    expect(cutoutRules(DESIGN_RULES).offFloor(shrunk.params).ids).toEqual([]);
+    const again = prepareCutoutChanges(shrunk.params, input, cutoutRules(DESIGN_RULES));
+    expect(again).toMatchObject({ kind: 'preview' });
+    expect(again).not.toHaveProperty('room');
+  });
+
   it('places the pockets once propose_design_changes takes the room that the refusal names', () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       pocket(`p${i}`, 2 + i, 2, { width: 40, depth: 25 })

@@ -136,6 +136,17 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  it('guides /arrange to one arrangement through the pocket tool, and the shrink to the design tool', () => {
+    const arranged = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'arrange',
+    });
+    expect(arranged).toContain('The reader used the /arrange command');
+    expect(arranged).toContain('read_my_cutouts');
+    expect(arranged).toContain('fit.1');
+    expect(arranged).toContain('propose_design_changes');
+    expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
+  });
+
   it('leaves the docs context as it was', () => {
     const docs = contextMessage(corpus, '/designer/size-and-shape', 'en');
     expect(docs).toBe(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs'));

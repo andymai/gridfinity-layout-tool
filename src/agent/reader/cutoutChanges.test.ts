@@ -58,7 +58,7 @@ const rules: CutoutRules = {
   floor: () => ({ width: 80, depth: 40, fillMm: 20 }),
   // Arrange stacks the pockets that it names, or every pocket, in a row 20 mm apart from x 0.
   arrange: (params, op) => {
-    const ids = op.ids ?? list(params).map((p) => p.id);
+    const ids = ('ids' in op ? op.ids : undefined) ?? list(params).map((p) => p.id);
     return {
       ...params,
       cutouts: list(params).map((p) =>
@@ -81,6 +81,7 @@ const rules: CutoutRules = {
     };
   },
   units: (_params, ids) => ids.length,
+  smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
 };
 
@@ -563,7 +564,7 @@ describe('an arrange op', () => {
     const watching: CutoutRules = {
       ...rules,
       arrange: (params, op) => {
-        asked = op.ids ?? [];
+        asked = ('ids' in op ? op.ids : undefined) ?? [];
         return rules.arrange(params, op);
       },
     };
@@ -676,5 +677,41 @@ describe('an arrange op', () => {
     };
     expect(runOps([{ path: 'p1.x', value: 12 }], watched)).toMatchObject({ kind: 'preview' });
     expect(checked).toBe(false);
+  });
+});
+
+describe('a fit op', () => {
+  const sized = { ...open, width: 4, depth: 2 };
+  const fit = (with_: CutoutRules = rules, design: Settings = sized) =>
+    prepareCutoutChanges(design, { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] }, with_);
+
+  it('packs every pocket, and names the smaller bin once the call goes through at that size', () => {
+    const done = fit();
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.room).toEqual([
+      { path: 'width', value: 3 },
+      { path: 'depth', value: 1 },
+    ]);
+    expect(done.changes.at(0)).toEqual({
+      path: 'fit.1',
+      from: null,
+      to: { kind: 'fit', smallest: { width: 3, depth: 1 } },
+    });
+  });
+
+  it('names no smaller bin when the bin is the smallest, or when the call would not go through there', () => {
+    expect(fit(rules, { ...open, width: 3, depth: 1 })).not.toHaveProperty('room');
+    // At 2 units the row past 75 mm leaves the floor, so the app keeps quiet about that size.
+    const tighter: CutoutRules = { ...rules, smallestBin: () => ({ width: 2, depth: 1 }) };
+    const done = fit(tighter);
+    expect(done).toMatchObject({ kind: 'preview' });
+    expect(done).not.toHaveProperty('room');
+  });
+
+  it('refuses a bin with a custom footprint, which this tool does not size', () => {
+    expect(fit({ ...rules, smallestBin: () => null })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'fit.1', reason: expect.stringContaining('custom footprint') },
+    });
   });
 });
