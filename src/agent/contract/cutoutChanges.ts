@@ -163,7 +163,21 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       path: z.string().max(120).nullable(),
       reason: z.string().max(400),
       /** The bin settings that would make room for a tool set that does not fit. */
-      room: z.array(roomChange).min(1).max(4).optional(),
+      room: z
+        .array(roomChange)
+        .min(1)
+        .max(4)
+        .refine(
+          (room) => new Set(room.map((change) => change.path)).size === room.length,
+          'Each setting once.'
+        )
+        .refine(
+          (room) =>
+            !room.some((change) => change.path === 'cutoutConfig.topOffset') ||
+            room.some((change) => change.path === 'height'),
+          'The fill top goes with a new height.'
+        )
+        .optional(),
     })
     .strict(),
 ]);

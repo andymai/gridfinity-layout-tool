@@ -355,5 +355,24 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
     expect(run([{ path: 'cutouts', value: 1 }])).toBeNull();
     expect(run([{ path: 'width', value: -1 }])).toBeNull();
     expect(run([])).toBeNull();
+    const taller = [
+      { path: 'width', value: 5 },
+      { path: 'depth', value: 3 },
+      { path: 'height', value: 7 },
+    ];
+    expect(run([...taller, { path: 'cutoutConfig.topOffset', value: 2 }])?.content).toContain(
+      '{"path":"height","value":7},{"path":"cutoutConfig.topOffset","value":2}]'
+    );
+    for (const bad of [
+      [...taller, { path: 'cutoutConfig.topOffset', value: -1 }],
+      [...taller, { path: 'cutoutConfig.topOffset', value: 1001 }],
+      [...taller, { path: 'cutoutConfig', value: 2 }],
+      [...taller, { path: 'cutoutConfig.topOffset', value: 2, extra: 1 }],
+      [{ path: 'cutoutConfig.topOffset', value: 2 }],
+      [...taller, { path: 'width', value: 6 }],
+      [...taller, ...taller.slice(0, 2)],
+    ]) {
+      expect(run(bad), JSON.stringify(bad)).toBeNull();
+    }
   });
 });

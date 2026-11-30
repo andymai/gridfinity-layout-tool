@@ -207,7 +207,7 @@ function catalogProblem(spec: ToolSetSpec): string | null {
   return `The ${spec.units} catalog has no size ${JSON.stringify(unknown)}. Its sizes are ${keys.join(', ')}.`;
 }
 
-/** The refusal for a set that needs a larger bin, with the settings that make room when the design tool can set them. */
+/** The refusal for a set that needs a larger bin, with the settings that make room. */
 function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
   // A taller bin holds a fill kept from the floor at its height; naming the fill's top keeps
   // it under the rim, so the fill deepens with the bin, as Add a tool set does.
@@ -223,12 +223,16 @@ function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): S
     ...(keepTop ? [{ path: 'cutoutConfig.topOffset' as const, value: step.topOffset }] : []),
   ];
   const size = step.size ? `${step.size.width} x ${step.size.depth} grid units` : null;
-  const top = keepTop ? ` with the fill top ${step.topOffset} mm under the rim` : '';
-  const height = step.height === null ? null : `${step.height} height units tall${top}`;
+  const height = step.height === null ? null : `${step.height} height units tall`;
   const needs = [size, height].filter((part) => part !== null).join(', ');
+  const mm = Number(step.topOffset.toFixed(2));
+  const top = mm === 0 ? 'at the rim' : `${mm} mm under the rim`;
+  const held = keepTop
+    ? ` This fill keeps its height from the floor, so the room also keeps cutoutConfig.topOffset, the fill top ${top}: the fill then deepens with the bin.`
+    : '';
   return {
     path,
-    reason: `The set needs a bin ${needs}, and this tool does not resize the bin.`,
+    reason: `The set needs a bin ${needs}, and this tool does not resize the bin.${held}`,
     room,
   };
 }

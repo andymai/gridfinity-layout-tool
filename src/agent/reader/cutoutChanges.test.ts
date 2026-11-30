@@ -409,7 +409,7 @@ describe('a tool set', () => {
         outcome: 'refused',
         path: 'toolSet.1',
         reason:
-          'The set needs a bin 5 x 3 grid units, 7 height units tall with the fill top 2 mm under the rim, and this tool does not resize the bin.',
+          'The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin. This fill keeps its height from the floor, so the room also keeps cutoutConfig.topOffset, the fill top 2 mm under the rim: the fill then deepens with the bin.',
         room: [
           { path: 'width', value: 5 },
           { path: 'depth', value: 3 },
