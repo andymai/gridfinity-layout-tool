@@ -1,10 +1,10 @@
 src/agent/contract/cutoutChanges.ts
   s_cbdce95362cca9::t_cf353f40c2918a 184-186
-src/agent/reader/cutoutChanges.ts
-  s_cbdce95362cca9::t_cf353f40c2918a 191-196,198-199,443
 src/shell/AskAi/adapters/arrangeRules.test.ts
   s_cbdce95362cca9::t_bb838b62c2f625 333-372
-  s_cbdce95362cca9::t_78ecda6f0a01f0 332
+  s_cbdce95362cca9::t_f64c0f563fa10a 332
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_cf353f40c2918a 191-196,198-199,443
 api/lib/docsAsk/clientTools.test.ts
   s_cbdce95362cca9::t_bb838b62c2f625 343-350
 ---
