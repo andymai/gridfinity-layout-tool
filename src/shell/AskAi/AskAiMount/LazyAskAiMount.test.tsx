@@ -81,6 +81,32 @@ describe('LazyAskAiMount', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it.each(['phone', 'tablet'] as const)(
+    'pins a failed mount to the bottom of the screen on a %s, with a Close',
+    async (variant) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      loads.mountThrows = true;
+      useAskAiStore.setState({ available: true });
+      render(<LazyAskAiMount variant={variant} mode="layout" />);
+      act(() => useAskAiStore.getState().setOpen(true));
+      const alert = await screen.findByRole('alert');
+      expect(alert.parentElement).toHaveClass('fixed', 'bottom-0');
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(useAskAiStore.getState().open).toBe(false);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+  );
+
+  it('keeps a failed mount in the dock on a desktop', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    const alert = await screen.findByRole('alert');
+    expect(alert.parentElement).not.toHaveClass('fixed');
+  });
+
   it('keeps the mount mounted after a Retry that loads it', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     loads.mountThrows = true;
