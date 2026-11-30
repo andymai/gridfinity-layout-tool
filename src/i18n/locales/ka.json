@@ -5990,6 +5990,7 @@
   "askAi.change.newDesign": "ახალი დიზაინი: „{name}“",
   "askAi.change.previewingPockets": "ურნის დიზაინერი აჩვენებს ცვლილებას, ხოლო ამოჭრის რედაქტორი ჯიბეებს მოჩვენებებად მონიშნავს.",
   "askAi.pockets.add": "დაამატე {pocket}, {place}",
+  "askAi.pockets.addSet": "ხელსაწყოების ნაკრების დამატება: {set}",
   "askAi.pockets.remove": "წაშალე {pocket}, {place}",
   "askAi.pockets.change": "შეცვალე {pocket}, {place}",
   "askAi.pockets.named": "{shape} „{label}“",

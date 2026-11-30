@@ -340,4 +340,20 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('names the room that a tool set needs, and takes no other setting as room', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const refused = {
+      outcome: 'refused',
+      path: 'toolSet.1',
+      reason: 'The set needs a bin 5 x 1 grid units, and this tool does not resize the bin.',
+    };
+    const run = (room: unknown) =>
+      clientRun(pockets, input, { callId: 'c', status: 'shared', data: { ...refused, room } });
+    expect(run([{ path: 'width', value: 5 }])?.content).toContain(
+      'call propose_design_changes with target "open" and set [{"path":"width","value":5}]'
+    );
+    expect(run([{ path: 'cutouts', value: 1 }])).toBeNull();
+    expect(run([{ path: 'width', value: -1 }])).toBeNull();
+    expect(run([])).toBeNull();
+  });
 });

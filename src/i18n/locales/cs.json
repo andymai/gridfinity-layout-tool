@@ -6154,6 +6154,7 @@
   "askAi.change.newDesign": "Nový návrh: „{name}“",
   "askAi.change.previewingPockets": "Návrhář přihrádek ukazuje změnu a editor výřezů označí kapsy jako průhledné.",
   "askAi.pockets.add": "Přidat {pocket}, {place}",
+  "askAi.pockets.addSet": "Přidat sadu nářadí: {set}",
   "askAi.pockets.remove": "Odebrat {pocket}, {place}",
   "askAi.pockets.change": "Změnit {pocket}, {place}",
   "askAi.pockets.named": "{shape} „{label}“",

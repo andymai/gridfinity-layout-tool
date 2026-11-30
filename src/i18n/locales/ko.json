@@ -5828,6 +5828,7 @@
   "askAi.change.newDesign": "새 디자인: “{name}”",
   "askAi.change.previewingPockets": "빈 디자이너에 변경 사항이 표시되고, 컷아웃 편집기가 포켓을 고스트로 표시합니다.",
   "askAi.pockets.add": "{pocket} 추가, {place}",
+  "askAi.pockets.addSet": "공구 세트 추가: {set}",
   "askAi.pockets.remove": "{pocket} 제거, {place}",
   "askAi.pockets.change": "{pocket} 변경, {place}",
   "askAi.pockets.named": "{shape} '{label}'",

@@ -115,4 +115,63 @@ describe('pocketRows', () => {
     );
     expect(rows.map((row) => row.text)).toEqual(['Add a blob, 10 × 8 mm at x 2, y 20']);
   });
+
+  it('lists a new tool set once, by its name, in place of its parts', () => {
+    const recipe = {
+      family: 'combinationWrench',
+      units: 'metric',
+      sizes: ['13', '8', '10'],
+      style: 'flat',
+      clearanceMm: 0.4,
+      labelSizeMm: 5,
+      fingerChannel: true,
+    };
+    const part = (id: string, extra: Record<string, unknown> = {}) => ({
+      path: `cutouts.${id}`,
+      from: null,
+      to: { ...pocket, shape: 'path', parentGroups: ['S1'], ...extra },
+    });
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.p1', from: pocket, to: { ...pocket, x: 4 } },
+        part('w8'),
+        part('w10'),
+        part('ch', { shape: 'slot', toolSetPart: 'channel' }),
+        { path: 'cutouts.n1', from: null, to: pocket },
+        { path: 'cutoutToolSets.S1', from: null, to: recipe },
+      ],
+      t
+    );
+    expect(rows.map((row) => [row.key, row.text])).toEqual([
+      ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20'],
+      ['cutoutToolSets.S1', 'Add a tool set: Wrenches 8 to 13 mm'],
+      ['cutouts.n1', 'Add a Rectangle, 10 × 8 mm at x 2, y 20'],
+    ]);
+    expect(rows[1].details).toEqual([
+      '10 × 8 mm at x 2, y 20',
+      'Sizes: 8, 10, 13',
+      'Fit clearance: 0.4 mm',
+      'Engrave sizes: 5 mm',
+      'Finger channel',
+    ]);
+
+    // Without a channel among its parts, the generator dropped it, and the card does not name it.
+    const [plain] = pocketRows(
+      [
+        part('w8'),
+        {
+          path: 'cutoutToolSets.S1',
+          from: null,
+          to: { ...recipe, units: 'sae', sizes: ['1/2'], labelSizeMm: 0 },
+        },
+      ],
+      t
+    );
+    expect(plain.text).toBe('Add a tool set: Wrenches 1/2 to 1/2 in');
+    expect(plain.details).toEqual([
+      '10 × 8 mm at x 2, y 20',
+      'Sizes: 1/2',
+      'Fit clearance: 0.4 mm',
+    ]);
+  });
 });

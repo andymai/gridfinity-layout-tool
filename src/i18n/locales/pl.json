@@ -6314,6 +6314,7 @@
   "askAi.change.newDesign": "Nowy projekt: „{name}”",
   "askAi.change.previewingPockets": "Projektant pojemników pokazuje zmianę, a edytor wycięć oznacza gniazda jako duchy.",
   "askAi.pockets.add": "Dodaj {pocket}, {place}",
+  "askAi.pockets.addSet": "Dodaj zestaw narzędzi: {set}",
   "askAi.pockets.remove": "Usuń {pocket}, {place}",
   "askAi.pockets.change": "Zmień {pocket}, {place}",
   "askAi.pockets.named": "{shape} „{label}”",

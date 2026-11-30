@@ -5990,6 +5990,7 @@
   "askAi.change.newDesign": "Diseño nuevo: «{name}»",
   "askAi.change.previewingPockets": "El diseñador de cajas muestra el cambio, y el editor de recortes marca los huecos como fantasmas.",
   "askAi.pockets.add": "Añadir {pocket}, {place}",
+  "askAi.pockets.addSet": "Añadir un juego de herramientas: {set}",
   "askAi.pockets.remove": "Quitar {pocket}, {place}",
   "askAi.pockets.change": "Cambiar {pocket}, {place}",
   "askAi.pockets.named": "{shape} «{label}»",

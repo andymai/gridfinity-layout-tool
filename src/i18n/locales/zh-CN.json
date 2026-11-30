@@ -5828,6 +5828,7 @@
   "askAi.change.newDesign": "新设计：“{name}”",
   "askAi.change.previewingPockets": "收纳盒设计器会显示修改，切口编辑器会把凹槽标为虚影。",
   "askAi.pockets.add": "添加{pocket}，{place}",
+  "askAi.pockets.addSet": "添加工具套装：{set}",
   "askAi.pockets.remove": "删除{pocket}，{place}",
   "askAi.pockets.change": "修改{pocket}，{place}",
   "askAi.pockets.named": "{shape}“{label}”",

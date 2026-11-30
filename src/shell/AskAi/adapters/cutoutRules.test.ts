@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { act, renderHook } from '@testing-library/react';
+import { useToolSets } from '@/features/bin-designer/components/panel/CutoutsSection/toolSets/useToolSets';
+import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { MIN_CUTOUT_SIZE } from '@/features/bin-designer/components/panel/CutoutsSection/geometryResize';
@@ -8,6 +11,9 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSection/useTypeSection';
+import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -94,5 +100,124 @@ describe('cutoutRules', () => {
     expect(CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM).toBe(MIN_CUTOUT_SIZE);
     expect(CUTOUT_CHANGE_LIMITS.LABEL).toBe(TEXT_MAX_LENGTH);
     expect(NAMED_IN_ADAPTER).toBe(PROPOSE_CUTOUT_CHANGES);
+  });
+});
+
+describe('a tool set', () => {
+  const spec: ToolSetSpec = {
+    family: 'combinationWrench',
+    units: 'metric',
+    sizes: ['8', '10'],
+    style: 'flat',
+    clearanceMm: 0.4,
+    labelSizeMm: 5,
+    fingerChannel: true,
+  };
+
+  // The parts as stored, with the ids that each add draws by chance set aside.
+  const withoutIds = (design: Settings, setId: string) => ({
+    cutouts: (design.cutouts as Cutout[]).map((c, i) => ({
+      ...c,
+      id: i,
+      parentGroups: c.parentGroups?.map((g) => (g === setId ? 'set' : g)),
+    })),
+    cutoutToolSets: Object.fromEntries(
+      Object.entries(design.cutoutToolSets as Record<string, ToolSetSpec>).map(([id, recipe]) => [
+        id === setId ? 'set' : id,
+        recipe,
+      ])
+    ),
+  });
+
+  const insertWithEditor = (): { readonly store: BinParams; readonly setId: string } => {
+    const before = new Set(Object.keys(useDesignerStore.getState().params.cutoutToolSets ?? {}));
+    const { result } = renderHook(() => useToolSets());
+    act(() => {
+      result.current.insertSet(spec);
+    });
+    const store = useDesignerStore.getState().params;
+    const setId = Object.keys(store.cutoutToolSets ?? {}).find((id) => !before.has(id)) ?? '';
+    return { store, setId };
+  };
+
+  it("places a set as the editor's Add a tool set does, on a bin that holds it", () => {
+    useDesignerStore.getState().setParams({ width: 6, depth: 5, height: 8 });
+    const before = params();
+    let n = 0;
+    const step = cutoutRules(DESIGN_RULES).toolSet(before, spec, {
+      setId: 'S2',
+      partId: () => `part${n++}`,
+    });
+    if (step.kind !== 'placed') throw new Error(JSON.stringify(step));
+    const { store, setId } = insertWithEditor();
+    expect([store.width, store.depth, store.height]).toEqual([6, 5, 8]);
+    expect(withoutIds(step.params, 'S2')).toEqual(withoutIds(store as unknown as Settings, setId));
+  });
+
+  it("writes parts that cloud sync takes, at the editor's smallest engraved size", () => {
+    expect(CUTOUT_CHANGE_LIMITS.TOOL_SET_LABEL_MIN_MM).toBe(TYPE_BOUNDS.fixedSize.min);
+    useDesignerStore.getState().setParams({ width: 6, depth: 5, height: 8 });
+    let n = 0;
+    const step = cutoutRules(DESIGN_RULES).toolSet(
+      params(),
+      { ...spec, labelSizeMm: CUTOUT_CHANGE_LIMITS.TOOL_SET_LABEL_MIN_MM },
+      { setId: 'S2', partId: () => `part${n++}` }
+    );
+    if (step.kind !== 'placed') throw new Error(JSON.stringify(step));
+    expect(validateCutouts(step.params.cutouts)).toBeNull();
+  });
+
+  it('hands back the exact size and height that the editor grows the bin to', () => {
+    const step = cutoutRules(DESIGN_RULES).toolSet(params(), spec, {
+      setId: 'S2',
+      partId: () => 'part',
+    });
+    const { store } = insertWithEditor();
+    expect(step).toEqual({
+      kind: 'grow',
+      size: { width: store.width, depth: store.depth },
+      height: store.height === DEFAULT_BIN_PARAMS.height ? null : store.height,
+      fillHeld: false,
+    });
+  });
+
+  it.each([
+    ['a narrow bin', {}, ['width', 'depth']],
+    ['a short, narrow bin', { height: 2 }, ['width', 'depth', 'height']],
+  ])(
+    'places the set on %s once propose_design_changes takes the room that the refusal names',
+    (_, start, paths) => {
+      useDesignerStore.getState().setParams(start);
+      const input = {
+        summary: 'Add wrenches',
+        set: [
+          {
+            path: 'toolSet.1',
+            value: { family: 'combinationWrench', units: 'metric', sizes: spec.sizes },
+          },
+        ],
+      };
+      const refused = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+      if (refused.kind !== 'refused' || refused.data.outcome !== 'refused') throw new Error('fits');
+      const room = refused.data.room ?? [];
+      expect(room.map((change) => change.path)).toEqual(paths);
+      const grown = prepareDesignChanges(
+        params(),
+        { summary: 'Make room', target: 'open', set: room },
+        DESIGN_RULES
+      );
+      if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
+      expect(prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES))).toMatchObject({
+        kind: 'preview',
+      });
+    }
+  );
+
+  it('says when the fill keeps its height from the floor', () => {
+    const config = useDesignerStore.getState().params.cutoutConfig;
+    useDesignerStore.getState().setParams({ cutoutConfig: { ...config, fillReference: 'floor' } });
+    expect(
+      cutoutRules(DESIGN_RULES).toolSet(params(), spec, { setId: 'S2', partId: () => 'part' })
+    ).toMatchObject({ kind: 'grow', fillHeld: true });
   });
 });

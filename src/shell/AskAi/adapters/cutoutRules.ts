@@ -13,11 +13,17 @@ import type { Draft } from 'immer';
 import type { DesignerState } from '@/features/bin-designer/types/designerState';
 import type { Cutout } from '@/features/bin-designer/types';
 import { withTextFootprint } from '@/shared/utils/cutoutLabel';
-import { generateUUID } from '@/shared/utils/uuid';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { releaseMovedParts, setsWithParts } from '@/features/bin-designer/utils/toolSetMembership';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
-import type { BinParams } from '@/features/bin-designer/types';
+import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
+import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
+import { planToolSetPlacement } from '@/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement';
+import { useDesignerStore } from '@/features/bin-designer';
+import { useLayoutStore } from '@/core/store/layout';
+import { getStaticTranslation } from '@/i18n';
 
 type Settings = Record<string, unknown>;
 
@@ -40,6 +46,18 @@ function settled(before: Settings, after: Settings): Settings {
   return next as unknown as Settings;
 }
 
+/** The names that the editor's Add a tool set gives the parts, in the reader's language. */
+const namesFor = (spec: ToolSetSpec): ToolSetNames => ({
+  pocket: (size) =>
+    getStaticTranslation(
+      spec.units === 'metric'
+        ? 'binDesigner.toolSets.pocketNameMetric'
+        : 'binDesigner.toolSets.pocketNameSae',
+      { size }
+    ),
+  channel: getStaticTranslation('binDesigner.toolSets.fingerChannel'),
+});
+
 /**
  * The cutout editor's own steps on the floor, for the pocket preparer: the
  * shape a click places, the update the inspector writes, and the removal that
@@ -49,6 +67,7 @@ export function cutoutRules(design: DesignRules): CutoutRules {
   return {
     design,
     newId: generateUUID,
+    newSetId: generateLayoutId,
     add: (params, pocket: NewPocket, id) => {
       const list = listOf(params);
       const placed = createDefaultCutout(
@@ -91,6 +110,37 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       gcMeshAssets(state);
       gcCutoutGroupMetadata(state);
       return settled(params, state.params);
+    },
+    // As useToolSets' insertSet, which grows and raises the bin in the same step; here a set
+    // that needs that is handed back, since a resize goes through the design tool.
+    toolSet: (params, spec, ids) => {
+      const design = params as unknown as BinParams;
+      const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+        setId: ids.setId,
+        idFor: () => ids.partId(),
+        names: namesFor(spec),
+        maxWidthMm: setLimitOnBed(useLayoutStore.getState().layout.printBedSize),
+      });
+      if (!set) return { kind: 'empty' };
+      const plan = planToolSetPlacement(design, set, useDesignerStore.getState().ui.halfGridMode);
+      if (!plan) return { kind: 'noRoom' };
+      if (plan.size !== null || plan.height !== null) {
+        const fillHeld = design.cutoutConfig.fillReference === 'floor';
+        return { kind: 'grow', size: plan.size, height: plan.height, fillHeld };
+      }
+      let list = listOf(params);
+      for (const part of set.cutouts) {
+        const placed = shiftCutout(part, plan.dx, plan.dy);
+        list = [
+          ...list,
+          placed.zIndex === undefined ? { ...placed, zIndex: nextTopZIndexIn(list) } : placed,
+        ];
+      }
+      const recipes = { ...(design.cutoutToolSets ?? {}), [ids.setId]: spec };
+      return {
+        kind: 'placed',
+        params: settled(params, { ...withList(params, list), cutoutToolSets: recipes }),
+      };
     },
     floor: (params) => {
       const design = params as unknown as BinParams;

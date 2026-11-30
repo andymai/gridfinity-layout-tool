@@ -5828,6 +5828,7 @@
   "askAi.change.newDesign": "新しいデザイン:「{name}」",
   "askAi.change.previewingPockets": "ビンデザイナーに変更が表示され、カットアウトエディターでポケットがゴーストとして示されます。",
   "askAi.pockets.add": "{pocket}を追加（{place}）",
+  "askAi.pockets.addSet": "工具セットを追加：{set}",
   "askAi.pockets.remove": "{pocket}を削除（{place}）",
   "askAi.pockets.change": "{pocket}を変更（{place}）",
   "askAi.pockets.named": "{shape}「{label}」",
