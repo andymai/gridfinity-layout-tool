@@ -1,5 +1,13 @@
 # Changelog
 
+## [4.559.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.558.0...gridfinity-layout-tool-v4.559.0) (2026-11-30)
+
+
+### Features
+
+* **seo:** retarget the bin and baseplate pages, and retitle docs pages for search ([#5361](https://github.com/andymai/gridfinity-layout-tool/issues/5361)) ([a0fb8ba](https://github.com/andymai/gridfinity-layout-tool/commit/a0fb8badf6ea85e99c3a223eb4a2f6fb4a991228))
+* **whats-new:** announce Ask AI in Labs ([#5369](https://github.com/andymai/gridfinity-layout-tool/issues/5369)) ([4f4483b](https://github.com/andymai/gridfinity-layout-tool/commit/4f4483bf877cf796c21b3c02817be0d88e937f54))
+
 ## [4.558.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.557.0...gridfinity-layout-tool-v4.558.0) (2026-11-30)
 
 
