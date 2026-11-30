@@ -79,11 +79,11 @@ describe('DrawerShapeEditButton', () => {
     expect(screen.getByRole('dialog', { name: 'drawerShape.corners.title' })).toBeInTheDocument();
   });
 
-  it('opens the pen dialog from the menu', () => {
+  it('opens the pen dialog from the menu', async () => {
     render(<DrawerShapeEditButton />);
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
-    expect(screen.getByRole('dialog', { name: 'drawerShape.penTitle' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'drawerShape.penTitle' })).toBeInTheDocument();
   });
 
   it('stays shut and says why while a reason disables it', () => {

@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { ConfirmDialog } from '@/shared/components';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
+import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import { useLayoutStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
@@ -9,7 +10,7 @@ import { trackDrawerShapeEditorOpened, trackDrawerShapeReset } from '@/shared/an
 import { GridAlignmentControls } from '@/shared/components/GridAlignmentControls';
 import { ShapeEditorDialog } from '../ShapeEditorDialog/ShapeEditorDialog';
 import { CornerCutsDialog } from '../CornerCutsDialog/CornerCutsDialog';
-import { PenShapeDialog } from '../PenShapeDialog/PenShapeDialog';
+import { LazyPenShapeDialog } from '../PenShapeDialog/lazyPenShapeDialog';
 import { DrawerShapeActionsMenu } from '../DrawerShapeActionsMenu/DrawerShapeActionsMenu';
 
 interface DrawerShapeSectionProps {
@@ -35,6 +36,8 @@ export function DrawerShapeSection({ variant = 'desktop' }: DrawerShapeSectionPr
   const [editorOpen, setEditorOpen] = useState(false);
   const [cornersOpen, setCornersOpen] = useState(false);
   const [penOpen, setPenOpen] = useState(false);
+  // Stays true after the first open, so the pen editor keeps its state between opens.
+  const [penLoaded, setPenLoaded] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const handleToggle = useCallback(() => {
@@ -48,6 +51,7 @@ export function DrawerShapeSection({ variant = 'desktop' }: DrawerShapeSectionPr
 
   const handleOpenPen = useCallback(() => {
     trackDrawerShapeEditorOpened('pen');
+    setPenLoaded(true);
     setPenOpen(true);
   }, []);
 
@@ -86,7 +90,11 @@ export function DrawerShapeSection({ variant = 'desktop' }: DrawerShapeSectionPr
       {hasOutline && <GridAlignmentControls variant={variant} />}
       <ShapeEditorDialog open={editorOpen} onClose={() => setEditorOpen(false)} />
       <CornerCutsDialog open={cornersOpen} onClose={() => setCornersOpen(false)} />
-      <PenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+      {penLoaded && (
+        <Suspense fallback={<LoadingFallback variant="overlay" />}>
+          <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+        </Suspense>
+      )}
       <ConfirmDialog
         isOpen={confirmReset}
         title={t('drawerShape.resetConfirmTitle')}

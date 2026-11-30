@@ -82,11 +82,12 @@ describe('DrawerShapeSection', () => {
     expect(screen.getByText('drawerShape.corners.title')).toBeInTheDocument();
   });
 
-  it('opens the pen dialog from the menu', () => {
+  it('opens the pen dialog from the menu', async () => {
     render(<DrawerShapeSection />);
+    expect(screen.queryByText('drawerShape.penTitle')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
-    expect(screen.getByText('drawerShape.penTitle')).toBeInTheDocument();
+    expect(await screen.findByText('drawerShape.penTitle')).toBeInTheDocument();
   });
 
   // The trigger sits inside the row; a click on it must not reach the row's

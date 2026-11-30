@@ -1,4 +1,4 @@
-export { LayoutManagerModal } from './components/LayoutManagerModal';
+// LayoutManagerModal intentionally excluded - only used via dynamic import (Header) for code-splitting
 export { LayoutQuickSwitch } from './components/LayoutQuickSwitch';
 export { FolderBreadcrumb } from './components/LayoutManagerModal/FolderBreadcrumb';
 export { FolderPickList } from './components/LayoutManagerModal/FolderPickList';
