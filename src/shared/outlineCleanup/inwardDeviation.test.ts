@@ -367,8 +367,8 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
         };
       };
     const island = (cx: number, cy: number) =>
-      Array.from({ length: 400 }, (_, i) => {
-        const t = (2 * Math.PI * i) / 400;
+      Array.from({ length: 1500 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 1500;
         return { x: cx + Math.cos(t), y: cy + Math.sin(t) };
       });
     const pocketAt = (deg: number) => {
@@ -425,5 +425,61 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
     const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
     expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
     expect(timeOf(shrunk, original)).toBeLessThan(4 * timeOf(kept, original) + 50);
+  });
+});
+
+describe('inwardDeviation, with a shortfall on one side and islands that it drops', () => {
+  // The samples of each dropped island lie deep in the pocket, while a notch elsewhere falls 3 mm short.
+  function fine(corners: Pt[]): Pt[] {
+    return corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % corners.length];
+      const n = Math.max(1, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 0.0125));
+      return Array.from({ length: n }, (_, k) => ({
+        x: a.x + ((b.x - a.x) * k) / n,
+        y: a.y + ((b.y - a.y) * k) / n,
+      }));
+    });
+  }
+  const fineBox = (x0: number, y0: number, x1: number, y1: number) =>
+    fine([
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ]);
+  const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
+  const original = {
+    outline: fineBox(0, 0, 150, 60),
+    holes: Array.from({ length: 24 }, (_, k) => {
+      const [x, y] = [15 + (k % 12) * 10, 20 + Math.floor(k / 12) * 15];
+      return fineBox(x, y, x + 3, y + 3);
+    }),
+  };
+  const timeOf = (cleaned: { path: PathPoint[]; holes: PathPoint[][] }) => {
+    inwardDeviation(cleaned, original);
+    const start = performance.now();
+    inwardDeviation(cleaned, original);
+    return performance.now() - start;
+  };
+
+  it('reads the shortfall, and measures as fast as with none', () => {
+    const notched = {
+      path: rings(
+        fine([
+          { x: 0, y: 0 },
+          { x: 150, y: 0 },
+          { x: 150, y: 60 },
+          { x: 79, y: 60 },
+          { x: 79, y: 57 },
+          { x: 71, y: 57 },
+          { x: 71, y: 60 },
+          { x: 0, y: 60 },
+        ])
+      ),
+      holes: [],
+    };
+    const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
+    expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
+    expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
   });
 });

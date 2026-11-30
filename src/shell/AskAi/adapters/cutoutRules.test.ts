@@ -660,6 +660,87 @@ describe('an Outline cleanup', () => {
     }
   });
 
+  // The hold reads an island past the outline as pocket to cover, and runs the push far out.
+  it('refuses a pocket whose islands cross its outline or each other, or lie outside it', () => {
+    const bezierCircle = (cx: number, cy: number, r: number): PathPoint[] =>
+      Array.from({ length: 8 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 8;
+        const h = (4 / 3) * Math.tan(Math.PI / 16) * r;
+        const [tx, ty] = [-Math.sin(t) * h, Math.cos(t) * h];
+        return {
+          x: cx + r * Math.cos(t),
+          y: cy + r * Math.sin(t),
+          handleIn: { dx: -tx, dy: -ty },
+          handleOut: { dx: tx, dy: ty },
+          symmetric: true,
+        };
+      });
+    const square = (cx: number, cy: number) =>
+      [
+        { x: cx - 3, y: cy - 3 },
+        { x: cx + 3, y: cy - 3 },
+        { x: cx + 3, y: cy + 3 },
+        { x: cx - 3, y: cy + 3 },
+      ].map(corner);
+    const cases: [string, PathPoint[][]][] = [
+      ['across the outline', [square(200, 170)]],
+      ['outside it', [square(206, 170)]],
+      ['across each other', [square(170, 170), square(173, 172)]],
+      [
+        'one in another',
+        [
+          square(170, 170),
+          square(170, 170).map((p) => ({
+            ...p,
+            x: (p.x - 170) / 3 + 170,
+            y: (p.y - 170) / 3 + 170,
+          })),
+        ],
+      ],
+    ];
+    for (const [name, holes] of cases) {
+      useDesignerStore.getState().setParams({
+        ...DEFAULT_BIN_PARAMS,
+        width: 8,
+        depth: 8,
+        style: 'solid',
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+        cutouts: [
+          pocket('p', {
+            shape: 'path',
+            x: 140,
+            y: 140,
+            width: 60,
+            depth: 60,
+            path: bezierCircle(170, 170, 30),
+            holes,
+          }),
+        ],
+      } as never);
+      expect(
+        tool.smooth(params(), { id: 'p', simplify: 0.4, curves: true, roundInside: 0.5 }),
+        name
+      ).toEqual({ outcome: 'tangled' });
+    }
+    // Islands apart and inside, as a traced tool's are, still get their cleanup.
+    useDesignerStore.getState().setParams({
+      cutouts: [
+        pocket('p', {
+          shape: 'path',
+          x: 140,
+          y: 140,
+          width: 60,
+          depth: 60,
+          path: bezierCircle(170, 170, 30),
+          holes: [square(160, 170), square(180, 170)],
+        }),
+      ],
+    });
+    expect(
+      tool.smooth(params(), { id: 'p', simplify: 0.4, curves: true, roundInside: 0.5 })
+    ).toMatchObject({ outcome: 'smoothed' });
+  });
+
   it('refuses a cleanup that reaches under the stacking lip', () => {
     solidBin([]);
     const wall = tool.floor(params()).width;

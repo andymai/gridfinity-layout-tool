@@ -28,6 +28,8 @@ export type SmoothStep =
   | { readonly outcome: 'toolSetPart' }
   /** A ring of the pocket crosses itself or has fewer than 3 points, so the builder does not cut it as drawn. */
   | { readonly outcome: 'uncut' }
+  /** The pocket's islands cross its outline or each other, or lie outside it. */
+  | { readonly outcome: 'tangled' }
   /** No cleaned outline holds the original, or the one that comes out crosses itself. */
   | { readonly outcome: 'none' }
   /** The pocket cuts away from its group, so a looser outline makes the group's pocket tighter. */
@@ -107,6 +109,11 @@ export function applySmooth(
       return {
         path,
         reason: `A ring of ${named} crosses itself or has fewer than 3 points, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
+      };
+    case 'tangled':
+      return {
+        path,
+        reason: `The islands of ${named} cross its outline or each other, or lie outside it, so a cleanup cannot hold the pocket as the builder cuts it. Ask the reader to fix the islands in the cutout editor.`,
       };
     case 'tooLarge':
       return {

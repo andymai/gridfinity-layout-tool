@@ -15,7 +15,13 @@ import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsS
 import type { PathPoint } from '@/features/bin-designer/types';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
-import { cleanOutline, NO_CLEANUP, type Pt, type Region } from '@/shared/outlineCleanup';
+import {
+  cleanOutline,
+  islandsApart,
+  NO_CLEANUP,
+  type Pt,
+  type Region,
+} from '@/shared/outlineCleanup';
 import {
   cutsCavityTool,
   hasCutSize,
@@ -187,6 +193,8 @@ export function smoothRule(update: Update): PocketSmooth {
     const points = rings.reduce((sum, ring) => sum + ring.length, 0);
     const cost = mm + points * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST;
     if (cost > room) return { outcome: 'tooLarge', cost, mm, points };
+    // The hold reads islands that cross or stray as more pocket to cover, and pushes far out.
+    if (!islandsApart(region)) return { outcome: 'tangled' };
     const patch = cleanedPatch(cutout, region, op);
     if (patch === null) return { outcome: 'none' };
     const next = update(params, op.id, patch);

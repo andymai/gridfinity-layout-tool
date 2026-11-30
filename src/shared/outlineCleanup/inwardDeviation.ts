@@ -256,6 +256,29 @@ class PocketIndex {
     return found;
   }
 
+  /**
+   * Whether no two rings cross and each island lies inside the outline and
+   * outside the other islands, judged by one corner of each.
+   */
+  ringsApart(): boolean {
+    for (let e = 0; e < this.xs.length; e++) {
+      const f = this.next[e];
+      const a = { x: this.xs[e], y: this.ys[e] };
+      if (this.crosses(a, { x: this.xs[f], y: this.ys[f] })) return false;
+    }
+    const firsts = new Map<number, number>();
+    this.ringOf.forEach((ring, i) => {
+      if (!firsts.has(ring)) firsts.set(ring, i);
+    });
+    for (const [ring, i] of firsts) {
+      if (ring === 0) continue;
+      const p = { x: this.xs[i], y: this.ys[i] };
+      const odd = this.oddRingsAt(p, this.cell(p.x, this.minX), this.cell(p.y, this.minY), ring);
+      if (!odd.has(0) || odd.size !== 1) return false;
+    }
+    return true;
+  }
+
   private row(cy: number): RowCrossings {
     const known = this.rows.get(cy);
     if (known) return known;
@@ -321,6 +344,15 @@ class PocketIndex {
       }
       return outlineOdd[lo] === 1 && oddRings[lo] === 1;
     }
+    const odd = this.oddRingsAt(p, cx, cy, -1);
+    return odd.has(0) && odd.size === 1;
+  }
+
+  /**
+   * The rings that the ray from `p` along the shorter way out of the grid
+   * crosses an odd number of times, leaving out the edges of ring `skip`.
+   */
+  private oddRingsAt(p: Pt, cx: number, cy: number, skip: number): Set<number> {
     const ways = [
       { along: 'x', step: 1, cells: this.spanX - cx },
       { along: 'x', step: -1, cells: cx + 1 },
@@ -334,7 +366,7 @@ class PocketIndex {
       const ix = way.along === 'x' ? cx + way.step * k : cx;
       const iy = way.along === 'y' ? cy + way.step * k : cy;
       for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
-        if (seen.has(e)) continue;
+        if (seen.has(e) || this.ringOf[e] === skip) continue;
         seen.add(e);
         const f = this.next[e];
         // Swapping the axes for a vertical ray keeps one crossing test.
@@ -350,7 +382,7 @@ class PocketIndex {
         else odd.add(ring);
       }
     }
-    return odd.has(0) && odd.size === 1;
+    return odd;
   }
 
   /**
@@ -395,14 +427,10 @@ class PocketIndex {
         }
       }
       if (best >= 0 && Math.sqrt(bestD2) <= r * this.size) break;
-      // Every edge not yet seen is at least r cells away. A point a few cells
-      // from an edge stops above; only one deep inside pays for the ray.
-      if (
-        !deepChecked &&
-        r >= DEEP_RINGS &&
-        r * this.size > reach &&
-        (best < 0 || Math.sqrt(bestD2) > reach)
-      ) {
+      // A point a few cells from an edge stops above; only one further in pays
+      // for the ray. A point on the side that the caller does not want can never
+      // read past `reach`, however near its edge, so its search ends here.
+      if (!deepChecked && r >= DEEP_RINGS && (best < 0 || Math.sqrt(bestD2) > reach)) {
         const inside = this.contains(p);
         if (inside === (side === 1)) return inside ? -Infinity : Infinity;
         deepChecked = true;
@@ -549,6 +577,15 @@ export class InwardGauge {
  * original, half the spacing is added, so a pocket that fails to hold never
  * measures near 0.
  */
+/**
+ * Whether each island of `region` lies inside its outline and apart from the
+ * other islands, with no ring crossing another. Only then does the gauge read
+ * the region as the builder cuts it, the outline less the union of its islands.
+ */
+export function islandsApart(region: Region): boolean {
+  return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
+}
+
 export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
   return new InwardGauge(original).measure(cleaned);
 }
