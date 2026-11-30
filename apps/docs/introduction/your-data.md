@@ -144,7 +144,7 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 These docs have Ask AI, a chat that answers questions about the Layout Tool from these pages. When you ask a question, the Layout Tool's server sends it to Anthropic, the company that runs the Claude model that writes the answer. The server sends your question, the docs page you are on, your language and the chat so far. It doesn't send your name or your email address.
 
-The app has Ask AI too, as a [Labs](../settings/labs#ask-ai-in-the-app) feature. It stays off until you turn it on. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin.
+The app can have Ask AI too, as a [Labs](../settings/labs#ask-ai-in-the-app) feature. It stays off until you turn it on. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin.
 
 Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow** or **Don't allow**. Each read asks again. A read takes the layout's names, sizes, bins and items, not its notes.
 
@@ -164,7 +164,7 @@ A plan that Ask AI draws travels in its link, after the `#`. The browser never s
 
 The chat stays in this browser tab, and it ends when you close the tab.
 
-If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It doesn't send the photo or the data that Ask AI read.
+If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It doesn't send the photo or a copy of what Ask AI read, but an answer can quote it.
 
 The thumbs under an answer go to PostHog too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
 

@@ -110,14 +110,6 @@ describe('LabsTab', () => {
     mockFeatures.toggleable = [];
     render(<LabsTab />);
     expect(screen.getByText('settings.labsEmpty')).toBeInTheDocument();
-    // Restore for other tests
-    mockFeatures.toggleable = [
-      {
-        id: 'binDesigner',
-        titleKey: 'labs.binDesigner.title',
-        descriptionKey: 'labs.binDesigner.desc',
-      },
-    ];
   });
 
   it('lists the Ask AI card only while the app door is open for this reader', () => {

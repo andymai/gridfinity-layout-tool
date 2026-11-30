@@ -58,4 +58,12 @@ describe('Ask AI availability', () => {
     useLabsStore.getState().disableFeature('ask_ai');
     expect(useAskAiStore.getState()).toMatchObject({ available: false, open: false });
   });
+
+  it('follows a Labs switch that another tab made', async () => {
+    serverDoor(true);
+    await checkAskAiAvailability();
+    const { preferences } = useLabsStore.getState();
+    useLabsStore.getState().syncFromStorage({ ...preferences, enabledFeatures: { ask_ai: true } });
+    expect(useAskAiStore.getState().available).toBe(true);
+  });
 });

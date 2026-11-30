@@ -42,11 +42,11 @@ We also respect your browser's privacy settings. If your browser sends a [Global
 
 ### Ask AI
 
-The docs have Ask AI, a chat that answers questions about the app. The app has Ask AI too, as a Labs feature that stays off until you turn it on in Settings > Labs. A question goes to [Anthropic](https://www.anthropic.com), which runs the Claude model that writes the answer. With it go the docs page or the tool you are on, your language and the earlier messages of the chat. We send no name or email address with a question. The chat itself stays in your browser tab.
+The docs have Ask AI, a chat that answers questions about the app. Where it is available, the app has Ask AI too, as a Labs feature that stays off until you turn it on in Settings > Labs. A question goes to [Anthropic](https://www.anthropic.com), which runs the Claude model that writes the answer. With it go the docs page or the tool you are on, your language and the earlier messages of the chat. We send no name or email address with a question. The chat itself stays in your browser tab.
 
 Ask AI can read your saved layouts, your bin designs and your printer settings, but only when you allow it. In the app, you can also add a photo to a question. Your browser first makes the photo smaller and removes the data that can tell where and when it was taken. The photo goes to Anthropic with that question only. Other data that you share goes with each later question of the same chat. We keep no copy of either.
 
-If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and none of the data that Ask AI read. With analytics disabled, Ask AI sends no questions, answers or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
+If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer can quote it. With analytics disabled, Ask AI sends no questions, answers or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
 ### Page View Counts
 

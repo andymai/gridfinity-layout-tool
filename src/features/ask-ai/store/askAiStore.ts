@@ -68,7 +68,6 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
 let checked: Promise<void> | null = null;
 let stopFollowingLabs: (() => void) | null = null;
 
-// Turning the Labs flag off closes an open Ask AI in the same write.
 function followLabs(): void {
   const { door, available } = useAskAiStore.getState();
   const shown = door && useLabsStore.getState().isFeatureEnabled('ask_ai');

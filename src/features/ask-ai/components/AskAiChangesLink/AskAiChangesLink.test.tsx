@@ -214,7 +214,8 @@ describe('AskAiChangesLink with Ask AI off in Labs', () => {
     fireEvent.click(turnOn);
     expect(useLabsStore.getState().isFeatureEnabled('ask_ai')).toBe(true);
     expect(useAskAiStore.getState().available).toBe(true);
-    expect(screen.getByText(/^Ask AI is on\./)).toBeInTheDocument();
+    // The button that had the focus is gone, so the focus moves to the note and stays in the dialog.
+    expect(screen.getByText(/^Ask AI is on\./)).toHaveFocus();
     expect(screen.queryByRole('button', { name: 'Turn on Ask AI' })).not.toBeInTheDocument();
   });
 

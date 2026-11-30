@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { prepareChanges } from '@/agent/reader/changes';
 import { isOk } from '@/core/result';
@@ -28,15 +28,25 @@ function LabsOffer() {
   const door = useAskAiStore((s) => s.door);
   const flagOn = useFeatureFlag('ask_ai');
   const [turnedOn, setTurnedOn] = useState(false);
+  const note = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     void checkAskAiAvailability();
   }, []);
+  // The note takes the place of the focused button, so it takes the focus too.
+  useEffect(() => {
+    if (turnedOn && flagOn) note.current?.focus();
+  }, [turnedOn, flagOn]);
 
   if (!door || (flagOn && !turnedOn)) return null;
   return (
     <div className="space-y-2 border-t border-stroke-subtle pt-3">
       {flagOn ? (
-        <p className="text-xs text-content-secondary" role="status">
+        <p
+          ref={note}
+          tabIndex={-1}
+          className="text-xs text-content-secondary outline-none"
+          role="status"
+        >
           {t('askAi.labsOffer.on')}
         </p>
       ) : (

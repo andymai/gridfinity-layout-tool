@@ -175,6 +175,8 @@ describe('LazyAskAiMount behind the Labs flag', () => {
   it('loads no dock while the Labs flag is off, with the door open', async () => {
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(true);
+    await act(async () => {});
+    expect(useAskAiStore.getState().available).toBe(false);
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 
@@ -191,6 +193,8 @@ describe('LazyAskAiMount behind the Labs flag', () => {
     useLabsStore.getState().enableFeature('ask_ai');
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await serverDoor(false);
+    await act(async () => {});
+    expect(useAskAiStore.getState().available).toBe(false);
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 
