@@ -104,7 +104,7 @@ describe('ShapeSection', () => {
             c.getAttribute('aria-rowindex') === '1'
         );
       expect(corner).toBeDefined();
-      fireEvent.pointerDown(corner as HTMLElement);
+      fireEvent.pointerDown(corner as HTMLElement, { isPrimary: true, button: 0, buttons: 1 });
       const mask = useDesignerStore.getState().params.cellMask;
       if (cols * rows === 1) {
         // The only cell: emptying it would leave no shape, so the store refuses.
