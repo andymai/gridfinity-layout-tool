@@ -1,0 +1,144 @@
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/features/drawer-shape/utils/drawerMask.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 99
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 139-143,173-192,343
+  s_cbdce95362cca9::t_30486422f39fd7 152-159
+src/shared/outlineCleanup/closeRegion.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 12,116
+src/features/bin-designer/components/panel/ShapeSection/shapePresets.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 6
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 491
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 7092,7284
+api/lib/designerValidation.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 1233-1243,1246,1248,1250
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 30-31,72-86,100-101,103-105,114-116,122,129,139,156-178,180,245-254,257-305,307,310-423,427,458-465,534,561,563,583-584,600-607
+  s_cbdce95362cca9::t_b1ce048c020b24 608
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_30486422f39fd7 239
+  s_cbdce95362cca9::t_618bdd1a89022c 39-51,72,74,184-204
+api/lib/docsAsk/prompt.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 150-160
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 3-4,246-516
+src/shell/AskAi/adapters/arrangeRules.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 43-49,330
+api/lib/designerValidationConstants.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 127,129
+api/lib/docsAsk/summary.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 51
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_618bdd1a89022c 6168,6342
+src/shared/utils/cellMask.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 41-45
+src/shell/AskAi/adapters/cutoutChanges.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 16-17,58-70,76-91
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 239-248,261-266,271-279
+  s_cbdce95362cca9::t_d57207ca123958 280-281
+src/features/generation/worker/generators/scenarios/customShape.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 126-139,458-471
+  s_cbdce95362cca9::t_804c4314fa9f53 472
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_618bdd1a89022c 6009,6182
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/shell/AskAi/adapters/smoothRule.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 1-212
+src/features/bin-designer/components/OutlineCleanup/cleanupFrame.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 17-22
+src/features/bin-designer/components/OutlineCleanup/OutlineCleanupControls.tsx
+  s_cbdce95362cca9::t_618bdd1a89022c 10,62,128
+src/agent/contract/commands.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 41-44
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 96,114
+src/agent/reader/cutoutSmooth.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 1-219
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 13,99-115,881-1151
+  s_cbdce95362cca9::t_668bba35b364d5 1152
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/shared/generation/meshRefs.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 201-202,207-224,226-241
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 58-60
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_618bdd1a89022c 6168,6342
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_30486422f39fd7 176
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 29-35,69-70,339-341,421-422,488,492-493,515-516,557-560
+src/features/bin-designer/constants/gridfinity.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 5,129-134
+  s_cbdce95362cca9::t_459357d81abd79 135-136
+src/shared/outlineCleanup/index.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 21
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5685,5856
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 254-269
+src/agent/reader/cutoutArrange.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 8,69-70,105-108,128-129,192-193,198,201,203-213,217
+src/shell/AskAi/adapters/cutoutChanges.prepareOnce.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 1-95
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/features/bin-designer/store/designer.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 476-489
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 12,18-39,140-995
+src/features/ask-ai/commands/commands.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 112-121
+src/features/bin-designer/components/panel/ShapeSection/useShapeSection.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 156-188
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5685,5856
+src/shared/generation/meshRefs.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 234-261
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+src/shared/scanTrace/colorSegment.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 85-100,116
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 28,106
+src/features/bin-designer/components/panel/ShapeSection/shapePresets.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 97,107,117,124,129
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5685,5856
+src/features/ask-ai/commands/commands.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 59,62,128-129,138-140
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 102-104,112
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_618bdd1a89022c 5846,6018
+api/lib/docsAsk/summary.test.ts
+  s_cbdce95362cca9::t_618bdd1a89022c 61,75-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5cc7d3cf91bc2c33e8043b44aae7e198ea026e76",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
