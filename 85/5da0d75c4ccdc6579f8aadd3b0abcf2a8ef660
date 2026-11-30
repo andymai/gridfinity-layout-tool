@@ -1,0 +1,52 @@
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_d4e050c27babad 476-477,490
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_673eb398439376 190
+  s_cbdce95362cca9::t_5305e1ef8c8681 177-189,191-196
+src/agent/reader/cutoutArrange.ts
+  s_cbdce95362cca9::t_615d7a7398b0f9 41-46,48,57,60,80,82
+  s_cbdce95362cca9::t_98dd9e6a9666f0 1-40,47,49-56,58-59,61-79,81,83-153
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_cecf4becbf1e11 129-152,164,253
+  s_cbdce95362cca9::t_5305e1ef8c8681 153-163
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_615d7a7398b0f9 32-33
+  s_cbdce95362cca9::t_d9b9f88fd10bd5 28-31,44-45,47-51,118-141,143-149,174
+  s_cbdce95362cca9::t_cd325a8bd5900a 142
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_4567252b25eea4 18-25,47,296-297,302,364,368,402-412,440
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_28c48faf8e6033 59,65
+  s_cbdce95362cca9::t_cd325a8bd5900a 60-64,66-76,420-528
+  s_cbdce95362cca9::t_e7102fc7b5ab78 529
+src/shell/AskAi/adapters/arrangeRules.ts
+  s_cbdce95362cca9::t_c9e45932ba13ed 1-94
+src/features/bin-designer/components/panel/CutoutsSection/packIntoBin.ts
+  s_cbdce95362cca9::t_17120d6d08a55d 39,74
+src/shell/AskAi/adapters/arrangeRules.test.ts
+  s_cbdce95362cca9::t_c518bec4e825f7 1-107,111,113-117,119-135
+  s_cbdce95362cca9::t_00ea0b920b5eb7 108-110,112,118
+  s_cbdce95362cca9::t_29c2b4990b0840 136-137
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_d4e050c27babad 176
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_4567252b25eea4 91,95,104-105
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_6e1f08e0d3dbd1 27,67-76,103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "855da0d75c4ccdc6579f8aadd3b0abcf2a8ef660",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
