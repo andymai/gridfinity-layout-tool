@@ -27,6 +27,7 @@ const settings = (cutouts: unknown[], lid: unknown[] = [], lidOn = lid.length > 
   base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
   cutoutConfig: { topOffset: 0 },
   cutouts,
+  meshAssets: { m1: {} },
   lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: lidOn, cutouts: lid },
 });
 
@@ -356,10 +357,9 @@ describe('what the generator cuts, in the read text', () => {
       pocket('t', { shape: 'text', groupId: 'g' }),
       pocket('h', { groupId: 'g', hidden: true }),
     ]);
-    expect(text).toContain('stored in group "g", but cut on its own');
+    expect(text).toContain('stored in group "g", but cut on its own.');
     expect(text).toContain('a text caption, cuts no pocket, in group "g".');
     expect(text).toContain('hidden, so not cut, in group "g".');
-    expect(text).not.toContain('union group');
   });
 
   it("reads a mesh imprint's depth and clearance by the mesh stage's rules", () => {
@@ -367,7 +367,11 @@ describe('what the generator cuts, in the read text', () => {
       pocket('m', { shape: 'mesh', meshId: 'm1', cutDepth: 60, clearance: 0.4 }),
     ]);
     expect(text).toContain('cut 0.4 mm larger on each side for fit');
-    expect(text).toContain("cut to its model's shape, 60 mm deep, or down to the bed");
+    expect(text).toContain(
+      "cut to its model's shape from the top of the fill, at most 60 mm deep and never below the bed"
+    );
+    const missing = lines([pocket('m', { shape: 'mesh', meshId: 'gone' })]);
+    expect(missing).toContain('cuts nothing, because its model is missing');
     const circle = lines([pocket('c', { shape: 'circle', width: 10, depth: 10, clearance: 0.4 })]);
     expect(circle).toContain('cut 0.4 mm larger across for fit');
   });
@@ -381,12 +385,12 @@ describe('what the generator cuts, in the read text', () => {
       ],
       { cutoutConfig: { topOffset: 500 } }
     );
-    expect(text).toContain('The fill above the floor has no depth, so only a mesh imprint cuts.');
+    expect(text).toContain('The fill above the floor has no depth, so no pocket cuts into it.');
     expect(text).toContain(
       '"p": rectangle "Pliers", 30 x 20 mm at x 5, y 10, cuts nothing, because the fill has no depth.'
     );
     expect(text).not.toContain('cut through the floor');
-    expect(text).toContain("cut to its model's shape");
+    expect(text).toContain("cut to its model's shape from the top of the fill");
   });
 
   it('gives a shallow subtract front its depth, since a deeper shape cuts on under it', () => {
@@ -461,12 +465,29 @@ describe('what the generator cuts, in the read text', () => {
     ]);
   });
 
-  it('names the walls a pocket opens through and the lean of a leaning pocket', () => {
-    const text = lines([
-      pocket('o', { x: 0, openSides: [{ side: 'left' }] }),
-      pocket('l', { x: 40, leanDeg: 15 }),
-    ]);
-    expect(text).toContain('open through its left wall');
+  it('names the lean of a leaning pocket', () => {
+    const text = lines([pocket('l', { x: 40, leanDeg: 15 })]);
     expect(text).toContain('leaning 15°, with its depth along the lean');
+  });
+
+  it('reads a subtract group with one shape that cuts as one plain pocket', () => {
+    const data = readCutouts(
+      open([
+        pocket('a', { groupId: 'g', groupOp: 'subtract' }),
+        pocket('b', { groupId: 'g', groupOp: 'subtract', zIndex: 1, hidden: true }),
+      ])
+    );
+    expect(data.cutouts?.pockets.map((p) => [p.id, p.groupOp, p.front])).toEqual([
+      ['a', 'union', false],
+      ['b', null, false],
+    ]);
+  });
+
+  it('counts only the lid pockets that cut, and names one pocket in the singular', () => {
+    const text = formatReadMyCutouts(
+      readCutouts(open([pocket('c1')], [null, pocket('l1'), pocket('l2', { hidden: true })]))
+    );
+    expect(text).toContain('1 pocket:');
+    expect(text).toContain('The lid has 1 pocket of its own');
   });
 });

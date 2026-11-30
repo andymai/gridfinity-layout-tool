@@ -3,6 +3,7 @@ import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutRe
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { resolveCutoutLeanDeg } from '@/shared/types/bin';
+import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import {
   cutToolDepth,
@@ -14,7 +15,6 @@ import {
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
-import { effectiveOpenSides } from '@/shared/utils/cutoutOpenSides';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import type { OpenDesign } from './designs';
 
@@ -45,18 +45,24 @@ interface Facts {
   readonly through: boolean;
   readonly groupOp: PocketSummary['groupOp'];
   readonly front: boolean;
-  readonly openSides: PocketSummary['openSides'];
+  /** For a mesh imprint: the mesh stage has its model, so it cuts. */
+  readonly modelled: boolean;
   /** The fill above the floor; null when the app cannot plan the cuts, so the stored values stand. */
   readonly fill: number | null;
 }
 
 // The generator's own gates: a hidden cutout is absent, a caption cuts no
-// cavity, a BREP tool needs a fill surface and a size, and a mesh needs depth.
-function uncutOf(copy: Cutout, fill: number | null): PocketSummary['uncut'] {
+// cavity, a BREP tool needs a fill surface and a size, and a mesh imprint
+// needs its model (`visibleMeshImprintCutouts`) and a depth.
+function uncutOf(copy: Cutout, facts: Facts): PocketSummary['uncut'] {
+  const { fill } = facts;
   if (copy.hidden === true) return 'hidden';
   if (copy.shape === 'text') return 'caption';
   if (fill === null) return null;
-  if (copy.shape === 'mesh') return finite(copy.cutDepth) > 0 ? null : 'noSize';
+  if (copy.shape === 'mesh') {
+    if (!facts.modelled) return 'noModel';
+    return finite(copy.cutDepth) > 0 ? null : 'noSize';
+  }
   if (fill <= 0) return 'noFill';
   return hasCutSize(copy) ? null : 'noSize';
 }
@@ -85,10 +91,9 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     depthMode: facts.through ? 'through' : mode === 'floor' ? 'floor' : 'fixed',
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
-    openSides: facts.openSides,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
     group: typeof copy.groupId === 'string' ? copy.groupId.slice(0, 64) : null,
-    uncut: uncutOf(copy, facts.fill),
+    uncut: uncutOf(copy, facts),
     repeat: facts.repeat,
     groupOp: facts.groupOp,
     front: facts.front,
@@ -98,14 +103,10 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
 const repeatOf = (index: number, of: number): PocketSummary['repeat'] =>
   of > 1 ? { index: index + 1, of } : null;
 
-const sidesOf = (cutout: Cutout, params: BinParams): PocketSummary['openSides'] =>
-  effectiveOpenSides(cutout, params).map((s) => ({ side: s.side, tunnel: s.tunnel === true }));
-
 /** A unit of the generator's own cut plan, copy by copy, each copy under its stored id. */
-function unitPockets(unit: CutoutCutUnit, params: BinParams, fill: number): PocketSummary[] {
+function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
   const copies = unitCopies(unit);
   if (unit.kind === 'single') {
-    const openSides = sidesOf(unit.cutout, params);
     return copies.map(([copy], i) =>
       pocketOf(copy, {
         id: unit.cutout.id,
@@ -113,22 +114,23 @@ function unitPockets(unit: CutoutCutUnit, params: BinParams, fill: number): Pock
         through: unit.through,
         groupOp: null,
         front: false,
-        openSides,
+        modelled: false,
         fill,
       })
     );
   }
   const front = subtractFront(unit);
-  const openSides = unit.members.map((member) => sidesOf(member, params));
+  // With fewer than two shapes that cut, the worker cuts the group whole.
+  const groupOp = unit.op === 'subtract' && front === null ? 'union' : unit.op;
   return copies.flatMap((copy, i) =>
     copy.map((placed, j) =>
       pocketOf(placed, {
         id: unit.members[j].id,
         repeat: repeatOf(i, copies.length),
         through: false,
-        groupOp: unit.op,
+        groupOp,
         front: unit.members[j] === front,
-        openSides: openSides[j],
+        modelled: false,
         fill,
       })
     )
@@ -141,7 +143,7 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
   through: false,
   groupOp: null,
   front: false,
-  openSides: [],
+  modelled: false,
   fill,
 });
 
@@ -151,20 +153,23 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
  * as stored, and a mesh imprint repeats as the mesh stage cuts it, alone.
  */
 function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number): PocketSummary[] {
+  const modelled = new Set(
+    visibleMeshImprintCutouts({ cutouts: [...cutouts], meshAssets: params.meshAssets })
+  );
   const units = new Map<Cutout, CutoutCutUnit>();
   for (const unit of planCutoutCuts(cutouts, params, { through: true })) {
     units.set(unit.kind === 'single' ? unit.cutout : unit.members[0], unit);
   }
   return cutouts.flatMap((cutout) => {
     const unit = units.get(cutout);
-    if (unit) return unitPockets(unit, params, fill);
+    if (unit) return unitPockets(unit, fill);
     if (cutout.hidden === true || cutout.shape === 'text')
       return [pocketOf(cutout, stored(cutout, fill))];
     if (cutout.shape !== 'mesh') return [];
     const copies = expandCutoutArray(cutout);
-    const openSides = sidesOf(cutout, params);
+    const facts = { ...stored(cutout, fill), modelled: modelled.has(cutout) };
     return copies.map((copy, i) =>
-      pocketOf(copy, { ...stored(cutout, fill), repeat: repeatOf(i, copies.length), openSides })
+      pocketOf(copy, { ...facts, repeat: repeatOf(i, copies.length) })
     );
   });
 }
@@ -209,8 +214,9 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null)));
   }
   const lid = params.lid as unknown;
-  const lidCutouts =
-    lid !== null && typeof lid === 'object' ? listOf((lid as Raw).cutouts) : ([] as const);
+  const lidPockets = (lid !== null && typeof lid === 'object' ? listOf((lid as Raw).cutouts) : [])
+    .filter(isCutout)
+    .filter((c) => c.hidden !== true && c.shape !== 'text');
   return withinBudget({
     cutouts: {
       design: open.name.slice(0, 64),
@@ -222,7 +228,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
       shapedFloor: open.board.shaped,
       total: count(pockets.length),
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
-      lidPockets: open.board.lid ? count(lidCutouts.length) : 0,
+      lidPockets: open.board.lid ? count(lidPockets.length) : 0,
     },
     missing: null,
   });

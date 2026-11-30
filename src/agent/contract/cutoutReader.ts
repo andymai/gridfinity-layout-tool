@@ -32,9 +32,7 @@ export const POCKET_SHAPES = [
 export const GROUP_OPS = ['union', 'subtract', 'intersect', 'exclude'] as const;
 
 /** Why a listed copy cuts nothing. */
-export const UNCUT_REASONS = ['hidden', 'caption', 'noSize', 'noFill'] as const;
-
-const WALLS = ['front', 'back', 'left', 'right'] as const;
+export const UNCUT_REASONS = ['hidden', 'caption', 'noSize', 'noFill', 'noModel'] as const;
 
 const pocket = z
   .object({
@@ -56,10 +54,6 @@ const pocket = z
     clearance: mm,
     /** The tilt of a leaning pocket, in degrees; its depth runs along the tilt. */
     leanDeg: z.number().min(-90).max(90),
-    /** The walls that the pocket opens through, and whether each opening is a tunnel. */
-    openSides: z
-      .array(z.object({ side: z.enum(WALLS), tunnel: z.boolean() }).strict())
-      .max(WALLS.length),
     label: z.string().max(CUTOUT_READER_LIMITS.LABEL),
     group: z.string().max(64).nullable(),
     /** Null for a copy that cuts, else why it cuts nothing. */
@@ -72,7 +66,10 @@ const pocket = z
       })
       .strict()
       .nullable(),
-    /** How its group combines; null outside a group's boolean, as a mesh imprint is. */
+    /**
+     * How its group cuts; null outside a group's boolean, as a mesh imprint is.
+     * A subtract group with fewer than two shapes that cut reads as a union.
+     */
     groupOp: z.enum(GROUP_OPS).nullable(),
     /** The shape that a subtract group cuts away from the rest of its group. */
     front: z.boolean(),
@@ -122,12 +119,13 @@ const UNCUT: Record<(typeof UNCUT_REASONS)[number], string> = {
   caption: 'a text caption, cuts no pocket',
   noSize: 'cuts nothing, because it has no size',
   noFill: 'cuts nothing, because the fill has no depth',
+  noModel: 'cuts nothing, because its model is missing',
 };
 
 function depthOf(p: PocketSummary): string {
   if (p.depthMode === 'through') return 'cut through the floor';
   if (p.shape === 'mesh') {
-    return `cut to its model's shape, ${n(p.cutDepth)} mm deep, or down to the bed where the bin is shallower`;
+    return `cut to its model's shape from the top of the fill, at most ${n(p.cutDepth)} mm deep and never below the bed`;
   }
   const deep =
     p.splitDepth === null
@@ -168,21 +166,6 @@ function fitOf(p: PocketSummary): string {
     : `cut ${n(p.clearance)} mm larger across for fit`;
 }
 
-function wallsOf(p: PocketSummary): string {
-  const open = p.openSides.filter((s) => !s.tunnel).map((s) => s.side);
-  const tunnels = p.openSides.filter((s) => s.tunnel).map((s) => s.side);
-  return [
-    open.length === 0
-      ? ''
-      : `open through its ${open.join(' and ')} wall${open.length > 1 ? 's' : ''}`,
-    tunnels.length === 0
-      ? ''
-      : `with a tunnel through its ${tunnels.join(' and ')} wall${tunnels.length > 1 ? 's' : ''}`,
-  ]
-    .filter((part) => part !== '')
-    .join(', ');
-}
-
 function pocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
@@ -198,19 +181,20 @@ function pocketLine(p: PocketSummary): string {
     p.leanDeg === 0 ? '' : `leaning ${n(p.leanDeg)}°, with its depth along the lean`,
     fitOf(p),
     cutOf(p),
-    p.uncut === null ? wallsOf(p) : '',
     groupOf(p),
   ].filter((part) => part !== '');
   const copy = p.repeat === null ? '' : ` (copy ${p.repeat.index} of ${p.repeat.of} of a repeat)`;
   return `- id ${quote(p.id)}${copy}: ${parts.join(', ')}.`;
 }
 
+const plural = (count: number): string => (count === 1 ? '1 pocket' : `${count} pockets`);
+
 function fillOf(fill: number | null): string {
   if (fill === null) {
     return 'The app could not plan the cuts of these settings, so each line gives the stored values. ';
   }
   return fill === 0
-    ? 'The fill above the floor has no depth, so only a mesh imprint cuts. '
+    ? 'The fill above the floor has no depth, so no pocket cuts into it. '
     : `The fill above the floor is ${n(fill)} mm deep. `;
 }
 
@@ -231,10 +215,10 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
-    lines.push(`${cut.total} pockets${shown}:`, ...cut.pockets.map(pocketLine));
+    lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(pocketLine));
   }
   if (cut.lidPockets > 0) {
-    lines.push(`The lid has ${cut.lidPockets} pockets of its own, which this read leaves out.`);
+    lines.push(`The lid has ${plural(cut.lidPockets)} of its own, which this read leaves out.`);
   }
   return lines.join('\n');
 }
