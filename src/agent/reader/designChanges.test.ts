@@ -31,7 +31,9 @@ const rules: DesignRules = {
   limits: (params) =>
     Number(params.width) > 100 ? { path: 'width', reason: 'Width goes up to 100.' } : null,
   shape: (path) =>
-    path === 'label' ? { kind: 'object', keys: ['enabled', 'width'], orValue: false } : null,
+    path === 'label'
+      ? { kind: 'object', keys: ['enabled', 'width'], nullable: [], orValue: false }
+      : null,
   // Holds a cutout fill under the rim, derives the cutout depths from the
   // height, and keeps the label off a bin under 3 units.
   write: (params, patch) => {

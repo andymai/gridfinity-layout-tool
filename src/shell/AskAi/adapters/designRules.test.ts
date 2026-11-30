@@ -85,6 +85,16 @@ function kindsOf(subschema: Schema): Set<string> {
   return kinds;
 }
 
+/** Whether a subschema takes null. */
+function takesNull(subschema: Schema): boolean {
+  const type = subschema.type;
+  if (type === 'null' || (Array.isArray(type) && type.includes('null'))) return true;
+  if (Array.isArray(subschema.enum) && subschema.enum.includes(null)) return true;
+  return (['anyOf', 'oneOf'] as const).some(
+    (key) => Array.isArray(subschema[key]) && (subschema[key] as Schema[]).some(takesNull)
+  );
+}
+
 /** The keys of each object setting, with their subschemas, as `[path, subschema]`. */
 function keysUnder(objects: ReadonlyMap<string, string>): [string, Schema][] {
   return [...objects].flatMap(([path, def]) =>
@@ -127,6 +137,13 @@ describe('designRules shapes', () => {
     expect(sorted(OPEN_MAPS)).toEqual(sorted(maps.map(([path]) => path)));
     expect(sorted(LIST_FIELDS)).toEqual(sorted(lists.map(([path]) => path)));
     expect(sorted(OR_VALUE)).toEqual(sorted(either.map(([path]) => path)));
+  });
+
+  it.each(paths)('%s takes null in the keys that %s marks nullable', (path, def) => {
+    const nullable = Object.entries((schema.$defs[def].properties ?? {}) as Record<string, Schema>)
+      .filter(([, sub]) => takesNull(sub))
+      .map(([key]) => key);
+    expect(rules.shape(path.replaceAll('*', '0'))).toMatchObject({ nullable: sorted(nullable) });
   });
 
   it('holds a plain value in each other key of an object setting, and in each list item', () => {
@@ -184,6 +201,7 @@ describe('a design change with a key that its setting does not have', () => {
       'label.textStyle.font holds a single value, not a list or an object.'
     );
     expect(reason('label.rowTexts', 'Front')).toBe('label.rowTexts holds a list.');
+    expect(reason('label.textStyle', { font: null })).toBe('label.textStyle.font takes no null.');
   });
 
   it('leaves the lid cutouts to the cutout editor: a whole lid keeps them, and changes none', () => {
@@ -207,6 +225,15 @@ describe('a design change with a key that its setting does not have', () => {
     const [kept] = lid.cutouts as Record<string, unknown>[];
     expect(reason('lid', { ...lid, cutouts: [{ ...kept, x: 30 }] }, design)).toBe(
       'lid.cutouts belongs to the cutout editor, so this tool keeps it as it is.'
+    );
+  });
+
+  it('takes null inside a value where the setting does, such as a wall cutout width', () => {
+    const front = JSON.parse(
+      JSON.stringify((open.walls as Record<string, unknown>).front)
+    ) as object;
+    expect(reason('walls.front', { ...front, enabled: true, widthMm: null })).not.toMatch(
+      /takes no null/
     );
   });
 

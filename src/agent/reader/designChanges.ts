@@ -6,9 +6,17 @@ import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './se
 
 type Settings = Record<string, unknown>;
 
-/** An object with these keys (also a plain value where `orValue`), a list, or one plain value. */
+/**
+ * An object with these keys, of which `nullable` take null (and also a plain
+ * value where `orValue`), a list, or one plain value.
+ */
 export type SettingShape =
-  | { readonly kind: 'object'; readonly keys: readonly string[]; readonly orValue: boolean }
+  | {
+      readonly kind: 'object';
+      readonly keys: readonly string[];
+      readonly nullable: readonly string[];
+      readonly orValue: boolean;
+    }
   | { readonly kind: 'list' }
   | { readonly kind: 'value' };
 
@@ -184,6 +192,9 @@ function shapeProblem(
     for (const [key, inner] of Object.entries(item)) {
       if (shape?.kind === 'object' && !shape.keys.includes(key)) {
         return `${at}.${key} is not a bin design setting.`;
+      }
+      if (shape?.kind === 'object' && inner === null && !shape.nullable.includes(key)) {
+        return `${at}.${key} takes no null.`;
       }
       const found = walk(`${at}.${key}`, inner);
       if (found !== null) return found;
