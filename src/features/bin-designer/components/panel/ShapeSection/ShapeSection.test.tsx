@@ -76,6 +76,60 @@ describe('ShapeSection', () => {
     expect(screen.getByRole('button', { name: 'U' })).toBeDisabled();
   });
 
+  describe.each([
+    [1, 1, false],
+    [1, 1, true],
+    [4.5, 12, true],
+    [16, 16, false],
+    [16, 16, true],
+    [16, 2.5, true],
+  ])('on a %s × %s bin (half-grid: %s)', (width, depth, halfGridMode) => {
+    beforeEach(() => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width, depth },
+        ui: { ...DEFAULT_UI_STATE, halfGridMode, shapeEditorOpen: true },
+      });
+    });
+
+    it('a click on the top-right cell carves that corner out of the stored mask', () => {
+      render(<ShapeSection />);
+      const grid = screen.getByRole('grid');
+      const cols = Number(grid.getAttribute('aria-colcount'));
+      const rows = Number(grid.getAttribute('aria-rowcount'));
+      const corner = screen
+        .getAllByRole('gridcell')
+        .find(
+          (c) =>
+            c.getAttribute('aria-colindex') === String(cols) &&
+            c.getAttribute('aria-rowindex') === '1'
+        );
+      expect(corner).toBeDefined();
+      fireEvent.pointerDown(corner as HTMLElement);
+      const mask = useDesignerStore.getState().params.cellMask;
+      if (cols * rows === 1) {
+        // The only cell: emptying it would leave no shape, so the store refuses.
+        expect(mask).toBeUndefined();
+        return;
+      }
+      expect(mask?.cols).toBe(width * 2);
+      expect(mask?.rows).toBe(depth * 2);
+      expect(mask?.cells[mask.cols * mask.rows - 1]).toBe(0);
+    });
+
+    it('the L preset carves a mask, or is disabled where the bin is too small', () => {
+      render(<ShapeSection />);
+      const l = screen.getByRole('button', { name: 'L' });
+      if (width < 2 || depth < 2) {
+        expect(l).toBeDisabled();
+        return;
+      }
+      fireEvent.click(l);
+      const mask = useDesignerStore.getState().params.cellMask;
+      expect(mask?.cols).toBe(width * 2);
+      expect(mask?.cells.some((c) => c === 0)).toBe(true);
+    });
+  });
+
   it('plays a clip of the feature from the dot beside its toggle', () => {
     render(<ShapeSection />);
     fireEvent.click(screen.getByRole('button', { name: 'Watch a clip: Custom shape' }));
