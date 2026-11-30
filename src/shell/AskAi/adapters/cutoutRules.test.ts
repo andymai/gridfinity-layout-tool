@@ -8,7 +8,7 @@ import { MIN_CUTOUT_SIZE } from '@/features/bin-designer/components/panel/Cutout
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import type { Cutout } from '@/features/bin-designer/types';
-import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
+import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES, type SmoothOp } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
@@ -28,6 +28,7 @@ import {
 } from '@/shared/outlineCleanup';
 import { handMadeOutlines, tracedOutlines } from '@/shared/outlineCleanup/testing/cleanupFixtures';
 import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/cutoutOutline';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -175,7 +176,7 @@ describe('an Outline cleanup', () => {
     { simplify: 0.3, roundInside: 2 },
   ];
   const OUTLINES: [string, Region][] = [...tracedOutlines(), ...handMadeOutlines()];
-  const smoothOf = (region: Region, rotation: number, op: (typeof SETTINGS)[number]) =>
+  const smoothOf = (region: Region, rotation: number, op: Omit<SmoothOp, 'id'>) =>
     cutoutRules(DESIGN_RULES).smooth({ cutouts: [traced(region, rotation)] }, { id: 't', ...op });
 
   it('cleans a traced pocket through the tool, with the cleanup on the card before the pocket', () => {
@@ -213,6 +214,101 @@ describe('an Outline cleanup', () => {
       if (plain) worst = Math.max(worst, inwardDeviation(plain, cut(original)));
     }
     expect(worst).toBeGreaterThan(0.1);
+  });
+
+  // Shapes with an inside known in closed form, so the hold is measured without the gauge
+  // that the cleanup itself uses. `margin` is how far a point lies outside the shape.
+  const R = 25;
+  const radius = (p: { x: number; y: number }) =>
+    R + 0.3 * Math.sin(40 * Math.atan2(p.y - 60, p.x - 60));
+  const slant = (3 * Math.PI) / 180;
+  const local = (p: { x: number; y: number }) => ({
+    u: (p.x - 60) * Math.cos(slant) + (p.y - 60) * Math.sin(slant),
+    v: -(p.x - 60) * Math.sin(slant) + (p.y - 60) * Math.cos(slant),
+  });
+  const corner3 = (u: number, v: number) => ({
+    x: 60 + u * Math.cos(slant) - v * Math.sin(slant),
+    y: 60 + u * Math.sin(slant) + v * Math.cos(slant),
+  });
+  const along = (a: { x: number; y: number }, b: { x: number; y: number }, step: number) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    return Array.from({ length: n }, (_, k) => ({
+      x: a.x + ((b.x - a.x) * k) / n,
+      y: a.y + ((b.y - a.y) * k) / n,
+    }));
+  };
+  const ringAlong = (ring: readonly { x: number; y: number }[], step: number) =>
+    ring.flatMap((a, i) => along(a, ring[(i + 1) % ring.length], step));
+  const ANALYTIC = [
+    {
+      name: 'a disc with 40 bumps',
+      outline: Array.from({ length: 4000 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 4000;
+        const r = R + 0.3 * Math.sin(40 * t);
+        return { x: 60 + r * Math.cos(t), y: 60 + r * Math.sin(t) };
+      }),
+      margin: (p: { x: number; y: number }) => Math.hypot(p.x - 60, p.y - 60) - radius(p),
+      ops: [{ simplify: 1, curves: true }, { simplify: 0.5 }, { simplify: 0.3, roundInside: 2 }],
+    },
+    {
+      name: 'a box slanted 3°',
+      outline: ringAlong(
+        [corner3(-30, -15), corner3(30, -15), corner3(30, 15), corner3(-30, 15)],
+        0.1
+      ),
+      margin: (p: { x: number; y: number }) => {
+        const { u, v } = local(p);
+        return Math.max(Math.abs(u) - 30, Math.abs(v) - 15);
+      },
+      ops: [
+        { simplify: 0.5, straighten: true },
+        { simplify: 1, curves: true, straighten: true },
+      ],
+    },
+  ];
+  /**
+   * The margin changes no faster than about 1.1 mm per mm along the outline, so it dips
+   * less than this between points this far apart.
+   */
+  const SPACING_MM = 0.002;
+  /** The least margin along an outline, at points 0.002 mm apart, in the original's frame. */
+  const leastMargin = (
+    ring: readonly PathPoint[],
+    margin: (p: { x: number; y: number }) => number,
+    back: (p: { x: number; y: number }) => { x: number; y: number } = (p) => p
+  ) =>
+    ringAlong(flattenPath(ring, 1e-4), SPACING_MM).reduce(
+      (least, p) => Math.min(least, margin(back(p))),
+      Infinity
+    );
+
+  it.each(ANALYTIC)('cuts inside $name only without the hold', ({ outline, margin, ops }) => {
+    const worst = Math.min(
+      ...ops.map((op) => {
+        const plain = cleanOutline({ outline, holes: [] }, { ...NO_CLEANUP, ...op });
+        return plain ? leastMargin(plain.path, margin) : Infinity;
+      })
+    );
+    expect(worst).toBeLessThan(-0.1);
+  });
+
+  describe.each(ANALYTIC)('on $name', ({ outline, margin, ops }) => {
+    it.each([0, 30, 90])('never cuts inside the shape, turned %i°', (rotation) => {
+      const original = traced({ outline, holes: [] }, rotation);
+      const [mx, my] = [original.x + original.width / 2, original.y + original.depth / 2];
+      const back = (p: { x: number; y: number }) => {
+        const [x, y] = rotateAbout(p.x, p.y, mx, my, -rotation);
+        return { x, y };
+      };
+      for (const op of ops) {
+        const step = smoothOf({ outline, holes: [] }, rotation, op);
+        if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
+        const after = curved((step.params.cutouts as Cutout[])[0]);
+        expect(leastMargin(after.path, margin, back), JSON.stringify(op)).toBeGreaterThan(
+          -SPACING_MM
+        );
+      }
+    });
   });
 
   describe.each(OUTLINES)('on %s', (_name, region) => {
