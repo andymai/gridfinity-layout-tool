@@ -20,6 +20,7 @@ sources:
   - api/lib/posthogLogSink.ts
   - api/lib/serverEvents.ts
   - api/docs-ask.ts
+  - api/lib/docsAsk/traces.ts
   - apps/docs/.vitepress/theme/askAi/
   - src/agent/client/
   - api/mcp.ts
@@ -164,7 +165,7 @@ A plan that Ask AI draws travels in its link, after the `#`. The browser never s
 
 The chat stays in this browser tab, and it ends when you close the tab.
 
-If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It doesn't send the photo or a copy of what Ask AI read, but an answer can quote it.
+If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It also sends what Ask AI gave each tool, such as a page to read or the changes that it proposes. It doesn't send the photo or a copy of what Ask AI read, but an answer or a change can quote it.
 
 The thumbs under an answer go to PostHog too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
 

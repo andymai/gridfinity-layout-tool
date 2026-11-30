@@ -1,5 +1,10 @@
 import { captureServerEvent } from '../serverEvents.js';
 
+export interface ToolCall {
+  readonly name: string;
+  readonly input: unknown;
+}
+
 export interface Generation {
   readonly spanId: string;
   readonly model: string;
@@ -12,7 +17,8 @@ export interface Generation {
   readonly firstTokenSeconds: number | null;
   readonly stopReason: string | null;
   readonly text: string;
-  readonly toolCalls: readonly string[];
+  /** A round's output is capped at MAX_TOKENS, so its inputs stay far below the event size limit. */
+  readonly toolCalls: readonly ToolCall[];
 }
 
 export interface AskTrace {
@@ -40,6 +46,20 @@ export interface AskTrace {
 // A tab's chat id is the distinct id, so events carry no person profile.
 const send = captureServerEvent;
 
+function outputChoices(g: Generation): unknown[] {
+  if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
+  const calls = g.toolCalls.map((call) => ({
+    type: 'function',
+    function: { name: call.name, arguments: call.input },
+  }));
+  return [
+    {
+      role: 'assistant',
+      content: [...(g.text === '' ? [] : [{ type: 'text', text: g.text }]), ...calls],
+    },
+  ];
+}
+
 export function sendAskTrace(trace: AskTrace): void {
   const shared = {
     $ai_trace_id: trace.traceId,
@@ -55,7 +75,7 @@ export function sendAskTrace(trace: AskTrace): void {
       $ai_model: g.model,
       $ai_stream: true,
       $ai_input: [{ role: 'user', content: trace.question }],
-      $ai_output_choices: [{ role: 'assistant', content: g.text }],
+      $ai_output_choices: outputChoices(g),
       $ai_input_tokens: g.inputTokens,
       $ai_output_tokens: g.outputTokens,
       $ai_cache_read_input_tokens: g.cacheReadTokens,
@@ -65,7 +85,7 @@ export function sendAskTrace(trace: AskTrace): void {
       $ai_latency: g.latencySeconds,
       ...(g.firstTokenSeconds === null ? {} : { $ai_time_to_first_token: g.firstTokenSeconds }),
       docs_ask_stop_reason: g.stopReason,
-      docs_ask_tool_calls: g.toolCalls,
+      docs_ask_tool_calls: g.toolCalls.map((call) => call.name),
     });
   }
   send('$ai_trace', trace.sessionId, {

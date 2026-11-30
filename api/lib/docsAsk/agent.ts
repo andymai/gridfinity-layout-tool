@@ -405,7 +405,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       firstTokenSeconds: result.firstTokenSeconds,
       stopReason,
       text: textOf(message.content),
-      toolCalls: calls.map((call) => call.name),
+      toolCalls: calls.map((call) => ({ name: call.name, input: call.input })),
     });
     options.send({ type: 'message', content: message.content });
 

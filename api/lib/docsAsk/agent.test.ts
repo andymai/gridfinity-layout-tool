@@ -256,7 +256,10 @@ describe('runAgent', () => {
       links: ['/layouts/layers'],
       stopReason: 'end_turn',
     });
-    expect(result.generations).toHaveLength(2);
+    expect(result.generations.map((g) => g.toolCalls)).toEqual([
+      [{ name: 'read_page', input: { link: '/layouts/layers' } }],
+      [],
+    ]);
     expect(held.charge).toHaveBeenCalledTimes(2);
     expect(held.reserve).toHaveBeenCalledTimes(2);
     expect(held.release).toHaveBeenCalledTimes(2);
