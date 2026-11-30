@@ -173,4 +173,13 @@ describe('jpegSize', () => {
     expect(jpegSize(jpegFile(0, 48))).toBeNull();
     expect(jpegSize(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2]))).toBeNull();
   });
+
+  it('gives null when the image ends, or starts again, before its frame header', () => {
+    const frame = jpegFile(640, 480).subarray(2);
+    const after = (marker: number): Uint8Array =>
+      new Uint8Array([0xff, 0xd8, 0xff, marker, ...frame]);
+    expect(jpegSize(after(0xd9))).toBeNull();
+    expect(jpegSize(after(0xd8))).toBeNull();
+    expect(jpegSize(new Uint8Array([0xff, 0xd8, ...frame]))).toEqual({ width: 640, height: 480 });
+  });
 });

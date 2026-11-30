@@ -154,6 +154,8 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
   let at = 2;
   while (at + 3 < bytes.length && bytes[at] === 0xff) {
     const marker = bytes[at + 1];
+    // An image that ends or starts again before its frame has no size of its own.
+    if (marker === EOI || marker === SOI) return null;
     if (marker === 0xff || standalone(marker)) {
       at += marker === 0xff ? 1 : 2;
       continue;
