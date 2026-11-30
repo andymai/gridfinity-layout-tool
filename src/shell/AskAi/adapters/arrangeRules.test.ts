@@ -13,7 +13,10 @@ import {
   centerInBin,
   distributeHorizontally,
 } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
-import { MIN_MATERIAL_MM } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import {
+  MIN_FLOOR_MM,
+  MIN_MATERIAL_MM,
+} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
 import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
@@ -121,6 +124,7 @@ describe('arrangeRules', () => {
       expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
     );
     expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+    expect(CUTOUT_CHANGE_LIMITS.FLOOR_MIN_MM).toBe(MIN_FLOOR_MM);
     expect(CUTOUT_CHANGE_LIMITS.BIN_UNITS).toEqual({
       min: DESIGNER_CONSTRAINTS.MIN_DIMENSION,
       max: DESIGNER_CONSTRAINTS.MAX_DIMENSION,

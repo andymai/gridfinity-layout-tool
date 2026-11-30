@@ -85,13 +85,14 @@ const rules: CutoutRules = {
   fix: (params, id) =>
     id === 'p1'
       ? {
+          outcome: 'fixed',
           params: {
             ...params,
             cutouts: list(params).map((p) => (p.id === id ? { ...p, cutDepth: 1 } : p)),
           },
           kind: 'floor',
         }
-      : null,
+      : { outcome: 'none' },
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
 };

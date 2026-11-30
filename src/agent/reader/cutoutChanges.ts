@@ -23,10 +23,9 @@ import {
   runArrangeOp,
   type ArrangeRules,
   type ArrangeRun,
-  type PocketFixKind,
   type Replay,
 } from './cutoutArrange';
-import { applyFix, isFixHead } from './cutoutFix';
+import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
@@ -58,14 +57,8 @@ export interface CutoutRules extends ArrangeRules {
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
   /** The design after the editor removes one pocket, with the groups and models that it leaves. */
   remove(params: Settings, id: string): Settings;
-  /**
-   * The design after the fix that the editor's pocket checks offer for this
-   * pocket, as its Fix button writes it, or null when they offer none.
-   */
-  fix(
-    params: Settings,
-    id: string
-  ): { readonly params: Settings; readonly kind: PocketFixKind } | null;
+  /** The fix that the editor's pocket checks offer for this pocket, as its Fix button writes it. */
+  fix: PocketFix;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -326,7 +319,7 @@ function applyChange(
   if (TOOL_SET_HEAD.test(set)) return addToolSet(params, path, set, value, rules, added);
   if (isArrangeHead(set)) return runArrangeOp(params, path, set, value, rules, run);
   if (isFixHead(set)) {
-    return applyFix(params, path, set, value, (p, id) => rules.fix(p, id), added, run);
+    return applyFix(params, path, set, value, rules.fix, added, run);
   }
   const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];

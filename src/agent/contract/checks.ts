@@ -64,7 +64,20 @@ const verb = (count: number | undefined, one: string, many: string): string =>
 const pockets = (count: number | undefined): string =>
   count === 1 ? '1 pocket' : `${count ?? 'Some'} pockets`;
 
-const mmText = (mm: number | undefined): string => (mm === undefined ? 'less' : `${mm} mm`);
+// With several pockets, the mm is the worst of them.
+const least = (finding: CheckFinding): string =>
+  finding.mm === undefined
+    ? 'too little'
+    : finding.count === 1
+      ? `${finding.mm} mm`
+      : `as little as ${finding.mm} mm`;
+const most = (finding: CheckFinding): string =>
+  finding.mm === undefined
+    ? 'some way'
+    : finding.count === 1
+      ? `${finding.mm} mm`
+      : `up to ${finding.mm} mm`;
+const it = (count: number | undefined): string => (count === 1 ? 'it' : 'them');
 
 /** One finding in a sentence, with the reader's names quoted as data. */
 export function formatCheckFinding(finding: CheckFinding): string {
@@ -98,19 +111,19 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'pocketsMeet':
         return `${pockets(finding.count)} ${verb(finding.count, 'runs', 'run')} into another pocket, so the cuts join${names}.`;
       case 'pocketThinWall':
-        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} ${mmText(finding.mm)} of plastic to the next pocket, under the 1.2 mm that prints well${names}.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} ${least(finding)} of plastic to the next pocket, under the 1.2 mm that prints well${names}.`;
       case 'pocketInWall':
-        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} ${mmText(finding.mm)} of the bin wall beside it, under the 1.2 mm that prints well${names}.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} ${least(finding)} of the bin wall beside ${it(finding.count)}, under the 1.2 mm that prints well${names}.`;
       case 'pocketUnderLip':
-        return `${pockets(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${mmText(finding.mm)} under the stacking lip${names}.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} under the stacking lip${names}.`;
       case 'pocketThinFloor':
-        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} a floor of ${mmText(finding.mm)} under it, under the 1.2 mm that prints well${names}. The cutout editor has a fix for each.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} a floor of ${least(finding)} under ${it(finding.count)}, under the 1.2 mm that prints well${names}. The cutout editor has a fix for each.`;
       case 'pocketThinIsland':
-        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} islands of ${mmText(finding.mm)}, too thin to print${names}. The cutout editor has a fix for each.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'leaves', 'leave')} islands of ${least(finding)}, too thin to print${names}. The cutout editor has a fix for each.`;
       case 'pocketOffFloor':
-        return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} partly past the floor, where the print cuts it off${names}.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} partly past the floor, where the print cuts ${it(finding.count)} off${names}.`;
       case 'pocketCutShort':
-        return `${pockets(finding.count)} ${verb(finding.count, 'cuts', 'cut')} up to ${mmText(finding.mm)} less deep than set, as the fill or the floor stops it${names}.`;
+        return `${pockets(finding.count)} ${verb(finding.count, 'cuts', 'cut')} ${most(finding)} less deep than set, as the fill depth or a wall stops ${it(finding.count)}${names}.`;
     }
   })();
   return `- ${level}: ${text}`;

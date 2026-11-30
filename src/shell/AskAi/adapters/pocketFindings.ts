@@ -1,3 +1,4 @@
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckCode, CheckFinding } from '@/agent/contract';
 import { cutoutDepthShortfall } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutDepthShortfall';
 import {
@@ -23,11 +24,13 @@ const CODES: Readonly<Record<PocketIssueKind, CheckCode>> = {
 interface Found {
   readonly code: CheckCode;
   readonly ids: readonly string[];
-  /** Plastic left, or how far the cut reaches under the lip, in mm. */
+  /** Plastic left; for the lip, how far the cut reaches under it; for a short cut, the depth it misses. In mm. */
   readonly mm: number | null;
-  /** The cuts meet, or break through the wall. */
+  /** A problem rather than a warning: the cuts meet, a cut breaks through the wall, or a pocket sits past the floor. */
   readonly through: boolean;
 }
+
+const NAME_MAX = 48;
 
 const round = (mm: number): number => Math.round(mm * 100) / 100;
 
@@ -66,20 +69,20 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
   return codes.map((code): CheckFinding => {
     const of = found.filter((f) => f.code === code);
     const measured = of.flatMap((f) => (f.mm === null ? [] : [f.mm]));
-    // The lip reach grows worse as it grows; every other measure shrinks.
+    // The lip reach and the missed depth grow worse as they grow; the plastic left shrinks.
     const worst =
       measured.length === 0
         ? undefined
         : code === 'pocketUnderLip' || code === 'pocketCutShort'
           ? Math.max(...measured)
           : Math.min(...measured);
-    const names = [...new Set(of.flatMap((f) => f.ids))]
-      .slice(0, 5)
-      .map((id) => nameOf(byId.get(id), id));
+    // A pair check names two pockets, so the count is the pockets, as the names list them.
+    const ids = [...new Set(of.flatMap((f) => f.ids))];
+    const names = ids.slice(0, CHECK_LIMITS.NAMES).map((id) => nameOf(byId.get(id), id));
     return {
       code,
       severity: of.some((f) => f.through) ? 'problem' : 'warning',
-      count: of.length,
+      count: ids.length,
       ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
       names,
     };
@@ -89,5 +92,5 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
 /** A pocket's label, or its id from read_my_cutouts, so the model can name it in a change. */
 function nameOf(cutout: Cutout | undefined, id: string): string {
   const label = cutout?.label.trim() ?? '';
-  return (label === '' ? id : label).slice(0, 48);
+  return (label === '' ? id : label).slice(0, NAME_MAX);
 }

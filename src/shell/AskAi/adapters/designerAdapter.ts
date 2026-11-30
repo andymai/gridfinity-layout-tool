@@ -16,6 +16,7 @@ import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
+import { pocketFindings } from './pocketFindings';
 import type * as DesignerChanges from './designerChanges';
 
 // The design changes load with the first one, so Bins loads without them.
@@ -114,14 +115,12 @@ export const designerAdapter: AskAiAdapter = {
     cutouts?.clearCutoutCallPreview();
     changes?.clearDesignCallPreview();
   },
-  check: async () => {
-    if (useDesignerStore.getState().itemKind !== 'bin') throw new CheckUnavailable();
-    // The pocket checks load with the first /check, so Bins loads without them. Both
-    // checks then read the design as it is after the load.
-    const { pocketFindings } = await import('./pocketFindings');
+  check: () => {
     const state = useDesignerStore.getState();
-    if (state.itemKind !== 'bin') throw new CheckUnavailable();
-    return [...checkDesign(state.params), ...pocketFindings(state.params)].slice(0, 30);
+    if (state.itemKind !== 'bin') return Promise.reject(new CheckUnavailable());
+    return Promise.resolve(
+      [...checkDesign(state.params), ...pocketFindings(state.params)].slice(0, 30)
+    );
   },
   openDesign: () => {
     const state = useDesignerStore.getState();
