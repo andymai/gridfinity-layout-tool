@@ -80,8 +80,6 @@ export interface HostileSubject {
   /** The writes of a change and the previews that started, since the last reset. */
   writes(): number;
   previews(): number;
-  /** Why a case waits for a product decision, or null for a case that must refuse now. */
-  readonly todo?: (hostile: HostileCase) => string | null;
 }
 
 export interface HostileCase {
@@ -298,52 +296,39 @@ export function describeHostileProposals(subject: HostileSubject): void {
       }
     );
 
-    const cases = hostileCases(subject).map((hostile) => ({
-      hostile,
-      todo: subject.todo?.(hostile) ?? null,
-    }));
-    for (const { hostile, todo } of cases) {
-      if (todo !== null) it.todo(`refuses ${hostile.name}: ${todo}`);
-    }
-
-    it.each(cases.filter(({ todo }) => todo === null).map(({ hostile }) => hostile))(
-      'refuses $name',
-      async (hostile) => {
-        const input =
-          hostile.raw !== undefined
-            ? hostile.raw
-            : subject.input(hostile.edits ?? [], hostile.extra);
-        const started = performance.now();
-        const run = await one(input);
-        const elapsed = performance.now() - started;
-        expect(run.settled, 'the refusal goes back at once').toMatchObject({ outcome: 'refused' });
-        expect(subject.output.safeParse(run.settled).success, 'the server takes the refusal').toBe(
-          true
-        );
-        if (hostile.path !== undefined) {
-          const named = subject.named(hostile.path);
-          const refused = JSON.stringify(run.settled);
-          if (named === null) {
-            expect(subject.at(run.settled), refused).toBeNull();
-            expect(reasonOf(run.settled)).toContain(hostile.path.split('.')[0].slice(0, 40));
-          } else expect(covers(subject.at(run.settled), named), `${named}: ${refused}`).toBe(true);
-          const field = subject.field?.(hostile.path) ?? null;
-          // The reason names the field, or the field that the path goes through.
-          if (field !== null) {
-            const parts = field.split('.').map((part) => part.slice(0, 40));
-            expect(
-              parts.some((part) => reasonOf(run.settled).includes(part)),
-              `${field}: ${refused}`
-            ).toBe(true);
-          }
+    it.each(hostileCases(subject))('refuses $name', async (hostile) => {
+      const input =
+        hostile.raw !== undefined ? hostile.raw : subject.input(hostile.edits ?? [], hostile.extra);
+      const started = performance.now();
+      const run = await one(input);
+      const elapsed = performance.now() - started;
+      expect(run.settled, 'the refusal goes back at once').toMatchObject({ outcome: 'refused' });
+      expect(subject.output.safeParse(run.settled).success, 'the server takes the refusal').toBe(
+        true
+      );
+      if (hostile.path !== undefined) {
+        const named = subject.named(hostile.path);
+        const refused = JSON.stringify(run.settled);
+        if (named === null) {
+          expect(subject.at(run.settled), refused).toBeNull();
+          expect(reasonOf(run.settled)).toContain(hostile.path.split('.')[0].slice(0, 40));
+        } else expect(covers(subject.at(run.settled), named), `${named}: ${refused}`).toBe(true);
+        const field = subject.field?.(hostile.path) ?? null;
+        // The reason names the field, or the field that the path goes through.
+        if (field !== null) {
+          const parts = field.split('.').map((part) => part.slice(0, 40));
+          expect(
+            parts.some((part) => reasonOf(run.settled).includes(part)),
+            `${field}: ${refused}`
+          ).toBe(true);
         }
-        if (hostile.field !== undefined) expect(reasonOf(run.settled)).toContain(hostile.field);
-        expect(run.applied).toBeNull();
-        expect(subject.writes()).toBe(0);
-        expect(subject.previews()).toBe(0);
-        expect(elapsed).toBeLessThan(timeLimitMs(100));
       }
-    );
+      if (hostile.field !== undefined) expect(reasonOf(run.settled)).toContain(hostile.field);
+      expect(run.applied).toBeNull();
+      expect(subject.writes()).toBe(0);
+      expect(subject.previews()).toBe(0);
+      expect(elapsed).toBeLessThan(timeLimitMs(100));
+    });
 
     it('refuses two sets of this tool in one request, and a set beside another tool', async () => {
       const valid = subject.input(subject.valid.slice(0, 1));
