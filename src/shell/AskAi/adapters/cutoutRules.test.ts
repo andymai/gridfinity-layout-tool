@@ -178,15 +178,31 @@ describe('a tool set', () => {
       size: { width: store.width, depth: store.depth },
       height: store.height === DEFAULT_BIN_PARAMS.height ? null : store.height,
       fillHeld: false,
+      topOffset: DEFAULT_BIN_PARAMS.cutoutConfig.topOffset,
     });
   });
 
+  // A fill top under the rim, so a room that drops the fill top shows.
+  const floorFill = {
+    ...DEFAULT_BIN_PARAMS.cutoutConfig,
+    fillReference: 'floor' as const,
+    topOffset: 2,
+  };
   it.each([
     ['a narrow bin', {}, ['width', 'depth']],
     ['a short, narrow bin', { height: 2 }, ['width', 'depth', 'height']],
+    [
+      'a short, narrow bin whose fill keeps its height from the floor',
+      { height: 2, cutoutConfig: floorFill },
+      ['width', 'depth', 'height', 'cutoutConfig.topOffset'],
+    ],
   ])(
     'places the set on %s once propose_design_changes takes the room that the refusal names',
     (_, start, paths) => {
+      // A fill held from the floor in the store would hold the new fill top on this write.
+      useDesignerStore
+        .getState()
+        .setParams({ cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig } });
       useDesignerStore.getState().setParams(start);
       const input = {
         summary: 'Add wrenches',
@@ -207,9 +223,19 @@ describe('a tool set', () => {
         DESIGN_RULES
       );
       if (grown.kind !== 'preview') throw new Error(JSON.stringify(grown));
-      expect(prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES))).toMatchObject({
-        kind: 'preview',
-      });
+      const placed = prepareCutoutChanges(grown.params, input, cutoutRules(DESIGN_RULES));
+      if (placed.kind !== 'preview') throw new Error(JSON.stringify(placed));
+      // The editor's Add a tool set, on the same start design, ends at the same bin and fill.
+      const { store, setId } = insertWithEditor();
+      const binOf = (design: Settings) => {
+        const { width, depth, height, cutoutConfig } = design as unknown as BinParams;
+        return { width, depth, height, topOffset: cutoutConfig.topOffset };
+      };
+      expect(binOf(placed.params)).toEqual(binOf(store as unknown as Settings));
+      const newSet = Object.keys(placed.params.cutoutToolSets as object).at(0) ?? '';
+      expect(withoutIds(placed.params, newSet)).toEqual(
+        withoutIds(store as unknown as Settings, setId)
+      );
     }
   );
 
