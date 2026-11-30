@@ -93,7 +93,7 @@
     "gen:schema-docs": "tsx --tsconfig tsconfig.app.json scripts/gen-schema-docs.ts"
   },
   "startupBudget": {
-    "gzipKb": 636,
+    "gzipKb": 590,
     "files": 8
   },
   "size-limit": [
