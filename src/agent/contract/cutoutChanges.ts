@@ -105,12 +105,17 @@ export const newToolSet = z
 export type NewToolSet = z.infer<typeof newToolSet>;
 
 /** The bin settings that make room for a tool set, as propose_design_changes takes them. */
-export const roomChange = z
-  .object({
-    path: z.enum(['width', 'depth', 'height']),
-    value: z.number().positive().max(1000),
-  })
-  .strict();
+export const roomChange = z.union([
+  z
+    .object({
+      path: z.enum(['width', 'depth', 'height']),
+      value: z.number().positive().max(1000),
+    })
+    .strict(),
+  z
+    .object({ path: z.literal('cutoutConfig.topOffset'), value: z.number().min(0).max(1000) })
+    .strict(),
+]);
 export type RoomChange = z.infer<typeof roomChange>;
 
 export const proposeCutoutChangesInput = z
@@ -158,7 +163,7 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       path: z.string().max(120).nullable(),
       reason: z.string().max(400),
       /** The bin settings that would make room for a tool set that does not fit. */
-      room: z.array(roomChange).min(1).max(3).optional(),
+      room: z.array(roomChange).min(1).max(4).optional(),
     })
     .strict(),
 ]);

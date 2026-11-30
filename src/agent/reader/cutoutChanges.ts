@@ -31,6 +31,8 @@ export type ToolSetStep =
       readonly height: number | null;
       /** The fill keeps its height from the floor, so a taller bin alone does not deepen it. */
       readonly fillHeld: boolean;
+      /** How far under the rim the fill's top sits now, in mm. */
+      readonly topOffset: number;
     }
   | { readonly kind: 'noRoom' }
   | { readonly kind: 'empty' };
@@ -207,13 +209,9 @@ function catalogProblem(spec: ToolSetSpec): string | null {
 
 /** The refusal for a set that needs a larger bin, with the settings that make room when the design tool can set them. */
 function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
-  if (step.height !== null && step.fillHeld) {
-    return {
-      path,
-      reason:
-        "The deepest pocket needs a deeper fill, and this design keeps its fill height from the floor, so a taller bin does not deepen it. The cutout editor's Add a tool set raises the bin and the fill together.",
-    };
-  }
+  // A taller bin holds a fill kept from the floor at its height; naming the fill's top keeps
+  // it under the rim, so the fill deepens with the bin, as Add a tool set does.
+  const keepTop = step.height !== null && step.fillHeld;
   const room: RoomChange[] = [
     ...(step.size
       ? [
@@ -222,9 +220,11 @@ function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): S
         ]
       : []),
     ...(step.height === null ? [] : [{ path: 'height' as const, value: step.height }]),
+    ...(keepTop ? [{ path: 'cutoutConfig.topOffset' as const, value: step.topOffset }] : []),
   ];
   const size = step.size ? `${step.size.width} x ${step.size.depth} grid units` : null;
-  const height = step.height === null ? null : `${step.height} height units tall`;
+  const top = keepTop ? ` with the fill top ${step.topOffset} mm under the rim` : '';
+  const height = step.height === null ? null : `${step.height} height units tall${top}`;
   const needs = [size, height].filter((part) => part !== null).join(', ');
   return {
     path,

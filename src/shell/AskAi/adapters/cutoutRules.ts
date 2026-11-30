@@ -126,7 +126,8 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       if (!plan) return { kind: 'noRoom' };
       if (plan.size !== null || plan.height !== null) {
         const fillHeld = design.cutoutConfig.fillReference === 'floor';
-        return { kind: 'grow', size: plan.size, height: plan.height, fillHeld };
+        const { topOffset } = design.cutoutConfig;
+        return { kind: 'grow', size: plan.size, height: plan.height, fillHeld, topOffset };
       }
       let list = listOf(params);
       for (const part of set.cutouts) {

@@ -178,12 +178,19 @@ describe('a tool set', () => {
       size: { width: store.width, depth: store.depth },
       height: store.height === DEFAULT_BIN_PARAMS.height ? null : store.height,
       fillHeld: false,
+      topOffset: DEFAULT_BIN_PARAMS.cutoutConfig.topOffset,
     });
   });
 
+  const floorFill = { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'floor' as const };
   it.each([
     ['a narrow bin', {}, ['width', 'depth']],
     ['a short, narrow bin', { height: 2 }, ['width', 'depth', 'height']],
+    [
+      'a short, narrow bin whose fill keeps its height from the floor',
+      { height: 2, cutoutConfig: floorFill },
+      ['width', 'depth', 'height', 'cutoutConfig.topOffset'],
+    ],
   ])(
     'places the set on %s once propose_design_changes takes the room that the refusal names',
     (_, start, paths) => {
