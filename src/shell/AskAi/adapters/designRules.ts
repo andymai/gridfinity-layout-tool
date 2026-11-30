@@ -243,6 +243,10 @@ export const LIST_FIELDS: ReadonlySet<string> = new Set([
   'scoop.sides',
 ]);
 
+// Lists that other checks own: the cutout editor's lid cutouts, and the divider
+// overrides that the panel builds. A whole lid or grid may carry them as they are.
+const OWNED: ReadonlySet<string> = new Set(['lid.cutouts', 'compartments.dividerOverrides']);
+
 /** Object settings that also take one plain value, such as a single lip color. */
 export const OR_VALUE: ReadonlySet<string> = new Set(['featureColors.lip', 'featureColors.lidLip']);
 
@@ -252,6 +256,7 @@ function shapeOf(path: string): SettingShape | null {
   if (def !== undefined)
     return { kind: 'object', keys: SCHEMA_KEYS[def], orValue: OR_VALUE.has(at) };
   if (LIST_FIELDS.has(at)) return { kind: 'list' };
+  if (OWNED.has(at)) return null;
   const parent = at.slice(0, Math.max(0, at.lastIndexOf('.')));
   if (at.endsWith('.*')) return LIST_FIELDS.has(parent) ? { kind: 'value' } : null;
   return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? { kind: 'value' } : null;

@@ -141,9 +141,9 @@ describe('designRules shapes', () => {
 
 describe('a design change with a key that its setting does not have', () => {
   const open = rules.migrate({ ...DEFAULT_BIN_PARAMS });
-  const reason = (path: string, value: unknown): unknown => {
+  const reason = (path: string, value: unknown, design = open): unknown => {
     const prepared = prepareDesignChanges(
-      open,
+      design,
       { summary: 'Change it', target: 'open', set: [{ path, value }] },
       rules
     );
@@ -184,6 +184,30 @@ describe('a design change with a key that its setting does not have', () => {
       'label.textStyle.font holds a single value, not a list or an object.'
     );
     expect(reason('label.rowTexts', 'Front')).toBe('label.rowTexts holds a list.');
+  });
+
+  it('leaves the lid cutouts to the cutout editor: a whole lid keeps them, and changes none', () => {
+    const cutout = {
+      id: 'c1',
+      shape: 'rectangle',
+      x: 10,
+      y: 10,
+      width: 20,
+      depth: 20,
+      cutDepth: 2,
+    };
+    const design = rules.migrate({
+      ...DEFAULT_BIN_PARAMS,
+      lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true, cutouts: [cutout] },
+    });
+    // As the model sends it: JSON, with no undefined values.
+    const lid = JSON.parse(JSON.stringify(design.lid)) as Record<string, unknown>;
+    expect(lid.cutouts).toHaveLength(1);
+    expect(reason('lid', { ...lid, stackableTop: true }, design)).toBe('preview');
+    const [kept] = lid.cutouts as Record<string, unknown>[];
+    expect(reason('lid', { ...lid, cutouts: [{ ...kept, x: 30 }] }, design)).toBe(
+      'lid.cutouts belongs to the cutout editor, so this tool keeps it as it is.'
+    );
   });
 
   it('takes a plain value where the setting also takes one, such as one lip color', () => {
