@@ -94,7 +94,7 @@ describe('preset availability + build matrix', () => {
   }
 
   // Exhaustive matrix covering: minimum sizes (1×1, 1.5×1.5), asymmetric
-  // (2×5, 5×2), half-bin (2.5×2.5), and the upper bound (10×10). Each
+  // (2×5, 5×2), half-bin (2.5×2.5), and the upper bound (16×16). Each
   // case asserts `isAvailable` matches expectation and, when available,
   // `build` returns a mask that passes `validateMask` and matches the
   // bin's half-bin dimensions.
@@ -104,7 +104,7 @@ describe('preset availability + build matrix', () => {
     { preset: RECTANGLE_PRESET, w: 1.5, d: 1.5, available: true },
     { preset: RECTANGLE_PRESET, w: 2, d: 2, available: true },
     { preset: RECTANGLE_PRESET, w: 5, d: 3, available: true },
-    { preset: RECTANGLE_PRESET, w: 10, d: 10, available: true },
+    { preset: RECTANGLE_PRESET, w: 16, d: 16, available: true },
     // L — needs W ≥ 2 and D ≥ 2.
     { preset: L_PRESET, w: 1, d: 1, available: false },
     { preset: L_PRESET, w: 1, d: 3, available: false },
@@ -114,19 +114,19 @@ describe('preset availability + build matrix', () => {
     { preset: L_PRESET, w: 2.5, d: 2.5, available: true },
     { preset: L_PRESET, w: 5, d: 2, available: true },
     { preset: L_PRESET, w: 2, d: 5, available: true },
-    { preset: L_PRESET, w: 10, d: 10, available: true },
+    { preset: L_PRESET, w: 16, d: 16, available: true },
     // T — needs W ≥ 3 and D ≥ 2.
     { preset: T_PRESET, w: 2, d: 2, available: false },
     { preset: T_PRESET, w: 2.5, d: 3, available: false },
     { preset: T_PRESET, w: 3, d: 1, available: false },
     { preset: T_PRESET, w: 3, d: 2, available: true },
     { preset: T_PRESET, w: 4, d: 2, available: true },
-    { preset: T_PRESET, w: 10, d: 10, available: true },
+    { preset: T_PRESET, w: 16, d: 16, available: true },
     // U — same constraints as T.
     { preset: U_PRESET, w: 2, d: 2, available: false },
     { preset: U_PRESET, w: 3, d: 2, available: true },
     { preset: U_PRESET, w: 5, d: 3, available: true },
-    { preset: U_PRESET, w: 10, d: 10, available: true },
+    { preset: U_PRESET, w: 16, d: 16, available: true },
   ];
 
   it.each(matrix)(

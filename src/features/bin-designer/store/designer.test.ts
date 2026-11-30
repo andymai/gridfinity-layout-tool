@@ -473,6 +473,20 @@ describe('useDesignerStore', () => {
       expect(mask!.cells[0 * 6 + 3]).toBe(0);
     });
 
+    it('keeps the shape when a 2×2 bin grows to 2×12', () => {
+      useDesignerStore.getState().setParam('width', 2);
+      useDesignerStore.getState().setParam('depth', 2);
+      useDesignerStore.getState().setCellMask({
+        cols: 4,
+        rows: 4,
+        cells: [1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] as (0 | 1)[],
+      });
+      useDesignerStore.getState().setParam('depth', 12);
+      const mask = useDesignerStore.getState().params.cellMask;
+      expect(mask?.rows).toBe(24);
+      expect(mask?.cells[3]).toBe(0);
+    });
+
     it('clears the mask when a resize would leave every cell filled', () => {
       useDesignerStore.getState().setParam('width', 2);
       useDesignerStore.getState().setParam('depth', 2);

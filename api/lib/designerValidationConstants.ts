@@ -122,9 +122,9 @@ export const CONSTRAINTS = {
   // 200-500KB; this bounds a crafted blob without pinching real imports.
   MAX_MESH_DATA_LENGTH: 900_000,
   MAX_MESH_SIZE_MM: 1000,
-  // Mask cells are half-bin resolution: 10 grid units × 2 = 20 cells per
+  // Mask cells are half-bin resolution: MAX_DIMENSION (16) × 2 = 32 cells per
   // side. Mirrors MAX_MASK_DIMENSION in `src/shared/utils/cellMask.ts`.
-  MAX_MASK_DIMENSION: 20,
+  MAX_MASK_DIMENSION: 32,
 } as const;
 
 /**
