@@ -102,6 +102,12 @@ function fittedRadius(s: Sharp, requested: number): number {
   return Math.max(0, Math.min(requested, maxRadius(s) - RADIUS_MARGIN_MM));
 }
 
+/** The largest corner radius the trapezoid cuts; a bigger one is cut at this. */
+export function trapezoidMaxCornerRadius(c: Omit<TrapezoidSource, 'cornerRadius'>): number {
+  if (!(c.width > 0) || !(c.depth > 0)) return 0;
+  return fittedRadius({ ...trapezoidEnds(c), length: c.depth }, Infinity);
+}
+
 export interface TrapezoidCorner {
   /** The corner's fillet centre; the corner itself when it is sharp. */
   readonly centre: TrapezoidPoint;

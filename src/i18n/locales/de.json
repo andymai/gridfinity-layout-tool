@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Versatz Y",
   "binDesigner.cutouts.acrossFlats": "Schlüsselweite",
   "binDesigner.cutouts.acrossFlatsInfo": "Schlüsselweite — passend zu Sechskant-/Inbus-Maßen",
+  "binDesigner.cutouts.topWidth": "Breite oben",
+  "binDesigner.cutouts.bottomWidth": "Breite unten",
   "binDesigner.cutouts.addCircle": "Kreis",
   "binDesigner.cutouts.addKnifeSlot": "Messerschlitz",
   "binDesigner.cutouts.addPolygon": "Polygon",

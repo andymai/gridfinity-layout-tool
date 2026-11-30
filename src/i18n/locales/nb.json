@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Forskyv Y",
   "binDesigner.cutouts.acrossFlats": "Nøkkelvidde",
   "binDesigner.cutouts.acrossFlatsInfo": "Nøkkelvidde — samsvarer med sekskant-/unbrakomål",
+  "binDesigner.cutouts.topWidth": "Bredde øverst",
+  "binDesigner.cutouts.bottomWidth": "Bredde nederst",
   "binDesigner.cutouts.addCircle": "Sirkel",
   "binDesigner.cutouts.addKnifeSlot": "Knivspor",
   "binDesigner.cutouts.addPolygon": "Polygon",

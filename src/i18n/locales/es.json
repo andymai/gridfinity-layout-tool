@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Desplazar Y",
   "binDesigner.cutouts.acrossFlats": "Entrecaras",
   "binDesigner.cutouts.acrossFlatsInfo": "Ancho entre caras — coincide con especificaciones hex/Allen",
+  "binDesigner.cutouts.topWidth": "Ancho superior",
+  "binDesigner.cutouts.bottomWidth": "Ancho inferior",
   "binDesigner.cutouts.addCircle": "Círculo",
   "binDesigner.cutouts.addKnifeSlot": "Ranura para cuchillo",
   "binDesigner.cutouts.addPolygon": "Polígono",

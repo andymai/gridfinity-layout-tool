@@ -108,6 +108,20 @@ describe('pocketRows', () => {
     expect(row.details).toEqual(['Cut depth: 5 mm', 'Rotation: 30°', 'Sides: 6']);
   });
 
+  it('reads a trapezoid by its end widths, new or changed', () => {
+    const chisel = { ...pocket, shape: 'trapezoid', width: 20, depth: 40, taper: 0.4 };
+    const [added, changed] = pocketRows(
+      [
+        { path: 'cutouts.z', from: null, to: chisel },
+        { path: 'cutouts.y', from: chisel, to: { ...chisel, taper: -0.5 } },
+      ],
+      t
+    );
+    expect(added.text).toBe('Add a Trapezoid, 20 × 40 mm at x 2, y 20');
+    expect(added.details).toEqual(['Cut depth: 5 mm', 'Top width: 12 mm', 'Bottom width: 20 mm']);
+    expect(changed.details).toEqual(['Top width: 12 mm → 20 mm', 'Bottom width: 20 mm → 10 mm']);
+  });
+
   it('names a shape that it does not know as it is, and skips a row with no pocket', () => {
     const rows = pocketRows(
       [

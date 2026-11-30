@@ -1,8 +1,9 @@
-import { NumberField } from '@/design-system';
+import { NumberField, SliderInput } from '@/design-system';
 /**
- * Shape-sizing controls: polygon side-count + across-flats, and hardware
- * presets (hex/Allen for polygons, socket drives/diameters for circles).
- * Insertion fit (clearance/chamfer) lives in {@link CutoutFitControls}.
+ * Shape-sizing controls: polygon side-count + across-flats, a trapezoid's end
+ * widths and corner radius, and hardware presets (hex/Allen for polygons,
+ * socket drives/diameters for circles). Insertion fit (clearance/chamfer)
+ * lives in {@link CutoutFitControls}.
  *
  * Renders nothing for shapes without parametric sizing (rectangle/slot/path).
  */
@@ -19,11 +20,20 @@ import {
   acrossFlatsFromBox,
   maxAcrossFlats,
 } from '@/shared/utils/cutoutPolygon';
+import {
+  resolveTrapezoidTaper,
+  trapezoidEnds,
+  trapezoidFromEnds,
+  trapezoidMaxCornerRadius,
+} from '@/shared/utils/cutoutTrapezoid';
+import { resizeAroundCenter } from '@/shared/utils/cutoutResize';
 import { useTranslation } from '@/i18n';
 import { MeshCutoutInfo } from './MeshCutoutInfo';
 import { resizeKeepingCenter } from './cutoutHelpers';
 import { HEX_ACROSS_FLATS_PRESETS, CIRCLE_DIAMETER_PRESETS } from './cutoutShapePresets';
 import { CutoutPresetChips } from './CutoutPresetChips';
+
+const roundToHundredth = (mm: number): number => Math.round(mm * 100) / 100;
 
 interface CutoutShapeControlsProps {
   readonly cutout: Cutout;
@@ -106,6 +116,62 @@ export function CutoutShapeControls({
             applyAcrossFlats(mm);
             flash();
           }}
+          disabled={disabled}
+        />
+      </div>
+    );
+  }
+
+  if (cutout.shape === 'trapezoid') {
+    // Shown as the field rounds it, so a focus and a blur write nothing: an end
+    // such as 12 × 0.6 is 7.199999999999999 in floating point.
+    const ends = trapezoidEnds(cutout);
+    const top = roundToHundredth(ends.top);
+    const bottom = roundToHundredth(ends.bottom);
+    // A typed width is a measurement of the tool, so the pocket keeps its
+    // centre and may run off the board, as the W field does.
+    const applyEnds = (nextTop: number, nextBottom: number): void => {
+      const { width, taper } = trapezoidFromEnds(nextTop, nextBottom);
+      if (
+        Math.abs(width - cutout.width) < 1e-9 &&
+        Math.abs(taper - resolveTrapezoidTaper(cutout.taper)) < 1e-9
+      ) {
+        return;
+      }
+      onUpdate({ taper, ...resizeAroundCenter(cutout, { width }) });
+    };
+    return (
+      <div className="space-y-1.5">
+        <NumberField
+          label={t('binDesigner.cutouts.topWidth')}
+          value={top}
+          onChange={(next) => applyEnds(next, ends.bottom)}
+          min={1}
+          max={maxWidth}
+          softMax
+          step={0.5}
+          unit="mm"
+          disabled={disabled}
+        />
+        <NumberField
+          label={t('binDesigner.cutouts.bottomWidth')}
+          value={bottom}
+          onChange={(next) => applyEnds(ends.top, next)}
+          min={1}
+          max={maxWidth}
+          softMax
+          step={0.5}
+          unit="mm"
+          disabled={disabled}
+        />
+        <SliderInput
+          label={t('binDesigner.cutouts.cornerRadius')}
+          value={cutout.cornerRadius}
+          onChange={(cornerRadius) => onUpdate({ cornerRadius })}
+          min={0}
+          max={trapezoidMaxCornerRadius(cutout)}
+          step={0.5}
+          unit="mm"
           disabled={disabled}
         />
       </div>

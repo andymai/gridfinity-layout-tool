@@ -11,6 +11,7 @@ import {
 } from '@/features/bin-designer/utils/cutoutHierarchy';
 import {
   DEFAULT_POLYGON_SIDES,
+  DEFAULT_TRAPEZOID_TAPER,
   DEFAULT_CUTOUT_CLEARANCE,
   CLEARANCE_SHAPES,
   defaultEntryChamfer,
@@ -32,6 +33,8 @@ import {
   DEFAULT_POLYGON_ACROSS_FLATS,
   DEFAULT_SLOT_WIDTH,
   DEFAULT_SLOT_DEPTH,
+  DEFAULT_TRAPEZOID_WIDTH,
+  DEFAULT_TRAPEZOID_DEPTH,
 } from './cutoutInteractionTypes';
 import { generateUUID } from '@/shared/utils/uuid';
 
@@ -142,6 +145,8 @@ export function defaultPlaceSize(shape: CutoutShape): { width: number; depth: nu
       return polygonBoxFromAcrossFlats(DEFAULT_POLYGON_SIDES, DEFAULT_POLYGON_ACROSS_FLATS);
     case 'slot':
       return { width: DEFAULT_SLOT_WIDTH, depth: DEFAULT_SLOT_DEPTH };
+    case 'trapezoid':
+      return { width: DEFAULT_TRAPEZOID_WIDTH, depth: DEFAULT_TRAPEZOID_DEPTH };
     case 'knifeSlot': {
       const dims = knifeSlotDimensions(DEFAULT_KNIFE_PRESET.knife);
       return { width: dims.widthMm, depth: dims.depthMm };
@@ -330,6 +335,7 @@ export function createDefaultCutout(
     groupId: null,
     // Hexagon by default — the bit-organizer staple. Ignored for other shapes.
     ...(shape === 'polygon' ? { sides: DEFAULT_POLYGON_SIDES } : {}),
+    ...(shape === 'trapezoid' ? { taper: DEFAULT_TRAPEZOID_TAPER } : {}),
     // Insert shapes get a small fit allowance plus a self-centering entry
     // chamfer so spec-sized parts drop in cleanly and the top rim looks finished.
     ...(CLEARANCE_SHAPES.includes(shape)

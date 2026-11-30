@@ -785,6 +785,8 @@
   "binDesigner.cutoutTextOffsetY": "Y 미세 이동",
   "binDesigner.cutouts.acrossFlats": "대변 거리",
   "binDesigner.cutouts.acrossFlatsInfo": "평면 간 너비 — 육각 비트 / 육각 렌치 사양과 일치",
+  "binDesigner.cutouts.topWidth": "윗변 너비",
+  "binDesigner.cutouts.bottomWidth": "아랫변 너비",
   "binDesigner.cutouts.addCircle": "원",
   "binDesigner.cutouts.addKnifeSlot": "칼 슬롯",
   "binDesigner.cutouts.addPolygon": "다각형",

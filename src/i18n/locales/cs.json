@@ -829,6 +829,8 @@
   "binDesigner.cutoutTextOffsetY": "Posun Y",
   "binDesigner.cutouts.acrossFlats": "Přes plošky",
   "binDesigner.cutouts.acrossFlatsInfo": "Šířka mezi ploškami — odpovídá specifikaci šestihranných bitů / imbusů",
+  "binDesigner.cutouts.topWidth": "Šířka nahoře",
+  "binDesigner.cutouts.bottomWidth": "Šířka dole",
   "binDesigner.cutouts.addCircle": "Kruh",
   "binDesigner.cutouts.addKnifeSlot": "Drážka na nůž",
   "binDesigner.cutouts.addPolygon": "Polygon",

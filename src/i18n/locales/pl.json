@@ -851,6 +851,8 @@
   "binDesigner.cutoutTextOffsetY": "Dosuń Y",
   "binDesigner.cutouts.acrossFlats": "Między płaskami",
   "binDesigner.cutouts.acrossFlatsInfo": "Szerokość między płaskami — pasuje do specyfikacji bitów heks / kluczy Allena",
+  "binDesigner.cutouts.topWidth": "Szerokość u góry",
+  "binDesigner.cutouts.bottomWidth": "Szerokość u dołu",
   "binDesigner.cutouts.addCircle": "Koło",
   "binDesigner.cutouts.addKnifeSlot": "Szczelina na nóż",
   "binDesigner.cutouts.addPolygon": "Wielokąt",

@@ -120,8 +120,29 @@ export function CutoutShapeToolbar({
       btn
     );
 
+  /** A drawing tool, lit while its shape is being placed or drawn. */
+  const shapeTool = (shape: CutoutShape, label: string, shortcut: string, icon: ReactNode) =>
+    wrap(
+      label,
+      shortcut,
+      <Button
+        type="button"
+        variant="ghost"
+        touchTarget={false}
+        className={`${btnBase} ${activeShape === shape ? btnActive : btnInactive}`}
+        onClick={() => handleClick(shape)}
+        aria-label={label}
+        title={!vertical ? label : undefined}
+      >
+        {icon}
+        {!vertical && label}
+      </Button>
+    );
+
   return (
-    <div className={vertical ? 'flex flex-col items-center gap-1' : 'flex items-center gap-2'}>
+    // The vertical strip sits in a column that clips, so its spacing decides how
+    // short a window still shows the snap controls at its foot.
+    <div className={vertical ? 'flex flex-col items-center gap-0.5' : 'flex items-center gap-2'}>
       {wrap(
         t('binDesigner.cutouts.pointerTool'),
         'V',
@@ -147,203 +168,150 @@ export function CutoutShapeToolbar({
         </Button>
       )}
 
-      {wrap(
+      {shapeTool(
+        'rectangle',
         t('binDesigner.cutouts.addRectangle'),
         'R',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'rectangle' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('rectangle')}
-          aria-label={t('binDesigner.cutouts.addRectangle')}
-          title={!vertical ? t('binDesigner.cutouts.addRectangle') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <rect x="1" y="2" width="12" height="10" rx="1" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addRectangle')}
-        </Button>
+          <rect x="1" y="2" width="12" height="10" rx="1" />
+        </svg>
       )}
 
       {/* eslint-disable i18next/no-literal-string -- shortcut key identifiers, not translatable */}
-      {wrap(
+      {shapeTool(
+        'circle',
         t('binDesigner.cutouts.addCircle'),
         'C',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'circle' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('circle')}
-          aria-label={t('binDesigner.cutouts.addCircle')}
-          title={!vertical ? t('binDesigner.cutouts.addCircle') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            <circle cx="7" cy="7" r="5.5" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addCircle')}
-        </Button>
+          <circle cx="7" cy="7" r="5.5" />
+        </svg>
       )}
 
-      {wrap(
+      {shapeTool(
+        'polygon',
         t('binDesigner.cutouts.addPolygon'),
         'G',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'polygon' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('polygon')}
-          aria-label={t('binDesigner.cutouts.addPolygon')}
-          title={!vertical ? t('binDesigner.cutouts.addPolygon') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          >
-            {/* Flat-top hexagon */}
-            <path d="M3.5 1.5h7L13 7l-2.5 5.5h-7L1 7z" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addPolygon')}
-        </Button>
+          {/* Flat-top hexagon */}
+          <path d="M3.5 1.5h7L13 7l-2.5 5.5h-7L1 7z" />
+        </svg>
       )}
 
-      {wrap(
+      {shapeTool(
+        'slot',
         t('binDesigner.cutouts.addSlot'),
         'S',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'slot' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('slot')}
-          aria-label={t('binDesigner.cutouts.addSlot')}
-          title={!vertical ? t('binDesigner.cutouts.addSlot') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-          >
-            {/* Stadium / capsule */}
-            <rect x="1" y="4" width="12" height="6" rx="3" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addSlot')}
-        </Button>
+          {/* Stadium / capsule */}
+          <rect x="1" y="4" width="12" height="6" rx="3" />
+        </svg>
       )}
 
-      {wrap(
+      {shapeTool(
+        'trapezoid',
+        t('binDesigner.cutouts.addTrapezoid'),
+        'Z',
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+        >
+          {/* Trapezoid, narrow end up */}
+          <path d="M4 2h6l3 10H1z" />
+        </svg>
+      )}
+
+      {shapeTool(
+        'knifeSlot',
         t('binDesigner.cutouts.addKnifeSlot'),
         'K',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'knifeSlot' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('knifeSlot')}
-          aria-label={t('binDesigner.cutouts.addKnifeSlot')}
-          title={!vertical ? t('binDesigner.cutouts.addKnifeSlot') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          >
-            {/* Chef knife: curved-edge blade pointing left, stub handle right */}
-            <path d="M9.5 4.8H1.3c.2 2.2 2 3.9 4.2 3.9h4z" />
-            <path d="M9.5 6.8H13" strokeWidth="1.9" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addKnifeSlot')}
-        </Button>
+          {/* Chef knife: curved-edge blade pointing left, stub handle right */}
+          <path d="M9.5 4.8H1.3c.2 2.2 2 3.9 4.2 3.9h4z" />
+          <path d="M9.5 6.8H13" strokeWidth="1.9" />
+        </svg>
       )}
 
-      {wrap(
+      {shapeTool(
+        'path',
         t('binDesigner.cutouts.penTool'),
         'P',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'path' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('path')}
-          aria-label={t('binDesigner.cutouts.penTool')}
-          title={!vertical ? t('binDesigner.cutouts.penTool') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {/* S-curve: top-right to bottom-left with opposing control points */}
-            <path d="M12 2 C5 2, 13 12, 2 12" strokeWidth="1.5" />
-            {/* Control handles */}
-            <line x1="12" y1="2" x2="5" y2="2" strokeWidth="0.7" strokeDasharray="1 1" />
-            <line x1="2" y1="12" x2="9" y2="12" strokeWidth="0.7" strokeDasharray="1 1" />
-            {/* Anchor points */}
-            <rect x="11" y="1" width="2" height="2" fill="currentColor" stroke="none" />
-            <rect x="1" y="11" width="2" height="2" fill="currentColor" stroke="none" />
-            {/* Control point handles */}
-            <circle cx="5" cy="2" r="1" fill="none" strokeWidth="1" />
-            <circle cx="9" cy="12" r="1" fill="none" strokeWidth="1" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.penTool')}
-        </Button>
+          {/* S-curve: top-right to bottom-left with opposing control points */}
+          <path d="M12 2 C5 2, 13 12, 2 12" strokeWidth="1.5" />
+          {/* Control handles */}
+          <line x1="12" y1="2" x2="5" y2="2" strokeWidth="0.7" strokeDasharray="1 1" />
+          <line x1="2" y1="12" x2="9" y2="12" strokeWidth="0.7" strokeDasharray="1 1" />
+          {/* Anchor points */}
+          <rect x="11" y="1" width="2" height="2" fill="currentColor" stroke="none" />
+          <rect x="1" y="11" width="2" height="2" fill="currentColor" stroke="none" />
+          {/* Control point handles */}
+          <circle cx="5" cy="2" r="1" fill="none" strokeWidth="1" />
+          <circle cx="9" cy="12" r="1" fill="none" strokeWidth="1" />
+        </svg>
       )}
 
-      {wrap(
+      {shapeTool(
+        'text',
         t('binDesigner.cutouts.addText'),
         'T',
-        <Button
-          type="button"
-          variant="ghost"
-          touchTarget={false}
-          className={`${btnBase} ${activeShape === 'text' ? btnActive : btnInactive}`}
-          onClick={() => handleClick('text')}
-          aria-label={t('binDesigner.cutouts.addText')}
-          title={!vertical ? t('binDesigner.cutouts.addText') : undefined}
+        <svg
+          className={iconSize}
+          viewBox="0 0 14 14"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
         >
-          <svg
-            className={iconSize}
-            viewBox="0 0 14 14"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          >
-            {/* Capital T */}
-            <path d="M2.5 3.5v-1h9v1" />
-            <path d="M7 2.5v9" />
-            <path d="M5 11.5h4" />
-          </svg>
-          {!vertical && t('binDesigner.cutouts.addText')}
-        </Button>
+          {/* Capital T */}
+          <path d="M2.5 3.5v-1h9v1" />
+          <path d="M7 2.5v9" />
+          <path d="M5 11.5h4" />
+        </svg>
       )}
 
       {onImportSvg &&

@@ -135,6 +135,7 @@ The <Ui k="binDesigner.cutoutEditor.title" /> has its own keys. Some letters do 
 | <kbd>G</kbd>      | Same  | <Ui k="binDesigner.cutouts.addPolygon" /> tool                                                           |
 | <kbd>P</kbd>      | Same  | <Ui k="binDesigner.cutouts.penTool" /> tool                                                              |
 | <kbd>S</kbd>      | Same  | <Ui k="binDesigner.cutouts.addSlot" /> tool                                                              |
+| <kbd>Z</kbd>      | Same  | <Ui k="binDesigner.cutouts.addTrapezoid" /> tool                                                         |
 | <kbd>K</kbd>      | Same  | <Ui k="binDesigner.cutouts.addKnifeSlot" /> tool                                                         |
 | <kbd>T</kbd>      | Same  | <Ui k="binDesigner.cutouts.addText" /> tool                                                              |
 | <kbd>M</kbd>      | Same  | <Ui k="binDesigner.cutouts.rulerTool" /> tool                                                            |

@@ -785,6 +785,8 @@
   "binDesigner.cutoutTextOffsetY": "オフセット Y",
   "binDesigner.cutouts.acrossFlats": "二面幅",
   "binDesigner.cutouts.acrossFlatsInfo": "二面幅 — 六角ビット/六角レンチの規格に対応",
+  "binDesigner.cutouts.topWidth": "上辺の幅",
+  "binDesigner.cutouts.bottomWidth": "下辺の幅",
   "binDesigner.cutouts.addCircle": "円",
   "binDesigner.cutouts.addKnifeSlot": "ナイフスロット",
   "binDesigner.cutouts.addPolygon": "多角形",

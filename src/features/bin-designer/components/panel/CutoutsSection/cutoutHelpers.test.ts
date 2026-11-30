@@ -29,6 +29,13 @@ describe('createDefaultCutout', () => {
     expect(createDefaultCutout('id', 'rectangle', 0, 0, 20, 20).sides).toBeUndefined();
   });
 
+  it('starts a trapezoid at the default taper, with a fit allowance', () => {
+    const c = createDefaultCutout('id', 'trapezoid', 0, 0, 20, 40);
+    expect(c.taper).toBe(0.5);
+    expect(c.clearance).toBeGreaterThan(0);
+    expect(createDefaultCutout('id', 'rectangle', 0, 0, 20, 20).taper).toBeUndefined();
+  });
+
   it('leaves a 1/4" hex bit 0.2 mm on each flat', () => {
     const box = polygonBoxFromAcrossFlats(6, 6.35);
     const hex = createDefaultCutout('id', 'polygon', 0, 0, box.width, box.depth);
@@ -55,6 +62,11 @@ describe('defaultPlaceSize', () => {
   it('gives a regular polygon its natural aspect (width != depth for a hexagon)', () => {
     const poly = defaultPlaceSize('polygon');
     expect(poly.width).toBeGreaterThan(poly.depth);
+  });
+
+  it('places a trapezoid longer than it is wide, as a blade lies', () => {
+    const trapezoid = defaultPlaceSize('trapezoid');
+    expect(trapezoid.depth).toBeGreaterThan(trapezoid.width);
   });
 
   it('keeps circle and rectangle square', () => {

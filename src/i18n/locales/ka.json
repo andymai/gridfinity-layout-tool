@@ -2853,6 +2853,8 @@
   "binDesigner.cutouts.sides": "გვერდები",
   "binDesigner.cutouts.acrossFlats": "მოპირდაპირე წიბოებს შორის",
   "binDesigner.cutouts.acrossFlatsInfo": "სიგანე ბრტყელი მხრიდან ბრტყელ მხარემდე: ემთხვევა ექვსკუთხა ბიტის / Allen-ის სპეციფიკაციას",
+  "binDesigner.cutouts.topWidth": "ზედა სიგანე",
+  "binDesigner.cutouts.bottomWidth": "ქვედა სიგანე",
   "binDesigner.cutouts.sizePreset": "სამაგრის ზომები",
   "binDesigner.cutouts.sizePresetMore": "სხვა ზომები…",
   "binDesigner.cutouts.fitNone": "მორგების დაშვების გარეშე",

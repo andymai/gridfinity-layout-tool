@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Förskjut Y",
   "binDesigner.cutouts.acrossFlats": "Nyckelvidd",
   "binDesigner.cutouts.acrossFlatsInfo": "Nyckelvidd — matchar sexkant-/insexmått",
+  "binDesigner.cutouts.topWidth": "Bredd upptill",
+  "binDesigner.cutouts.bottomWidth": "Bredd nedtill",
   "binDesigner.cutouts.addCircle": "Cirkel",
   "binDesigner.cutouts.addKnifeSlot": "Knivspår",
   "binDesigner.cutouts.addPolygon": "Polygon",

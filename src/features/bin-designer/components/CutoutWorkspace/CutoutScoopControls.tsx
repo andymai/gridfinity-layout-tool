@@ -17,6 +17,7 @@ import { DEFAULT_SCOOP_EDGES } from '@/features/bin-designer/types';
 import { useTranslation } from '@/i18n';
 import { Button, SliderInput, NumberField } from '@/design-system';
 import { SEGMENT_ACTIVE, SEGMENT_INACTIVE } from '@/shared/components/segmentedControlClasses';
+import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 
 interface CutoutScoopControlsProps {
   readonly cutout: Cutout;
@@ -57,7 +58,12 @@ export function CutoutScoopControls({
     radiusW !== radiusD || !(edges.left && edges.right && edges.front && edges.back);
   const [expanded, setExpanded] = useState(hasNonUniformState);
 
-  const maxScoop = Math.min(cutout.cutDepth, Math.min(cutout.width, cutout.depth) / 2);
+  // The narrow end bounds a trapezoid's floor fillet.
+  const across =
+    cutout.shape === 'trapezoid'
+      ? Math.min(trapezoidEnds(cutout).top, trapezoidEnds(cutout).bottom)
+      : cutout.width;
+  const maxScoop = Math.min(cutout.cutDepth, Math.min(across, cutout.depth) / 2);
   const uniformValue = Math.max(radiusW, radiusD);
 
   const handleUniformChange = (value: number) => {

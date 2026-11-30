@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { CutoutShapeControls } from './CutoutShapeControls';
 import { hasShapeControls } from './cutoutSectionVisibility';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -30,9 +30,10 @@ function renderControls(cutout: Cutout) {
 }
 
 describe('hasShapeControls', () => {
-  it('is true only for polygon and circle', () => {
+  it('is true only for polygon, circle and trapezoid', () => {
     expect(hasShapeControls('polygon')).toBe(true);
     expect(hasShapeControls('circle')).toBe(true);
+    expect(hasShapeControls('trapezoid')).toBe(true);
     expect(hasShapeControls('rectangle')).toBe(false);
     expect(hasShapeControls('slot')).toBe(false);
     expect(hasShapeControls('path')).toBe(false);
@@ -51,6 +52,53 @@ describe('CutoutShapeControls', () => {
     renderControls(makeCutout({ shape: 'circle' }));
     expect(screen.getByText('binDesigner.cutouts.sizePreset')).toBeInTheDocument();
     expect(screen.queryByText('binDesigner.cutouts.sides')).not.toBeInTheDocument();
+  });
+
+  it('sets a trapezoid by its end widths, keeping its centre', () => {
+    const onUpdate = vi.fn();
+    render(
+      <CutoutShapeControls
+        cutout={makeCutout({ shape: 'trapezoid', x: 10, y: 10, width: 20, depth: 40, taper: 0.5 })}
+        maxWidth={100}
+        maxDepth={100}
+        onUpdate={onUpdate}
+      />
+    );
+    expect(screen.getByText('binDesigner.cutouts.cornerRadius')).toBeInTheDocument();
+    const top = screen.getByRole('spinbutton', { name: 'binDesigner.cutouts.topWidth' });
+    expect(top).toHaveValue('10');
+    fireEvent.focus(top);
+    fireEvent.change(top, { target: { value: '30' } });
+    fireEvent.keyDown(top, { key: 'Enter' });
+    // The top end is now the wider one, so it sets the width and the bottom narrows.
+    expect(onUpdate).toHaveBeenCalledWith({
+      taper: -(1 - 20 / 30),
+      x: 5,
+      y: 10,
+      width: 30,
+      depth: 40,
+    });
+  });
+
+  // 12 × (1 − 0.4) is 7.199999999999999, which the field shows as 7.2.
+  it('writes nothing when an end width field is focused and left as it was', () => {
+    const onUpdate = vi.fn();
+    render(
+      <CutoutShapeControls
+        cutout={makeCutout({ shape: 'trapezoid', width: 12, depth: 40, taper: 0.4 })}
+        maxWidth={100}
+        maxDepth={100}
+        onUpdate={onUpdate}
+      />
+    );
+    for (const name of ['binDesigner.cutouts.topWidth', 'binDesigner.cutouts.bottomWidth']) {
+      const field = screen.getByRole('spinbutton', { name });
+      fireEvent.focus(field);
+      fireEvent.blur(field);
+      fireEvent.focus(field);
+      fireEvent.keyDown(field, { key: 'Enter' });
+    }
+    expect(onUpdate).not.toHaveBeenCalled();
   });
 
   it('renders nothing for rectangle and slot (no parametric sizing)', () => {

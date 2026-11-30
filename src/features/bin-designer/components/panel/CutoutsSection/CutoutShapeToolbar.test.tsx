@@ -105,6 +105,34 @@ describe('CutoutShapeToolbar', () => {
     expect(onSelectShape).toHaveBeenCalledWith({ type: 'placing', shape: 'slot' });
   });
 
+  it('enters placing mode when clicking the trapezoid button, named with its Z key', () => {
+    const onSelectShape = vi.fn();
+    const { rerender } = render(
+      <CutoutShapeToolbar
+        mode={idleMode}
+        onSelectShape={onSelectShape}
+        snapEnabled={true}
+        onSnapToggle={vi.fn()}
+        {...gridSizeProps}
+      />
+    );
+
+    fireEvent.click(screen.getByTitle('binDesigner.cutouts.addTrapezoid'));
+    expect(onSelectShape).toHaveBeenCalledWith({ type: 'placing', shape: 'trapezoid' });
+
+    rerender(
+      <CutoutShapeToolbar
+        mode={idleMode}
+        onSelectShape={onSelectShape}
+        snapEnabled={true}
+        onSnapToggle={vi.fn()}
+        {...gridSizeProps}
+        vertical
+      />
+    );
+    expect(screen.getByText('binDesigner.cutouts.addTrapezoid (Z)')).toBeInTheDocument();
+  });
+
   it('returns to idle mode when clicking pointer button', () => {
     const onSelectShape = vi.fn();
     render(

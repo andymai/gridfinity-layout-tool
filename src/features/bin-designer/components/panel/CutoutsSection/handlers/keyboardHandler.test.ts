@@ -283,10 +283,11 @@ describe('handleCutoutKeyDown — undo and redo', () => {
     expect(ctx.onRedo).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves a bare z alone', () => {
+  it('takes a bare z as the trapezoid tool, not undo', () => {
     const ctx = makeCtx();
     handleCutoutKeyDown(press('z'), ctx);
     expect(ctx.onUndo).not.toHaveBeenCalled();
+    expect(ctx.setMode).toHaveBeenCalledWith({ type: 'placing', shape: 'trapezoid' });
   });
 });
 
@@ -337,6 +338,7 @@ describe('handleCutoutKeyDown — tool shortcuts', () => {
     ['g', { type: 'placing', shape: 'polygon' }],
     ['p', { type: 'placing', shape: 'path' }],
     ['s', { type: 'placing', shape: 'slot' }],
+    ['z', { type: 'placing', shape: 'trapezoid' }],
     ['t', { type: 'placing', shape: 'text' }],
     ['m', { type: 'ruler-ready' }],
     ['v', { type: 'idle' }],

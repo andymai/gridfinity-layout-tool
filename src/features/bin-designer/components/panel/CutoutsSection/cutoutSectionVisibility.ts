@@ -22,7 +22,7 @@ export type FitCue = 'clearance' | 'chamfer' | null;
 
 /** True when a shape exposes any parametric sizing control (sides / presets). */
 export function hasShapeControls(shape: Cutout['shape']): boolean {
-  return shape === 'polygon' || shape === 'circle';
+  return shape === 'polygon' || shape === 'circle' || shape === 'trapezoid';
 }
 
 // Re-exported so the section predicates read from one import, while the
