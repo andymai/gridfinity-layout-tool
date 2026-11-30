@@ -1,0 +1,84 @@
+src/features/bin-designer/storage/DesignerStorage.ts
+  s_cbdce95362cca9::t_aaa786f2b95b16 730
+  s_cbdce95362cca9::t_b95b5ed9827804 738
+  s_cbdce95362cca9::t_fed7645ca12bd9 731-732
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1861
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1957
+src/features/bin-designer/components/DesignerPage/RestoreFailedBanner.tsx
+  s_cbdce95362cca9::t_96d6ee5f4a8d92 1-25
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_b58fe003dd7b62 4841-4842
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1861
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/features/bin-designer/components/DesignerPage/DesignerPage.test.tsx
+  s_cbdce95362cca9::t_c21d27d320e656 1
+  s_cbdce95362cca9::t_fbb2ac414fa787 181-185
+  s_cbdce95362cca9::t_c1ad4a60abcecf 2,4
+  s_cbdce95362cca9::t_0b01d3a754e523 43
+  s_cbdce95362cca9::t_7e9ac73df597c6 229-256
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_cbdce95362cca9::t_7e118bf4daedfa 113-151
+src/features/bin-designer/components/DesignerPage/RestoreFailedBanner.test.tsx
+  s_cbdce95362cca9::t_89bb78e7dde25f 20
+  s_cbdce95362cca9::t_27535894d84c49 1-19,21-22
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1957
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_cbdce95362cca9::t_b64bfb8e05c564 58
+  s_cbdce95362cca9::t_daa537a0c2b465 43
+  s_cbdce95362cca9::t_5d2604c5d8df2f 141-144
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1861
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 3876
+src/features/bin-designer/hooks/useDesignerInit.storageFailure.test.ts
+  s_cbdce95362cca9::t_e952192d151fce 13,33-38,73,98,102
+  s_cbdce95362cca9::t_ebddb8ff40b37c 1-12,14-32,39-72,74-97,99-101,103-118
+src/features/bin-designer/storage/DesignerStorage.test.ts
+  s_cbdce95362cca9::t_7df9a9c576778a 890-916
+  s_cbdce95362cca9::t_e54292aed2dcbc 41
+  s_cbdce95362cca9::t_529aece55bdfda 10
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1925
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_cbdce95362cca9::t_25d62ef6843b3b 14,21,26
+  s_cbdce95362cca9::t_7410382e1a9cbc 137
+  s_cbdce95362cca9::t_3cc8bfd612d5b0 167
+  s_cbdce95362cca9::t_82cad8d2e4e144 158-166,168-177
+  s_cbdce95362cca9::t_32c92c36114c98 51-61,69,72,81-91
+  s_cbdce95362cca9::t_74f146cdad82ac 136,138-140
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_1bd8dfa7f775fb 1893
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d09c54ea1bb41d71a4ce5c7173877c5d385ea6be",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
