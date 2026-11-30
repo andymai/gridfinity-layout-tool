@@ -1,0 +1,94 @@
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_994db481414bd1 176,181,185
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_994db481414bd1 31,50-51,89
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_994db481414bd1 90
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_994db481414bd1 78-87
+src/agent/reader/designs.ts
+  s_cbdce95362cca9::t_994db481414bd1 14-16,33-40,223-224,276-279
+  s_cbdce95362cca9::t_e1df97d1f63d5a 280
+src/agent/reader/cutouts.test.ts
+  s_cbdce95362cca9::t_994db481414bd1 1-489
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/agent/server.ts
+  s_cbdce95362cca9::t_994db481414bd1 74-83
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_994db481414bd1 6251,6266-6267
+src/agent/contract/designReader.ts
+  s_cbdce95362cca9::t_994db481414bd1 13
+src/features/ask-ai/utils/browserCalls.test.ts
+  s_cbdce95362cca9::t_994db481414bd1 324-349
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_994db481414bd1 10,12,101-102,106-113
+src/agent/reader/cutouts.ts
+  s_cbdce95362cca9::t_994db481414bd1 1-234
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_994db481414bd1 151
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_994db481414bd1 7182,7197-7198
+src/features/ask-ai/utils/stepText.test.ts
+  s_cbdce95362cca9::t_994db481414bd1 36-42,49-51
+  s_cbdce95362cca9::t_1177badcc1b13c 52-53
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_994db481414bd1 89-101
+  s_cbdce95362cca9::t_dea5cb2117964d 102-103
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_994db481414bd1 5765,5780-5781
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_994db481414bd1 62-63,66-79
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_994db481414bd1 1-219
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_994db481414bd1 5765,5780-5781
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_994db481414bd1 5765,5780-5781
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_994db481414bd1 6251,6266-6267
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_994db481414bd1 6091,6106-6107
+src/features/ask-ai/utils/stepText.ts
+  s_cbdce95362cca9::t_994db481414bd1 28
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_994db481414bd1 5927,5942-5943
+api/lib/docsAsk/clientTools.ts
+  s_cbdce95362cca9::t_994db481414bd1 20,30,42,184-191
+  s_cbdce95362cca9::t_0858bc39e86ac7 192-193
+src/features/ask-ai/utils/browserCalls.ts
+  s_cbdce95362cca9::t_994db481414bd1 11,24,112-115,131
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_994db481414bd1 16,155-158
+  s_cbdce95362cca9::t_f661b663c0900b 159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7b8cc3e11ce397f000a8091b8528f1bb01d8c6a",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
