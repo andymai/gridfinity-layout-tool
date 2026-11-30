@@ -5,6 +5,7 @@ import {
   createSession,
   deleteSession,
   generateSessionToken,
+  readOptionalSession,
   readSession,
   requireSession,
   type SessionRecord,
@@ -291,5 +292,24 @@ describe('requireSession', () => {
     const res = makeRes();
     expect(await requireSession(req, res as unknown as VercelResponse)).toBe(null);
     expect(res._status).toBe(401);
+  });
+});
+
+describe('readOptionalSession', () => {
+  beforeEach(() => {
+    mockRedis = makeRedisMock();
+    process.env.VERCEL_ENV = 'production';
+  });
+
+  it('reads no session from a malformed cookie, and does not throw', async () => {
+    await createSession(mockRedis, 'tok', {
+      userId: 'u1',
+      provider: 'google',
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+    });
+    const read = (cookie: string) => readOptionalSession(makeReq({ cookie }));
+    expect((await read('__Host-gflt_session=tok'))?.userId).toBe('u1');
+    expect(await read('__Host-gflt_session=%')).toBeNull();
   });
 });

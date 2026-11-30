@@ -271,6 +271,7 @@ describe('docs-ask', () => {
       expect(await responses()).toEqual(off);
       expect(await responses(cookie('other-token'))).toEqual(off);
       expect(await responses(cookie('forged-token'))).toEqual(off);
+      expect(await responses(cookie('%'))).toEqual(off);
       expect(await responses(cookie('old-token'))).toEqual(off);
       expect(await responses({ 'x-user-id': STAFF }, { staff: true, userId: STAFF })).toEqual(off);
       vi.stubEnv('APP_ASSISTANT_STAFF', '');

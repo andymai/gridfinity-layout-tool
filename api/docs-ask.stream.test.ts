@@ -447,9 +447,9 @@ describe('docs-ask streaming', () => {
       expect(await listed()).toContain('propose_changes');
     });
 
-    it('marks the trace of a staff turn, and keeps the docs door as it is with the app door off', async () => {
+    const staffCookie = { cookie: '__Host-gflt_session=staff-token' };
+    function staffMode(): void {
       const staff = 'a'.repeat(32);
-      const cookie = { cookie: '__Host-gflt_session=staff-token' };
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
       vi.stubEnv('APP_ASSISTANT_STAFF', staff);
       mocks.sessions.set(
@@ -461,11 +461,20 @@ describe('docs-ask streaming', () => {
           expiresAt: Date.now() + 60_000,
         })
       );
+    }
+
+    it('marks the trace of a staff turn, and keeps the docs door as it is with the app door off', async () => {
+      staffMode();
+      const cookie = staffCookie;
       let names: string[] = [];
-      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+      const listTools = (options: AgentOptions) => {
         names = options.tools.map((tool) => ('name' in tool ? tool.name : ''));
         return Promise.resolve(result('Done.'));
-      });
+      };
+      mocks.runAgent
+        .mockImplementationOnce(listTools)
+        .mockImplementationOnce(listTools)
+        .mockImplementationOnce(listTools);
       const asked = { ...questionFor('app'), op: 'ask', analytics: true };
       expect((await post(asked)).status).toBe(503);
       expect(mocks.sendAskTrace).not.toHaveBeenCalled();
@@ -484,6 +493,36 @@ describe('docs-ask streaming', () => {
       expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
         expect.objectContaining({ door: 'app', staff: false })
       );
+    });
+
+    it('marks the trace of each request of a staff turn that waits for the browser', async () => {
+      staffMode();
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [browserCall] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+        });
+      });
+      const asked = { ...questionFor('app'), op: 'ask', analytics: true };
+      const { events } = await post(asked, staffCookie);
+      const { pending } = events.find((e) => e.event === 'pending')?.data as { pending: unknown };
+      const resumed = {
+        op: 'resume',
+        door: 'app',
+        sessionId: SESSION,
+        pending,
+        results: [{ callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } }],
+        turns: [],
+        analytics: true,
+      };
+      expect((await post(resumed)).status).toBe(503);
+      mocks.runAgent.mockResolvedValueOnce(result('Your Desk layout.'));
+      expect((await post(resumed, staffCookie)).status).toBe(200);
+      expect(mocks.sendAskTrace).toHaveBeenCalledTimes(2);
+      for (const [trace] of mocks.sendAskTrace.mock.calls) {
+        expect(trace).toMatchObject({ door: 'app', staff: true });
+      }
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {

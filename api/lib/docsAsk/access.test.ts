@@ -2,11 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest } from '@vercel/node';
 import { doorAccess } from './access.js';
 
-const mocks = vi.hoisted(() => ({ sessions: new Map<string, string>() }));
+const mocks = vi.hoisted(() => {
+  const sessions = new Map<string, string>();
+  const redis = { get: (key: string) => Promise.resolve(sessions.get(key) ?? null) };
+  return { sessions, redis, getRedis: vi.fn(() => redis as typeof redis | null) };
+});
 
-vi.mock('../rateLimit.js', () => ({
-  getRedis: () => ({ get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null) }),
-}));
+vi.mock('../rateLimit.js', () => ({ getRedis: mocks.getRedis }));
 
 const STAFF = 'a'.repeat(32);
 const OTHER = 'b'.repeat(32);
@@ -45,6 +47,15 @@ describe('doorAccess', () => {
   it('turns away a forged or an expired session', async () => {
     expect(await doorAccess('app', withCookie('forged-token'))).toBe('closed');
     expect(await doorAccess('app', withCookie('old-token'))).toBe('closed');
+    expect(await doorAccess('app', withCookie('%'))).toBe('closed');
+  });
+
+  it('turns everyone away while Redis is down', async () => {
+    mocks.getRedis.mockReturnValueOnce(null);
+    expect(await doorAccess('app', withCookie('staff-token'))).toBe('closed');
+    mocks.getRedis.mockReturnValueOnce({ get: () => Promise.reject(new Error('down')) });
+    expect(await doorAccess('app', withCookie('staff-token'))).toBe('closed');
+    expect(await doorAccess('app', withCookie('staff-token'))).toBe('staff');
   });
 
   it('opens to no one with an empty or missing list, or without the key', async () => {
