@@ -122,8 +122,9 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       if (issue?.fix === undefined) return { outcome: 'none' };
       const fixedKind = issue.kind as 'floor' | 'island';
       const fixed = update(params, id, issue.fix);
-      // The fix clamps its depth, so on a thin fill it can leave the finding that it is for.
-      if (issuesOf(fixed).some((left) => left.kind === fixedKind)) {
+      // The fix clamps its depth, so on a thin fill it can leave the finding that it is for. A
+      // depth held from the floor follows the floor only once the designer writes the design.
+      if (issuesOf(design.write(fixed, {})).some((left) => left.kind === fixedKind)) {
         return { outcome: 'stuck', kind: fixedKind };
       }
       return { outcome: 'fixed', params: fixed, kind: fixedKind };

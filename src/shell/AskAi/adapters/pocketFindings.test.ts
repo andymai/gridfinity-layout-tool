@@ -189,6 +189,46 @@ describe('pocketFindings', () => {
     });
   });
 
+  it('fixes a floor held to its depth from below, and a split side held so, once the depth follows', () => {
+    const floored = pocket('a', 10, 10, {
+      depthMode: 'floor',
+      floorMm: 0.6,
+      cutDepth: fill() - 0.6,
+    });
+    const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
+    const side = pocket('b', 50, 10, {
+      split: { ...line, cutDepth: fill() - 0.6, depthMode: 'floor' as const, floorMm: 0.6 },
+    });
+    for (const [id, cutouts] of [
+      ['a', [floored]],
+      ['b', [side]],
+    ] as const) {
+      const fixed = fix({ id }, design([...cutouts]));
+      if (fixed.kind !== 'preview') throw new Error(JSON.stringify(fixed));
+      const codes = pocketFindings(fixed.params as unknown as BinParams).map((f) => f.code);
+      expect(codes).not.toContain('pocketThinFloor');
+    }
+  });
+
+  it('names the pockets of a 3D model whose outline is not on this device, rather than pass them', () => {
+    const params = design([pocket('m', 10, 10, { shape: 'mesh', meshId: 'ref' })]);
+    const missing = {
+      ...params,
+      meshAssets: {
+        ref: {
+          name: 'Drill',
+          hash: 'h-not-here',
+          triangleCount: 12,
+          sizeMm: { x: 20, y: 20, z: 5 },
+          bytes: 100,
+        },
+      },
+    } as unknown as BinParams;
+    expect(pocketFindings(missing)).toContainEqual(
+      expect.objectContaining({ code: 'pocketsUnchecked', count: 1, names: ['m'] })
+    );
+  });
+
   it('refuses a fix for a pocket that the checks find nothing on', () => {
     const params = design([pocket('a', 10, 10)]);
     expect(

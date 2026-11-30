@@ -11,6 +11,9 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { holdMeshOutlines, meshAssetOutlines } from '@/shared/generation/meshOutlines';
+import { isMeshAssetRef } from '@/shared/generation/meshAsset';
+import { loadMeshOutlines } from '@/shared/generation/meshRefs';
 
 const CODES: Readonly<Record<PocketIssueKind, CheckCode>> = {
   merge: 'pocketsMeet',
@@ -48,6 +51,14 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
     mm: issue.mm,
     through: issue.mm <= 0 && (issue.kind === 'merge' || issue.kind === 'wall'),
   }));
+  // The checks read a model's pocket from its outline, which a ref keeps in its mesh file.
+  for (const c of params.cutouts) {
+    if (c.hidden === true || c.shape !== 'mesh') continue;
+    const asset = c.meshId === undefined ? undefined : params.meshAssets?.[c.meshId];
+    if (meshAssetOutlines(asset) === undefined) {
+      found.push({ code: 'pocketsUnchecked', ids: [c.id], mm: null, through: false });
+    }
+  }
   for (const id of offFloorIds(params)) {
     found.push({ code: 'pocketOffFloor', ids: [id], mm: null, through: true });
   }
@@ -87,6 +98,21 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
       names,
     };
   });
+}
+
+/**
+ * Hold and load the outlines of the 3D models that the design's pockets cut,
+ * as the editor does while it shows them; the returned function lets go.
+ */
+export async function holdPocketOutlines(params: BinParams): Promise<() => void> {
+  const entries = Object.values(params.meshAssets ?? {});
+  const release = holdMeshOutlines(entries.flatMap((e) => (isMeshAssetRef(e) ? [e.hash] : [])));
+  try {
+    await loadMeshOutlines(entries);
+  } catch {
+    // A file that is not on this device reads as pending; the findings name its pockets.
+  }
+  return release;
 }
 
 /** A pocket's label, or its id from read_my_cutouts, so the model can name it in a change. */
