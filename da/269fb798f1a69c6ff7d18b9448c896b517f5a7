@@ -1,0 +1,131 @@
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1128-1129,1150-1154,1160
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetPreview.tsx
+  s_cbdce95362cca9::t_d96b3d181479d6 35
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 103
+  s_cbdce95362cca9::t_36c6ec1015f50a 227
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+src/shared/types/toolSet.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1,5
+.github/workflows/codeql.yml
+  s_cbdce95362cca9::t_d96b3d181479d6 37,42,45
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1128-1129,1150-1154,1160
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1200-1201,1222-1226,1232
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1200-1201,1222-1226,1232
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetDialog.test.tsx
+  s_cbdce95362cca9::t_d96b3d181479d6 56-70
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/useToolSets.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 66
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 471
+src/shared/toolSets/hexKeyOutline.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1-98
+src/features/bin-designer/search/designerControlRegistry.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 387-396
+src/features/bin-designer/components/VersionHistory/VersionHistory.test.tsx
+  s_cbdce95362cca9::t_d96b3d181479d6 333-335
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/toolSetName.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 25-27
+api/lib/toolSetValidation.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 20-21
+.github/workflows/release.yml
+  s_cbdce95362cca9::t_d96b3d181479d6 72
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 56
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1128-1129,1150-1154,1160
+src/shared/toolSets/catalog.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1-2,4,6-7,9-12,32-54,56,59-68,71-74,78-89,120-161,164-179,184,186-187
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetPreview.test.tsx
+  s_cbdce95362cca9::t_d96b3d181479d6 31-53
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 176
+apps/docs/package.json
+  s_cbdce95362cca9::t_d96b3d181479d6 14,17
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/toolSetName.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 10-11,14
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+src/shared/toolSets/generateToolSet.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 6,25-26,140,155-159,215
+src/features/generation/worker/generators/scenarios/toolSets.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 32-35,37,64,91-142
+src/shared/toolSets/generateToolSet.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 5-6,8-15,75-121,147-148,156,164,171,173,176-177,179-181,187-205,208-218,237-242,244-251,255-258,260-261,275-277,280-281,284,286,353-354,356-358,364-381,383-392,395-396,399-401,404-417,419-420,422-424,427-428,430,460-461,467-469,475
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+docs/schemas/constraints.md
+  s_cbdce95362cca9::t_d96b3d181479d6 235
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+packages/branded-types/package.json
+  s_cbdce95362cca9::t_d96b3d181479d6 18
+src/shared/toolSets/hexKeyOutline.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1-86
+package.json
+  s_cbdce95362cca9::t_d96b3d181479d6 132,137-139,158,161,164-165,171,193,200,208,210-211,228-229,233,240,244
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetDialog.tsx
+  s_cbdce95362cca9::t_d96b3d181479d6 7,11,30-32,38,76-77,80,123-126,139,163-172,190,264,277
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 4025-4026,4048-4052,4060-4061
+.github/workflows/retrain-label-suggester.yml
+  s_cbdce95362cca9::t_d96b3d181479d6 34
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 8,235-244,263-264,266
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1176-1177,1198-1202,1208
+.github/workflows/pr-title.yml
+  s_cbdce95362cca9::t_d96b3d181479d6 21
+api/lib/toolSetValidation.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 13
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 336-344,361-363
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 3-5,181-208
+  s_cbdce95362cca9::t_4c7334e7c7a94b 209-210
+src/features/bin-designer/constants/paramMigrationToolSets.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 10,143-153,170
+apps/docs/recipes/wrench-set.md
+  s_cbdce95362cca9::t_d96b3d181479d6 12-13,75-86
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_d96b3d181479d6 3220-3221,3242-3246,3252
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+public/schema/bin-design.schema.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1217,1242
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+src/shared/toolSets/hexKeyLayout.test.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1-165
+src/shared/toolSets/tables/hexKey.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1-302
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_d96b3d181479d6 1152-1153,1174-1178,1184
+src/shared/toolSets/hexKeyLayout.ts
+  s_cbdce95362cca9::t_d96b3d181479d6 1-175
+pnpm-lock.yaml
+  s_cbdce95362cca9::t_5de7fef00cf58f 73-74,88-89,91-92,94-95,110,151-152,160-161,169-170,172-173,190-191,224-225,240,245-246,269-270,275-276,278-279,297,329-330,332-333,344-345,348,351,365-366,377-378,381,389-390,394,399-400,408-409,419-420,1500-1501,1541-1542,1544-1545,1549-1550,1552-1553,1901-1903,2024-2025,2032-2036,2255-2260,2267-2272,2279-2284,2291-2296,2303-2308,2315-2320,2328-2334,2342-2348,2356-2362,2370-2376,2384-2390,2398-2404,2411-2416,2422-2426,2433-2438,2445-2450,2818-2819,2943-2944,2947,2951-2952,2958-2959,2964-2965,2968-2969,2974-2975,2981-2982,2985-2986,2995-2996,3002-3003,3217-3218,3250-3251,3253,3295-3296,3298-3299,3312-3313,3323-3324,3326-3327,3329-3330,3332,3334-3335,3337-3338,3340-3341,3343-3344,3346-3347,3358-3359,3361-3362,3364-3365,3367-3368,3373-3374,3904-3906,4013-4015,4644-4645,4933-4934,5040-5041,5085-5087,5108-5109,5501-5502,5512-5513,5786-5790,5943-5946,6092-6093,6143-6144,6264-6265,6539-6540,6547-6548,6550-6552,6580-6581,6865,7600,7603,8008,8050,8052,8056,8060,8062,8071,8073-8074,8306-8307,8412,8416,8425-8428,8640-8642,8646-8648,8652-8654,8658-8660,8664-8666,8670-8672,8676-8678,8682-8684,8688-8690,8694-8696,8700-8702,8706-8708,8712-8714,8722-8728,8732-8734,8738-8740,8999,9009,9021,9159,9162-9166,9176,9178-9181,9189,9191-9192,9198,9200-9201,9203,9207,9209-9211,9220,9222,9224-9227,9237,9240-9242,9249,9251,9364,9367,9378,9422,9428,9492,9496,9498,9508,9516,9519,9521,9525,9529,9531,9533,9539,9541,9543,9547,9550,9553,9555,9557-9558,9560,9563-9566,9569-9570,9572,9574-9575,9590,9592,9594,9596-9597,9599,9601-9604,9606,9608-9610,9614,9616,9620-9621,9623,9625-9627,9634,9636,10073-10074,10173-10176,10393,10397,10404,10406,10410,10945,10947,11227,11313,11356-11359,11385,11791,11793,11809,12025,12030,12060-12082,12089,12319-12320,12478,12532,12664,12666-12669,12882,12885-12886,12892,12921,12929,12931,12934,12938,12942,12951-12952,12957,12959-12963
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "da269fb798f1a69c6ff7d18b9448c896b517f5a7",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
