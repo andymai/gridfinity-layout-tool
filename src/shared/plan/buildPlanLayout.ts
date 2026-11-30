@@ -26,19 +26,22 @@ const DEFAULT_TITLE = 'Drawer plan';
 const MM_PER_UNIT = { mm: 1, cm: 10, in: 25.4 } as const;
 const USE_RANK = { everyday: 0, occasional: 2 } as const;
 /**
- * The work units that the zone search of one plan may spend, across every
- * layer. A plan past it places its bins largest first instead.
+ * The work units that a v3 zone search of one plan may spend, across every
+ * layer. A gathering search may spend a quarter of it, then falls back to a v3
+ * search, and a v3 search that runs out places the bins largest first.
  */
 export const PLAN_WORK_BUDGET = 40_000_000;
 
 export type StashReason = 'too-tall' | 'no-room' | 'no-support';
 
 /**
- * `zones` gives each category one block of rows, with everyday and short bins
- * at the front. `largest-first` is how plan links before v3 placed bins, so an
- * old link still opens the layout that its answer drew.
+ * `zones` gives each category one block of rows, never puts an occasional bin
+ * in front of an everyday one, and gathers the free space. `zones-v3` puts
+ * occasional bins in rows behind everyday ones and does not gather, and
+ * `largest-first` is how links before v3 placed bins, so an old link still
+ * opens the layout that its answer drew.
  */
-export type PlanArrangement = 'zones' | 'largest-first';
+export type PlanArrangement = 'zones' | 'zones-v3' | 'largest-first';
 
 export interface PlannedBin {
   readonly label: string;
@@ -69,7 +72,10 @@ export interface PlanResult {
   readonly placed: readonly PlannedBin[];
   readonly stashed: readonly StashedBin[];
   readonly half: boolean;
-  /** How the bins went down: `largest-first` also when zones fit fewer bins or their search stopped. */
+  /**
+   * How the bins went down. A `zones` plan can end as `zones-v3` or `largest-first`, and a
+   * `zones-v3` one as `largest-first`, when the search stops or the other fits more bins.
+   */
   readonly arrangement: PlanArrangement;
   /** Categories that no single block held, with the number of blocks that each one took. */
   readonly splits: readonly PlanSplit[];
@@ -336,7 +342,12 @@ export function placePlanBins(
   });
   const tooTall = (layer: number): Unit[] =>
     units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
-  const budget: ZoneBudget = { left: workBudget };
+  // A gathering search may spend a quarter of the budget. Its v3 fallback
+  // gets the whole budget, as a v3 plan does, so it never stashes more than
+  // v3 did.
+  const budget: ZoneBudget = {
+    left: arrangement === 'zones' ? Math.floor(workBudget / 4) : workBudget,
+  };
   const packLayer = (below: Layout, layer: number): ZonePack[] => {
     const items = units
       .filter((unit) => unit.layer === layer && !tooTall(layer).includes(unit))
@@ -355,6 +366,7 @@ export function placePlanBins(
       onBins: layer > 1,
       ceiling: below.drawer.height,
       budget,
+      compact: arrangement === 'zones',
     });
   };
   interface Outcome {
@@ -365,7 +377,7 @@ export function placePlanBins(
   }
   // The cell grid holds every rule that a plan bin meets. The app's own
   // checks run once on each pack that a plan uses, and a refusal means the
-  // grid is wrong, so the plan places its bins largest first instead. The
+  // grid is wrong, so the plan falls back as a spent budget does. The
   // stack checks height itself: canPlaceBin passes a problem that the bin,
   // already in the layout, has.
   const withLayer = (from: Outcome, layer: number, pack: ZonePack): Outcome => {
@@ -425,8 +437,10 @@ export function placePlanBins(
     }
     best = upward(chosen, 3);
   } catch (error) {
-    if (error instanceof ZoneSearchStopped) return largestFirst();
-    throw error;
+    if (!(error instanceof ZoneSearchStopped)) throw error;
+    return arrangement === 'zones'
+      ? placePlanBins(base, bins, half, 'zones-v3', workBudget)
+      : largestFirst();
   }
   const left = [...best.left].sort((a, b) => a.layer - b.layer || a.index - b.index);
   const { stashed, stash, add: toStash } = stashFor();
@@ -459,12 +473,16 @@ export function placePlanBins(
     placed: [...best.placed],
     stashed,
     half,
-    arrangement: 'zones',
+    arrangement,
     splits: [...best.splits],
   };
-  // Rows can leave a bin out that the first free spot takes, and a plan
-  // never stashes more than it did before zones.
+  // Rows can leave a bin out that the first free spot takes, and gathering
+  // the free space can too, so a plan never stashes more than the placement
+  // before it, which gets a budget of its own.
   if (!stashed.some((s) => s.reason !== 'too-tall')) return zoned;
-  const plain = largestFirst();
-  return plain.stashed.length < stashed.length ? plain : zoned;
+  const before =
+    arrangement === 'zones'
+      ? placePlanBins(base, bins, half, 'zones-v3', workBudget)
+      : largestFirst();
+  return before.stashed.length < stashed.length ? before : zoned;
 }

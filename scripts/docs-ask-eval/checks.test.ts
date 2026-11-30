@@ -229,9 +229,9 @@ describe('checkPlans', () => {
   });
 
   it('flags a link from a newer version than the app reads', () => {
-    const newer: PlanView = { ...half, link: half.link.replace('#plan=v3.', '#plan=v4.') };
+    const newer: PlanView = { ...half, link: half.link.replace('#plan=v4.', '#plan=v5.') };
     expect(checkPlans(ending(newer), [newer], expected)).toContain(
-      'the plan link is v4, newer than the app reads'
+      'the plan link is v5, newer than the app reads'
     );
   });
 

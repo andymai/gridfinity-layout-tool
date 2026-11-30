@@ -37,9 +37,9 @@ export interface ZoneBudget {
 export class ZoneSearchStopped extends Error {}
 
 /**
- * Roughly what one bin of a row-up costs, in cells scanned. A v3 plan link
- * stores only its input, so a change here, or to anything that moves a
- * placement, needs a new PLAN_LINK_VERSION for old links to keep their layout.
+ * Roughly what one bin of a row-up costs, in cells scanned. A plan link
+ * stores only its input, so a change that moves a placement with `compact`
+ * off breaks v3 links, and any other one needs a new PLAN_LINK_VERSION.
  */
 const ROW_COST = 20;
 
@@ -57,6 +57,12 @@ export interface ZoneSpace {
   readonly onBins: boolean;
   readonly ceiling: number;
   readonly budget: ZoneBudget;
+  /**
+   * Gather the free space: the score counts its exposure, front groups go
+   * largest first, and a back group rests on what is in front of it instead
+   * of on the back edge. Off for v3 plan links, which keep their layout.
+   */
+  readonly compact: boolean;
 }
 
 export interface ZonePack {
@@ -82,6 +88,13 @@ interface State {
   readonly unplaced: ZoneItem[];
   readonly blocks: Map<number, number>;
   held: number;
+  /**
+   * How much free space touches bins: the edges between a bin and an open
+   * cell, a hole held inside a block included. Free space against the
+   * drawer's walls adds nothing, so the least exposure is one compact area at
+   * an edge.
+   */
+  exposure: number;
   sats: Map<string, Uint32Array>;
 }
 
@@ -215,7 +228,8 @@ function sat(state: State, space: ZoneSpace, level: number, relaxed: boolean): U
 
 /**
  * The front-most (or, `fromBack`, the back-most), then left-most, spot where
- * the whole block rests on one flat level. The cell grid holds every rule
+ * the whole block rests on one flat level. With `compact`, a back-most spot
+ * must also rest on what is in front of it. The cell grid holds every rule
  * that a plan bin meets; the caller runs the app's own check on the result.
  */
 function firstFit(
@@ -225,6 +239,17 @@ function firstFit(
   { relaxed = false, fromBack = false } = {}
 ): { x: number; y: number } | null {
   const { cols, rows } = space;
+  // A cell in front holds the block when it is a bin, or not open at the
+  // block's level: the edge of the drawer, or what stands on the layer below.
+  const rests = (x: number, y: number): boolean => {
+    if (!fromBack || !space.compact || y === 0) return true;
+    spend(space.budget, block.width);
+    const level = space.level[y * cols + x];
+    for (let i = (y - 1) * cols + x; i < (y - 1) * cols + x + block.width; i++) {
+      if (state.occ[i] === BIN || space.level[i] !== level) return true;
+    }
+    return false;
+  };
   const tallest = Math.max(...block.spots.map((s) => s.item.height));
   const last = rows - block.depth;
   for (let row = 0; row <= last; row++) {
@@ -243,7 +268,7 @@ function firstFit(
         sums[y * (cols + 1) + x1] -
         sums[y1 * (cols + 1) + x] +
         sums[y * (cols + 1) + x];
-      if (open === block.width * block.depth) return { x, y };
+      if (open === block.width * block.depth && rests(x, y)) return { x, y };
     }
   }
   return null;
@@ -257,6 +282,7 @@ function cloneState(state: State, space: ZoneSpace): State {
     unplaced: [...state.unplaced],
     blocks: new Map(state.blocks),
     held: state.held,
+    exposure: state.exposure,
     sats: new Map(),
   };
 }
@@ -269,7 +295,7 @@ function placeBlock(
   at: { x: number; y: number },
   group: number
 ): void {
-  const { cols } = space;
+  const { cols, rows } = space;
   for (let y = at.y; y < at.y + block.depth; y++) {
     for (let x = at.x; x < at.x + block.width; x++) {
       if (state.occ[y * cols + x] === FREE) {
@@ -278,12 +304,29 @@ function placeBlock(
       }
     }
   }
+  const open = (x: number, y: number): boolean => {
+    const at = y * cols + x;
+    const level = space.level[at];
+    return level >= 0 && !(space.onBins && level === 0) && state.occ[at] !== BIN;
+  };
   for (const s of block.spots) {
     const rect = { x: at.x + s.x, y: at.y + s.y, width: s.width, depth: s.depth };
     for (let y = rect.y; y < rect.y + rect.depth; y++) {
       for (let x = rect.x; x < rect.x + rect.width; x++) {
         if (state.occ[y * cols + x] === HELD) state.held--;
         state.occ[y * cols + x] = BIN;
+        // The cell turns from open to a bin: its open neighbours now touch a
+        // bin, and its bin neighbours no longer touch an open cell.
+        for (const [nx, ny] of [
+          [x - 1, y],
+          [x + 1, y],
+          [x, y - 1],
+          [x, y + 1],
+        ]) {
+          if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+          if (open(nx, ny)) state.exposure++;
+          else if (state.occ[ny * cols + nx] === BIN) state.exposure--;
+        }
       }
     }
     state.placed.push({ item: s.item, rect });
@@ -356,12 +399,15 @@ const xOverlap = (a: CellRect, b: CellRect): boolean => a.x < b.x + b.width && b
  * less-used bin not wholly behind its more-used one, gaps held inside
  * blocks, a taller or less-used bin in front of another, then how far each
  * bin sits from its own edge of the drawer (the back for a `back` group, else
- * the front), and how far right.
+ * the front), and how far right. With `compact`, a less-used bin wholly in
+ * front of a more-used one and then the exposure come right after the extra
+ * blocks, and exposure takes the place of the held gaps.
  */
 function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): number[] {
   const { placed } = state;
   spend(space.budget, placed.length * placed.length);
   let useOrder = 0;
+  let wrongWay = 0;
   let inversions = 0;
   let reach = 0;
   let right = 0;
@@ -376,6 +422,7 @@ function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): numbe
       if (a.item.group === b.item.group && a.item.use !== b.item.use) {
         const [more, less] = a.item.use < b.item.use ? [a, b] : [b, a];
         if (less.rect.y < more.rect.y + more.rect.depth) useOrder++;
+        if (less.rect.y + less.rect.depth <= more.rect.y) wrongWay++;
       }
       if (!xOverlap(a.rect, b.rect)) continue;
       const [front, rear] =
@@ -391,7 +438,10 @@ function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): numbe
     }
   }
   const extra = [...state.blocks.values()].reduce((sum, n) => sum + n - 1, 0);
-  return [state.unplaced.length, extra, useOrder, state.held, inversions, reach, right];
+  const rest = [useOrder, state.held, inversions, reach, right];
+  return space.compact
+    ? [state.unplaced.length, extra, wrongWay, state.exposure, useOrder, inversions, reach, right]
+    : [state.unplaced.length, extra, ...rest];
 }
 
 const compareScores = (a: readonly number[], b: readonly number[]): number => {
@@ -401,10 +451,11 @@ const compareScores = (a: readonly number[], b: readonly number[]): number => {
 
 /**
  * Packs each group into one block of straight rows where it can. Groups go
- * in order of use, then height. A group with more occasional than everyday
- * bins fills from the back edge, the others from the front. A beam keeps the
- * best few drawers after each group, by `score`, and all of them come back,
- * best first, so a layer above can choose.
+ * in order of use, then height, or with `compact`, front groups before back
+ * groups and the largest first. A group with more occasional than everyday
+ * bins fills from the back, the others from the front. A beam keeps the best
+ * few drawers after each group, by `score`, and all of them come back, best
+ * first, so a layer above can choose.
  */
 export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePack[] {
   const start: State = {
@@ -413,6 +464,7 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
     unplaced: [],
     blocks: new Map(),
     held: 0,
+    exposure: 0,
     sats: new Map(),
   };
   const groups = new Map<number, ZoneItem[]>();
@@ -427,16 +479,20 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
     const area = group.reduce((sum, i) => sum + i.width * i.depth, 0);
     return group.reduce((sum, i) => sum + of(i) * i.width * i.depth, 0) / area;
   };
-  const order = [...groups].sort(
-    ([g, a], [h, b]) =>
-      weigh(a, (i) => i.use) - weigh(b, (i) => i.use) ||
-      weigh(a, (i) => i.height) - weigh(b, (i) => i.height) ||
-      g - h
-  );
-
   const count = (group: readonly ZoneItem[], use: number): number =>
     group.filter((i) => i.use === use).length;
-  const back = new Set(order.filter(([, m]) => count(m, 2) > count(m, 0)).map(([g]) => g));
+  const leansBack = (group: readonly ZoneItem[]): number =>
+    count(group, 2) > count(group, 0) ? 1 : 0;
+  const area = (group: readonly ZoneItem[]): number =>
+    group.reduce((sum, i) => sum + i.width * i.depth, 0);
+  const order = [...groups].sort(([g, a], [h, b]) =>
+    space.compact
+      ? leansBack(a) - leansBack(b) || area(b) - area(a) || g - h
+      : weigh(a, (i) => i.use) - weigh(b, (i) => i.use) ||
+        weigh(a, (i) => i.height) - weigh(b, (i) => i.height) ||
+        g - h
+  );
+  const back = new Set(order.filter(([, m]) => leansBack(m) === 1).map(([g]) => g));
   let beam: State[] = [start];
   for (const [group, members] of order) {
     const fromBack = back.has(group);

@@ -22,30 +22,31 @@ describe('plan links', () => {
     const decoded = await decodePlanLink(encoded(input));
     expect(isOk(decoded) && decoded.value).toEqual({ input, arrangement: 'zones' });
     const url = planLinkUrl('https://example.test', input);
-    expect(isOk(url) && url.value).toMatch(/^https:\/\/example\.test\/#plan=v3\./);
+    expect(isOk(url) && url.value).toMatch(/^https:\/\/example\.test\/#plan=v4\./);
   });
 
-  // An app before v3 would place these bins largest first, so every plan is
-  // v3 and that app asks to update. A link before v3 keeps that placement.
-  it('writes every plan as v3, and places the bins of an older link largest first', async () => {
+  // An older app would place these bins another way, so every plan is v4 and
+  // that app asks to update. An older link keeps the placement of its version.
+  it('writes every plan as v4, and places the bins of an older link as its version did', async () => {
     const drawer = planInput.parse({ drawer: { width: 52, depth: 44, unit: 'cm' }, bins: [] });
     const half = planInput.parse({ ...input, halfGrid: true });
     for (const plan of [input, drawer, half]) {
       const link = encoded(plan);
-      expect(link).toMatch(/^v3\./);
-      for (const version of [1, 2]) {
+      expect(link).toMatch(/^v4\./);
+      for (const [version, arrangement] of [
+        [1, 'largest-first'],
+        [2, 'largest-first'],
+        [3, 'zones-v3'],
+      ] as const) {
         const decoded = await decodePlanLink(`v${version}.${link.slice(3)}`);
-        expect(isOk(decoded) && decoded.value).toEqual({
-          input: plan,
-          arrangement: 'largest-first',
-        });
+        expect(isOk(decoded) && decoded.value).toEqual({ input: plan, arrangement });
       }
     }
   });
 
   it('names a link from a newer app version apart from a damaged one', async () => {
-    const newer = await decodePlanLink(`v4.${encoded(input).slice(3)}`);
-    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 4 });
+    const newer = await decodePlanLink(`v5.${encoded(input).slice(3)}`);
+    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 5 });
     const damaged = await decodePlanLink('v1.not!base64');
     expect(!isOk(damaged) && damaged.error).toEqual({ kind: 'malformed' });
   });

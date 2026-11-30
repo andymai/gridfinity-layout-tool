@@ -40,16 +40,21 @@ function blockProblems(bins: readonly PlannedBin[]): string[] {
 
 const RANK = { everyday: 0, occasional: 2 } as const;
 
-/** Pairs of a category where the more-used bin is not wholly in front of the less-used one. */
-function tierProblems(input: PlanInput, bins: readonly PlannedBin[]): string[] {
+/**
+ * Pairs of a category where a less-used bin is not wholly behind a more-used
+ * one, or, `strict` off, where it sits wholly in front of it.
+ */
+function tierProblems(input: PlanInput, bins: readonly PlannedBin[], strict = true): string[] {
   const rank = (b: PlannedBin): number => {
     const use = input.bins.find((p) => p.label === b.label)?.use;
     return use === undefined ? 1 : RANK[use];
   };
+  const wrong = (more: PlannedBin, less: PlannedBin): boolean =>
+    strict ? more.y + more.depth > less.y : less.y + less.depth <= more.y;
   return bins.flatMap((a) =>
     bins
-      .filter((b) => rank(a) < rank(b) && a.y + a.depth > b.y)
-      .map((b) => `${b.label} is not behind ${a.label}`)
+      .filter((b) => rank(a) < rank(b) && wrong(a, b))
+      .map((b) => `${b.label} is out of order with ${a.label}`)
   );
 }
 
@@ -150,7 +155,7 @@ describe('zones across generated plans', () => {
     let checked = 0;
     for (const input of plans) {
       const { placed, splits, arrangement } = build(input);
-      if (arrangement !== 'zones') continue;
+      if (arrangement === 'largest-first') continue;
       for (const category of input.categories ?? []) {
         if (splits.some((s) => s.category === category && s.layer === 1)) continue;
         const bins = placed.filter((b) => b.category === category && b.layer === 1);
@@ -162,22 +167,30 @@ describe('zones across generated plans', () => {
     expect(checked).toBeGreaterThan(300);
   });
 
-  it('puts everyday bins in front of the others, and occasional bins behind, where there is room', () => {
-    const spacious = plans.filter(roomy);
-    expect(spacious.length).toBeGreaterThan(30);
-    for (const input of spacious) {
-      const { placed, splits, stashed, arrangement } = build(input);
-      expect(arrangement).toBe('zones');
-      expect(splits.filter((s) => s.layer === 1)).toEqual([]);
-      expect(stashed.filter((s) => s.layer === 1)).toEqual([]);
-      for (const category of input.categories ?? []) {
-        const bins = placed.filter((b) => b.category === category && b.layer === 1);
-        expect(tierProblems(input, bins), JSON.stringify(input)).toEqual([]);
+  // Gathering the free space may put a less-used bin beside a more-used one,
+  // never in front of it; v3 keeps them in separate rows.
+  it.each([
+    ['zones', false],
+    ['zones-v3', true],
+  ] as const)(
+    'puts no less-used bin in front of a more-used one, %s, where there is room',
+    (arrangement, strict) => {
+      const spacious = plans.filter(roomy);
+      expect(spacious.length).toBeGreaterThan(30);
+      for (const input of spacious) {
+        const result = build(input, arrangement);
+        expect(result.arrangement).toBe(arrangement);
+        expect(result.splits.filter((s) => s.layer === 1)).toEqual([]);
+        expect(result.stashed.filter((s) => s.layer === 1)).toEqual([]);
+        for (const category of input.categories ?? []) {
+          const bins = result.placed.filter((b) => b.category === category && b.layer === 1);
+          expect(tierProblems(input, bins, strict), JSON.stringify(input)).toEqual([]);
+        }
       }
     }
-  });
+  );
 
-  it('never stashes more bins than largest first', () => {
+  it('never stashes more bins than v3 zones or largest first', () => {
     // Three 1 x 3 bins in one row-up leave no room for the 3 x 3 bin.
     const tight = planInput.parse({
       grid: { width: 5, depth: 5 },
@@ -188,10 +201,25 @@ describe('zones across generated plans', () => {
     });
     expect(build(tight).stashed).toEqual([]);
     for (const input of plans) {
-      expect(build(input).stashed.length).toBeLessThanOrEqual(
-        build(input, 'largest-first').stashed.length
-      );
+      const stashed = build(input).stashed.length;
+      expect(stashed).toBeLessThanOrEqual(build(input, 'zones-v3').stashed.length);
+      expect(stashed).toBeLessThanOrEqual(build(input, 'largest-first').stashed.length);
     }
+  });
+
+  it('leaves the free space in fewer and more compact areas than v3', () => {
+    const total = (arrangement: PlanArrangement) => {
+      const spaces = plans.map((input) => freeSpace(build(input, arrangement)));
+      return {
+        regions: spaces.reduce((sum, s) => sum + s.regions, 0),
+        split: spaces.filter((s) => s.regions > 1).length,
+        compactness: spaces.reduce((sum, s) => sum + s.compactness, 0),
+      };
+    };
+    const [zones, v3] = [total('zones'), total('zones-v3')];
+    expect(zones.regions).toBeLessThan(v3.regions);
+    expect(zones.split).toBeLessThan(v3.split);
+    expect(zones.compactness).toBeGreaterThan(v3.compactness);
   });
 
   it('gives the same layout for the same input', () => {
@@ -207,7 +235,7 @@ describe('zones across generated plans', () => {
         ...input,
         bins: input.bins.map(({ use: _use, ...bin }) => bin),
       });
-      for (const arrangement of ['zones', 'largest-first'] as const) {
+      for (const arrangement of ['zones', 'zones-v3', 'largest-first'] as const) {
         const { placed, stashed } = build(old, arrangement);
         expect(placed.length + stashed.length).toBe(binCount(old));
       }
@@ -246,6 +274,55 @@ function picture(result: PlanResult): string[] {
   return rows.map((row) => row.join('')).reverse();
 }
 
+/** The free cells on layer 1: separate areas, and the share in the largest free rectangle. */
+function freeSpace(result: PlanResult): { regions: number; compactness: number } {
+  const step = result.half ? 0.5 : 1;
+  const cols = Math.round(result.layout.drawer.width / step);
+  const rows = Math.round(result.layout.drawer.depth / step);
+  const free = new Uint8Array(cols * rows).fill(1);
+  for (const b of result.placed.filter((p) => p.layer === 1)) {
+    for (let y = b.y / step; y < (b.y + b.depth) / step; y++) {
+      for (let x = b.x / step; x < (b.x + b.width) / step; x++) free[y * cols + x] = 0;
+    }
+  }
+  const seen = new Uint8Array(cols * rows);
+  let regions = 0;
+  for (let start = 0; start < cols * rows; start++) {
+    if (!free[start] || seen[start]) continue;
+    regions++;
+    const queue = [start];
+    seen[start] = 1;
+    for (let at = queue.pop(); at !== undefined; at = queue.pop()) {
+      const [x, y] = [at % cols, Math.floor(at / cols)];
+      for (const [nx, ny] of [
+        [x - 1, y],
+        [x + 1, y],
+        [x, y - 1],
+        [x, y + 1],
+      ]) {
+        const next = ny * cols + nx;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows || !free[next] || seen[next]) continue;
+        seen[next] = 1;
+        queue.push(next);
+      }
+    }
+  }
+  let largest = 0;
+  for (let y0 = 0; y0 < rows; y0++) {
+    for (let x0 = 0; x0 < cols; x0++) {
+      let width = cols - x0;
+      for (let y = y0; y < rows && width > 0; y++) {
+        let w = 0;
+        while (w < width && free[y * cols + x0 + w]) w++;
+        width = w;
+        largest = Math.max(largest, width * (y - y0 + 1));
+      }
+    }
+  }
+  const cells = free.reduce((sum, f) => sum + f, 0);
+  return { regions, compactness: cells === 0 ? 1 : largest / cells };
+}
+
 describe('a stationery drawer', () => {
   it('reads as organized: a block for each category, short bins in front, free space together', () => {
     const result = build(stationery);
@@ -264,9 +341,10 @@ describe('a stationery drawer', () => {
     for (const category of stationery.categories ?? []) {
       expect(blockProblems(result.placed.filter((b) => b.category === category))).toEqual([]);
     }
+    expect(freeSpace(result)).toEqual({ regions: 1, compactness: 0.75 });
   });
 
-  it('moves the everyday bins to the front and the occasional bins to the back', () => {
+  it('keeps everyday bins in front, and gathers the free space in one area', () => {
     const use: Record<string, 'everyday' | 'occasional'> = {
       Pens: 'everyday',
       Pencils: 'everyday',
@@ -283,57 +361,78 @@ describe('a stationery drawer', () => {
     });
     const result = build(tagged);
     expect(result.stashed).toEqual([]);
-    expect(result.splits).toEqual([]);
-    const at = (label: string): PlannedBin => {
-      const bin = result.placed.find((b) => b.label === label);
-      if (bin === undefined) throw new Error(`${label} is not placed`);
-      return bin;
-    };
-    for (const label of ['Pens', 'Pencils', 'Scissors']) expect(at(label).y, label).toBe(0);
-    for (const [front, back] of [
-      ['Pens', 'Markers'],
-      ['Pencils', 'Markers'],
-      ['Scissors', 'Stapler'],
-      ['Tape', 'Stapler'],
-      ['Paper clips', 'Binder clips'],
-    ]) {
-      expect(at(back).y, `${back} behind ${front}`).toBeGreaterThanOrEqual(
-        at(front).y + at(front).depth
-      );
-    }
+    expect(picture(result)).toEqual([
+      'SSSS......',
+      'SSSS......',
+      'SSSSSTT..B',
+      'SSSSSTT..B',
+      'PPPPHHMMME',
+      'PPPPHHMMME',
+      'PPPPHHMMMP',
+      'PPPPHHMMMP',
+    ]);
+    expect(freeSpace(result)).toEqual({ regions: 1, compactness: 0.75 });
     for (const category of tagged.categories ?? []) {
-      expect(blockProblems(result.placed.filter((b) => b.category === category))).toEqual([]);
+      const bins = result.placed.filter((b) => b.category === category);
+      expect(tierProblems(tagged, bins, false)).toEqual([]);
+      expect(blockProblems(bins)).toEqual([]);
     }
+    // A v3 link opens the layout that its answer drew.
+    const v3 = build(tagged, 'zones-v3');
+    expect(picture(v3)).toEqual([
+      'BB...HHMMM',
+      'PPEE.HHMMM',
+      'SSSS.HHMMM',
+      'SSSS.HHMMM',
+      'TT...PPPP.',
+      'TT...PPPP.',
+      'SSSSSPPPP.',
+      'SSSSSPPPP.',
+    ]);
+    expect(freeSpace(v3).regions).toBe(2);
   });
 
-  it('puts a category of occasional bins at the back edge', () => {
+  it.each([
+    ['zones', ['......', '......', '......', '......', 'RR....', 'DD....']],
+    ['zones-v3', ['RR....', '......', '......', '......', '......', 'DD....']],
+  ] as const)('puts a category of occasional bins behind, %s', (arrangement, expected) => {
+    const bin = { width: 1, depth: 1, height: 3, count: 2 };
     const result = build(
       planInput.parse({
-        grid: { width: 6, depth: 4 },
+        grid: { width: 6, depth: 6 },
         categories: ['Daily', 'Rare'],
         bins: [
+          { ...bin, label: 'Daily', category: 'Daily', use: 'everyday' },
+          { ...bin, label: 'Rare', category: 'Rare', use: 'occasional' },
+        ],
+      }),
+      arrangement
+    );
+    expect(picture(result)).toEqual(expected);
+  });
+
+  it('rests a category of occasional bins on the layer below', () => {
+    const result = build(
+      planInput.parse({
+        grid: { width: 4, depth: 5, height: 12 },
+        categories: ['A', 'B'],
+        bins: [
+          { label: 'F0', width: 1, depth: 1, height: 4, category: 'A', use: 'everyday' },
+          { label: 'F1', width: 3, depth: 1, height: 3, category: 'B', use: 'occasional' },
           {
-            label: 'Daily',
-            width: 1,
+            label: 'U2',
+            width: 3,
             depth: 1,
-            height: 3,
-            category: 'Daily',
-            use: 'everyday',
-            count: 2,
-          },
-          {
-            label: 'Rare',
-            width: 1,
-            depth: 1,
-            height: 3,
-            category: 'Rare',
+            height: 2,
+            category: 'A',
             use: 'occasional',
-            count: 2,
+            layer: 2,
           },
         ],
       })
     );
-    expect(picture(result)).toEqual(['RR....', '......', '......', 'DD....']);
+    expect(result.arrangement).toBe('zones');
+    expect(result.stashed).toEqual([]);
   });
 
   it('fits the blocks to a shaped drawer', () => {
@@ -419,6 +518,19 @@ const atTheLimits = {
       { label: 'Lid', width: 49, depth: 49, height: 2, category: 'Group 0', layer: 2 },
     ],
   },
+  'two busy layers': {
+    grid: largest,
+    categories: Array.from({ length: 9 }, (_, i) => `Group ${i}`),
+    bins: Array.from({ length: PLAN_LIMITS.BINS_MAX }, (_, i) => ({
+      label: `Bin ${i}`,
+      width: halfStep(i, 43),
+      depth: halfStep(i + 7, 13),
+      height: 2 + (i % 4),
+      category: `Group ${i % 9}`,
+      use: tagOf(i + 1),
+      layer: i < 40 ? 1 : 2,
+    })),
+  },
   'every layer': {
     grid: largest,
     categories: Array.from({ length: 6 }, (_, i) => `Group ${i}`),
@@ -460,26 +572,48 @@ function busy(seed: number): PlanInput {
   });
 }
 
-/** The plan as the budget leaves it, the plan with no budget at all, and the first one's time. */
-function withAndWithoutBudget(input: PlanInput): [string, string, number] {
+/** The plan as the budget leaves it, and the plan with no budget at all. */
+function withAndWithoutBudget(input: PlanInput): [string, string] {
   const { layout, half } = build(input);
   const empty = { ...layout, bins: [] };
-  const started = performance.now();
-  const budgeted = JSON.stringify(placePlanBins(empty, input.bins, half, 'zones'));
-  const ms = performance.now() - started;
-  return [budgeted, JSON.stringify(placePlanBins(empty, input.bins, half, 'zones', Infinity)), ms];
+  return [
+    JSON.stringify(placePlanBins(empty, input.bins, half, 'zones')),
+    JSON.stringify(placePlanBins(empty, input.bins, half, 'zones', Infinity)),
+  ];
 }
 
 describe('the work budget', () => {
   // A smoke check on time. The work budget is the real bound.
   it.each(Object.entries(atTheLimits))(
-    'never binds a plan with %s at the input limits',
+    'places a plan with %s at the input limits, stashing no more than largest first',
     (_, value) => {
-      const [budgeted, free, ms] = withAndWithoutBudget(planInput.parse(value));
-      expect(budgeted).toBe(free);
-      expect(ms).toBeLessThan(3000);
+      const input = planInput.parse(value);
+      const started = performance.now();
+      const { stashed } = build(input);
+      expect(performance.now() - started).toBeLessThan(3000);
+      expect(stashed.length).toBeLessThanOrEqual(build(input, 'largest-first').stashed.length);
     }
   );
+
+  it('falls back to a v3 search with the whole budget when gathering spends its quarter', () => {
+    const bin = { height: 3, count: 6 };
+    const input = planInput.parse({
+      grid: { width: 30, depth: 20 },
+      categories: ['Daily', 'Rare'],
+      bins: [
+        { ...bin, label: 'Daily', width: 2, depth: 2, category: 'Daily', use: 'everyday' },
+        { ...bin, label: 'Rare', width: 3, depth: 1, category: 'Rare', use: 'occasional' },
+      ],
+    });
+    const { layout } = build(input);
+    const place = (budget: number): PlanResult =>
+      placePlanBins({ ...layout, bins: [] }, input.bins, false, 'zones', budget);
+    // The gathering search needs 49,607 units here, a quarter of 198,428.
+    expect(place(200_000).arrangement).toBe('zones');
+    const spent = place(190_000);
+    expect(spent.arrangement).toBe('zones-v3');
+    expect(JSON.stringify(spent)).toBe(JSON.stringify(build(input, 'zones-v3')));
+  });
 
   it('never binds a full 60-bin plan', () => {
     for (let seed = 1; seed <= 30; seed++) {
