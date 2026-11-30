@@ -306,6 +306,22 @@ describe('prepareDesignChanges', () => {
     }
   });
 
+  it('passes on the reason when a later call is refused for another setting', () => {
+    const prepared = run([
+      { path: 'width', value: 9 },
+      { path: 'height', value: 4 },
+      { path: 'cutoutConfig.topOffset', value: 10 },
+    ]);
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'cutoutConfig.topOffset',
+        reason:
+          'The designer would write 21 here with the other changes. A later call with only this change is refused too: Width goes up to 8 units.',
+      },
+    });
+  });
+
   it('checks the limits before the write, so an untrusted number never reaches it', () => {
     let wrote = false;
     const watched: DesignRules = {

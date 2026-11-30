@@ -235,13 +235,6 @@ const covers = (path: string, other: string): boolean =>
   path === other || other.startsWith(`${path}.`) || path.startsWith(`${other}.`);
 
 /**
- * Runs proposed design changes on the open design's settings, or on a new
- * design's defaults: each path must name a setting that a change may set, with
- * a value of the kind the setting holds, the designer's migration must keep
- * each value as given, and the designer's own checks must pass. The result is
- * the design as the designer would store it, with every setting that moves.
- */
-/**
  * Why the write did not keep the value at `path`. The refusal names a later
  * call only when one, made on the design after the other changes, keeps it.
  */
@@ -258,11 +251,23 @@ function overwrittenReason(
     rules,
     false
   );
-  return later.kind === 'preview'
-    ? `The designer would write ${written} here with the other changes. Make this change in a later call.`
-    : `The designer would write ${written} here, since it derives this setting from the others, and a later call would not keep it either. Leave it out, or change the settings that it follows.`;
+  if (later.kind === 'preview') {
+    return `The designer would write ${written} here with the other changes. Make this change in a later call.`;
+  }
+  if (later.data.outcome === 'refused' && later.data.path === path) {
+    return `The designer would write ${written} here, since it derives this setting from the others, and a later call would not keep it either. Leave it out, or change the settings that it follows.`;
+  }
+  const reason = later.data.outcome === 'refused' ? later.data.reason : '';
+  return `The designer would write ${written} here with the other changes. A later call with only this change is refused too: ${reason}`;
 }
 
+/**
+ * Runs proposed design changes on the open design's settings, or on a new
+ * design's defaults: each path must name a setting that a change may set, with
+ * a value of the kind the setting holds, the designer's migration must keep
+ * each value as given, and the designer's own checks must pass. The result is
+ * the design as the designer would store it, with every setting that moves.
+ */
 export function prepareDesignChanges(
   open: Settings | null,
   input: unknown,

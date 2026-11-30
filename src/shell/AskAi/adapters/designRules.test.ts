@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
 import { LIST_FIELDS, OBJECT_DEFS, OPEN_MAPS, OR_VALUE, designRules } from './designRules';
@@ -133,6 +134,55 @@ describe('a cutout fill held from the floor', () => {
     expect(change([{ path: 'height', value: taller }])).toMatchObject({
       kind: 'preview',
       params: { cutoutConfig: { topOffset: 19 } },
+    });
+  });
+
+  it.each([
+    ['floor', floor],
+    [
+      'rim',
+      {
+        ...floor,
+        cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'rim', topOffset: 5 },
+      },
+    ],
+  ])(
+    'keeps a named fill in the range of the fill control, on a fill held from the %s',
+    (_, open) => {
+      const wall = cutoutWallHeightMm(DEFAULT_BIN_PARAMS);
+      const max = maxCutoutTopOffsetMm(wall);
+      const past = change([{ path: 'cutoutConfig.topOffset', value: wall + 10 }], open);
+      expect(past).toMatchObject({
+        kind: 'refused',
+        data: {
+          path: 'cutoutConfig.topOffset',
+          reason: expect.stringContaining(`would write ${max} here`),
+        },
+      });
+      // The advice holds: the largest fill that the control takes goes in.
+      expect(change([{ path: 'cutoutConfig.topOffset', value: max }], open)).toMatchObject({
+        kind: 'preview',
+        params: { cutoutConfig: { topOffset: max } },
+      });
+    }
+  );
+
+  it('holds the fill when a whole cutoutConfig repeats it, and the later call that the refusal names keeps it', () => {
+    const config = floor.cutoutConfig as object;
+    const whole = { path: 'cutoutConfig', value: config };
+    const refused = change([{ path: 'height', value: taller }, whole]);
+    expect(refused).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'cutoutConfig',
+        reason: expect.stringContaining('Make this change in a later call'),
+      },
+    });
+    const first = change([{ path: 'height', value: taller }]);
+    if (first.kind !== 'preview') throw new Error(JSON.stringify(first));
+    expect(change([whole], first.params)).toMatchObject({
+      kind: 'preview',
+      params: { height: taller, cutoutConfig: { topOffset: 5 } },
     });
   });
 

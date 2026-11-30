@@ -1,5 +1,5 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
-import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract';
+import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
@@ -47,7 +47,8 @@ import { useSharedPreviewStore } from '@/core/store/sharedPreview';
 import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
-import { designRules } from './designRules';
+import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
+import { designRules, FILL_PATHS } from './designRules';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
 function sharedLive(): boolean {
@@ -368,16 +369,24 @@ export async function applyDesignCall(
     );
   }
   const before = useDesignerStore.getState().params;
+  const asked = proposeDesignChangesInput.safeParse(data.input);
+  const namesFill = asked.success && asked.data.set.some((change) => FILL_PATHS.has(change.path));
   const write = (): void => {
     const store = useDesignerStore.getState();
     if (store.itemKind !== 'bin' || !sameDesign(openBin(), data)) return;
     store.startTransaction();
     store.setParams(prepared.patch);
     // setParams holds a fill kept from the floor; a fill that the change names goes in after
-    // it, as the fill control writes one.
-    const fill = (prepared.params as unknown as BinParams).cutoutConfig.topOffset;
-    if (useDesignerStore.getState().params.cutoutConfig.topOffset !== fill) {
-      store.updateCutoutConfig({ topOffset: fill });
+    // it, as the fill control writes one. The DesignerPage puts the layout's units back on
+    // each write, so the fill goes in only on the wall that the card showed.
+    const shown = prepared.params as unknown as BinParams;
+    const now = useDesignerStore.getState().params;
+    if (
+      namesFill &&
+      cutoutWallHeightMm(now) === cutoutWallHeightMm(shown) &&
+      now.cutoutConfig.topOffset !== shown.cutoutConfig.topOffset
+    ) {
+      store.updateCutoutConfig({ topOffset: shown.cutoutConfig.topOffset });
     }
     store.commitTransaction();
   };
