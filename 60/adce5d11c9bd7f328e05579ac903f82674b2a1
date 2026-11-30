@@ -1,0 +1,22 @@
+src/shell/AskAi/AskAiMount/LazyAskAiMount.tsx
+  s_cbdce95362cca9::t_f27e078851a960 2,4,12-16,31,34,37,49,51-74
+  s_cbdce95362cca9::t_986af01f73c177 47-48
+src/shell/AskAi/AskAiMount/LazyAskAiMount.test.tsx
+  s_cbdce95362cca9::t_d3784943660ad7 84-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "60adce5d11c9bd7f328e05579ac903f82674b2a1",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
