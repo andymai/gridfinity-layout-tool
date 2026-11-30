@@ -14,9 +14,9 @@ import type { FitRect } from '@/shared/utils/findFirstFit';
 import { findUnevenlySupported, resolveRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { PlanBin, PlanInput } from './planInput';
-import { drawerCells, restingLevels, roomFor } from './planCells';
+import { drawerCells, flatBelow, restingLevels, roomFor } from './planCells';
 import { ZoneSearchStopped, packZones } from './zonePack';
-import type { CellRect, ZoneBudget, ZonePack, ZonePlacement } from './zonePack';
+import type { CellRect, ZoneBudget, ZonePack } from './zonePack';
 
 const GRID_UNIT_MM = 42;
 const HEIGHT_UNIT_MM = 7;
@@ -69,7 +69,7 @@ export interface PlanResult {
   readonly placed: readonly PlannedBin[];
   readonly stashed: readonly StashedBin[];
   readonly half: boolean;
-  /** How the bins went down: `largest-first` also when the zone search spent its budget. */
+  /** How the bins went down: `largest-first` also when zones fit fewer bins or their search stopped. */
   readonly arrangement: PlanArrangement;
   /** Categories that no single block held, with the number of blocks that each one took. */
   readonly splits: readonly PlanSplit[];
@@ -153,44 +153,6 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
       height: heightUnits(Math.max(CONSTRAINTS.MIN_LAYER_HEIGHT, Math.min(layer.height, cap))),
     })),
   });
-}
-
-/**
- * Whether bins on lower layers cover every half-unit cell under a rectangle,
- * answered from a summed-area table, so a search can drop unsupported
- * positions before the full resting-stack check.
- */
-function coveredBelow(layout: Layout, layer: number): (rect: FitRect) => boolean {
-  const cols = Math.round(layout.drawer.width * 2);
-  const rows = Math.round(layout.drawer.depth * 2);
-  const lower = new Set(layout.layers.slice(0, layer - 1).map((l) => l.id));
-  const sums = new Uint32Array((cols + 1) * (rows + 1));
-  const covered = new Uint8Array(cols * rows);
-  for (const bin of layout.bins) {
-    if (!lower.has(bin.layerId)) continue;
-    for (let y = bin.y * 2; y < (bin.y + bin.depth) * 2; y++) {
-      for (let x = bin.x * 2; x < (bin.x + bin.width) * 2; x++) covered[y * cols + x] = 1;
-    }
-  }
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      sums[(y + 1) * (cols + 1) + x + 1] =
-        covered[y * cols + x] +
-        sums[y * (cols + 1) + x + 1] +
-        sums[(y + 1) * (cols + 1) + x] -
-        sums[y * (cols + 1) + x];
-    }
-  }
-  return (rect) => {
-    const [x0, y0] = [rect.x * 2, rect.y * 2];
-    const [x1, y1] = [x0 + rect.width * 2, y0 + rect.depth * 2];
-    const total =
-      sums[y1 * (cols + 1) + x1] -
-      sums[y0 * (cols + 1) + x1] -
-      sums[y1 * (cols + 1) + x0] +
-      sums[y0 * (cols + 1) + x0];
-    return total === (x1 - x0) * (y1 - y0);
-  };
 }
 
 /**
@@ -297,21 +259,21 @@ export function placePlanBins(
     color: categories[unit.group].color,
   });
 
-  const stashed: StashedBin[] = [];
-  const stash: Bin[] = [];
-  const toStash = (unit: Unit, reason: StashReason): void => {
-    stashed.push({ label: unit.bin.label, layer: unit.layer, reason });
-    const { width, depth } = unit.bin;
-    stash.push(
-      binAt(
-        unit,
-        { x: gridUnits(0), y: gridUnits(0), width: gridUnits(width), depth: gridUnits(depth) },
-        STAGING_ID
-      )
-    );
+  const stashFor = () => {
+    const stashed: StashedBin[] = [];
+    const stash: Bin[] = [];
+    const add = (unit: Unit, reason: StashReason): void => {
+      stashed.push({ label: unit.bin.label, layer: unit.layer, reason });
+      const { width, depth } = unit.bin;
+      const rect = { width: gridUnits(width), depth: gridUnits(depth) };
+      stash.push(binAt(unit, { x: gridUnits(0), y: gridUnits(0), ...rect }, STAGING_ID));
+    };
+    return { stashed, stash, add };
   };
 
+  const inside = drawerCells(base, step);
   const largestFirst = (): PlanResult => {
+    const { stashed, stash, add: toStash } = stashFor();
     let layout = base;
     const placed: PlannedBin[] = [];
     const order = [...units].sort(
@@ -335,7 +297,7 @@ export function placePlanBins(
               step,
               ...(layer > 1
                 ? {
-                    prefilter: coveredBelow(layout, layer),
+                    prefilter: flatBelow(layout, layer, step, inside),
                     accept: (rect: FitRect) => supported(current, binAt(unit, rect, on)),
                   }
                 : {}),
@@ -369,10 +331,8 @@ export function placePlanBins(
   });
   const tooTall = (layer: number): Unit[] =>
     units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
-  const inside = drawerCells(base, step);
   const budget: ZoneBudget = { left: workBudget };
   const packLayer = (below: Layout, layer: number): ZonePack[] => {
-    const on = below.layers[layer - 1].id;
     const items = units
       .filter((unit) => unit.layer === layer && !tooTall(layer).includes(unit))
       .map((unit) => ({
@@ -383,9 +343,6 @@ export function placePlanBins(
         height: unit.bin.height,
         use: unit.bin.use === undefined ? 1 : USE_RANK[unit.bin.use],
       }));
-    // Bins only ever join a search's list, so its length names what it holds,
-    // and canPlaceBin keeps its resting stack for the same bins array.
-    let memo: { sofar: readonly ZonePlacement[]; count: number; layout: Layout } | null = null;
     return packZones(items, {
       cols: Math.round(below.drawer.width / step),
       rows: Math.round(below.drawer.depth / step),
@@ -393,22 +350,6 @@ export function placePlanBins(
       onBins: layer > 1,
       ceiling: below.drawer.height,
       budget,
-      accepts: (item, rect, sofar) => {
-        if (memo === null || memo.sofar !== sofar || memo.count !== sofar.length) {
-          const bins = sofar.map((p) => binAt(units[p.item.id], toRect(p.rect), on));
-          memo = {
-            sofar,
-            count: sofar.length,
-            layout: { ...below, bins: [...below.bins, ...bins] },
-          };
-        }
-        const candidate = binAt(units[item.id], toRect(rect), on);
-        // Only lower layers carry a bin, so the support check needs no bins of its own layer.
-        return (
-          canPlaceBin({ ...toRect(rect), height: candidate.height }, on, memo.layout).valid &&
-          (layer === 1 || supported(below, candidate))
-        );
-      },
     });
   };
   interface Outcome {
@@ -417,16 +358,23 @@ export function placePlanBins(
     readonly left: readonly Unit[];
     readonly splits: readonly PlanSplit[];
   }
+  // The cell grid holds every rule that a plan bin meets. The app's own
+  // checks run once on each pack that a plan uses, and a refusal means the
+  // grid is wrong, so the plan places its bins largest first instead.
   const withLayer = (from: Outcome, layer: number, pack: ZonePack): Outcome => {
     const on = from.layout.layers[layer - 1].id;
+    const added = pack.placed.map((p) => binAt(units[p.item.id], toRect(p.rect), on));
+    const layout = { ...from.layout, bins: [...from.layout.bins, ...added] };
+    const stack = layer > 1 ? resolveRestingStack(layout.bins, layout.layers) : null;
+    const uneven = stack ? findUnevenlySupported(layout.bins, stack) : null;
+    for (const bin of added) {
+      const fits = canPlaceBin(bin, on, layout, bin.id).valid;
+      const rests =
+        !stack || ((stack.bins.get(bin.id)?.restsOn.length ?? 0) > 0 && !uneven?.has(bin.id));
+      if (!fits || !rests) throw new ZoneSearchStopped('A placement check refused a zone spot.');
+    }
     return {
-      layout: {
-        ...from.layout,
-        bins: [
-          ...from.layout.bins,
-          ...pack.placed.map((p) => binAt(units[p.item.id], toRect(p.rect), on)),
-        ],
-      },
+      layout,
       placed: [
         ...from.placed,
         ...pack.placed.map((p) => planned(units[p.item.id], toRect(p.rect))),
@@ -470,6 +418,7 @@ export function placePlanBins(
     throw error;
   }
   const left = [...best.left].sort((a, b) => a.layer - b.layer || a.index - b.index);
+  const { stashed, stash, add: toStash } = stashFor();
   // The layout no longer changes, so a size gets one search for its reason,
   // and the cell grid drops each spot that canPlaceBin would refuse anyway.
   const reasons = new Map<string, StashReason>();
@@ -486,7 +435,7 @@ export function placePlanBins(
     reasons.set(key, reason);
     toStash(unit, reason);
   }
-  return {
+  const zoned: PlanResult = {
     layout: { ...best.layout, bins: [...best.layout.bins, ...stash] },
     placed: [...best.placed],
     stashed,
@@ -494,4 +443,9 @@ export function placePlanBins(
     arrangement: 'zones',
     splits: [...best.splits],
   };
+  // Rows can leave a bin out that the first free spot takes, and a plan
+  // never stashes more than it did before zones.
+  if (!stashed.some((s) => s.reason !== 'too-tall')) return zoned;
+  const plain = largestFirst();
+  return plain.stashed.length < stashed.length ? plain : zoned;
 }

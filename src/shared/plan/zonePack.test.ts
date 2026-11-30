@@ -149,7 +149,8 @@ describe('zones across generated plans', () => {
   it('gives each category that fits one block of straight, flush rows', () => {
     let checked = 0;
     for (const input of plans) {
-      const { placed, splits } = build(input);
+      const { placed, splits, arrangement } = build(input);
+      if (arrangement !== 'zones') continue;
       for (const category of input.categories ?? []) {
         if (splits.some((s) => s.category === category && s.layer === 1)) continue;
         const bins = placed.filter((b) => b.category === category && b.layer === 1);
@@ -165,13 +166,31 @@ describe('zones across generated plans', () => {
     const spacious = plans.filter(roomy);
     expect(spacious.length).toBeGreaterThan(30);
     for (const input of spacious) {
-      const { placed, splits, stashed } = build(input);
+      const { placed, splits, stashed, arrangement } = build(input);
+      expect(arrangement).toBe('zones');
       expect(splits.filter((s) => s.layer === 1)).toEqual([]);
       expect(stashed.filter((s) => s.layer === 1)).toEqual([]);
       for (const category of input.categories ?? []) {
         const bins = placed.filter((b) => b.category === category && b.layer === 1);
         expect(tierProblems(input, bins), JSON.stringify(input)).toEqual([]);
       }
+    }
+  });
+
+  it('never stashes more bins than largest first', () => {
+    // Three 1 x 3 bins in one row-up leave no room for the 3 x 3 bin.
+    const tight = planInput.parse({
+      grid: { width: 5, depth: 5 },
+      bins: [
+        { label: 'Thin', width: 1, depth: 3, height: 3, count: 3 },
+        { label: 'Wide', width: 3, depth: 3, height: 3 },
+      ],
+    });
+    expect(build(tight).stashed).toEqual([]);
+    for (const input of plans) {
+      expect(build(input).stashed.length).toBeLessThanOrEqual(
+        build(input, 'largest-first').stashed.length
+      );
     }
   });
 
@@ -378,6 +397,28 @@ const atTheLimits = {
       use: tagOf(i),
     })),
   },
+  'a busy second layer': {
+    grid: largest,
+    categories: Array.from({ length: PLAN_LIMITS.CATEGORIES_MAX }, (_, i) => `Group ${i}`),
+    bins: [
+      ...Array.from({ length: 20 }, (_, i) => ({
+        label: `Floor ${i}`,
+        width: 8 + (i % 5),
+        depth: 8 + ((i * 3) % 5),
+        height: 3,
+        category: `Group ${i}`,
+      })),
+      ...Array.from({ length: 39 }, (_, i) => ({
+        label: `Top ${i}`,
+        width: 1 + (i % 4),
+        depth: 1 + ((i + 1) % 4),
+        height: 2 + (i % 5),
+        category: `Group ${i % PLAN_LIMITS.CATEGORIES_MAX}`,
+        layer: 2,
+      })),
+      { label: 'Lid', width: 49, depth: 49, height: 2, category: 'Group 0', layer: 2 },
+    ],
+  },
   'every layer': {
     grid: largest,
     categories: Array.from({ length: 6 }, (_, i) => `Group ${i}`),
@@ -419,19 +460,32 @@ function busy(seed: number): PlanInput {
   });
 }
 
+/** The plan as the budget leaves it, the plan with no budget at all, and the first one's time. */
+function withAndWithoutBudget(input: PlanInput): [string, string, number] {
+  const { layout, half } = build(input);
+  const empty = { ...layout, bins: [] };
+  const started = performance.now();
+  const budgeted = JSON.stringify(placePlanBins(empty, input.bins, half, 'zones'));
+  const ms = performance.now() - started;
+  return [budgeted, JSON.stringify(placePlanBins(empty, input.bins, half, 'zones', Infinity)), ms];
+}
+
 describe('the work budget', () => {
-  // A smoke check on time: these take under 200 ms on a laptop.
+  // A smoke check on time: on a laptop each plan takes under 300 ms.
   it.each(Object.entries(atTheLimits))(
-    'places a plan with %s at the input limits in zones, inside the budget',
+    'never binds a plan with %s at the input limits',
     (_, value) => {
-      const started = performance.now();
-      expect(build(planInput.parse(value)).arrangement).toBe('zones');
-      expect(performance.now() - started).toBeLessThan(2000);
+      const [budgeted, free, ms] = withAndWithoutBudget(planInput.parse(value));
+      expect(budgeted).toBe(free);
+      expect(ms).toBeLessThan(1500);
     }
   );
 
-  it('places full 60-bin plans in zones, inside the budget', () => {
-    for (let seed = 1; seed <= 30; seed++) expect(build(busy(seed)).arrangement).toBe('zones');
+  it('never binds a full 60-bin plan', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const [budgeted, free] = withAndWithoutBudget(busy(seed));
+      expect(budgeted).toBe(free);
+    }
   });
 
   it('places the bins largest first, the same way each time, when the search spends its budget', () => {

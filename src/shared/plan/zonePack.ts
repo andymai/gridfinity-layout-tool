@@ -36,8 +36,11 @@ export interface ZoneBudget {
  */
 export class ZoneSearchStopped extends Error {}
 
-/** Roughly what one `accepts` call and one bin of a row-up cost, in cells scanned. */
-const ACCEPT_COST = 5000;
+/**
+ * Roughly what one bin of a row-up costs, in cells scanned. A v3 plan link
+ * stores only its input, so a change here, or to anything that moves a
+ * placement, needs a new PLAN_LINK_VERSION for old links to keep their layout.
+ */
 const ROW_COST = 20;
 
 function spend(budget: ZoneBudget, units: number): void {
@@ -53,8 +56,6 @@ export interface ZoneSpace {
   /** On an upper layer a bin must rest on bins, so the plate (level 0) carries none. */
   readonly onBins: boolean;
   readonly ceiling: number;
-  /** The app's own check of one bin at a spot, beside the bins placed so far on the layer. */
-  readonly accepts: (item: ZoneItem, rect: CellRect, placed: readonly ZonePlacement[]) => boolean;
   readonly budget: ZoneBudget;
 }
 
@@ -215,8 +216,7 @@ function sat(state: State, space: ZoneSpace, level: number, relaxed: boolean): U
 /**
  * The front-most (or, `fromBack`, the back-most), then left-most, spot where
  * the whole block rests on one flat level. The cell grid holds every rule
- * that a plan bin meets, so `verify` runs the app's own check only on the
- * drawers that a search keeps.
+ * that a plan bin meets; the caller runs the app's own check on the result.
  */
 function firstFit(
   state: State,
@@ -247,17 +247,6 @@ function firstFit(
     }
   }
   return null;
-}
-
-/** Runs the app's own check on the bins placed from `from` on, beside the bins before them. */
-function verify(state: State, space: ZoneSpace, from: number): void {
-  const before = state.placed.slice(0, from);
-  for (const { item, rect } of state.placed.slice(from)) {
-    spend(space.budget, ACCEPT_COST);
-    if (!space.accepts(item, rect, before)) {
-      throw new ZoneSearchStopped('The cell grid and the placement check disagree.');
-    }
-  }
 }
 
 function cloneState(state: State, space: ZoneSpace): State {
@@ -303,6 +292,9 @@ function placeBlock(
   state.sats = new Map();
 }
 
+const area = (block: Arrangement): number =>
+  block.spots.reduce((sum, s) => sum + s.width * s.depth, 0);
+
 function prefix(block: Arrangement, count: number): Arrangement {
   const spots = block.spots.slice(0, count);
   return {
@@ -336,9 +328,9 @@ function placeInParts(
         if (at) [lo, found] = [mid, at];
         else hi = mid - 1;
       }
-      if (found && (best === null || lo > best.block.spots.length)) {
-        best = { block: prefix(block, lo), at: found };
-      }
+      const part = prefix(block, lo);
+      if (found && (best === null || area(part) > area(best.block)))
+        best = { block: part, at: found };
     }
     if (best) {
       placeBlock(state, space, best.block, best.at, group);
@@ -442,7 +434,9 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
       g - h
   );
 
-  const back = new Set(order.filter(([, m]) => weigh(m, (i) => i.use) > 1).map(([g]) => g));
+  const count = (group: readonly ZoneItem[], use: number): number =>
+    group.filter((i) => i.use === use).length;
+  const back = new Set(order.filter(([, m]) => count(m, 2) > count(m, 0)).map(([g]) => g));
   let beam: State[] = [start];
   for (const [group, members] of order) {
     const fromBack = back.has(group);
@@ -452,30 +446,28 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
         ? frontier(arrangements(members, space, false), space.rows)
         : []),
     ];
-    const next: { state: State; score: number[]; from: number }[] = [];
+    const next: { state: State; score: number[] }[] = [];
     for (const state of beam) {
-      const from = state.placed.length;
       let any = false;
       for (const block of whole) {
         const at = firstFit(state, space, block, { fromBack });
         if (at === null) continue;
         const child = cloneState(state, space);
         placeBlock(child, space, block, at, group);
-        next.push({ state: child, score: score(child, space, back), from });
+        next.push({ state: child, score: score(child, space, back) });
         any = true;
       }
       if (!any) {
         const child = cloneState(state, space);
         placeInParts(child, space, members, group, fromBack);
-        next.push({ state: child, score: score(child, space, back), from });
+        next.push({ state: child, score: score(child, space, back) });
       }
     }
-    const kept = next
+    beam = next
       .map((entry, index) => ({ ...entry, index }))
       .sort((a, b) => compareScores(a.score, b.score) || a.index - b.index)
-      .slice(0, BEAM);
-    for (const entry of kept) verify(entry.state, space, entry.from);
-    beam = kept.map((entry) => entry.state);
+      .slice(0, BEAM)
+      .map((entry) => entry.state);
   }
 
   return beam.map((state) => ({

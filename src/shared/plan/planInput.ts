@@ -102,7 +102,7 @@ export const planInput = z
       .max(PLAN_LIMITS.CATEGORIES_MAX)
       .optional()
       .describe(
-        'Category names. Bins of one category share a color and sit together in one block.'
+        'Category names. Bins of one category share a color and sit together in one block where it fits.'
       ),
     bins: z
       .array(planBin)

@@ -46,37 +46,19 @@ export function restingLevels(
   return level;
 }
 
-/**
- * Whether a rectangle on `layer` lies inside the drawer, clear of the layer's
- * bins, and low enough that a bin of `height` on whatever is below stays
- * under the drawer: canPlaceBin's rules for a plan bin, from a summed-area
- * table.
- */
-export function roomFor(
+/** How many cells under a rectangle `counts`, from a summed-area table. */
+function cellCounter(
   layout: Layout,
-  layer: number,
-  height: number,
   step: number,
-  inside: Float64Array
-): (rect: FitRect) => boolean {
+  counts: (cell: number) => boolean
+): (rect: FitRect) => number {
   const cols = Math.round(layout.drawer.width / step);
   const rows = Math.round(layout.drawer.depth / step);
-  const level = restingLevels(layout, layer, step, inside);
-  const blocked = level.map((l) => (l < 0 || l + height > layout.drawer.height + 1e-9 ? 1 : 0));
-  const on = layout.layers[layer - 1].id;
-  for (const bin of layout.bins) {
-    if (bin.layerId !== on) continue;
-    for (let y = Math.round(bin.y / step); y < Math.round((bin.y + bin.depth) / step); y++) {
-      for (let x = Math.round(bin.x / step); x < Math.round((bin.x + bin.width) / step); x++) {
-        blocked[y * cols + x] = 1;
-      }
-    }
-  }
   const sums = new Uint32Array((cols + 1) * (rows + 1));
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       sums[(y + 1) * (cols + 1) + x + 1] =
-        blocked[y * cols + x] +
+        (counts(y * cols + x) ? 1 : 0) +
         sums[y * (cols + 1) + x + 1] +
         sums[(y + 1) * (cols + 1) + x] -
         sums[y * (cols + 1) + x];
@@ -87,10 +69,69 @@ export function roomFor(
     const [x1, y1] = [x0 + Math.round(rect.width / step), y0 + Math.round(rect.depth / step)];
     return (
       sums[y1 * (cols + 1) + x1] -
-        sums[y0 * (cols + 1) + x1] -
-        sums[y1 * (cols + 1) + x0] +
-        sums[y0 * (cols + 1) + x0] ===
-      0
+      sums[y0 * (cols + 1) + x1] -
+      sums[y1 * (cols + 1) + x0] +
+      sums[y0 * (cols + 1) + x0]
     );
+  };
+}
+
+/**
+ * Whether a rectangle on `layer` lies inside the drawer, clear of the layer's
+ * bins, and low enough that a bin of `height` on whatever is below stays
+ * under the drawer: canPlaceBin's rules for a plan bin.
+ */
+export function roomFor(
+  layout: Layout,
+  layer: number,
+  height: number,
+  step: number,
+  inside: Float64Array
+): (rect: FitRect) => boolean {
+  const cols = Math.round(layout.drawer.width / step);
+  const level = restingLevels(layout, layer, step, inside);
+  const taken = new Uint8Array(level.length);
+  const on = layout.layers[layer - 1].id;
+  for (const bin of layout.bins) {
+    if (bin.layerId !== on) continue;
+    for (let y = Math.round(bin.y / step); y < Math.round((bin.y + bin.depth) / step); y++) {
+      for (let x = Math.round(bin.x / step); x < Math.round((bin.x + bin.width) / step); x++) {
+        taken[y * cols + x] = 1;
+      }
+    }
+  }
+  const blocked = cellCounter(
+    layout,
+    step,
+    (cell) =>
+      taken[cell] === 1 || level[cell] < 0 || level[cell] + height > layout.drawer.height + 1e-9
+  );
+  return (rect) => blocked(rect) === 0;
+}
+
+/**
+ * Whether a rectangle on `layer` rests fully and evenly on bins below: each
+ * cell under it at one level above the plate. For a plan bin, which has no
+ * clearance, that is what a non-empty `restsOn` and `findUnevenlySupported`
+ * ask.
+ */
+export function flatBelow(
+  layout: Layout,
+  layer: number,
+  step: number,
+  inside: Float64Array
+): (rect: FitRect) => boolean {
+  const cols = Math.round(layout.drawer.width / step);
+  const level = restingLevels(layout, layer, step, inside);
+  const atLevel = new Map<number, (rect: FitRect) => number>();
+  return (rect) => {
+    const top = level[Math.round(rect.y / step) * cols + Math.round(rect.x / step)];
+    if (!(top > 0)) return false;
+    let counter = atLevel.get(top);
+    if (counter === undefined) {
+      counter = cellCounter(layout, step, (cell) => level[cell] === top);
+      atLevel.set(top, counter);
+    }
+    return counter(rect) === Math.round(rect.width / step) * Math.round(rect.depth / step);
   };
 }
