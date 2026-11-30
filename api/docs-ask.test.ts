@@ -26,6 +26,7 @@ function createResponse() {
   const res = {
     _status: 0,
     _body: null as unknown,
+    _headers: {} as Record<string, unknown>,
     headersSent: false,
     status(code: number) {
       res._status = code;
@@ -35,14 +36,19 @@ function createResponse() {
       res._body = body;
       return res;
     },
-    setHeader() {
+    setHeader(name: string, value: unknown) {
+      res._headers[name.toLowerCase()] = value;
       return res;
     },
     end() {
       return res;
     },
   };
-  return res as unknown as VercelResponse & { _status: number; _body: unknown };
+  return res as unknown as VercelResponse & {
+    _status: number;
+    _body: unknown;
+    _headers: Record<string, unknown>;
+  };
 }
 
 async function handle(
@@ -218,5 +224,78 @@ describe('docs-ask', () => {
 
   it('answers other methods with 405', async () => {
     expect((await handle('DELETE'))._status).toBe(405);
+  });
+
+  describe('staff mode', () => {
+    const STAFF = 'a'.repeat(32);
+    const app = { ...question, door: 'app', page: 'app/layout' };
+    const requests: readonly [string, unknown, Record<string, string>][] = [
+      ['GET', undefined, { door: 'app' }],
+      ['POST', app, {}],
+      ['POST', { ...app, op: 'resume', pending: {}, results: [] }, {}],
+      ['POST', { ...app, op: 'compact' }, {}],
+      ['POST', { op: 'feedback', door: 'app', sessionId: 'abc12345-tab', value: 1 }, {}],
+    ];
+    const session = (userId: string, expiresAt: number) =>
+      JSON.stringify({ userId, provider: 'google', createdAt: 0, expiresAt });
+
+    async function responses(headers: Record<string, string> = {}, extra: object = {}) {
+      const seen: unknown[] = [];
+      for (const [method, body, query] of requests) {
+        const sent = body === undefined ? undefined : { ...body, ...extra };
+        const res = await handle(method, sent, headers, query);
+        seen.push({ status: res._status, body: res._body, headers: res._headers });
+      }
+      return seen;
+    }
+    const cookie = (token: string) => ({ cookie: `__Host-gflt_session=${token}` });
+
+    beforeEach(() => {
+      vi.stubEnv('APP_ASSISTANT_STAFF', `${'b'.repeat(32)},${STAFF}`);
+      const sessions: Record<string, string> = {
+        'session:staff-token': session(STAFF, Date.now() + 60_000),
+        'session:other-token': session('c'.repeat(32), Date.now() + 60_000),
+        'session:old-token': session(STAFF, Date.now() - 1),
+      };
+      mocks.getRedis.mockReturnValue({
+        get: (key: string) => Promise.resolve(sessions[key] ?? '0'),
+      });
+    });
+
+    it('answers everyone else exactly as a door that is off, whatever the request claims', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', '');
+      const off = await responses(cookie('staff-token'));
+      expect(off[0]).toMatchObject({ status: 200, body: { enabled: false, resting: false } });
+      expect(off[1]).toMatchObject({ status: 503 });
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
+      expect(await responses()).toEqual(off);
+      expect(await responses(cookie('other-token'))).toEqual(off);
+      expect(await responses(cookie('forged-token'))).toEqual(off);
+      expect(await responses(cookie('old-token'))).toEqual(off);
+      expect(await responses({ 'x-user-id': STAFF }, { staff: true, userId: STAFF })).toEqual(off);
+      vi.stubEnv('APP_ASSISTANT_STAFF', '');
+      expect(await responses(cookie('staff-token'))).toEqual(off);
+      expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    });
+
+    it("opens to a listed session, with the door's own limit and cap", async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
+      expect(
+        (await handle('GET', undefined, cookie('staff-token'), { door: 'app' }))._body
+      ).toEqual({ enabled: true, resting: false });
+      mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+      expect((await handle('POST', app, cookie('staff-token')))._status).toBe(429);
+      expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'app.ask');
+      vi.stubEnv('APP_ASSISTANT_DAILY_CAP_USD', '2');
+      const spent = session(STAFF, Date.now() + 60_000);
+      const get = (key: string) =>
+        Promise.resolve(
+          key === 'session:staff-token' ? spent : key.startsWith('appAsk:') ? '2.5' : '0'
+        );
+      mocks.getRedis.mockReturnValue({ get });
+      expect(
+        (await handle('GET', undefined, cookie('staff-token'), { door: 'app' }))._body
+      ).toEqual({ enabled: true, resting: true });
+    });
   });
 });

@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => {
     reserveSpend: vi.fn(),
     sendAskTrace: vi.fn(),
     held,
+    sessions: new Map<string, string>(),
     set: (key: string) => {
       if (held.has(key)) return Promise.resolve(null);
       held.add(key);
@@ -34,7 +35,10 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('./lib/rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: true }),
-  getRedis: () => ({ set: mocks.set }),
+  getRedis: () => ({
+    set: mocks.set,
+    get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null),
+  }),
   getClientIP: () => '203.0.113.1',
 }));
 
@@ -122,13 +126,13 @@ function streamResponse() {
   return { res: res as unknown as VercelResponse, events, sent: res };
 }
 
-async function post(body: Record<string, unknown>) {
+async function post(body: Record<string, unknown>, headers: Record<string, string> = {}) {
   const { res, events, sent } = streamResponse();
   const mod = await import('./docs-ask.js');
   await mod.default(
     {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...headers },
       body,
       on: vi.fn(),
     } as unknown as VercelRequest,
@@ -441,6 +445,45 @@ describe('docs-ask streaming', () => {
       expect(off).not.toContain('propose_changes');
       vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
       expect(await listed()).toContain('propose_changes');
+    });
+
+    it('marks the trace of a staff turn, and keeps the docs door as it is with the app door off', async () => {
+      const staff = 'a'.repeat(32);
+      const cookie = { cookie: '__Host-gflt_session=staff-token' };
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
+      vi.stubEnv('APP_ASSISTANT_STAFF', staff);
+      mocks.sessions.set(
+        'session:staff-token',
+        JSON.stringify({
+          userId: staff,
+          provider: 'google',
+          createdAt: 0,
+          expiresAt: Date.now() + 60_000,
+        })
+      );
+      let names: string[] = [];
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        names = options.tools.map((tool) => ('name' in tool ? tool.name : ''));
+        return Promise.resolve(result('Done.'));
+      });
+      const asked = { ...questionFor('app'), op: 'ask', analytics: true };
+      expect((await post(asked)).status).toBe(503);
+      expect(mocks.sendAskTrace).not.toHaveBeenCalled();
+      expect((await post(asked, cookie)).status).toBe(200);
+      expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+        expect.objectContaining({ door: 'app', staff: true })
+      );
+      expect(names).toContain('propose_changes');
+      await post({ ...questionFor('docs'), op: 'ask', analytics: true }, cookie);
+      expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+        expect.objectContaining({ door: 'docs', staff: false })
+      );
+      expect(names).not.toContain('propose_changes');
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      expect((await post(asked)).status).toBe(200);
+      expect(mocks.sendAskTrace).toHaveBeenLastCalledWith(
+        expect.objectContaining({ door: 'app', staff: false })
+      );
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {

@@ -46,7 +46,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 ## Mental model
 
 - **One session, two panels.** `src/agent/client/session.ts` runs the app panel (`src/features/ask-ai/utils/askAiChat.ts`) and the docs panel (`apps/docs/.vitepress/theme/askAi/useAskAi.ts`). Test both after a session change.
-- **One endpoint, two doors.** `api/docs-ask.ts` serves the docs door and `door: 'app'`, each with its own keys, rate buckets and daily cap. `api/README.md` has the limits and the env. The app door stays off unless `APP_ASSISTANT_ENABLED=true`.
+- **One endpoint, two doors.** `api/docs-ask.ts` serves the docs door and `door: 'app'`, each with its own keys, rate buckets and daily cap. `api/README.md` has the limits and the env. The app door stays off unless `APP_ASSISTANT_ENABLED=true`, or `staff` for the sessions in `APP_ASSISTANT_STAFF` (`access.ts`).
 - **The server keeps no chat.** Each request carries the signed turns. The server checks the chain, rebuilds the history to the same bytes and runs the tools again. A browser tool ends the request with a signed `pending` envelope, and `resume` continues it.
 - **One contract.** `src/agent/contract/` holds the zod schemas and formatters that the browser, the server and the eval share. The readers and preparers in `src/agent/reader/` run in the browser on the app's stores. `src/agent/server.ts` bundles to `api/lib/agent` with `build:agent-server`.
 - **The shell owns each tool's code.** `src/shell/AskAi/adapters/` holds one `AskAiAdapter` per tool (`src/features/ask-ai/adapter.ts`), because only the shell may import those features. The designer and baseplate adapters load apart (`lazyAdapter.ts`).
