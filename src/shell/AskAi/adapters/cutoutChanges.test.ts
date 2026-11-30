@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import type { Cutout } from '@/features/bin-designer/types';
+import { resetAllStores } from '@/test/testUtils';
+import {
+  applyCutoutCall,
+  clearCutoutCallPreview,
+  prepareCutoutCall,
+  previewCutoutCall,
+} from './cutoutChanges';
+import { designOwner } from './designerChanges';
+
+let seq = 0;
+const call = (set: { path: string; value: unknown }[]): BrowserCall => ({
+  id: `toolu_${++seq}`,
+  name: 'propose_cutout_changes',
+  input: { summary: 'Add a pocket', set },
+});
+
+async function prepared(browser: BrowserCall): Promise<PreparedCall> {
+  const result = await prepareCutoutCall(browser);
+  if (result === null) throw new Error('not a pocket call');
+  return result;
+}
+
+const cutouts = (): Cutout[] => useDesignerStore.getState().params.cutouts;
+const added = { shape: 'rectangle', x: 30, y: 2, width: 10, depth: 8 };
+
+beforeEach(async () => {
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  closeDesignerDb();
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase('gridfinity-designer-v1');
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+  const params = useDesignerStore.getState().params;
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Tray', itemKind: 'bin' });
+  useDesignerStore.getState().setParams({
+    style: 'solid',
+    base: { ...params.base, solid: true },
+    cutouts: [
+      {
+        id: 'p1',
+        shape: 'rectangle',
+        x: 2,
+        y: 2,
+        width: 20,
+        depth: 10,
+        cutDepth: 5,
+        rotation: 0,
+        cornerRadius: 0,
+        label: '',
+        groupId: null,
+      },
+    ],
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+});
+
+describe('pocket changes on the open design', () => {
+  it('shows the change as ghosts, and applies it as one undo step under the ids the card showed', async () => {
+    const card = await prepared(
+      call([
+        { path: 'new.1', value: added },
+        { path: 'p1.x', value: 4 },
+      ])
+    );
+    const data = card.data as DesignCallData;
+    expect(data).toMatchObject({ tool: 'design', pockets: true, designId: 'd1' });
+    previewCutoutCall(card);
+    const ghosts = useGhostPockets.getState().ghosts;
+    expect(ghosts?.moved.map((c) => [c.id, c.x])).toEqual([['p1', 4]]);
+    const newId = ghosts?.added[0]?.id;
+    expect(newId).toBeDefined();
+    expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
+
+    expect(applyCutoutCall(card)).toEqual({ outcome: 'applied', added: 1, changed: 1, removed: 0 });
+    // The card can show again before the answer comes; it previews nothing new.
+    previewCutoutCall(card);
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    expect(cutouts().map((c) => c.id)).toEqual(['p1', newId]);
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    designOwner.undo(card.id);
+    expect(cutouts().map((c) => [c.id, c.x])).toEqual([['p1', 2]]);
+  });
+
+  it('ends the ghosts with the preview, and on a clear', async () => {
+    const card = await prepared(call([{ path: 'p1', value: null }]));
+    previewCutoutCall(card);
+    expect(useGhostPockets.getState().ghosts?.removed).toEqual(['p1']);
+    clearCutoutCallPreview();
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    previewCutoutCall(card);
+    // A hand edit ends the design preview, and the ghosts go with it.
+    useDesignerStore.getState().updateCutout('p1', { label: 'Hand' });
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    previewCutoutCall(card);
+    useDesignerStore.getState().undo();
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+  });
+
+  it('refuses at Apply when the pockets changed since the card, and writes nothing', async () => {
+    const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
+    useDesignerStore.getState().updateCutout('p1', { width: 15 });
+    const before = useDesignerStore.getState().params;
+    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused', path: null });
+    expect(useDesignerStore.getState().params).toBe(before);
+  });
+
+  it('refuses at once on a bin that is not solid, and on another design at Apply', async () => {
+    const params = useDesignerStore.getState().params;
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: false } });
+    expect(await prepared(call([{ path: 'p1.x', value: 6 }]))).toMatchObject({
+      settled: { outcome: 'refused', reason: expect.stringContaining('not a solid bin') },
+    });
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
+    const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: false } });
+    expect(applyCutoutCall(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('not a solid bin'),
+    });
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
+    useDesignerStore.setState({ currentDesignId: 'd2' });
+    expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
+  });
+});

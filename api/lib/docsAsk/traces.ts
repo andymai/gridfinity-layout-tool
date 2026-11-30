@@ -33,13 +33,19 @@ export interface AskTrace {
   readonly generations: readonly Generation[];
   /** The question came with a photo. The trace records only that. */
   readonly photo: boolean;
+  /** The app door answered a staff account in staff mode (`APP_ASSISTANT_ENABLED=staff`). */
+  readonly staff: boolean;
 }
 
 // A tab's chat id is the distinct id, so events carry no person profile.
 const send = captureServerEvent;
 
 export function sendAskTrace(trace: AskTrace): void {
-  const shared = { $ai_trace_id: trace.traceId, $ai_session_id: trace.sessionId };
+  const shared = {
+    $ai_trace_id: trace.traceId,
+    $ai_session_id: trace.sessionId,
+    docs_ask_staff: trace.staff,
+  };
   for (const g of trace.generations) {
     send('$ai_generation', trace.sessionId, {
       ...shared,
@@ -87,12 +93,17 @@ export interface CompactionTrace {
   /** The turns that the summary stands for. */
   readonly condensed: number;
   readonly generation: Generation;
+  readonly staff: boolean;
 }
 
 /** That a chat was condensed, with the summary call's counts and cost, and none of its text. */
 export function sendCompactionTrace(trace: CompactionTrace): void {
   const g = trace.generation;
-  const shared = { $ai_trace_id: trace.traceId, $ai_session_id: trace.sessionId };
+  const shared = {
+    $ai_trace_id: trace.traceId,
+    $ai_session_id: trace.sessionId,
+    docs_ask_staff: trace.staff,
+  };
   send('$ai_generation', trace.sessionId, {
     ...shared,
     $ai_span_id: g.spanId,

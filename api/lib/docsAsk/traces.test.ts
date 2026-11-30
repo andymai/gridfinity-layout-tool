@@ -19,6 +19,7 @@ const trace: AskTrace = {
   latencySeconds: 2,
   error: null,
   photo: false,
+  staff: false,
   generations: [
     {
       spanId: 'msg_1',
@@ -71,7 +72,14 @@ describe('Ask AI traces', () => {
     expect(bodies[1]?.properties).toMatchObject({
       docs_ask_pages: ['/layouts/layers'],
       docs_ask_photo: false,
+      docs_ask_staff: false,
     });
+  });
+
+  it('marks the trace and each of its generations when staff mode answered', () => {
+    sendAskTrace({ ...trace, door: 'app', staff: true });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);
+    for (const body of bodies) expect(body.properties.docs_ask_staff).toBe(true);
   });
 
   it('records a compaction with its counts and cost, and none of the chat text', () => {
@@ -82,12 +90,15 @@ describe('Ask AI traces', () => {
       sessionId: 'chat-1',
       condensed: 7,
       generation,
+      staff: true,
     });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);
+    expect(bodies[0]?.properties.docs_ask_staff).toBe(true);
     expect(bodies[1]?.properties).toMatchObject({
       $ai_span_name: 'docs-ask-compact',
       docs_ask_door: 'app',
       docs_ask_condensed_turns: 7,
+      docs_ask_staff: true,
     });
     const sent = JSON.stringify(bodies);
     expect(sent).not.toContain('How do layers work?');

@@ -2,6 +2,7 @@ import { createHmac, randomUUID } from 'crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './lib/agent/index.js';
+import { changesOn, doorAccess, doorOf } from './lib/docsAsk/access.js';
 import { runAgent } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
@@ -35,6 +36,7 @@ import type { PreparedChat } from './lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
 import {
   SIZE_BUDGET_TOKENS,
+  bodyBytes,
   chatSize,
   messageTokens,
   overBodyCap,
@@ -53,17 +55,6 @@ import {
   sendError,
   serviceUnavailable,
 } from './lib/shared.js';
-
-// Each door has its own switch: Ask AI in the app stays off until it is set.
-function enabled(door: Door): boolean {
-  const flag =
-    door === 'app' ? process.env.APP_ASSISTANT_ENABLED : process.env.DOCS_ASSISTANT_ENABLED;
-  return flag === 'true' && Boolean(process.env.ANTHROPIC_API_KEY);
-}
-
-function doorOf(value: unknown): Door {
-  return value === 'app' ? 'app' : 'docs';
-}
 
 function derivedKey(purpose: string): string | null {
   const salt = process.env.TOKEN_SALT;
@@ -96,14 +87,6 @@ const resting429 = (res: VercelResponse): VercelResponse =>
 const repeated = (res: VercelResponse): VercelResponse =>
   sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
 
-// The docs hand changes to the app, so they offer them only while the app door is on.
-const changesOn = (door: Door): boolean => door === 'app' || enabled('app');
-
-function bodyBytes(req: VercelRequest): number {
-  const declared = Number(req.headers['content-length'] ?? 0);
-  return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
-}
-
 function writeEvent(res: VercelResponse, event: string, data: unknown): void {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
@@ -111,8 +94,8 @@ function writeEvent(res: VercelResponse, event: string, data: unknown): void {
 async function handleStatus(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
   res.setHeader('Cache-Control', 'no-store');
   const door = doorOf(req.query.door);
-  if (!enabled(door)) return res.status(200).json({ enabled: false, resting: false });
-  return res.status(200).json({ enabled: true, resting: await resting(door) });
+  const open = (await doorAccess(door, req)) !== 'closed';
+  return res.status(200).json({ enabled: open, resting: open && (await resting(door)) });
 }
 
 async function handleFeedback(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
@@ -131,6 +114,8 @@ interface TurnRequest {
   readonly door: Door;
   readonly sessionId: string;
   readonly analytics: boolean;
+  /** The app door answered a staff account in staff mode. */
+  readonly staff: boolean;
   readonly question: string;
   readonly page: string;
   /** The locale the docs answer in, already resolved. */
@@ -328,13 +313,15 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
     photo: turn.photo !== undefined,
+    staff: turn.staff,
   });
   return undefined;
 }
 
 async function handleAsk(
   req: VercelRequest,
-  res: VercelResponse
+  res: VercelResponse,
+  staff: boolean
 ): Promise<VercelResponse | undefined> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const limit = await checkRateLimit(getClientIP(req), door === 'app' ? 'app.ask' : 'docs.ask');
@@ -363,6 +350,7 @@ async function handleAsk(
     door,
     sessionId,
     analytics,
+    staff,
     question,
     page,
     locale,
@@ -382,7 +370,8 @@ async function handleAsk(
  */
 async function handleResume(
   req: VercelRequest,
-  res: VercelResponse
+  res: VercelResponse,
+  staff: boolean
 ): Promise<VercelResponse | undefined> {
   const body = resumeRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid resume');
@@ -435,6 +424,7 @@ async function handleResume(
     door,
     sessionId,
     analytics,
+    staff,
     question: pending.question,
     page: pending.page,
     locale: pending.locale,
@@ -464,7 +454,11 @@ async function handleResume(
  * into a summary for the new chat. The size budget does not gate it: it is
  * what brings a chat back under the budget.
  */
-async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
+async function handleCompact(
+  req: VercelRequest,
+  res: VercelResponse,
+  staff: boolean
+): Promise<VercelResponse> {
   const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
   const bucket = door === 'app' ? 'app.compact' : 'docs.compact';
   const limit = await checkRateLimit(getClientIP(req), bucket);
@@ -527,6 +521,7 @@ async function handleCompact(req: VercelRequest, res: VercelResponse): Promise<V
       sessionId,
       condensed: result.condensed,
       generation: result.generation,
+      staff,
     });
   }
   res.setHeader('Cache-Control', 'no-store');
@@ -543,9 +538,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'GET' && req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
   try {
     if (req.method === 'GET') return await handleStatus(req, res);
-    if (!enabled(doorOf((req.body as { door?: unknown } | undefined)?.door))) {
-      return serviceUnavailable(res, 'Ask AI is not available.');
-    }
+    // A caller that staff mode turns away gets the same answer as a door that is off.
+    const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
+    const access = await doorAccess(door, req);
+    if (access === 'closed') return serviceUnavailable(res, 'Ask AI is not available.');
+    const staff = access === 'staff';
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.
@@ -554,9 +551,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }
     if (op === 'feedback') return await handleFeedback(req, res);
-    if (op === 'resume') return await handleResume(req, res);
-    if (op === 'compact') return await handleCompact(req, res);
-    return await handleAsk(req, res);
+    if (op === 'resume') return await handleResume(req, res, staff);
+    if (op === 'compact') return await handleCompact(req, res, staff);
+    return await handleAsk(req, res, staff);
   } catch (error) {
     logger.error('Docs ask handler error', {
       error: error instanceof Error ? error.message : String(error),

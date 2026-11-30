@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { formatReadMyCutouts, readMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams } from '@/shared/types/bin';
+import { binDimensions } from '@/shared/types/bin';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { planCutoutCuts, unitCopies } from '@/shared/utils/cutoutCutPlan';
 import { MIXED_CUTOUTS } from '@/test/mixedCutouts';
@@ -352,8 +353,12 @@ describe('what the generator cuts, in the read text', () => {
       pocket('m', { shape: 'mesh', meshId: 'm1', cutDepth: 60, clearance: 0.4 }),
     ]);
     expect(text).toContain('cut 0.4 mm larger on each side for fit');
+    // The mesh stage cuts down to the bed at most: the base under the floor and the fill.
+    const dims = binDimensions(settings([]) as unknown as BinParams);
+    const reach = Math.round((dims.floorZ + dims.wallHeight) * 100) / 100;
+    expect(reach).toBeLessThan(60);
     expect(text).toContain(
-      "cut to its model's shape from the top of the fill, at most 60 mm deep and never below the bed"
+      `cut to its model's shape from the top of the fill, at most ${reach} mm deep and never below the bed`
     );
     const missing = lines([pocket('m', { shape: 'mesh', meshId: 'gone' })]);
     expect(missing).toContain('cuts nothing, because its model is missing');
@@ -375,7 +380,9 @@ describe('what the generator cuts, in the read text', () => {
       '"p": rectangle "Pliers", 30 x 20 mm at x 5, y 10, cuts nothing, because the fill has no depth.'
     );
     expect(text).not.toContain('cut through the floor');
-    expect(text).toContain("cut to its model's shape from the top of the fill");
+    expect(text).toContain(
+      'mesh "Pliers", 30 x 20 mm (its bounding box) at x 5, y 10, cuts nothing, because the fill has no depth.'
+    );
   });
 
   it('gives a shallow subtract front its depth, since a deeper shape cuts on under it', () => {
@@ -458,6 +465,17 @@ describe('what the generator cuts, in the read text', () => {
       ['a', 'union'],
       ['b', 'union'],
     ]);
+  });
+
+  it('cuts no mesh imprint when the fill top sits at or below the bed', () => {
+    const flat = { ...DEFAULT_BIN_PARAMS.base, style: 'flat', solid: true };
+    const text = lines([pocket('m', { shape: 'mesh', meshId: 'm1' })], {
+      base: flat,
+      cutoutConfig: { topOffset: 500 },
+    });
+    expect(text).toContain(
+      '"m": mesh "Pliers", 30 x 20 mm (its bounding box) at x 5, y 10, cuts nothing, because the fill has no depth.'
+    );
   });
 
   it('cuts a mesh imprint only when its model has outlines on this thread', () => {

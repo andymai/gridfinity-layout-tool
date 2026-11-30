@@ -2,6 +2,8 @@ import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
+import type { Settings } from './designCallShared';
 import type { PreparedDesign } from '@/agent/reader/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -12,7 +14,7 @@ import { designId as toDesignId } from '@/core/types';
 import { registerChangeOwner } from '@/features/ask-ai/adapter';
 import type { ChangeBuild, ChangeOwner } from '@/features/ask-ai/adapter';
 import type { DesignCallData, DesignPlan } from '@/features/ask-ai/utils/designCalls';
-import { listDesigns, saveDesign, useDesignerStore } from '@/features/bin-designer';
+import { saveDesign, useDesignerStore } from '@/features/bin-designer';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 // The controller, not designPreviewApi: a second importer moves the API into the startup chunk.
@@ -47,8 +49,6 @@ import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { designRules } from './designRules';
 
-type Settings = Record<string, unknown>;
-
 // Not getCollabMode: a second importer keeps it in the startup chunk.
 function sharedLive(): boolean {
   const { activeLayoutId, entries } = useLibraryStore.getState().library;
@@ -75,17 +75,6 @@ const refusal = (path: string | null, reason: string): ProposeDesignChangesData 
 });
 
 const SAME = refusal(null, 'The open design already has these values, so nothing would change.');
-
-/** The open design, when the bin designer shows a parametric bin. */
-function openBin(): { id: string | null; session: number; params: Settings } | null {
-  const state = useDesignerStore.getState();
-  if (state.itemKind !== 'bin') return null;
-  return {
-    id: state.currentDesignId,
-    session: state.designSession,
-    params: state.params as unknown as Settings,
-  };
-}
 
 /** What the placed bins of a design read from it, as the design would be after the change. */
 function factsOf(settings: Settings): LinkedSlantFacts {
@@ -183,27 +172,6 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
  * bins link to its own variants, which a save of it rewrites. A variant whose
  * parent is gone is an ordinary design, as the designer's variant lock has it.
  */
-async function variantsOf(id: string | null): Promise<{ variant: boolean; variantBins: number }> {
-  if (id === null) return { variant: false, variantBins: 0 };
-  const designs = await listDesigns();
-  if (!isOk(designs)) return { variant: false, variantBins: 0 };
-  const ids = new Set(designs.value.map((design) => design.id as string));
-  const parent = designs.value.find((design) => design.id === id)?.variantOf;
-  const variants = new Set<string>(
-    designs.value.filter((design) => design.variantOf === id).map((design) => design.id)
-  );
-  const { layout } = useLayoutStore.getState();
-  const variantBins = layout.bins.filter(
-    (bin) => bin.linkedDesignId !== undefined && variants.has(bin.linkedDesignId)
-  ).length;
-  return { variant: parent !== undefined && ids.has(parent), variantBins };
-}
-
-const summaryOf = (input: unknown): string => {
-  const summary = (input as { summary?: unknown } | null)?.summary;
-  return typeof summary === 'string' ? summary : '';
-};
-
 const targetOf = (input: unknown): 'open' | 'new' =>
   (input as { target?: unknown } | null)?.target === 'new' ? 'new' : 'open';
 
@@ -214,9 +182,6 @@ function prepareNow(input: unknown): {
   const open = openBin();
   return { open, prepared: prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES) };
 }
-
-const identityOf = (state: ReturnType<typeof useDesignerStore.getState>): string =>
-  `${state.currentDesignId ?? ''}:${state.itemKind}:${state.designSession}`;
 
 /** Prepares a design change on the design open in the bin designer, for its card. */
 export async function prepareDesignCall(
@@ -293,10 +258,6 @@ export async function prepareDesignCall(
   return { ...base, data, unavailable: false };
 }
 
-/** The open design is the one that the card was for: its id, and its session for an unsaved one. */
-const sameDesign = (open: ReturnType<typeof openBin>, data: DesignCallData): boolean =>
-  open !== null && open.id === data.designId && open.session === data.session;
-
 const samePlan = (a: DesignPlan, b: DesignPlan): boolean =>
   a.resize === b.resize && a.locked === b.locked && a.unlink === b.unlink && a.collab === b.collab;
 
@@ -336,17 +297,6 @@ export function previewDesignCall(call: PreparedCall): void {
 export function clearDesignCallPreview(): void {
   if (useDesignPreviewStore.getState().session?.phase === 'open') clearDesignPreview();
 }
-
-interface DesignUndo {
-  /** Null for a design that had no id yet; the designer's history alone then says it is on top. */
-  readonly designId: string | null;
-  /** The design before the change, which the designer's top undo entry holds while it is on top. */
-  readonly paramsBefore: unknown;
-  /** The layout undo step of the linked-bin resize, when one ran. */
-  readonly layoutStep: Layout | null;
-}
-
-const undos = new Map<string, DesignUndo>();
 
 function resizeLinked(
   mutations: Mutations,
