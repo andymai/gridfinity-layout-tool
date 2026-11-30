@@ -35,8 +35,8 @@ describe('pocketRows', () => {
     );
     expect(rows.map((row) => row.text)).toEqual([
       'Add a Rectangle “Bits”, 10 × 8 mm at x 2, y 20',
-      'Remove the Circle',
-      'Change the Rectangle',
+      'Remove the Circle, 10 × 8 mm at x 2, y 20',
+      'Change the Rectangle, 10 × 8 mm at x 2, y 20',
     ]);
     expect(rows[0].details).toEqual(['Cut depth: 5 mm']);
     expect(rows[2].details).toEqual([

@@ -122,11 +122,17 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
       return [{ key: change.path, text, details: addedDetails(after, t) }];
     }
     if (before !== null && after === null) {
-      const text = t('askAi.pockets.remove', { pocket: nameOf(before, t) });
+      const text = t('askAi.pockets.remove', {
+        pocket: nameOf(before, t),
+        place: placeOf(before, t),
+      });
       return [{ key: change.path, text, details: [] }];
     }
     if (before === null || after === null) return [];
-    const text = t('askAi.pockets.change', { pocket: nameOf(before, t) });
+    const text = t('askAi.pockets.change', {
+      pocket: nameOf(before, t),
+      place: placeOf(before, t),
+    });
     return [{ key: change.path, text, details: changedDetails(before, after, t) }];
   });
 }

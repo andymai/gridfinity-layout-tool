@@ -138,7 +138,7 @@ describe('AskAiDesignChanges', () => {
       />
     );
     expect(screen.getByText('Add a Rectangle, 20 × 10 mm at x 2, y 2')).toBeInTheDocument();
-    expect(screen.getByText('Change the Rectangle')).toBeInTheDocument();
+    expect(screen.getByText('Change the Rectangle, 20 × 10 mm at x 2, y 2')).toBeInTheDocument();
     expect(screen.getByText('X position: 2 mm → 4 mm')).toBeInTheDocument();
     expect(screen.queryByText('Shape')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');

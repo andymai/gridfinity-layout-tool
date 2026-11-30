@@ -7253,8 +7253,8 @@ const en: Record<string, string> = {
   'askAi.change.previewingPockets':
     'The bin designer shows the change, and the cutout editor marks the pockets as ghosts.',
   'askAi.pockets.add': 'Add a {pocket}, {place}',
-  'askAi.pockets.remove': 'Remove the {pocket}',
-  'askAi.pockets.change': 'Change the {pocket}',
+  'askAi.pockets.remove': 'Remove the {pocket}, {place}',
+  'askAi.pockets.change': 'Change the {pocket}, {place}',
   'askAi.pockets.named': '{shape} “{label}”',
   'askAi.pockets.place': '{width} × {depth} mm at x {x}, y {y}',
   'askAi.pockets.field': '{field}: {from} → {to}',
