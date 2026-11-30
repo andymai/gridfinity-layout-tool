@@ -1,0 +1,114 @@
+apps/docs/reference/shortcuts.md
+  s_cbdce95362cca9::t_00aefdb111ccc3 138
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_aaa2cbf2ff282d 96-98
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeControls.tsx
+  s_cbdce95362cca9::t_47eed7dc4f680a 1,3-6,23-28,122-163
+  s_cbdce95362cca9::t_ce7588fa8f7477 164-169
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_df53eda757f169 466-469
+src/agent/reader/cutouts.test.ts
+  s_cbdce95362cca9::t_0c895466d32d40 452-464
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeControls.test.tsx
+  s_cbdce95362cca9::t_119ab7ea2a730e 69
+  s_cbdce95362cca9::t_61b07083e4312b 2,33,36,57-68,70-80
+  s_cbdce95362cca9::t_e9db692d15fa2d 81-82
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_c2495e74ee34ad 176
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/agent/reader/cutouts.ts
+  s_cbdce95362cca9::t_4390b6008c6ec0 20
+  s_cbdce95362cca9::t_0c0da9ae6cc1fd 105
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_ff4ec2050eacf5 198-223
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 788-789
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 832-833
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_c9bba52f4abaf2 86-98,116
+  s_cbdce95362cca9::t_3253543a9ef651 10
+src/features/bin-designer/components/CutoutWorkspace/CutoutScoopControls.tsx
+  s_cbdce95362cca9::t_299c3bea2ec60c 20,62-66
+  s_cbdce95362cca9::t_5881fb1e7b82ae 61
+src/shared/utils/cutoutTrapezoid.ts
+  s_cbdce95362cca9::t_6d99c79331120e 105-110
+src/features/bin-designer/components/panel/CutoutsSection/renderer/DrawingPreview3D.tsx
+  s_cbdce95362cca9::t_bf8d706e1ce4de 13,57-61
+  s_cbdce95362cca9::t_aa807e086f92fc 62-64
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_df53eda757f169 122
+  s_cbdce95362cca9::t_ae562c7f118605 111-121,123-124
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 788-789
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_0c0da9ae6cc1fd 58-62,173-178,182-188
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 854-855
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_c2495e74ee34ad 27-28,42,47-56,97
+  s_cbdce95362cca9::t_1f1a0b63afe153 205
+src/features/bin-designer/components/panel/CutoutsSection/handlers/keyboardHandler.ts
+  s_cbdce95362cca9::t_fe6558e535b668 210,219-222
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 854-855
+src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.test.ts
+  s_cbdce95362cca9::t_61b07083e4312b 32-38,67-70
+  s_cbdce95362cca9::t_93a3945bb9f8e6 71
+apps/docs/cutouts/basics.md
+  s_cbdce95362cca9::t_00aefdb111ccc3 50,63-64,69,88,91,99
+src/features/bin-designer/components/panel/CutoutsSection/handlers/keyboardHandler.test.ts
+  s_cbdce95362cca9::t_61b07083e4312b 286,290,341
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 788-789
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_aaa2cbf2ff282d 138-139,159-163,369-371
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
+  s_cbdce95362cca9::t_6d99c79331120e 25
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.test.tsx
+  s_cbdce95362cca9::t_79606073a6c5c4 108-135
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.tsx
+  s_cbdce95362cca9::t_7c4b5dcc803c78 235-236,244,248-249
+  s_cbdce95362cca9::t_12d991662c7585 123-141,169-170,173-178,180-181,185-186,189-194,196-197,200-201,204-210,212-214,217-218,221-226,228-230,233-234,237-243,245-247,250-251,254-261,263-266,269-270,273-280,282-293,296-297,300-306,308-312
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 810-811
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_d67d7517cbf5db 3542-3543
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_b59ba2dd407ebb 9,30,52,92-105,116-119,128-134,147
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_d67d7517cbf5db 2856-2857
+src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts
+  s_cbdce95362cca9::t_8ede285ea1bf23 14,36-37,148-149,338
+src/features/bin-designer/components/panel/CutoutsSection/cutoutInteractionTypes.ts
+  s_cbdce95362cca9::t_0eab67056d2d8b 27-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1eff3762a5d6f1c1955f6c22c3e20af8f33cac37",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
