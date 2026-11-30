@@ -17,6 +17,7 @@ import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import {
   cleanOutline,
+  gaugeLoad,
   islandsApart,
   NO_CLEANUP,
   type Pt,
@@ -37,6 +38,9 @@ type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) =
 
 const listOf = (params: Settings): Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
+
+/** Edges in a corner's cell, on average, past which the gauge is too slow: even rings have about 4. */
+const MAX_GAUGE_LOAD = 64;
 
 // The card, the preview and Apply each prepare the same call: each cleanup runs once.
 const cleaned = new Map<string, OutlinePatch | null>();
@@ -193,6 +197,9 @@ export function smoothRule(update: Update): PocketSmooth {
     const points = rings.reduce((sum, ring) => sum + ring.length, 0);
     const cost = mm + points * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST;
     if (cost > room) return { outcome: 'tooLarge', cost, mm, points };
+    // Edges packed many to a cell slow every measure whatever their length.
+    if (gaugeLoad(region) > MAX_GAUGE_LOAD)
+      return { outcome: 'tooLarge', cost: Infinity, mm, points };
     // The hold reads islands that cross or stray as more pocket to cover, and pushes far out.
     if (!islandsApart(region)) return { outcome: 'tangled' };
     const patch = cleanedPatch(cutout, region, op);

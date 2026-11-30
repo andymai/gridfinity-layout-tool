@@ -18,4 +18,4 @@ export {
 } from './mirror';
 export { findCorners, fitRing, fitRun, type Pt } from './runs';
 export { closeRegion, type ClosedRegion } from './closeRegion';
-export { inwardDeviation, islandsApart } from './inwardDeviation';
+export { gaugeLoad, inwardDeviation, islandsApart } from './inwardDeviation';

@@ -42,7 +42,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   /**
    * The most cleanups in one call, and what they may cost in all, as the pockets
    * stood: the mm of their rings as cut, and SMOOTH_POINT_COST for each point.
-   * Each cleanup runs on the reader's main thread, and its time follows both.
+   * Each cleanup runs on the reader's main thread; with the rings' edges spread
+   * out, its time follows these two.
    */
   SMOOTHS: 8,
   SMOOTH_COST: 1000,

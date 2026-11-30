@@ -754,6 +754,41 @@ describe('an Outline cleanup', () => {
     ).toMatchObject({ outcome: 'smoothed' });
   });
 
+  // Hundreds of tiny islands packed closer than the gauge's cells: each search sees thousands of edges.
+  it('refuses a pocket whose edges crowd into a few cells, as too detailed', () => {
+    const disc = (cx: number, cy: number) =>
+      Array.from({ length: 60 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 60;
+        return corner({ x: cx + 0.01 * Math.cos(t), y: cy + 0.01 * Math.sin(t) });
+      });
+    const holes = Array.from({ length: 300 }, (_, j) =>
+      disc(100 + (j % 18) * 0.022, 60 + Math.floor(j / 18) * 0.022)
+    );
+    const outline = [
+      { x: 20, y: 20 },
+      { x: 270, y: 20 },
+      { x: 270, y: 120 },
+      { x: 20, y: 120 },
+    ].map(corner);
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 8,
+      depth: 8,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts: [
+        pocket('g', { shape: 'path', x: 20, y: 20, width: 250, depth: 100, path: outline, holes }),
+      ],
+    } as never);
+    const start = performance.now();
+    expect(
+      tool.smooth(params(), { id: 'g', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
+    ).toMatchObject({
+      outcome: 'tooLarge',
+    });
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   it('refuses a cleanup that reaches under the stacking lip', () => {
     solidBin([]);
     const wall = tool.floor(params()).width;

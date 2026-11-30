@@ -258,6 +258,28 @@ class PocketIndex {
     return found;
   }
 
+  /** Whether the boxes of edges `e` and `g`, grown by `TOUCH_MM`, meet: if not, neither do they. */
+  private boxesMeet(e: number, g: number): boolean {
+    const [f, h] = [this.next[e], this.next[g]];
+    return (
+      Math.min(this.xs[e], this.xs[f]) - TOUCH_MM <= Math.max(this.xs[g], this.xs[h]) &&
+      Math.min(this.xs[g], this.xs[h]) - TOUCH_MM <= Math.max(this.xs[e], this.xs[f]) &&
+      Math.min(this.ys[e], this.ys[f]) - TOUCH_MM <= Math.max(this.ys[g], this.ys[h]) &&
+      Math.min(this.ys[g], this.ys[h]) - TOUCH_MM <= Math.max(this.ys[e], this.ys[f])
+    );
+  }
+
+  /**
+   * How many edges a corner's cell holds, on average over the corners: about
+   * 4 for rings of even spacing. Each search for a nearest edge reads the
+   * edges of the cells around it, so the gauge's time grows with this.
+   */
+  load(): number {
+    let sum = 0;
+    for (const list of this.cells.values()) sum += list.length * list.length;
+    return sum / Math.max(1, this.xs.length);
+  }
+
   /** The least distance between edges `e` and `g`: 0 where they cross. */
   private gap(e: number, g: number): number {
     const [a, b] = [this.point(e), this.point(this.next[e])];
@@ -289,7 +311,8 @@ class PocketIndex {
       const f = this.next[e];
       this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
         found.touch ||= (this.cells.get(key) ?? []).some(
-          (g) => this.ringOf[g] !== this.ringOf[e] && this.gap(e, g) <= TOUCH_MM
+          (g) =>
+            this.ringOf[g] !== this.ringOf[e] && this.boxesMeet(e, g) && this.gap(e, g) <= TOUCH_MM
         );
       });
       if (found.touch) return false;
@@ -602,6 +625,15 @@ export class InwardGauge {
  * other islands, with no ring crossing or touching another. Only then does the gauge read
  * the region as the builder cuts it, the outline less the union of its islands.
  */
+/**
+ * How crowded the gauge's grid for `region` is: the edges in a corner's cell,
+ * on average over the corners. Rings whose edges pack many to a cell, as
+ * hundreds of tiny islands closer than a cell do, make every measure slow.
+ */
+export function gaugeLoad(region: Region): number {
+  return new PocketIndex(ringsOf(region)).load();
+}
+
 export function islandsApart(region: Region): boolean {
   return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
 }
