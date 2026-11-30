@@ -202,6 +202,20 @@ describe('docs-ask', () => {
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('203.0.113.1', 'app.ask');
   });
 
+  it('takes a photo of up to 3 MB on the app door only, with the turns beside it under 512 KiB', async () => {
+    vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+    const app = { ...question, door: 'app', page: 'app/layout' };
+    const photo = { mediaType: 'image/jpeg', data: 'A'.repeat(2_000_000) };
+    const padding = 'x'.repeat(600 * 1024);
+    expect((await handle('POST', { ...app, photo }))._status).toBe(429);
+    expect((await handle('POST', { ...question, photo }))._status).toBe(413);
+    expect((await handle('POST', { ...app, photo, padding }))._status).toBe(413);
+    expect((await handle('POST', { ...app, padding }))._status).toBe(413);
+    const huge = { ...photo, data: 'A'.repeat(3_200_000) };
+    expect((await handle('POST', { ...app, photo: huge }))._status).toBe(413);
+  });
+
   it('answers other methods with 405', async () => {
     expect((await handle('DELETE'))._status).toBe(405);
   });

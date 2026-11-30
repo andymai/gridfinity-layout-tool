@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { jpegFile } from '../../../src/shared/photo/testing/photoFixtures.js';
 import type { AskCorpus } from './corpus.js';
+import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import {
   MAX_BODY_BYTES,
@@ -40,6 +42,32 @@ describe('the chat size', () => {
       requestTokens(corpus, [], thinking(''))
     );
     expect(messageTokens(thinking('s'.repeat(90_000)))).toBe(messageTokens(thinking('')));
+  });
+
+  it('counts a photo by its pixels, not by its bytes, and an unreadable one at the most a photo costs', () => {
+    const asking = (data: string) => [
+      {
+        role: 'user' as const,
+        content: [
+          {
+            type: 'image' as const,
+            source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data },
+          },
+          { type: 'text' as const, text: 'What is this?' },
+        ],
+      },
+    ];
+    const header = Buffer.from(jpegFile(1568, 1176)).toString('base64');
+    const tokens = photoTokens({ width: 1568, height: 1176 });
+    // The bytes past the header do not count: the start of the file holds the size.
+    const padded = asking(header + 'A'.repeat(1_000_000));
+    expect(messageTokens(padded)).toBe(messageTokens(asking(header)));
+    expect(messageTokens(padded)).toBeGreaterThan(tokens);
+    expect(messageTokens(padded)).toBeLessThan(tokens + 100);
+    expect(requestTokens(corpus, [], padded)).toBe(requestTokens(corpus, [], asking(header)));
+    expect(messageTokens(asking('A'.repeat(100))) - messageTokens(asking(header))).toBe(
+      MAX_PHOTO_TOKENS - tokens
+    );
   });
 
   it('counts all that the last round read and wrote, which the next request sends again', () => {

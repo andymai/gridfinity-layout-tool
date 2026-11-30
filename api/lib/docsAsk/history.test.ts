@@ -22,6 +22,7 @@ import {
 } from './history.js';
 import type { ChatSummary, PendingTurn, StoredTurn } from './history.js';
 import { contextMessage } from './prompt.js';
+import { photoNoteText } from './photo.js';
 import type { ToolRun } from './tools.js';
 
 const corpus: AskCorpus = {
@@ -163,6 +164,73 @@ describe('userTurn', () => {
     expect(messages[1]?.content).toContain(
       'Reply language: write the reply in the language of the question above'
     );
+  });
+});
+
+describe('a photo in a turn', () => {
+  const note = { sha256: 'a'.repeat(64), width: 640, height: 480 };
+  const fields = {
+    question: 'What is this tool?',
+    page: 'app/layout',
+    locale: 'en',
+    messages: [[answer]],
+    v: 2 as const,
+  };
+
+  it('signs the hash and the size into the turn only when there is a photo', () => {
+    const plain = turnSignature(KEY, fields, AT_0);
+    const photo = turnSignature(KEY, { ...fields, photo: note }, AT_0);
+    expect(turnSignature(KEY, { ...fields, photo: undefined }, AT_0)).toBe(plain);
+    expect(photo).not.toBe(plain);
+    expect(
+      turnSignature(KEY, { ...fields, photo: { ...note, sha256: 'b'.repeat(64) } }, AT_0)
+    ).not.toBe(photo);
+    expect(turnSigned(KEY, { ...fields, photo: note, signature: photo }, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...fields, signature: photo }, AT_0)).toBe(false);
+    // The old formula signed no photo, so a turn that holds one cannot claim it.
+    const { v: _v, ...old } = fields;
+    const unchained = createHmac('sha256', KEY)
+      .update(JSON.stringify([old.question, old.page, old.locale, old.messages]))
+      .digest('hex');
+    expect(turnSigned(KEY, { ...old, signature: unchained }, AT_0)).toBe(true);
+    expect(turnSigned(KEY, { ...old, photo: note, signature: unchained }, AT_0)).toBe(false);
+  });
+
+  it('shows the image with its question, and the note in its place when the turn rebuilds', () => {
+    const sent = { ...note, data: '/9j/AAAA' };
+    expect(
+      userTurn(corpus, 'What is this tool?', 'app/layout', 'en', 'app', undefined, sent)[0]
+    ).toEqual({
+      role: 'user',
+      content: [
+        { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: '/9j/AAAA' } },
+        { type: 'text', text: 'What is this tool?' },
+      ],
+    });
+    const rebuilt = rebuildMessages(
+      corpus,
+      [{ ...fields, photo: note, signature: turnSignature(KEY, { ...fields, photo: note }, AT_0) }],
+      run,
+      localeOf,
+      () => true,
+      new Map(),
+      'app'
+    );
+    expect(rebuilt[0]).toEqual({
+      role: 'user',
+      content: `What is this tool?\n\n${photoNoteText(note)}`,
+    });
+    expect(JSON.stringify(rebuilt)).not.toContain('image');
+  });
+
+  it('takes a photo note in a turn and an envelope, and never its bytes', () => {
+    const stored = { ...fields, photo: note, signature: 'c'.repeat(64) };
+    const ask = { op: 'ask', sessionId: SESSION, question: 'Q?', page: '', locale: 'en' };
+    expect(askRequestSchema.safeParse({ ...ask, turns: [stored] }).success).toBe(true);
+    const withBytes = { ...stored, photo: { ...note, data: '/9j/' } };
+    expect(askRequestSchema.safeParse({ ...ask, turns: [withBytes] }).success).toBe(false);
+    const wide = { ...stored, photo: { ...note, width: 1569 } };
+    expect(askRequestSchema.safeParse({ ...ask, turns: [wide] }).success).toBe(false);
   });
 });
 

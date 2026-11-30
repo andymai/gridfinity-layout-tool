@@ -31,6 +31,8 @@ export interface AskTrace {
   readonly latencySeconds: number;
   readonly error: string | null;
   readonly generations: readonly Generation[];
+  /** The question came with a photo. The trace records only that. */
+  readonly photo: boolean;
 }
 
 // A tab's chat id is the distinct id, so events carry no person profile.
@@ -73,6 +75,7 @@ export function sendAskTrace(trace: AskTrace): void {
     docs_ask_steps: trace.steps,
     docs_ask_pages: trace.links,
     docs_ask_doc_gap: trace.docGap,
+    docs_ask_photo: trace.photo,
     docs_ask_cost_usd: trace.generations.reduce((sum, g) => sum + g.costUsd, 0),
   });
 }
