@@ -1,0 +1,24 @@
+vite.config.ts
+  s_cbdce95362cca9::t_02d73dcd2eebce 48-49,58
+src/shell/AskAi/AskAiMount/LazyAskAiMount.tsx
+  s_cbdce95362cca9::t_5e103ece596251 1,10-16,28,45
+src/shell/AskAi/AskAiMount/LazyAskAiMount.test.tsx
+  s_cbdce95362cca9::t_a3de5dfcdeaeee 2
+  s_cbdce95362cca9::t_e7e9f887537fbe 84-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ec7773f6997c14a9b5b4ef1b544a4babe690b376",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
