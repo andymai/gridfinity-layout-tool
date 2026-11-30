@@ -198,7 +198,19 @@ describe('prepareDesignChanges', () => {
       kind: 'refused',
       data: { path: 'label' },
     });
-    expect(run([{ path: 'label.width', value: null }])).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses null on a required setting, and names its default, but takes it where null fits', () => {
+    expect(run([{ path: 'label.width', value: null }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label.width', reason: expect.stringContaining('propose it: 100') },
+    });
+    expect(run([{ path: 'height', value: null }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'height' },
+    });
+    // An optional setting that the defaults leave out goes back to having none.
+    expect(run([{ path: 'surfaceText', value: null }])).toMatchObject({ kind: 'preview' });
   });
 
   it('refuses the settings that the designer panel builds, and the whole compartments', () => {

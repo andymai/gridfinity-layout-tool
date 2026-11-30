@@ -23,12 +23,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import type { Mutations } from '@/shared/contexts';
 import { describeHostileProposals } from '@/test/hostileProposals';
-import type {
-  HostileCase,
-  HostileSubject,
-  ProposalEdit,
-  ProposalRun,
-} from '@/test/hostileProposals';
+import type { HostileSubject, ProposalEdit, ProposalRun } from '@/test/hostileProposals';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { baseplateAdapter } from './baseplateAdapter';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
@@ -345,7 +340,7 @@ async function openDesign(): Promise<void> {
     depth: 2,
     // A fractional height, which each other change must leave as it is.
     height: 6.25,
-    label: { ...params.label, rowTexts: ['Front'] },
+    label: { ...params.label, enabled: true, rowTexts: ['Front'] },
     compartments: {
       ...params.compartments,
       cols: 2,
@@ -367,22 +362,6 @@ const label = {
   inset: 0,
   rowTexts: ['Front'],
 };
-
-function designTodo(hostile: HostileCase): string | null {
-  const [edit] = hostile.edits ?? [];
-  if (hostile.edits?.length !== 1 || edit === undefined) return null;
-  if (edit.value === null) {
-    return 'null on a required design setting resets it to the designer default; a refusal instead is a product call';
-  }
-  if (
-    edit.path === 'label.width' &&
-    typeof edit.value === 'number' &&
-    Number.isFinite(edit.value)
-  ) {
-    return 'the designer and cloud sync check label sizes only while the label is on; a check of an unused label is a product call';
-  }
-  return null;
-}
 
 const designSubject: HostileSubject = {
   tool: PROPOSE_DESIGN_CHANGES,
@@ -444,7 +423,6 @@ const designSubject: HostileSubject = {
   retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
   writes: () => counts.writes,
   previews: () => counts.previews,
-  todo: designTodo,
 };
 
 // A new design starts from the defaults, so it meets the same attack on another base.
@@ -452,6 +430,9 @@ const newDesignSubject: HostileSubject = {
   ...designSubject,
   name: `${PROPOSE_DESIGN_CHANGES} (new design)`,
   input: settingsInput({ target: 'new', name: 'Spice tray' }),
+  // The defaults keep the label off, so its sizes go in as they do on any hidden
+  // label (pinned in "label sizes on a label that is off").
+  numbers: designSubject.numbers.filter((field) => field.path !== 'label.width'),
   otherTargets: [{ target: 'd2' }, { name: 'x'.repeat(10_000) }],
   retarget: undefined,
 };
@@ -460,6 +441,23 @@ beforeAll(async () => {
   // The first call loads the designer's code and storage, which no case should pay for.
   await openDesign();
   await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input: designSubject.input([]) }]);
+});
+
+describe('label sizes on a label that is off', () => {
+  // The designer and cloud sync check label sizes only while the label is on, so a
+  // size that waits on a hidden label goes in as it does there.
+  it('takes them while the label is off, and refuses them once it is on', async () => {
+    await openDesign();
+    const params = useDesignerStore.getState().params;
+    useDesignerStore.getState().setParams({ label: { ...params.label, enabled: false } });
+    const input = designSubject.input([{ path: 'label.width', value: 1e9 }]);
+    const [off] = await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input }]);
+    expect(off.settled).toBeNull();
+    expect(off.applied).toMatchObject({ outcome: 'applied' });
+    await openDesign();
+    const [on] = await designSubject.run([{ name: PROPOSE_DESIGN_CHANGES, input }]);
+    expect(on.settled).toMatchObject({ outcome: 'refused' });
+  });
 });
 
 describeHostileProposals(layoutSubject);

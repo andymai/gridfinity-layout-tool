@@ -158,6 +158,18 @@ const INDEX = /^(0|[1-9]\d*)$/;
  * inside a plain value. A path goes into a list only by the index of an item
  * that `params` holds. Null removes a setting, so it fits any shape.
  */
+/**
+ * Whether null may go at `path`: a key that its object lists as nullable, or an
+ * optional setting that the designer's defaults leave out. A required setting
+ * keeps a value, so null never quietly resets it to the default.
+ */
+function takesNull(path: string, rules: DesignRules, defaults: Settings): boolean {
+  const cut = path.lastIndexOf('.');
+  const parent = rules.shape(cut < 0 ? '' : path.slice(0, cut));
+  if (parent?.kind === 'object' && parent.nullable.includes(path.slice(cut + 1))) return true;
+  return valueAt(defaults, path) === undefined;
+}
+
 function shapeProblem(
   path: string,
   value: unknown,
@@ -239,6 +251,12 @@ export function prepareDesignChanges(
     if (panel !== null) return refused(change.path, panel);
     const shape = shapeProblem(change.path, change.value, rules, params);
     if (shape !== null) return refused(change.path, shape);
+    if (change.value === null && !takesNull(change.path, rules, defaults)) {
+      return refused(
+        change.path,
+        `${change.path} takes a value, not null. To go back to the default, propose it: ${JSON.stringify(valueAt(defaults, change.path) ?? null)}.`
+      );
+    }
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {
       return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);
