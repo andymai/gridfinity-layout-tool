@@ -205,6 +205,7 @@ export function AskAiPanel({
     }
     setHeld(null);
     setDraft('');
+    const cleared = useAskAiStore.getState().draftWrites;
     const taken = useAskAiPhoto.getState().take();
     if (taken === null) useAskAiPhoto.setState({ problem: null });
     void chatSession()
@@ -213,7 +214,7 @@ export function AskAiPanel({
         if (took) return;
         // Stop or New chat during a compaction ends a question before any exchange
         // holds it, so it goes back unless the reader typed or picked since.
-        if (useAskAiStore.getState().draft === '') setDraft(question);
+        if (useAskAiStore.getState().draftWrites === cleared) setDraft(question);
         if (taken !== null) useAskAiPhoto.getState().giveBack(taken);
       });
   }

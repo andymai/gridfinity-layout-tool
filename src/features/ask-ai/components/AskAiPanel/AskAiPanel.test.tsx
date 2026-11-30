@@ -532,6 +532,13 @@ describe('AskAiPanel', () => {
       await act(async () => refuse(false));
       expect(field).toHaveValue('Newer');
       expect(useAskAiPhoto.getState().photo).toEqual(newer);
+
+      // A field that the reader typed in and cleared again stays clear.
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.change(field, { target: { value: 'x' } });
+      fireEvent.change(field, { target: { value: '' } });
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('');
     } finally {
       ask.mockRestore();
     }
