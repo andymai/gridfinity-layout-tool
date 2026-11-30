@@ -1,0 +1,33 @@
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeControls.test.tsx
+  s_cbdce95362cca9::t_f383a2670a3569 83-103
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeControls.tsx
+  s_cbdce95362cca9::t_4f7dd05d207174 24,36-37,126-127,129-130,133-140,147-148,158-159
+src/agent/reader/cutouts.test.ts
+  s_cbdce95362cca9::t_f383a2670a3569 458-460
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_4f7dd05d207174 176
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_4f7dd05d207174 353-354
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_f383a2670a3569 240-243
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_4f7dd05d207174 239
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.tsx
+  s_cbdce95362cca9::t_3e6bcad84d1dee 143-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "82161174a4377d5e39ea3d75822aa8a81e7f5cfb",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
