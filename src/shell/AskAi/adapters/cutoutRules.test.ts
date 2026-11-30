@@ -300,6 +300,49 @@ describe('an Outline cleanup', () => {
     });
   });
 
+  it('refuses a cleanup that thins one island while it drops a thinner one', () => {
+    // A: a 0.9 mm strip, a finding already. B: a 2 mm bar with a 0.5 mm notch in each long edge.
+    const strip = [
+      { x: 25, y: 24 },
+      { x: 55, y: 24 },
+      { x: 55, y: 24.9 },
+      { x: 25, y: 24.9 },
+    ].map(corner);
+    const bar = [
+      { x: 30, y: 34 },
+      { x: 39.5, y: 34 },
+      { x: 40, y: 34.5 },
+      { x: 40.5, y: 34 },
+      { x: 50, y: 34 },
+      { x: 50, y: 36 },
+      { x: 40.5, y: 36 },
+      { x: 40, y: 35.5 },
+      { x: 39.5, y: 36 },
+      { x: 30, y: 36 },
+    ].map(corner);
+    const square = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 20, y: 50 },
+    ];
+    solidBin([
+      pocket('i', {
+        shape: 'path',
+        x: 20,
+        y: 20,
+        width: 40,
+        depth: 30,
+        path: square.map(corner),
+        holes: [strip, bar],
+      }),
+    ]);
+    expect(smoothAll(['i'], { simplify: 1.5 })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'smooth.1', reason: expect.stringContaining('too thin to print') },
+    });
+  });
+
   it('refuses a cleanup that reaches under the stacking lip', () => {
     solidBin([]);
     const wall = tool.floor(params()).width;

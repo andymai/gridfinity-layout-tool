@@ -1,0 +1,150 @@
+import type { SmoothOp } from '@/agent/contract';
+import type { PocketSmooth } from '@/agent/reader/cutoutSmooth';
+import {
+  drawnRegion,
+  storedPatch,
+  type OutlinePatch,
+} from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
+import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { isSelfIntersecting } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometrySegments';
+import {
+  checkPockets,
+  MIN_MATERIAL_MM,
+} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
+import { cleanOutline, NO_CLEANUP, type Pt, type Region } from '@/shared/outlineCleanup';
+import { hasCutSize, planCutoutCuts, subtractFront } from '@/shared/utils/cutoutCutPlan';
+import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
+import { pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
+
+type Settings = Record<string, unknown>;
+type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings;
+
+const listOf = (params: Settings): Cutout[] =>
+  Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
+
+// The card, the preview and Apply each prepare the same call: each cleanup runs once.
+const cleaned = new Map<string, OutlinePatch | null>();
+const CLEANED_KEPT = 16;
+
+/** The editor's Outline cleanup of a pocket, held so that it never moves inside the original. */
+function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp): OutlinePatch | null {
+  const settings = {
+    ...NO_CLEANUP,
+    simplify: op.simplify,
+    curves: op.curves ?? false,
+    straighten: op.straighten ?? false,
+    roundInside: op.roundInside ?? 0,
+    neverInward: true,
+  };
+  const key = JSON.stringify([cutout.path, cutout.holes ?? null, cutout.rotation, settings]);
+  const known = cleaned.get(key);
+  if (known !== undefined) return known;
+  const outline = cleanOutline(region, settings);
+  const patch =
+    outline && !isSelfIntersecting(outline.path) ? storedPatch(outline, cutout.rotation) : null;
+  if (cleaned.size >= CLEANED_KEPT) cleaned.delete(cleaned.keys().next().value ?? '');
+  cleaned.set(key, patch);
+  return patch;
+}
+
+/**
+ * The group op under which a looser outline of the pocket makes the group's
+ * pocket tighter: the front shape of a subtract, or any shape of an exclude.
+ */
+function cutsAway(params: Settings, id: string): 'subtract' | 'exclude' | null {
+  const bin = params as unknown as BinParams;
+  for (const unit of planCutoutCuts(listOf(params), bin, { through: true })) {
+    if (unit.kind !== 'group' || !unit.members.some((member) => member.id === id)) continue;
+    if (subtractFront(unit)?.id === id) return 'subtract';
+    if (unit.op === 'exclude' && unit.members.filter(hasCutSize).length > 1) return 'exclude';
+  }
+  return null;
+}
+
+/** How far the pocket's cut reaches under the stacking lip, as its own group places it. */
+function underLip(params: Settings, id: string): number | undefined {
+  const bin = params as unknown as BinParams;
+  const list = listOf(params);
+  const group = list.find((c) => c.id === id)?.groupId;
+  const unit = list.filter(
+    (c) => c.id === id || (group !== null && group !== undefined && c.groupId === group)
+  );
+  return checkPockets(unit, bin, binBoard(bin)).find(
+    (issue) => issue.kind === 'lip' && issue.ids.includes(id)
+  )?.mm;
+}
+
+/** Each island of the pocket, as drawn, with what the island check reads across its top. */
+function islands(cutout: Cutout): { readonly ring: readonly Pt[]; readonly mm: number }[] {
+  const rings = drawnRegion(cutout)?.holes ?? [];
+  const { clearance } = clearedProfile(cutout);
+  return pathHoleCuts(cutout, clearance, entryChamferWidth(cutout)).flatMap((cut) => {
+    const ring = rings.at(cut.index);
+    return ring ? [{ ring, mm: minAreaRect(cut.rim)?.height ?? 0 }] : [];
+  });
+}
+
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
+const boxOf = (ring: readonly Pt[]): Box =>
+  ring.reduce(
+    (b, p) => ({
+      minX: Math.min(b.minX, p.x),
+      minY: Math.min(b.minY, p.y),
+      maxX: Math.max(b.maxX, p.x),
+      maxY: Math.max(b.maxY, p.y),
+    }),
+    { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }
+  );
+// Flattening each outline for the drawn frame moves its points by less than this.
+const DRAWN_MM = 0.01;
+const holds = (outer: Box, inner: Box): boolean =>
+  inner.minX >= outer.minX - DRAWN_MM &&
+  inner.minY >= outer.minY - DRAWN_MM &&
+  inner.maxX <= outer.maxX + DRAWN_MM &&
+  inner.maxY <= outer.maxY + DRAWN_MM;
+
+/**
+ * The thinnest island that the cleanup leaves too thin to print and thinner
+ * than the island it comes from. Held, each cleaned island lies inside one
+ * original island, so the original that holds its box is the one it shrank from.
+ */
+function thinnerIsland(before: Cutout, after: Cutout): number | null {
+  const was = islands(before).map((island) => ({ box: boxOf(island.ring), mm: island.mm }));
+  const thinner = islands(after).filter((island) => {
+    if (island.mm >= MIN_MATERIAL_MM - 1e-6) return false;
+    const box = boxOf(island.ring);
+    const from = was.filter((original) => holds(original.box, box));
+    return from.length === 0 || island.mm < Math.max(...from.map((o) => o.mm)) - 1e-6;
+  });
+  return thinner.length > 0 ? Math.min(...thinner.map((island) => island.mm)) : null;
+}
+
+/**
+ * The editor's Outline cleanup of one pocket, as its Outline section runs it,
+ * never inward of the original. It refuses what a looser outline still makes
+ * worse inside the pocket: a thinner island, or a cut further under the lip.
+ */
+export function smoothRule(update: Update): PocketSmooth {
+  return (params, op) => {
+    const cutout = listOf(params).find((c) => c.id === op.id);
+    const region = cutout?.shape === 'path' ? drawnRegion(cutout) : null;
+    if (!cutout || !region) return { outcome: 'notPath' };
+    if (cutout.toolSetPart !== undefined) return { outcome: 'toolSetPart' };
+    const away = cutsAway(params, op.id);
+    if (away !== null) return { outcome: 'cutsAway', op: away };
+    const patch = cleanedPatch(cutout, region, op);
+    if (patch === null) return { outcome: 'none' };
+    const next = update(params, op.id, patch);
+    const after = listOf(next).find((c) => c.id === op.id);
+    const island = after ? thinnerIsland(cutout, after) : null;
+    if (island !== null) return { outcome: 'worse', kind: 'island', mm: island };
+    const lipNow = underLip(next, op.id);
+    const lipWas = underLip(params, op.id);
+    if (lipNow !== undefined && (lipWas === undefined || lipNow > lipWas + 1e-6)) {
+      return { outcome: 'worse', kind: 'lip', mm: lipNow };
+    }
+    return { outcome: 'smoothed', params: next };
+  };
+}
