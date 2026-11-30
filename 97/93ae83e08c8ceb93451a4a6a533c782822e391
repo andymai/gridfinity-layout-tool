@@ -1,0 +1,70 @@
+api/README.md
+  s_cbdce95362cca9::t_b455bfa8f515c5 96
+src/shared/photo/jpegMetadata.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 5,161-197
+  s_cbdce95362cca9::t_7b15a957196776 198
+api/lib/docsAsk/history.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 17-18,94-95,122,139-140,150-151,195,218,242,247,506-518,525-526,529,556,583-584,592-593,603-611
+api/lib/docsAsk/condense.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 70
+api/lib/docsAsk/pending.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 6-7,31-32,54
+api/lib/docsAsk/photo.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 1-86
+api/docs-ask.compact.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 17,333-344
+  s_cbdce95362cca9::t_40d413cd735499 345-346
+api/lib/docsAsk/photo.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 1-46
+src/agent/server.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 86-87
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_b455bfa8f515c5 54
+  s_cbdce95362cca9::t_a3c0d6a06796e7 103
+api/lib/docsAsk/traces.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 21,71-74
+src/shared/photo/jpegMetadata.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 143-181
+api/lib/docsAsk/size.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 2,4,47-70
+  s_cbdce95362cca9::t_602aa939fbc092 71-72
+api/lib/agent/index.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 13-14,35
+api/lib/docsAsk/copies.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 12,18
+api/lib/docsAsk/pending.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 39-55
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 17-18,506-601
+  s_cbdce95362cca9::t_4f5beb430f35c0 602-603
+api/docs-ask.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 30-32,40,140-141,247,330,347-348,351-352,358,360,370,403-404,415-416,421,442,552
+api/lib/docsAsk/history.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 25,170-234
+  s_cbdce95362cca9::t_7d84eb4394f2f9 235-236
+api/lib/docsAsk/origin.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 1-2,14-27
+  s_cbdce95362cca9::t_a0bb058e92fb5b 28
+api/lib/docsAsk/size.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 2,4,27-42,59-67,70-73,77-82,86,91-92,101-102
+api/docs-ask.test.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 205-218
+api/lib/docsAsk/traces.ts
+  s_cbdce95362cca9::t_b455bfa8f515c5 34-35,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9793ae83e08c8ceb93451a4a6a533c782822e391",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
