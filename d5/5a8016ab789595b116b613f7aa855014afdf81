@@ -1,0 +1,36 @@
+src/shared/outlineCleanup/index.ts
+  s_cbdce95362cca9::t_1dd9175b94f058 21
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_11bc9a609b6b03 370-371
+  s_cbdce95362cca9::t_2faf28a93bb078 432-433,435-436,443-449,466-480,482-483
+  s_cbdce95362cca9::t_490c6e3d142e2b 430-431,434,437-442,450-465,481,484-485
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_e21bee7c28dc94 430-433
+  s_cbdce95362cca9::t_1dd9175b94f058 259-281,347-355,369,385,580-588
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_1dd9175b94f058 663-664,685-701,716,722-723,725-737,739-741
+  s_cbdce95362cca9::t_490c6e3d142e2b 665-684,702-715,717-721,724,742-743
+  s_cbdce95362cca9::t_617c25f838c1bb 738
+src/agent/reader/cutoutSmooth.ts
+  s_cbdce95362cca9::t_1dd9175b94f058 31-32,113-116
+  s_cbdce95362cca9::t_e7dbaa8a85e182 117
+src/shell/AskAi/adapters/smoothRule.ts
+  s_cbdce95362cca9::t_1dd9175b94f058 19-24,196-197
+  s_cbdce95362cca9::t_d9ac43e9856066 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d55a8016ab789595b116b613f7aa855014afdf81",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
