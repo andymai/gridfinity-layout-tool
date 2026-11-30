@@ -23,8 +23,10 @@ import {
   runArrangeOp,
   type ArrangeRules,
   type ArrangeRun,
+  type PocketFixKind,
   type Replay,
 } from './cutoutArrange';
+import { applyFix, isFixHead } from './cutoutFix';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
@@ -56,6 +58,14 @@ export interface CutoutRules extends ArrangeRules {
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
   /** The design after the editor removes one pocket, with the groups and models that it leaves. */
   remove(params: Settings, id: string): Settings;
+  /**
+   * The design after the fix that the editor's pocket checks offer for this
+   * pocket, as its Fix button writes it, or null when they offer none.
+   */
+  fix(
+    params: Settings,
+    id: string
+  ): { readonly params: Settings; readonly kind: PocketFixKind } | null;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -315,6 +325,9 @@ function applyChange(
   const set = parts.slice(0, 2).join('.');
   if (TOOL_SET_HEAD.test(set)) return addToolSet(params, path, set, value, rules, added);
   if (isArrangeHead(set)) return runArrangeOp(params, path, set, value, rules, run);
+  if (isFixHead(set)) {
+    return applyFix(params, path, set, value, (p, id) => rules.fix(p, id), added, run);
+  }
   const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];
   const field = isNew ? parts.at(2) : parts.at(1);
@@ -390,6 +403,7 @@ function runChanges(
     moved: new Map(),
     fits: new Map(),
     placed: new Set(),
+    fixes: new Map(),
   };
   let params = open;
   try {
@@ -515,6 +529,11 @@ function prepareOn(
   const changes = [
     // The card names the smallest bin only where Apply names it too: on the last fit.
     ...opChanges(set, room ? lastFit(run.fits) : new Map()),
+    ...[...run.fixes].map(([head, fix]) => ({
+      path: head,
+      from: null,
+      to: { kind: 'applyFix', fix },
+    })),
     ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];

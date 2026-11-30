@@ -1,0 +1,93 @@
+import type { CheckCode, CheckFinding } from '@/agent/contract';
+import { cutoutDepthShortfall } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutDepthShortfall';
+import {
+  binBoard,
+  offFloorIds,
+} from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import {
+  checkPockets,
+  type PocketIssueKind,
+} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+
+const CODES: Readonly<Record<PocketIssueKind, CheckCode>> = {
+  merge: 'pocketsMeet',
+  thin: 'pocketThinWall',
+  wall: 'pocketInWall',
+  lip: 'pocketUnderLip',
+  floor: 'pocketThinFloor',
+  island: 'pocketThinIsland',
+};
+
+interface Found {
+  readonly code: CheckCode;
+  readonly ids: readonly string[];
+  /** Plastic left, or how far the cut reaches under the lip, in mm. */
+  readonly mm: number | null;
+  /** The cuts meet, or break through the wall. */
+  readonly through: boolean;
+}
+
+const round = (mm: number): number => Math.round(mm * 100) / 100;
+
+/**
+ * The cutout editor's own pocket checks of a solid bin's floor, the pockets
+ * that its board marks past the floor, and the cuts that the generator stops
+ * short, as the workspace counts them. The lid's cutouts stay out.
+ */
+export function pocketFindings(params: BinParams): CheckFinding[] {
+  if (!params.base.solid || params.cutouts.length === 0) return [];
+  const byId = new Map(params.cutouts.map((c) => [c.id, c]));
+  const found: Found[] = checkPockets(params.cutouts, params, binBoard(params)).map((issue) => ({
+    code: CODES[issue.kind],
+    ids: issue.ids,
+    mm: issue.mm,
+    through: issue.mm <= 0 && (issue.kind === 'merge' || issue.kind === 'wall'),
+  }));
+  for (const id of offFloorIds(params)) {
+    found.push({ code: 'pocketOffFloor', ids: [id], mm: null, through: true });
+  }
+  const { innerW, innerD } = cutoutInterior(params);
+  const fill = Math.max(0, binDimensions(params).wallHeight - params.cutoutConfig.topOffset);
+  for (const c of params.cutouts) {
+    if (c.hidden === true) continue;
+    const short = cutoutDepthShortfall(c, innerW, innerD, fill);
+    if (short) {
+      found.push({
+        code: 'pocketCutShort',
+        ids: [c.id],
+        mm: short.requested - short.achievable,
+        through: false,
+      });
+    }
+  }
+  const codes = [...new Set(found.map((f) => f.code))];
+  return codes.map((code): CheckFinding => {
+    const of = found.filter((f) => f.code === code);
+    const measured = of.flatMap((f) => (f.mm === null ? [] : [f.mm]));
+    // The lip reach grows worse as it grows; every other measure shrinks.
+    const worst =
+      measured.length === 0
+        ? undefined
+        : code === 'pocketUnderLip' || code === 'pocketCutShort'
+          ? Math.max(...measured)
+          : Math.min(...measured);
+    const names = [...new Set(of.flatMap((f) => f.ids))]
+      .slice(0, 5)
+      .map((id) => nameOf(byId.get(id), id));
+    return {
+      code,
+      severity: of.some((f) => f.through) ? 'problem' : 'warning',
+      count: of.length,
+      ...(worst === undefined ? {} : { mm: round(Math.max(0, worst)) }),
+      names,
+    };
+  });
+}
+
+/** A pocket's label, or its id from read_my_cutouts, so the model can name it in a change. */
+function nameOf(cutout: Cutout | undefined, id: string): string {
+  const label = cutout?.label.trim() ?? '';
+  return (label === '' ? id : label).slice(0, 48);
+}

@@ -187,6 +187,8 @@ describe('pocketRows', () => {
           from: null,
           to: { kind: 'fit', smallest: { width: 2, depth: 1.5 } },
         },
+        { path: 'applyFix.1', from: null, to: { kind: 'applyFix', fix: 'floor' } },
+        { path: 'applyFix.2', from: null, to: { kind: 'applyFix', fix: 'island' } },
         { path: 'cutouts.p1', from: pocket, to: { ...pocket, x: 4 } },
       ],
       t
@@ -197,6 +199,8 @@ describe('pocketRows', () => {
       ['distribute.1', 'Distribute vertically', []],
       ['center.1', 'Center in bin', []],
       ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
+      ['applyFix.1', 'Leave 1.2 mm', []],
+      ['applyFix.2', 'Remove thin islands', []],
       ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20', ['X position: 2 mm → 4 mm']],
     ]);
   });

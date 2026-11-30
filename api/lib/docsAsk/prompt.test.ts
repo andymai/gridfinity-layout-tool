@@ -147,6 +147,26 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });
 
+  it('points pocket findings of /check to the fixes of the pocket tool', () => {
+    const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'check',
+      mode: 'designer',
+      findings: [
+        { code: 'pocketThinFloor', severity: 'warning', count: 1, mm: 0.5, names: ['Bits'] },
+      ],
+    });
+    expect(checked).toContain(
+      '- Warning: 1 pocket leaves a floor of 0.5 mm under it, under the 1.2 mm that prints well: "Bits". The cutout editor has a fix for each.'
+    );
+    expect(checked).toContain('applyFix.<n>');
+    const design = contextMessage(corpus, 'app/designer', 'en', 'app', {
+      name: 'check',
+      mode: 'designer',
+      findings: [{ code: 'sizeOutOfRange', severity: 'problem', key: 'width' }],
+    });
+    expect(design).not.toContain('applyFix');
+  });
+
   it('leaves the docs context as it was', () => {
     const docs = contextMessage(corpus, '/designer/size-and-shape', 'en');
     expect(docs).toBe(contextMessage(corpus, '/designer/size-and-shape', 'en', 'docs'));

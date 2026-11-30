@@ -25,6 +25,8 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
 import { getStaticTranslation } from '@/i18n';
 import { arrangeRules } from './arrangeRules';
+import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 
 type Settings = Record<string, unknown>;
 
@@ -102,6 +104,17 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     },
     update,
     ...arrangeRules(update),
+    // As the check list's Fix button: the first issue on the pocket that offers one.
+    fix: (params, id) => {
+      const design = params as unknown as BinParams;
+      const issue = checkPockets(design.cutouts, design, binBoard(design)).find(
+        (found) => found.fix !== undefined && found.ids[0] === id
+      );
+      if (issue?.fix === undefined || (issue.kind !== 'floor' && issue.kind !== 'island')) {
+        return null;
+      }
+      return { params: update(params, id, issue.fix), kind: issue.kind };
+    },
     remove: (params, id) => {
       // The store's own clean-up runs on its draft; a copy of the params stands in for it.
       const state = {
