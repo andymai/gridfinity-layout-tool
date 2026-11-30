@@ -194,8 +194,19 @@ export function createDbAccessor(options: DbAccessorOptions): DbAccessor<IDBPDat
     let db: IDBPDatabase;
     try {
       db = await openDB(name, version, {
-        upgrade(database, oldVersion, newVersion, transaction, event) {
+        upgrade(database: IDBPDatabase | undefined, oldVersion, newVersion, transaction, event) {
           transaction.done.catch(() => undefined);
+          // WebKit can run this after the version change aborts, with the
+          // request's result cleared to undefined. The open rejects with
+          // AbortError next; the abort makes sure that nothing commits.
+          if (!database) {
+            try {
+              transaction.abort();
+            } catch {
+              // Already aborted.
+            }
+            return;
+          }
           upgrade(database, oldVersion, newVersion, transaction, event);
         },
       });

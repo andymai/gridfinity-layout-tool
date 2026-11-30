@@ -7,6 +7,10 @@
  * Built on fake-indexeddb's own "abort a transaction" step (`_abort`), so the
  * request errors, the transaction's error and the event order are the ones the
  * IndexedDB spec gives a real browser.
+ *
+ * It also fails an open the way WebKit can: the version change aborts before
+ * its `upgradeneeded` event runs, and the event then fires with the request's
+ * result cleared.
  */
 
 import { unwrap } from 'idb';
@@ -22,10 +26,16 @@ const brokenConnections = new WeakSet<IDBDatabase>();
 const brokenNames = new Set<string>();
 /** For each database name, what runs when its next transaction fails. */
 const nextFailures = new Map<string, Array<() => void>>();
+/** For each database name, whether its next upgrade also aborts the version change. */
+const clearedUpgrades = new Map<string, boolean>();
 
-/** Patch `IDBDatabase.prototype.transaction`; call the returned function to undo it. */
+/**
+ * Patch `IDBDatabase.prototype.transaction` and `IDBFactory.prototype.open`;
+ * call the returned function to undo it.
+ */
 export function installIndexedDbFaults(): () => void {
   const native = IDBDatabase.prototype.transaction;
+  const nativeOpen = IDBFactory.prototype.open;
   IDBDatabase.prototype.transaction = function transaction(
     this: IDBDatabase,
     ...args: Parameters<TransactionMethod>
@@ -41,11 +51,42 @@ export function installIndexedDbFaults(): () => void {
     }
     return tx;
   };
+  IDBFactory.prototype.open = function open(
+    this: IDBFactory,
+    ...args: Parameters<IDBFactory['open']>
+  ): IDBOpenDBRequest {
+    const request = nativeOpen.apply(this, args);
+    const abortVersionChange = clearedUpgrades.get(args[0]);
+    if (abortVersionChange !== undefined) {
+      clearedUpgrades.delete(args[0]);
+      // Added before the caller's own listener, so it runs first.
+      request.addEventListener('upgradeneeded', () => {
+        if (abortVersionChange) request.transaction?.abort();
+        (request as unknown as { result: unknown }).result = undefined;
+      });
+    }
+    return request;
+  };
   return () => {
     IDBDatabase.prototype.transaction = native;
+    IDBFactory.prototype.open = nativeOpen;
     brokenNames.clear();
     nextFailures.clear();
+    clearedUpgrades.clear();
   };
+}
+
+/**
+ * Make the next open of `name` reach its `upgradeneeded` listeners as WebKit
+ * can after the version change aborts: `request.result` reads `undefined`, and
+ * the open fails with `AbortError` next. With `abortVersionChange: false`, only
+ * the result reads `undefined`, and the version change is still live.
+ */
+export function clearNextUpgradeResult(
+  name: string,
+  { abortVersionChange = true }: { abortVersionChange?: boolean } = {}
+): void {
+  clearedUpgrades.set(name, abortVersionChange);
 }
 
 /**
