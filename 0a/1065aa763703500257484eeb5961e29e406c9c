@@ -1,0 +1,82 @@
+src/shared/plan/planLink.test.ts
+  s_cbdce95362cca9::t_51b446351c9da6 21,23,25,28-30,34-42,47-48
+src/shared/plan/planInput.ts
+  s_cbdce95362cca9::t_ac9336f9ea701f 44
+  s_cbdce95362cca9::t_b0a44be4d3ab86 40-43,45
+  s_cbdce95362cca9::t_3fc8493cfc9e56 104-106
+src/shared/plan/buildPlanLayout.ts
+  s_cbdce95362cca9::t_99331c4b391a0f 386-402,404-436,438-445,449-469
+  s_cbdce95362cca9::t_001dbe37be203f 18
+  s_cbdce95362cca9::t_4344ce61c6339a 188-193,196,201
+  s_cbdce95362cca9::t_71c7ad3ece6164 333-334
+  s_cbdce95362cca9::t_c2bb8d95772ccc 403
+  s_cbdce95362cca9::t_07c5a6a4396aa9 376
+  s_cbdce95362cca9::t_6a8a6f860cc36f 15,17,26,30-36,55-60,66-67,194-195,197-200,202-218,221-225,227-230,243-244,246-268,270-316,320-330,332,335-369,371-375,377,380-385,446-448
+  s_cbdce95362cca9::t_9fa3075ee61a6b 437
+api/mcp.test.ts
+  s_cbdce95362cca9::t_e52a7d7571e3c3 128
+api/lib/docsAsk/tools.test.ts
+  s_cbdce95362cca9::t_e52a7d7571e3c3 142,146,165
+scripts/docs-ask-eval/checks.test.ts
+  s_cbdce95362cca9::t_e52a7d7571e3c3 232,234
+src/agent/tools/planLayout.ts
+  s_cbdce95362cca9::t_fb5cee151e8b27 71
+  s_cbdce95362cca9::t_0975d181534309 3
+  s_cbdce95362cca9::t_3eff9209add3fe 29-59
+  s_cbdce95362cca9::t_7d915f9f02cb12 110-115,117
+src/agent/tools/planLayout.test.ts
+  s_cbdce95362cca9::t_e52a7d7571e3c3 26,74
+  s_cbdce95362cca9::t_d70165ead07101 39-58
+  s_cbdce95362cca9::t_cad59baf589bd7 119
+src/core/storage/planLinkImport.ts
+  s_cbdce95362cca9::t_47d05897357ecc 31
+src/shared/plan/zonePack.ts
+  s_cbdce95362cca9::t_ebde69dc339f12 429-433
+  s_cbdce95362cca9::t_de247e86654410 355
+  s_cbdce95362cca9::t_f303cb3478a412 366-367,369
+  s_cbdce95362cca9::t_4e387b28d87b83 1-103,107-121,124-304,306-307,309-354,356-365,368,370-428,434
+  s_cbdce95362cca9::t_fe5599fe11dddf 122-123
+  s_cbdce95362cca9::t_6f58649c4a2af3 305,308
+  s_cbdce95362cca9::t_14d4209580a5e2 104-106
+skills/gridfinity-layout-tool/references/tools.md
+  s_cbdce95362cca9::t_ac9336f9ea701f 30-53
+  s_cbdce95362cca9::t_bef676409b9af5 28
+  s_cbdce95362cca9::t_6574f9065c80b3 29
+src/shared/plan/buildPlanLayout.test.ts
+  s_cbdce95362cca9::t_7e5c81b6818d0e 7,10-11
+  s_cbdce95362cca9::t_c3830655c71887 54-79
+src/shared/plan/planLink.ts
+  s_cbdce95362cca9::t_83aec55e6443f6 101-103
+  s_cbdce95362cca9::t_ae5fe537961ba5 4,8-12
+  s_cbdce95362cca9::t_b480ca3a9ecdee 41-43,47
+  s_cbdce95362cca9::t_8a7862c5562283 120
+skills/gridfinity-layout-tool/SKILL.md
+  s_cbdce95362cca9::t_bef676409b9af5 26
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_54c1c2e761ba62 419
+  s_cbdce95362cca9::t_9544e0cb83a061 401-403
+src/shared/plan/zonePack.test.ts
+  s_cbdce95362cca9::t_84ac55f1fa37a9 235-253
+  s_cbdce95362cca9::t_aa19d760a2aa62 40,140
+  s_cbdce95362cca9::t_1fff65c6089042 1-39,41-139,141-234,254-287
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_bef676409b9af5 237
+api/lib/mcp/server.ts
+  s_cbdce95362cca9::t_bef676409b9af5 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a1065aa763703500257484eeb5961e29e406c9c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+apps/docs/reference/ai-assistants.md
+  s_cbdce95362cca9::t_65ac62750f38ad 33
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_65ac62750f38ad 237
+skills/gridfinity-layout-tool/references/tools.md
+  s_cbdce95362cca9::t_65ac62750f38ad 28-53
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_bf7309cb5fb850 419
+src/shared/plan/buildPlanLayout.test.ts
+  s_cbdce95362cca9::t_167eb2e500d0fe 226-250
+src/shared/plan/zonePack.test.ts
+  s_cbdce95362cca9::t_65ac62750f38ad 474,480
+api/lib/mcp/server.ts
+  s_cbdce95362cca9::t_65ac62750f38ad 82
+src/shared/plan/buildPlanLayout.ts
+  s_cbdce95362cca9::t_0e3cb354053c58 293-296,302,304,310,367-369,374-375,377-381,383
+src/agent/tools/planLayout.ts
+  s_cbdce95362cca9::t_65ac62750f38ad 112
+src/shared/plan/planInput.ts
+  s_cbdce95362cca9::t_65ac62750f38ad 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aefde377e0de9967626ff1251e7af39cc1f01853",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
