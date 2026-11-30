@@ -340,6 +340,14 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('takes the counts of an Apply that moves many pockets, so a written change always reaches the model', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const data = { outcome: 'applied', added: 0, changed: 5000, removed: 0 };
+    expect(clientRun(pockets, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      '5000 changed'
+    );
+  });
+
   it('names the room that a tool set needs, and takes no other setting as room', () => {
     if (!pockets) throw new Error('no propose_cutout_changes');
     const refused = {

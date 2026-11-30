@@ -188,8 +188,15 @@ const PLACE_RULES: readonly {
  * A fault that the pocket had before stays only while the change leaves the
  * fields that decide it as they were.
  */
-function placeProblem(pocket: Cutout, earlier: Cutout | undefined, floor: Floor): string | null {
+function placeProblem(
+  pocket: Cutout,
+  earlier: Cutout | undefined,
+  floor: Floor,
+  arranged: boolean
+): string | null {
   for (const rule of PLACE_RULES) {
+    // The arrange checks place a pocket that an op moved, with the room that holds it.
+    if (arranged && rule.fields.includes('x')) continue;
     if (!rule.fails(pocket, floor)) continue;
     const kept =
       earlier !== undefined &&
@@ -433,7 +440,7 @@ function prepareOn(
   for (const pocket of cutoutsOf(after)) {
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
-    const place = placeProblem(pocket, was.get(pocket.id), floor);
+    const place = placeProblem(pocket, was.get(pocket.id), floor, run.moved.has(pocket.id));
     if (place !== null) return refused(named, place);
   }
   if (run.heads.size > 0) {

@@ -330,6 +330,47 @@ describe('arrangeRules', () => {
     });
   });
 
+  it('names the room for a new pocket that an op moves past the floor, not its starting place', () => {
+    useDesignerStore.getState().setParams({ cutouts: [] });
+    const input = {
+      summary: 'Add a tray and center it',
+      set: [
+        { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 5, width: 150, depth: 8 } },
+        { path: 'center.1', value: { axis: 'x' } },
+      ],
+    };
+    const refused = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    expect(refused).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', room: [{ path: 'width' }, { path: 'depth' }] },
+    });
+  });
+
+  it('measures each copy of a repeat that an op moves', () => {
+    const row = {
+      mode: 'grid' as const,
+      cols: 5,
+      rows: 1,
+      pitchX: 30,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    // Five copies 30 mm apart span 130 mm, wider than the floor: centering leaves copies past both walls.
+    useDesignerStore.getState().setParams({ cutouts: [pocket('r', 0, 5, { array: row })] });
+    const centered = prepareCutoutChanges(
+      params(),
+      { summary: 'Center', set: [{ path: 'center.1', value: { axis: 'x' } }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(centered).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', reason: expect.stringContaining('"r" past the floor') },
+    });
+  });
+
   it('places the pockets once propose_design_changes takes the room that the refusal names', () => {
     const many = Array.from({ length: 12 }, (_, i) =>
       pocket(`p${i}`, 2 + i, 2, { width: 40, depth: 25 })

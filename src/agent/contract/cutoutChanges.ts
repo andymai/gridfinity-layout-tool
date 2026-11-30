@@ -181,12 +181,9 @@ export const proposeCutoutChangesInput = z
   .strict();
 export type ProposeCutoutChangesInput = z.infer<typeof proposeCutoutChangesInput>;
 
-// A tool set adds a pocket and an engraved size for each tool, and a finger channel.
-const count = z
-  .number()
-  .int()
-  .min(0)
-  .max(CUTOUT_CHANGE_LIMITS.CHANGES * (2 * TOOL_SET_LIMITS.maxSizes + 1));
+// An arrange op can move every pocket of the floor, so the counts are bounded only
+// against a runaway number: a write that Apply made must always reach the model.
+const count = z.number().int().min(0).max(100_000);
 
 /** What the browser sends back for pocket changes that the reader saw. */
 export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
