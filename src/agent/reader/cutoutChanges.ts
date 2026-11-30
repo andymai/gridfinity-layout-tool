@@ -350,6 +350,8 @@ function applyChange(
     const pocket = newPocket.safeParse(value);
     if (!pocket.success)
       return { path, reason: parseReason(pocket.error.issues.at(0), 'the pocket', 'not a pocket') };
+    if (pocket.data.taper !== undefined && pocket.data.shape !== 'trapezoid')
+      return { path, reason: 'Only a trapezoid takes a taper.' };
     const id = rules.newId();
     added.set(head, id);
     return { params: rules.add(params, pocket.data, id) };

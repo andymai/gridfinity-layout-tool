@@ -140,7 +140,9 @@ export function CutoutShapeToolbar({
     );
 
   return (
-    <div className={vertical ? 'flex flex-col items-center gap-1' : 'flex items-center gap-2'}>
+    // The vertical strip sits in a column that clips, so its spacing decides how
+    // short a window still shows the snap controls at its foot.
+    <div className={vertical ? 'flex flex-col items-center gap-0.5' : 'flex items-center gap-2'}>
       {wrap(
         t('binDesigner.cutouts.pointerTool'),
         'V',

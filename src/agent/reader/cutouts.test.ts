@@ -455,7 +455,9 @@ describe('what the generator cuts, in the read text', () => {
     );
     expect(data.cutouts?.pockets.map((p) => p.taper)).toEqual([-0.4, null]);
     const text = lines([pocket('z', { shape: 'trapezoid', width: 20, taper: -0.4 })]);
-    expect(text).toContain('20 mm wide at its top end and 12 mm at its bottom end, 20 mm long');
+    expect(text).toContain(
+      '20 mm wide at its top end (toward +y before any turn) and 12 mm at its bottom end, 20 mm long'
+    );
     // A file without a taper cuts the default one.
     expect(readCutouts(open([pocket('d', { shape: 'trapezoid' })])).cutouts?.pockets[0].taper).toBe(
       0.5

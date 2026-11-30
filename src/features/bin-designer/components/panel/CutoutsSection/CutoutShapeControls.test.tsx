@@ -80,6 +80,27 @@ describe('CutoutShapeControls', () => {
     });
   });
 
+  // 12 × (1 − 0.4) is 7.199999999999999, which the field shows as 7.2.
+  it('writes nothing when an end width field is focused and left as it was', () => {
+    const onUpdate = vi.fn();
+    render(
+      <CutoutShapeControls
+        cutout={makeCutout({ shape: 'trapezoid', width: 12, depth: 40, taper: 0.4 })}
+        maxWidth={100}
+        maxDepth={100}
+        onUpdate={onUpdate}
+      />
+    );
+    for (const name of ['binDesigner.cutouts.topWidth', 'binDesigner.cutouts.bottomWidth']) {
+      const field = screen.getByRole('spinbutton', { name });
+      fireEvent.focus(field);
+      fireEvent.blur(field);
+      fireEvent.focus(field);
+      fireEvent.keyDown(field, { key: 'Enter' });
+    }
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
   it('renders nothing for rectangle and slot (no parametric sizing)', () => {
     const { container: rect } = renderControls(makeCutout({ shape: 'rectangle' }));
     expect(rect).toBeEmptyDOMElement();

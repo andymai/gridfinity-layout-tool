@@ -173,7 +173,7 @@ function fitOf(p: PocketSummary): string {
 function trapezoidSize(p: PocketSummary, taper: number): string {
   const top = taper >= 0 ? p.width * (1 - taper) : p.width;
   const bottom = taper >= 0 ? p.width : p.width * (1 + taper);
-  return `${n(top)} mm wide at its top end and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
+  return `${n(top)} mm wide at its top end (toward +y before any turn) and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
 }
 
 function pocketLine(p: PocketSummary): string {

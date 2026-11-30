@@ -237,6 +237,10 @@ describe('prepareCutoutChanges', () => {
       kind: 'refused',
       data: { path: 'new.1' },
     });
+    expect(run([{ path: 'new.1', value: { ...pocket, taper: 0.4 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.1', reason: 'Only a trapezoid takes a taper.' },
+    });
   });
 
   it('refuses a pocket that starts off the floor or cuts below the fill', () => {
