@@ -67,6 +67,8 @@ function samples(ring: readonly Pt[]): Pt[] {
 }
 
 const STRIDE = 1 << 20;
+/** How far past a piece of an edge its cells reach, so that rounding drops no cell it touches. */
+const CELL_EDGE_MM = 1e-9;
 
 /**
  * Where the edges of one row of cells cross the line through the row's middle,
@@ -149,17 +151,31 @@ class PocketIndex {
     this.spanY = Math.ceil((maxY - minY) / this.size) + 1;
     for (let e = 0; e < n; e++) {
       const f = this.next[e];
-      const x0 = this.cell(Math.min(this.xs[e], this.xs[f]), minX);
-      const x1 = this.cell(Math.max(this.xs[e], this.xs[f]), minX);
-      const y0 = this.cell(Math.min(this.ys[e], this.ys[f]), minY);
-      const y1 = this.cell(Math.max(this.ys[e], this.ys[f]), minY);
+      this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
+        const list = this.cells.get(key);
+        if (list === undefined) this.cells.set(key, [e]);
+        else if (list.at(-1) !== e) list.push(e);
+      });
+    }
+  }
+
+  /**
+   * Each cell that the segment from (ax, ay) to (bx, by) passes through, by
+   * key, and its near neighbours where it runs along a cell's side: pieces no
+   * longer than a cell, each with its box. A box of the whole segment would
+   * hold a slanted edge's square of cells.
+   */
+  private alongEdge(ax: number, ay: number, bx: number, by: number, visit: (key: number) => void) {
+    const pieces = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / this.size));
+    for (let k = 0; k < pieces; k++) {
+      const [px, py] = [ax + ((bx - ax) * k) / pieces, ay + ((by - ay) * k) / pieces];
+      const [qx, qy] = [ax + ((bx - ax) * (k + 1)) / pieces, ay + ((by - ay) * (k + 1)) / pieces];
+      const x0 = this.cell(Math.min(px, qx) - CELL_EDGE_MM, this.minX);
+      const x1 = this.cell(Math.max(px, qx) + CELL_EDGE_MM, this.minX);
+      const y0 = this.cell(Math.min(py, qy) - CELL_EDGE_MM, this.minY);
+      const y1 = this.cell(Math.max(py, qy) + CELL_EDGE_MM, this.minY);
       for (let ix = x0; ix <= x1; ix++) {
-        for (let iy = y0; iy <= y1; iy++) {
-          const key = ix * STRIDE + iy;
-          const list = this.cells.get(key);
-          if (list) list.push(e);
-          else this.cells.set(key, [e]);
-        }
+        for (let iy = y0; iy <= y1; iy++) visit(ix * STRIDE + iy);
       }
     }
   }
@@ -224,20 +240,20 @@ class PocketIndex {
   /** Whether the segment from `a` to `b` crosses an edge, through both, not at an end. */
   crosses(a: Pt, b: Pt): boolean {
     const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-    const x0 = Math.max(0, this.cell(Math.min(a.x, b.x), this.minX));
-    const x1 = Math.min(this.spanX - 1, this.cell(Math.max(a.x, b.x), this.minX));
-    const y0 = Math.max(0, this.cell(Math.min(a.y, b.y), this.minY));
-    const y1 = Math.min(this.spanY - 1, this.cell(Math.max(a.y, b.y), this.minY));
-    for (let ix = x0; ix <= x1; ix++) {
-      for (let iy = y0; iy <= y1; iy++) {
-        for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
-          const c = { x: this.xs[e], y: this.ys[e] };
-          const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
-          if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+    // Two edges cross only in a cell that both pass through.
+    let found = false;
+    this.alongEdge(a.x, a.y, b.x, b.y, (key) => {
+      if (found) return;
+      for (const e of this.cells.get(key) ?? []) {
+        const c = { x: this.xs[e], y: this.ys[e] };
+        const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
+        if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) {
+          found = true;
+          return;
         }
       }
-    }
-    return false;
+    });
+    return found;
   }
 
   private row(cy: number): RowCrossings {
@@ -413,7 +429,6 @@ function ringsOf(region: Region): Pt[][] {
   return [region.outline, ...region.holes].map((ring) => [...ring]);
 }
 
-/** The rings of a cleaned outline, as drawn and as the builder cuts them. */
 /**
  * A ring's curves as chords within `tolerance` of them. Unlike the editor's
  * flattening it keeps every point, however close: dropping near neighbours
@@ -460,6 +475,7 @@ function curveChords(ring: readonly PathPoint[], tolerance: number): Pt[] {
   return out;
 }
 
+/** The rings of a cleaned outline, as drawn and as the builder cuts them. */
 function cleanedRingSets(cleaned: CleanedRings): Pt[][][] {
   const rings = [cleaned.path, ...cleaned.holes];
   return [
