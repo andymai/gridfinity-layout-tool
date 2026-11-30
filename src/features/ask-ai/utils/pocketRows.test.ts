@@ -182,6 +182,11 @@ describe('pocketRows', () => {
         { path: 'align.1', from: null, to: { kind: 'align', ids: ['a', 'b'], mode: 'middleY' } },
         { path: 'distribute.1', from: null, to: { kind: 'distribute', ids: [], axis: 'vertical' } },
         { path: 'center.1', from: null, to: { kind: 'center', axis: 'both' } },
+        {
+          path: 'fit.1',
+          from: null,
+          to: { kind: 'fit', smallest: { width: 2, depth: 1.5 } },
+        },
         { path: 'cutouts.p1', from: pocket, to: { ...pocket, x: 4 } },
       ],
       t
@@ -191,6 +196,7 @@ describe('pocketRows', () => {
       ['align.1', 'Center vertically', []],
       ['distribute.1', 'Distribute vertically', []],
       ['center.1', 'Center in bin', []],
+      ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
       ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20', ['X position: 2 mm → 4 mm']],
     ]);
   });

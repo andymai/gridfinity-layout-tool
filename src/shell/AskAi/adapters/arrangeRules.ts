@@ -19,7 +19,9 @@ import {
   PACK_GAP_MM,
   binBoard,
   maskNotches,
+  packIntoBin,
 } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { isCutoutOffBoard } from '@/features/bin-designer/components/panel/CutoutsSection/offBoardCutouts';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import {
@@ -38,7 +40,6 @@ type Settings = Record<string, unknown>;
 
 const PLACE_KINDS: ReadonlySet<string> = new Set(['merge', 'wall', 'thin']);
 
-/** Where one arrange tool moves the pockets, as its control in the workspace header does. */
 /** The pockets that the ids name, with the rest of each group, as the header selects them. */
 function targetsOf(params: BinParams, ids: readonly string[] | undefined): readonly Cutout[] {
   const all = params.cutouts;
@@ -46,10 +47,62 @@ function targetsOf(params: BinParams, ids: readonly string[] | undefined): reado
   return expandSelectionToGroups(all, chosen);
 }
 
+type Size = { readonly width: number; readonly depth: number };
+type Placed = Readonly<Record<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>>>;
+
+/** Whether every copy that shows stands on the floor of the bin at `size`, packed as placed. */
+function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
+  const cutouts = params.cutouts.map((c) =>
+    c.id in placed ? translateCutoutPreview(c, placed[c.id]) : c
+  );
+  const board = binBoard({ ...params, ...size, cutouts });
+  return !copiesOf(cutouts, true).some((copy) => isCutoutOffBoard(copy.cutout, board));
+}
+
+/**
+ * The smallest bin, no larger than this one on either side, that the editor's
+ * packing holds every pocket in. The packing makes its rows as wide as the
+ * floor, and turns a shape only where it fits the floor it starts from, so
+ * each width and depth that this bin allows gets a try, smallest first.
+ * With none smaller, the pockets pack on this bin as it is.
+ */
+function smallestPacking(
+  params: BinParams,
+  turn: boolean | undefined
+): { readonly size: Size; readonly placements: Placed } {
+  const halfGrid = useDesignerStore.getState().ui.halfGridMode;
+  const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
+  const start = step;
+  const pack = (width: number, depth: number) =>
+    packIntoBin({ ...params, width, depth }, halfGrid, { turn: turn ?? true });
+  let best: { readonly size: Size; readonly placements: Placed } | null = null;
+  const area = (size: Size): number => size.width * size.depth;
+  for (let width = start; width <= params.width + 1e-9; width += step) {
+    for (let depth = start; depth <= params.depth + 1e-9; depth += step) {
+      if (best !== null && width * depth >= area(best.size)) break;
+      const packing = pack(width, depth);
+      const size = packing.size ?? { width, depth };
+      if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
+      if (!standsIn(params, size, packing.placements)) continue;
+      if (best === null || area(size) < area(best.size)) {
+        best = { size, placements: packing.placements };
+      }
+      // A deeper start at this width only packs into a deeper bin.
+      break;
+    }
+  }
+  if (best !== null) return best;
+  const here = { width: params.width, depth: params.depth };
+  return { size: here, placements: pack(here.width, here.depth).placements };
+}
+
+/** Where one arrange tool moves the pockets, as its control in the workspace header does. */
 function placements(
   params: BinParams,
   op: ArrangeOp
 ): ReadonlyMap<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>> {
+  if (op.kind === 'fit')
+    return new Map(Object.entries(smallestPacking(params, op.turn).placements));
   const targets = targetsOf(params, op.ids);
   const { innerW, innerD } = cutoutInterior(params);
   switch (op.kind) {
@@ -241,6 +294,10 @@ export function arrangeRules(
         (design, [id, patch]) => update(design, id, patch),
         params
       ),
+    smallestBin: (params, op) => {
+      const design = params as unknown as BinParams;
+      return isPartialMask(design.cellMask) ? null : smallestPacking(design, op.turn).size;
+    },
     units: (params, ids) =>
       toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,
     offFloor: (params) => {

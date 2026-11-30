@@ -57,6 +57,7 @@ describe('transcriptOf', () => {
         command: { name: 'plan', width: 412, depth: 318, unit: 'mm', holds: 'hex bits' },
       },
       { messages: [], command: { name: 'check', mode: 'designer', findings: [] } },
+      { messages: asked('Tidy my pockets.', 'Packed.'), command: { name: 'arrange' } },
     ]);
     expect(transcript.split('\n\n')).toEqual([
       'Reader: Check my layout.',
@@ -67,6 +68,9 @@ describe('transcriptOf', () => {
       'Reader: Plan my drawer.',
       'The reader ran /plan. Its fields, as data: {"width":412,"depth":318,"unit":"mm","holds":"hex bits"}',
       'Ask AI: Here is a plan.',
+      'Reader: Tidy my pockets.',
+      'The reader ran /arrange.',
+      'Ask AI: Packed.',
     ]);
   });
 });

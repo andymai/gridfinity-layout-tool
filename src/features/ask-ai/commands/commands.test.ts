@@ -55,7 +55,9 @@ describe('the command registry', () => {
       'compact',
       'help',
       'check',
+      'arrange',
     ]);
+    expect(commandsFor('layout').map((command) => command.name)).not.toContain('arrange');
     expect(menuCommands('/', 'layout')).toHaveLength(5);
     expect(menuCommands('/c', 'layout').map((command) => command.name)).toEqual([
       'compact',
@@ -118,5 +120,21 @@ describe('the command registry', () => {
     expect(on.compact).toHaveBeenCalledWith('the drawer size');
     on.compact.mockReturnValueOnce(false);
     expect(compact.run('', '/compact', on)).toBe('askAi.command.compactNothing');
+  });
+});
+
+describe('/arrange', () => {
+  it('asks with the typed question and the arrange command', () => {
+    const asked: unknown[] = [];
+    const host = {
+      newChat: () => undefined,
+      showHelp: () => undefined,
+      compact: () => false,
+      ask: (question: string, command?: unknown) => asked.push([question, command]),
+      check: () => undefined,
+    };
+    const arrange = ASK_AI_COMMANDS.find((entry) => entry.name === 'arrange');
+    expect(arrange?.run('', '/arrange', host)).toBeNull();
+    expect(asked).toEqual([['/arrange', { name: 'arrange' }]]);
   });
 });

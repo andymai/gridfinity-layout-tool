@@ -5,6 +5,7 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
@@ -14,6 +15,7 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
 import { MIN_MATERIAL_MM } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
+import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
@@ -119,6 +121,10 @@ describe('arrangeRules', () => {
       expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
     );
     expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+    expect(CUTOUT_CHANGE_LIMITS.BIN_UNITS).toEqual({
+      min: DESIGNER_CONSTRAINTS.MIN_DIMENSION,
+      max: DESIGNER_CONSTRAINTS.MAX_DIMENSION,
+    });
   });
 
   it('refuses an op that puts a pocket on another one, which the checks leave alone as drawn', () => {
@@ -328,6 +334,179 @@ describe('arrangeRules', () => {
       grows: true,
       fits: false,
     });
+  });
+
+  it('names the room for a new pocket that an op moves past the floor, not its starting place', () => {
+    useDesignerStore.getState().setParams({ cutouts: [] });
+    const input = {
+      summary: 'Add a tray and center it',
+      set: [
+        { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 5, width: 150, depth: 8 } },
+        { path: 'center.1', value: { axis: 'x' } },
+      ],
+    };
+    const refused = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    expect(refused).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', room: [{ path: 'width' }, { path: 'depth' }] },
+    });
+  });
+
+  it('measures each copy of a repeat that an op moves', () => {
+    const row = {
+      mode: 'grid' as const,
+      cols: 5,
+      rows: 1,
+      pitchX: 30,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    // Five copies 30 mm apart span 130 mm, wider than the floor: centering leaves copies past both walls.
+    useDesignerStore.getState().setParams({ cutouts: [pocket('r', 0, 5, { array: row })] });
+    const centered = prepareCutoutChanges(
+      params(),
+      { summary: 'Center', set: [{ path: 'center.1', value: { axis: 'x' } }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(centered).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', reason: expect.stringContaining('"r" past the floor') },
+    });
+  });
+
+  // Each pocket's own box against the floor at a size, apart from the floor check that the rules use.
+  const holds = (design: Settings, size: { width: number; depth: number }) => {
+    const { innerW, innerD } = cutoutInterior({ ...DEFAULT_BIN_PARAMS, ...size });
+    return cutouts(design).every((c) => {
+      const b = getRotatedBounds(c);
+      return (
+        b.minX >= -1e-6 && b.minY >= -1e-6 && b.maxX <= innerW + 1e-6 && b.maxY <= innerD + 1e-6
+      );
+    });
+  };
+  const squares = (n: number) =>
+    Array.from({ length: n }, (_, i) =>
+      pocket(`p${i}`, 2 + (i % 5) * 24, 2 + Math.floor(i / 5) * 24, { width: 20, depth: 20 })
+    );
+
+  it.each([
+    ['12 squares on a 4 x 4 bin', 4, 4, 12],
+    ['40 squares on a 6 x 6 bin', 6, 6, 40],
+  ])(
+    'finds a bin no larger than this one for %s, and the pockets stand in it',
+    (_, width, depth, n) => {
+      useDesignerStore.getState().setParams({ width, depth, cutouts: squares(n) });
+      const input = { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] };
+      const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+      if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+      const room = packed.room ?? [];
+      const size = {
+        width: room.find((c) => c.path === 'width')?.value ?? width,
+        depth: room.find((c) => c.path === 'depth')?.value ?? depth,
+      };
+      expect(size.width).toBeLessThanOrEqual(width);
+      expect(size.depth).toBeLessThanOrEqual(depth);
+      expect(holds(packed.params, size)).toBe(true);
+    }
+  );
+
+  it('names no smaller bin that the pockets do not stand in once an op after the fit moves them', () => {
+    useDesignerStore.getState().setParams({ width: 6, depth: 5, cutouts: squares(2) });
+    const input = {
+      summary: 'Pack and center',
+      set: [
+        { path: 'fit.1', value: {} },
+        { path: 'center.1', value: { axis: 'both' } },
+      ],
+    };
+    const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    if (packed.room === undefined) return;
+    const size = {
+      width: packed.room.find((c) => c.path === 'width')?.value ?? 6,
+      depth: packed.room.find((c) => c.path === 'depth')?.value ?? 5,
+    };
+    expect(holds(packed.params, size)).toBe(true);
+  });
+
+  it('finds the smaller bin that a turned pocket fits, deeper than the first probe', () => {
+    // 70 mm across fits neither way on a 1 x 1 floor, but turned it fits a 1 x 2 one.
+    useDesignerStore.getState().setParams({
+      width: 1,
+      depth: 3,
+      cutouts: [pocket('long', 2, 2, { width: 70, depth: 10 })],
+    });
+    const packed = prepareCutoutChanges(
+      params(),
+      { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(packed).toMatchObject({
+      kind: 'preview',
+      room: [
+        { path: 'width', value: 1 },
+        { path: 'depth', value: 2 },
+      ],
+    });
+  });
+
+  it('gives an op the place of a pocket that an earlier change set, so it names the room', () => {
+    useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5)] });
+    const input = {
+      summary: 'Widen, place, then center',
+      set: [
+        { path: 'a.width', value: 150 },
+        { path: 'a.x', value: 2 },
+        { path: 'center.1', value: { axis: 'x' } },
+      ],
+    };
+    expect(prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', room: [{ path: 'width' }, { path: 'depth' }] },
+    });
+  });
+
+  it('keeps a pocket that an op moved in the collision checks after a change sets its x', () => {
+    useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5), pocket('b', 40, 5)] });
+    const input = {
+      summary: 'Center, then line up',
+      set: [
+        { path: 'center.1', value: { ids: ['a'], axis: 'y' } },
+        { path: 'a.x', value: 40 },
+        { path: 'a.y', value: 5 },
+      ],
+    };
+    expect(prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('run into each other') },
+    });
+  });
+
+  it('packs for the smallest bin, and the design tool takes the bin that it names', () => {
+    useDesignerStore.getState().setParams({
+      width: 6,
+      depth: 5,
+      cutouts: [pocket('a', 150, 120), pocket('b', 40, 90)],
+    });
+    const input = { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] };
+    const packed = prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES));
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    const room = packed.room ?? [];
+    expect(room.map((change) => change.path)).toEqual(['width', 'depth']);
+    const shrunk = prepareDesignChanges(
+      packed.params,
+      { summary: 'Shrink', target: 'open', set: room },
+      DESIGN_RULES
+    );
+    if (shrunk.kind !== 'preview') throw new Error(JSON.stringify(shrunk));
+    // At that size, the pockets sit on the floor, and a second fit names no smaller bin.
+    expect(cutoutRules(DESIGN_RULES).offFloor(shrunk.params).ids).toEqual([]);
+    const again = prepareCutoutChanges(shrunk.params, input, cutoutRules(DESIGN_RULES));
+    expect(again).toMatchObject({ kind: 'preview' });
+    expect(again).not.toHaveProperty('room');
   });
 
   it('places the pockets once propose_design_changes takes the room that the refusal names', () => {

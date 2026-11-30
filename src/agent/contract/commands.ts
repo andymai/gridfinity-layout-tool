@@ -35,7 +35,10 @@ const checkCommand = z
   })
   .strict();
 
-export const askCommand = z.union([planCommand, checkCommand]);
+/** /arrange: the pockets of the open design, arranged with the cutout editor's own tools. */
+const arrangeCommand = z.object({ name: z.literal('arrange') }).strict();
+
+export const askCommand = z.union([planCommand, checkCommand, arrangeCommand]);
 export type AskCommand = z.infer<typeof askCommand>;
 export type PlanCommand = z.infer<typeof planCommand>;
 export type CheckCommand = z.infer<typeof checkCommand>;

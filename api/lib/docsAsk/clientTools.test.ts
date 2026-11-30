@@ -340,6 +340,39 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
       content: CUTOUT_CHANGES_UNAVAILABLE,
     });
   });
+  it('names the smaller bin that a fit leaves, as a design change the reader can ask for', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const room = [
+      { path: 'width', value: 2 },
+      { path: 'depth', value: 1 },
+    ];
+    const data = { outcome: 'applied', added: 0, changed: 2, removed: 0, room };
+    expect(clientRun(pockets, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      'call propose_design_changes with target "open" and set [{"path":"width","value":2},{"path":"depth","value":1}]'
+    );
+    // Only a width and a depth that the designer takes, in that order.
+    for (const bad of [
+      [room[1], room[0]],
+      [room[0]],
+      [...room, { path: 'height', value: 3 }],
+      [{ path: 'width', value: 2.3 }, room[1]],
+      [{ path: 'width', value: 40 }, room[1]],
+    ]) {
+      const refused = { ...data, room: bad };
+      expect(
+        clientRun(pockets, input, { callId: 'c', status: 'shared', data: refused })
+      ).toBeNull();
+    }
+  });
+
+  it('takes the counts of an Apply that moves many pockets, so a written change always reaches the model', () => {
+    if (!pockets) throw new Error('no propose_cutout_changes');
+    const data = { outcome: 'applied', added: 0, changed: 5000, removed: 0 };
+    expect(clientRun(pockets, input, { callId: 'c', status: 'shared', data })?.content).toContain(
+      '5000 changed'
+    );
+  });
+
   it('names the room that a tool set needs, and takes no other setting as room', () => {
     if (!pockets) throw new Error('no propose_cutout_changes');
     const refused = {

@@ -2,10 +2,12 @@ import { ARRANGE_OPS, CUTOUT_CHANGE_LIMITS, arrangeOps } from '@/agent/contract'
 import type {
   ArrangeOp,
   ArrangeOpKind,
+  BinRoom,
   ProposeCutoutChangesData,
   RoomChange,
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
+import type { DesignRules } from './designChanges';
 
 type Settings = Record<string, unknown>;
 
@@ -30,6 +32,11 @@ type Size = { readonly width: number; readonly depth: number };
 export interface ArrangeRules {
   /** The design after one of the editor's arrange tools, on whole groups. */
   arrange(params: Settings, op: ArrangeOp): Settings;
+  /**
+   * The smallest bin that the editor's packing holds every pocket in, or null
+   * for a bin that cannot change size, such as one with a custom footprint.
+   */
+  smallestBin(params: Settings, op: Extract<ArrangeOp, { kind: 'fit' }>): Size | null;
   /** How many units an op on these ids moves as one: a group counts once. */
   units(params: Settings, ids: readonly string[]): number;
   /**
@@ -86,6 +93,10 @@ const MIN_UNITS: Readonly<Partial<Record<ArrangeOpKind, number>>> = { align: 2, 
 export interface ArrangeRun {
   readonly heads: Set<string>;
   readonly moved: Map<string, string>;
+  /** The smallest bin of each fit op, by its path. */
+  readonly fits: Map<string, Size>;
+  /** Moved pockets whose place a later single change set, which its own rules check too. */
+  readonly placed: Set<string>;
 }
 
 /**
@@ -112,7 +123,8 @@ export function runArrangeOp(
     };
   }
   // A read lists each repeat under one id, so the same id can come twice.
-  const ids = parsed.data.ids ? [...new Set(parsed.data.ids)] : undefined;
+  const listed = 'ids' in parsed.data ? parsed.data.ids : undefined;
+  const ids = listed ? [...new Set(listed)] : undefined;
   const op = { ...parsed.data, kind, ...(ids ? { ids } : {}) } as ArrangeOp;
   const list = cutoutsOf(params);
   const known = new Set(list.map((c) => c.id));
@@ -127,10 +139,25 @@ export function runArrangeOp(
       reason: `${kind} needs ${least} or more pockets or groups, and a group counts as one. These ids name fewer.`,
     };
   }
+  if (op.kind === 'fit') {
+    const smallest = rules.smallestBin(params, op);
+    if (smallest === null) {
+      return {
+        path,
+        reason:
+          'This bin has a custom footprint, which this tool does not size. Use arrange.<n> to pack the pockets on it.',
+      };
+    }
+    run.fits.set(head, smallest);
+  }
   const next = rules.arrange(params, op);
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
   for (const c of cutoutsOf(next)) {
-    if (was.get(c.id) !== placeOf(c)) run.moved.set(c.id, head);
+    if (was.get(c.id) !== placeOf(c)) {
+      run.moved.set(c.id, head);
+      // The op places it now, whatever an earlier change set.
+      run.placed.delete(c.id);
+    }
   }
   run.heads.add(head);
   return { params: next };
@@ -140,6 +167,7 @@ const key = (issue: PlaceIssue): string =>
   `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
 
 const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
+  fit: 'Arrange the pockets with arrange.<n> and a larger gap, or move them apart with x and y.',
   arrange:
     'Give a larger gap, arrange every pocket together by leaving ids out, or move the pockets apart with x and y.',
   align: 'Align other pockets, or move the pockets apart with x and y.',
@@ -277,15 +305,50 @@ export function arrangeProblem(
   return { path: by, reason: issueReason(added, by) };
 }
 
-/** The ops of the changes, in order, for the card. */
+/** The ops of the changes, in order, for the card: a fit with its smallest bin. */
 export function opChanges(
-  set: readonly { readonly path: string; readonly value: unknown }[]
+  set: readonly { readonly path: string; readonly value: unknown }[],
+  fits: ReadonlyMap<string, Size>
 ): { readonly path: string; readonly from: null; readonly to: unknown }[] {
   return set
     .filter((change) => isArrangeHead(change.path))
-    .map((change) => ({
-      path: change.path,
-      from: null,
-      to: { kind: change.path.split('.')[0], ...(change.value as object) },
-    }));
+    .map((change) => {
+      const smallest = fits.get(change.path);
+      return {
+        path: change.path,
+        from: null,
+        to: {
+          kind: change.path.split('.')[0],
+          ...(change.value as object),
+          ...(smallest ? { smallest } : {}),
+        },
+      };
+    });
+}
+
+/**
+ * The smaller bin that a fit leaves the pockets in, as propose_design_changes
+ * takes it, when the design that Apply writes stands in it: the designer
+ * takes the size, every copy stays on the floor, and no check is added.
+ */
+export function fitRoom(
+  after: Settings,
+  fits: ReadonlyMap<string, Size>,
+  rules: ArrangeRules & { readonly design: DesignRules }
+): BinRoom | undefined {
+  const smallest = [...fits.values()].at(-1);
+  if (smallest === undefined) return undefined;
+  const current = { width: Number(after.width), depth: Number(after.depth) };
+  const within = smallest.width <= current.width && smallest.depth <= current.depth;
+  const smaller = smallest.width < current.width || smallest.depth < current.depth;
+  if (!within || !smaller) return undefined;
+  const shrunk = rules.design.write(after, { ...smallest });
+  if (rules.design.check(shrunk) !== null) return undefined;
+  if (rules.offFloor(shrunk).ids.length > 0) return undefined;
+  const everyPocket = new Map(cutoutsOf(after).map((c) => [c.id, '']));
+  if (addedIssue(rules.issues(after), rules.issues(shrunk), everyPocket)) return undefined;
+  return [
+    { path: 'width', value: smallest.width },
+    { path: 'depth', value: smallest.depth },
+  ];
 }
