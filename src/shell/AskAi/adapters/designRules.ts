@@ -16,6 +16,7 @@ import {
   validateBinParams,
   validateCompartmentSizes,
 } from '@/features/bin-designer/utils/validation';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import type { TFunction } from '@/i18n';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
 import { validateMask } from '@/shared/utils/cellMask';
@@ -296,6 +297,31 @@ function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinPara
   return { ...patch, compartments };
 }
 
+/** The paths that name the cutout fill. */
+export const FILL_PATHS: ReadonlySet<string> = new Set(['cutoutConfig', 'cutoutConfig.topOffset']);
+
+/**
+ * The fill that a change names, kept over the fill that a new size holds, in
+ * the range of the fill control. The control writes `topOffset` with
+ * `updateCutoutConfig`, which holds no fill, so a size change and then a fill
+ * change end with the fill as set. A whole `cutoutConfig` names the fill only
+ * when it moves it.
+ */
+function namedFill(
+  base: BinParams,
+  set: BinParams,
+  patch: Settings,
+  named: readonly string[]
+): number | null {
+  const fill = (patch.cutoutConfig as Partial<BinParams['cutoutConfig']> | undefined)?.topOffset;
+  if (typeof fill !== 'number') return null;
+  const names =
+    named.includes('cutoutConfig.topOffset') ||
+    (named.includes('cutoutConfig') && fill !== base.cutoutConfig.topOffset);
+  if (!names) return null;
+  return Math.min(Math.max(0, fill), maxCutoutTopOffsetMm(cutoutWallHeightMm(set)));
+}
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -312,9 +338,12 @@ export function designRules(options: {
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
-    write: (params, patch) => {
+    write: (params, patch, named = []) => {
       const base = asParams(params);
-      const written = paramsAfterSet(base, withGrid(base, patch));
+      const set = paramsAfterSet(base, withGrid(base, patch));
+      const fill = namedFill(base, set, patch, named);
+      const written =
+        fill === null ? set : { ...set, cutoutConfig: { ...set.cutoutConfig, topOffset: fill } };
       return withStoreSyncs(written) as unknown as Settings;
     },
   };

@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook } from '@testing-library/react';
+import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
+import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
@@ -210,6 +213,81 @@ describe('the design that Apply stores', () => {
       style: 'solid',
       base: { solid: true },
     });
+  });
+
+  it('keeps a fill that the change names on a fill held from the floor, as the card shows it', async () => {
+    const config = useDesignerStore.getState().params.cutoutConfig;
+    useDesignerStore
+      .getState()
+      .setParams({ cutoutConfig: { ...config, fillReference: 'floor', topOffset: 5 } });
+    const alone = await prepared(call([{ path: 'cutoutConfig.topOffset', value: 3 }]));
+    expect(await applyDesignCall(alone, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params.cutoutConfig.topOffset).toBe(3);
+
+    const raised = await prepared(
+      call([
+        { path: 'height', value: 5 },
+        { path: 'cutoutConfig.topOffset', value: 3 },
+      ])
+    );
+    expect(await applyDesignCall(raised, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params).toMatchObject({
+      height: 5,
+      cutoutConfig: { fillReference: 'floor', topOffset: 3 },
+    });
+  });
+
+  it('writes no named fill when a sync during the write moves the wall from the card', async () => {
+    // A design with units that are not the layout's, and a sync that puts the layout's back
+    // during setParams, as the DesignerPage does.
+    const config = useDesignerStore.getState().params.cutoutConfig;
+    useDesignerStore.getState().setParams({
+      heightUnitMm: 25,
+      cutoutConfig: { ...config, fillReference: 'floor', topOffset: 5 },
+    });
+    const card = await prepared(
+      call([
+        { path: 'height', value: 4 },
+        { path: 'cutoutConfig.topOffset', value: 50 },
+      ])
+    );
+    const stop = useDesignerStore.subscribe((state) => {
+      if (state.params.heightUnitMm !== 7)
+        useDesignerStore.setState({ params: { ...state.params, heightUnitMm: 7 } });
+    });
+    try {
+      await applyDesignCall(card, createCqrsMutations(commandBus));
+    } finally {
+      stop();
+    }
+    const params = useDesignerStore.getState().params;
+    expect(params.heightUnitMm).toBe(7);
+    expect(params.cutoutConfig.topOffset).toBeLessThanOrEqual(
+      maxCutoutTopOffsetMm(cutoutWallHeightMm(params))
+    );
+  });
+
+  it('refuses a new height unit with a rim fill past the old wall before the preview, with the units mounted', async () => {
+    renderHook(() => useSyncPhysicalUnits());
+    const config = useDesignerStore.getState().params.cutoutConfig;
+    useDesignerStore
+      .getState()
+      .setParams({ cutoutConfig: { ...config, fillReference: 'floor', topOffset: 5 } });
+    const before = useDesignerStore.getState().params;
+    const card = await prepared(
+      call([
+        { path: 'heightUnitMm', value: 25 },
+        { path: 'cutoutConfig.fillReference', value: 'rim' },
+        { path: 'cutoutConfig.topOffset', value: 50 },
+      ])
+    );
+    expect(card.data).toBeNull();
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'heightUnitMm' });
+    expect(useDesignerStore.getState().params).toBe(before);
   });
 
   it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {

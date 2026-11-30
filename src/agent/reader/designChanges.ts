@@ -28,8 +28,12 @@ export interface DesignRules {
   check(params: Settings): { readonly path: string | null; readonly reason: string } | null;
   /** The settings of a new design. */
   defaults(): Settings;
-  /** The design that the designer stores when it writes `patch` over `params`. */
-  write(params: Settings, patch: Settings): Settings;
+  /**
+   * The design that the designer stores when it writes `patch` over `params`.
+   * `named` holds the paths that the change sets, which the write keeps as set
+   * where the designer's own control for that setting would.
+   */
+  write(params: Settings, patch: Settings, named?: readonly string[]): Settings;
   /**
    * The limits of the numbers that size what the write builds, such as the
    * compartment grid, checked before the write runs.
@@ -42,7 +46,9 @@ export interface DesignRules {
 // The cutout editor owns the cutouts and their files; the grid's second pitch
 // and the nozzle are not design settings.
 const CUTOUT_PATHS = ['cutouts', 'lid.cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'];
-const LOCKED_PATHS = [...CUTOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];
+// The open layout sets these, and the designer page puts the layout's value back on each write.
+const LAYOUT_PATHS = ['gridUnitMm', 'heightUnitMm', 'magnetAnchor', 'base.lowProfile'];
+const LOCKED_PATHS = [...CUTOUT_PATHS, ...LAYOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];
 const LOCKED_KEYS: ReadonlySet<string> = new Set(LOCKED_PATHS.filter((p) => !p.includes('.')));
 // Settings whose shape the designer panel builds: a custom footprint, floor
 // inserts, and the cell layout of the compartments with what keys on it. The
@@ -96,10 +102,15 @@ function panelReason(path: string): string | null {
     : `${panel} is a setting that the designer panel builds, so this tool does not set it.`;
 }
 
-const lockedReason = (locked: string): string =>
-  CUTOUT_PATHS.includes(locked)
-    ? `${locked} belongs to the cutout editor, so this tool keeps it as it is.`
-    : `${locked} is not a setting that this tool changes.`;
+function lockedReason(locked: string): string {
+  if (CUTOUT_PATHS.includes(locked)) {
+    return `${locked} belongs to the cutout editor, so this tool keeps it as it is.`;
+  }
+  if (LAYOUT_PATHS.includes(locked)) {
+    return `${locked} follows the open layout, and the designer puts the layout's value back. Ask the reader to change it in the layout's settings.`;
+  }
+  return `${locked} is not a setting that this tool changes.`;
+}
 
 const kindOf = (value: unknown): string =>
   value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value;
@@ -231,6 +242,33 @@ const covers = (path: string, other: string): boolean =>
   path === other || other.startsWith(`${path}.`) || path.startsWith(`${other}.`);
 
 /**
+ * Why the write did not keep the value at `path`. The refusal names a later
+ * call only when one, made on the design after the other changes, keeps it.
+ */
+function overwrittenReason(
+  path: string,
+  intended: unknown,
+  after: Settings,
+  rules: DesignRules
+): string {
+  const written = JSON.stringify(valueAt(after, path) ?? null);
+  const later = prepare(
+    after,
+    { summary: 'A later call', target: 'open', set: [{ path, value: intended }] },
+    rules,
+    false
+  );
+  if (later.kind === 'preview') {
+    return `The designer would write ${written} here with the other changes. Make this change in a later call.`;
+  }
+  if (later.data.outcome === 'refused' && later.data.path === path) {
+    return `The designer would write ${written} here, since it derives this setting from the others, and a later call would not keep it either. Leave it out, or change the settings that it follows.`;
+  }
+  const reason = later.data.outcome === 'refused' ? later.data.reason : '';
+  return `The designer would write ${written} here with the other changes. A later call with only this change is refused too: ${reason}`;
+}
+
+/**
  * Runs proposed design changes on the open design's settings, or on a new
  * design's defaults: each path must name a setting that a change may set, with
  * a value of the kind the setting holds, the designer's migration must keep
@@ -241,6 +279,15 @@ export function prepareDesignChanges(
   open: Settings | null,
   input: unknown,
   rules: DesignRules
+): PreparedDesign {
+  return prepare(open, input, rules, true);
+}
+
+function prepare(
+  open: Settings | null,
+  input: unknown,
+  rules: DesignRules,
+  probeLater: boolean
 ): PreparedDesign {
   const parsed = proposeDesignChangesInput.safeParse(input);
   if (!parsed.success) {
@@ -303,9 +350,13 @@ export function prepareDesignChanges(
     }
   }
   const keys = [...new Set([...Object.keys(base), ...Object.keys(cleaned)])];
+  // A named setting goes in even at its old value, so the write can keep it as named.
+  const named = new Set(paths.map((path) => path.split('.')[0]));
   const patch = Object.fromEntries(
     keys
-      .filter((key) => !LOCKED_KEYS.has(key) && !sameSettings(base[key], cleaned[key]))
+      .filter(
+        (key) => !LOCKED_KEYS.has(key) && (named.has(key) || !sameSettings(base[key], cleaned[key]))
+      )
       .map((key) => [key, cleaned[key]])
   );
   // A change to a whole object, such as the lid, must leave the cutouts in it as
@@ -318,18 +369,17 @@ export function prepareDesignChanges(
   if (limit !== null) return refused(limit.path, limit.reason);
   let after: Settings;
   try {
-    after = rules.write(base, patch);
+    after = rules.write(base, patch, paths);
   } catch {
     return refused(null, 'The designer could not write these settings.');
   }
   for (const path of paths) {
     const intended = valueAt(params, path);
-    const written = valueAt(after, path);
-    if (intended !== undefined && !sameSettings(written, intended)) {
-      return refused(
-        path,
-        `The designer would write ${JSON.stringify(written ?? null)} here with the other changes. Make this change in a later call.`
-      );
+    if (intended !== undefined && !sameSettings(valueAt(after, path), intended)) {
+      const reason = probeLater
+        ? overwrittenReason(path, intended, after, rules)
+        : 'The designer would write another value here.';
+      return refused(path, reason);
     }
   }
   let problem: ReturnType<DesignRules['check']>;
