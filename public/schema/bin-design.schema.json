@@ -1214,7 +1214,7 @@
       "required": ["family", "units", "sizes", "style", "clearanceMm", "labelSizeMm"],
       "properties": {
         "family": {
-          "enum": ["combinationWrench"],
+          "enum": ["combinationWrench", "hexKey"],
           "x-constant": { "enum": "TOOL_FAMILY_IDS" },
           "description": "The tool family, which picks the outline and the size table."
         },

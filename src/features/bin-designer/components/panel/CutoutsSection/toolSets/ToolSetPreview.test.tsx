@@ -28,4 +28,27 @@ describe('ToolSetPreview', () => {
     expect(svg.textContent).toContain('10');
     expect(svg.textContent).toContain('13');
   });
+
+  it('turns a tilted channel as the generator tilts it', () => {
+    let n = 0;
+    const set = generateToolSet(
+      {
+        family: 'hexKey',
+        units: 'sae',
+        sizes: [...(TOOL_FAMILIES.hexKey.presets.sae.at(1) ?? [])],
+        style: 'flat',
+        clearanceMm: 0.4,
+        labelSizeMm: 5,
+        fingerChannel: true,
+      },
+      TOOL_FAMILIES.hexKey,
+      { setId: 's', idFor: () => `c${n++}`, names: { pocket: (s) => s, channel: '' } }
+    );
+    const channel = set?.cutouts.find((c) => c.shape === 'slot');
+    if (!set || !channel) throw new Error('expected a set with a channel');
+    render(<ToolSetPreview set={set} />);
+    const rect = screen.getByTestId('tool-set-preview').querySelector('rect');
+    expect(channel.rotation).not.toBe(0);
+    expect(rect?.getAttribute('transform')).toMatch(new RegExp(`^rotate\\(${channel.rotation} `));
+  });
 });

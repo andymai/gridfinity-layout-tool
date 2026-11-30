@@ -9,6 +9,8 @@ sources:
   - src/shared/toolSets/generateToolSet.ts
   - src/shared/toolSets/nestLayout.ts
   - src/shared/toolSets/wrenchOutline.ts
+  - src/shared/toolSets/hexKeyLayout.ts
+  - src/shared/toolSets/hexKeyOutline.ts
   - src/shared/toolSets/catalog.ts
   - src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetDialog.tsx
   - src/features/bin-designer/components/panel/CutoutsSection/toolSets/useToolSets.ts
@@ -70,3 +72,15 @@ An update replaces the changes you made by hand to the set's pockets. To keep a 
 :::
 
 You can add a second set to the same bin, for example metric and SAE wrenches side by side. Each set has its own <Ui k="binDesigner.toolSets.edit" />.
+
+## A hex key set
+
+The same window makes a holder for L-shaped hex keys (Allen keys).
+
+1. In the window, click <Ui k="binDesigner.toolSets.family.hexKey" />.
+2. Pick <Ui k="binDesigner.toolSets.unitsMetric" /> or <Ui k="binDesigner.toolSets.unitsSae" />, then pick your sizes.
+3. Click <Ui k="binDesigner.toolSets.add" />.
+
+The keys nest L inside L, with the largest key on the outside. The bin designer engraves each size past the tip of its long arm. The finger channel crosses the long arms. It stops 1 mm above the floor of the deepest pocket, so a fingertip gets under the thin keys.
+
+The pockets use the largest sizes in ISO 2936 (metric) and ASME B18.3 (SAE) for standard short-arm keys. Long-arm keys do not fit these pockets.

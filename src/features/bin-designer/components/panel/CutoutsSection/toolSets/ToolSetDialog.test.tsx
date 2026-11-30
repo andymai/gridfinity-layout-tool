@@ -53,6 +53,21 @@ describe('ToolSetDialog', () => {
     expect(screen.getByRole('button', { name: '1/2', pressed: true })).toBeInTheDocument();
   });
 
+  it('adds a hex key set from its own table, and says which keys it fits', () => {
+    render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Hex keys' }));
+    expect(screen.getByRole('button', { name: '2.5', pressed: true })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '24' })).toBeNull();
+    expect(screen.getByText(/standard short-arm keys/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add set' }));
+
+    const [set] = Object.values(useDesignerStore.getState().params.cutoutToolSets ?? {});
+    expect(set).toMatchObject({ family: 'hexKey', units: 'metric' });
+    expect(set?.sizes).toContain('2.5');
+    const names = useDesignerStore.getState().params.cutouts.map((c) => c.name);
+    expect(names).toContain('2.5 mm hex key');
+  });
+
   it('cannot add a set with no sizes', () => {
     render(<ToolSetDialog setId={null} onClose={vi.fn()} />);
     for (const on of screen.getAllByRole('button', { pressed: true })) fireEvent.click(on);

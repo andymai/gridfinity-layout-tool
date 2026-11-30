@@ -29,9 +29,11 @@ const spec: ToolSetSpec = {
   fingerChannel: true,
 };
 
-function toolSetBin(): Partial<BinParams> {
+const hexKeys: ToolSetSpec = { ...spec, family: 'hexKey', sizes: ['2', '4', '8'] };
+
+function toolSetBin(spec: ToolSetSpec): Partial<BinParams> {
   let n = 0;
-  const set = generateToolSet(spec, TOOL_FAMILIES.combinationWrench, {
+  const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
     setId: 'set',
     idFor: () => `c${n++}`,
     names: { pocket: (s) => `${s} mm`, channel: 'Channel' },
@@ -58,7 +60,7 @@ function dropAt(result: MeshData, params: BinParams, x: number, y: number): numb
 
 export const toolSets = [
   defineScenario('toolSets', 'a metric wrench set: box ends deeper than handles', {
-    params: toolSetBin(),
+    params: toolSetBin(spec),
     forExport: true,
     assert: 'structural',
     customAssert: (result, params) => {
@@ -83,6 +85,32 @@ export const toolSets = [
           0
         );
       }
+    },
+  }),
+  defineScenario('toolSets', 'a metric hex key set: each L cut to its key, the channel across', {
+    params: toolSetBin(hexKeys),
+    forExport: true,
+    assert: 'structural',
+    customAssert: (result, params) => {
+      const pockets = params.cutouts.filter((c) => c.shape === 'path');
+      expect(pockets.map((c) => c.cutDepth)).toEqual([2.25, 4.53, 9.09]);
+      for (const pocket of pockets) {
+        // The outside corner is the pocket's lowest left point, each arm a key wide.
+        const half = pocket.cutDepth / 2;
+        const longArm = dropAt(result, params, pocket.x + pocket.width - 3, pocket.y + half);
+        const shortArm = dropAt(result, params, pocket.x + half, pocket.y + pocket.depth - 3);
+        expect(longArm).toBeCloseTo(pocket.cutDepth, 0);
+        expect(shortArm).toBeCloseTo(pocket.cutDepth, 0);
+      }
+      const channel = params.cutouts.find((c) => c.shape === 'slot');
+      if (!channel) throw new Error('expected a channel');
+      // In the wall between the two largest keys' long arms.
+      const [, middle, outer] = pockets;
+      const wallY = (outer.y + outer.cutDepth + middle.y) / 2;
+      expect(dropAt(result, params, channel.x + channel.width / 2, wallY)).toBeCloseTo(
+        channel.cutDepth,
+        0
+      );
     },
   }),
 ];

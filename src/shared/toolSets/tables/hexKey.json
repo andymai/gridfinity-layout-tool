@@ -1,0 +1,302 @@
+{
+  "method": "Every value is the standard's maximum, so a pocket holds any key that conforms. Arm width and pocket depth: the largest width across corners, which covers a key lying on a flat or on a corner. Arm lengths run from the outside of the bend to each tip. Inch values are converted to mm and rounded up to 0.01 mm.",
+  "sources": {
+    "metric": [
+      "ISO 2936:2014, Table 1: width across corners, and the arm lengths l1 (standard series) and l2"
+    ],
+    "sae": [
+      "ASME B18.3-2012, Table 17: width across corners Y, the short arm B, and the long arm C of the short arm series"
+    ]
+  },
+  "metric": [
+    {
+      "key": "1.3",
+      "acrossFlatsMm": 1.3,
+      "acrossCornersMm": 1.42,
+      "longArmMm": 41,
+      "shortArmMm": 13
+    },
+    {
+      "key": "1.5",
+      "acrossFlatsMm": 1.5,
+      "acrossCornersMm": 1.68,
+      "longArmMm": 46.5,
+      "shortArmMm": 15.5
+    },
+    {
+      "key": "2",
+      "acrossFlatsMm": 2,
+      "acrossCornersMm": 2.25,
+      "longArmMm": 52,
+      "shortArmMm": 18
+    },
+    {
+      "key": "2.5",
+      "acrossFlatsMm": 2.5,
+      "acrossCornersMm": 2.82,
+      "longArmMm": 58.5,
+      "shortArmMm": 20.5
+    },
+    {
+      "key": "3",
+      "acrossFlatsMm": 3,
+      "acrossCornersMm": 3.39,
+      "longArmMm": 66,
+      "shortArmMm": 23
+    },
+    {
+      "key": "3.5",
+      "acrossFlatsMm": 3.5,
+      "acrossCornersMm": 3.96,
+      "longArmMm": 69.5,
+      "shortArmMm": 25.5
+    },
+    {
+      "key": "4",
+      "acrossFlatsMm": 4,
+      "acrossCornersMm": 4.53,
+      "longArmMm": 74,
+      "shortArmMm": 29
+    },
+    {
+      "key": "4.5",
+      "acrossFlatsMm": 4.5,
+      "acrossCornersMm": 5.1,
+      "longArmMm": 80,
+      "shortArmMm": 30.5
+    },
+    {
+      "key": "5",
+      "acrossFlatsMm": 5,
+      "acrossCornersMm": 5.67,
+      "longArmMm": 85,
+      "shortArmMm": 33
+    },
+    {
+      "key": "6",
+      "acrossFlatsMm": 6,
+      "acrossCornersMm": 6.81,
+      "longArmMm": 96,
+      "shortArmMm": 38
+    },
+    {
+      "key": "7",
+      "acrossFlatsMm": 7,
+      "acrossCornersMm": 7.95,
+      "longArmMm": 102,
+      "shortArmMm": 41
+    },
+    {
+      "key": "8",
+      "acrossFlatsMm": 8,
+      "acrossCornersMm": 9.09,
+      "longArmMm": 108,
+      "shortArmMm": 44
+    },
+    {
+      "key": "9",
+      "acrossFlatsMm": 9,
+      "acrossCornersMm": 10.23,
+      "longArmMm": 114,
+      "shortArmMm": 47
+    },
+    {
+      "key": "10",
+      "acrossFlatsMm": 10,
+      "acrossCornersMm": 11.37,
+      "longArmMm": 122,
+      "shortArmMm": 50
+    },
+    {
+      "key": "11",
+      "acrossFlatsMm": 11,
+      "acrossCornersMm": 12.51,
+      "longArmMm": 129,
+      "shortArmMm": 53
+    },
+    {
+      "key": "12",
+      "acrossFlatsMm": 12,
+      "acrossCornersMm": 13.65,
+      "longArmMm": 137,
+      "shortArmMm": 57
+    },
+    {
+      "key": "13",
+      "acrossFlatsMm": 13,
+      "acrossCornersMm": 14.79,
+      "longArmMm": 145,
+      "shortArmMm": 63
+    },
+    {
+      "key": "14",
+      "acrossFlatsMm": 14,
+      "acrossCornersMm": 15.93,
+      "longArmMm": 154,
+      "shortArmMm": 70
+    },
+    {
+      "key": "15",
+      "acrossFlatsMm": 15,
+      "acrossCornersMm": 17.07,
+      "longArmMm": 161,
+      "shortArmMm": 73
+    },
+    {
+      "key": "16",
+      "acrossFlatsMm": 16,
+      "acrossCornersMm": 18.21,
+      "longArmMm": 168,
+      "shortArmMm": 76
+    },
+    {
+      "key": "17",
+      "acrossFlatsMm": 17,
+      "acrossCornersMm": 19.35,
+      "longArmMm": 177,
+      "shortArmMm": 80
+    },
+    {
+      "key": "18",
+      "acrossFlatsMm": 18,
+      "acrossCornersMm": 20.49,
+      "longArmMm": 188,
+      "shortArmMm": 84
+    },
+    {
+      "key": "19",
+      "acrossFlatsMm": 19,
+      "acrossCornersMm": 21.63,
+      "longArmMm": 199,
+      "shortArmMm": 89
+    }
+  ],
+  "sae": [
+    {
+      "key": "0.050",
+      "acrossFlatsMm": 1.27,
+      "acrossCornersMm": 1.43,
+      "longArmMm": 44.45,
+      "shortArmMm": 15.88
+    },
+    {
+      "key": "1/16",
+      "acrossFlatsMm": 1.59,
+      "acrossCornersMm": 1.79,
+      "longArmMm": 46.84,
+      "shortArmMm": 16.67
+    },
+    {
+      "key": "5/64",
+      "acrossFlatsMm": 1.98,
+      "acrossCornersMm": 2.24,
+      "longArmMm": 50.02,
+      "shortArmMm": 17.86
+    },
+    {
+      "key": "3/32",
+      "acrossFlatsMm": 2.38,
+      "acrossCornersMm": 2.69,
+      "longArmMm": 53.19,
+      "shortArmMm": 19.05
+    },
+    {
+      "key": "7/64",
+      "acrossFlatsMm": 2.78,
+      "acrossCornersMm": 3.15,
+      "longArmMm": 56.37,
+      "shortArmMm": 20.25
+    },
+    {
+      "key": "1/8",
+      "acrossFlatsMm": 3.17,
+      "acrossCornersMm": 3.61,
+      "longArmMm": 59.54,
+      "shortArmMm": 21.44
+    },
+    {
+      "key": "9/64",
+      "acrossFlatsMm": 3.57,
+      "acrossCornersMm": 4.05,
+      "longArmMm": 62.72,
+      "shortArmMm": 22.64
+    },
+    {
+      "key": "5/32",
+      "acrossFlatsMm": 3.97,
+      "acrossCornersMm": 4.51,
+      "longArmMm": 65.89,
+      "shortArmMm": 23.83
+    },
+    {
+      "key": "3/16",
+      "acrossFlatsMm": 4.76,
+      "acrossCornersMm": 5.43,
+      "longArmMm": 72.24,
+      "shortArmMm": 26.19
+    },
+    {
+      "key": "7/32",
+      "acrossFlatsMm": 5.55,
+      "acrossCornersMm": 6.33,
+      "longArmMm": 78.59,
+      "shortArmMm": 28.58
+    },
+    {
+      "key": "1/4",
+      "acrossFlatsMm": 6.35,
+      "acrossCornersMm": 7.23,
+      "longArmMm": 84.94,
+      "shortArmMm": 30.97
+    },
+    {
+      "key": "5/16",
+      "acrossFlatsMm": 7.94,
+      "acrossCornersMm": 9.07,
+      "longArmMm": 97.64,
+      "shortArmMm": 34.14
+    },
+    {
+      "key": "3/8",
+      "acrossFlatsMm": 9.52,
+      "acrossCornersMm": 10.89,
+      "longArmMm": 110.34,
+      "shortArmMm": 37.32
+    },
+    {
+      "key": "7/16",
+      "acrossFlatsMm": 11.11,
+      "acrossCornersMm": 12.72,
+      "longArmMm": 123.04,
+      "shortArmMm": 40.49
+    },
+    {
+      "key": "1/2",
+      "acrossFlatsMm": 12.7,
+      "acrossCornersMm": 14.52,
+      "longArmMm": 135.74,
+      "shortArmMm": 43.67
+    },
+    {
+      "key": "9/16",
+      "acrossFlatsMm": 14.29,
+      "acrossCornersMm": 16.31,
+      "longArmMm": 148.44,
+      "shortArmMm": 46.84
+    },
+    {
+      "key": "5/8",
+      "acrossFlatsMm": 15.88,
+      "acrossCornersMm": 18.16,
+      "longArmMm": 161.14,
+      "shortArmMm": 50.02
+    },
+    {
+      "key": "3/4",
+      "acrossFlatsMm": 19.05,
+      "acrossCornersMm": 21.8,
+      "longArmMm": 186.54,
+      "shortArmMm": 56.37
+    }
+  ]
+}

@@ -1,8 +1,8 @@
-export type ToolFamilyId = 'combinationWrench';
+export type ToolFamilyId = 'combinationWrench' | 'hexKey';
 export type ToolUnits = 'metric' | 'sae';
 export type ToolSetStyle = 'flat';
 
-export const TOOL_FAMILY_IDS: readonly ToolFamilyId[] = ['combinationWrench'];
+export const TOOL_FAMILY_IDS: readonly ToolFamilyId[] = ['combinationWrench', 'hexKey'];
 export const TOOL_UNITS: readonly ToolUnits[] = ['metric', 'sae'];
 export const TOOL_SET_STYLES: readonly ToolSetStyle[] = ['flat'];
 

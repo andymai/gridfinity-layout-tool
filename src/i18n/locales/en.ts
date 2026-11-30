@@ -4022,6 +4022,8 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.intro':
     'Pick the sizes you have. Each tool gets a pocket in its shape, with its size engraved beside it.',
   'binDesigner.toolSets.family.combinationWrench': 'Combination wrenches',
+  'binDesigner.toolSets.family.hexKey': 'Hex keys',
+  'binDesigner.toolSets.kind': 'Tool',
   'binDesigner.toolSets.units': 'Units',
   'binDesigner.toolSets.unitsMetric': 'Metric',
   'binDesigner.toolSets.unitsSae': 'SAE',
@@ -4043,6 +4045,11 @@ const en: Record<string, string> = {
   'binDesigner.toolSets.pocketNameSae': '{size} in wrench',
   'binDesigner.toolSets.groupNameMetric': 'Wrenches {from} to {to} mm',
   'binDesigner.toolSets.groupNameSae': 'Wrenches {from} to {to} in',
+  'binDesigner.toolSets.pocketNameHexKeyMetric': '{size} mm hex key',
+  'binDesigner.toolSets.pocketNameHexKeySae': '{size} in hex key',
+  'binDesigner.toolSets.groupNameHexKeyMetric': 'Hex keys {from} to {to} mm',
+  'binDesigner.toolSets.groupNameHexKeySae': 'Hex keys {from} to {to} in',
+  'binDesigner.toolSets.hexKeyNote': 'The pockets fit standard short-arm keys, not long-arm keys.',
   'binDesigner.toolSets.overBed':
     'With this set, the bin is larger than your print bed, so it prints in pieces.',
   'binDesigner.toolSets.overBedWhole': 'With this set, the bin is larger than your print bed.',
@@ -4050,6 +4057,8 @@ const en: Record<string, string> = {
     'The set does not fit this bin. Remove some sizes, or make room in the bin.',
   'binDesigner.toolSets.locked': 'Unlock the pockets of this set to edit it.',
   'binDesigner.toolSets.noChannel': 'The handles do not line up, so the set has no finger channel.',
+  'binDesigner.toolSets.noChannelHexKey':
+    'The long arms do not line up, so the set has no finger channel.',
   'binDesigner.cutouts.scanImport.buttonLabel': 'Scan',
   'binDesigner.cutouts.scanImport.routePhone': 'With your phone',
   'binDesigner.cutouts.scanImport.routePhoneHelp':

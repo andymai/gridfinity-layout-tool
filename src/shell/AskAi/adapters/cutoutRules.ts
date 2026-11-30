@@ -52,12 +52,7 @@ function settled(before: Settings, after: Settings): Settings {
 /** The names that the editor's Add a tool set gives the parts, in the reader's language. */
 const namesFor = (spec: ToolSetSpec): ToolSetNames => ({
   pocket: (size) =>
-    getStaticTranslation(
-      spec.units === 'metric'
-        ? 'binDesigner.toolSets.pocketNameMetric'
-        : 'binDesigner.toolSets.pocketNameSae',
-      { size }
-    ),
+    getStaticTranslation(TOOL_FAMILIES[spec.family].text.pocket[spec.units], { size }),
   channel: getStaticTranslation('binDesigner.toolSets.fingerChannel'),
 });
 

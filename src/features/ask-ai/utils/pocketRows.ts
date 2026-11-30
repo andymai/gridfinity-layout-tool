@@ -230,14 +230,10 @@ function setRow(
   parts: readonly Pocket[],
   t: TFunction
 ): PocketChangeRow {
-  const sizes = sizeEntries(TOOL_FAMILIES[spec.family], spec.units, spec.sizes).map((e) => e.key);
+  const family = TOOL_FAMILIES[spec.family];
+  const sizes = sizeEntries(family, spec.units, spec.sizes).map((e) => e.key);
   const range = { from: sizes.at(0) ?? '', to: sizes.at(-1) ?? '' };
-  const set = t(
-    spec.units === 'metric'
-      ? 'binDesigner.toolSets.groupNameMetric'
-      : 'binDesigner.toolSets.groupNameSae',
-    range
-  );
+  const set = t(family.text.group[spec.units], range);
   return {
     key: `${SET_PATH}${id}`,
     text: t('askAi.pockets.addSet', { set }),
