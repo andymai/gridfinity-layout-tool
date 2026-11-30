@@ -147,6 +147,16 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });
 
+  it('guides /smooth to the cleanup op through the pocket tool', () => {
+    const smoothed = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'smooth',
+    });
+    expect(smoothed).toContain('The reader used the /smooth command');
+    expect(smoothed).toContain('read_my_cutouts');
+    expect(smoothed).toContain('smooth.<n>');
+    expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/smooth');
+  });
+
   it('points pocket findings of /check to the fixes of the pocket tool', () => {
     const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'check',

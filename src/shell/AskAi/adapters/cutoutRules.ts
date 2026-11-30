@@ -25,6 +25,7 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
 import { getStaticTranslation } from '@/i18n';
 import { arrangeRules } from './arrangeRules';
+import { smoothRule } from './smoothRule';
 import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 
@@ -104,6 +105,7 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     },
     update,
     ...arrangeRules(update),
+    smooth: smoothRule(update),
     // As the check list's Fix button on the issue of that kind.
     fix: (params, id, kind) => {
       const issuesOf = (design: Settings) => {
