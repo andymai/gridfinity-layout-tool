@@ -3,6 +3,7 @@ import { EarlyAccessBadge } from '../EarlyAccessBadge';
 import { InfoIcon } from '../icons';
 import { Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { featureText } from './featureText';
 
 interface FeatureCardProps {
   feature: FeatureFlag;
@@ -12,15 +13,16 @@ interface FeatureCardProps {
 
 export function FeatureCard({ feature, isEnabled, onToggle }: FeatureCardProps) {
   const t = useTranslation();
+  const { name, description } = featureText(feature, t);
 
   return (
     <article className="rounded-lg border border-stroke-subtle bg-surface p-4">
       <div className="flex items-start justify-between gap-3 mb-2">
-        <h3 className="text-title text-content leading-tight">{feature.name}</h3>
+        <h3 className="text-title text-content leading-tight">{name}</h3>
         <EarlyAccessBadge />
       </div>
 
-      <p className="text-body text-content-secondary leading-relaxed mb-3">{feature.description}</p>
+      <p className="text-body text-content-secondary leading-relaxed mb-3">{description}</p>
 
       {feature.warning && (feature.risk === 'medium' || feature.risk === 'high') && (
         <div
@@ -38,7 +40,7 @@ export function FeatureCard({ feature, isEnabled, onToggle }: FeatureCardProps) 
           checked={isEnabled}
           onChange={onToggle}
           aria-label={t('labs.featureToggle', {
-            name: feature.name,
+            name,
             status: isEnabled ? t('labs.enabled') : t('labs.disabled'),
           })}
         />

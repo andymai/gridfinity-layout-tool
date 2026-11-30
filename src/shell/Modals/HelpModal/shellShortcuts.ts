@@ -11,7 +11,7 @@ import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { SHORTCUT_CATEGORIES } from './helpModalShortcutData';
 import type { ShortcutHelpEntry } from '@/shared/help/helpEntry';
 
-/** `askAiOn` lists the Ask AI shortcut; it follows the app door's switch by default. */
+/** `askAiOn` lists the Ask AI shortcut; by default it follows whether Ask AI shows (door and Labs flag). */
 export function shortcutCatalogToHelpEntries(
   askAiOn: boolean = useAskAiStore.getState().available
 ): ShortcutHelpEntry[] {

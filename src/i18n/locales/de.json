@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Alternative 3D-Engine aktiv",
   "labs.experimentalKernel.warning": "Exporte können Geometriefehler aufweisen.",
   "labs.featureToggle": "{name} {status} schalten",
+  "labs.askAi.name": "Ask AI in der App",
+  "labs.askAi.description": "Ask AI hilft im Layout-Editor, im Bin-Designer und im Grundplatten-Generator. Es kann eine Schublade planen, deine Arbeit prüfen und Änderungen vorschlagen, die du vor dem Anwenden in der Vorschau siehst. Es sendet deine Fragen an das KI-Modell von Anthropic. Wenn du es erlaubst, sendet es auch ein Layout oder ein Design, zum Beispiel das geöffnete, und jedes Foto, das du hinzufügst.",
   "layers.addLayer": "Layer hinzufügen",
   "layers.addNewLayer": "Neuen Layer hinzufügen",
   "layers.announce.renamedTo": "Umbenannt in {name}",
@@ -6073,5 +6075,7 @@
   "askAi.handoff.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist nicht in diesem Browser. Öffne den Link in dem Browser, in dem du das Layout erstellt hast.",
   "askAi.handoff.applied": "Änderungen von Ask AI angewendet. Ein einziges Rückgängig nimmt sie zurück.",
   "askAi.handoff.failed": "Die Änderungen konnten nicht angewendet werden. Dein Layout hat sich nicht geändert.",
-  "askAi.handoff.close": "Schließen"
+  "askAi.handoff.close": "Schließen",
+  "askAi.labsOffer.turnOn": "Ask AI einschalten",
+  "askAi.labsOffer.on": "Ask AI ist eingeschaltet. Öffne es über die Schaltfläche Ask AI oben auf der Seite."
 }

@@ -4016,6 +4016,8 @@
   "labs.experimentalKernel.title": "代替3Dエンジンが有効です",
   "labs.experimentalKernel.warning": "エクスポート結果にジオメトリの欠陥が発生する可能性があります。",
   "labs.featureToggle": "{name}を{status}",
+  "labs.askAi.name": "アプリ内の Ask AI",
+  "labs.askAi.description": "Ask AI は、レイアウトエディター、ビンデザイナー、ベースプレートジェネレーターで手助けします。引き出しの計画、作業のチェック、変更の提案ができ、変更は適用前にプレビューで確認できます。質問は Anthropic の AI モデルに送信されます。許可すると、開いているものなどのレイアウトやデザインと、追加した写真も送信されます。",
   "layers.addLayer": "レイヤーを追加",
   "layers.addNewLayer": "新しいレイヤーを追加",
   "layers.announce.renamedTo": "{name}に名前を変更しました",
@@ -5903,5 +5905,7 @@
   "askAi.handoff.noLayout": "これらの変更の対象となるレイアウトは、このブラウザーにありません。レイアウトを作成したブラウザーでリンクを開いてください。",
   "askAi.handoff.applied": "Ask AI からの変更を適用しました。1 回の「元に戻す」で取り消せます。",
   "askAi.handoff.failed": "変更を適用できませんでした。レイアウトは変更されていません。",
-  "askAi.handoff.close": "閉じる"
+  "askAi.handoff.close": "閉じる",
+  "askAi.labsOffer.turnOn": "Ask AI をオンにする",
+  "askAi.labsOffer.on": "Ask AI がオンになりました。ページ上部の Ask AI ボタンから開けます。"
 }

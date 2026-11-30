@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Motore 3D alternativo attivo",
   "labs.experimentalKernel.warning": "Le esportazioni potrebbero avere difetti di geometria.",
   "labs.featureToggle": "Imposta {name} {status}",
+  "labs.askAi.name": "Ask AI nell'app",
+  "labs.askAi.description": "Ask AI ti aiuta nell'editor del layout, nel Bin Designer e nel generatore di baseplate. Può pianificare un cassetto, controllare il tuo lavoro e suggerire modifiche che vedi in anteprima prima di applicarle. Invia le tue domande al modello di IA di Anthropic. Se lo consenti, invia anche un layout o un design, per esempio quello aperto, e ogni foto che aggiungi.",
   "layers.addLayer": "Aggiungi livello",
   "layers.addNewLayer": "Aggiungi nuovo livello",
   "layers.announce.renamedTo": "Rinominato in {name}",
@@ -6073,5 +6075,7 @@
   "askAi.handoff.noLayout": "Il layout a cui si riferiscono queste modifiche non è in questo browser. Apri il link nel browser in cui hai creato il layout.",
   "askAi.handoff.applied": "Modifiche di Ask AI applicate. Un solo Annulla le annulla.",
   "askAi.handoff.failed": "Non è stato possibile applicare le modifiche. Il tuo layout non è cambiato.",
-  "askAi.handoff.close": "Chiudi"
+  "askAi.handoff.close": "Chiudi",
+  "askAi.labsOffer.turnOn": "Attiva Ask AI",
+  "askAi.labsOffer.on": "Ask AI è attivo. Aprilo con il pulsante Ask AI in alto nella pagina."
 }

@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Alternatieve 3D-engine actief",
   "labs.experimentalKernel.warning": "Exports kunnen geometriefouten bevatten.",
   "labs.featureToggle": "{name} {status} zetten",
+  "labs.askAi.name": "Ask AI in de app",
+  "labs.askAi.description": "Ask AI helpt in de Indelingseditor, de Bin-ontwerper en de Basisplaat-generator. Het kan een lade plannen, je werk controleren en wijzigingen voorstellen die je als voorbeeld ziet voordat je ze toepast. Het stuurt je vragen naar het AI-model van Anthropic. Als je het toestaat, stuurt het ook een layout of een ontwerp, bijvoorbeeld het geopende, en elke foto die je toevoegt.",
   "layers.addLayer": "Layer toevoegen",
   "layers.addNewLayer": "Nieuwe layer toevoegen",
   "layers.announce.renamedTo": "Hernoemd naar {name}",
@@ -6073,5 +6075,7 @@
   "askAi.handoff.noLayout": "De layout waarvoor deze wijzigingen zijn, staat niet in deze browser. Open de link in de browser waarin je de layout hebt gemaakt.",
   "askAi.handoff.applied": "De wijzigingen van Ask AI zijn toegepast. Eén keer Ongedaan maken draait ze terug.",
   "askAi.handoff.failed": "De wijzigingen konden niet worden toegepast. Je layout is niet veranderd.",
-  "askAi.handoff.close": "Sluiten"
+  "askAi.handoff.close": "Sluiten",
+  "askAi.labsOffer.turnOn": "Ask AI aanzetten",
+  "askAi.labsOffer.on": "Ask AI staat aan. Open het met de knop Ask AI boven aan de pagina."
 }

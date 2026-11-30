@@ -53,6 +53,8 @@ A chat has no limit on the number of questions. Under the question field, a bar 
 
 Ask AI can also plan a drawer. Give it the drawer size, and the answer ends with the empty drawer at the grid that fits. Click **Open this drawer** to open it in the layout editor. Tell it what goes in the drawer too, and it places bins in the plan. It can read your saved layouts and printer settings too, but only when you allow it. It can split a baseplate for your printer and estimate the filament and time for bins.
 
+To use Ask AI beside your work in the app, turn it on in [Labs](../settings/labs#ask-ai-in-the-app).
+
 ## Your data
 
 ### Where does the Layout Tool save my work?

@@ -157,7 +157,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     </PanelErrorBoundary>
   );
 
-  // Changes from Ask AI on the docs apply in the layout editor whether or not the app door is on.
+  // Changes from Ask AI on the docs apply in the layout editor whether or not Ask AI is on in the app.
   const handoff = changesLink && mode === 'layout' && (
     <PanelErrorBoundary panelName="Ask AI changes">
       <Suspense fallback={null}>

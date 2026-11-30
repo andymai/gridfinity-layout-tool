@@ -40,6 +40,18 @@ describe('FeatureCard', () => {
     expect(screen.getByText('Test feature description')).toBeInTheDocument();
   });
 
+  it('translates a card that names its text by en.ts keys', () => {
+    const translated: FeatureFlag = {
+      id: 'ask_ai',
+      nameKey: 'labs.askAi.name',
+      descriptionKey: 'labs.askAi.description',
+      risk: 'low',
+    };
+    render(<FeatureCard feature={translated} isEnabled={false} onToggle={mockToggle} />);
+    expect(screen.getByRole('heading', { name: 'labs.askAi.name' })).toBeInTheDocument();
+    expect(screen.getByText('labs.askAi.description')).toBeInTheDocument();
+  });
+
   it('marks the feature as early access', () => {
     render(<FeatureCard feature={baseFeature} isEnabled={false} onToggle={mockToggle} />);
     expect(screen.getByText('labs.earlyAccess')).toBeInTheDocument();

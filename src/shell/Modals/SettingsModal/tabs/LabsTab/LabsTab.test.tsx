@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
 import { LabsTab } from './LabsTab';
 
 const mockToggleFeature = vi.hoisted(() => vi.fn());
@@ -15,6 +15,16 @@ const mockFeatures = vi.hoisted(() => ({
 }));
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+
+const askAi = vi.hoisted(() => ({ door: false, checks: 0 }));
+vi.mock('@/features/ask-ai/store/askAiStore', () => ({
+  useAskAiStore: (selector: (state: { door: boolean }) => unknown) =>
+    selector({ door: askAi.door }),
+  checkAskAiAvailability: () => {
+    askAi.checks += 1;
+    return Promise.resolve();
+  },
+}));
 
 vi.mock('zustand/shallow', () => ({
   useShallow: (fn: unknown) => fn,
@@ -67,6 +77,17 @@ vi.mock('@/features/labs/components', () => ({
   KERNEL_FEATURE_IDS: ['brepkit_kernel'] as const,
 }));
 
+const BIN_DESIGNER_CARD = {
+  id: 'binDesigner',
+  titleKey: 'labs.binDesigner.title',
+  descriptionKey: 'labs.binDesigner.desc',
+};
+
+afterEach(() => {
+  mockFeatures.toggleable = [BIN_DESIGNER_CARD];
+  askAi.door = false;
+});
+
 describe('LabsTab', () => {
   it('renders labs heading', () => {
     render(<LabsTab />);
@@ -97,6 +118,21 @@ describe('LabsTab', () => {
         descriptionKey: 'labs.binDesigner.desc',
       },
     ];
+  });
+
+  it('lists the Ask AI card only while the app door is open for this reader', () => {
+    mockFeatures.toggleable = [
+      BIN_DESIGNER_CARD,
+      { id: 'ask_ai', titleKey: 'labs.askAi.name', descriptionKey: 'labs.askAi.description' },
+    ];
+    const checksBefore = askAi.checks;
+    const { rerender } = render(<LabsTab />);
+    expect(askAi.checks).toBe(checksBefore + 1);
+    expect(screen.queryByText('labs.askAi.name')).not.toBeInTheDocument();
+    expect(screen.getByText('labs.binDesigner.title')).toBeInTheDocument();
+    askAi.door = true;
+    rerender(<LabsTab />);
+    expect(screen.getByText('labs.askAi.name')).toBeInTheDocument();
   });
 
   it('renders the EngineSelector', () => {

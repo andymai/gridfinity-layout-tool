@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useLabsStore } from '@/core/store/labs';
+import {
+  checkAskAiAvailability,
+  resetAskAiAvailability,
+  useAskAiStore,
+} from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
 import { LazyAskAiMount } from './LazyAskAiMount';
 
@@ -147,5 +152,65 @@ describe('LazyAskAiMount', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     act(() => useAskAiStore.getState().setOpen(false));
     expect(screen.getByTestId('mount')).toBe(mount);
+  });
+});
+
+describe('LazyAskAiMount behind the Labs flag', () => {
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    resetAskAiAvailability();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    resetAskAiAvailability();
+    vi.unstubAllGlobals();
+  });
+
+  async function serverDoor(enabled: boolean): Promise<void> {
+    fetchMock.mockResolvedValue(Response.json({ enabled, resting: false }));
+    await act(() => checkAskAiAvailability());
+  }
+
+  it('loads no dock while the Labs flag is off, with the door open', async () => {
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await serverDoor(true);
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+  });
+
+  it('loads the dock with the door open and the Labs flag on', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await serverDoor(true);
+    expect(await screen.findByTestId('mount')).toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(useAskAiStore.getState().open).toBe(true);
+  });
+
+  it('loads no dock with the Labs flag on while the door is closed', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await serverDoor(false);
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+  });
+
+  it('removes the dock when the Labs flag goes off', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await serverDoor(true);
+    await screen.findByTestId('mount');
+    act(() => useAskAiStore.getState().setOpen(true));
+    act(() => void useLabsStore.getState().disableFeature('ask_ai'));
+    expect(useAskAiStore.getState().open).toBe(false);
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+  });
+
+  it('opens a #changes= link with the Labs flag off, and keeps Ask AI closed', async () => {
+    link.value = 'encoded';
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await serverDoor(true);
+    expect(await screen.findByTestId('mount')).toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(useAskAiStore.getState().open).toBe(false);
   });
 });

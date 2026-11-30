@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabsStore } from '@/core/store';
 import { FEATURE_FLAGS } from '@/core/labs';
+import { checkAskAiAvailability, useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import {
   EngineSelector,
   FeatureCard,
@@ -23,8 +25,15 @@ export function LabsTab() {
     }))
   );
 
+  // Ask AI's card shows only while the server's app door is open for this
+  // reader, so that turning it on always shows Ask AI.
+  const askAiDoor = useAskAiStore((s) => s.door);
+  useEffect(() => {
+    void checkAskAiAvailability();
+  }, []);
+
   const toggleableFeatures = FEATURE_FLAGS.filter(
-    (f) => !KERNEL_FEATURE_IDS.some((id) => id === f.id)
+    (f) => !KERNEL_FEATURE_IDS.some((id) => id === f.id) && (f.id !== 'ask_ai' || askAiDoor)
   );
 
   return (
