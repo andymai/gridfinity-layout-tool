@@ -73,7 +73,12 @@ const rules: CutoutRules = {
     const ids = list(params)
       .filter((p) => p.x > 65 + 5 * width)
       .map((p) => p.id);
-    return { ids, room: ids.length > 0 ? { width: width + 1, depth: 3 } : null, grows: true };
+    return {
+      ids,
+      room: ids.length > 0 ? { width: width + 1, depth: 3 } : null,
+      grows: true,
+      fits: false,
+    };
   },
   units: (_params, ids) => ids.length,
   issues: () => [],
@@ -487,7 +492,7 @@ describe('an arrange op', () => {
       offFloor: (p) => ({ ...rules.offFloor(p), room: null }),
     };
     expect(runOps([{ path: 'arrange.1', value: {} }], noGrow)).toMatchObject({
-      data: { reason: expect.stringContaining('no bin size that the designer allows holds them') },
+      data: { reason: expect.stringContaining('No bin size that the designer allows holds them') },
     });
     expect(runOps([{ path: 'arrange.1', value: {} }], noGrow)).not.toHaveProperty('data.room');
     const footprint: CutoutRules = {
@@ -568,6 +573,49 @@ describe('an arrange op', () => {
         path: 'center.1',
         reason:
           'The arrangement cuts pocket "k1" through the bin wall. Center other pockets, or move the pockets apart with x and y.',
+      },
+    });
+  });
+
+  it('keeps a fault only for a pocket that ends where it was', () => {
+    // "off" sits past the floor before; this op moves it, and it stays past the floor.
+    expect(
+      runOps([{ path: 'arrange.1', value: { ids: ['p1', 'k1', 'm1', 't1', 'off'] } }])
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'arrange.1', reason: expect.stringContaining('"off"') },
+    });
+    const worse: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        {
+          kind: 'wall',
+          ids: ['p1'],
+          mm: list(params).some((p) => p.id === 'p1' && p.x === 0) ? 0.2 : 0.5,
+        },
+      ],
+    };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], worse)
+    ).toMatchObject({ kind: 'refused', data: { path: 'align.1' } });
+  });
+
+  it('names no room that the call after the resize would still refuse', () => {
+    // At 3 units the pockets fit, but there the arrangement makes two of them meet.
+    const meets: CutoutRules = {
+      ...rules,
+      issues: (params) =>
+        Number(params.width ?? 1) >= 3 && list(params).some((p) => p.id === 't1' && p.x === 80)
+          ? [{ kind: 'merge', ids: ['p1', 't1'], mm: 0 }]
+          : [],
+    };
+    expect(runOps([{ path: 'arrange.1', value: {} }], meets)).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'arrange.1',
+        reason:
+          'The arrangement puts "t1" past the floor. At 3 x 3 grid units, which holds them, the app would still refuse it: The arrangement makes pockets "p1" and "t1" run into each other. Give a larger gap, arrange every pocket together by leaving ids out, or move the pockets apart with x and y.',
       },
     });
   });

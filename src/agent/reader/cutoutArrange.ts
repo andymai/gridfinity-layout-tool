@@ -1,12 +1,18 @@
 import { ARRANGE_OPS, CUTOUT_CHANGE_LIMITS, arrangeOps } from '@/agent/contract';
-import type { ArrangeOp, ArrangeOpKind, RoomChange } from '@/agent/contract';
+import type {
+  ArrangeOp,
+  ArrangeOpKind,
+  ProposeCutoutChangesData,
+  RoomChange,
+} from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 
 type Settings = Record<string, unknown>;
 
 /** A pocket check that the place of the pockets decides. */
 export interface PlaceIssue {
-  readonly kind: 'merge' | 'wall' | 'thin';
+  /** near: a cut comes close to a group whose boolean cut the checks cannot measure. */
+  readonly kind: 'merge' | 'wall' | 'thin' | 'near';
   readonly ids: readonly string[];
   /** Plastic left between the cuts, or in the wall, in mm: zero or less once they meet. */
   readonly mm: number;
@@ -29,8 +35,13 @@ export interface ArrangeRules {
     readonly ids: readonly string[];
     readonly room: Size | null;
     readonly grows: boolean;
+    /** The floor holds the pockets' span as it is, so they only need to move. */
+    readonly fits: boolean;
   };
-  /** The editor's pocket checks that the place of the pockets decides, overlaps of drawn outlines as merges. */
+  /**
+   * The editor's pocket checks that the place of the pockets decides, with
+   * overlaps of drawn outlines as merges, and a boolean group's box as near.
+   */
   issues(params: Settings): readonly PlaceIssue[];
 }
 
@@ -49,6 +60,18 @@ const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
 
 const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
+const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth}`;
+
+/** The moved pockets that end in another place or size than they had, by the op that moved them. */
+function changedBy(
+  open: Settings,
+  after: Settings,
+  moved: ReadonlyMap<string, string>
+): ReadonlyMap<string, string> {
+  const was = new Map(cutoutsOf(open).map((c) => [c.id, footprintOf(c)]));
+  const now = new Map(cutoutsOf(after).map((c) => [c.id, footprintOf(c)]));
+  return new Map([...moved].filter(([id]) => now.has(id) && now.get(id) !== was.get(id)));
+}
 
 // The units each tool needs to do anything, as the editor's own routines count them.
 const MIN_UNITS: Readonly<Partial<Record<ArrangeOpKind, number>>> = { align: 2, distribute: 3 };
@@ -121,6 +144,9 @@ function issueReason(issue: PlaceIssue, head: string): string {
   const ids = issue.ids.map((id) => JSON.stringify(id)).join(' and ');
   const min = CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const mm = Math.round(issue.mm * 100) / 100;
+  if (issue.kind === 'near') {
+    return `The arrangement brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
+  }
   const what =
     issue.kind === 'merge' || issue.mm <= 0
       ? issue.kind === 'wall'
@@ -133,38 +159,50 @@ function issueReason(issue: PlaceIssue, head: string): string {
   return `The arrangement ${what}. ${ADVICE[kind]}`;
 }
 
-/** A new check, or one that the floor had and that now goes through: two cuts meet, or a cut breaks the wall. */
+/** A check on a pocket that the changes move: a new one, or one that the floor had and that gets worse. */
 function addedIssue(
   before: readonly PlaceIssue[],
   after: readonly PlaceIssue[],
-  moved: ReadonlyMap<string, string>
+  changed: ReadonlyMap<string, string>
 ): PlaceIssue | undefined {
   const had = new Map(before.map((issue) => [key(issue), issue]));
   return after.find((issue) => {
-    if (!issue.ids.some((id) => moved.has(id))) return false;
+    if (!issue.ids.some((id) => changed.has(id))) return false;
     const was = had.get(key(issue));
-    return was === undefined || (issue.mm <= 0 && was.mm > 0);
+    // A whole row moved as one keeps its gaps, up to the float noise of the move.
+    return was === undefined || issue.mm < was.mm - 1e-6;
   });
 }
 
-/** The design that a resize to `size` gives, with the changes run on it, and what they move. */
-export type Replay = (
-  size: Size
-) => { readonly after: Settings; readonly moved: ReadonlyMap<string, string> } | null;
+/** The changes prepared again on the bin at `size`, as the call after a resize prepares them. */
+export type Replay = (size: Size) => ProposeCutoutChangesData | null;
 
 // As the editor's packing: growing the bin moves the rows, so the size is tried again.
 const MAX_GROWS = 4;
 
-/** The size that holds the arranged pockets once the changes run on it, or null. */
-function roomThatHolds(first: Size, replay: Replay, rules: ArrangeRules): Size | null {
+type RoomVerdict =
+  | { readonly kind: 'room'; readonly size: Size }
+  | { readonly kind: 'blocked'; readonly size: Size; readonly reason: string };
+
+const sizeIn = (room: readonly RoomChange[] | undefined): Size | null => {
+  const width = room?.find((change) => change.path === 'width')?.value;
+  const depth = room?.find((change) => change.path === 'depth')?.value;
+  return width === undefined || depth === undefined ? null : { width, depth };
+};
+
+/**
+ * The size at which the call after a resize goes through, or the refusal it
+ * would still meet there, or null when no size up to the last grow holds it.
+ */
+function roomThatHolds(first: Size, replay: Replay): RoomVerdict | null {
   let size = first;
   for (let attempt = 0; attempt < MAX_GROWS; attempt++) {
-    const run = replay(size);
-    if (run === null) return null;
-    const off = rules.offFloor(run.after);
-    if (!off.ids.some((id) => run.moved.has(id))) return size;
-    if (off.room === null) return null;
-    size = off.room;
+    const verdict = replay(size);
+    if (verdict === null) return null;
+    if (verdict.outcome === 'applied') return { kind: 'room', size };
+    const next = sizeIn(verdict.room);
+    if (next === null) return { kind: 'blocked', size, reason: verdict.reason };
+    size = next;
   }
   return null;
 }
@@ -178,14 +216,15 @@ export function arrangeProblem(
   after: Settings,
   moved: ReadonlyMap<string, string>,
   rules: ArrangeRules,
-  replay: Replay
+  replay: Replay | null
 ): Refusal | null {
+  // A pocket that ends where it was keeps the faults that it had.
+  const changed = changedBy(open, after, moved);
   const off = rules.offFloor(after);
-  const offBefore = new Set(rules.offFloor(open).ids);
-  const pushed = off.ids.filter((id) => moved.has(id) && !offBefore.has(id));
+  const pushed = off.ids.filter((id) => changed.has(id));
   const first = pushed.at(0);
   if (first !== undefined) {
-    const path = moved.get(first) ?? first;
+    const path = changed.get(first) ?? first;
     const what = `The arrangement puts ${pushed.map((id) => JSON.stringify(id)).join(', ')} past the floor`;
     if (!off.grows) {
       return {
@@ -193,11 +232,24 @@ export function arrangeProblem(
         reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once, or ask the reader to make room in the bin designer.`,
       };
     }
-    const room = off.room === null ? null : roomThatHolds(off.room, replay, rules);
-    if (room === null) {
+    // Inside a replay, the room is the next size to try.
+    const verdict =
+      off.room === null
+        ? null
+        : replay === null
+          ? { kind: 'room' as const, size: off.room }
+          : roomThatHolds(off.room, replay);
+    if (verdict === null) {
+      const fix = off.fits
+        ? 'The floor holds them together as they are, so center or arrange them, or move them with x and y.'
+        : 'No bin size that the designer allows holds them. Arrange fewer pockets at once.';
+      return { path, reason: `${what}. ${fix}` };
+    }
+    const room = verdict.size;
+    if (verdict.kind === 'blocked') {
       return {
         path,
-        reason: `${what}, and no bin size that the designer allows holds them. Arrange fewer pockets at once.`,
+        reason: `${what}. At ${room.width} x ${room.depth} grid units, which holds them, the app would still refuse it: ${verdict.reason}`,
       };
     }
     return {
@@ -209,9 +261,9 @@ export function arrangeProblem(
       ],
     };
   }
-  const added = addedIssue(rules.issues(open), rules.issues(after), moved);
+  const added = addedIssue(rules.issues(open), rules.issues(after), changed);
   if (added === undefined) return null;
-  const by = added.ids.map((id) => moved.get(id)).find((head) => head !== undefined) ?? '';
+  const by = added.ids.map((id) => changed.get(id)).find((head) => head !== undefined) ?? '';
   return { path: by, reason: issueReason(added, by) };
 }
 

@@ -407,11 +407,21 @@ export function prepareCutoutChanges(
     return refused(path, reason);
   }
   if (open === null) return refused(null, 'No bin design is open in the bin designer.');
-  const ran = runChanges(open, parsed.data.set, rules);
+  return prepareOn(open, parsed.data.set, rules, true);
+}
+
+/** The changes on `open`; `canReplay` lets a room be tried by preparing them again at its size. */
+function prepareOn(
+  open: Settings,
+  set: Changes,
+  rules: CutoutRules,
+  canReplay: boolean
+): PreparedCutouts {
+  const ran = runChanges(open, set, rules);
   if (ran.kind === 'refused') return ran.prepared;
   const { after, added, run } = ran;
   const touched = new Map([...added.entries()].map(([head, id]) => [id, head]));
-  for (const change of parsed.data.set) {
+  for (const change of set) {
     if (!change.path.startsWith('new.')) touched.set(change.path.split('.')[0], change.path);
   }
   const floor = rules.floor(after);
@@ -425,10 +435,14 @@ export function prepareCutoutChanges(
   if (run.heads.size > 0) {
     let arranged: ReturnType<typeof arrangeProblem>;
     // The changes again on the bin at a new size, as propose_design_changes would write it.
-    const replay: Replay = (size) => {
-      const grown = runChanges(rules.design.write(open, { ...size }), parsed.data.set, rules);
-      return grown.kind === 'ran' ? { after: grown.after, moved: grown.run.moved } : null;
-    };
+    const replay: Replay | null = canReplay
+      ? (size) => {
+          const grown = prepareOn(rules.design.write(open, { ...size }), set, rules, false);
+          return grown.kind === 'refused'
+            ? grown.data
+            : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
+        }
+      : null;
     try {
       arranged = arrangeProblem(open, after, run.moved, rules, replay);
     } catch {
@@ -463,7 +477,7 @@ export function prepareCutoutChanges(
     .filter(([id]) => !Object.hasOwn(recipesBefore, id))
     .map(([id, spec]) => ({ path: `cutoutToolSets.${id}`, from: null, to: spec }));
   const changes = [
-    ...opChanges(parsed.data.set),
+    ...opChanges(set),
     ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];

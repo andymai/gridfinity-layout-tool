@@ -2,10 +2,11 @@ import type { ArrangeOp } from '@/agent/contract';
 import type { ArrangeRules, PlaceIssue } from '@/agent/reader/cutoutArrange';
 import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
 import {
+  cutoutPatternBounds,
   expandSelectionToGroups,
   toArrangeUnits,
 } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutGroups';
-import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
+import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import { translateCutoutPreview } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
 import {
@@ -23,7 +24,9 @@ import {
 import {
   checkPockets,
   drawnOverlaps,
+  MIN_MATERIAL_MM,
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { useDesignerStore } from '@/features/bin-designer';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
@@ -84,12 +87,76 @@ function placements(
  * its span.
  */
 function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
-  const bounds = cutouts.filter((c) => c.hidden !== true).map((c) => getRotatedBounds(c));
+  // With every copy of a repeat, as Grow bin to fit measures them.
+  const bounds = cutouts.map((c) => cutoutPatternBounds(c));
   if (bounds.length === 0) return cutouts;
   const dx = Math.max(0, -Math.min(...bounds.map((b) => b.minX)));
   const dy = Math.max(0, -Math.min(...bounds.map((b) => b.minY)));
   if (dx === 0 && dy === 0) return cutouts;
   return cutouts.map((c) => translateCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
+}
+
+/** Whether the floor holds the pockets' span, every copy of a repeat with them. */
+function spanFits(params: BinParams, cutouts: readonly Cutout[]): boolean {
+  const { innerW, innerD } = cutoutInterior(params);
+  const bounds = cutouts.map((c) => cutoutPatternBounds(c));
+  const span = (lo: (b: Bounds) => number, hi: (b: Bounds) => number): number =>
+    Math.max(...bounds.map(hi)) - Math.min(...bounds.map(lo));
+  const eps = 1e-6;
+  return (
+    span(
+      (b) => b.minX,
+      (b) => b.maxX
+    ) <=
+      innerW + eps &&
+    span(
+      (b) => b.minY,
+      (b) => b.maxY
+    ) <=
+      innerD + eps
+  );
+}
+
+const gapBetween = (a: Bounds, b: Bounds): number =>
+  Math.max(a.minX - b.maxX, b.minX - a.maxX, a.minY - b.maxY, b.minY - a.maxY);
+
+const boxOf = (members: readonly Cutout[]): Bounds =>
+  members
+    .map((c) => cutoutPatternBounds(c))
+    .reduce((a, b) => ({
+      minX: Math.min(a.minX, b.minX),
+      minY: Math.min(a.minY, b.minY),
+      maxX: Math.max(a.maxX, b.maxX),
+      maxY: Math.max(a.maxY, b.maxY),
+    }));
+
+/**
+ * The pocket checks leave out a group that subtracts, intersects or excludes,
+ * since its cut is not the shapes as drawn. Its box holds that cut, so a
+ * pocket within the plastic floor of the box counts as too close.
+ */
+function nearBooleanGroups(cutouts: readonly Cutout[]): PlaceIssue[] {
+  const shown = cutouts.filter((c) => c.hidden !== true && c.shape !== 'text');
+  const units = new Map<string, Cutout[]>();
+  for (const c of shown) {
+    const unit = c.groupId ?? `#${c.id}`;
+    units.set(unit, [...(units.get(unit) ?? []), c]);
+  }
+  const boolean = (members: readonly Cutout[]): boolean =>
+    members[0].groupId !== null && (members[0].groupOp ?? DEFAULT_GROUP_OP) !== 'union';
+  const all = [...units.values()].map((members) => ({ members, box: boxOf(members) }));
+  const near: PlaceIssue[] = [];
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const [a, b] = [all[i], all[j]];
+      if (!boolean(a.members) && !boolean(b.members)) continue;
+      const mm = gapBetween(a.box, b.box);
+      if (mm >= MIN_MATERIAL_MM) continue;
+      const ids = [...a.members, ...b.members].map((c) => c.id).sort();
+      near.push({ kind: 'near', ids, mm: Math.max(0, mm) });
+    }
+  }
+  return near;
 }
 
 /** The cutout editor's arrange tools and the checks that their result meets. */
@@ -109,9 +176,14 @@ export function arrangeRules(
       const design = params as unknown as BinParams;
       const ids = [...offFloorIds(design)];
       const grows = !isPartialMask(design.cellMask);
-      if (ids.length === 0 || !grows) return { ids, room: null, grows };
+      if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false };
       const halfGrid = useDesignerStore.getState().ui.halfGridMode;
-      return { ids, room: computeGrowToFit(design, fromOrigin(design.cutouts), halfGrid), grows };
+      // The pockets that the floor check sees, so a hidden one far out sizes nothing.
+      const shown = fromOrigin(design.cutouts.filter((c) => c.hidden !== true));
+      const room = computeGrowToFit(design, shown, halfGrid);
+      // Grow bin to fit gives no size for a span that the floor already holds.
+      const fits = room === null && spanFits(design, shown);
+      return { ids, room, grows, fits };
     },
     issues: (params) => {
       const design = params as unknown as BinParams;
@@ -124,7 +196,7 @@ export function arrangeRules(
         ids,
         mm: 0,
       }));
-      return [...checks, ...overlaps];
+      return [...checks, ...overlaps, ...nearBooleanGroups(design.cutouts)];
     },
   };
 }
