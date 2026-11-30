@@ -1,3 +1,4 @@
+import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract/cutoutChanges';
 import type { SettingDiff } from '@/agent/reader/baseplateChanges';
 import type { TFunction } from '@/i18n';
 import type { CutoutArrayConfig } from '@/shared/types/bin';
@@ -127,6 +128,19 @@ function repeatOf(pocket: Pocket, t: TFunction): string[] {
 
 const SET_PATH = 'cutoutToolSets.';
 const OP_PATH = /^(arrange|align|distribute|center|fit)\.[1-9][0-9]?$/;
+const FIX_PATH = /^applyFix\.[1-9][0-9]?$/;
+
+/** The line for an editor fix: the label of the check list's own Fix button; the pocket follows. */
+function fixRow(path: string, fix: unknown, t: TFunction): PocketChangeRow[] {
+  if (!isPocket(fix)) return [];
+  const text =
+    fix.fix === 'island'
+      ? t('binDesigner.cutoutEditor.checks.islandFix')
+      : t('binDesigner.cutoutEditor.checks.floorFix', {
+          mm: CUTOUT_CHANGE_LIMITS.FLOOR_MIN_MM.toFixed(1),
+        });
+  return [{ key: path, text, details: [] }];
+}
 
 // The label of each arrange tool in the cutout editor, by its option.
 const OP_LABELS: Readonly<Partial<Record<string, string>>> = {
@@ -264,6 +278,7 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
   const shown = new Set<string>();
   return changes.flatMap((change): PocketChangeRow[] => {
     if (OP_PATH.test(change.path)) return opRow(change.path, change.to, t);
+    if (FIX_PATH.test(change.path)) return fixRow(change.path, change.to, t);
     if (change.path.startsWith(SET_PATH)) return [];
     const before = isPocket(change.from) ? change.from : null;
     const after = isPocket(change.to) ? change.to : null;

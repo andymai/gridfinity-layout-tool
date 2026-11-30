@@ -92,6 +92,7 @@ export {
   CUTOUT_CHANGE_LIMITS,
   POCKET_FIELDS,
   PROPOSE_CUTOUT_CHANGES,
+  applyFixOp,
   arrangeOps,
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,

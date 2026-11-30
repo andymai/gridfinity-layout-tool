@@ -25,6 +25,8 @@ import { useDesignerStore } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
 import { getStaticTranslation } from '@/i18n';
 import { arrangeRules } from './arrangeRules';
+import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 
 type Settings = Record<string, unknown>;
 
@@ -102,6 +104,32 @@ export function cutoutRules(design: DesignRules): CutoutRules {
     },
     update,
     ...arrangeRules(update),
+    // As the check list's Fix button on the issue of that kind.
+    fix: (params, id, kind) => {
+      const issuesOf = (design: Settings) => {
+        const bin = design as unknown as BinParams;
+        return checkPockets(bin.cutouts, bin, binBoard(bin)).filter(
+          (issue) =>
+            issue.fix !== undefined &&
+            issue.ids[0] === id &&
+            (issue.kind === 'floor' || issue.kind === 'island')
+        );
+      };
+      const offered = issuesOf(params);
+      const kinds = [...new Set(offered.map((issue) => issue.kind as 'floor' | 'island'))].sort();
+      if (kind === undefined && kinds.length > 1) return { outcome: 'choose', kinds };
+      const issue = offered.find((found) => kind === undefined || found.kind === kind);
+      if (issue?.fix === undefined) return { outcome: 'none' };
+      const fixedKind = issue.kind as 'floor' | 'island';
+      // A depth held from the floor follows the floor only once the designer writes the
+      // design, so the next change, and the re-check, see the fix as it is stored.
+      const fixed = design.write(update(params, id, issue.fix), {});
+      // The fix clamps its depth, so on a thin fill it can leave the finding that it is for.
+      if (issuesOf(fixed).some((left) => left.kind === fixedKind)) {
+        return { outcome: 'stuck', kind: fixedKind };
+      }
+      return { outcome: 'fixed', params: fixed, kind: fixedKind };
+    },
     remove: (params, id) => {
       // The store's own clean-up runs on its draft; a copy of the params stands in for it.
       const state = {

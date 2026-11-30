@@ -81,6 +81,18 @@ const rules: CutoutRules = {
     };
   },
   units: (_params, ids) => ids.length,
+  // The editor offers a fix only for p1: a shallower cut.
+  fix: (params, id) =>
+    id === 'p1'
+      ? {
+          outcome: 'fixed',
+          params: {
+            ...params,
+            cutouts: list(params).map((p) => (p.id === id ? { ...p, cutDepth: 1 } : p)),
+          },
+          kind: 'floor',
+        }
+      : { outcome: 'none' },
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
 };
@@ -740,10 +752,73 @@ describe('a fit op', () => {
     expect(done).not.toHaveProperty('room');
   });
 
+  it('shows the smallest bin only on the last fit, which Apply names', () => {
+    let calls = 0;
+    const twoFits: CutoutRules = {
+      ...rules,
+      smallestBin: () => (++calls === 1 ? { width: 2, depth: 1 } : { width: 3, depth: 1 }),
+    };
+    const done = prepareCutoutChanges(
+      sized,
+      {
+        summary: 'Pack twice',
+        set: [
+          { path: 'fit.1', value: {} },
+          { path: 'fit.2', value: {} },
+        ],
+      },
+      twoFits
+    );
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.room).toEqual([
+      { path: 'width', value: 3 },
+      { path: 'depth', value: 1 },
+    ]);
+    expect(done.changes.slice(0, 2)).toEqual([
+      { path: 'fit.1', from: null, to: { kind: 'fit' } },
+      { path: 'fit.2', from: null, to: { kind: 'fit', smallest: { width: 3, depth: 1 } } },
+    ]);
+  });
+
   it('refuses a bin with a custom footprint, which this tool does not size', () => {
     expect(fit({ ...rules, smallestBin: () => null })).toMatchObject({
       kind: 'refused',
       data: { path: 'fit.1', reason: expect.stringContaining('custom footprint') },
     });
+  });
+});
+
+describe('an editor fix', () => {
+  const runFix = (set: { path: string; value: unknown }[]) =>
+    prepareCutoutChanges(open, { summary: 'Fix', set }, rules);
+
+  it("applies the editor's fix, and lists it before the pocket that it changes", () => {
+    const done = runFix([{ path: 'applyFix.1', value: { id: 'p1' } }]);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.changes.map((change) => change.path)).toEqual(['applyFix.1', 'cutouts.p1']);
+    expect(done.changes.at(0)).toEqual({
+      path: 'applyFix.1',
+      from: null,
+      to: { kind: 'applyFix', fix: 'floor' },
+    });
+    expect(done.rows.map((r) => [r.kind, r.id])).toEqual([['change', 'p1']]);
+  });
+
+  it('refuses a pocket with no fix, an unknown id, a field of the fix and a second fix of one number', () => {
+    expect(runFix([{ path: 'applyFix.1', value: { id: 'k1' } }])).toMatchObject({
+      data: { path: 'applyFix.1', reason: expect.stringContaining('offer no fix') },
+    });
+    expect(runFix([{ path: 'applyFix.1', value: { id: 'zz' } }])).toMatchObject({
+      data: { reason: 'The floor has no pocket with the id "zz".' },
+    });
+    expect(runFix([{ path: 'applyFix.1.id', value: 'p1' }])).toMatchObject({
+      data: { path: 'applyFix.1.id', reason: expect.stringContaining('whole fix') },
+    });
+    expect(
+      runFix([
+        { path: 'applyFix.1', value: { id: 'p1' } },
+        { path: 'applyFix.1', value: { id: 'p1' } },
+      ])
+    ).toMatchObject({ data: { reason: expect.stringContaining('already') } });
   });
 });

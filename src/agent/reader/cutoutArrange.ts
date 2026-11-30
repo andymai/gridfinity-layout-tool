@@ -97,7 +97,12 @@ export interface ArrangeRun {
   readonly fits: Map<string, Size>;
   /** Moved pockets whose place a later single change set, which its own rules check too. */
   readonly placed: Set<string>;
+  /** The editor's fixes that the changes apply, by path, for the card. */
+  readonly fixes: Map<string, PocketFixKind>;
 }
+
+/** The fixes that the editor's pocket checks offer. */
+export type PocketFixKind = 'floor' | 'island';
 
 /**
  * One arrange op, run on the design. The run gains each pocket that the op

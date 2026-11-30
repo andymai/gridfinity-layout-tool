@@ -85,6 +85,31 @@ describe('the designer check', () => {
     useDesignerStore.setState({ itemKind: 'toolRack' });
     await expect(designerAdapter.check?.()).rejects.toBeInstanceOf(CheckUnavailable);
   });
+
+  it("adds the cutout editor's pocket checks for a solid bin's floor", async () => {
+    useDesignerStore.setState({ itemKind: 'bin' });
+    const params = useDesignerStore.getState().params;
+    const square = (id: string, x: number) => ({
+      id,
+      shape: 'rectangle' as const,
+      x,
+      y: 10,
+      width: 20,
+      depth: 20,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+    });
+    useDesignerStore.getState().setParams({
+      style: 'solid',
+      base: { ...params.base, solid: true },
+      cutouts: [square('a', 10), square('b', 30.5)],
+    });
+    const findings = await designerAdapter.check?.();
+    expect(findings).toContainEqual(expect.objectContaining({ code: 'pocketThinWall' }));
+  });
 });
 
 describe('checkDesign', () => {

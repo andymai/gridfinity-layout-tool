@@ -84,11 +84,10 @@ function smallestPacking(
       const size = packing.size ?? { width, depth };
       if (size.width > params.width + 1e-9 || size.depth > params.depth + 1e-9) continue;
       if (!standsIn(params, size, packing.placements)) continue;
+      // A deeper start can turn shapes and pack them tighter, so the search goes on.
       if (best === null || area(size) < area(best.size)) {
         best = { size, placements: packing.placements };
       }
-      // A deeper start at this width only packs into a deeper bin.
-      break;
     }
   }
   if (best !== null) return best;

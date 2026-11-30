@@ -13,7 +13,10 @@ import {
   centerInBin,
   distributeHorizontally,
 } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
-import { MIN_MATERIAL_MM } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import {
+  MIN_FLOOR_MM,
+  MIN_MATERIAL_MM,
+} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { Cutout } from '@/features/bin-designer/types';
 import { getRotatedBounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
@@ -121,6 +124,7 @@ describe('arrangeRules', () => {
       expect.objectContaining({ kind: 'thin', ids: expect.arrayContaining(['a', 'locked']) })
     );
     expect(CUTOUT_CHANGE_LIMITS.WALL_MIN_MM).toBe(MIN_MATERIAL_MM);
+    expect(CUTOUT_CHANGE_LIMITS.FLOOR_MIN_MM).toBe(MIN_FLOOR_MM);
     expect(CUTOUT_CHANGE_LIMITS.BIN_UNITS).toEqual({
       min: DESIGNER_CONSTRAINTS.MIN_DIMENSION,
       max: DESIGNER_CONSTRAINTS.MAX_DIMENSION,
@@ -430,6 +434,30 @@ describe('arrangeRules', () => {
       depth: packed.room.find((c) => c.path === 'depth')?.value ?? 5,
     };
     expect(holds(packed.params, size)).toBe(true);
+  });
+
+  it('finds the smallest bin where a deeper start packs mixed pockets tighter', () => {
+    // A 1 unit wide start packs these into 5 units; starting 4 deep turns them into 1 x 4.
+    const sizes = [
+      [57, 28],
+      [57, 17],
+      [45, 31],
+    ];
+    useDesignerStore.getState().setParams({
+      width: 6,
+      depth: 6,
+      cutouts: sizes.map(([width, depth], i) =>
+        pocket(`m${i}`, 2 + i * 3, 2 + i * 3, { width, depth })
+      ),
+    });
+    const packed = prepareCutoutChanges(
+      params(),
+      { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    const [width, depth] = (packed.room ?? []).map((change) => change.value);
+    expect(width * depth).toBe(4);
   });
 
   it('finds the smaller bin that a turned pocket fits, deeper than the first probe', () => {

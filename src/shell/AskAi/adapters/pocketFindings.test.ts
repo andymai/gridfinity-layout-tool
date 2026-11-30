@@ -1,0 +1,269 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { useDesignerStore } from '@/features/bin-designer';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { resetAllStores } from '@/test/testUtils';
+import { cutoutRules } from './cutoutRules';
+import { DESIGN_RULES } from './designerChanges';
+import { pocketFindings } from './pocketFindings';
+
+type Settings = Record<string, unknown>;
+
+const pocket = (id: string, x: number, y: number, extra: Partial<Cutout> = {}): Cutout => ({
+  ...createDefaultCutout(id, 'rectangle', x, y, 20, 20),
+  ...extra,
+});
+
+const design = (cutouts: Cutout[]): BinParams => {
+  useDesignerStore.getState().setParams({
+    ...DEFAULT_BIN_PARAMS,
+    cellMask: undefined,
+    width: 3,
+    depth: 2,
+    height: 6,
+    style: 'solid',
+    // A flat base, so the floor under a pocket is the fill alone.
+    base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', solid: true, stackingLip: false },
+    cutouts,
+  } as never);
+  return useDesignerStore.getState().params;
+};
+
+const fill = (): number => cutoutDepthFrame(design([])).fillDepthMm;
+
+const corner = (x: number, y: number) => ({
+  x,
+  y,
+  handleIn: null,
+  handleOut: null,
+  symmetric: false,
+});
+const square = (x0: number, y0: number, x1: number, y1: number) => [
+  corner(x0, y0),
+  corner(x1, y0),
+  corner(x1, y1),
+  corner(x0, y1),
+];
+
+beforeEach(() => {
+  resetAllStores();
+});
+
+describe('pocketFindings', () => {
+  it('finds nothing on a floor that prints well, nor on a bin that is not solid', () => {
+    expect(pocketFindings(design([pocket('a', 10, 10), pocket('b', 50, 10)]))).toEqual([]);
+    const hollow = { ...design([pocket('a', 10, 10), pocket('b', 15, 10)]) };
+    expect(pocketFindings({ ...hollow, base: { ...hollow.base, solid: false } })).toEqual([]);
+  });
+
+  it("words each kind of the editor's checks once, with a count, the worst mm and the names", () => {
+    const params = design([
+      pocket('a', 10, 10, { label: 'Pliers' }),
+      pocket('b', 30.5, 10),
+      pocket('c', 110, 10),
+    ]);
+    const findings = pocketFindings(params);
+    // One pair, so two pockets: the count is the pockets that the names list.
+    expect(findings).toContainEqual({
+      code: 'pocketThinWall',
+      severity: 'warning',
+      count: 2,
+      mm: 0.5,
+      names: ['Pliers', 'b'],
+    });
+    expect(findings).toContainEqual(
+      expect.objectContaining({ code: 'pocketOffFloor', severity: 'problem', names: ['c'] })
+    );
+  });
+
+  it('finds pockets that meet, cuts that stop short, and leaves hidden pockets out', () => {
+    const findings = pocketFindings(
+      design([
+        // Two rounds 0.4 mm apart as drawn, which their clearances join.
+        pocket('a', 10, 10, { shape: 'circle', clearance: 3 }),
+        pocket('b', 30.4, 10, { shape: 'circle', clearance: 3 }),
+        pocket('deep', 60, 10, { cutDepth: fill() + 5 }),
+        pocket('gone', 200, 10, { hidden: true }),
+      ])
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({ code: 'pocketsMeet', severity: 'problem', count: 2 })
+    );
+    expect(findings).toContainEqual(
+      expect.objectContaining({ code: 'pocketCutShort', names: ['deep'] })
+    );
+    expect(JSON.stringify(findings)).not.toContain('gone');
+  });
+
+  // The fixes that the editor's check list offers, each with a pocket that needs it.
+  const fixable: [string, string, () => Cutout][] = [
+    ['pocketThinFloor', 'floor', () => pocket('a', 10, 10, { cutDepth: fill() - 0.5 })],
+    [
+      'pocketThinIsland',
+      'island',
+      () =>
+        pocket('a', 10, 10, {
+          shape: 'path',
+          width: 50,
+          depth: 30,
+          cutDepth: 5,
+          clearance: 0.4,
+          chamferWidth: 0.5,
+          path: square(10, 10, 60, 40),
+          holes: [square(20, 15, 30, 35), square(40, 15, 42, 35)],
+        }),
+    ],
+  ];
+
+  it.each(fixable)(
+    'clears %s once applyFix applies the fix, through the same checks',
+    (code, kind, make) => {
+      const params = design([make()]);
+      expect(pocketFindings(params).map((finding) => finding.code)).toContain(code);
+      const fixed = prepareCutoutChanges(
+        params as unknown as Settings,
+        { summary: 'Fix it', set: [{ path: 'applyFix.1', value: { id: 'a' } }] },
+        cutoutRules(DESIGN_RULES)
+      );
+      if (fixed.kind !== 'preview') throw new Error(JSON.stringify(fixed));
+      expect(fixed.changes.find((change) => change.path === 'applyFix.1')).toEqual({
+        path: 'applyFix.1',
+        from: null,
+        to: { kind: 'applyFix', fix: kind },
+      });
+      const after = pocketFindings(fixed.params as unknown as BinParams);
+      expect(after.map((finding) => finding.code)).not.toContain(code);
+      // Measured apart from the checks: the floor under the fixed pocket.
+      if (kind === 'floor') {
+        const [cut] = (fixed.params as unknown as BinParams).cutouts;
+        expect(fill() - cut.cutDepth).toBeGreaterThanOrEqual(1.2 - 1e-6);
+      }
+    }
+  );
+
+  // A path pocket with thin islands, over a thin floor: two fixes, each on its own button.
+  const both = () =>
+    pocket('a', 10, 10, {
+      shape: 'path',
+      width: 50,
+      depth: 30,
+      cutDepth: fill() - 0.5,
+      clearance: 0.4,
+      chamferWidth: 0.5,
+      path: square(10, 10, 60, 40),
+      holes: [square(20, 15, 30, 35), square(40, 15, 42, 35)],
+    });
+  const fix = (value: unknown, params: BinParams) =>
+    prepareCutoutChanges(
+      params as unknown as Settings,
+      { summary: 'Fix it', set: [{ path: 'applyFix.1', value }] },
+      cutoutRules(DESIGN_RULES)
+    );
+
+  it('asks which fix when a pocket has two, and applies the one named', () => {
+    const params = design([both()]);
+    expect(fix({ id: 'a' }, params)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'applyFix.1', reason: expect.stringContaining('floor and island') },
+    });
+    const floored = fix({ id: 'a', kind: 'floor' }, params);
+    if (floored.kind !== 'preview') throw new Error(JSON.stringify(floored));
+    const codes = pocketFindings(floored.params as unknown as BinParams).map((f) => f.code);
+    expect(codes).not.toContain('pocketThinFloor');
+    expect(codes).toContain('pocketThinIsland');
+    expect(fix({ id: 'a', kind: 'island' }, params)).toMatchObject({ kind: 'preview' });
+  });
+
+  it('refuses a fix that would leave its own finding, as on a fill too thin for it', () => {
+    const params = design([pocket('a', 10, 10, { cutDepth: 1 })]);
+    // A fill of 1.5 mm: the fix cuts no shallower than 0.5 mm, so 1 mm of floor stays.
+    const topOffset = params.cutoutConfig.topOffset + fill() - 1.5;
+    const thin = { ...params, cutoutConfig: { ...params.cutoutConfig, topOffset } };
+    expect(pocketFindings(thin).map((f) => f.code)).toContain('pocketThinFloor');
+    expect(fix({ id: 'a' }, thin)).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('would still') },
+    });
+  });
+
+  it('fixes a floor held to its depth from below, and a split side held so, once the depth follows', () => {
+    const floored = pocket('a', 10, 10, {
+      depthMode: 'floor',
+      floorMm: 0.6,
+      cutDepth: fill() - 0.6,
+    });
+    const line = { a: { x: 0, y: -10 }, b: { x: 0, y: 10 } };
+    const side = pocket('b', 50, 10, {
+      split: { ...line, cutDepth: fill() - 0.6, depthMode: 'floor' as const, floorMm: 0.6 },
+    });
+    for (const [id, cutouts] of [
+      ['a', [floored]],
+      ['b', [side]],
+    ] as const) {
+      const fixed = fix({ id }, design([...cutouts]));
+      if (fixed.kind !== 'preview') throw new Error(JSON.stringify(fixed));
+      const codes = pocketFindings(fixed.params as unknown as BinParams).map((f) => f.code);
+      expect(codes).not.toContain('pocketThinFloor');
+    }
+  });
+
+  it('lets a second fix see the first, where the floor is held from below', () => {
+    const held = {
+      ...both(),
+      depthMode: 'floor' as const,
+      floorMm: 0.6,
+      cutDepth: fill() - 0.6,
+    };
+    const fixed = prepareCutoutChanges(
+      design([held]) as unknown as Settings,
+      {
+        summary: 'Fix both',
+        set: [
+          { path: 'applyFix.1', value: { id: 'a', kind: 'floor' } },
+          { path: 'applyFix.2', value: { id: 'a' } },
+        ],
+      },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (fixed.kind !== 'preview') throw new Error(JSON.stringify(fixed));
+    const codes = pocketFindings(fixed.params as unknown as BinParams).map((f) => f.code);
+    expect(codes).not.toContain('pocketThinFloor');
+    expect(codes).not.toContain('pocketThinIsland');
+  });
+
+  it('names the pockets of a 3D model whose outline is not on this device, rather than pass them', () => {
+    const params = design([pocket('m', 10, 10, { shape: 'mesh', meshId: 'ref' })]);
+    const missing = {
+      ...params,
+      meshAssets: {
+        ref: {
+          name: 'Drill',
+          hash: 'h-not-here',
+          triangleCount: 12,
+          sizeMm: { x: 20, y: 20, z: 5 },
+          bytes: 100,
+        },
+      },
+    } as unknown as BinParams;
+    expect(pocketFindings(missing)).toContainEqual(
+      expect.objectContaining({ code: 'pocketsUnchecked', count: 1, names: ['m'] })
+    );
+  });
+
+  it('refuses a fix for a pocket that the checks find nothing on', () => {
+    const params = design([pocket('a', 10, 10)]);
+    expect(
+      prepareCutoutChanges(
+        params as unknown as Settings,
+        { summary: 'Fix it', set: [{ path: 'applyFix.1', value: { id: 'a' } }] },
+        cutoutRules(DESIGN_RULES)
+      )
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'applyFix.1', reason: expect.stringContaining('offer no fix') },
+    });
+  });
+});
