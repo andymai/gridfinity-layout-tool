@@ -225,6 +225,18 @@ describe('arrangements that are not a pattern', () => {
     expect(detectRepeatPattern(placed, BIN_W, BIN_D)).toBeNull();
   });
 
+  it('declines trapezoids that taper differently, and takes one with the default taper', () => {
+    const placed = asPlacedCutouts(
+      cutout({ shape: 'trapezoid', taper: 0.5 }),
+      cfg({ cols: 3, rows: 1 })
+    );
+    const { taper: _taper, ...defaulted } = placed[2];
+    expect(detectRepeatPattern([placed[0], placed[1], defaulted], BIN_W, BIN_D)).not.toBeNull();
+    placed[1] = { ...placed[1], taper: -0.5 };
+
+    expect(detectRepeatPattern(placed, BIN_W, BIN_D)).toBeNull();
+  });
+
   it('declines slots where only some are finger cuts', () => {
     const placed = asPlacedCutouts(cutout({ shape: 'slot' }), cfg({ cols: 3, rows: 1 }));
     placed[1] = { ...placed[1], finger: { bottom: 'curved' } };

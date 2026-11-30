@@ -34,6 +34,11 @@ describe('CutoutShapeBadge', () => {
     expect(screen.getByText('· 8')).toBeInTheDocument();
   });
 
+  it('names a trapezoid', () => {
+    render(<CutoutShapeBadge cutout={c({ shape: 'trapezoid', taper: 0.4 })} />);
+    expect(screen.getByText('binDesigner.cutouts.addTrapezoid')).toBeInTheDocument();
+  });
+
   it('uses the path name for path cutouts', () => {
     render(<CutoutShapeBadge cutout={c({ shape: 'path' })} />);
     expect(screen.getByText('binDesigner.cutouts.shapeName.path')).toBeInTheDocument();

@@ -97,6 +97,26 @@ describe('getCutoutOutline', () => {
     expect(ringArea(ring)).toBeLessThan(20 * 20);
   });
 
+  it('traces a trapezoid, covering its rounded corners', () => {
+    const sharp = getCutoutOutline(makeCutout({ shape: 'trapezoid', taper: 0.5 })) ?? [];
+    expect(sharp[0]).toEqual([
+      { x: 10, y: 20 },
+      { x: 40, y: 20 },
+      { x: 32.5, y: 60 },
+      { x: 17.5, y: 60 },
+    ]);
+    const rounded = getCutoutOutline(
+      makeCutout({ shape: 'trapezoid', taper: 0.5, cornerRadius: 4 })
+    );
+    // Fillets of 4 take 16·(Σ cot(θ/2) − π) off the sharp 900, and the four
+    // cotangents of an isosceles trapezoid sum to 4·√(1 + slope²). A
+    // circumscribed ring stays at least that big.
+    const exact = 900 - 16 * (4 * Math.hypot(1, 15 / 2 / 40) - Math.PI);
+    const area = ringArea(rounded?.[0] ?? []);
+    expect(area).toBeGreaterThanOrEqual(exact);
+    expect(area).toBeLessThan(exact + 0.5);
+  });
+
   it('rounds the ends of a slot', () => {
     const slot = makeCutout({ shape: 'slot', x: 0, y: 0, width: 40, depth: 10 });
     const ring = getCutoutOutline(slot)?.[0] ?? [];

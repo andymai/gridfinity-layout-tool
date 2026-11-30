@@ -165,6 +165,15 @@ describe('derivedLabel', () => {
     });
   });
 
+  it('reports both end widths and the length for a trapezoid', () => {
+    expect(
+      derivedLabel(cutout({ shape: 'trapezoid', width: 20, depth: 120, taper: -0.4 }))
+    ).toEqual({
+      key: 'binDesigner.shapeList.derived.trapezoid',
+      values: { top: '20', bottom: '12', d: '120' },
+    });
+  });
+
   it('defaults a polygon with no side count to six', () => {
     expect(derivedLabel(cutout({ shape: 'polygon', width: 10 })).values.sides).toBe('6');
   });

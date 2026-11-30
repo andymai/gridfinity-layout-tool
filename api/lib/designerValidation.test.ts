@@ -1898,6 +1898,27 @@ describe('validateDesignerShare', () => {
     });
   });
 
+  describe('cutout taper validation', () => {
+    const withCutouts = (cutouts: unknown) => {
+      const payload = validPayload();
+      (payload.params as Record<string, unknown>).cutouts = cutouts;
+      return validateDesignerShare(payload, JSON.stringify(payload).length);
+    };
+
+    it('accepts an in-range taper, either sign', () => {
+      expect(withCutouts([{ id: 'a', shape: 'trapezoid', taper: 0.4 }]).valid).toBe(true);
+      expect(withCutouts([{ id: 'a', shape: 'trapezoid', taper: -0.95 }]).valid).toBe(true);
+      expect(withCutouts([{ id: 'a', shape: 'trapezoid', taper: 0 }]).valid).toBe(true);
+    });
+
+    it('rejects an out-of-range, non-finite, or non-numeric taper', () => {
+      expect(withCutouts([{ id: 'a', taper: 0.96 }]).valid).toBe(false);
+      expect(withCutouts([{ id: 'a', taper: -1 }]).valid).toBe(false);
+      expect(withCutouts([{ id: 'a', taper: Number.NaN }]).valid).toBe(false);
+      expect(withCutouts([{ id: 'a', taper: '0.4' }]).valid).toBe(false);
+    });
+  });
+
   describe('cutout entry profile validation', () => {
     const withCutouts = (cutouts: unknown) => {
       const payload = validPayload();

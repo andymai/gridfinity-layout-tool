@@ -32,6 +32,8 @@ export const CONSTRAINTS = {
   // The client clamps at read time too; this stops a NaN or an absurd angle
   // reaching tan() in the generator's tool-extension math.
   MAX_CUTOUT_LEAN_DEG: 80,
+  // Mirrors MAX_TRAPEZOID_TAPER in src/shared/utils/cutoutTrapezoid.ts.
+  MAX_TRAPEZOID_TAPER: 0.95,
   // Mirrors MAX_CUTOUT_FLOOR_MM in src/features/bin-designer/types/cutout.ts:
   // the tallest bin (MAX_HEIGHT * 7mm), above which no floor can sit.
   MAX_CUTOUT_FLOOR_MM: 350,

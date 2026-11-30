@@ -96,6 +96,25 @@ describe('checkPockets between pockets', () => {
     expect(thin).toMatchObject({ kind: 'thin', mm: expect.closeTo(1, 1) });
   });
 
+  // A trapezoid's edges each move out by half its clearance, then by its entry
+  // edge. Its bottom edge faces a pocket 1.7 below it.
+  it("counts half a trapezoid's clearance and its entry edge on each edge", () => {
+    const below = pocket('b', { x: 20, y: 2.3, width: 20, depth: 8 });
+    const chisel = (overrides: Partial<Cutout>) =>
+      pocket('a', {
+        shape: 'trapezoid',
+        taper: 0.5,
+        x: 20,
+        y: 12,
+        width: 20,
+        depth: 40,
+        ...overrides,
+      });
+    expect(check([chisel({ clearance: 0.8 }), below])).toEqual([]);
+    const [thin] = check([chisel({ clearance: 0.8, chamferWidth: 0.4 }), below]);
+    expect(thin).toMatchObject({ kind: 'thin', mm: expect.closeTo(0.9, 3) });
+  });
+
   // A regular hexagon's clearance scales it, so its tips grow by more than half
   // the clearance, and reading that from the cleared outline is what catches it.
   it('measures a polygon at its cleared size, tips and all', () => {

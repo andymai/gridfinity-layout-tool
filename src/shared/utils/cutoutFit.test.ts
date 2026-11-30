@@ -18,6 +18,22 @@ describe('clearedProfile', () => {
     expect(hex.d).toBe(11);
   });
 
+  it('reads a trapezoid as half the clearance on every edge, a mitred corner past its box', () => {
+    // A square at zero taper grows exactly as a rectangle would.
+    expect(
+      clearedProfile({ shape: 'trapezoid', width: 10, depth: 6, taper: 0, clearance: 1 })
+    ).toEqual({ clearance: 1, w: 11, d: 7 });
+    const chisel = clearedProfile({
+      shape: 'trapezoid',
+      width: 24,
+      depth: 50,
+      taper: 0.5,
+      clearance: 1,
+    });
+    expect(chisel.d).toBe(51);
+    expect(chisel.w).toBeGreaterThan(25);
+  });
+
   it('ignores a clearance left on a shape that takes none', () => {
     expect(clearedProfile({ shape: 'rectangle', width: 10, depth: 5, clearance: 1 })).toEqual({
       clearance: 0,

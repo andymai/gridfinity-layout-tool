@@ -4,7 +4,7 @@
  *
  * The wireframe follows the TOOL the worker will subtract, not the nominal
  * box: each shape's real footprint (corner radius, stadium ends, polygon
- * sides, path outline), every repeat instance, and the lean tilt. A leaned
+ * sides, trapezoid taper, path outline), every repeat instance, and the lean tilt. A leaned
  * pocket is the straight tool rotated about its own mouth, so the opening ring
  * stays in the surface plane stretched by 1/cos(lean) along the tilt axis, the
  * floor ring rides the rotation, and the connecting edges run along the tool's
@@ -22,6 +22,7 @@ import {
   regularPolygonPoints,
   slotCornerRadius,
 } from '@/shared/utils/cutoutPolygon';
+import { trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import {
   flattenPath,
   MIN_PATH_POINTS,
@@ -98,6 +99,11 @@ function localOutline(cutout: Cutout): OutlinePoint[] | null {
       );
       return pts.length >= 3 ? pts : rectOutline(width, depth, 0);
     }
+    case 'trapezoid':
+      return (
+        trapezoidOutline(cutout, 0, { segmentsPerTurn: 4 * CORNER_SEGMENTS }) ??
+        rectOutline(width, depth, 0)
+      );
     case 'slot':
     case 'knifeSlot':
       return rectOutline(width, depth, slotCornerRadius(width, depth));

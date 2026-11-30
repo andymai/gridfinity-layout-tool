@@ -23,6 +23,7 @@ export const POCKET_SHAPES = [
   'path',
   'polygon',
   'slot',
+  'trapezoid',
   'mesh',
   'knifeSlot',
   'text',
@@ -50,7 +51,7 @@ const pocket = z
     splitDepth: mm.nullable(),
     /** fixed: cutDepth from the top; floor: down to the floor; through: through the bottom. */
     depthMode: z.enum(['fixed', 'floor', 'through']),
-    /** Fit clearance in mm: across for a circle, polygon or slot, on each side for a path or mesh. */
+    /** Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh. */
     clearance: mm,
     /** The tilt of a leaning pocket, in degrees; its depth runs along the tilt. */
     leanDeg: z.number().min(-90).max(90),
@@ -171,7 +172,7 @@ function pocketLine(p: PocketSummary): string {
       ? `${n(p.width)} mm across`
       : round
         ? `an ellipse ${n(p.width)} x ${n(p.depth)} mm`
-        : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
+        : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'trapezoid' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
   const parts = [
     `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,

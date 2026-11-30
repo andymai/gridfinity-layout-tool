@@ -75,6 +75,22 @@ describe('planShadowBoard openings', () => {
     expect(plan(bin([cut('a', { x: 2, array })])).openings).toHaveLength(3);
   });
 
+  it('grows a trapezoid by half its clearance on each edge', () => {
+    const chisel = cut('t', { shape: 'trapezoid', taper: 0.5, width: 20, depth: 40, clearance: 1 });
+    const [[nominal]] = plan(bin([chisel])).openings;
+    const [[grown]] = plan(bin([chisel]), true).openings;
+    expect(box(grown).maxY - box(grown).minY).toBeCloseTo(41, 6);
+    // Each slanted side leans in by 0.125 mm per mm of height, so moving it
+    // out by 0.5 widens the narrow end by √(1 + 0.125²) − 0.125, not by 1.
+    const topWidth = (ring: readonly Pt[]) => {
+      const top = box(ring).maxY;
+      const xs = ring.filter((p) => Math.abs(p.y - top) < 1e-6).map((p) => p.x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(topWidth(nominal)).toBeCloseTo(10, 6);
+    expect(topWidth(grown)).toBeCloseTo(10 + Math.hypot(1, 0.125) - 0.125, 6);
+  });
+
   it('merges overlapping pockets into one opening', () => {
     expect(plan(bin([cut('a'), cut('b', { x: 25, y: 12 })])).openings).toHaveLength(1);
   });

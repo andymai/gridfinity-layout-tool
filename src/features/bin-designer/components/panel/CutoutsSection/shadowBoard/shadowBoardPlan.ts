@@ -26,6 +26,7 @@ import {
   cutoutOutlineRing,
   meshOutlineRings,
   rotateAbout,
+  trapezoidRing,
   type OutlineRing,
 } from '@/shared/utils/cutoutOutline';
 import { fitTestFootprintBox } from '@/shared/utils/fitTestPlan';
@@ -122,8 +123,9 @@ function pathRings(c: Cutout, clearance: number): OutlineRing[] {
 
 /**
  * A cutout's opening in the editor frame, grown by its clearance when asked:
- * a path or a mesh imprint by the clearance all round, a round, slot or
- * polygon to its cleared size; a rectangle takes none. A mesh imprint can be
+ * a path or a mesh imprint by the clearance all round, a trapezoid by half of
+ * it on each edge, a round, slot or polygon to its cleared size; a rectangle
+ * takes none. A mesh imprint can be
  * several separate outlines. Null when a mesh imprint's outline is missing.
  */
 function openingOf(c: Cutout, params: BinParams, clearance: boolean): MultiPolygon | null {
@@ -139,6 +141,10 @@ function openingOf(c: Cutout, params: BinParams, clearance: boolean): MultiPolyg
   if (c.shape === 'path') {
     const rings = pathRings(c, grow.clearance).filter((r) => r.length >= 3);
     return rings.length > 0 ? [rings] : [];
+  }
+  if (c.shape === 'trapezoid') {
+    const ring = trapezoidRing(c, grow.clearance / 2);
+    return ring && ring.length >= 3 ? [[ring]] : [];
   }
   const ring = cutoutOutlineRing({
     ...c,

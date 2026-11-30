@@ -20,6 +20,7 @@ import { isCradle, MAX_ARRAY_INSTANCES } from '@/features/bin-designer/types';
 import { arrayFieldBounds, arrayInstanceCount, canArray, defaultArrayConfig } from './cutoutArray';
 import { isCutoutSocketMode } from './cutoutLabelSocketPlan';
 import { fingerBottom } from './fingerAccess';
+import { resolveTrapezoidTaper } from './cutoutTrapezoid';
 
 /**
  * Position slack (mm) allowed when fitting centers to a lattice. Matches the
@@ -83,6 +84,7 @@ function geometryFingerprint(c: Cutout): string {
     round3(c.floorMm ?? -1),
     round3(c.cornerRadius),
     c.sides ?? 0,
+    c.shape === 'trapezoid' ? round3(resolveTrapezoidTaper(c.taper)) : '-',
     round3(c.clearance ?? 0),
     round3(c.chamferWidth ?? 0),
     c.entryProfile ?? 'chamfer',

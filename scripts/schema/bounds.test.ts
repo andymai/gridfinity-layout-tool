@@ -80,6 +80,7 @@ import {
   GROUP_OPS,
   DEFAULT_CUTOUT_CLEARANCE,
   DEFAULT_POLYGON_SIDES,
+  DEFAULT_TRAPEZOID_TAPER,
   MAX_ARRAY_COUNT,
   MAX_ARRAY_INSTANCES,
   MAX_CUTOUT_CHAMFER,
@@ -92,6 +93,7 @@ import {
   MAX_LIBRARY_ITEM_ID_LENGTH,
   MAX_PARENT_GROUPS,
   MAX_POLYGON_SIDES,
+  MAX_TRAPEZOID_TAPER,
   MIN_POLYGON_SIDES,
   STORED_CUTOUT_DEPTH_MODES,
   CUTOUT_ENTRY_PROFILES,
@@ -222,6 +224,7 @@ const SOURCES: Record<string, unknown> = {
   PATTERN_WEB_THICKNESS_MAX,
   PATTERN_WEB_THICKNESS_MIN,
   DEFAULT_POLYGON_SIDES,
+  DEFAULT_TRAPEZOID_TAPER,
   MAX_CUTOUT_HOLES,
   DETACHABLE_PIN_DIAMETERS_MM,
   KNIFE_REST_DEFAULT_GAP_MM,
@@ -258,6 +261,7 @@ const SOURCES: Record<string, unknown> = {
   MAX_SPLIT_POINT_MM,
   MAX_LID_CUTOUTS,
   MAX_POLYGON_SIDES,
+  MAX_TRAPEZOID_TAPER,
   MIN_POLYGON_SIDES,
   MIN_TEXT_DRAFT_DEG,
   MOUNT_MAGNET_MAX_DEPTH_MM,
@@ -327,7 +331,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 289;
+const MIN_ANNOTATED_BOUNDS = 291;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

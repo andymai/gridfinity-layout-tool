@@ -32,6 +32,7 @@ export const DEPTH_MODE_SHAPES: readonly CutoutShape[] = [
   'circle',
   'polygon',
   'slot',
+  'trapezoid',
   'path',
 ];
 

@@ -21,7 +21,14 @@ export type SplitBlock = 'shape' | 'group' | 'tilt' | 'through';
 /** Why a line cannot split a pocket: it does not cross it cleanly, or leaves a sliver. */
 export type SplitProblem = 'crossings' | 'small';
 
-const SPLIT_SHAPES: readonly Cutout['shape'][] = ['rectangle', 'circle', 'slot', 'polygon', 'path'];
+const SPLIT_SHAPES: readonly Cutout['shape'][] = [
+  'rectangle',
+  'circle',
+  'slot',
+  'polygon',
+  'trapezoid',
+  'path',
+];
 /** Smaller than this, a side is a sliver no tool sits in (mm²). */
 const MIN_SIDE_AREA_MM2 = 0.25;
 
