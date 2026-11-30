@@ -1,0 +1,26 @@
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_2cb4c82c5b0ba6 88-104
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_7cd06383154373 1,3-25,27,47-78,80-126
+  s_cbdce95362cca9::t_140704008ac983 26
+  s_cbdce95362cca9::t_f6a3419c2f1357 2,28-46,79
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_4cbe8ffeaec72b 1-76,80,83-93,103-105,110-116,119,122-124,129-131,136-168,173-198,203,209-210
+  s_cbdce95362cca9::t_140704008ac983 77-79,81-82,94-102,106-109,117-118,120-121,125-128,132-135,169-172,199-202,204-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70a3c20111910e435727d4ea8b320ade314d25d0",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
