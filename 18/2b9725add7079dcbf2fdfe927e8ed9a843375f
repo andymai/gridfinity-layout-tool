@@ -1,0 +1,57 @@
+api/docs-ask.ts
+  s_cbdce95362cca9::t_a76444587dfd7f 5,39,97-98,542-543
+  s_cbdce95362cca9::t_ac2fa884602ee0 117-118,316,323-324,353,373-374,427,457-461,524,541,544-545,554-556
+api/lib/docsAsk/traces.ts
+  s_cbdce95362cca9::t_8e6b64f4d40e76 44-48
+  s_cbdce95362cca9::t_97ac236bff1740 102-106
+  s_cbdce95362cca9::t_2cdcc973c7382a 96
+  s_cbdce95362cca9::t_99c3adb1f586a6 36-37
+api/docs-ask.compact.test.ts
+  s_cbdce95362cca9::t_87f304cea1cb78 263-268
+  s_cbdce95362cca9::t_f635741fcb2694 30,35,143,172,257-262,269-281
+  s_cbdce95362cca9::t_5e1b364eda2da9 282-283
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_a4b4f0bf3ac20b 30
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_97484a5507741d 27,38-41,129,135,450-456,463-486
+  s_cbdce95362cca9::t_87f304cea1cb78 457-462
+  s_cbdce95362cca9::t_c22501db7db38c 487-488
+api/lib/docsAsk/size.ts
+  s_cbdce95362cca9::t_a76444587dfd7f 2,31-34
+  s_cbdce95362cca9::t_562c8d5253d01f 35
+CLAUDE.md
+  s_cbdce95362cca9::t_1b28a30c223982 105
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_76822b885fb5d0 49
+api/docs-ask.test.ts
+  s_cbdce95362cca9::t_87f304cea1cb78 260-262,283-285,292-294,296-298
+  s_cbdce95362cca9::t_a252bbf2178d04 29,39-40,47-51,228-259,263-282,286-291,295,299
+  s_cbdce95362cca9::t_709beb7bb00c70 300
+api/lib/docsAsk/access.ts
+  s_cbdce95362cca9::t_5136dd3921ff17 39
+  s_cbdce95362cca9::t_22411c372ce646 5-7,9,14-16,26-27,29-32
+  s_cbdce95362cca9::t_9d02a722d3b352 1-4,8,10-13,17-25,28,33-38,40
+api/README.md
+  s_cbdce95362cca9::t_a102b43792188b 94
+api/lib/docsAsk/traces.test.ts
+  s_cbdce95362cca9::t_69e8eecd5f9ecc 22,75,79-84,93,96,101
+api/lib/docsAsk/access.test.ts
+  s_cbdce95362cca9::t_9d87521947df7d 50-54
+  s_cbdce95362cca9::t_814f3cb389b4ef 1-49,55-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "182b9725add7079dcbf2fdfe927e8ed9a843375f",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
