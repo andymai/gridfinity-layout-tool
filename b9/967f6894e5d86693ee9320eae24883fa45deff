@@ -1,0 +1,22 @@
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_0b2acd50e3bea8 276-277,280-286,289-293,295-296
+  s_cbdce95362cca9::t_7ddcaf80be8e16 278-279,287-288,294
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_0b2acd50e3bea8 85-86,96-98,104,111,121,230-233,247,262-265,268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9967f6894e5d86693ee9320eae24883fa45deff",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
