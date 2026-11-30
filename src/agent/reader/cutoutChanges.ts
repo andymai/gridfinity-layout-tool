@@ -74,12 +74,15 @@ function fieldProblem(field: Field, value: unknown): string | null {
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) return `${field} takes a number.`;
   if (field === 'x' || field === 'y') {
-    return Math.abs(value) <= POSITION_MM
+    return value >= 0 && value <= POSITION_MM
       ? null
-      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's corner.`;
+      : `${field} is a place in mm, at most ${POSITION_MM} from the floor's lower-left corner.`;
   }
-  if (field === 'rotation')
-    return Math.abs(value) <= 360 ? null : 'rotation is in degrees, from -360 to 360.';
+  if (field === 'rotation') {
+    return value >= 0 && value < 360
+      ? null
+      : 'rotation is in degrees, clockwise, from 0 up to but not 360.';
+  }
   const max = field === 'cutDepth' ? DEPTH_MM : SIZE_MM;
   return value > 0 && value <= max ? null : `${field} is in mm, more than 0 and at most ${max}.`;
 }

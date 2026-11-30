@@ -48,11 +48,11 @@ export type CutoutChange = z.infer<typeof cutoutChange>;
 export const newPocket = z
   .object({
     shape: z.enum(SIZED_POCKET_SHAPES),
-    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM, -CUTOUT_CHANGE_LIMITS.POSITION_MM),
-    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM, -CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
     width: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM).positive(),
     depth: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM).positive(),
-    rotation: mm(360, -360).optional(),
+    rotation: z.number().min(0).lt(360).optional(),
     cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM).positive().optional(),
     label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
     sides: z
