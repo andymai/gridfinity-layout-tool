@@ -1,0 +1,21 @@
+src/features/bin-designer/search/designerControlRegistry.ts
+  s_cbdce95362cca9::t_abd4a7c7571c44 387-396
+public/schema/bin-design.schema.json
+  s_cbdce95362cca9::t_321a40cf6ab09d 1242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5aa9bf4e75e577db2de070b9ae2c30a756030b8",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
