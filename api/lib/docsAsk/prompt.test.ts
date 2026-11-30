@@ -147,6 +147,21 @@ describe('contextMessage on the app door', () => {
     expect(contextMessage(corpus, 'app/designer', 'en', 'app')).not.toContain('/arrange');
   });
 
+  it('keeps app answers short and on the whole chat, and designs around the item', () => {
+    const app = contextMessage(corpus, 'app/designer', 'en', 'app');
+    expect(app).toContain('at most three short lines');
+    expect(app).toContain('in mm and in grid units');
+    expect(app).toContain('Write nothing before a tool call');
+    expect(app).toContain('the goal of the whole chat');
+    expect(app).toContain('ask one short question');
+    expect(app).toContain('say that they are typical');
+    expect(app).toContain('finger scoop');
+    expect(app).toContain('the tallest bin');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(
+      'at most three short lines'
+    );
+  });
+
   it('guides /smooth to the cleanup op through the pocket tool', () => {
     const smoothed = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'smooth',

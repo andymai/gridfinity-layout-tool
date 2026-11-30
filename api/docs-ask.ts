@@ -3,11 +3,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './lib/agent/index.js';
 import { changesOn, doorAccess, doorOf } from './lib/docsAsk/access.js';
-import { runAgent } from './lib/docsAsk/agent.js';
+import { runAgent, turnEffort } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
-import { clientToolsFor } from './lib/docsAsk/clientTools.js';
-import type { ClientResult } from './lib/docsAsk/clientTools.js';
+import { clientToolsFor, type ClientResult } from './lib/docsAsk/clientTools.js';
 import { condenseChat, keptTurns } from './lib/docsAsk/condense.js';
 import { signedCopy } from './lib/docsAsk/copies.js';
 import {
@@ -219,6 +218,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
+      effort: turnEffort(turn.door, turn.command, turn.earlier.results.length),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,

@@ -8,7 +8,7 @@ import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation } from './traces.js';
-import type { PlanView } from '../agent/index.js';
+import type { AskCommand, PlanView } from '../agent/index.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
 type ToolUnion = Anthropic.Beta.BetaToolUnion;
@@ -17,6 +17,32 @@ export type Effort = NonNullable<Anthropic.Beta.BetaOutputConfig['effort']>;
 
 export const MODEL = 'claude-opus-5-5';
 export const EFFORT: Effort = 'medium';
+
+/** The commands whose turn sets a change: a plan, an arrangement or a cleanup. */
+const CHANGE_COMMANDS: ReadonlySet<AskCommand['name']> = new Set(['plan', 'arrange', 'smooth']);
+
+/**
+ * The effort of a turn. In the app, a turn that goes on from the reader's own
+ * data (a resume after browser calls) or that a change command starts is where
+ * a change gets decided, so it thinks harder; other turns answer at EFFORT.
+ */
+export function turnEffort(
+  door: 'app' | 'docs',
+  command: AskCommand | undefined,
+  browserResults: number
+): Effort {
+  if (door !== 'app') return EFFORT;
+  return browserResults > 0 || (command !== undefined && CHANGE_COMMANDS.has(command.name))
+    ? 'high'
+    : EFFORT;
+}
+
+/**
+ * How much of a round's text waits before it streams: text that a tool call
+ * follows is the model's narration, which the reader never sees, and it is
+ * seldom longer than a sentence or two.
+ */
+const HELD_CHARS = 280;
 const MAX_TOKENS = 16_000;
 export const MAX_ROUNDS = 6;
 const MAX_RETRIES = 2;
@@ -210,6 +236,12 @@ async function streamRound(
     shown.visible = true;
     options.send(event);
   };
+  const hold = { text: '', flowing: false };
+  const release = (): void => {
+    if (hold.text !== '') send({ type: 'text', text: hold.text });
+    hold.text = '';
+    hold.flowing = true;
+  };
   const stream = options.client.beta.messages.stream(
     requestParams(
       options.corpus,
@@ -229,16 +261,23 @@ async function streamRound(
         outputTokens = event.usage.output_tokens;
         partial = withDelta(partial, event.usage);
       } else if (event.type === 'content_block_start' && event.content_block.type === 'tool_use') {
+        // What the round said before its call is narration: it never shows.
+        if (!hold.flowing) hold.text = '';
         send(placeholderStep(event.content_block, 'running', options.clientTools));
       } else if (event.type === 'content_block_delta') {
         if (event.delta.type === 'thinking_delta') {
           send({ type: 'thinking', text: event.delta.thinking });
         } else if (event.delta.type === 'text_delta') {
           firstToken ??= performance.now();
-          send({ type: 'text', text: event.delta.text });
+          if (hold.flowing) send({ type: 'text', text: event.delta.text });
+          else {
+            hold.text += event.delta.text;
+            if (hold.text.length >= HELD_CHARS) release();
+          }
         }
       }
     }
+    release();
     const message = await stream.finalMessage();
     const cost = costUsd(message.model, message.usage);
     charged = true;
