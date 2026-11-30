@@ -38,8 +38,11 @@ export const MASK_CELLS_PER_UNIT = 2;
 /** Cell size in grid units. */
 export const MASK_CELL_SIZE = 1 / MASK_CELLS_PER_UNIT;
 
-/** Hard cap: a 10×10 grid-unit bin → 20×20 mask cells = 400 cells. */
-export const MAX_MASK_DIMENSION = 10 * MASK_CELLS_PER_UNIT;
+/**
+ * Mirrors `DESIGNER_CONSTRAINTS.MAX_DIMENSION` (16u), which shared code cannot
+ * import. A bin wider than the cap cannot hold a custom shape at all.
+ */
+export const MAX_MASK_DIMENSION = 16 * MASK_CELLS_PER_UNIT;
 
 /** Validation error kinds for mask checks. */
 export type MaskValidationErrorKind =

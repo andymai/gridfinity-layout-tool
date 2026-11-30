@@ -27,6 +27,8 @@ const DRAWN_TOLERANCE_MM = 0.00002;
 const MAX_SPLITS = 18;
 /** A corner this close to an edge counts as on it. */
 const ON_EDGE_MM = 1e-9;
+/** Rings this close count as touching: a corner snapped onto another ring, then turned. */
+const TOUCH_MM = 1e-6;
 /** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
 const PROBE_MM = 1e-6;
 
@@ -67,6 +69,21 @@ function samples(ring: readonly Pt[]): Pt[] {
 }
 
 const STRIDE = 1 << 20;
+/** How far past a piece of an edge its cells reach, so that rounding drops no cell it touches. */
+const CELL_EDGE_MM = 1e-9;
+
+/**
+ * Where the edges of one row of cells cross the line through the row's middle,
+ * left to right, with what lies right of each crossing: how many rings it
+ * crosses an odd number of times, and whether the outline is one of them.
+ */
+interface RowCrossings {
+  readonly xs: Float64Array;
+  readonly oddRings: Int32Array;
+  readonly outlineOdd: Uint8Array;
+}
+/** Rings of cells searched before a point with no edge in reach is tested for being inside. */
+const DEEP_RINGS = 4;
 
 /**
  * A pocket's rings on a grid, for the signed distance from any point to the
@@ -80,7 +97,12 @@ class PocketIndex {
   private readonly prev: Int32Array;
   /** The pocket turns left at the vertex: inside it is inside both edges there. */
   private readonly convex: Uint8Array;
+  /** Each vertex's ring, as its place in the rings given: 0 is the outline, the rest islands. */
+  private readonly ringOf: Int32Array;
   private readonly cells = new Map<number, number[]>();
+  /** Each row's edges, then its crossings, built on the first inside test that needs them. */
+  private rowEdges: Map<number, Set<number>> | null = null;
+  private readonly rows = new Map<number, RowCrossings>();
   private readonly size: number;
   private readonly minX: number;
   private readonly minY: number;
@@ -89,21 +111,22 @@ class PocketIndex {
 
   constructor(rings: readonly (readonly Pt[])[]) {
     const wound = rings
-      .map((ring, i) => pocketOnLeft(ring, i > 0))
-      .filter((ring) => ring.length >= 3);
-    const n = wound.reduce((sum, ring) => sum + ring.length, 0);
+      .map((ring, i) => ({ ring: pocketOnLeft(ring, i > 0), index: i }))
+      .filter(({ ring }) => ring.length >= 3);
+    const n = wound.reduce((sum, { ring }) => sum + ring.length, 0);
     this.xs = new Float64Array(n);
     this.ys = new Float64Array(n);
     this.next = new Int32Array(n);
     this.prev = new Int32Array(n);
     this.convex = new Uint8Array(n);
+    this.ringOf = new Int32Array(n);
     let base = 0;
     let perimeter = 0;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const ring of wound) {
+    for (const { ring, index } of wound) {
       const m = ring.length;
       ring.forEach((p, k) => {
         const i = base + k;
@@ -113,6 +136,7 @@ class PocketIndex {
         this.prev[i] = base + ((k - 1 + m) % m);
         const a = ring[(k - 1 + m) % m];
         const b = ring[(k + 1) % m];
+        this.ringOf[i] = index;
         this.convex[i] = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) > 0 ? 1 : 0;
         perimeter += Math.hypot(b.x - p.x, b.y - p.y);
         minX = Math.min(minX, p.x);
@@ -129,17 +153,31 @@ class PocketIndex {
     this.spanY = Math.ceil((maxY - minY) / this.size) + 1;
     for (let e = 0; e < n; e++) {
       const f = this.next[e];
-      const x0 = this.cell(Math.min(this.xs[e], this.xs[f]), minX);
-      const x1 = this.cell(Math.max(this.xs[e], this.xs[f]), minX);
-      const y0 = this.cell(Math.min(this.ys[e], this.ys[f]), minY);
-      const y1 = this.cell(Math.max(this.ys[e], this.ys[f]), minY);
+      this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
+        const list = this.cells.get(key);
+        if (list === undefined) this.cells.set(key, [e]);
+        else if (list.at(-1) !== e) list.push(e);
+      });
+    }
+  }
+
+  /**
+   * Each cell that the segment from (ax, ay) to (bx, by) passes through, by
+   * key, and its near neighbours where it runs along a cell's side: pieces no
+   * longer than a cell, each with its box. A box of the whole segment would
+   * hold a slanted edge's square of cells.
+   */
+  private alongEdge(ax: number, ay: number, bx: number, by: number, visit: (key: number) => void) {
+    const pieces = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / this.size));
+    for (let k = 0; k < pieces; k++) {
+      const [px, py] = [ax + ((bx - ax) * k) / pieces, ay + ((by - ay) * k) / pieces];
+      const [qx, qy] = [ax + ((bx - ax) * (k + 1)) / pieces, ay + ((by - ay) * (k + 1)) / pieces];
+      const x0 = this.cell(Math.min(px, qx) - CELL_EDGE_MM, this.minX);
+      const x1 = this.cell(Math.max(px, qx) + CELL_EDGE_MM, this.minX);
+      const y0 = this.cell(Math.min(py, qy) - CELL_EDGE_MM, this.minY);
+      const y1 = this.cell(Math.max(py, qy) + CELL_EDGE_MM, this.minY);
       for (let ix = x0; ix <= x1; ix++) {
-        for (let iy = y0; iy <= y1; iy++) {
-          const key = ix * STRIDE + iy;
-          const list = this.cells.get(key);
-          if (list) list.push(e);
-          else this.cells.set(key, [e]);
-        }
+        for (let iy = y0; iy <= y1; iy++) visit(ix * STRIDE + iy);
       }
     }
   }
@@ -204,26 +242,189 @@ class PocketIndex {
   /** Whether the segment from `a` to `b` crosses an edge, through both, not at an end. */
   crosses(a: Pt, b: Pt): boolean {
     const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
-    const x0 = Math.max(0, this.cell(Math.min(a.x, b.x), this.minX));
-    const x1 = Math.min(this.spanX - 1, this.cell(Math.max(a.x, b.x), this.minX));
-    const y0 = Math.max(0, this.cell(Math.min(a.y, b.y), this.minY));
-    const y1 = Math.min(this.spanY - 1, this.cell(Math.max(a.y, b.y), this.minY));
-    for (let ix = x0; ix <= x1; ix++) {
-      for (let iy = y0; iy <= y1; iy++) {
-        for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
-          const c = { x: this.xs[e], y: this.ys[e] };
-          const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
-          if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+    // Two edges cross only in a cell that both pass through.
+    let found = false;
+    this.alongEdge(a.x, a.y, b.x, b.y, (key) => {
+      if (found) return;
+      for (const e of this.cells.get(key) ?? []) {
+        const c = { x: this.xs[e], y: this.ys[e] };
+        const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
+        if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) {
+          found = true;
+          return;
         }
       }
-    }
-    return false;
+    });
+    return found;
   }
 
-  signedDistance(p: Pt): number {
+  /** The least distance between edges `e` and `g`: 0 where they cross. */
+  private gap(e: number, g: number): number {
+    const [a, b] = [this.point(e), this.point(this.next[e])];
+    const [c, d] = [this.point(g), this.point(this.next[g])];
+    const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return 0;
+    const toSegment = (p: Pt, s: Pt, t: Pt) => {
+      const [dx, dy] = [t.x - s.x, t.y - s.y];
+      const l2 = dx * dx + dy * dy;
+      const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - s.x) * dx + (p.y - s.y) * dy) / l2));
+      return Math.hypot(s.x + dx * u - p.x, s.y + dy * u - p.y);
+    };
+    return Math.min(toSegment(a, c, d), toSegment(b, c, d), toSegment(c, a, b), toSegment(d, a, b));
+  }
+
+  private point(i: number): Pt {
+    return { x: this.xs[i], y: this.ys[i] };
+  }
+
+  /**
+   * Whether no two rings cross or touch, and each island lies inside the
+   * outline and outside the other islands, judged by one corner of each.
+   */
+  ringsApart(): boolean {
+    // A touch, at a corner, a T or along a side, counts as much as a crossing:
+    // with none, one corner of each island tells which side of each ring it is on.
+    for (let e = 0; e < this.xs.length; e++) {
+      const found = { touch: false };
+      const f = this.next[e];
+      this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
+        found.touch ||= (this.cells.get(key) ?? []).some(
+          (g) => this.ringOf[g] !== this.ringOf[e] && this.gap(e, g) <= TOUCH_MM
+        );
+      });
+      if (found.touch) return false;
+    }
+    const firsts = new Map<number, number>();
+    this.ringOf.forEach((ring, i) => {
+      if (!firsts.has(ring)) firsts.set(ring, i);
+    });
+    for (const [ring, i] of firsts) {
+      if (ring === 0) continue;
+      const p = { x: this.xs[i], y: this.ys[i] };
+      const odd = this.oddRingsAt(p, this.cell(p.x, this.minX), this.cell(p.y, this.minY), ring);
+      if (!odd.has(0) || odd.size !== 1) return false;
+    }
+    return true;
+  }
+
+  private row(cy: number): RowCrossings {
+    const known = this.rows.get(cy);
+    if (known) return known;
+    if (!this.rowEdges) {
+      this.rowEdges = new Map();
+      for (const [key, edges] of this.cells) {
+        const iy = key % STRIDE;
+        const set = this.rowEdges.get(iy) ?? new Set<number>();
+        for (const e of edges) set.add(e);
+        this.rowEdges.set(iy, set);
+      }
+    }
+    const y = this.minY + (cy + 0.5) * this.size;
+    const hits: { x: number; ring: number }[] = [];
+    for (const e of this.rowEdges.get(cy) ?? []) {
+      const f = this.next[e];
+      const ay = this.ys[e];
+      const by = this.ys[f];
+      if (ay > y === by > y) continue;
+      const x = this.xs[e] + ((y - ay) * (this.xs[f] - this.xs[e])) / (by - ay);
+      hits.push({ x, ring: this.ringOf[e] });
+    }
+    hits.sort((a, b) => a.x - b.x);
+    const n = hits.length;
+    const table: RowCrossings = {
+      xs: new Float64Array(hits.map((hit) => hit.x)),
+      oddRings: new Int32Array(n + 1),
+      outlineOdd: new Uint8Array(n + 1),
+    };
+    const odd = new Set<number>();
+    for (let i = n - 1; i >= 0; i--) {
+      const ring = hits[i].ring;
+      if (odd.has(ring)) odd.delete(ring);
+      else odd.add(ring);
+      table.oddRings[i] = odd.size;
+      table.outlineOdd[i] = odd.has(0) ? 1 : 0;
+    }
+    this.rows.set(cy, table);
+    return table;
+  }
+
+  /**
+   * Whether `p` lies inside the pocket: inside the outline and in no island,
+   * each ring counted on its own by the edges of it that cross a ray from `p`.
+   * Islands that overlap, nest or stray past the outline cut as their union,
+   * as the builder cuts them.
+   */
+  private contains(p: Pt): boolean {
+    const cx = this.cell(p.x, this.minX);
+    const cy = this.cell(p.y, this.minY);
+    if (cx < 0 || cy < 0 || cx >= this.spanX || cy >= this.spanY) return false;
+    // No edge runs through a cell that holds none, so the whole cell lies on one
+    // side, as its middle does: its row's crossings settle it.
+    if (!this.cells.has(cx * STRIDE + cy)) {
+      const { xs, oddRings, outlineOdd } = this.row(cy);
+      const x = this.minX + (cx + 0.5) * this.size;
+      let lo = 0;
+      let hi = xs.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (xs[mid] > x) hi = mid;
+        else lo = mid + 1;
+      }
+      return outlineOdd[lo] === 1 && oddRings[lo] === 1;
+    }
+    const odd = this.oddRingsAt(p, cx, cy, -1);
+    return odd.has(0) && odd.size === 1;
+  }
+
+  /**
+   * The rings that the ray from `p` along the shorter way out of the grid
+   * crosses an odd number of times, leaving out the edges of ring `skip`.
+   */
+  private oddRingsAt(p: Pt, cx: number, cy: number, skip: number): Set<number> {
+    const ways = [
+      { along: 'x', step: 1, cells: this.spanX - cx },
+      { along: 'x', step: -1, cells: cx + 1 },
+      { along: 'y', step: 1, cells: this.spanY - cy },
+      { along: 'y', step: -1, cells: cy + 1 },
+    ] as const;
+    const way = ways.reduce((a, b) => (b.cells < a.cells ? b : a));
+    const seen = new Set<number>();
+    const odd = new Set<number>();
+    for (let k = 0; k < way.cells; k++) {
+      const ix = way.along === 'x' ? cx + way.step * k : cx;
+      const iy = way.along === 'y' ? cy + way.step * k : cy;
+      for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
+        if (seen.has(e) || this.ringOf[e] === skip) continue;
+        seen.add(e);
+        const f = this.next[e];
+        // Swapping the axes for a vertical ray keeps one crossing test.
+        const [u, v, au, av, bu, bv] =
+          way.along === 'x'
+            ? [p.x, p.y, this.xs[e], this.ys[e], this.xs[f], this.ys[f]]
+            : [p.y, p.x, this.ys[e], this.xs[e], this.ys[f], this.xs[f]];
+        if (av > v === bv > v) continue;
+        const at = au + ((v - av) * (bu - au)) / (bv - av);
+        if ((at - u) * way.step <= 0) continue;
+        const ring = this.ringOf[e];
+        if (odd.has(ring)) odd.delete(ring);
+        else odd.add(ring);
+      }
+    }
+    return odd;
+  }
+
+  /**
+   * The signed distance from `p` to the pocket's edge. With `reach`, a caller
+   * that wants only distances past `reach` on one `side` (1 outside, -1
+   * inside) never searches far for the edge nearest a point deep on the other:
+   * with no edge within `reach`, such a point reads as -Infinity outside-in,
+   * or Infinity inside-out.
+   */
+  signedDistance(p: Pt, reach = Infinity, side: 1 | -1 = 1): number {
     let best = -1;
     let bestD2 = Infinity;
     let bestT = 0;
+    let deepChecked = false;
     const consider = (e: number) => {
       const { d2, t } = this.toEdge(p.x, p.y, e);
       if (d2 < bestD2) {
@@ -254,6 +455,14 @@ class PocketIndex {
         }
       }
       if (best >= 0 && Math.sqrt(bestD2) <= r * this.size) break;
+      // A point a few cells from an edge stops above; only one further in pays
+      // for the ray. A point on the side that the caller does not want can never
+      // read past `reach`, however near its edge, so its search ends here.
+      if (!deepChecked && r >= DEEP_RINGS && (best < 0 || Math.sqrt(bestD2) > reach)) {
+        const inside = this.contains(p);
+        if (inside === (side === 1)) return inside ? -Infinity : Infinity;
+        deepChecked = true;
+      }
     }
     if (best < 0) return Infinity;
     const d = Math.sqrt(bestD2);
@@ -276,7 +485,6 @@ function ringsOf(region: Region): Pt[][] {
   return [region.outline, ...region.holes].map((ring) => [...ring]);
 }
 
-/** The rings of a cleaned outline, as drawn and as the builder cuts them. */
 /**
  * A ring's curves as chords within `tolerance` of them. Unlike the editor's
  * flattening it keeps every point, however close: dropping near neighbours
@@ -323,6 +531,7 @@ function curveChords(ring: readonly PathPoint[], tolerance: number): Pt[] {
   return out;
 }
 
+/** The rings of a cleaned outline, as drawn and as the builder cuts them. */
 function cleanedRingSets(cleaned: CleanedRings): Pt[][][] {
   const rings = [cleaned.path, ...cleaned.holes];
   return [
@@ -349,9 +558,9 @@ export class InwardGauge {
   private shortfall(rings: readonly (readonly Pt[])[]): number {
     const cleaned = new PocketIndex(rings);
     let worst = 0;
-    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p));
+    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p, worst));
     for (const p of rings.flatMap(samples)) {
-      worst = Math.max(worst, -this.original.signedDistance(p));
+      worst = Math.max(worst, -this.original.signedDistance(p, worst, -1));
     }
     // Along an edge, the distance changes no faster than the edge runs, so a
     // shortfall between two points is at most half their spacing more than
@@ -371,8 +580,8 @@ export class InwardGauge {
    * edge keep the pocket on.
    */
   private holds(cleaned: PocketIndex): boolean {
-    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p) > ON_EDGE_MM;
-    const insideOriginal = (p: Pt) => this.original.signedDistance(p) < -ON_EDGE_MM;
+    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p, ON_EDGE_MM) > ON_EDGE_MM;
+    const insideOriginal = (p: Pt) => this.original.signedDistance(p, ON_EDGE_MM, -1) < -ON_EDGE_MM;
     return (
       !this.original.corners().some(outsideCleaned) &&
       !this.original.probes(PROBE_MM).some(outsideCleaned) &&
@@ -386,6 +595,15 @@ export class InwardGauge {
   measure(cleaned: CleanedRings): number {
     return Math.max(...cleanedRingSets(cleaned).map((rings) => this.shortfall(rings)));
   }
+}
+
+/**
+ * Whether each island of `region` lies inside its outline and apart from the
+ * other islands, with no ring crossing or touching another. Only then does the gauge read
+ * the region as the builder cuts it, the outline less the union of its islands.
+ */
+export function islandsApart(region: Region): boolean {
+  return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
 }
 
 /**
