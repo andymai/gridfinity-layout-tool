@@ -37,9 +37,9 @@ export interface ZoneBudget {
 export class ZoneSearchStopped extends Error {}
 
 /**
- * Roughly what one bin of a row-up costs, in cells scanned. A v3 plan link
- * stores only its input, so a change here, or to anything that moves a
- * placement, needs a new PLAN_LINK_VERSION for old links to keep their layout.
+ * Roughly what one bin of a row-up costs, in cells scanned. A plan link
+ * stores only its input, so a change that moves a placement with `compact`
+ * off breaks v3 links, and any other one needs a new PLAN_LINK_VERSION.
  */
 const ROW_COST = 20;
 
@@ -228,7 +228,8 @@ function sat(state: State, space: ZoneSpace, level: number, relaxed: boolean): U
 
 /**
  * The front-most (or, `fromBack`, the back-most), then left-most, spot where
- * the whole block rests on one flat level. The cell grid holds every rule
+ * the whole block rests on one flat level. With `compact`, a back-most spot
+ * must also rest on what is in front of it. The cell grid holds every rule
  * that a plan bin meets; the caller runs the app's own check on the result.
  */
 function firstFit(

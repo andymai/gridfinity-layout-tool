@@ -393,13 +393,13 @@ describe('a stationery drawer', () => {
   });
 
   it.each([
-    ['zones', ['R.....', 'R.....', 'D.....', 'D.....']],
-    ['zones-v3', ['RR....', '......', '......', 'DD....']],
+    ['zones', ['......', '......', '......', '......', 'RR....', 'DD....']],
+    ['zones-v3', ['RR....', '......', '......', '......', '......', 'DD....']],
   ] as const)('puts a category of occasional bins behind, %s', (arrangement, expected) => {
     const bin = { width: 1, depth: 1, height: 3, count: 2 };
     const result = build(
       planInput.parse({
-        grid: { width: 6, depth: 4 },
+        grid: { width: 6, depth: 6 },
         categories: ['Daily', 'Rare'],
         bins: [
           { ...bin, label: 'Daily', category: 'Daily', use: 'everyday' },
@@ -595,7 +595,7 @@ describe('the work budget', () => {
     }
   );
 
-  it('falls back to a v3 search with the whole budget when gathering spends its half', () => {
+  it('falls back to a v3 search with the whole budget when gathering spends its quarter', () => {
     const bin = { height: 3, count: 6 };
     const input = planInput.parse({
       grid: { width: 30, depth: 20 },
@@ -605,9 +605,12 @@ describe('the work budget', () => {
         { ...bin, label: 'Rare', width: 3, depth: 1, category: 'Rare', use: 'occasional' },
       ],
     });
-    const { layout, arrangement } = build(input);
-    expect(arrangement).toBe('zones');
-    const spent = placePlanBins({ ...layout, bins: [] }, input.bins, false, 'zones', 12_000);
+    const { layout } = build(input);
+    const place = (budget: number): PlanResult =>
+      placePlanBins({ ...layout, bins: [] }, input.bins, false, 'zones', budget);
+    // The gathering search needs 49,607 units here, a quarter of 198,428.
+    expect(place(200_000).arrangement).toBe('zones');
+    const spent = place(190_000);
     expect(spent.arrangement).toBe('zones-v3');
     expect(JSON.stringify(spent)).toBe(JSON.stringify(build(input, 'zones-v3')));
   });

@@ -27,7 +27,7 @@ const MM_PER_UNIT = { mm: 1, cm: 10, in: 25.4 } as const;
 const USE_RANK = { everyday: 0, occasional: 2 } as const;
 /**
  * The work units that a v3 zone search of one plan may spend, across every
- * layer. A gathering search may spend half of it, then falls back to a v3
+ * layer. A gathering search may spend a quarter of it, then falls back to a v3
  * search, and a v3 search that runs out places the bins largest first.
  */
 export const PLAN_WORK_BUDGET = 40_000_000;
@@ -35,10 +35,11 @@ export const PLAN_WORK_BUDGET = 40_000_000;
 export type StashReason = 'too-tall' | 'no-room' | 'no-support';
 
 /**
- * `zones` gives each category one block of rows, with everyday and short bins
- * at the front, and gathers the free space. `zones-v3` is the same without
- * the gathering, and `largest-first` is how links before v3 placed bins, so
- * an old link still opens the layout that its answer drew.
+ * `zones` gives each category one block of rows, never puts an occasional bin
+ * in front of an everyday one, and gathers the free space. `zones-v3` puts
+ * occasional bins in rows behind everyday ones and does not gather, and
+ * `largest-first` is how links before v3 placed bins, so an old link still
+ * opens the layout that its answer drew.
  */
 export type PlanArrangement = 'zones' | 'zones-v3' | 'largest-first';
 
@@ -341,10 +342,11 @@ export function placePlanBins(
   });
   const tooTall = (layer: number): Unit[] =>
     units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
-  // A gathering search may spend half the budget. Its v3 fallback gets the
-  // whole budget, as a v3 plan does, so it never stashes more than v3 did.
+  // A gathering search may spend a quarter of the budget. Its v3 fallback
+  // gets the whole budget, as a v3 plan does, so it never stashes more than
+  // v3 did.
   const budget: ZoneBudget = {
-    left: arrangement === 'zones' ? Math.floor(workBudget / 2) : workBudget,
+    left: arrangement === 'zones' ? Math.floor(workBudget / 4) : workBudget,
   };
   const packLayer = (below: Layout, layer: number): ZonePack[] => {
     const items = units
