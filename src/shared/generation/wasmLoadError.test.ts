@@ -120,6 +120,12 @@ describe('isUnsupportedWasmError', () => {
       'JavaScriptCore with WebAssembly switched off (Lockdown Mode)',
       "Kernel init failed: Can't find variable: WebAssembly",
     ],
+    [
+      'V8 below Chrome 95, which has no exception handling and names the flag that would enable it',
+      'Kernel init failed: Aborted(CompileError: WebAssembly.instantiate(): unexpected section ' +
+        '<Exception> (enable with --experimental-wasm-eh) @+31316). Build with -sASSERTIONS for ' +
+        'more info.',
+    ],
   ])('flags %s', (_name, message) => {
     expect(isUnsupportedWasmError(new Error(message))).toBe(true);
   });
@@ -146,6 +152,25 @@ describe('isUnsupportedWasmError', () => {
         )
       )
     ).toBe(false);
+  });
+
+  it('declines V8 relaxed SIMD as stale, although it carries the flag wording', () => {
+    const error = new Error(
+      'Kernel init failed: Aborted(CompileError: WebAssembly.instantiate(): Compiling function ' +
+        '#219 failed: Invalid opcode 0xfd100 (enable with --experimental-wasm-relaxed_simd) @+86123)'
+    );
+    expect(isStaleAssetError(error)).toBe(true);
+    expect(isUnsupportedWasmError(error)).toBe(false);
+  });
+
+  it('flags V8 wording that puts the flag after a comma', () => {
+    expect(
+      isUnsupportedWasmError(
+        new Error(
+          "Kernel init failed: Aborted(CompileError: WebAssembly.instantiate(): invalid value type 'exnref', enable with --experimental-wasm-exnref @+4521)"
+        )
+      )
+    ).toBe(true);
   });
 
   it('declines unrelated load and generation failures', () => {

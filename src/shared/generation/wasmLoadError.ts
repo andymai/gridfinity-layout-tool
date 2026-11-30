@@ -50,6 +50,9 @@ const STALE_ASSET_SIGNATURES = [
   // builds no longer emit it, so seeing it means the client is on stale cached
   // code — recoverable by fetching the latest bundle.
   'relaxed simd instructions not supported',
+  // V8's wording for the same thing, below Chrome 114. It must win over the
+  // unsupported check's flag wording, which it also contains.
+  '--experimental-wasm-relaxed_simd',
 ] as const;
 
 export function isStaleAssetError(error: unknown): boolean {
@@ -70,6 +73,10 @@ const UNSUPPORTED_WASM_SIGNATURES = [
   'invalid opcode',
   'Wasm SIMD unsupported',
   'unrecognized opcode: fd',
+  // V8 names the flag for a feature that it does not enable by default, after
+  // either "(" or ", ". The kernel needs exception handling, which Chrome 95
+  // shipped; an older V8 rejects its tag section.
+  'enable with --experimental-wasm-',
   // No `WebAssembly` global at all: the engine runs without a JIT and withholds
   // it (V8's jitless mode, forced by a flag or policy; Safari Lockdown Mode).
   // V8 and SpiderMonkey word the ReferenceError the same way; the second
