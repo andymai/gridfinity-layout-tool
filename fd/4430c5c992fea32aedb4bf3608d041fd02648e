@@ -1,0 +1,95 @@
+apps/docs/designer/base.md
+  s_cbdce95362cca9::t_cc4f24d877438b 22
+  s_cbdce95362cca9::t_eeecc55b7d6542 2
+content/gridfinity-sizes.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,100
+apps/docs/baseplates/eco-and-stack-printing.md
+  s_cbdce95362cca9::t_978525af399d05 22
+  s_cbdce95362cca9::t_8d91596ad03a79 2
+content/gridfinity-software.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,43
+content/gridfinity-cutout-generator.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,124
+content/what-is-gridfinity.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,114,120,176
+apps/docs/baseplates/magnets-and-screws.md
+  s_cbdce95362cca9::t_af219c0c6e25bc 2-3
+  s_cbdce95362cca9::t_d06d2e54578f86 25
+content/gridfinity-ikea-kallax.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,97
+content/fr/gridfinity-bin-generator.md
+  s_cbdce95362cca9::t_4f2fecf752a7a3 3
+  s_cbdce95362cca9::t_32977fcbe4d8d4 2,4-5
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_cf5d05a163b006 29-30
+content/es/gridfinity-generator.md
+  s_cbdce95362cca9::t_68a2a16d0b89fb 184
+  s_cbdce95362cca9::t_9f3e288874043c 2,4-5
+  s_cbdce95362cca9::t_ede225b9323417 139
+apps/docs/introduction/gridfinity-basics.md
+  s_cbdce95362cca9::t_1351704f8dcb42 2
+content/gridfinity-kitchen-drawer.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,67
+content/gridfinity-baseplate-generator.md
+  s_cbdce95362cca9::t_c55b341cb9f7f5 120
+  s_cbdce95362cca9::t_6983a7eb0edf6d 2,4-5,13,19-26,29,38-49,52,54-56,58,60,62,64,70,72,80-83,85,87,89,93,95,97-112,117-119,121-123,127,129
+  s_cbdce95362cca9::t_f2d7c715bc394a 14
+  s_cbdce95362cca9::t_e7a39afffbfe41 3
+  s_cbdce95362cca9::t_4524ca53ea72b1 113
+  s_cbdce95362cca9::t_a1305fad4609f3 91
+content/gridfinity-bin-generator.md
+  s_cbdce95362cca9::t_388b141db77309 115
+  s_cbdce95362cca9::t_fd7ab7cf861389 132
+  s_cbdce95362cca9::t_64ce1571d7c142 58
+  s_cbdce95362cca9::t_777546a8faf9cd 117
+  s_cbdce95362cca9::t_8b87c8458e0b39 2,4-5,13-14,19-26,28-29,38-47,49,52,54,56-57,60,62,64,66,72,74,82-85,87,89,91,93,95,97,99,101,103,105-114,116,118,122-126,128,130,136
+  s_cbdce95362cca9::t_b5fcd4cd2ece43 3
+apps/docs/settings/settings.md
+  s_cbdce95362cca9::t_c520c6cb2cbf9a 18
+  s_cbdce95362cca9::t_91398bfb0dd0fd 2
+content/gridfinity-milwaukee-packout.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,103
+content/de/gridfinity-bin-generator.md
+  s_cbdce95362cca9::t_e48fa4cc5b6042 2-5
+apps/docs/printing/estimates.md
+  s_cbdce95362cca9::t_2a6eec8d7f4e47 2
+  s_cbdce95362cca9::t_e248772ea33ecf 19
+content/gridfinity-ikea-alex.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,105
+content/gridfinity-tool-drawer.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,78,90
+content/gridfinity-calculator.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,111,117
+apps/docs/.vitepress/config.ts
+  s_cbdce95362cca9::t_9a444499b93b9d 102-105
+  s_cbdce95362cca9::t_9227b13562856b 9
+content/gridfinity-ikea-malm.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,97
+apps/docs/getting-started/first-baseplate.md
+  s_cbdce95362cca9::t_220f5b927c6b9d 2
+  s_cbdce95362cca9::t_b80f3bec8d5009 21
+content/gridfinity-generator.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,144-145,191
+  s_cbdce95362cca9::t_4c7e39b447f612 192
+content/gridfinity-ikea-helmer.md
+  s_cbdce95362cca9::t_003ccaa0a07637 4,104
+apps/docs/concepts/bin-anatomy.md
+  s_cbdce95362cca9::t_346bf982225189 20
+  s_cbdce95362cca9::t_0def635125196f 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd4430c5c992fea32aedb4bf3608d041fd02648e",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
