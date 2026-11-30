@@ -21,8 +21,11 @@ export interface DesignRules {
    * compartment grid, checked before the write runs.
    */
   limits(params: Settings): { readonly path: string; readonly reason: string } | null;
-  /** The keys that the object at `path` may hold, or null where any key may, as in a map of colors. */
-  keys(path: string): readonly string[] | null;
+  /**
+   * The keys that the object at `path` may hold; 'value' where the setting
+   * holds a plain value or a list; or null where any key may, as in a map of colors.
+   */
+  keys(path: string): readonly string[] | 'value' | null;
 }
 
 // The cutout editor owns the cutouts and their files; the grid's second pitch
@@ -138,24 +141,38 @@ function changedPaths(before: unknown, after: unknown, prefix: string, depth: nu
 
 /**
  * Why `path` or `value` does not fit the object settings that it names: a key
- * that its object does not hold, or a value other than an object where the
- * setting is one. Null at the changed path removes the setting.
+ * that its object does not hold, a value other than an object where the
+ * setting is one, or an object or a path inside a plain value. A path goes
+ * into a list only where `params` holds one. Null at the changed path
+ * removes the setting.
  */
-function keyProblem(path: string, value: unknown, rules: DesignRules): string | null {
+function keyProblem(
+  path: string,
+  value: unknown,
+  rules: DesignRules,
+  params: Settings
+): string | null {
   const parts = path.split('.');
   for (let end = 1; end < parts.length; end++) {
-    const allowed = rules.keys(parts.slice(0, end).join('.'));
-    if (allowed !== null && !allowed.includes(parts[end])) {
-      return `${parts.slice(0, end + 1).join('.')} is not a bin design setting.`;
+    const at = parts.slice(0, end).join('.');
+    const allowed = rules.keys(at);
+    if (allowed === 'value' && !Array.isArray(valueAt(params, at))) {
+      return `${at} holds a single value or a list, so a path cannot go inside it.`;
+    }
+    if (allowed !== null && allowed !== 'value' && !allowed.includes(parts[end])) {
+      return `${at}.${parts[end]} is not a bin design setting.`;
     }
   }
   const walk = (at: string, item: unknown): string | null => {
     const allowed = rules.keys(at);
-    if (allowed !== null && item !== null && !isPlain(item))
+    if (allowed === 'value' && isPlain(item))
+      return `${at} holds a single value or a list, not an object.`;
+    const object = allowed !== null && allowed !== 'value' ? allowed : null;
+    if (object !== null && item !== null && !isPlain(item))
       return `${at} holds an object of settings.`;
     if (item === null || typeof item !== 'object') return null;
     for (const [key, inner] of Object.entries(item)) {
-      if (allowed !== null && !allowed.includes(key))
+      if (object !== null && !object.includes(key))
         return `${at}.${key} is not a bin design setting.`;
       const found = walk(`${at}.${key}`, inner);
       if (found !== null) return found;
@@ -198,7 +215,7 @@ export function prepareDesignChanges(
     if (locked !== undefined) return refused(change.path, lockedReason(locked));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
-    const keys = keyProblem(change.path, change.value, rules);
+    const keys = keyProblem(change.path, change.value, rules, params);
     if (keys !== null) return refused(change.path, keys);
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {

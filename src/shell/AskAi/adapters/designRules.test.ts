@@ -5,7 +5,7 @@ import { prepareDesignChanges } from '@/agent/reader/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';
 import { SCHEMA_KEYS } from '@/shared/schema/keys';
-import { OBJECT_DEFS, designRules } from './designRules';
+import { OBJECT_DEFS, OPEN_MAPS, designRules } from './designRules';
 
 type Schema = Record<string, unknown>;
 
@@ -68,6 +68,17 @@ function objectPaths(def: string, prefix: string, out: Map<string, string>): Map
   return out;
 }
 
+/** The maps inside the object settings: keys that hold entries, such as wall sides, not settings. */
+function mapPaths(objects: ReadonlyMap<string, string>): string[] {
+  return [...objects].flatMap(([path, def]) =>
+    Object.entries((schema.$defs[def].properties ?? {}) as Record<string, Schema>)
+      .filter(
+        ([, subschema]) => 'additionalProperties' in subschema || 'propertyNames' in subschema
+      )
+      .map(([key]) => `${path}.${key}`)
+  );
+}
+
 const rules = designRules({ defaults: () => ({ ...DEFAULT_BIN_PARAMS }), t: (key) => key });
 
 describe('designRules keys', () => {
@@ -82,8 +93,15 @@ describe('designRules keys', () => {
     expect(keys).toEqual((SCHEMA_KEYS as Record<string, readonly string[]>)[def]);
   });
 
-  it('takes any key in a map, such as the lip colors', () => {
+  it('takes any key in a map, such as the lip colors, and names each map of the schema', () => {
     expect(rules.keys('featureColors.lip.cells')).toBeNull();
+    expect([...OPEN_MAPS].sort()).toEqual(mapPaths(new Map(paths)).sort());
+  });
+
+  it('holds a plain value or a list in each other key of an object setting', () => {
+    expect(rules.keys('label.textStyle.font')).toBe('value');
+    expect(rules.keys('compartments.stash')).toBe('value');
+    expect(rules.keys('width')).toBeNull();
   });
 });
 
@@ -112,6 +130,12 @@ describe('a design change with a key that its setting does not have', () => {
     );
     expect(reason('label.textStyle', [{ notASetting: 1 }])).toBe(
       'label.textStyle holds an object of settings.'
+    );
+    expect(reason('label.textStyle.font.notASetting', 1)).toBe(
+      'label.textStyle.font holds a single value or a list, so a path cannot go inside it.'
+    );
+    expect(reason('label.textStyle', { font: { notASetting: 1 } })).toBe(
+      'label.textStyle.font holds a single value or a list, not an object.'
     );
     expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
       'surfaceText.wallStyles.front.bogus is not a bin design setting.'

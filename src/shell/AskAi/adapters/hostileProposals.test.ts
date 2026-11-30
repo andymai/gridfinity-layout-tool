@@ -429,7 +429,8 @@ const designSubject: HostileSubject = {
     'lid.retentionMagnet',
     'textDefaults',
   ],
-  scalars: ['width', 'label.enabled', 'style'],
+  // label.textStyle.font is a plain value of an object that the design does not hold yet.
+  scalars: ['width', 'label.enabled', 'style', 'label.textStyle.font'],
   texts: ['style', 'label.alignment', 'compartments.compartmentTexts.0', 'label.rowTexts.0'],
   input: settingsInput({ target: 'open' }),
   otherTargets: [{ target: 'd2' }, { designId: 'd2' }],

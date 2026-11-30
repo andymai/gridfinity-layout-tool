@@ -213,6 +213,15 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['pullTab', 'PullTabConfig'],
 ]);
 
+/** The maps inside the object settings, whose keys are entries such as wall sides. */
+export const OPEN_MAPS: ReadonlySet<string> = new Set([
+  'featureColors.lip.cells',
+  'featureColors.lidLip.cells',
+  'surfaceText.walls',
+  'surfaceText.wallStyles',
+  'surfaceText.wallFaces',
+]);
+
 /** A new number of columns or rows builds a fresh grid, as the grid buttons do. */
 function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinParams> {
   const next = patch.compartments;
@@ -253,8 +262,12 @@ export function designRules(options: {
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     keys: (path) => {
-      const def = OBJECT_DEFS.get(path.replace(/\.\d+(?=\.|$)/g, '.*'));
-      return def === undefined ? null : SCHEMA_KEYS[def];
+      const at = path.replace(/\.\d+(?=\.|$)/g, '.*');
+      const def = OBJECT_DEFS.get(at);
+      if (def !== undefined) return SCHEMA_KEYS[def];
+      const parent = at.slice(0, Math.max(0, at.lastIndexOf('.')));
+      // Each other key of an object setting holds a plain value or a list.
+      return OBJECT_DEFS.has(parent) && !OPEN_MAPS.has(at) ? 'value' : null;
     },
     write: (params, patch) => {
       const base = asParams(params);
