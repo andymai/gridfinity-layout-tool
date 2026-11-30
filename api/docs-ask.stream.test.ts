@@ -14,6 +14,8 @@ import type * as ClientToolsModule from './lib/docsAsk/clientTools.js';
 import { pendingSignature } from './lib/docsAsk/pending.js';
 import { SYSTEM_PROMPT } from './lib/docsAsk/prompt.js';
 import { SIZE_BUDGET_TOKENS } from './lib/docsAsk/size.js';
+import { photoTokens } from './lib/docsAsk/photo.js';
+import { jpegFile, pngFile } from '../src/shared/photo/testing/photoFixtures.js';
 
 const mocks = vi.hoisted(() => {
   const held = new Set<string>();
@@ -498,6 +500,104 @@ describe('docs-ask streaming', () => {
       expect(
         turnSigned(key('app-ask turn signature'), { ...turn, compact: undefined }, SESSION)
       ).toBe(false);
+    });
+  });
+
+  describe('a photo', () => {
+    const jpeg = jpegFile(640, 480);
+    const photo = { mediaType: 'image/jpeg', data: Buffer.from(jpeg).toString('base64') };
+    const note = {
+      sha256: createHash('sha256').update(jpeg).digest('hex'),
+      width: 640,
+      height: 480,
+    };
+    const image = {
+      type: 'image',
+      source: { type: 'base64', media_type: 'image/jpeg', data: photo.data },
+    };
+    const asked = { ...questionFor('app'), op: 'ask', photo };
+    beforeEach(() => vi.stubEnv('APP_ASSISTANT_ENABLED', 'true'));
+
+    it('goes to the model with its question, counts by its pixels, and leaves only its note', async () => {
+      const content = [{ type: 'text', text: 'A caliper.' }];
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        options.send({ type: 'message', content } as never);
+        return Promise.resolve(result('A caliper.'));
+      });
+      const { events } = await post({ ...asked, analytics: true });
+      const options = seen as AgentOptions | null;
+      expect(options?.messages.at(-2)).toEqual({
+        role: 'user',
+        content: [image, { type: 'text', text: 'Add a bin for M3 screws.' }],
+      });
+      expect(options?.sizeFloor).toBeGreaterThan(photoTokens(note));
+      const turn = events.find((e) => e.event === 'done')?.data.turn as StoredTurn;
+      expect(turn.photo).toEqual(note);
+      expect(turnSigned(key('app-ask turn signature'), turn, SESSION)).toBe(true);
+      expect(
+        turnSigned(key('app-ask turn signature'), { ...turn, photo: undefined }, SESSION)
+      ).toBe(false);
+      expect(JSON.stringify(events)).not.toContain(photo.data);
+      const trace = mocks.sendAskTrace.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(trace.photo).toBe(true);
+      expect(JSON.stringify(trace)).not.toContain(note.sha256);
+    });
+
+    it('refuses a photo on the docs door, and one that is not a JPEG within the limits', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'false');
+      const docs = await post({ ...questionFor('docs'), op: 'ask', photo });
+      expect(docs.status).toBe(400);
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      const png = Buffer.from(pngFile(4, 4, () => [0, 0, 0])).toString('base64');
+      expect((await post({ ...asked, photo: { ...photo, data: png } })).status).toBe(400);
+      const wide = Buffer.from(jpegFile(1600, 100)).toString('base64');
+      expect((await post({ ...asked, photo: { ...photo, data: wide } })).status).toBe(400);
+      expect((await post({ ...asked, photo: { ...photo, mediaType: 'image/png' } })).status).toBe(
+        400
+      );
+      expect(mocks.runAgent).not.toHaveBeenCalled();
+    });
+
+    it('signs its note into the envelope, and goes on only with the same photo again', async () => {
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.send({ type: 'message', content: [browserCall] } as never);
+        return Promise.resolve({
+          ...result(''),
+          pending: { calls: [{ id: 'toolu_b', name: 'read_my_layout', input: {} }], rounds: 1 },
+        });
+      });
+      const { events } = await post(asked);
+      const { pending } = events.find((e) => e.event === 'pending')?.data as {
+        pending: Record<string, unknown>;
+      };
+      expect(pending.photo).toEqual(note);
+      expect(JSON.stringify(pending)).not.toContain(photo.data);
+      const shared = { callId: 'toolu_b', status: 'shared', data: { name: 'Desk' } };
+      const resume = (extra: Record<string, unknown>) =>
+        post({
+          op: 'resume',
+          door: 'app',
+          sessionId: SESSION,
+          pending,
+          results: [shared],
+          turns: [],
+          ...extra,
+        });
+      const other = Buffer.from(jpegFile(320, 240)).toString('base64');
+      expect((await resume({})).status).toBe(400);
+      expect((await resume({ photo: { ...photo, data: other } })).status).toBe(400);
+      const { photo: _photo, ...bare } = pending;
+      expect((await resume({ pending: bare, photo })).status).toBe(400);
+      expect(mocks.runAgent).toHaveBeenCalledTimes(1);
+      let seen: AgentOptions | null = null;
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        seen = options;
+        return Promise.resolve(result('Your Desk layout.'));
+      });
+      expect((await resume({ photo })).status).toBe(200);
+      expect(JSON.stringify((seen as AgentOptions | null)?.messages)).toContain(photo.data);
     });
   });
 

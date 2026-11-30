@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   hasJpegMetadata,
   jpegOrientation,
+  jpegSize,
   withJpegOrientation,
   withoutJpegMetadata,
 } from './jpegMetadata';
@@ -155,5 +156,43 @@ describe('withJpegOrientation', () => {
     expect(jpegOrientation(turned)).toBe(6);
     expect(jpegMarkers(turned)[0]).toBe(0xe1);
     expect(withoutJpegMetadata(turned)).toEqual(jpegFile(16, 8));
+  });
+});
+
+describe('jpegSize', () => {
+  it('reads the frame size from the header, after any segment, and from the header alone', () => {
+    expect(jpegSize(jpegFile(1568, 1176))).toEqual({ width: 1568, height: 1176 });
+    const phone = phonePhoto(6);
+    expect(jpegSize(phone)).toEqual({ width: 64, height: 48 });
+    expect(jpegSize(phone.subarray(0, phone.length - 20))).toEqual({ width: 64, height: 48 });
+  });
+
+  it('gives null for a file that is not a JPEG, a header cut before its frame, or a zero size', () => {
+    expect(jpegSize(pngFile(4, 4, () => [0, 0, 0]))).toBeNull();
+    expect(jpegSize(jpegFile(64, 48).subarray(0, 30))).toBeNull();
+    expect(jpegSize(jpegFile(0, 48))).toBeNull();
+    expect(jpegSize(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0, 2]))).toBeNull();
+  });
+
+  it('gives null when the image ends, or starts again, before its frame header', () => {
+    const frame = jpegFile(640, 480).subarray(2);
+    const after = (marker: number): Uint8Array =>
+      new Uint8Array([0xff, 0xd8, 0xff, marker, ...frame]);
+    expect(jpegSize(after(0xd9))).toBeNull();
+    expect(jpegSize(after(0xd8))).toBeNull();
+    expect(jpegSize(new Uint8Array([0xff, 0xd8, ...frame]))).toEqual({ width: 640, height: 480 });
+  });
+
+  it('gives null for a frame header without its components, or with a length that does not fit them', () => {
+    const bare = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x07, 0x08, 0x00, 0x01, 0x00, 0x01];
+    expect(jpegSize(new Uint8Array(bare))).toBeNull();
+    const none = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00];
+    expect(jpegSize(new Uint8Array(none))).toBeNull();
+    const short = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01];
+    expect(jpegSize(new Uint8Array(short))).toBeNull();
+    const cut = [...short.slice(0, 5), 0x0b, ...short.slice(6), 0x01, 0x11];
+    expect(jpegSize(new Uint8Array(cut))).toBeNull();
+    const whole = [...cut, 0x00];
+    expect(jpegSize(new Uint8Array(whole))).toEqual({ width: 1, height: 1 });
   });
 });

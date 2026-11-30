@@ -18,6 +18,7 @@ const trace: AskTrace = {
   docGap: false,
   latencySeconds: 2,
   error: null,
+  photo: false,
   generations: [
     {
       spanId: 'msg_1',
@@ -67,7 +68,10 @@ describe('Ask AI traces', () => {
         $process_person_profile: false,
       });
     }
-    expect(bodies[1]?.properties).toMatchObject({ docs_ask_pages: ['/layouts/layers'] });
+    expect(bodies[1]?.properties).toMatchObject({
+      docs_ask_pages: ['/layouts/layers'],
+      docs_ask_photo: false,
+    });
   });
 
   it('records a compaction with its counts and cost, and none of the chat text', () => {

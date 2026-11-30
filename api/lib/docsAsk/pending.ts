@@ -3,6 +3,8 @@ import type { Redis } from 'ioredis';
 import { docsAskResumeKey } from '../redisKeys.js';
 import type { ClientResult } from './clientTools.js';
 import type { AskCommand } from '../agent/index.js';
+import { signedPhoto } from './photo.js';
+import type { PhotoNote } from './photo.js';
 
 export const PENDING_TTL_MS = 15 * 60 * 1000;
 // Longer than the envelope lives, so a nonce cannot be claimed again before it expires.
@@ -26,6 +28,8 @@ export interface PendingFields {
   readonly issuedAt: number;
   readonly nonce: string;
   readonly command?: AskCommand;
+  /** The turn's photo, as its hash and size: each resume must send the same image again. */
+  readonly photo?: PhotoNote;
 }
 
 // The envelope signs the head of the chain that it was asked from, so it goes
@@ -47,6 +51,7 @@ export function pendingSignature(key: string, pending: PendingFields, head: stri
         pending.nonce,
         // An envelope without a command hashes as it did before commands existed.
         ...(pending.command === undefined ? [] : [{ command: pending.command }]),
+        ...(pending.photo === undefined ? [] : [signedPhoto(pending.photo)]),
       ])
     )
     .digest('hex');

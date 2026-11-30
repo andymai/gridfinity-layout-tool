@@ -27,16 +27,17 @@ import {
 } from './lib/docsAsk/history.js';
 import type { ChatSummary, StoredTurn } from './lib/docsAsk/history.js';
 import { claimNonce, pendingCheck, pendingSignature } from './lib/docsAsk/pending.js';
+import { originAllowed } from './lib/docsAsk/origin.js';
+import { noteOf, readPhoto, resumedPhoto } from './lib/docsAsk/photo.js';
+import type { SentPhoto } from './lib/docsAsk/photo.js';
 import { prepareChat, toolRunner } from './lib/docsAsk/prepare.js';
 import type { PreparedChat } from './lib/docsAsk/prepare.js';
 import { DISCUSSIONS_URL } from './lib/docsAsk/prompt.js';
 import {
-  MAX_BODY_BYTES,
-  MAX_COMPACT_BODY_BYTES,
   SIZE_BUDGET_TOKENS,
   chatSize,
-  estimateTokens,
   messageTokens,
+  overBodyCap,
   requestTokens,
   roundTokens,
 } from './lib/docsAsk/size.js';
@@ -62,21 +63,6 @@ function enabled(door: Door): boolean {
 
 function doorOf(value: unknown): Door {
   return value === 'app' ? 'app' : 'docs';
-}
-
-// The browser panel is same-origin, so a request from another site is a
-// script spending this site's budget. Comparing with Host and not with a
-// fixed list lets every domain of one deployment in, branch aliases too.
-function originAllowed(req: VercelRequest): boolean {
-  const origin = req.headers.origin;
-  if (origin === undefined) return true;
-  if (process.env.VERCEL_ENV !== 'production' && /^http:\/\/localhost(:\d+)?$/.test(origin))
-    return true;
-  try {
-    return new URL(origin).host === req.headers.host;
-  } catch {
-    return false;
-  }
 }
 
 function derivedKey(purpose: string): string | null {
@@ -151,6 +137,8 @@ interface TurnRequest {
   readonly locale: string;
   /** A task command from the app panel's command menu. */
   readonly command?: AskCommand;
+  /** The photo that the model sees with this turn's question; the turn keeps only its note. */
+  readonly photo?: SentPhoto;
   /** The chat before this turn, as the server verified and rebuilt it. */
   readonly chat: Chat;
   readonly messages: Messages;
@@ -256,6 +244,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       page: turn.page,
       locale: turn.locale,
       ...(turn.command === undefined ? {} : { command: turn.command }),
+      ...(turn.photo === undefined ? {} : { photo: noteOf(turn.photo) }),
     };
     const results = turn.earlier.results;
     const tokens = roundTokens(result.generations.at(-1));
@@ -338,6 +327,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
     latencySeconds: (performance.now() - started) / 1000,
     error: abort.signal.aborted ? 'aborted by the reader' : error,
     generations: progress.generations,
+    photo: turn.photo !== undefined,
   });
   return undefined;
 }
@@ -354,18 +344,20 @@ async function handleAsk(
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   if (await resting(door)) return resting429(res);
   const { sessionId, question, page, summary, turns, analytics, command } = body.data;
-  // Commands come from the app panel's menu; the docs door takes none, so its requests stay as they were.
-  if (command !== undefined && door !== 'app') {
+  // Commands and photos come from the app panel; the docs door takes neither.
+  if ((command !== undefined || body.data.photo !== undefined) && door !== 'app') {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
   }
+  const photo = body.data.photo && readPhoto(body.data.photo);
+  if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
   // The reply adds a turn, which must still fit for the compact op.
   if (turns.length >= MAX_CHAT_TURNS) return tooLong(res);
   const chat = await prepare(door, sessionId, summary, turns, body.data.locale);
   if (!chat.ok) return repeated(res);
   const locale = chat.source.locale(body.data.locale);
-  const asked = userTurn(chat.source.corpus, question, page, locale, door, command);
+  const asked = userTurn(chat.source.corpus, question, page, locale, door, command, photo);
   // The model never sees a chat past the budget; the panel condenses it first.
-  const floor = chat.tokens + estimateTokens(asked);
+  const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
   return streamTurn(res, {
     door,
@@ -375,6 +367,7 @@ async function handleAsk(
     page,
     locale,
     ...(command === undefined ? {} : { command }),
+    ...(photo === undefined ? {} : { photo }),
     chat,
     messages: [...chat.history, ...asked],
     floor,
@@ -407,7 +400,8 @@ async function handleResume(
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid pending turn');
   if (check === 'expired')
     return res.status(410).json({ error: 'This request expired. Ask again.', code: 'EXPIRED' });
-  const awaited = awaitedCalls(pending, clientToolsFor(door));
+  const clientTools = clientToolsFor(door);
+  const awaited = awaitedCalls(pending, clientTools);
   const answered = new Set(results.map((result) => result.callId));
   if (
     awaited === null ||
@@ -418,11 +412,13 @@ async function handleResume(
   ) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Give one result for each request');
   }
+  const photo = resumedPhoto(body.data.photo, pending.photo);
+  if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
   if (await resting(door)) return resting429(res);
   const chat = await prepare(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
-  const current = pendingMessages(source.corpus, pending, results, run, clientToolsFor(door), door);
+  const current = pendingMessages(source.corpus, pending, results, run, clientTools, door, photo);
   if (current === null) {
     return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A result does not fit its request');
   }
@@ -443,6 +439,7 @@ async function handleResume(
     page: pending.page,
     locale: pending.locale,
     ...(pending.command === undefined ? {} : { command: pending.command }),
+    ...(photo === undefined ? {} : { photo }),
     chat,
     messages: [...chat.history, ...current],
     // The envelope signed what the turn's last round read and wrote; the new results follow it.
@@ -552,8 +549,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
     const op = (req.body as { op?: unknown } | undefined)?.op;
     // A reply can push a chat past the ask cap; compaction must still take it.
-    if (bodyBytes(req) > (op === 'compact' ? MAX_COMPACT_BODY_BYTES : MAX_BODY_BYTES))
-      return tooLong(res);
+    if (overBodyCap(bodyBytes(req), req.body, op)) return tooLong(res);
     if (!(req.headers['content-type'] ?? '').startsWith('application/json')) {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR, 'Send JSON');
     }

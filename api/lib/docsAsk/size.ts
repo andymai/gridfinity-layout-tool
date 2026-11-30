@@ -1,5 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import { jpegSize } from '../agent/index.js';
 import type { AskCorpus } from './corpus.js';
+import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import type { Generation } from './traces.js';
 
@@ -22,6 +24,22 @@ export const MAX_BODY_BYTES = 512 * 1024;
  */
 export const MAX_COMPACT_BODY_BYTES = 4 * MAX_BODY_BYTES;
 
+/** An app ask or resume with a photo: the photo, and turns under MAX_BODY_BYTES. */
+export const MAX_PHOTO_BODY_BYTES = 3 * 1024 * 1024;
+
+/**
+ * Whether a body is past its cap. An app ask or resume may carry one photo,
+ * and the turns beside it keep the cap of every other request.
+ */
+export function overBodyCap(bytes: number, body: unknown, op: unknown): boolean {
+  if (op === 'compact') return bytes > MAX_COMPACT_BODY_BYTES;
+  const sent = body as { door?: unknown; photo?: { data?: unknown } } | null | undefined;
+  if (sent?.door !== 'app') return bytes > MAX_BODY_BYTES;
+  const photo = sent.photo?.data;
+  const photoBytes = typeof photo === 'string' ? photo.length : 0;
+  return bytes > MAX_PHOTO_BODY_BYTES || bytes - photoBytes > MAX_BODY_BYTES;
+}
+
 // English text runs about four bytes of JSON to a token; three keeps the
 // estimate high for other scripts and for signatures.
 const BYTES_PER_TOKEN = 3;
@@ -38,25 +56,40 @@ export function estimateTokens(value: unknown): number {
   return Math.ceil(Buffer.byteLength(JSON.stringify(value)) / BYTES_PER_TOKEN);
 }
 
+// A frame header sits near the start of a JPEG; past this, a photo counts at its most.
+const HEADER_CHARS = 64 * 1024;
+
+function imageTokens(block: Anthropic.Beta.BetaImageBlockParam): number {
+  if (block.source.type !== 'base64') return MAX_PHOTO_TOKENS;
+  const size = jpegSize(Buffer.from(block.source.data.slice(0, HEADER_CHARS), 'base64'));
+  return size === null ? MAX_PHOTO_TOKENS : photoTokens(size);
+}
+
 // A thinking block's signature is opaque data, not text that the model reads,
 // and it is often far larger than the thinking it signs: counted by its
-// bytes, it would refuse small chats.
-function withoutSignatures(messages: readonly MessageParam[]): unknown[] {
-  return messages.map((message) =>
+// bytes, it would refuse small chats. An image counts by its pixels instead.
+function counted(messages: readonly MessageParam[]): { messages: unknown[]; images: number } {
+  let images = 0;
+  const out = messages.map((message) =>
     Array.isArray(message.content)
       ? {
           ...message,
-          content: message.content.map((block) =>
-            block.type === 'thinking' ? { ...block, signature: '' } : block
-          ),
+          content: message.content.map((block) => {
+            if (block.type === 'thinking') return { ...block, signature: '' };
+            if (block.type !== 'image') return block;
+            images += imageTokens(block);
+            return { type: 'image' };
+          }),
         }
       : message
   );
+  return { messages: out, images };
 }
 
 /** The estimate for messages alone. */
 export function messageTokens(messages: readonly MessageParam[]): number {
-  return estimateTokens(withoutSignatures(messages));
+  const { messages: text, images } = counted(messages);
+  return estimateTokens(text) + images;
 }
 
 /** The estimate for a request, which the spend reserve also takes. */
@@ -65,11 +98,8 @@ export function requestTokens(
   tools: readonly ToolUnion[],
   messages: readonly MessageParam[]
 ): number {
-  return estimateTokens({
-    system: [SYSTEM_PROMPT, corpus.map],
-    tools,
-    messages: withoutSignatures(messages),
-  });
+  const { messages: text, images } = counted(messages);
+  return estimateTokens({ system: [SYSTEM_PROMPT, corpus.map], tools, messages: text }) + images;
 }
 
 /**
