@@ -1,0 +1,27 @@
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_249527cb2324d7 168,170
+public/privacy/index.html
+  s_cbdce95362cca9::t_a3f53fef38a03b 121
+api/lib/docsAsk/traces.ts
+  s_cbdce95362cca9::t_249527cb2324d7 50-51,54-55,57,59,67
+api/lib/docsAsk/traces.test.ts
+  s_cbdce95362cca9::t_f46b6a753280fe 119,127,134
+content/privacy.md
+  s_cbdce95362cca9::t_249527cb2324d7 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00896b2274711c57039315f9e42bf4187c68b9e4",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
