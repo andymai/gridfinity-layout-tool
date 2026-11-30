@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.558.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.557.0...gridfinity-layout-tool-v4.558.0) (2026-11-30)
+
+
+### Features
+
+* **ask-ai:** add a tool set of wrench pockets through the pocket tool ([#5357](https://github.com/andymai/gridfinity-layout-tool/issues/5357)) ([e6b6d59](https://github.com/andymai/gridfinity-layout-tool/commit/e6b6d5922fbc83ba4dd9bbb25ef8c7f378d24ddd))
+* **ask-ai:** add the pocket checks to /check, and the editor's fix as applyFix ([#5363](https://github.com/andymai/gridfinity-layout-tool/issues/5363)) ([702d0b3](https://github.com/andymai/gridfinity-layout-tool/commit/702d0b32aa3c73d16ea9a8e407a1bbf5aa499af6))
+* **ask-ai:** arrange, align, distribute and center pockets through the pocket tool ([#5359](https://github.com/andymai/gridfinity-layout-tool/issues/5359)) ([e88781d](https://github.com/andymai/gridfinity-layout-tool/commit/e88781df7917999c76f2400a5eb838f14fc3d53f))
+* **ask-ai:** change a bin design from the chat ([#5336](https://github.com/andymai/gridfinity-layout-tool/issues/5336)) ([50091ba](https://github.com/andymai/gridfinity-layout-tool/commit/50091ba6b646123f52f68131366a3a1f4449180a))
+* **ask-ai:** limit chats by size, condense long chats in place, and raise the app cap to $5 ([#5320](https://github.com/andymai/gridfinity-layout-tool/issues/5320)) ([376918d](https://github.com/andymai/gridfinity-layout-tool/commit/376918d09c5191019b9677c228b9b0735f170ea4))
+* **ask-ai:** list pocket changes on the app door, with their card ([#5352](https://github.com/andymai/gridfinity-layout-tool/issues/5352)) ([a1f5500](https://github.com/andymai/gridfinity-layout-tool/commit/a1f5500a87e5d70eecc5372001cf51fb4d87289a))
+* **ask-ai:** name the fill top as room for a tool set under a floor-held fill ([#5360](https://github.com/andymai/gridfinity-layout-tool/issues/5360)) ([b2c55d0](https://github.com/andymai/gridfinity-layout-tool/commit/b2c55d0b4d87566e00b76d748d1cf897861377e2))
+* **ask-ai:** open the app door to staff accounts only ([#5350](https://github.com/andymai/gridfinity-layout-tool/issues/5350)) ([5487d0d](https://github.com/andymai/gridfinity-layout-tool/commit/5487d0da40581770fe20f68e0574881861b1f8a0))
+* **ask-ai:** pack for the smallest bin with fit.1, and add /arrange ([#5362](https://github.com/andymai/gridfinity-layout-tool/issues/5362)) ([9ed48a6](https://github.com/andymai/gridfinity-layout-tool/commit/9ed48a6cd19c447d4af561e4dcafae999a5e1c89))
+* **ask-ai:** propose pocket changes on the open design ([#5349](https://github.com/andymai/gridfinity-layout-tool/issues/5349)) ([3da9e8d](https://github.com/andymai/gridfinity-layout-tool/commit/3da9e8ddfec4f11ebcb8229f5d5e89a3e65db2b9))
+* **ask-ai:** put Ask AI in the app behind a Labs flag ([#5358](https://github.com/andymai/gridfinity-layout-tool/issues/5358)) ([a05f0d2](https://github.com/andymai/gridfinity-layout-tool/commit/a05f0d2a195a6d0c44c5b40cb21686c3ae6d7aac))
+* **ask-ai:** read the pockets of the open design ([#5340](https://github.com/andymai/gridfinity-layout-tool/issues/5340)) ([3204b80](https://github.com/andymai/gridfinity-layout-tool/commit/3204b80a8a899db4cb70130d17ac85379c6fa831))
+* **ask-ai:** send a photo with a question in the app ([#5347](https://github.com/andymai/gridfinity-layout-tool/issues/5347)) ([f15164c](https://github.com/andymai/gridfinity-layout-tool/commit/f15164c60088168e61e8a45d56752c6bc96c52fd))
+* **ask-ai:** take a photo with a question on the app door ([#5343](https://github.com/andymai/gridfinity-layout-tool/issues/5343)) ([e8d6098](https://github.com/andymai/gridfinity-layout-tool/commit/e8d60987d2c59ae6fc2cdd9176c242adf6b77192))
+
+
+### Bug Fixes
+
+* **ask-ai:** keep a named cutout fill on a fill held from the floor ([#5356](https://github.com/andymai/gridfinity-layout-tool/issues/5356)) ([ff32794](https://github.com/andymai/gridfinity-layout-tool/commit/ff32794184cfb6e54ff67f678f1fddbdcb6041f0))
+* **ask-ai:** refuse a design change to a key that its setting does not have ([#5344](https://github.com/andymai/gridfinity-layout-tool/issues/5344)) ([e63d2cb](https://github.com/andymai/gridfinity-layout-tool/commit/e63d2cb6c768589ca1b3511de61d980828e4ece4))
+* **ask-ai:** refuse null on a required design setting ([#5348](https://github.com/andymai/gridfinity-layout-tool/issues/5348)) ([9057128](https://github.com/andymai/gridfinity-layout-tool/commit/905712899a84ec8a2f52d09bf9cf627c658472a8))
+* **bin-designer:** refit a cleaned outline that crosses itself ([#5334](https://github.com/andymai/gridfinity-layout-tool/issues/5334)) ([cea7e70](https://github.com/andymai/gridfinity-layout-tool/commit/cea7e70912c2413f0da46f7c808fc21347db2462))
+
+
+### Performance
+
+* **shell:** move five on-demand surfaces out of the startup chunk ([#5351](https://github.com/andymai/gridfinity-layout-tool/issues/5351)) ([87022e7](https://github.com/andymai/gridfinity-layout-tool/commit/87022e7f7a95b923c1c9c4e1441cdf281d5a2931))
+
 ## [4.557.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.556.0...gridfinity-layout-tool-v4.557.0) (2026-11-29)
 
 
