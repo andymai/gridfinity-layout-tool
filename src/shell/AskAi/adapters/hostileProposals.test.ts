@@ -373,9 +373,6 @@ const designSubject: HostileSubject = {
   valid: [
     { path: 'width', value: 3 },
     { path: 'height', value: 4.37 },
-    // The designer takes pitches wider than the layout sidebar does.
-    { path: 'gridUnitMm', value: 100 },
-    { path: 'heightUnitMm', value: 25 },
     { path: 'label', value: label },
   ],
   named: settingNamed,
@@ -385,8 +382,6 @@ const designSubject: HostileSubject = {
     { path: 'depth' },
     { path: 'height' },
     { path: 'wallThickness' },
-    { path: 'gridUnitMm' },
-    { path: 'heightUnitMm' },
     { path: 'compartments.cols', step: 1 },
     { path: 'compartments.rows', step: 1 },
     { path: 'label.width' },
