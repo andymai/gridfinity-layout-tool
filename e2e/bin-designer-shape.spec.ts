@@ -79,13 +79,11 @@ test.describe('Bin Designer — Shape Editor', () => {
     if (!box) throw new Error('cell bounding box not found');
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    // Move the pointer well outside the grid and release there. Without
-    // the window-level pointerup listener, drag state could remain stuck
-    // and subsequent hover-over-cell events would continue painting.
+    // Move the pointer well outside the grid and release there. The grid
+    // holds the pointer capture, so the release still ends the stroke.
     await page.mouse.move(0, 0);
     await page.mouse.up();
-    // Hover a different cell — it should NOT flip state, because drag
-    // state was cleared by the window listener on release.
+    // Hover a different cell: it must not flip state.
     const other = cells.first();
     const otherBox = await other.boundingBox();
     if (!otherBox) throw new Error('other cell bounding box not found');

@@ -1,4 +1,4 @@
-import { useRef, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useRef, useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { Button } from '@/design-system';
 import { MASK_CELLS_PER_UNIT, type CellMask } from '@/shared/utils/cellMask';
@@ -58,6 +58,16 @@ function useGridSpace(frameRef: RefObject<HTMLDivElement | null>): ShapeGridSpac
   return space ?? UNMEASURED_SPACE;
 }
 
+interface Stroke {
+  readonly pointerId: number;
+  readonly fill: boolean;
+  readonly painted: Set<number>;
+  /** The grid's viewport top just before a toggle that has not rendered yet. */
+  topBeforeToggle: number | null;
+  x: number;
+  y: number;
+}
+
 interface ShapeGridProps {
   readonly mask: CellMask;
   readonly onToggleCell: (col: number, row: number) => void;
@@ -84,9 +94,9 @@ interface ShapeGridProps {
  *   - Enter/Space on a focused cell toggles that cell for keyboard users.
  */
 export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGridProps) {
-  const dragModeRef = useRef<'fill' | 'clear' | null>(null);
-  const draggedRef = useRef(new Set<number>());
+  const strokeRef = useRef<Stroke | null>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
 
   const { cols, rows, cells } = mask;
   const space = useGridSpace(frameRef);
@@ -94,63 +104,93 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
   const previewColor = usePreviewColor();
   const borderColor = useMemo(() => getPreviewBorderColor(previewColor), [previewColor]);
 
-  const endDrag = useCallback(() => {
-    dragModeRef.current = null;
-    draggedRef.current.clear();
+  const endStroke = useCallback((e: { readonly pointerId: number }) => {
+    if (strokeRef.current?.pointerId === e.pointerId) strokeRef.current = null;
   }, []);
-
-  // Safety net: pointerleave on the container won't fire if the pointer is
-  // released inside an overlapping scrollable/overflow region, leaving drag
-  // state stuck. A window-level release listener guarantees we always clear.
-  useEffect(() => {
-    window.addEventListener('pointerup', endDrag);
-    window.addEventListener('pointercancel', endDrag);
-    return () => {
-      window.removeEventListener('pointerup', endDrag);
-      window.removeEventListener('pointercancel', endDrag);
-    };
-  }, [endDrag]);
 
   const handlePointerDown = useCallback(
     (e: PointerEvent<HTMLButtonElement>, col: number, row: number) => {
-      // Capture the pointer on the cell that started the drag so the
-      // container still receives `pointerup` even if the cursor flies off
-      // the grid (scrollable region, iframe, window edge) before
-      // `pointerleave` fires. Without this, a fast off-edge drag leaves
-      // `dragModeRef` active until the next click. The browser releases
-      // capture automatically on pointerup, so `endDrag` doesn't need to.
+      if (e.button !== 0 || !e.isPrimary) return;
+      // The grid takes the capture, so it gets each move and the release, also
+      // off the grid. Without the off-grid moves, a stroke that comes back
+      // paints a straight line from the point where it went out.
       try {
-        e.currentTarget.setPointerCapture(e.pointerId);
+        gridRef.current?.setPointerCapture(e.pointerId);
       } catch {
-        // Older WebViews without pointer-capture support — drag still
-        // works via the window-level endDrag listener below.
+        // The moves still bubble to the grid while the pointer is over it.
       }
       const idx = row * cols + col;
-      const current = cells[idx];
-      dragModeRef.current = current === 1 ? 'clear' : 'fill';
-      draggedRef.current.clear();
-      draggedRef.current.add(idx);
+      strokeRef.current = {
+        pointerId: e.pointerId,
+        fill: cells[idx] !== 1,
+        painted: new Set([idx]),
+        topBeforeToggle: gridRef.current?.getBoundingClientRect().top ?? null,
+        x: e.clientX,
+        y: e.clientY,
+      };
       onToggleCell(col, row);
     },
     [cells, cols, onToggleCell]
   );
 
-  const handlePointerEnter = useCallback(
-    (col: number, row: number) => {
-      if (!dragModeRef.current) return;
-      const idx = row * cols + col;
-      if (draggedRef.current.has(idx)) return;
-      draggedRef.current.add(idx);
-      // Skip the toggle when the cell is already in the drag's target state
-      // so running over a mixed strip during a drag doesn't ping-pong. Marking
-      // `dragged` above prevents a re-enter from flipping it either way.
-      const isFilled = cells[idx] === 1;
-      const wantFill = dragModeRef.current === 'fill';
-      if (isFilled === wantFill) return;
-      onToggleCell(col, row);
-    },
-    [cells, cols, onToggleCell]
-  );
+  // A toggle can change the panel above the grid: the first custom cell adds
+  // the Overhang hint. Scroll the panel by the same distance before paint, so
+  // the rest of the stroke stays on the row under the pointer.
+  useLayoutEffect(() => {
+    const stroke = strokeRef.current;
+    const grid = gridRef.current;
+    const frame = frameRef.current;
+    if (!stroke || stroke.topBeforeToggle === null || !grid || !frame) return;
+    const shift = grid.getBoundingClientRect().top - stroke.topBeforeToggle;
+    stroke.topBeforeToggle = null;
+    if (Math.abs(shift) < 0.5) return;
+    const scroller = findScrollParent(frame) ?? document.scrollingElement;
+    if (scroller) scroller.scrollTop += shift;
+  }, [cells]);
+
+  const paintAt = (stroke: Stroke, x: number, y: number): DOMRect | null => {
+    // The browser's hit-test sees what the user sees: the frame's sideways
+    // scroll, the panel's scroll and anything drawn over the grid.
+    const grid = gridRef.current;
+    const cell = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-col]');
+    if (!grid || !cell || !grid.contains(cell)) return null;
+    const box = cell.getBoundingClientRect();
+    const col = Number(cell.dataset.col);
+    const row = Number(cell.dataset.row);
+    const idx = row * cols + col;
+    if (stroke.painted.has(idx)) return box;
+    stroke.painted.add(idx);
+    if ((cells[idx] === 1) === stroke.fill) return box;
+    stroke.topBeforeToggle = grid.getBoundingClientRect().top;
+    onToggleCell(col, row);
+    return box;
+  };
+
+  const handlePointerMove = (e: PointerEvent<HTMLDivElement>): void => {
+    const stroke = strokeRef.current;
+    if (!stroke || stroke.pointerId !== e.pointerId) return;
+    // The page can miss a release (outside the window, or after a context
+    // menu). Then the next move has no button down.
+    if ((e.buttons & 1) === 0) {
+      strokeRef.current = null;
+      return;
+    }
+    // One move can jump several cells, so sample the segment from the last
+    // move at a quarter cell. A sample inside the cell hit last cannot find a
+    // new cell, so it skips the hit-test, which is slow on a large page.
+    const dx = e.clientX - stroke.x;
+    const dy = e.clientY - stroke.y;
+    const steps = Math.ceil(Math.hypot(dx, dy) / Math.max(1, fit.cellPx / 4));
+    let box: DOMRect | null = null;
+    for (let i = 1; i <= steps; i++) {
+      const x = stroke.x + (dx * i) / steps;
+      const y = stroke.y + (dy * i) / steps;
+      if (box && x >= box.left && x < box.right && y >= box.top && y < box.bottom) continue;
+      box = paintAt(stroke, x, y);
+    }
+    stroke.x = e.clientX;
+    stroke.y = e.clientY;
+  };
 
   const handleCellKeyDown = useCallback(
     (e: KeyboardEvent<HTMLButtonElement>, col: number, row: number) => {
@@ -209,7 +249,6 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
                   ariaColIndex={col + 1}
                   ariaLabel={cellLabel(col + 1, visualRow + 1, filled)}
                   onPointerDown={handlePointerDown}
-                  onPointerEnter={handlePointerEnter}
                   onKeyDown={handleCellKeyDown}
                 />
               );
@@ -218,22 +257,13 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
         ))}
       </div>
     ),
-    [
-      rows,
-      cols,
-      cells,
-      previewColor,
-      borderColor,
-      cellLabel,
-      handlePointerDown,
-      handlePointerEnter,
-      handleCellKeyDown,
-    ]
+    [rows, cols, cells, previewColor, borderColor, cellLabel, handlePointerDown, handleCellKeyDown]
   );
 
   return (
     <div ref={frameRef} className="scrollbar-thin w-full overflow-x-auto">
       <div
+        ref={gridRef}
         role="grid"
         aria-label={ariaLabel}
         aria-rowcount={rows}
@@ -245,10 +275,13 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
           // Prevent the browser from hijacking the drag for panning/scrolling,
           // which would cancel the paint stroke mid-gesture on touch devices.
           touchAction: 'none',
+          // The grid holds the capture during a stroke, so its cursor can
+          // show in place of the cell's.
+          cursor: 'crosshair',
         }}
-        onPointerUp={endDrag}
-        onPointerLeave={endDrag}
-        onPointerCancel={endDrag}
+        onPointerMove={handlePointerMove}
+        onPointerUp={endStroke}
+        onPointerCancel={endStroke}
       >
         {gridDots.length > 0 && (
           <div className="pointer-events-none absolute inset-[8px]">
@@ -279,7 +312,6 @@ interface ShapeCellProps {
   readonly ariaColIndex: number;
   readonly ariaLabel: string;
   readonly onPointerDown: (e: PointerEvent<HTMLButtonElement>, col: number, row: number) => void;
-  readonly onPointerEnter: (col: number, row: number) => void;
   readonly onKeyDown: (e: KeyboardEvent<HTMLButtonElement>, col: number, row: number) => void;
 }
 
@@ -295,7 +327,6 @@ function ShapeCell({
   ariaColIndex,
   ariaLabel,
   onPointerDown,
-  onPointerEnter,
   onKeyDown,
 }: ShapeCellProps) {
   // Outer grid corners only — interior cells draw no rounding, so merged
@@ -329,11 +360,12 @@ function ShapeCell({
       aria-colindex={ariaColIndex}
       aria-selected={filled}
       aria-label={ariaLabel}
+      data-col={col}
+      data-row={row}
       onPointerDown={(e) => {
         e.preventDefault();
         onPointerDown(e, col, row);
       }}
-      onPointerEnter={() => onPointerEnter(col, row)}
       onKeyDown={(e) => onKeyDown(e, col, row)}
       // The cell is a bare colour swatch that must fill its grid track, so it
       // takes no padding. `min-w-0`/`min-h-0` override a grid item's default
