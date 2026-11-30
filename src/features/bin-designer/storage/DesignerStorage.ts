@@ -14,6 +14,7 @@ import {
   err,
   isErr,
   isOk,
+  isRetryable,
   storageNotFound,
   storageUnavailable,
   storageCorrupted,
@@ -727,15 +728,15 @@ export async function createNewDesign(
 }
 
 /**
- * Open the active design, or create a new one when there is none or it is
- * not found. Any other load failure keeps the active design ID, because a
- * storage failure can be temporary and a later call must still open it.
+ * Open the active design, or create a new one when there is none or it can
+ * never open (not found, corrupted). A retryable load error keeps the active
+ * design ID, because the failure can pass and a later call must still open it.
  */
 export async function initializeDesigner(): Promise<Result<SavedDesign, StorageError>> {
   const activeId = getActiveDesignId();
   if (activeId) {
     const loadResult = await loadDesign(activeId);
-    if (!isErr(loadResult) || loadResult.error.code !== 'STORAGE_NOT_FOUND') {
+    if (!isErr(loadResult) || isRetryable(loadResult.error.code)) {
       return loadResult;
     }
     setActiveDesignId(null);

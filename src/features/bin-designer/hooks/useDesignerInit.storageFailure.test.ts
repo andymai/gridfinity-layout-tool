@@ -94,6 +94,25 @@ describe('useDesignerInit when the remembered design does not open', () => {
     expect(result.current.restoreFailed).toBe(false);
   });
 
+  it('saves a new design that the user starts while the restore message shows', async () => {
+    failNextRead();
+    const { result } = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+
+    act(() => useDesignerStore.getState().newDesign());
+
+    await waitFor(() => expect(useDesignerStore.getState().currentDesignId).not.toBeNull());
+    const started = useDesignerStore.getState().currentDesignId;
+    expect(started).not.toBe(REMEMBERED);
+    expect(getActiveDesignId()).toBe(started);
+    expect(result.current.restoreFailed).toBe(false);
+    expect(
+      expectOk(await listDesigns())
+        .map((d) => d.id)
+        .sort()
+    ).toEqual([REMEMBERED, started].sort());
+  });
+
   it('opens the remembered design when Retry works', async () => {
     failNextRead();
     const { result } = renderHook(() => useDesignerInit());

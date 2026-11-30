@@ -124,29 +124,71 @@ describe('useDesignerInit', () => {
     expect(result.current.restoreFailed).toBe(false);
   });
 
-  it('keeps a design that the user opens while Retry runs', async () => {
-    vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(mockDesign.id);
-    vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValueOnce(
-      err(storageUnavailable('indexedDB', new Error('storage error')))
-    );
-    const { result } = renderHook(() => useDesignerInit());
-    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+  describe('a user action while Retry runs wins over the Retry', () => {
+    const remembered: SavedDesign = {
+      ...mockDesign,
+      id: designId('remembered-design'),
+      name: 'Remembered',
+    };
 
-    let finishRetry: (
-      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
-    ) => void = () => undefined;
-    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
-      new Promise((resolve) => {
-        finishRetry = resolve;
-      })
-    );
-    act(() => result.current.retry());
-    const picked: SavedDesign = { ...mockDesign, id: designId('picked-design'), name: 'Picked' };
-    act(() => useDesignerStore.getState().loadDesign(picked));
-    await act(async () => finishRetry(ok(mockDesign)));
+    async function startRetry(): Promise<{
+      result: { current: ReturnType<typeof useDesignerInit> };
+      finishRetry: () => Promise<void>;
+    }> {
+      vi.mocked(DesignerStorage.getActiveDesignId).mockReturnValue(remembered.id);
+      vi.mocked(DesignerStorage.initializeDesigner).mockResolvedValueOnce(
+        err(storageUnavailable('indexedDB', new Error('storage error')))
+      );
+      const { result } = renderHook(() => useDesignerInit());
+      await waitFor(() => expect(result.current.restoreFailed).toBe(true));
 
-    expect(useDesignerStore.getState().currentDesignId).toBe('picked-design');
-    expect(result.current.restoreFailed).toBe(false);
-    expect(result.current.retrying).toBe(false);
+      let resolveRetry: (
+        value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+      ) => void = () => undefined;
+      vi.mocked(DesignerStorage.initializeDesigner).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveRetry = resolve;
+        })
+      );
+      act(() => result.current.retry());
+      return {
+        result,
+        finishRetry: () => act(async () => resolveRetry(ok(remembered))),
+      };
+    }
+
+    it('keeps a design that the user opens', async () => {
+      const { result, finishRetry } = await startRetry();
+      const picked: SavedDesign = { ...mockDesign, id: designId('picked-design'), name: 'Picked' };
+      act(() => useDesignerStore.getState().loadDesign(picked));
+      await finishRetry();
+
+      expect(useDesignerStore.getState().currentDesignId).toBe('picked-design');
+      expect(result.current.restoreFailed).toBe(false);
+      expect(result.current.retrying).toBe(false);
+    });
+
+    it('keeps a new design that the user starts, before it has an ID', async () => {
+      vi.mocked(DesignerStorage.createNewDesign).mockReturnValue(new Promise(() => undefined));
+      const { finishRetry } = await startRetry();
+      act(() => useDesignerStore.getState().newDesign());
+      await waitFor(() => expect(DesignerStorage.createNewDesign).toHaveBeenCalled());
+      await finishRetry();
+
+      expect(useDesignerStore.getState().currentDesignId).toBeNull();
+      expect(useDesignerStore.getState().designName).toBe('Untitled Bin');
+    });
+
+    it('keeps the blank bin that the user saves by naming it', async () => {
+      const { finishRetry } = await startRetry();
+      act(() => {
+        useDesignerStore.getState().setDesignName('Named');
+        useDesignerStore.getState().setCurrentDesignId('named-design');
+      });
+      await finishRetry();
+
+      expect(useDesignerStore.getState().currentDesignId).toBe('named-design');
+      expect(useDesignerStore.getState().designName).toBe('Named');
+    });
   });
 });

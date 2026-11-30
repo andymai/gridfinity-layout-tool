@@ -914,6 +914,24 @@ describe('DesignerStorage', () => {
       expect(expectOk(await initializeDesigner()).id).toBe('kept-design');
       expect(expectOk(await listDesigns()).map((d) => d.id)).toEqual(['kept-design']);
     });
+
+    it('starts a new design when the remembered design is corrupted, since no retry can open it', async () => {
+      const db = await getDb();
+      await db.put('designs', {
+        id: 'corrupted-active',
+        name: 'Corrupted Design',
+        params: null,
+        thumbnail: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      });
+      setActiveDesignId(designId('corrupted-active'));
+
+      const value = expectOk(await initializeDesigner());
+
+      expect(value.id).not.toBe('corrupted-active');
+      expect(getActiveDesignId()).toBe(value.id);
+    });
   });
 
   describe('tags', () => {

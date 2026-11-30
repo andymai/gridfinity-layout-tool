@@ -1,7 +1,7 @@
 /**
  * Designer initialization hook.
  *
- * Ensures the designer always has an active design.
+ * Gives the designer an active design, unless storage fails.
  * Similar to how the grid editor's initializeLayoutLibrary() works,
  * but async since we use IndexedDB.
  *
@@ -10,8 +10,9 @@
  * 2. If URL has ?createFrom=bin, let useCreateFromBin handle it
  * 3. If no URL param and no currentDesignId, initialize:
  *    - Try to load previously active design from storage
- *    - If not found, create a new "Untitled Bin" design
- *    - If storage fails, keep the active design ID and report `restoreFailed`
+ *    - If it can never open, create a new "Untitled Bin" design
+ *    - If storage fails, keep the active design ID and report `restoreFailed`;
+ *      the editor keeps an unsaved bin with no currentDesignId
  * 4. Set currentDesignId so auto-save works immediately
  *
  * Also handles when newDesign() is called (sets currentDesignId to null):
@@ -55,7 +56,10 @@ export interface DesignerInit {
    */
   restoreFailed: boolean;
   retrying: boolean;
-  /** Load the remembered design again, and open it if it loads. */
+  /**
+   * Run the startup load again: open the remembered design if it loads, or a
+   * new design if it can never open.
+   */
   retry: () => void;
 }
 
@@ -155,7 +159,16 @@ export function useDesignerInit(): DesignerInit {
     };
 
     void doInit();
-  }, [designIdFromUrl, currentDesignId, pendingBinLink, openDesign, setCurrentDesignId]);
+    // designSession is here because newDesign() on an editor that has no
+    // design ID (after a failed startup load) changes only the session.
+  }, [
+    designIdFromUrl,
+    currentDesignId,
+    designSession,
+    pendingBinLink,
+    openDesign,
+    setCurrentDesignId,
+  ]);
 
   const retry = useCallback(() => {
     const session = useDesignerStore.getState().designSession;
