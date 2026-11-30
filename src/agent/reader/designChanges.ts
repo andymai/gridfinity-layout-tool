@@ -46,7 +46,9 @@ export interface DesignRules {
 // The cutout editor owns the cutouts and their files; the grid's second pitch
 // and the nozzle are not design settings.
 const CUTOUT_PATHS = ['cutouts', 'lid.cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'];
-const LOCKED_PATHS = [...CUTOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];
+// The open layout sets these, and the designer page puts the layout's value back on each write.
+const LAYOUT_PATHS = ['gridUnitMm', 'heightUnitMm', 'magnetAnchor', 'base.lowProfile'];
+const LOCKED_PATHS = [...CUTOUT_PATHS, ...LAYOUT_PATHS, 'gridUnitMmY', 'nozzleSizeMm'];
 const LOCKED_KEYS: ReadonlySet<string> = new Set(LOCKED_PATHS.filter((p) => !p.includes('.')));
 // Settings whose shape the designer panel builds: a custom footprint, floor
 // inserts, and the cell layout of the compartments with what keys on it. The
@@ -100,10 +102,15 @@ function panelReason(path: string): string | null {
     : `${panel} is a setting that the designer panel builds, so this tool does not set it.`;
 }
 
-const lockedReason = (locked: string): string =>
-  CUTOUT_PATHS.includes(locked)
-    ? `${locked} belongs to the cutout editor, so this tool keeps it as it is.`
-    : `${locked} is not a setting that this tool changes.`;
+function lockedReason(locked: string): string {
+  if (CUTOUT_PATHS.includes(locked)) {
+    return `${locked} belongs to the cutout editor, so this tool keeps it as it is.`;
+  }
+  if (LAYOUT_PATHS.includes(locked)) {
+    return `${locked} follows the open layout, and the designer puts the layout's value back. Ask the reader to change it in the layout's settings.`;
+  }
+  return `${locked} is not a setting that this tool changes.`;
+}
 
 const kindOf = (value: unknown): string =>
   value === null ? 'null' : Array.isArray(value) ? 'list' : typeof value;

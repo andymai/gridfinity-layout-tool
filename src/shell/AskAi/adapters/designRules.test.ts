@@ -203,6 +203,36 @@ describe('a cutout fill held from the floor', () => {
   });
 });
 
+describe('the units that the open layout sets', () => {
+  const open = DEFAULT_BIN_PARAMS as unknown as Record<string, unknown>;
+  const change = (set: { path: string; value: unknown }[]) =>
+    prepareDesignChanges(open, { summary: 'Units', target: 'open', set }, rules);
+
+  it.each([
+    ['gridUnitMm', 50],
+    ['heightUnitMm', 25],
+    ['magnetAnchor', 'center'],
+    ['base.lowProfile', true],
+  ])('refuses %s and names the layout setting that changes it', (path, value) => {
+    expect(change([{ path, value }])).toMatchObject({
+      kind: 'refused',
+      data: { path, reason: expect.stringContaining("the layout's") },
+    });
+  });
+
+  it('refuses a whole base that moves the low-profile base, and takes one that keeps it', () => {
+    const base = DEFAULT_BIN_PARAMS.base;
+    expect(change([{ path: 'base', value: { ...base, lowProfile: true } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'base.lowProfile' },
+    });
+    expect(change([{ path: 'base.solid', value: true }])).toMatchObject({ kind: 'preview' });
+    expect(change([{ path: 'base', value: { ...base, solid: true } }])).toMatchObject({
+      kind: 'preview',
+    });
+  });
+});
+
 describe('designRules shapes', () => {
   const paths = [...objectPaths('BinParams', '', new Map())];
   const keys = keysUnder(new Map(paths));
