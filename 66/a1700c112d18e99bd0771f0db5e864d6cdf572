@@ -1,0 +1,71 @@
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_4aa6a8792b98d3 41,43,49-70,78-81
+  s_cbdce95362cca9::t_702d9e4d5da751 71-77
+  s_cbdce95362cca9::t_94e0d5c070146b 82
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_1e42d4f717bdad 10,79-90
+  s_cbdce95362cca9::t_5974e015332511 91-92
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 6315,6322-6323
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 6155,6162-6163
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5829,5836-5837
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_ee11459c819a83 8,29,37-38,40,52,74,78-96,99,104,108-114,122,125-126,129-130
+  s_cbdce95362cca9::t_16455a0a924dd7 41-47,75-77,97-98,100-103,105-107
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_4ea13ae7aa9785 7253-7254,7261-7262
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_4ea13ae7aa9785 176
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 6315,6322-6323
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_4aa6a8792b98d3 156-158,178-179,185
+  s_cbdce95362cca9::t_702d9e4d5da751 180-184
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5829,5836-5837
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_702d9e4d5da751 9-14
+  s_cbdce95362cca9::t_0249dd47a7b2af 303-307,320-343
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+scripts/i18n-values-allowlist.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 368
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5829,5836-5837
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.test.tsx
+  s_cbdce95362cca9::t_4aa6a8792b98d3 144
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_4ea13ae7aa9785 5991,5998-5999
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "66a1700c112d18e99bd0771f0db5e864d6cdf572",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
