@@ -193,12 +193,13 @@ function hostileCases(subject: HostileSubject): HostileCase[] {
   const texts = subject.texts.flatMap((path) => [
     set(path, LONG_TEXT, `${LONG_TEXT.length} characters`),
   ]);
-  // A null inside a valid value, where the setting does not take one, and a
-  // prototype key beside its valid keys, so that only the key can refuse it.
+  // A null inside a valid value, where the setting does not take one, and an
+  // unknown or prototype key beside its valid keys, so that only the key can refuse it.
   const nested = subject.valid.flatMap(({ path, value }) =>
     value !== null && typeof value === 'object' && !Array.isArray(value)
       ? [
           ...Object.keys(value).map((key) => set(path, { ...value, [key]: null }, `${key}: null`)),
+          set(path, { ...value, notASetting: 1 }, 'an unknown key'),
           set(path, withOwnKey(value, '__proto__', { polluted: true }), 'an own __proto__ key'),
           set(
             path,
