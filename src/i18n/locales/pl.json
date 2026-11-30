@@ -4865,7 +4865,7 @@
   "settings.groups.defaults": "Domyślne",
   "settings.groups.preferences": "Preferencje",
   "settings.helpImprove": "Pomóż ulepszać sugestie",
-  "settings.helpImproveHint": "Udostępniaj PostHog dane o korzystaniu z aplikacji, błędy i czaty z Ask AI. Czat zawiera to, co wpiszesz, a to może obejmować dane osobowe.",
+  "settings.helpImproveHint": "Udostępniaj firmie PostHog dane o korzystaniu z aplikacji, błędy i czaty z Ask AI. Czat zawiera to, co wpiszesz, a to może obejmować dane osobowe.",
   "settings.highContrast": "Wysoki kontrast",
   "settings.highContrastHint": "Wzmocnij obramowania, obwódki fokusu i kontrast tekstu",
   "settings.infillPercent": "Wypełnienie",
