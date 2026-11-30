@@ -79,17 +79,17 @@ function cellCounter(
 /**
  * Whether a rectangle on `layer` lies inside the drawer, clear of the layer's
  * bins, and low enough that a bin of `height` on whatever is below stays
- * under the drawer: canPlaceBin's rules for a plan bin.
+ * under the drawer: canPlaceBin's rules for a plan bin. `level` is the
+ * layer's `restingLevels`.
  */
 export function roomFor(
   layout: Layout,
   layer: number,
   height: number,
   step: number,
-  inside: Float64Array
+  level: Float64Array
 ): (rect: FitRect) => boolean {
   const cols = Math.round(layout.drawer.width / step);
-  const level = restingLevels(layout, layer, step, inside);
   const taken = new Uint8Array(level.length);
   const on = layout.layers[layer - 1].id;
   for (const bin of layout.bins) {
@@ -110,19 +110,17 @@ export function roomFor(
 }
 
 /**
- * Whether a rectangle on `layer` rests fully and evenly on bins below: each
- * cell under it at one level above the plate. For a plan bin, which has no
+ * Whether a rectangle rests fully and evenly on bins below: each cell under
+ * it at one level above the plate, in the layer's `restingLevels`. For a plan bin, which has no
  * clearance, that is what a non-empty `restsOn` and `findUnevenlySupported`
  * ask.
  */
 export function flatBelow(
   layout: Layout,
-  layer: number,
   step: number,
-  inside: Float64Array
+  level: Float64Array
 ): (rect: FitRect) => boolean {
   const cols = Math.round(layout.drawer.width / step);
-  const level = restingLevels(layout, layer, step, inside);
   const atLevel = new Map<number, (rect: FitRect) => number>();
   return (rect) => {
     const top = level[Math.round(rect.y / step) * cols + Math.round(rect.x / step)];

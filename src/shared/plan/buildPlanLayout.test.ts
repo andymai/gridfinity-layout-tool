@@ -244,7 +244,7 @@ describe('buildPlanLayout', () => {
         },
         arrangement
       );
-      expect(result.stashed).toHaveLength(59);
+      expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('no-room'));
       expect(performance.now() - started).toBeLessThan(5000);
     }
   );

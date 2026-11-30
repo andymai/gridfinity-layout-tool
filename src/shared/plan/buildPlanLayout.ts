@@ -290,22 +290,23 @@ export function placePlanBins(
       const on = layout.layers[layer - 1].id;
       const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}`;
       const current = layout;
+      const search = bin.height <= layout.drawer.height && !failed.has(sizeKey);
       // Both tables refuse only spots that canPlaceBin or the support check
       // refuse anyway, so they change no placement, only the time.
-      const room = layer > 1 ? roomFor(layout, layer, bin.height, step, inside) : undefined;
-      const flat = layer > 1 ? flatBelow(layout, layer, step, inside) : undefined;
-      const fit =
-        bin.height > layout.drawer.height || failed.has(sizeKey)
-          ? null
-          : findFirstFit(layout, on, bin.width, bin.depth, heightUnits(bin.height), {
-              step,
-              ...(room && flat
-                ? {
-                    prefilter: (rect: FitRect) => room(rect) && flat(rect),
-                    accept: (rect: FitRect) => supported(current, binAt(unit, rect, on)),
-                  }
-                : {}),
-            });
+      const level = search && layer > 1 ? restingLevels(layout, layer, step, inside) : undefined;
+      const room = level && roomFor(layout, layer, bin.height, step, level);
+      const flat = level && flatBelow(layout, step, level);
+      const fit = !search
+        ? null
+        : findFirstFit(layout, on, bin.width, bin.depth, heightUnits(bin.height), {
+            step,
+            ...(room && flat
+              ? {
+                  prefilter: (rect: FitRect) => room(rect) && flat(rect),
+                  accept: (rect: FitRect) => supported(current, binAt(unit, rect, on)),
+                }
+              : {}),
+          });
       if (fit === null) {
         const reason = failed.get(sizeKey) ?? reasonFor(layout, unit, room);
         failed.set(sizeKey, reason);
@@ -440,7 +441,15 @@ export function placePlanBins(
       reasonFor(
         best.layout,
         unit,
-        unit.layer > 1 ? roomFor(best.layout, unit.layer, height, step, inside) : undefined
+        unit.layer > 1
+          ? roomFor(
+              best.layout,
+              unit.layer,
+              height,
+              step,
+              restingLevels(best.layout, unit.layer, step, inside)
+            )
+          : undefined
       );
     reasons.set(key, reason);
     toStash(unit, reason);
