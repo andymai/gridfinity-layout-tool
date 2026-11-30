@@ -190,6 +190,48 @@ describe('arrangeRules', () => {
     });
   });
 
+  it('refuses outlines that meet where the cuts already merged through their clearance', () => {
+    // Two rounds 0.4 mm apart as drawn, so their clearances already merge the cuts.
+    useDesignerStore.getState().setParams({
+      cutouts: [
+        pocket('a', 5, 5, { shape: 'circle', depth: 10, clearance: 3 }),
+        pocket('b', 15.4, 5, { shape: 'circle', depth: 10, clearance: 3 }),
+      ],
+    });
+    const rules = cutoutRules(DESIGN_RULES);
+    expect(rules.issues(params())).toContainEqual(expect.objectContaining({ kind: 'merge' }));
+    const input = {
+      summary: 'Line up',
+      set: [{ path: 'align.1', value: { ids: ['a', 'b'], mode: 'left' } }],
+    };
+    expect(prepareCutoutChanges(params(), input, rules)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
+  it("finds a group's copies past the floor where a member takes the group's repeat", () => {
+    const repeat = {
+      mode: 'grid' as const,
+      cols: 3,
+      rows: 1,
+      pitchX: 20,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    // b holds no repeat of its own, so it is cut at 100, 120 and 140 mm, past the floor.
+    useDesignerStore.getState().setParams({
+      cutouts: [
+        pocket('a', 5, 5, { groupId: 'g', array: repeat }),
+        pocket('b', 100, 5, { groupId: 'g' }),
+      ],
+    });
+    expect(cutoutRules(DESIGN_RULES).offFloor(params()).ids).toEqual(['b']);
+  });
+
   it('sizes the room by every copy of a repeat, and by the pockets that show', () => {
     const rules = cutoutRules(DESIGN_RULES);
     // The ring's copies reach past the left wall while its master stays on the floor.

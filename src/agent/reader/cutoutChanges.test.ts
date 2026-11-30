@@ -627,6 +627,24 @@ describe('an arrange op', () => {
     ).toMatchObject({ kind: 'refused', data: { path: 'align.1' } });
   });
 
+  it('refuses outlines that meet, also where the cuts already merged through their clearance', () => {
+    const meeting: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        { kind: 'merge', ids: ['k1', 'p1'], mm: 0 },
+        ...(list(params).some((p) => p.id === 'p1' && p.x === 0)
+          ? [{ kind: 'overlap' as const, ids: ['k1', 'p1'], mm: 0 }]
+          : []),
+      ],
+    };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], meeting)
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
   it('names no room that the call after the resize would still refuse', () => {
     // At 3 units the pockets fit, but there the arrangement makes two of them meet.
     const meets: CutoutRules = {

@@ -11,8 +11,11 @@ type Settings = Record<string, unknown>;
 
 /** A pocket check that the place of the pockets decides. */
 export interface PlaceIssue {
-  /** near: a cut comes close to a group whose boolean cut the checks cannot measure. */
-  readonly kind: 'merge' | 'wall' | 'thin' | 'near';
+  /**
+   * overlap: the drawn outlines meet, which the other checks leave alone.
+   * near: a cut comes close to a group whose boolean cut the checks cannot measure.
+   */
+  readonly kind: 'merge' | 'wall' | 'thin' | 'overlap' | 'near';
   readonly ids: readonly string[];
   /** Plastic left between the cuts, or in the wall, in mm: zero or less once they meet. */
   readonly mm: number;
@@ -148,7 +151,7 @@ function issueReason(issue: PlaceIssue, head: string): string {
     return `The arrangement brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
   }
   const what =
-    issue.kind === 'merge' || issue.mm <= 0
+    issue.kind === 'merge' || issue.kind === 'overlap' || issue.mm <= 0
       ? issue.kind === 'wall'
         ? `cuts pocket ${ids} through the bin wall`
         : `makes pockets ${ids} run into each other`

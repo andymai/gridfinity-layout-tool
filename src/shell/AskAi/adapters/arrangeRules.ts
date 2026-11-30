@@ -19,8 +19,9 @@ import {
   PACK_GAP_MM,
   binBoard,
   maskNotches,
-  offFloorIds,
 } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { isCutoutOffBoard } from '@/features/bin-designer/components/panel/CutoutsSection/offBoardCutouts';
+import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import {
   checkPockets,
   drawnOverlaps,
@@ -117,6 +118,41 @@ function spanFits(params: BinParams, cutouts: readonly Cutout[]): boolean {
   );
 }
 
+/** One cut copy as the worker places it, by the stored pocket it comes from. */
+interface Copy {
+  readonly owner: string;
+  readonly unit: string;
+  readonly cutout: Cutout;
+}
+
+/**
+ * Every copy that the pockets cut, with no repeat left on it. A group's copies
+ * come from expandCutoutGroup, so a member with no repeat of its own takes
+ * the group's, as a legacy group is cut.
+ */
+function copiesOf(cutouts: readonly Cutout[]): Copy[] {
+  const shown = cutouts.filter((c) => c.hidden !== true && c.shape !== 'text');
+  const groups = new Map<string, Cutout[]>();
+  const copies: Copy[] = [];
+  for (const c of shown) {
+    if (c.groupId === null) {
+      for (const inst of expandCutoutArray(c)) {
+        copies.push({ owner: c.id, unit: `#${c.id}`, cutout: { ...inst, array: undefined } });
+      }
+      continue;
+    }
+    groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+  }
+  for (const [groupId, members] of groups) {
+    for (const copy of expandCutoutGroup(members)) {
+      copy.forEach((m, i) =>
+        copies.push({ owner: members[i].id, unit: groupId, cutout: { ...m, array: undefined } })
+      );
+    }
+  }
+  return copies;
+}
+
 const gapBetween = (a: Bounds, b: Bounds): number =>
   Math.max(a.minX - b.maxX, b.minX - a.maxX, a.minY - b.maxY, b.minY - a.maxY);
 
@@ -132,28 +168,30 @@ const boxOf = (members: readonly Cutout[]): Bounds =>
 
 /**
  * The pocket checks leave out a group that subtracts, intersects or excludes,
- * since its cut is not the shapes as drawn. Its box holds that cut, so a
- * pocket within the plastic floor of the box counts as too close.
+ * since its cut is not the shapes as drawn. The box of its copies holds that
+ * cut, so a pocket within the plastic floor of the box counts as too close.
  */
 function nearBooleanGroups(cutouts: readonly Cutout[]): PlaceIssue[] {
-  const shown = cutouts.filter((c) => c.hidden !== true && c.shape !== 'text');
-  const units = new Map<string, Cutout[]>();
-  for (const c of shown) {
-    const unit = c.groupId ?? `#${c.id}`;
-    units.set(unit, [...(units.get(unit) ?? []), c]);
+  const ops = new Map(cutouts.map((c) => [c.groupId, c.groupOp ?? DEFAULT_GROUP_OP]));
+  const units = new Map<string, Copy[]>();
+  for (const copy of copiesOf(cutouts)) {
+    units.set(copy.unit, [...(units.get(copy.unit) ?? []), copy]);
   }
-  const boolean = (members: readonly Cutout[]): boolean =>
-    members[0].groupId !== null && (members[0].groupOp ?? DEFAULT_GROUP_OP) !== 'union';
-  const all = [...units.values()].map((members) => ({ members, box: boxOf(members) }));
+  const boolean = (unit: string): boolean =>
+    !unit.startsWith('#') && ops.get(unit) !== undefined && ops.get(unit) !== 'union';
+  const all = [...units].map(([unit, copies]) => ({
+    unit,
+    owners: [...new Set(copies.map((c) => c.owner))],
+    box: boxOf(copies.map((c) => c.cutout)),
+  }));
   const near: PlaceIssue[] = [];
   for (let i = 0; i < all.length; i++) {
     for (let j = i + 1; j < all.length; j++) {
       const [a, b] = [all[i], all[j]];
-      if (!boolean(a.members) && !boolean(b.members)) continue;
+      if (!boolean(a.unit) && !boolean(b.unit)) continue;
       const mm = gapBetween(a.box, b.box);
       if (mm >= MIN_MATERIAL_MM) continue;
-      const ids = [...a.members, ...b.members].map((c) => c.id).sort();
-      near.push({ kind: 'near', ids, mm: Math.max(0, mm) });
+      near.push({ kind: 'near', ids: [...a.owners, ...b.owners].sort(), mm: Math.max(0, mm) });
     }
   }
   return near;
@@ -174,12 +212,16 @@ export function arrangeRules(
       toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,
     offFloor: (params) => {
       const design = params as unknown as BinParams;
-      const ids = [...offFloorIds(design)];
+      const board = binBoard(design);
+      const copies = copiesOf(design.cutouts);
+      const ids = [
+        ...new Set(copies.filter((c) => isCutoutOffBoard(c.cutout, board)).map((c) => c.owner)),
+      ];
       const grows = !isPartialMask(design.cellMask);
       if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false };
       const halfGrid = useDesignerStore.getState().ui.halfGridMode;
-      // The pockets that the floor check sees, so a hidden one far out sizes nothing.
-      const shown = fromOrigin(design.cutouts.filter((c) => c.hidden !== true));
+      // The copies that the floor check sees, so a hidden one far out sizes nothing.
+      const shown = fromOrigin(copies.map((c) => c.cutout));
       const room = computeGrowToFit(design, shown, halfGrid);
       // Grow bin to fit gives no size for a span that the floor already holds.
       const fits = room === null && spanFits(design, shown);
@@ -192,7 +234,7 @@ export function arrangeRules(
         .filter((issue) => PLACE_KINDS.has(issue.kind))
         .map((issue) => ({ kind: issue.kind, ids: issue.ids, mm: issue.mm }) as PlaceIssue);
       const overlaps = drawnOverlaps(design.cutouts, board).map((ids): PlaceIssue => ({
-        kind: 'merge',
+        kind: 'overlap',
         ids,
         mm: 0,
       }));
