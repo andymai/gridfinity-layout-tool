@@ -4838,6 +4838,8 @@ const en: Record<string, string> = {
   'binDesigner.placeInLayout.placed': 'Placed "{name}". Drag to reposition.',
   'binDesigner.placeInLayout.staged': '"{name}" added to staging. Drag it onto the grid.',
   'binDesigner.loadingSharedDesign': 'Loading shared design',
+  'binDesigner.restoreFailed':
+    'Your last design could not be opened right now. Press Retry to try again.',
   'binDesigner.fractionalEdgeMismatch':
     "This design's half-unit foot is on a different edge than where the linked bin sits in the drawer.",
   'binDesigner.fractionalEdgeMatchDrawer': 'Match layout',
@@ -7074,6 +7076,7 @@ const en: Record<string, string> = {
     'A grid is 0.5 to 50 units on each side, in whole or half units, for example /plan 6x4.',
   'askAi.command.check': 'Run the checks of this tool and explain what they find',
   'askAi.command.arrange': 'Pack and line up the pockets, and find the smallest bin',
+  'askAi.command.smooth': 'Clean up traced outlines, never tighter than they are',
   'askAi.command.checkFailed':
     'The checks could not run. Make sure that you are online, then try /check again.',
   'askAi.command.checkNothing':
@@ -7265,6 +7268,7 @@ const en: Record<string, string> = {
   'askAi.pockets.place': '{width} × {depth} mm at x {x}, y {y}',
   'askAi.pockets.field': '{field}: {from} → {to}',
   'askAi.pockets.leavesGroup': 'Leaves its group, so it cuts on its own',
+  'askAi.pockets.islands': 'Islands',
   'askAi.pockets.other': 'Other settings change as the cutout editor writes them',
   'askAi.pockets.repeat': 'This goes for all {count} copies of its repeat',
   'askAi.change.planTitle': 'Placed bins linked to this design',

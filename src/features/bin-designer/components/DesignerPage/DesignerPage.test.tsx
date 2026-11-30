@@ -1,6 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { resetAllStores } from '@/test/testUtils';
+import { useDesignerInit } from '@/features/bin-designer/hooks/useDesignerInit';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import {
   DEFAULT_BIN_PARAMS,
@@ -39,7 +40,7 @@ vi.mock('../../hooks/useGeneration', () => ({
 }));
 
 vi.mock('../../hooks/useDesignerInit', () => ({
-  useDesignerInit: vi.fn(),
+  useDesignerInit: vi.fn(() => ({ restoreFailed: false, retrying: false, retry: vi.fn() })),
 }));
 
 vi.mock('../../hooks/useCreateFromBin', () => ({
@@ -177,6 +178,11 @@ describe('DesignerPage', () => {
     render(<DesignerPage />);
     expect(screen.getByText(/save failed/i)).toBeInTheDocument();
   });
+
+  it('shows no restore message while the last design opens', () => {
+    render(<DesignerPage />);
+    expect(screen.queryByText(/could not be opened/)).not.toBeInTheDocument();
+  });
 });
 
 describe('DesignerPage — the cutout workspace follows the style', () => {
@@ -218,5 +224,33 @@ describe('DesignerPage — the cutout workspace follows the style', () => {
     });
     render(<DesignerPage />);
     expect(screen.getByTestId('cutout-workspace')).toBeInTheDocument();
+  });
+});
+
+describe('DesignerPage — the last design does not open', () => {
+  beforeEach(() => {
+    resetAllStores();
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.mocked(useDesignerInit).mockReturnValue({
+      restoreFailed: false,
+      retrying: false,
+      retry: vi.fn(),
+    });
+  });
+
+  it('shows the restore message with a Retry that loads the last design again', () => {
+    const retry = vi.fn();
+    vi.mocked(useDesignerInit).mockReturnValue({ restoreFailed: true, retrying: false, retry });
+
+    render(<DesignerPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Your last design could not be opened right now.'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(retry).toHaveBeenCalledTimes(1);
   });
 });
