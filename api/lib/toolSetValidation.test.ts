@@ -17,6 +17,8 @@ describe('validateCutoutToolSets', () => {
     expect(validateCutoutToolSets({ 'set-1': spec })).toBeNull();
     const { fingerChannel: _omit, ...withoutChannel } = spec;
     expect(validateCutoutToolSets({ 'set-1': withoutChannel })).toBeNull();
+    const hexKeys = { ...spec, family: 'hexKey', units: 'sae', sizes: ['5/64', '1/4'] };
+    expect(validateCutoutToolSets({ 'set-1': hexKeys })).toBeNull();
   });
 
   it.each([

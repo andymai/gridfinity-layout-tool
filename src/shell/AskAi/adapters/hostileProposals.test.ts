@@ -468,6 +468,7 @@ const cutoutSubject: HostileSubject = {
       path: 'toolSet.1',
       value: { family: 'combinationWrench', units: 'metric', sizes: ['8', '10'] },
     },
+    { path: 'toolSet.2', value: { family: 'hexKey', units: 'metric', sizes: ['2.5', '5'] } },
     { path: 'arrange.1', value: { gap: 3 } },
     { path: 'center.1', value: { ids: ['p1', 'p2'], axis: 'x' } },
     { path: 'fit.1', value: {} },

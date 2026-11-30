@@ -329,6 +329,15 @@ describe('a tool set', () => {
     expect(done.changes.at(-1)).toEqual({ path: 'cutoutToolSets.S1', from: null, to: asked });
   });
 
+  it('adds a hex key set from its own catalog', () => {
+    const done = runWith(rules, { family: 'hexKey', units: 'sae', sizes: ['5/64', '1/4'] });
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.changes.at(-1)).toMatchObject({
+      path: 'cutoutToolSets.S1',
+      to: { family: 'hexKey', units: 'sae', sizes: ['5/64', '1/4'] },
+    });
+  });
+
   it('refuses sizes that the catalog does not make, a size named twice, and a field of the set', () => {
     expect(runWith(rules, { ...wrenches, sizes: ['10', '20'] })).toEqual({
       kind: 'refused',
@@ -344,6 +353,9 @@ describe('a tool set', () => {
     });
     expect(runWith(rules, { ...wrenches, units: 'sae' })).toMatchObject({
       data: { reason: expect.stringContaining('The sae catalog has no size "10"') },
+    });
+    expect(runWith(rules, { ...wrenches, family: 'hexKey', sizes: ['10', '22'] })).toMatchObject({
+      data: { reason: expect.stringContaining('The metric catalog has no size "22"') },
     });
     expect(runWith(rules, { ...wrenches, family: 'socket' })).toMatchObject({
       data: { path: 'toolSet.1', reason: expect.stringContaining('family') },

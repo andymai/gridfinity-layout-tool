@@ -3,7 +3,7 @@ import type { Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { textElementFootprint } from '@/shared/utils/cutoutLabel';
-import type { ToolFamily, WrenchSizeEntry } from './catalog';
+import type { WrenchFamily, WrenchSizeEntry } from './catalog';
 import { MAX_PATH_POINTS, MIN_PATH_POINTS } from '@/shared/types/bin';
 import { setLimitOnBed, TOOL_FAMILIES } from './catalog';
 import { generateToolSet, TOOL_SET_ENTRY_MM, TOOL_SET_WALL_MM } from './generateToolSet';
@@ -22,8 +22,8 @@ function size(key: string, jaw: number): WrenchSizeEntry {
   };
 }
 
-const family: ToolFamily = {
-  id: 'combinationWrench',
+const family: WrenchFamily = {
+  ...TOOL_FAMILIES.combinationWrench,
   table: {
     jawAngleDeg: 15,
     metric: [size('8', 8), size('10', 10), size('13', 13), size('17', 17), size('19', 19)],
@@ -137,7 +137,7 @@ describe('generateToolSet', () => {
   });
 
   it('reports a channel it could not fit across the handles', () => {
-    const stubby: ToolFamily = {
+    const stubby: WrenchFamily = {
       ...family,
       table: { ...family.table, metric: [{ ...size('19', 19), lengthMm: 72 }] },
     };
@@ -152,6 +152,11 @@ describe('generateToolSet', () => {
 });
 
 describe('generateToolSet on the real tables', () => {
+  it.each(['metric', 'sae'] as const)('lists the %s wrenches smallest jaw first', (units) => {
+    const jaws = TOOL_FAMILIES.combinationWrench.table[units].map((e) => e.jawMm);
+    expect(jaws).toEqual([...jaws].sort((a, b) => a - b));
+  });
+
   it.each(['metric', 'sae'] as const)(
     'keeps every %s pocket within the path point limit',
     (units) => {
@@ -207,7 +212,7 @@ describe('generateToolSet on the real presets', () => {
 
 describe('generateToolSet layout cache', () => {
   it('never hands one table the layout of another with the same size keys', () => {
-    const bigger: ToolFamily = {
+    const bigger: WrenchFamily = {
       ...family,
       table: {
         ...family.table,
