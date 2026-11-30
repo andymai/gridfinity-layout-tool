@@ -28,6 +28,8 @@ interface AskAiState {
   readonly resting: boolean;
   readonly open: boolean;
   readonly draft: string;
+  /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
+  readonly draftWrites: number;
   /** Counts the requests to focus the question field, such as the shortcut's. */
   readonly focusTick: number;
   readonly setOpen: (open: boolean) => void;
@@ -43,6 +45,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   open: false,
   focusTick: 0,
   draft: typeof window === 'undefined' ? '' : readDraft(),
+  draftWrites: 0,
   setOpen: (open) => set({ open: open && get().available }),
   toggle: () => get().setOpen(!get().open),
   focusQuestion: () => {
@@ -51,7 +54,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   },
   setDraft: (draft) => {
     keepDraft(draft);
-    set({ draft });
+    set({ draft, draftWrites: get().draftWrites + 1 });
   },
 }));
 

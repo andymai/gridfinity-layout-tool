@@ -13,6 +13,16 @@ export interface Step {
   readonly vars?: Readonly<Record<string, string>>;
 }
 
+/**
+ * A photo that goes with one question: a JPEG as base64. It goes again with
+ * each resume of its turn, and the signed turn keeps only its hash and size.
+ */
+export interface AskPhoto {
+  readonly data: string;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** Which panel asks: the docs site, or the app, where Ask AI can also change a layout. */
 export type Door = 'docs' | 'app';
 
@@ -83,6 +93,10 @@ export interface Exchange {
   readonly page: string;
   /** The task command that it carries, so Retry asks it the same way. */
   readonly command?: AskCommand;
+  /** The photo that it carries, in this page only, so a resume and Retry send it again. */
+  readonly photo?: AskPhoto;
+  /** Its turn had a photo that a reload did not keep, so Retry cannot ask it the same way. */
+  readonly photoGone?: true;
   text: string;
   thinking: string;
   steps: Step[];
@@ -148,8 +162,11 @@ export interface RequestAnswer {
 export interface Session {
   /** Shows the chat that this tab kept, when the panel shows none yet. */
   restore(): void;
-  /** A command from the app panel's menu rides with its question and comes back signed in the turn. */
-  ask(question: string, page: string, command?: AskCommand): Promise<void>;
+  /**
+   * A command from the app panel's menu rides with its question and comes back signed in the turn. A photo goes with it too.
+   * False when no exchange took the question: an empty one, one while another runs, or one that Stop or New chat ended during its compaction.
+   */
+  ask(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Promise<boolean>;
   answerRequest(target: Exchange, answer: RequestAnswer): Promise<void>;
   stop(): void;
   retry(page: string): Promise<void>;

@@ -10,6 +10,8 @@ export interface StoredTurn {
   readonly results?: readonly unknown[];
   /** The task command that the turn asked with, as the server signed it. */
   readonly command?: unknown;
+  /** The hash and size of the photo that the turn asked with, as the server signed them. */
+  readonly photo?: unknown;
   /** Kept in this tab only, so the thumbs work after a reload; never sent back. */
   readonly traceId?: string;
   /** The plans the answer draws, by handle. Kept in this tab only; never sent back. */
@@ -129,6 +131,7 @@ export function isTurn(value: unknown): value is StoredTurn {
     Array.isArray(value.messages) &&
     (value.results === undefined || Array.isArray(value.results)) &&
     (value.command === undefined || isRecord(value.command)) &&
+    (value.photo === undefined || isRecord(value.photo)) &&
     (value.traceId === undefined || typeof value.traceId === 'string') &&
     (value.plans === undefined || isRecord(value.plans)) &&
     (value.personal === undefined || value.personal === true) &&
@@ -325,9 +328,12 @@ export function hasToolCall(content: unknown): boolean {
 }
 
 /** The turn holds the reader's own data, so its answer may link only to this site. */
-export function sharedData(turn: Pick<StoredTurn, 'results' | 'personal' | 'command'>): boolean {
+export function sharedData(
+  turn: Pick<StoredTurn, 'results' | 'personal' | 'command' | 'photo'>
+): boolean {
   return (
     turn.personal === true ||
+    turn.photo !== undefined ||
     (turn.results ?? []).some((result) => isRecord(result) && result.status === 'shared') ||
     commandShares(turn.command)
   );

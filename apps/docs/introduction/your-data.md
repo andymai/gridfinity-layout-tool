@@ -152,6 +152,8 @@ Ask AI in the app can also read your bin designs and the baseplate settings of t
 
 The `/check` command runs the app's own checks of the tool on screen and sends what they find with your question. A finding can name up to five of your bins or baseplate pieces.
 
+In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat** or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
+
 When you apply a change to a bin design, the server gets the result: whether the change applied, and how many placed bins resized or unlinked.
 
 When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
@@ -160,7 +162,7 @@ A plan that Ask AI draws travels in its link, after the `#`. The browser never s
 
 The chat stays in this browser tab, and it ends when you close the tab.
 
-If <Ui k="settings.helpImprove" /> is on, the server also sends the question, the answer and a random chat ID to PostHog, to check the quality of the answers. The thumbs under an answer go there too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
+If <Ui k="settings.helpImprove" /> is on, the server also sends the question, the answer and a random chat ID to PostHog, to check the quality of the answers. It says whether a question had a photo, but it sends no photo. The thumbs under an answer go there too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.
 

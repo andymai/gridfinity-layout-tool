@@ -9,6 +9,7 @@ import { chatSession } from '../../utils/askAiChat';
 import type { CheckFinding } from '@/agent/contract';
 import { CheckUnavailable } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
+import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { AskAiPanel } from './AskAiPanel';
 
 const sse = (events: [string, unknown][]): Response =>
@@ -34,6 +35,14 @@ const input = {
 };
 const call = { type: 'tool_use', id: 'toolu_c', name: 'propose_changes', input };
 const fetchMock = vi.fn<typeof fetch>();
+// A request that streams until Stop aborts it.
+const hanging = () =>
+  fetchMock.mockImplementationOnce(
+    (_url, init) =>
+      new Promise((_resolve, reject) =>
+        init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+      )
+  );
 const bodyOf = (n: number): Record<string, unknown> =>
   JSON.parse(fetchMock.mock.calls[n]?.[1]?.body as string) as Record<string, unknown>;
 
@@ -45,6 +54,9 @@ beforeEach(() => {
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
   useAskAiStore.setState({ draft: '' });
+  localStorage.removeItem('gridfinity:ask-ai-photos');
+  useAskAiPrefs.setState({ photosAllowed: false });
+  useAskAiPhoto.getState().remove();
 });
 
 describe('AskAiPanel', () => {
@@ -374,6 +386,198 @@ describe('AskAiPanel', () => {
       question: '/plan 6x4 screws',
       command: { name: 'plan', width: 6, depth: 4, unit: 'u', holds: 'screws' },
     });
+  });
+
+  it('asks once on this device before a photo goes, then sends it with its question', async () => {
+    const photo = { data: '/9j/AAAA', width: 640, height: 480 };
+    useAskAiPrefs.setState({ photosAllowed: false });
+    useAskAiPhoto.setState({ photo, preparing: true });
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'What is this tool?' } });
+    // A photo that is still being made ready holds the question back.
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+    act(() => useAskAiPhoto.setState({ preparing: false }));
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(fetchMock).not.toHaveBeenCalled();
+    const card = screen.getByRole('group', { name: 'Ask AI sees the photos that you send' });
+    // The card asks in the chat and leaves the focus in the field.
+    expect(card).toBeInTheDocument();
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('What is this tool?');
+    // An edit ends the card; Send shows it again.
+    fireEvent.change(field, { target: { value: 'What is this tool?!' } });
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+    fireEvent.change(field, { target: { value: 'What is this tool?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(field).toHaveValue('What is this tool?');
+    expect(useAskAiPhoto.getState().photo).toEqual(photo);
+    expect(useAskAiPrefs.getState().photosAllowed).toBe(false);
+
+    fetchMock.mockImplementation(() =>
+      Promise.resolve(sse([['message', { content: [{ type: 'text', text: 'A caliper.' }] }]]))
+    );
+    fireEvent.keyDown(field, { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send photos to Ask AI' }));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(bodyOf(0)).toMatchObject({
+      question: 'What is this tool?',
+      photo: { mediaType: 'image/jpeg', data: '/9j/AAAA' },
+    });
+    expect(useAskAiPrefs.getState().photosAllowed).toBe(true);
+    expect(useAskAiPhoto.getState().photo).toBeNull();
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'Your photo' })).toHaveLength(1);
+
+    useAskAiPhoto.setState({ photo });
+    fireEvent.change(field, { target: { value: 'And this one?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(bodyOf(1)).toMatchObject({ question: 'And this one?', photo: { data: '/9j/AAAA' } });
+  });
+
+  it('holds the photo card while an answer streams, and ends it on a tool switch or New chat', async () => {
+    useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+    const { rerender } = render(
+      <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'What is this tool?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    const send = screen.getByRole('button', { name: 'Send photos to Ask AI' });
+    // An Apply in flight holds the session with no answer live yet: Send keeps the card.
+    const busy = vi.spyOn(chatSession(), 'busy').mockReturnValue(true);
+    fireEvent.click(send);
+    busy.mockRestore();
+    expect(useAskAiPrefs.getState().photosAllowed).toBe(false);
+    expect(screen.getByRole('group', { name: /photos that you send/ })).toBeInTheDocument();
+    hanging();
+    act(() => void chatSession().ask('Something else?', 'app/layout'));
+    expect(send).toBeDisabled();
+    fireEvent.click(send);
+    expect(field).toHaveValue('What is this tool?');
+    expect(useAskAiPrefs.getState().photosAllowed).toBe(false);
+    act(() => chatSession().stop());
+    await waitFor(() => expect(chatSession().busy()).toBe(false));
+    rerender(<AskAiPanel variant="docked" mode="designer" onClose={() => undefined} />);
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+    rerender(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.getByRole('group', { name: /photos that you send/ })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: 'New chat' })[0]);
+    expect(screen.queryByRole('group', { name: /photos that you send/ })).not.toBeInTheDocument();
+  });
+
+  it('runs /check again after the photo card, so the findings are of the tool as it is then', async () => {
+    const finding = (count: number): CheckFinding => ({
+      code: 'pieceOverBed',
+      severity: 'problem',
+      count,
+      names: [],
+    });
+    const check = vi
+      .fn()
+      .mockResolvedValueOnce([finding(1)])
+      .mockResolvedValueOnce([finding(2)]);
+    const adapter = { place: () => 'app/baseplate', openDesign: () => null, check };
+    useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+    render(
+      <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    const send = await screen.findByRole('button', { name: 'Send photos to Ask AI' });
+    // The question waits in the field, so a card that goes without a send loses nothing.
+    expect(field).toHaveValue('/check');
+    fireEvent.click(send);
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(bodyOf(0)).toMatchObject({ command: { findings: [finding(2)] }, photo: {} });
+  });
+
+  it('puts the question and the photo back when the session does not take the question', async () => {
+    const photo = { data: '/9j/AAAA', width: 64, height: 48 };
+    useAskAiPrefs.setState({ photosAllowed: true });
+    useAskAiPhoto.setState({ photo });
+    let refuse: (taken: boolean) => void = () => undefined;
+    const ask = vi
+      .spyOn(chatSession(), 'ask')
+      .mockImplementation(() => new Promise<boolean>((resolve) => (refuse = resolve)));
+    try {
+      render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: 'What is this tool?' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      expect(field).toHaveValue('');
+      expect(useAskAiPhoto.getState().photo).toBeNull();
+      // Stop during the compaction before an ask ends it with no exchange.
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('What is this tool?');
+      expect(useAskAiPhoto.getState().photo).toEqual(photo);
+
+      // A newer edit and a newer pick stay as the reader left them.
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.change(field, { target: { value: 'Newer' } });
+      const newer = { data: '/9j/BBBB', width: 64, height: 48 };
+      act(() => {
+        // A newer pick counts as one, as `attach` does.
+        useAskAiPhoto.getState().remove();
+        useAskAiPhoto.setState({ photo: newer });
+      });
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('Newer');
+      expect(useAskAiPhoto.getState().photo).toEqual(newer);
+
+      // A field that the reader typed in and cleared again stays clear.
+      fireEvent.keyDown(field, { key: 'Enter' });
+      fireEvent.change(field, { target: { value: 'x' } });
+      fireEvent.change(field, { target: { value: '' } });
+      await act(async () => refuse(false));
+      expect(field).toHaveValue('');
+    } finally {
+      ask.mockRestore();
+    }
+  });
+
+  it('holds a /check whose findings arrive while a new photo is made ready', async () => {
+    let found: (findings: CheckFinding[]) => void = () => undefined;
+    const check = vi.fn(() => new Promise<CheckFinding[]>((resolve) => (found = resolve)));
+    const adapter = { place: () => 'app/baseplate', openDesign: () => null, check };
+    useAskAiPrefs.setState({ photosAllowed: true });
+    useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } });
+    render(
+      <AskAiPanel variant="docked" mode="baseplate" onClose={() => undefined} adapter={adapter} />
+    );
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: '/check' } });
+    // A command waits too, before its checks run.
+    act(() => useAskAiPhoto.setState({ preparing: true }));
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(check).not.toHaveBeenCalled();
+    act(() => useAskAiPhoto.setState({ preparing: false }));
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(check).toHaveBeenCalledOnce();
+    act(() => useAskAiPhoto.setState({ preparing: true }));
+    await act(async () => found([]));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(field).toHaveValue('/check');
+  });
+
+  it('clears the reason a photo could not go once a question goes', async () => {
+    useAskAiPhoto.setState({ problem: 'tooLarge' });
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('too large');
+    hanging();
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'Hello?' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    act(() => chatSession().stop());
   });
 
   it('keeps an unsent question when the panel closes, and clears it on send', async () => {

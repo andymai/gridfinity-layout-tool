@@ -4,7 +4,12 @@ import { readsAllowed, useAskAiPrefs } from './askAiPrefs';
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
-  useAskAiPrefs.setState({ readsAlways: false, readsChat: false, appliedOnce: false });
+  useAskAiPrefs.setState({
+    readsAlways: false,
+    readsChat: false,
+    appliedOnce: false,
+    photosAllowed: false,
+  });
 });
 
 describe('useAskAiPrefs', () => {
@@ -22,6 +27,13 @@ describe('useAskAiPrefs', () => {
     prefs.askBeforeReads();
     expect(readsAllowed(useAskAiPrefs.getState())).toBe(false);
     expect(localStorage.getItem('gridfinity:ask-ai-reads-always')).toBeNull();
+  });
+
+  it('remembers on this device that the reader agreed to send photos, past New chat', () => {
+    useAskAiPrefs.getState().allowPhotos();
+    useAskAiPrefs.getState().newChat();
+    expect(useAskAiPrefs.getState().photosAllowed).toBe(true);
+    expect(localStorage.getItem('gridfinity:ask-ai-photos')).toBe('1');
   });
 
   it('remembers the first Apply on this device', () => {

@@ -57,11 +57,10 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 ## Recipe: add a change tool
 
 1. Add the schemas and the formatter in `src/agent/contract/`. List the tool for the app door only (`clientTools.ts`, `toolDefinitions`).
-2. Write a pure preparer in `src/agent/reader/` that returns a preview or a refusal with its path. Copy `prepareBaseplateChanges`.
+2. Write a pure preparer in `src/agent/reader/` that returns a preview, a refusal with its path, or invalid. Copy `prepareBaseplateChanges`.
 3. Give the tool's adapter `preview` and `clearPreview`. Apply prepares again on the live state, then writes one undo step.
-4. Write a subject for the tool in `src/shell/AskAi/adapters/hostileProposals.test.ts`, and call `describeHostileProposals` with it. Each hostile case must refuse at once, name its path, and write and preview nothing.
-5. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
-6. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
+4. Put the card's labels in en.ts and each non-English locale JSON. Reuse the tool's own keys for setting labels.
+5. Add eval cases and reader fixtures (`scripts/docs-ask-eval/appFixtures.ts`).
 
 ## Recipe: add a command
 
@@ -100,4 +99,5 @@ For bundle size, build main and the branch in two fresh worktrees and compare th
 | A ghost pocket hides under a pocket or covers handles | A nested three.js group sorts at render order 0     | Give each nested group its band from `RENDER_ORDER`                                                                   |
 | A discarded preview build blocks the next one         | The old request still holds the bridge lease        | Send through `sendOwned`, which frees the lease on abort and cancels only its own id                                  |
 | A read tells the model about pockets the print lacks  | The reader rebuilt the worker's rules by hand       | Call the worker's own plan (`planCutoutCuts`, `unitCopies`); move kernel-free worker code to `src/shared/utils` first |
-| A commit adds a `max-lines` warning                   | `api/docs-ask.ts` sits near 500 lines               | Move a pure helper out first (`origin.ts`)                                                                            |
+| A commit adds a `max-lines` warning                   | `api/docs-ask.ts` and `session.ts` sit near 500     | Move a pure helper out first (`origin.ts`, `exchange.ts`)                                                             |
+| A lazy import grows `main-*.js` by a few bytes        | It reaches a module in main, which gains an export  | Count main's exports against a main build                                                                             |
