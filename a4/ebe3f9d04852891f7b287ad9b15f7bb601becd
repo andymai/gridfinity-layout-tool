@@ -1,0 +1,21 @@
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_e0a674f1413be1 124-128
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_cbdce95362cca9::t_af161aee6180a7 213-236
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4ebe3f9d04852891f7b287ad9b15f7bb601becd",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
