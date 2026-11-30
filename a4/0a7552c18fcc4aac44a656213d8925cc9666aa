@@ -1,0 +1,31 @@
+src/shared/toolSets/generateToolSet.test.ts
+  s_cbdce95362cca9::t_65e92090e72b03 155-159
+src/shared/toolSets/hexKeyLayout.ts
+  s_cbdce95362cca9::t_15ee1a348eb40c 113-142,157,159,174
+  s_cbdce95362cca9::t_6f49be0d9b43c3 18-23
+  s_cbdce95362cca9::t_fda1fed21a6487 10
+  s_cbdce95362cca9::t_d8563952a4e617 146-147
+src/shared/toolSets/generateToolSet.ts
+  s_cbdce95362cca9::t_651f9e43e2c6ff 237-243
+  s_cbdce95362cca9::t_6653ab0b9f4720 5
+  s_cbdce95362cca9::t_b5b94eea965b04 423
+src/features/generation/worker/generators/scenarios/toolSets.ts
+  s_cbdce95362cca9::t_2791bee72f1f2b 33
+  s_cbdce95362cca9::t_8b3909644e4134 117-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a40a7552c18fcc4aac44a656213d8925cc9666aa",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
