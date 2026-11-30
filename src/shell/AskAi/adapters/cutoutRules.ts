@@ -121,10 +121,11 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       const issue = offered.find((found) => kind === undefined || found.kind === kind);
       if (issue?.fix === undefined) return { outcome: 'none' };
       const fixedKind = issue.kind as 'floor' | 'island';
-      const fixed = update(params, id, issue.fix);
-      // The fix clamps its depth, so on a thin fill it can leave the finding that it is for. A
-      // depth held from the floor follows the floor only once the designer writes the design.
-      if (issuesOf(design.write(fixed, {})).some((left) => left.kind === fixedKind)) {
+      // A depth held from the floor follows the floor only once the designer writes the
+      // design, so the next change, and the re-check, see the fix as it is stored.
+      const fixed = design.write(update(params, id, issue.fix), {});
+      // The fix clamps its depth, so on a thin fill it can leave the finding that it is for.
+      if (issuesOf(fixed).some((left) => left.kind === fixedKind)) {
         return { outcome: 'stuck', kind: fixedKind };
       }
       return { outcome: 'fixed', params: fixed, kind: fixedKind };

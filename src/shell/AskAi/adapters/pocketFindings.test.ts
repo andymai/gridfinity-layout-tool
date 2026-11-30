@@ -210,6 +210,30 @@ describe('pocketFindings', () => {
     }
   });
 
+  it('lets a second fix see the first, where the floor is held from below', () => {
+    const held = {
+      ...both(),
+      depthMode: 'floor' as const,
+      floorMm: 0.6,
+      cutDepth: fill() - 0.6,
+    };
+    const fixed = prepareCutoutChanges(
+      design([held]) as unknown as Settings,
+      {
+        summary: 'Fix both',
+        set: [
+          { path: 'applyFix.1', value: { id: 'a', kind: 'floor' } },
+          { path: 'applyFix.2', value: { id: 'a' } },
+        ],
+      },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (fixed.kind !== 'preview') throw new Error(JSON.stringify(fixed));
+    const codes = pocketFindings(fixed.params as unknown as BinParams).map((f) => f.code);
+    expect(codes).not.toContain('pocketThinFloor');
+    expect(codes).not.toContain('pocketThinIsland');
+  });
+
   it('names the pockets of a 3D model whose outline is not on this device, rather than pass them', () => {
     const params = design([pocket('m', 10, 10, { shape: 'mesh', meshId: 'ref' })]);
     const missing = {
