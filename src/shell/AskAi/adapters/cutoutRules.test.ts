@@ -7,6 +7,7 @@ import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import type { Cutout } from '@/features/bin-designer/types';
 import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
@@ -73,6 +74,20 @@ describe('cutoutRules', () => {
     const added = rules.add(params(), { shape: 'circle', x: 40, y: 2, width: 8, depth: 8 }, 'n');
     useDesignerStore.getState().addCutout(createDefaultCutout('n', 'circle', 40, 2, 8, 8));
     expect(added.cutouts).toEqual(params().cutouts);
+  });
+
+  it('refuses a caption that a longer label recentres past the floor corner', () => {
+    const caption = { ...createDefaultCutout('cap', 'text', 1, 1, 10, 6), label: 'A' };
+    useDesignerStore.getState().setParams({ cutouts: [caption] });
+    const prepared = prepareCutoutChanges(
+      params(),
+      { summary: 'Relabel', set: [{ path: 'cap.label', value: 'ABCDEFGHIJKLMNOP' }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: { path: 'cap.label', reason: expect.stringContaining('off the floor') },
+    });
   });
 
   it('keeps the limits of the tool to the editor, and its name to the contract', () => {

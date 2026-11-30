@@ -153,7 +153,9 @@ describe('prepareCutoutChanges', () => {
       ...rules,
       update: (params, id, patch) => ({
         ...params,
-        cutouts: list(params).map((p) => (p.id === id ? { ...p, ...patch, x: p.x - 20 } : p)),
+        cutouts: list(params).map((p) =>
+          p.id === id ? { ...p, ...patch, x: p.x - 20, y: patch.label === 'Low' ? -1 : p.y } : p
+        ),
       }),
     };
     expect(
@@ -173,6 +175,14 @@ describe('prepareCutoutChanges', () => {
       kind: 'refused',
       data: { path: 'p1.label', reason: expect.stringContaining('off the floor') },
     });
+    // t1 sits at x 50, so only y can take it below the corner.
+    expect(
+      prepareCutoutChanges(
+        open,
+        { summary: 'S', set: [{ path: 't1.label', value: 'Low' }] },
+        shifting
+      )
+    ).toMatchObject({ kind: 'refused', data: { path: 't1.label' } });
   });
 
   it('keeps a fault that a pocket had, but refuses a change that adds one or moves it further', () => {

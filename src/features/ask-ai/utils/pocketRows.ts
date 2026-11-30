@@ -5,7 +5,7 @@ import type { TFunction } from '@/i18n';
 export interface PocketChangeRow {
   readonly key: string;
   readonly text: string;
-  /** For a changed pocket, each field that moves, from and to. */
+  /** What the pocket becomes: each field that moves, or the depth and turn of a new one. */
   readonly details: readonly string[];
 }
 
@@ -26,7 +26,7 @@ const SHAPES: Readonly<Partial<Record<string, string>>> = {
   mesh: 'binDesigner.cutouts.shapeName.mesh',
 };
 
-// The fields that a pocket change sets, with the editor's own labels and units.
+// The fields that a pocket change can move, with the editor's own labels and units.
 const FIELDS: readonly (readonly [string, string, string])[] = [
   ['x', 'binDesigner.cutouts.positionX', ' mm'],
   ['y', 'binDesigner.cutouts.positionY', ' mm'],
@@ -34,13 +34,22 @@ const FIELDS: readonly (readonly [string, string, string])[] = [
   ['depth', 'binDesigner.cutouts.depth', ' mm'],
   ['cutDepth', 'binDesigner.cutouts.cutDepth', ' mm'],
   ['rotation', 'binDesigner.cutouts.rotation', '°'],
-  ['label', 'askAi.pockets.label', ''],
+  ['sides', 'binDesigner.cutouts.sides', ''],
+  ['label', 'binDesigner.cutouts.section.label', ''],
 ];
+// Fields with a line of their own, and the editor's ordering, which a reader does not set.
+const NAMED = new Set([
+  ...FIELDS.map(([field]) => field),
+  'depthMode',
+  'groupId',
+  'groupOp',
+  'zIndex',
+]);
 
 const isPocket = (value: unknown): value is Pocket => value !== null && typeof value === 'object';
 
 const number = (value: unknown): string =>
-  typeof value === 'number' ? String(Math.round(value * 10) / 10) : '';
+  typeof value === 'number' ? String(Math.round(value * 100) / 100) : '';
 
 function nameOf(pocket: Pocket, t: TFunction): string {
   const named = typeof pocket.shape === 'string' ? pocket.shape : '';
@@ -62,6 +71,47 @@ function placeOf(pocket: Pocket, t: TFunction): string {
 const valueOf = (value: unknown, unit: string): string =>
   typeof value === 'number' ? `${number(value)}${unit}` : JSON.stringify(value ?? '');
 
+const modeOf = (pocket: Pocket, t: TFunction): string =>
+  t(
+    `binDesigner.cutouts.depthMode.${typeof pocket.depthMode === 'string' ? pocket.depthMode : 'fixed'}`
+  );
+
+const line = (t: TFunction, key: string, from: string, to: string): string =>
+  t('askAi.pockets.field', { field: t(key), from, to });
+
+/** What a new pocket cuts beyond its size and place: its depth, a turn, the sides of a polygon. */
+function addedDetails(pocket: Pocket, t: TFunction): string[] {
+  return [
+    `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
+    ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0
+      ? [`${t('binDesigner.cutouts.rotation')}: ${valueOf(pocket.rotation, '°')}`]
+      : []),
+    ...(pocket.shape === 'polygon' && typeof pocket.sides === 'number'
+      ? [`${t('binDesigner.cutouts.sides')}: ${pocket.sides}`]
+      : []),
+  ];
+}
+
+/** Each field that moves, and a line for what the editor's own write changes beside them. */
+function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
+  const moved = FIELDS.filter(([field]) => before[field] !== after[field]).map(
+    ([field, key, unit]) => line(t, key, valueOf(before[field], unit), valueOf(after[field], unit))
+  );
+  const mode =
+    modeOf(before, t) === modeOf(after, t)
+      ? []
+      : [line(t, 'binDesigner.cutouts.depthMode', modeOf(before, t), modeOf(after, t))];
+  const group =
+    before.groupId !== after.groupId && (after.groupId === null || after.groupId === undefined)
+      ? [t('askAi.pockets.leavesGroup')]
+      : [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const other = [...keys].some(
+    (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
+  );
+  return [...moved, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
+}
+
 /** The card's lines for pocket changes: what each pocket gains, loses or becomes. */
 export function pocketRows(changes: readonly SettingDiff[], t: TFunction): PocketChangeRow[] {
   return changes.flatMap((change): PocketChangeRow[] => {
@@ -69,28 +119,14 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
     const after = isPocket(change.to) ? change.to : null;
     if (before === null && after !== null) {
       const text = t('askAi.pockets.add', { pocket: nameOf(after, t), place: placeOf(after, t) });
-      return [{ key: change.path, text, details: [] }];
+      return [{ key: change.path, text, details: addedDetails(after, t) }];
     }
     if (before !== null && after === null) {
-      return [
-        {
-          key: change.path,
-          text: t('askAi.pockets.remove', { pocket: nameOf(before, t) }),
-          details: [],
-        },
-      ];
+      const text = t('askAi.pockets.remove', { pocket: nameOf(before, t) });
+      return [{ key: change.path, text, details: [] }];
     }
     if (before === null || after === null) return [];
-    const details = FIELDS.filter(([field]) => before[field] !== after[field]).map(
-      ([field, key, unit]) =>
-        t('askAi.pockets.field', {
-          field: t(key),
-          from: valueOf(before[field], unit),
-          to: valueOf(after[field], unit),
-        })
-    );
-    return [
-      { key: change.path, text: t('askAi.pockets.change', { pocket: nameOf(before, t) }), details },
-    ];
+    const text = t('askAi.pockets.change', { pocket: nameOf(before, t) });
+    return [{ key: change.path, text, details: changedDetails(before, after, t) }];
   });
 }

@@ -38,11 +38,46 @@ describe('pocketRows', () => {
       'Remove the Circle',
       'Change the Rectangle',
     ]);
+    expect(rows[0].details).toEqual(['Cut depth: 5 mm']);
     expect(rows[2].details).toEqual([
-      'X position: 2 mm → 4 mm',
+      'X position: 2 mm → 4.04 mm',
       'Rotation: 0° → 90°',
       'Label: "" → "Pliers"',
     ]);
+  });
+
+  it("names what the editor's own write changes beside the fields: depth mode, group and the rest", () => {
+    const grouped = { ...pocket, groupId: 'g', groupOp: 'subtract', depthMode: 'through' };
+    const [row] = pocketRows(
+      [
+        {
+          path: 'cutouts.p1',
+          from: grouped,
+          to: { ...pocket, cutDepth: 4, groupId: null, chamferWidth: 1 },
+        },
+      ],
+      t
+    );
+    expect(row.details).toEqual([
+      'Cut depth: 5 mm → 4 mm',
+      'Depth mode: Through → Fixed',
+      'Leaves its group, so it cuts on its own',
+      'Other settings change as the cutout editor writes them',
+    ]);
+  });
+
+  it('gives a new polygon its turn and its sides', () => {
+    const [row] = pocketRows(
+      [
+        {
+          path: 'cutouts.h',
+          from: null,
+          to: { ...pocket, shape: 'polygon', rotation: 30, sides: 6 },
+        },
+      ],
+      t
+    );
+    expect(row.details).toEqual(['Cut depth: 5 mm', 'Rotation: 30°', 'Sides: 6']);
   });
 
   it('names a shape that it does not know as it is, and skips a row with no pocket', () => {
