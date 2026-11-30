@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Kitchen Drawer Organizer: Utensils & Cutlery'
 description: Organize kitchen drawers with 3D-printed Gridfinity bins. Plan utensil, cutlery, and junk drawer layouts, then print bins that fit exactly. Free.
-lastmod: 2026-08-09
+lastmod: 2026-11-30
 keywords: gridfinity kitchen drawer, gridfinity kitchen drawer organizer, gridfinity utensil drawer, gridfinity silverware organizer, gridfinity cutlery organizer, gridfinity junk drawer, 3d printed kitchen drawer organizer
 schema: HowTo
 breadcrumbs:
@@ -64,7 +64,7 @@ Store-bought organizers come in fixed sizes that never match your drawer — the
 
 ## Drawer Ideas
 
-**Utensil drawer.** Long 1×4 or 1×5 bins hold spatulas, whisks, and serving spoons. Use the [bin generator](/gridfinity-bin-generator)'s dividers to keep big and small utensils separated in one bin.
+**Utensil drawer.** Long 1×4 or 1×5 bins hold spatulas, whisks, and serving spoons. Use [compartment dividers](/gridfinity-bin-generator) to keep big and small utensils separated in one bin.
 
 **Cutlery drawer.** Narrow bins with dividers make tidy rows for forks, knives, and spoons — sized to your set, not a generic tray. Label tabs help when guests unload the dishwasher.
 

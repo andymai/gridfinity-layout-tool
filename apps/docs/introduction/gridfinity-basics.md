@@ -1,5 +1,5 @@
 ---
-title: Gridfinity in five minutes
+title: How Gridfinity works, in five minutes
 description: 'Learn the 42 mm grid, the 7 mm height unit, and the parts of a Gridfinity drawer.'
 questions:
   - 'My drawer is 15 × 11 in. How many 42 mm grid units fit in it?'

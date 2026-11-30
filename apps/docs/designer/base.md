@@ -1,5 +1,5 @@
 ---
-title: The base
+title: Magnet and screw holes in a Gridfinity bin base
 description: 'Add magnet and screw holes to a bin, choose its feet, and make its floor lighter.'
 questions:
   - 'My drawers ride in a van. How do I keep bins in place on the plate?'
@@ -19,7 +19,7 @@ sources:
 
 # The base
 
-The **base** is the underside of a bin: the feet that lock into a baseplate, the holes for magnets and screws, and the floor. Add magnets to the bins and the baseplate, and your bins snap onto the plate instead of sliding around. Hollow the feet, and the bin uses less filament. [Anatomy of a bin](../concepts/bin-anatomy#feet) explains how the feet sit in a baseplate.
+The **base** of a Gridfinity bin is its underside: the feet that lock into a baseplate, the holes for magnets and screws, and the floor. Add magnets to the bins and the baseplate, and your bins snap onto the plate instead of sliding around. Hollow the feet, and the bin uses less filament. [Anatomy of a bin](../concepts/bin-anatomy#feet) explains how the feet sit in a baseplate.
 
 In the bin designer of the Gridfinity Layout Tool, open the <Ui k="binDesigner.group.base" /> group. Below the <Ui k="binDesigner.base.bodyType" /> tiles and the stacking lip controls, the base controls sit in three sections:
 

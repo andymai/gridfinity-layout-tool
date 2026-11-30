@@ -1,8 +1,8 @@
 ---
-title: Gridfinity-Bin-Generator — Kostenloser Online-STL-Creator
-description: Gridfinity-Bin-Generator mit visuellem Editor und 3D-Vorschau. Maße einstellen, Fächer und Aussparungen ergänzen, als STL, STEP oder 3MF exportieren.
-lastmod: 2026-08-09
-keywords: gridfinity generator, gridfinity bin generator, gridfinity STL generator, custom gridfinity bins, gridfinity designer, online gridfinity generator
+title: Gridfinity-Bins als STL mit Fächern und Beschriftung
+description: Erstelle ein Gridfinity-Bin in deiner Größe und lade die STL herunter. Mit Fächern, Aussparungen in Werkzeugform und Beschriftung. Kostenlos im Browser.
+lastmod: 2026-11-30
+keywords: gridfinity bin stl, gridfinity bins, gridfinity bin generator stl, custom gridfinity bins, gridfinity bin fächer, gridfinity bin beschriftung, gridfinity werkzeug aussparung
 schema: HowTo
 breadcrumbs:
   - name: Start

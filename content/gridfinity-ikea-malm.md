@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Layout for IKEA Malm Drawers
 description: Size a Gridfinity planner, bins, and a printable split baseplate for your IKEA Malm chest of drawers.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity malm, gridfinity ikea malm, ikea malm gridfinity, malm drawer organizer gridfinity, gridfinity malm drawer
 schema: HowTo
 breadcrumbs:
@@ -94,7 +94,7 @@ Magnet holes in the baseplate raise the bins by about 2.5 mm. That extra height 
 
 ## Continue with the right tool
 
-Use the [drawer sizes hub](/gridfinity-drawers) to find other named drawer sizes. Open the [bin generator](/gridfinity-bin-generator) when you are ready to make printable bins, or use the [baseplate generator](/gridfinity-baseplate-generator) for another measured drawer.
+Use the [drawer sizes hub](/gridfinity-drawers) to find other named drawer sizes. Open the [bin STL generator](/gridfinity-bin-generator) when you are ready to make printable bins, or use the [baseplate generator with edge padding](/gridfinity-baseplate-generator) for another measured drawer.
 
 For other IKEA furniture, see the guides for [Alex drawers](/gridfinity-ikea-alex), [Kallax](/gridfinity-ikea-kallax), and [Helmer](/gridfinity-ikea-helmer).
 

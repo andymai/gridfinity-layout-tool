@@ -26,8 +26,8 @@ const en: Record<string, string> = {
   // Per-route title overrides for the /designer and /baseplate app routes.
   // These deliberately use the "Designer"/"Maker" framing (matching the static
   // route entries in build-route-entries.ts) so the interactive tool routes
-  // stay distinct from the content landing pages at /gridfinity-bin-generator
-  // and /gridfinity-baseplate-generator, which own the "Generator" queries.
+  // stay distinct from the content landing pages, where /gridfinity-generator
+  // owns the "Generator" queries.
   'seo.designer.title': 'Gridfinity Bin Designer — Free Custom Bin Builder',
   'seo.designer.description':
     'Design Gridfinity bins in your browser with a real-time 3D preview. Set dimensions and compartments. Export STL, STEP, or 3MF. Free, no account.',

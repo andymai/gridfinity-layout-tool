@@ -1,8 +1,8 @@
 ---
-title: Generador Gridfinity — Generador online gratis de bins y placas
+title: 'Generador Gridfinity gratis: placas base y bins en el navegador'
 description: Generador Gridfinity gratis. Crea bins y placas en tu navegador, previsualiza en 3D y exporta a STL, STEP o 3MF. Sin instalación y sin cuenta.
-lastmod: 2026-08-15
-keywords: generador gridfinity, gridfinity bin generator, generador placa gridfinity, gridfinity STL, gridfinity online, gridfinity gratis
+lastmod: 2026-11-30
+keywords: generador gridfinity, generador gridfinity gratis, generador placa gridfinity, gridfinity STL, gridfinity online, gridfinity gratis
 schema: HowTo
 breadcrumbs:
   - name: Inicio
@@ -34,7 +34,6 @@ howTo:
 softwareApplication:
   name: Generador Gridfinity
   alternateName:
-    - Generador de bins Gridfinity
     - Generador de placas Gridfinity
     - Generador STL Gridfinity
   description: Generador Gridfinity online gratis para bins y placas. Define dimensiones, configura funciones, previsualiza en 3D y exporta como STL, STEP o 3MF. Funciona en el navegador, sin conexión como PWA.
@@ -137,7 +136,7 @@ También puedes usar el [planificador de layout](/) para colocar bins en una pla
 
 > Todo se procesa localmente. Nada se sube salvo que crees un enlace compartible explícitamente.
 
-## Generador de bins — qué puedes configurar
+## Bins: qué puedes configurar
 
 ### Dimensiones
 
@@ -182,7 +181,7 @@ La mayoría de los bins son rectángulos, pero el generador también admite form
 
 Para formas que no encajan en ningún preset, el editor de recortes permite dibujar rutas libres con una herramienta de pluma. Asas Bézier para curvas suaves; modo esquina para cortes rectos. Recorta la silueta de una llave, una multiherramienta o cualquier otro objeto — el generador crea la cavidad automáticamente.
 
-## Generador de placas — qué puedes configurar
+## Placas base: qué puedes configurar
 
 ### Tamaño de cuadrícula
 

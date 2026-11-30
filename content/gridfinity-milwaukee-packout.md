@@ -1,7 +1,7 @@
 ---
 title: Gridfinity for Milwaukee Packout Drawers
 description: Plan bins and a printable baseplate for your Milwaukee Packout 3-Drawer Tool Box with a free browser-based Gridfinity tool.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity packout, gridfinity milwaukee packout, packout drawer gridfinity, gridfinity packout drawer, milwaukee packout 3 drawer gridfinity, gridfinity for milwaukee packout
 schema: HowTo
 breadcrumbs:
@@ -100,6 +100,6 @@ Magnets are worth adding in a box that gets carried around because they hold bin
 
 Browse the [named drawer sizes](/gridfinity-drawers) for more ready-sized layouts, or enter another drawer in the [drawer calculator](/gridfinity-calculator).
 
-Use the [bin generator](/gridfinity-bin-generator) to create standard bins. For hand tools and other specific shapes, use the [cutout generator](/gridfinity-cutout-generator) to make shaped cavities. The [tool drawer guide](/gridfinity-tool-drawer) covers the full process for organizing a tool drawer.
+Use the [bin STL generator](/gridfinity-bin-generator) to create standard bins. For hand tools and other specific shapes, use the [cutout generator](/gridfinity-cutout-generator) to make shaped cavities. The [tool drawer guide](/gridfinity-tool-drawer) covers the full process for organizing a tool drawer.
 
 [CTA: Plan this drawer](/?drawer=414x317.5x76&name=Milwaukee%20Packout%20drawer)

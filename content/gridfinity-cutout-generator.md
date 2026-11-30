@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Cutout Generator: Shaped Cavities for Any Tool'
 description: Cut a cavity shaped like the thing you are storing. Draw it, pick a shape, or import an STL and imprint it. Export STL, STEP, or 3MF.
-lastmod: 2026-10-08
+lastmod: 2026-11-30
 keywords: gridfinity cutout generator, gridfinity custom cutout, gridfinity tool cutout, gridfinity cutout maker, tool cutout generator, gridfinity shadow board, gridfinity mesh imprint, gridfinity stl cutout
 schema: HowTo
 breadcrumbs:
@@ -121,6 +121,6 @@ Give a cavity its own color, on the floor or on the floor and interior walls, an
 
 ## Next Steps
 
-The cutout editor lives in the [bin designer](/designer). For the surrounding features — compartments, label tabs, base styles — see the [bin generator guide](/gridfinity-bin-generator), and for a whole drawer planned around cut-to-shape bins, the [tool drawer walkthrough](/gridfinity-tool-drawer). Sizes and depths are in the [sizes reference](/gridfinity-sizes).
+The cutout editor lives in the [bin designer](/designer). For the surrounding features — compartments, label tabs, base styles — see the [bin STL generator](/gridfinity-bin-generator), and for a whole drawer planned around cut-to-shape bins, the [tool drawer walkthrough](/gridfinity-tool-drawer). Sizes and depths are in the [sizes reference](/gridfinity-sizes).
 
 [CTA: Open the Cutout Editor](/designer)

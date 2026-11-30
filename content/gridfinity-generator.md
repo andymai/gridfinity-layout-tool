@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Generator — Free Online Bin & Baseplate Generator
 description: Free Gridfinity generator for bins and baseplates. Set the size, preview in 3D, and export STL, STEP, or 3MF. No install, no account, works offline.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity generator, gridfinity bin generator, gridfinity baseplate generator, gridfinity STL generator, online gridfinity generator, free gridfinity generator, custom gridfinity, gridfinity 3MF, gridfinity STEP
 schema: HowTo
 breadcrumbs:
@@ -141,6 +141,8 @@ You can also use the generator's [layout planner](/?tool=layout) to lay bins out
 
 ## Bin Generator: What You Can Configure
 
+For compartments, cutouts and labels in more detail, see the [bin STL generator](/gridfinity-bin-generator).
+
 ### Dimensions
 
 Width, depth, and height. Width and depth go from 0.5 to 16 grid units (21mm to 672mm). Height goes from 2 to 50 height units (14mm to 350mm). One height unit equals 7mm, which is the standard Gridfinity unit defined by Zack Freedman's original spec.
@@ -185,6 +187,8 @@ Most bins are rectangles, but the generator also supports custom footprints via 
 For shapes that don't fit any preset, the cutout editor lets you draw freeform paths with a pen tool. Bezier handles let you make smooth curves; corner mode locks angles for straight cuts. Carve out the silhouette of a wrench, a multitool, or anything else — the generator creates the cavity automatically. The [cutout generator](/gridfinity-cutout-generator) covers every shape it can make, including imprints from an imported STL.
 
 ## Baseplate Generator: What You Can Configure
+
+For drawer fit, magnets, screws and print-bed splits in more detail, see the [baseplate generator with edge padding](/gridfinity-baseplate-generator).
 
 ### Grid Size
 

@@ -1,8 +1,8 @@
 ---
-title: Gridfinity Baseplate Generator — Free Online STL Creator
-description: Generate a Gridfinity baseplate sized to your drawer, with magnet holes, connectors, and automatic splitting to fit your print bed. Free STL, STEP, 3MF.
-lastmod: 2026-08-09
-keywords: gridfinity baseplate generator, gridfinity baseplate, custom gridfinity baseplate, gridfinity STL, drawer baseplate, magnet baseplate
+title: Gridfinity Baseplate STL with Padding, Magnets and Screws
+description: Fit a Gridfinity baseplate to your drawer with edge padding. It can hold magnets or screws, and it splits to fit your print bed. STL, 3MF or STEP.
+lastmod: 2026-11-30
+keywords: gridfinity baseplate with padding, gridfinity baseplate generator with padding, gridfinity baseplate magnets, gridfinity baseplate screws, gridfinity baseplate for drawer, gridfinity baseplate split, gridfinity baseplate connector, gridfinity baseplate STL
 schema: HowTo
 breadcrumbs:
   - name: Home
@@ -10,23 +10,23 @@ breadcrumbs:
   - name: Baseplate Generator
     url: https://gridfinitylayouttool.com/gridfinity-baseplate-generator
 howTo:
-  name: How to Generate a Custom Gridfinity Baseplate
-  description: Set your grid size, configure features, preview in 3D, and download your custom Gridfinity baseplate as STL, STEP, or 3MF.
+  name: How to Make a Gridfinity Baseplate That Fits Your Drawer
+  description: Size the plate to your drawer with edge padding, and add magnet or screw holes. Then split it for your print bed, and download it as STL, 3MF or STEP.
   totalTime: PT3M
   tools:
     - Web browser
   steps:
-    - name: Set baseplate dimensions
-      text: Choose width and depth in Gridfinity grid units, or sync with your existing layout to match your drawer size automatically.
-    - name: Configure features
-      text: Enable magnet holes for magnetic bin attachment, add connector nubs for half-cell alignment, and set edge padding per side for drawer fit.
-    - name: Preview in 3D
-      text: The real-time 3D preview updates as you change parameters. Rotate and zoom to inspect your baseplate from every angle.
-    - name: Export and print
-      text: Download your baseplate as STL, STEP, or 3MF. Large baseplates are automatically split into pieces that fit your print bed.
+    - name: Set the size
+      text: Take the grid size from your layout, or type the size of your drawer in millimeters. The generator picks the largest grid that fits and puts the rest into edge padding.
+    - name: Add magnets or screws
+      text: Add magnet holes for your bins, magnets under the plate for a steel drawer, or holes to screw the plate down.
+    - name: Fit your print bed
+      text: Set the size of your print bed. A plate that is too big splits into pieces, and connectors can lock the pieces together.
+    - name: Download and print
+      text: Download the plate as STL, 3MF or STEP. A split plate downloads as a ZIP with one file for each piece and a print guide.
 softwareApplication:
   name: Gridfinity Baseplate Generator
-  description: Parametric Gridfinity baseplate generator with real-time 3D preview. Set grid size, add magnet holes and connector nubs, configure edge padding, then export as STL, STEP, or 3MF. Free browser tool.
+  description: Make a Gridfinity baseplate that fits your drawer, with edge padding, magnet and screw holes, and pieces that fit your print bed. Export STL, 3MF or STEP. Free, in your browser.
   applicationCategory: DesignApplication
   applicationSubCategory: 3D Printing Tools
   operatingSystem: Any
@@ -35,36 +35,41 @@ softwareApplication:
     price: '0'
     priceCurrency: USD
   featureList:
-    - Parametric baseplate dimensions synced with layout
-    - STL, STEP, and 3MF file export
-    - Magnet hole cavities (6mm x 2mm)
-    - Half-cell connector nubs
-    - Per-side edge padding configuration
-    - Fit-to-drawer mode with automatic sizing
-    - Automatic split for large baseplates exceeding print bed
-    - Real-time 3D preview
-    - Runs in browser, no installation required
+    - Plate size from your layout or from your drawer size in millimeters
+    - Edge padding from 0 to 100 mm on each side
+    - Padding filled with clipped grid cells or 21 mm half cells
+    - Plates for drawers with round, cut or notched corners
+    - Magnet holes for standard 6 by 2 mm magnets, with optional crush ribs
+    - Underside magnets for steel drawers and tool chests
+    - Screw holes to fasten the plate down
+    - Automatic split for your print bed, or your own split lines
+    - Dovetail, puzzle, puzzle key and snap clip connectors
+    - Eco plates and stack printing
+    - STL, 3MF and STEP export
+    - Runs in your browser, with nothing to install
 faqs:
   - q: What file formats can I export baseplates in?
-    a: The generator exports STL (standard 3D printing format), STEP (for CAD editing), and 3MF (modern format with color and material support). Most slicers accept all three.
+    a: STL, 3MF and STEP. Most slicers open STL and 3MF. Use STEP to edit the plate in a CAD program.
   - q: Can the baseplate include magnet holes?
-    a: Yes. Enable magnet holes to add 6mm x 2mm cavities at each grid intersection. These hold standard neodymium magnets so bins snap securely to the baseplate.
+    a: Yes. Turn on magnet holes to add a hole in the pocket under each bin foot. The default hole fits a standard 6 by 2 mm magnet, and crush ribs can hold the magnet without glue.
+  - q: Can I screw the baseplate down?
+    a: Yes. Turn on screw holes to fasten the plate to a drawer bottom, a bench or a wall. Each printed piece gets its own screws, so no piece stays loose.
   - q: What happens if my baseplate is too large for my print bed?
-    a: The generator automatically detects when a baseplate exceeds your print bed size and splits it into printable pieces. You get a ZIP file with all pieces ready to print and assemble.
+    a: The generator splits the plate into pieces that fit your print bed. You download a ZIP with one file for each piece, a print guide and a map of the assembly.
   - q: Can I fit the baseplate to my exact drawer dimensions?
-    a: Yes. Sync the baseplate with your layout to match your drawer size automatically. Use per-side edge padding to fine-tune the fit so the baseplate sits flush in your drawer.
+    a: Yes. Type the size of your drawer, and the generator picks the largest grid that fits. It puts the rest into edge padding, so the plate fills the drawer.
   - q: How is this different from downloading baseplates on Printables or Thangs?
-    a: Pre-made baseplates come in fixed sizes. This generator creates a baseplate that matches your exact drawer dimensions, with the features you need. It runs in your browser with a visual interface and real-time 3D preview.
+    a: Downloaded baseplates come in fixed sizes. This generator makes a plate in the size of your drawer, with the holes and connectors that you need.
   - q: Will these baseplates work with standard Gridfinity bins?
-    a: Yes. They use the standard 42mm grid and socket profile. Compatible with any Gridfinity bin from any source.
+    a: Yes. They use the standard 42 mm grid and socket profile, so they fit any Gridfinity bin.
 navCta:
   label: Open Generator
   href: /baseplate?standalone=1
 ---
 
-# Gridfinity Baseplate Generator
+# Gridfinity Baseplate Generator with Padding
 
-A parametric baseplate generator that runs in your browser. Set your grid size, configure magnet holes and edge padding, check the 3D preview, and download an STL, STEP, or 3MF file. Nothing to install. Part of the [Gridfinity Generator](/gridfinity-generator) suite, which also includes the bin generator and the layout planner.
+Make a Gridfinity baseplate that fills your drawer. Edge padding fills the gap at each side, and a big plate splits to fit your print bed. Add magnet holes for your bins, or holes to screw the plate down. The generator runs in your browser, so there is nothing to install. For the bins and the drawer plan, see the [Gridfinity generator](/gridfinity-generator).
 
 [CTA: Start Generating](/baseplate?standalone=1)
 
@@ -72,37 +77,55 @@ A parametric baseplate generator that runs in your browser. Set your grid size, 
 
 ## How It Works
 
-1. **Set your size.** Pick width and depth in grid units, or sync with your existing layout to match your drawer automatically.
-2. **Configure features.** Enable magnet holes for magnetic attachment, add connector nubs for half-cell alignment, and set edge padding per side.
-3. **Check the preview.** The 3D view updates instantly as you change settings. Rotate and zoom to see every angle.
-4. **Download and print.** Export as STL for your slicer, STEP if you want to edit in CAD, or 3MF for color and material support. Large baseplates split automatically.
+1. **Set the size.** Take the grid size from your layout, or type the size of your drawer in millimeters.
+2. **Add magnets or screws.** Hold the bins to the plate, or hold the plate to the drawer.
+3. **Fit your print bed.** A plate that is bigger than your bed splits into pieces that fit.
+4. **Download and print.** Export STL, 3MF or STEP. A split plate downloads as a ZIP with a print guide.
 
-> All processing happens locally. Your designs stay on your device unless you share them.
+> All processing happens in your browser. Your designs stay on your device unless you share or sync them.
 
-## Features
+## Fit Your Drawer with Edge Padding
 
-**Grid sizing.** Set the baseplate to any width and depth in standard Gridfinity grid units (42mm each). Sync with your layout to automatically match your drawer dimensions.
+A drawer is almost never an exact number of 42 mm grid units, so a gap stays at the edges. Padding fills that gap with solid plastic, from 0 to 100 mm on each side. Type the size of your drawer, and the generator picks the largest grid that fits and divides the rest into padding.
 
-**Magnet holes.** Add 6mm × 2mm cavities at each grid intersection for standard neodymium magnets. Bins snap securely to the baseplate without sliding.
+Nine buttons move the grid inside the padding. Put the grid in the center, or push it into a corner. Is the plate bigger than the drawer size in your layout? One button shrinks the padding until the plate fits.
 
-**Connector nubs.** Half-cell pegs at grid intersections help align bins precisely, especially useful with half-bin mode for 0.5-unit precision.
+The padding does not have to be solid plastic. It can hold clipped grid cells, or 21 mm half cells. Wide padding can also print as separate strips, so a bad strip does not cost you the whole plate.
 
-**Edge padding.** Configure padding on each side independently — left, right, front, and back. Fine-tune the fit so the baseplate sits flush in your drawer with no gaps or interference.
+Does your drawer have round corners, a cut corner or a notch? Give the drawer a shape in your layout, and the plate follows it. See [drawers that are not rectangles](/docs/baseplates/odd-shaped-drawers).
 
-**Automatic split.** Baseplates larger than your print bed are automatically split into printable pieces. Download a ZIP with all pieces ready to print and assemble.
+## Magnets and Screws
+
+Gridfinity magnets are 6 by 2 mm discs. Magnet holes go in the pocket under each bin foot, and the default hole fits that magnet. Crush ribs in each hole hold the magnet without glue. Your bins need magnet holes in the same places, which the [bin STL generator](/gridfinity-bin-generator) adds.
+
+Got a steel drawer or tool chest? Underside magnets hold the plate itself to the steel. The holes sit where four pockets meet, so the plate does not get any taller.
+
+To fasten the plate to a drawer bottom, a bench or a wall, add screw holes. Each printed piece gets its own screws. A 6 mm countersink for an M3 flat-head screw keeps the plate at the standard height. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) give every size.
+
+## Split for Your Print Bed
+
+Set your printer or the size of your print bed. Any plate that is bigger splits automatically, into the fewest bed loads, not the fewest pieces. You can also draw your own split lines between grid cells.
+
+Connectors lock the pieces together. Pick a dovetail, a puzzle joint, a separate puzzle key or a snap clip. Before you print a whole drawer, print the fit test. It prints your connector at a range of fit values, so you can find the one that suits your printer.
+
+## Save Filament and Print Jobs
+
+An eco plate cuts the straight joints between the corner posts down to a thin bar. The plate then uses up to a third less filament. Stack printing builds a tower of plates in one print job. Each plate breaks away from the next after the print. See [eco plates and stack printing](/docs/baseplates/eco-and-stack-printing).
 
 ## Export Formats
 
-| Format   | When to Use It                                                                                  |
-| -------- | ----------------------------------------------------------------------------------------------- |
-| **STL**  | Send it straight to your slicer. Works with PrusaSlicer, Cura, OrcaSlicer, and everything else. |
-| **STEP** | Open in Fusion 360, FreeCAD, or SolidWorks to make further edits before printing.               |
-| **3MF**  | Includes color and material metadata. Good for multi-material printers.                         |
+| Format   | When to Use It                                                                     |
+| -------- | ---------------------------------------------------------------------------------- |
+| **STL**  | Send it straight to your slicer. Works with PrusaSlicer, OrcaSlicer, and the rest. |
+| **3MF**  | The same mesh with its part name. Most current slicers open it.                    |
+| **STEP** | Open in a CAD program such as Fusion 360 or FreeCAD to edit the plate.             |
+
+A split plate downloads as a ZIP. It holds one file for each piece, a print guide with the piece sizes, and a map of where each piece goes.
 
 ## Next Steps
 
-Need custom bins to go with your baseplate? Use the [bin generator](/gridfinity-bin-generator) to create bins with compartments, cutouts, and label tabs. Plan your whole drawer with the [layout planner](/), or check the [sizes reference](/gridfinity-sizes) to figure out your dimensions.
+Need bins to go with your baseplate? The [bin STL generator](/gridfinity-bin-generator) makes bins with compartments, cutouts and label tabs. Plan your whole drawer with the [layout planner](/), or check the [sizes reference](/gridfinity-sizes) for the dimensions.
 
-New to the system? [How the Gridfinity system works](/what-is-gridfinity) covers baseplates, bins, and the 42mm grid from the beginning.
+New to the system? [How the Gridfinity system works](/what-is-gridfinity) covers baseplates, bins and the 42 mm grid from the beginning.
 
 [CTA: Start Generating](/baseplate?standalone=1)

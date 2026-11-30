@@ -1,5 +1,5 @@
 ---
-title: Make your first baseplate
+title: How to make a Gridfinity baseplate for your drawer
 description: 'Size a baseplate from your layout, add magnet holes, split it for your print bed, and export it.'
 questions:
   - 'My drawer is 455 × 375 mm. How much gap will the plate leave?'
@@ -18,7 +18,7 @@ sources:
 
 # Make your first baseplate
 
-The baseplate is the grid in the bottom of your drawer that your bins drop into. Let's make one. You'll take the size from your layout, add magnet holes if you want them, split the plate to fit your printer, and export the files.
+A Gridfinity baseplate is the grid in the bottom of your drawer that your bins drop into. Let's make one for your drawer. You'll take the size from your layout, add magnet holes if you want them, split the plate to fit your printer, and export the files.
 
 Do the [first drawer tutorial](./first-drawer) first, so that your layout has the size of your real drawer.
 
