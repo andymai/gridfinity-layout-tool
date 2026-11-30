@@ -129,30 +129,28 @@ export function CutoutShapeControls({
     };
     return (
       <div className="space-y-1.5">
-        <div className="grid grid-cols-2 gap-1">
-          <NumberField
-            label={t('binDesigner.cutouts.topWidth')}
-            value={ends.top}
-            onChange={(top) => applyEnds(top, ends.bottom)}
-            min={1}
-            max={maxWidth}
-            softMax
-            step={0.5}
-            unit="mm"
-            disabled={disabled}
-          />
-          <NumberField
-            label={t('binDesigner.cutouts.bottomWidth')}
-            value={ends.bottom}
-            onChange={(bottom) => applyEnds(ends.top, bottom)}
-            min={1}
-            max={maxWidth}
-            softMax
-            step={0.5}
-            unit="mm"
-            disabled={disabled}
-          />
-        </div>
+        <NumberField
+          label={t('binDesigner.cutouts.topWidth')}
+          value={ends.top}
+          onChange={(top) => applyEnds(top, ends.bottom)}
+          min={1}
+          max={maxWidth}
+          softMax
+          step={0.5}
+          unit="mm"
+          disabled={disabled}
+        />
+        <NumberField
+          label={t('binDesigner.cutouts.bottomWidth')}
+          value={ends.bottom}
+          onChange={(bottom) => applyEnds(ends.top, bottom)}
+          min={1}
+          max={maxWidth}
+          softMax
+          step={0.5}
+          unit="mm"
+          disabled={disabled}
+        />
         <SliderInput
           label={t('binDesigner.cutouts.cornerRadius')}
           value={cutout.cornerRadius}
