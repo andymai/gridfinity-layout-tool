@@ -3,7 +3,16 @@ import { prepareCutoutChanges } from './cutoutChanges';
 import type { CutoutRules } from './cutoutChanges';
 
 type Settings = Record<string, unknown>;
-type Pocket = { id: string; shape: string; x: number; label?: string; zIndex?: number };
+type Pocket = {
+  id: string;
+  shape: string;
+  x: number;
+  y?: number;
+  label?: string;
+  zIndex?: number;
+  rotation?: number;
+  cutDepth?: number;
+};
 
 const list = (params: Settings): Pocket[] => params.cutouts as Pocket[];
 
@@ -28,12 +37,15 @@ const rules: CutoutRules = {
   }),
   remove: (params, id) => ({ ...params, cutouts: list(params).filter((p) => p.id !== id) }),
   newId: () => 'n1',
+  floor: () => ({ width: 80, depth: 40, fillMm: 20 }),
 };
 
 const open: Settings = {
   cutouts: [
-    { id: 'p1', shape: 'rectangle', x: 5, label: '' },
-    { id: 'm1', shape: 'mesh', x: 30 },
+    { id: 'p1', shape: 'rectangle', x: 5, y: 5, label: '', rotation: 0, cutDepth: 5 },
+    { id: 'm1', shape: 'mesh', x: 30, y: 5, rotation: 0, cutDepth: 5 },
+    { id: 'k1', shape: 'knifeSlot', x: 40, y: 5, rotation: 0, cutDepth: 5 },
+    { id: 't1', shape: 'text', x: 50, y: 5, rotation: 0, cutDepth: 0 },
   ],
 };
 const run = (set: { path: string; value: unknown }[], params: Settings | null = open) =>
@@ -61,7 +73,7 @@ describe('prepareCutoutChanges', () => {
       ['remove', 'm1'],
     ]);
     expect(Object.keys(done.patch)).toEqual(['cutouts']);
-    expect(list(done.params).map((p) => p.id)).toEqual(['p1', 'n1']);
+    expect(list(done.params).map((p) => p.id)).toEqual(['p1', 'k1', 't1', 'n1']);
   });
 
   it('refuses a pocket that is not there, a field it does not take, and a second new.<n> of one number', () => {
@@ -104,6 +116,45 @@ describe('prepareCutoutChanges', () => {
     expect(
       prepareCutoutChanges(open, { summary: 'S', set: [{ path: 'p1.x', value: 2 }] }, broken)
     ).toMatchObject({ kind: 'refused', data: { path: null } });
+  });
+
+  it('keeps to the editor: quarter turns for a knife slot, depth for all but a caption, sizes from 2 mm', () => {
+    expect(run([{ path: 'k1.rotation', value: 45 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'k1.rotation', reason: expect.stringContaining('quarter turns') },
+    });
+    expect(run([{ path: 'k1.rotation', value: 90 }])).toMatchObject({ kind: 'preview' });
+    expect(run([{ path: 'm1.cutDepth', value: 8 }])).toMatchObject({ kind: 'preview' });
+    expect(run([{ path: 't1.cutDepth', value: 8 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 't1.cutDepth' },
+    });
+    expect(run([{ path: 'p1.width', value: 1 }])).toMatchObject({ data: { path: 'p1.width' } });
+    expect(run([{ path: 'new.1', value: { ...pocket, width: 1 } }])).toMatchObject({
+      data: { path: 'new.1' },
+    });
+  });
+
+  it('refuses a pocket that starts off the floor or cuts below the fill', () => {
+    expect(run([{ path: 'p1.x', value: 80 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.x', reason: expect.stringContaining('off the floor') },
+    });
+    expect(run([{ path: 'p1.cutDepth', value: 21 }])).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('fill depth') },
+    });
+  });
+
+  it('takes new.<n> only with a number, so "new" and "new.x" name pockets by id', () => {
+    expect(run([{ path: 'new', value: pocket }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new', reason: expect.stringContaining('no pocket') },
+    });
+    expect(run([{ path: 'new.x', value: 3 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.x', reason: expect.stringContaining('no pocket') },
+    });
   });
 
   it('gives no rows for a change that leaves the floor as it is', () => {

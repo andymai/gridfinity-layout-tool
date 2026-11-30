@@ -20,6 +20,7 @@ import type {
   MySettingsData,
   ProposeBaseplateChangesData,
   ProposeChangesData,
+  ProposeCutoutChangesData,
   ProposeDesignChangesData,
   ReadMyBaseplateData,
   ReadMyCutoutsData,
@@ -238,7 +239,7 @@ export function prepareCalls(
     [PROPOSE_CHANGES]: [MIXED_LAYOUT_SETS, SEVERAL_SETS],
     [PROPOSE_BASEPLATE_CHANGES]: [MIXED_BASEPLATE_SETS, SEVERAL_BASEPLATE_SETS],
     [PROPOSE_DESIGN_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_DESIGN_SETS],
-    [PROPOSE_CUTOUT_CHANGES]: [MIXED_DESIGN_SETS, SEVERAL_CUTOUT_SETS],
+    [PROPOSE_CUTOUT_CHANGES]: [MIXED_CUTOUT_SETS, SEVERAL_CUTOUT_SETS],
   };
   const several: Readonly<Record<string, unknown>> = Object.fromEntries(
     kinds
@@ -282,10 +283,16 @@ const SEVERAL_DESIGN_SETS: ProposeDesignChangesData = {
   path: null,
   reason: 'The app takes one set of design changes at a time. Put every change in one call.',
 };
-const SEVERAL_CUTOUT_SETS: ProposeDesignChangesData = {
+const SEVERAL_CUTOUT_SETS: ProposeCutoutChangesData = {
   outcome: 'refused',
   path: null,
   reason: 'The app takes one set of pocket changes at a time. Put every change in one call.',
+};
+const MIXED_CUTOUT_SETS: ProposeCutoutChangesData = {
+  outcome: 'refused',
+  path: null,
+  reason:
+    'Pocket changes go alone, with no layout, baseplate or other design change in the same request: each tool takes its own card. Send the pocket changes in a later request.',
 };
 
 /**

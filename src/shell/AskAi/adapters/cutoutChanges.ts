@@ -46,8 +46,17 @@ function rulesFor(callId: string): CutoutRules {
   };
 }
 
+const NOT_SOLID = refusal(
+  null,
+  'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
+);
+
+/** The card, the preview and Apply each prepare here, so each refuses the same way. */
 function prepareNow(callId: string, input: unknown): PreparedCutouts {
   const open = openBin();
+  if (open !== null && !useDesignerStore.getState().params.base.solid) {
+    return { kind: 'refused', data: NOT_SOLID };
+  }
   return prepareCutoutChanges(open?.params ?? null, input, rulesFor(callId));
 }
 
@@ -78,15 +87,6 @@ export async function prepareCutoutCall(
     return settled(
       base,
       refusal(null, 'The open design is not a parametric bin, so it has no pockets to change here.')
-    );
-  }
-  if (!state.params.base.solid) {
-    return settled(
-      base,
-      refusal(
-        null,
-        'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
-      )
     );
   }
   const variants = await variantsOf(state.currentDesignId);
@@ -142,7 +142,8 @@ function endGhosts(): void {
 /** Shows the change as ghost pockets on the board, over a preview of the design with them. */
 export function previewCutoutCall(call: PreparedCall): void {
   const data = call.data as DesignCallData | null;
-  if (data?.tool !== 'design' || data.pockets !== true) return;
+  // A card that Apply took can show again before its answer comes; it previews nothing new.
+  if (data?.tool !== 'design' || data.pockets !== true || undos.has(call.id)) return;
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview' || !sameDesign(openBin(), data)) return;
   endGhosts();

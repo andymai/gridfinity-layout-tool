@@ -81,6 +81,9 @@ describe('pocket changes on the open design', () => {
     expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
 
     expect(applyCutoutCall(card)).toEqual({ outcome: 'applied', added: 1, changed: 1, removed: 0 });
+    // The card can show again before the answer comes; it previews nothing new.
+    previewCutoutCall(card);
+    expect(useGhostPockets.getState().ghosts).toBeNull();
     expect(cutouts().map((c) => c.id)).toEqual(['p1', newId]);
     expect(useGhostPockets.getState().ghosts).toBeNull();
     expect(designOwner.canUndo(card.id)).toBe(true);
@@ -96,7 +99,10 @@ describe('pocket changes on the open design', () => {
     expect(useGhostPockets.getState().ghosts).toBeNull();
     previewCutoutCall(card);
     // A hand edit ends the design preview, and the ghosts go with it.
-    useDesignPreviewStore.setState({ session: null });
+    useDesignerStore.getState().updateCutout('p1', { label: 'Hand' });
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    previewCutoutCall(card);
+    useDesignerStore.getState().undo();
     expect(useGhostPockets.getState().ghosts).toBeNull();
   });
 
@@ -116,6 +122,12 @@ describe('pocket changes on the open design', () => {
     });
     useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
     const card = await prepared(call([{ path: 'p1.x', value: 6 }]));
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: false } });
+    expect(applyCutoutCall(card)).toMatchObject({
+      outcome: 'refused',
+      reason: expect.stringContaining('not a solid bin'),
+    });
+    useDesignerStore.getState().setParams({ base: { ...params.base, solid: true } });
     useDesignerStore.setState({ currentDesignId: 'd2' });
     expect(applyCutoutCall(card)).toMatchObject({ outcome: 'refused' });
   });

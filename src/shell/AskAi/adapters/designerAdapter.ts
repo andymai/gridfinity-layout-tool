@@ -14,7 +14,6 @@ import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
-import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract/cutoutChanges';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignerChanges from './designerChanges';
@@ -28,6 +27,9 @@ const loadCutouts = async (): Promise<typeof CutoutChanges> =>
   (cutouts ??= await import('./cutoutChanges'));
 
 const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
+
+// The contract's name, written out: importing it would load its schemas with Bins.
+export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
 

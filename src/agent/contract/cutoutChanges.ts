@@ -8,15 +8,18 @@ import { isBoundedJson } from './designReader';
  */
 export const PROPOSE_CUTOUT_CHANGES = 'propose_cutout_changes';
 
+/** The cutout editor's own limits, which a test pins to its constants. */
 export const CUTOUT_CHANGE_LIMITS = {
   CHANGES: 40,
-  /** The farthest a pocket may sit from the floor's lower-left corner, in mm. */
+  /** The farthest a pocket may sit from the floor's lower-left corner, in mm; the floor limits it further. */
   POSITION_MM: 1000,
-  /** The largest pocket size, in mm. */
+  /** The smallest and the largest pocket size, in mm. */
+  SIZE_MIN_MM: 2,
   SIZE_MM: 1000,
-  /** The deepest pocket, in mm; the fill depth limits it further. */
+  /** The shallowest and the deepest pocket, in mm; the fill depth limits it further. */
+  DEPTH_MIN_MM: 0.5,
   DEPTH_MM: 500,
-  LABEL: 64,
+  LABEL: 50,
   POLYGON_SIDES: { min: 3, max: 12 },
 } as const;
 
@@ -50,10 +53,10 @@ export const newPocket = z
     shape: z.enum(SIZED_POCKET_SHAPES),
     x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
     y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
-    width: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM).positive(),
-    depth: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM).positive(),
+    width: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM),
+    depth: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM),
     rotation: z.number().min(0).lt(360).optional(),
-    cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM).positive().optional(),
+    cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM, CUTOUT_CHANGE_LIMITS.DEPTH_MIN_MM).optional(),
     label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
     sides: z
       .number()
@@ -80,7 +83,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth, rotation, cutDepth or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width, depth in mm, and optional rotation, cutDepth, label and sides.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides.'
       ),
   })
   .strict();

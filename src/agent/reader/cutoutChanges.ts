@@ -24,6 +24,12 @@ export interface CutoutRules {
   /** The design after the editor removes one pocket, with the groups and models that it leaves. */
   remove(params: Settings, id: string): Settings;
   newId(): string;
+  /** The floor inside the walls and the fill above it, in mm. */
+  floor(params: Settings): {
+    readonly width: number;
+    readonly depth: number;
+    readonly fillMm: number;
+  };
 }
 
 /** The pocket changes as the card and Apply take them. */
@@ -54,7 +60,8 @@ const refused = (path: string | null, reason: string): PreparedCutouts => ({
 // The settings that the cutout editor writes when pockets come and go.
 const CUTOUT_KEYS = ['cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'] as const;
 const SIZED: ReadonlySet<string> = new Set(SIZED_POCKET_SHAPES);
-const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label']);
+const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label', 'cutDepth']);
+const NEW_HEAD = /^new\.[1-9][0-9]?$/;
 const FIELDS: ReadonlySet<string> = new Set(POCKET_FIELDS);
 
 const cutoutsOf = (params: Settings): readonly Cutout[] =>
@@ -63,7 +70,7 @@ const cutoutsOf = (params: Settings): readonly Cutout[] =>
 const find = (params: Settings, id: string): Cutout | undefined =>
   cutoutsOf(params).find((c) => c.id === id);
 
-const { POSITION_MM, SIZE_MM, DEPTH_MM, LABEL } = CUTOUT_CHANGE_LIMITS;
+const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL } = CUTOUT_CHANGE_LIMITS;
 
 /** Why the value cannot go in `field`, or null when it can. */
 function fieldProblem(field: Field, value: unknown): string | null {
@@ -83,8 +90,23 @@ function fieldProblem(field: Field, value: unknown): string | null {
       ? null
       : 'rotation is in degrees, clockwise, from 0 up to but not 360.';
   }
-  const max = field === 'cutDepth' ? DEPTH_MM : SIZE_MM;
-  return value > 0 && value <= max ? null : `${field} is in mm, more than 0 and at most ${max}.`;
+  const [min, max] = field === 'cutDepth' ? [DEPTH_MIN_MM, DEPTH_MM] : [SIZE_MIN_MM, SIZE_MM];
+  return value >= min && value <= max ? null : `${field} is in mm, from ${min} to ${max}.`;
+}
+
+/** Why the pocket cannot stand where the change puts it, or null when it can. */
+function placeProblem(pocket: Cutout, floor: ReturnType<CutoutRules['floor']>): string | null {
+  if (pocket.x >= floor.width || pocket.y >= floor.depth) {
+    return `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`;
+  }
+  if (pocket.shape !== 'text' && pocket.cutDepth > floor.fillMm) {
+    return `cutDepth goes down to the fill depth, ${floor.fillMm} mm, at most.`;
+  }
+  // The editor turns a knife slot by quarter turns: off the walls, it loses its wall opening.
+  if (pocket.shape === 'knifeSlot' && pocket.rotation % 90 !== 0) {
+    return 'A knife slot turns by quarter turns: 0, 90, 180 or 270 degrees.';
+  }
+  return null;
 }
 
 function applyChange(
@@ -95,7 +117,7 @@ function applyChange(
   added: Map<string, string>
 ): { readonly params: Settings } | { readonly path: string; readonly reason: string } {
   const parts = path.split('.');
-  const isNew = parts[0] === 'new';
+  const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];
   const field = isNew ? parts.at(2) : parts.at(1);
   if (isNew) {
@@ -115,7 +137,7 @@ function applyChange(
     added.set(head, id);
     return { params: rules.add(params, pocket.data, id) };
   }
-  const id = added.get(head) ?? head;
+  const id = head;
   const pocket = find(params, id);
   if (pocket === undefined)
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(head)}.` };
@@ -134,8 +156,11 @@ function applyChange(
   if (!SIZED.has(pocket.shape) && !MOVE_FIELDS.has(named)) {
     return {
       path,
-      reason: `A ${pocket.shape} pocket only moves, turns, takes a label or goes, here.`,
+      reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, or goes, here.`,
     };
+  }
+  if (pocket.shape === 'text' && named === 'cutDepth') {
+    return { path, reason: 'A text caption cuts no pocket, so it has no depth.' };
   }
   const problem = fieldProblem(named, value);
   if (problem !== null) return { path, reason: problem };
@@ -171,7 +196,7 @@ export function prepareCutoutChanges(
   const patch = Object.fromEntries(
     CUTOUT_KEYS.filter((key) => !sameSettings(open[key], params[key])).map((key) => [
       key,
-      params[key] ?? null,
+      params[key],
     ])
   );
   let after: Settings;
@@ -183,6 +208,22 @@ export function prepareCutoutChanges(
     return refused(null, 'The designer could not write or check these changes.');
   }
   if (problem !== null) return refused(problem.path, problem.reason);
+  const touched = new Map([...added.entries()].map(([head, id]) => [id, head]));
+  for (const change of parsed.data.set) {
+    if (!change.path.startsWith('new.')) touched.set(change.path.split('.')[0], change.path);
+  }
+  const floor = rules.floor(after);
+  const was = new Map(cutoutsOf(open).map((c) => [c.id, c]));
+  for (const pocket of cutoutsOf(after)) {
+    const named = touched.get(pocket.id);
+    if (named === undefined) continue;
+    const place = placeProblem(pocket, floor);
+    // A pocket that stood so before the change keeps its place.
+    const earlier = was.get(pocket.id);
+    if (place !== null && (earlier === undefined || placeProblem(earlier, floor) !== place)) {
+      return refused(named, place);
+    }
+  }
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
   const rows: PocketRow[] = [
@@ -201,7 +242,7 @@ export function prepareCutoutChanges(
   const stored = Object.fromEntries(
     CUTOUT_KEYS.filter((key) => !sameSettings(open[key], after[key])).map((key) => [
       key,
-      after[key] ?? null,
+      after[key],
     ])
   );
   const changes = rows.map((row) => ({
