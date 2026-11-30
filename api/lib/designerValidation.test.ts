@@ -1230,13 +1230,24 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(false);
     });
 
-    it('rejects oversized cols / rows (DoS guard)', () => {
-      // 21 exceeds MAX_MASK_DIMENSION (20).
+    it('accepts the mask of a bin past 10 units on a side', () => {
       const payload = validPayload();
+      payload.params.width = 4.5;
+      payload.params.depth = 12;
+      const cells = new Array(9 * 24).fill(1);
+      cells[0] = 0;
+      (payload.params as Record<string, unknown>).cellMask = { cols: 9, rows: 24, cells };
+      const result = validateDesignerShare(payload, JSON.stringify(payload).length);
+      expect(result.valid).toBe(true);
+    });
+
+    it('rejects oversized cols / rows (DoS guard)', () => {
+      const payload = validPayload();
+      const tooBig = CONSTRAINTS.MAX_MASK_DIMENSION + 1;
       (payload.params as Record<string, unknown>).cellMask = {
-        cols: 21,
+        cols: tooBig,
         rows: 2,
-        cells: new Array(42).fill(1),
+        cells: new Array(tooBig * 2).fill(1),
       };
       const result = validateDesignerShare(payload, JSON.stringify(payload).length);
       expect(result.valid).toBe(false);

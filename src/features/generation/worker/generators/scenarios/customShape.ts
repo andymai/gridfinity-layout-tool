@@ -123,6 +123,20 @@ const O_SHAPE_MASK: CellMask = buildMask([
   [1, 1, 1, 1, 1, 1],
 ]);
 
+/**
+ * The L preset on a 4.5×12 bin: a 9×24 mask with a 2u × 6u notch cut from
+ * the bottom right of the whole-unit area. The 0.5u fringe column stays filled.
+ */
+const TALL_HALF_L_MASK: CellMask = {
+  cols: 9,
+  rows: 24,
+  cells: Array.from({ length: 9 * 24 }, (_, i) => {
+    const col = i % 9;
+    const row = Math.floor(i / 9);
+    return col >= 4 && col < 8 && row < 12 ? 0 : 1;
+  }),
+};
+
 /** Probe coordinates of grid cell (col, row) counted from the bin's bottom-left. */
 function cellCentre(params: BinParams, col: number, row: number): [number, number] {
   const pitch = GRIDFINITY.GRID_SIZE;
@@ -438,6 +452,21 @@ export const customShapes: ScenarioCase[] = [
         [1, 1, 1, 1, 0, 0, 0, 0],
       ]),
       base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    },
+  }),
+
+  defineScenario('custom-shape', '4.5×12 L (mask past 10u on a side)', {
+    assert: 'structural',
+    params: {
+      width: 4.5,
+      depth: 12,
+      cellMask: TALL_HALF_L_MASK,
+      base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+    },
+    customAssert: (mesh, params) => {
+      expectStandardFloor(mesh, params, 0, 0);
+      expectStandardFloor(mesh, params, 3, 11);
+      expect(columnCrossings(mesh, ...cellCentre(params, 3, 0))).toEqual([]);
     },
   }),
 

@@ -3,7 +3,7 @@
  *
  * Each preset produces a half-bin-resolution `CellMask` sized to the current
  * bin's `width × depth`. Presets use grid-unit-relative proportions rather
- * than fixed cell counts so they scale correctly across 2×2 through 10×10
+ * than fixed cell counts so they scale correctly across 2×2 through 16×16
  * bins. Small bins that can't express a given preset (e.g. a T-shape on a
  * 1×1 footprint has no room for a stem) report `isAvailable: false` and
  * leave the mask untouched.
