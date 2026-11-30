@@ -5,7 +5,6 @@ import type {
   BinRoom,
   ProposeCutoutChangesData,
   RoomChange,
-  SmoothOp,
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
 import type { DesignRules } from './designChanges';
@@ -100,8 +99,6 @@ export interface ArrangeRun {
   readonly placed: Set<string>;
   /** The editor's fixes that the changes apply, by path, for the card. */
   readonly fixes: Map<string, PocketFixKind>;
-  /** The Outline cleanups that the changes run, by path, for the card. */
-  readonly smooths: Map<string, SmoothOp>;
 }
 
 /** The fixes that the editor's pocket checks offer. */
@@ -183,32 +180,30 @@ const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
   center: 'Center other pockets, or move the pockets apart with x and y.',
 };
 
-/** What a check finds, to follow "The arrangement" or another change. */
-export function issueWhat(issue: PlaceIssue): string {
+function issueReason(issue: PlaceIssue, head: string): string {
   const ids = issue.ids.map((id) => JSON.stringify(id)).join(' and ');
   const min = CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const mm = Math.round(issue.mm * 100) / 100;
   if (issue.kind === 'edge') {
-    return `leaves pocket ${ids} ${mm} mm from the edge of this bin's custom footprint, where the app measures no wall, under the ${min} mm that it keeps there`;
+    return `The arrangement leaves pocket ${ids} ${mm} mm from the edge of this bin's custom footprint, where the app measures no wall, under the ${min} mm that it keeps there. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
   }
   if (issue.kind === 'near') {
-    return `brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well`;
+    return `The arrangement brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
   }
-  return issue.kind === 'merge' || issue.kind === 'overlap' || issue.mm <= 0
-    ? issue.kind === 'wall'
-      ? `cuts pocket ${ids} through the bin wall`
-      : `makes pockets ${ids} run into each other`
-    : issue.kind === 'thin'
-      ? `leaves ${mm} mm of plastic between pockets ${ids}, under the ${min} mm that prints well`
-      : `leaves ${mm} mm of wall beside pocket ${ids}, under the ${min} mm that prints well`;
-}
-
-function issueReason(issue: PlaceIssue, head: string): string {
-  return `The arrangement ${issueWhat(issue)}. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
+  const what =
+    issue.kind === 'merge' || issue.kind === 'overlap' || issue.mm <= 0
+      ? issue.kind === 'wall'
+        ? `cuts pocket ${ids} through the bin wall`
+        : `makes pockets ${ids} run into each other`
+      : issue.kind === 'thin'
+        ? `leaves ${mm} mm of plastic between pockets ${ids}, under the ${min} mm that prints well`
+        : `leaves ${mm} mm of wall beside pocket ${ids}, under the ${min} mm that prints well`;
+  const kind = head.split('.')[0] as ArrangeOpKind;
+  return `The arrangement ${what}. ${ADVICE[kind]}`;
 }
 
 /** A check on a pocket that the changes move: a new one, or one that the floor had and that gets worse. */
-export function addedIssue(
+function addedIssue(
   before: readonly PlaceIssue[],
   after: readonly PlaceIssue[],
   changed: ReadonlyMap<string, string>

@@ -67,8 +67,6 @@ function samples(ring: readonly Pt[]): Pt[] {
 }
 
 const STRIDE = 1 << 20;
-/** Rings of cells searched before a point with no edge in reach is tested for being inside. */
-const DEEP_RINGS = 4;
 
 /**
  * A pocket's rings on a grid, for the signed distance from any point to the
@@ -82,8 +80,6 @@ class PocketIndex {
   private readonly prev: Int32Array;
   /** The pocket turns left at the vertex: inside it is inside both edges there. */
   private readonly convex: Uint8Array;
-  /** Each vertex's ring, as its place in the rings given: 0 is the outline, the rest islands. */
-  private readonly ringOf: Int32Array;
   private readonly cells = new Map<number, number[]>();
   private readonly size: number;
   private readonly minX: number;
@@ -93,22 +89,21 @@ class PocketIndex {
 
   constructor(rings: readonly (readonly Pt[])[]) {
     const wound = rings
-      .map((ring, i) => ({ ring: pocketOnLeft(ring, i > 0), index: i }))
-      .filter(({ ring }) => ring.length >= 3);
-    const n = wound.reduce((sum, { ring }) => sum + ring.length, 0);
+      .map((ring, i) => pocketOnLeft(ring, i > 0))
+      .filter((ring) => ring.length >= 3);
+    const n = wound.reduce((sum, ring) => sum + ring.length, 0);
     this.xs = new Float64Array(n);
     this.ys = new Float64Array(n);
     this.next = new Int32Array(n);
     this.prev = new Int32Array(n);
     this.convex = new Uint8Array(n);
-    this.ringOf = new Int32Array(n);
     let base = 0;
     let perimeter = 0;
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
     let maxY = -Infinity;
-    for (const { ring, index } of wound) {
+    for (const ring of wound) {
       const m = ring.length;
       ring.forEach((p, k) => {
         const i = base + k;
@@ -118,7 +113,6 @@ class PocketIndex {
         this.prev[i] = base + ((k - 1 + m) % m);
         const a = ring[(k - 1 + m) % m];
         const b = ring[(k + 1) % m];
-        this.ringOf[i] = index;
         this.convex[i] = (p.x - a.x) * (b.y - p.y) - (p.y - a.y) * (b.x - p.x) > 0 ? 1 : 0;
         perimeter += Math.hypot(b.x - p.x, b.y - p.y);
         minX = Math.min(minX, p.x);
@@ -226,59 +220,10 @@ class PocketIndex {
     return false;
   }
 
-  /**
-   * Whether `p` lies inside the pocket: inside the outline and in no island,
-   * each ring counted on its own by the edges of it that cross the ray from
-   * `p` along the shorter way out of the grid. Islands that overlap, nest or
-   * stray past the outline cut as their union, as the builder cuts them.
-   */
-  private contains(p: Pt): boolean {
-    const cx = this.cell(p.x, this.minX);
-    const cy = this.cell(p.y, this.minY);
-    if (cx < 0 || cy < 0 || cx >= this.spanX || cy >= this.spanY) return false;
-    const ways = [
-      { along: 'x', step: 1, cells: this.spanX - cx },
-      { along: 'x', step: -1, cells: cx + 1 },
-      { along: 'y', step: 1, cells: this.spanY - cy },
-      { along: 'y', step: -1, cells: cy + 1 },
-    ] as const;
-    const way = ways.reduce((a, b) => (b.cells < a.cells ? b : a));
-    const seen = new Set<number>();
-    const odd = new Set<number>();
-    for (let k = 0; k < way.cells; k++) {
-      const ix = way.along === 'x' ? cx + way.step * k : cx;
-      const iy = way.along === 'y' ? cy + way.step * k : cy;
-      for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
-        if (seen.has(e)) continue;
-        seen.add(e);
-        const f = this.next[e];
-        // Swapping the axes for a vertical ray keeps one crossing test.
-        const [u, v, au, av, bu, bv] =
-          way.along === 'x'
-            ? [p.x, p.y, this.xs[e], this.ys[e], this.xs[f], this.ys[f]]
-            : [p.y, p.x, this.ys[e], this.xs[e], this.ys[f], this.xs[f]];
-        if (av > v === bv > v) continue;
-        const at = au + ((v - av) * (bu - au)) / (bv - av);
-        if ((at - u) * way.step <= 0) continue;
-        const ring = this.ringOf[e];
-        if (odd.has(ring)) odd.delete(ring);
-        else odd.add(ring);
-      }
-    }
-    return odd.has(0) && odd.size === 1;
-  }
-
-  /**
-   * The signed distance from `p` to the pocket's edge. With `reach`, a point
-   * inside the pocket with no edge within `reach` reads as -Infinity, so a
-   * caller that wants only distances past `reach` outside never searches far
-   * for the edge nearest a point deep inside.
-   */
-  signedDistance(p: Pt, reach = Infinity): number {
+  signedDistance(p: Pt): number {
     let best = -1;
     let bestD2 = Infinity;
     let bestT = 0;
-    let deepChecked = false;
     const consider = (e: number) => {
       const { d2, t } = this.toEdge(p.x, p.y, e);
       if (d2 < bestD2) {
@@ -309,17 +254,6 @@ class PocketIndex {
         }
       }
       if (best >= 0 && Math.sqrt(bestD2) <= r * this.size) break;
-      // Every edge not yet seen is at least r cells away. A point a few cells
-      // from an edge stops above; only one deep inside pays for the ray.
-      if (
-        !deepChecked &&
-        r >= DEEP_RINGS &&
-        r * this.size > reach &&
-        (best < 0 || Math.sqrt(bestD2) > reach)
-      ) {
-        if (this.contains(p)) return -Infinity;
-        deepChecked = true;
-      }
     }
     if (best < 0) return Infinity;
     const d = Math.sqrt(bestD2);
@@ -415,7 +349,7 @@ export class InwardGauge {
   private shortfall(rings: readonly (readonly Pt[])[]): number {
     const cleaned = new PocketIndex(rings);
     let worst = 0;
-    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p, worst));
+    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p));
     for (const p of rings.flatMap(samples)) {
       worst = Math.max(worst, -this.original.signedDistance(p));
     }
@@ -437,7 +371,7 @@ export class InwardGauge {
    * edge keep the pocket on.
    */
   private holds(cleaned: PocketIndex): boolean {
-    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p, ON_EDGE_MM) > ON_EDGE_MM;
+    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p) > ON_EDGE_MM;
     const insideOriginal = (p: Pt) => this.original.signedDistance(p) < -ON_EDGE_MM;
     return (
       !this.original.corners().some(outsideCleaned) &&

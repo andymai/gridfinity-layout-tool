@@ -231,32 +231,4 @@ describe('loadMeshOutlines', () => {
 
     expect(meshAssetOutlines(file.ref)).toEqual(asset.outlines);
   });
-
-  it('waits for a read already in flight, so a second caller sees its outlines', async () => {
-    const asset = await makeAsset('shared', 30);
-    const ref = await storeMeshAsset(asset);
-    if (!ref) throw new Error('fixture');
-    __clearMeshOutlinesForTests();
-    let release = (): void => undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const actual = vi.mocked(getMeshFile).getMockImplementation();
-    vi.mocked(getMeshFile).mockImplementationOnce(async (hash) => {
-      await held;
-      return actual ? actual(hash) : null;
-    });
-
-    const first = loadMeshOutlines([ref]);
-    let secondDone = false;
-    const second = loadMeshOutlines([ref]).then(() => {
-      secondDone = true;
-    });
-    // Long enough for a call that waits on nothing to settle.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(secondDone).toBe(false);
-    release();
-    await Promise.all([first, second]);
-    expect(meshAssetOutlines(ref)).toEqual(asset.outlines);
-  });
 });

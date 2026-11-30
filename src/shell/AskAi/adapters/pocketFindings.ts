@@ -55,9 +55,7 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
   for (const c of params.cutouts) {
     if (c.hidden === true || c.shape !== 'mesh') continue;
     const asset = c.meshId === undefined ? undefined : params.meshAssets?.[c.meshId];
-    // An inline model can be kept with no outline: that gives the checks nothing either.
-    const rings = meshAssetOutlines(asset);
-    if (rings === undefined || !rings.some((ring) => ring.length >= 3)) {
+    if (meshAssetOutlines(asset) === undefined) {
       found.push({ code: 'pocketsUnchecked', ids: [c.id], mm: null, through: false });
     }
   }

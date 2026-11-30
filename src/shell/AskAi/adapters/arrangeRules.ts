@@ -40,13 +40,6 @@ type Settings = Record<string, unknown>;
 
 const PLACE_KINDS: ReadonlySet<string> = new Set(['merge', 'wall', 'thin']);
 
-/**
- * The pockets with their islands left out, for the pocket checks that read no
- * island: only the island check reads them, and it is the costliest part.
- */
-export const withoutIslands = (cutouts: readonly Cutout[]): Cutout[] =>
-  cutouts.map((c) => (c.holes ? { ...c, holes: undefined } : c));
-
 /** The pockets that the ids name, with the rest of each group, as the header selects them. */
 function targetsOf(params: BinParams, ids: readonly string[] | undefined): readonly Cutout[] {
   const all = params.cutouts;
@@ -327,7 +320,7 @@ export function arrangeRules(
     issues: (params) => {
       const design = params as unknown as BinParams;
       const board = binBoard(design);
-      const checks = checkPockets(withoutIslands(design.cutouts), design, board)
+      const checks = checkPockets(design.cutouts, design, board)
         .filter((issue) => PLACE_KINDS.has(issue.kind))
         .map((issue) => ({ kind: issue.kind, ids: issue.ids, mm: issue.mm }) as PlaceIssue);
       const overlaps = drawnOverlaps(design.cutouts, board).map(({ ids, copies }): PlaceIssue => ({

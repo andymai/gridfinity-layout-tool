@@ -48,7 +48,6 @@ function commandLine(command: AskCommand): string {
     return `The reader ran /check in ${command.mode} mode. The app's findings, as data: ${JSON.stringify(command.findings)}`;
   }
   if (command.name === 'arrange') return 'The reader ran /arrange.';
-  if (command.name === 'smooth') return 'The reader ran /smooth.';
   const { name: _name, ...fields } = command;
   return `The reader ran /plan. Its fields, as data: ${JSON.stringify(fields)}`;
 }

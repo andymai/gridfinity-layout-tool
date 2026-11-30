@@ -26,13 +26,6 @@ import {
   type Replay,
 } from './cutoutArrange';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
-import {
-  applySmooth,
-  besideTheirPockets,
-  isSmoothHead,
-  smoothProblem,
-  type PocketSmooth,
-} from './cutoutSmooth';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
@@ -66,8 +59,6 @@ export interface CutoutRules extends ArrangeRules {
   remove(params: Settings, id: string): Settings;
   /** The fix that the editor's pocket checks offer for this pocket, as its Fix button writes it. */
   fix: PocketFix;
-  /** The editor's Outline cleanup of one pocket, never inward of the original. */
-  smooth: PocketSmooth;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -330,9 +321,6 @@ function applyChange(
   if (isFixHead(set)) {
     return applyFix(params, path, set, value, rules.fix, added, run);
   }
-  if (isSmoothHead(set)) {
-    return applySmooth(params, path, set, value, rules.smooth, added, run);
-  }
   const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];
   const field = isNew ? parts.at(2) : parts.at(1);
@@ -409,7 +397,6 @@ function runChanges(
     fits: new Map(),
     placed: new Set(),
     fixes: new Map(),
-    smooths: new Map(),
   };
   let params = open;
   try {
@@ -475,12 +462,10 @@ function prepareOn(
   }
   const floor = rules.floor(after);
   const was = new Map(cutoutsOf(open).map((c) => [c.id, c]));
-  const smoothed = new Set([...run.smooths.values()].map((op) => op.id));
   for (const pocket of cutoutsOf(after)) {
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
-    const arranged =
-      (run.moved.has(pocket.id) || smoothed.has(pocket.id)) && !run.placed.has(pocket.id);
+    const arranged = run.moved.has(pocket.id) && !run.placed.has(pocket.id);
     const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
     if (place !== null) return refused(named, place);
   }
@@ -502,8 +487,6 @@ function prepareOn(
     }
     if (arranged !== null) return refused(arranged.path, arranged.reason, arranged.room);
   }
-  const cleanup = run.smooths.size > 0 ? smoothProblem(open, after, run.smooths, rules) : null;
-  if (cleanup !== null) return refused(cleanup.path, cleanup.reason);
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
   const rows: PocketRow[] = [
@@ -544,10 +527,7 @@ function prepareOn(
       from: null,
       to: { kind: 'applyFix', fix },
     })),
-    ...besideTheirPockets(
-      run.smooths,
-      rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after }))
-    ),
+    ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];
   return {
