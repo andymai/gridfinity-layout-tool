@@ -110,6 +110,9 @@ describe('a design change with a key that its setting does not have', () => {
     expect(reason('compartments.stash', [{ w: 1, h: 1, bogus: 1 }])).toBe(
       'compartments.stash.0.bogus is not a bin design setting.'
     );
+    expect(reason('label.textStyle', [{ notASetting: 1 }])).toBe(
+      'label.textStyle holds an object of settings.'
+    );
     expect(reason('surfaceText.wallStyles.front', { depth: 1, bogus: 1 })).toBe(
       'surfaceText.wallStyles.front.bogus is not a bin design setting.'
     );

@@ -136,18 +136,27 @@ function changedPaths(before: unknown, after: unknown, prefix: string, depth: nu
   );
 }
 
-/** The first key of `path`, or of `value` under it, that its object does not hold. */
-function unknownKey(path: string, value: unknown, rules: DesignRules): string | null {
+/**
+ * Why `path` or `value` does not fit the object settings that it names: a key
+ * that its object does not hold, or a value other than an object where the
+ * setting is one. Null at the changed path removes the setting.
+ */
+function keyProblem(path: string, value: unknown, rules: DesignRules): string | null {
   const parts = path.split('.');
   for (let end = 1; end < parts.length; end++) {
     const allowed = rules.keys(parts.slice(0, end).join('.'));
-    if (allowed !== null && !allowed.includes(parts[end])) return parts.slice(0, end + 1).join('.');
+    if (allowed !== null && !allowed.includes(parts[end])) {
+      return `${parts.slice(0, end + 1).join('.')} is not a bin design setting.`;
+    }
   }
   const walk = (at: string, item: unknown): string | null => {
+    const allowed = rules.keys(at);
+    if (allowed !== null && item !== null && !isPlain(item))
+      return `${at} holds an object of settings.`;
     if (item === null || typeof item !== 'object') return null;
-    const allowed = Array.isArray(item) ? null : rules.keys(at);
     for (const [key, inner] of Object.entries(item)) {
-      if (allowed !== null && !allowed.includes(key)) return `${at}.${key}`;
+      if (allowed !== null && !allowed.includes(key))
+        return `${at}.${key} is not a bin design setting.`;
       const found = walk(`${at}.${key}`, inner);
       if (found !== null) return found;
     }
@@ -189,8 +198,8 @@ export function prepareDesignChanges(
     if (locked !== undefined) return refused(change.path, lockedReason(locked));
     const panel = panelReason(change.path);
     if (panel !== null) return refused(change.path, panel);
-    const unknown = unknownKey(change.path, change.value, rules);
-    if (unknown !== null) return refused(change.path, `${unknown} is not a bin design setting.`);
+    const keys = keyProblem(change.path, change.value, rules);
+    if (keys !== null) return refused(change.path, keys);
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {
       return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);

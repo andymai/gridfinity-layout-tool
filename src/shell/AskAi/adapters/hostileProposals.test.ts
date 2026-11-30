@@ -420,7 +420,15 @@ const designSubject: HostileSubject = {
     { path: 'compartments.compartmentTexts', item: 'M5', indexed: true },
     { path: 'label.rowTexts', item: 'Back', indexed: true },
   ],
-  objects: ['label', 'scoop', 'walls.left', 'lid.retentionMagnet', 'textDefaults'],
+  // label.textStyle is an optional object that the design does not hold yet.
+  objects: [
+    'label',
+    'label.textStyle',
+    'scoop',
+    'walls.left',
+    'lid.retentionMagnet',
+    'textDefaults',
+  ],
   scalars: ['width', 'label.enabled', 'style'],
   texts: ['style', 'label.alignment', 'compartments.compartmentTexts.0', 'label.rowTexts.0'],
   input: settingsInput({ target: 'open' }),
