@@ -296,6 +296,20 @@ function withGrid(params: BinParams, patch: Partial<BinParams>): Partial<BinPara
   return { ...patch, compartments };
 }
 
+const FILL_PATHS: ReadonlySet<string> = new Set(['cutoutConfig', 'cutoutConfig.topOffset']);
+
+/**
+ * The fill that a change names, kept over the fill that a new size holds. The
+ * fill control writes `topOffset` with `updateCutoutConfig`, which holds no
+ * fill, so a size change and then a fill change end with the fill as set.
+ */
+function namedFill(params: BinParams, patch: Settings, named: readonly string[]): number | null {
+  const config = patch.cutoutConfig as Partial<BinParams['cutoutConfig']> | undefined;
+  const fill = config?.topOffset;
+  if (typeof fill !== 'number' || !named.some((path) => FILL_PATHS.has(path))) return null;
+  return fill === params.cutoutConfig.topOffset ? null : fill;
+}
+
 /**
  * The bin designer's own rules for a design change: its migration, its
  * checks with the limits that cloud sync holds, and its write with the
@@ -312,9 +326,12 @@ export function designRules(options: {
     defaults: options.defaults,
     limits: (params) => checkLimits(asParams(params)),
     shape: shapeOf,
-    write: (params, patch) => {
+    write: (params, patch, named = []) => {
       const base = asParams(params);
-      const written = paramsAfterSet(base, withGrid(base, patch));
+      const set = paramsAfterSet(base, withGrid(base, patch));
+      const fill = namedFill(set, patch, named);
+      const written =
+        fill === null ? set : { ...set, cutoutConfig: { ...set.cutoutConfig, topOffset: fill } };
       return withStoreSyncs(written) as unknown as Settings;
     },
   };

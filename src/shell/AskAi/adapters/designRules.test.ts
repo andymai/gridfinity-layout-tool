@@ -106,6 +106,53 @@ function keysUnder(objects: ReadonlyMap<string, string>): [string, Schema][] {
 
 const rules = designRules({ defaults: () => ({ ...DEFAULT_BIN_PARAMS }), t: (key) => key });
 
+describe('a cutout fill held from the floor', () => {
+  const floor = {
+    ...DEFAULT_BIN_PARAMS,
+    cutoutConfig: { ...DEFAULT_BIN_PARAMS.cutoutConfig, fillReference: 'floor', topOffset: 5 },
+  } as unknown as Record<string, unknown>;
+  const change = (set: { path: string; value: unknown }[], open = floor) =>
+    prepareDesignChanges(open, { summary: 'Fill', target: 'open', set }, rules);
+  const taller = DEFAULT_BIN_PARAMS.height + 2;
+
+  it('takes a fill that the change names, alone or with a new height, as the fill control writes it', () => {
+    expect(change([{ path: 'cutoutConfig.topOffset', value: 3 }])).toMatchObject({
+      kind: 'preview',
+      params: { cutoutConfig: { topOffset: 3 } },
+    });
+    expect(
+      change([
+        { path: 'height', value: taller },
+        { path: 'cutoutConfig.topOffset', value: 5 },
+      ])
+    ).toMatchObject({
+      kind: 'preview',
+      params: { height: taller, cutoutConfig: { topOffset: 5 } },
+    });
+    // A new height alone holds the fill height, as the store does: two units of 7 mm.
+    expect(change([{ path: 'height', value: taller }])).toMatchObject({
+      kind: 'preview',
+      params: { cutoutConfig: { topOffset: 19 } },
+    });
+  });
+
+  it('names a later call where one keeps the value, and that call goes through: a new grid, then its labels', () => {
+    const open = DEFAULT_BIN_PARAMS as unknown as Record<string, unknown>;
+    const cols = { path: 'compartments.cols', value: 2 };
+    const texts = { path: 'compartments.compartmentTexts', value: ['A', 'B'] };
+    expect(change([cols, texts], open)).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: texts.path,
+        reason: expect.stringContaining('Make this change in a later call'),
+      },
+    });
+    const first = change([cols], open);
+    if (first.kind !== 'preview') throw new Error(JSON.stringify(first));
+    expect(change([texts], first.params)).toMatchObject({ kind: 'preview' });
+  });
+});
+
 describe('designRules shapes', () => {
   const paths = [...objectPaths('BinParams', '', new Map())];
   const keys = keysUnder(new Map(paths));

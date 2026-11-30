@@ -267,6 +267,45 @@ describe('prepareDesignChanges', () => {
     ).toMatchObject({ kind: 'refused', data: { path: 'label.enabled' } });
   });
 
+  it('names a later call only when a later call keeps the value', () => {
+    // The fake holds the fill under the rim across a new height, so the fill holds once the height is in.
+    const fill = { path: 'cutoutConfig.topOffset', value: 10 };
+    const later = run([{ path: 'height', value: 4 }, fill]);
+    expect(later).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: fill.path,
+        reason: expect.stringContaining('Make this change in a later call'),
+      },
+    });
+    const first = run([{ path: 'height', value: 4 }]);
+    if (first.kind !== 'preview') throw new Error(JSON.stringify(first));
+    expect(
+      prepareDesignChanges(first.params, { summary: 'Fill', target: 'open', set: [fill] }, rules)
+    ).toMatchObject({ kind: 'preview' });
+
+    // A bin under 3 units keeps its label off in any call, so no later call is named.
+    const label = { path: 'label.enabled', value: true };
+    const never = run([{ path: 'height', value: 2 }, label]);
+    if (never.kind !== 'refused' || never.data.outcome !== 'refused') throw new Error('applied');
+    expect(never.data).toMatchObject({
+      path: label.path,
+      reason: expect.stringContaining('Leave it out'),
+    });
+    expect(never.data.reason).not.toContain('Make this change in a later call');
+    const short = run([{ path: 'height', value: 2 }]);
+    if (short.kind !== 'preview') throw new Error(JSON.stringify(short));
+    const again = prepareDesignChanges(
+      short.params,
+      { summary: 'Label', target: 'open', set: [label] },
+      rules
+    );
+    expect(again).toMatchObject({ kind: 'refused', data: { path: label.path } });
+    if (again.kind === 'refused' && again.data.outcome === 'refused') {
+      expect(again.data.reason).not.toContain('Make this change in a later call');
+    }
+  });
+
   it('checks the limits before the write, so an untrusted number never reaches it', () => {
     let wrote = false;
     const watched: DesignRules = {

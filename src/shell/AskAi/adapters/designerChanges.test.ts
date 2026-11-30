@@ -212,6 +212,32 @@ describe('the design that Apply stores', () => {
     });
   });
 
+  it('keeps a fill that the change names on a fill held from the floor, as the card shows it', async () => {
+    const config = useDesignerStore.getState().params.cutoutConfig;
+    useDesignerStore
+      .getState()
+      .setParams({ cutoutConfig: { ...config, fillReference: 'floor', topOffset: 5 } });
+    const alone = await prepared(call([{ path: 'cutoutConfig.topOffset', value: 3 }]));
+    expect(await applyDesignCall(alone, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params.cutoutConfig.topOffset).toBe(3);
+
+    const raised = await prepared(
+      call([
+        { path: 'height', value: 5 },
+        { path: 'cutoutConfig.topOffset', value: 3 },
+      ])
+    );
+    expect(await applyDesignCall(raised, createCqrsMutations(commandBus))).toMatchObject({
+      outcome: 'applied',
+    });
+    expect(useDesignerStore.getState().params).toMatchObject({
+      height: 5,
+      cutoutConfig: { fillReference: 'floor', topOffset: 3 },
+    });
+  });
+
   it('refuses, with no undo step, a change that the reader made by hand while the card waited', async () => {
     const card = await prepared(call([{ path: 'height', value: 9 }]));
     useDesignerStore.getState().setParams({ height: 9 });

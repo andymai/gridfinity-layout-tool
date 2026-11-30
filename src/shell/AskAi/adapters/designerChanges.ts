@@ -373,6 +373,12 @@ export async function applyDesignCall(
     if (store.itemKind !== 'bin' || !sameDesign(openBin(), data)) return;
     store.startTransaction();
     store.setParams(prepared.patch);
+    // setParams holds a fill kept from the floor; a fill that the change names goes in after
+    // it, as the fill control writes one.
+    const fill = (prepared.params as unknown as BinParams).cutoutConfig.topOffset;
+    if (useDesignerStore.getState().params.cutoutConfig.topOffset !== fill) {
+      store.updateCutoutConfig({ topOffset: fill });
+    }
     store.commitTransaction();
   };
   if (!applyDesignPreview(write)) write();
