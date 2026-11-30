@@ -643,12 +643,16 @@ describe('an Outline cleanup', () => {
     expect(tool.smooth(params(), { id: 'i', simplify: 1.5 })).toMatchObject({
       outcome: 'smoothed',
     });
-    // The builder cuts each shape of a subtract or intersect group but the front of a subtract.
-    const front = pocket('f', { x: 22, y: 22, width: 4, depth: 4, groupId: 'G', zIndex: 1 });
+    // The builder cuts the back of a subtract group where the front leaves it, and an
+    // intersect group where its shapes overlap: an island there prints.
+    const partners = {
+      subtract: pocket('f', { x: 22, y: 22, width: 4, depth: 4, groupId: 'G', zIndex: 1 }),
+      intersect: pocket('f', { x: 25, y: 30, width: 30, depth: 10, groupId: 'G', zIndex: 1 }),
+    };
     for (const groupOp of ['subtract', 'intersect'] as const) {
       solidBin([
         pocket('i', { ...notched, groupId: 'G', groupOp, zIndex: 0 }),
-        { ...front, groupOp },
+        { ...partners[groupOp], groupOp },
       ]);
       expect(tool.smooth(params(), { id: 'i', simplify: 1.5 }), groupOp).toMatchObject({
         outcome: 'worse',

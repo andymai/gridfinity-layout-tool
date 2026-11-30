@@ -294,3 +294,52 @@ describe('inwardDeviation, with islands that do not sit apart inside the outline
     ).toBeCloseTo(8, 6);
   });
 });
+
+describe('inwardDeviation, with islands that the cleaned pocket shrinks', () => {
+  // A ring with a point every `step` mm, so the gauge's cells come out about 4 steps wide.
+  function fineBox(x0: number, y0: number, x1: number, y1: number, step: number): Pt[] {
+    const corners = [
+      { x: x0, y: y0 },
+      { x: x1, y: y0 },
+      { x: x1, y: y1 },
+      { x: x0, y: y1 },
+    ];
+    return corners.flatMap((a, i) => {
+      const b = corners[(i + 1) % 4];
+      const n = Math.round(Math.hypot(b.x - a.x, b.y - a.y) / step);
+      return Array.from({ length: n }, (_, k) => ({
+        x: a.x + ((b.x - a.x) * k) / n,
+        y: a.y + ((b.y - a.y) * k) / n,
+      }));
+    });
+  }
+  const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
+  const at = (k: number, grow: number) => {
+    const [x, y] = [20 + (k % 16) * 16, 20 + Math.floor(k / 16) * 10];
+    return fineBox(x - grow, y - grow, x + 4 + grow, y + 4 + grow, 0.0125);
+  };
+  const outline = fineBox(0, 0, 300, 70, 0.0125);
+  const original = { outline, holes: Array.from({ length: 32 }, (_, k) => at(k, 0)) };
+  const kept = { path: rings(outline), holes: original.holes.map(rings) };
+  // Each island shrunk by half a millimetre, so each original island sample lies deep in the pocket.
+  const shrunk = {
+    path: rings(outline),
+    holes: Array.from({ length: 32 }, (_, k) => rings(at(k, -0.5))),
+  };
+
+  it('reads them as holding the original', () => {
+    expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
+  });
+
+  it('measures them about as fast as islands that it keeps', () => {
+    const time = (cleaned: typeof kept) => {
+      const start = performance.now();
+      inwardDeviation(cleaned, original);
+      return performance.now() - start;
+    };
+    time(kept);
+    const keeping = Math.min(time(kept), time(kept));
+    const shrinking = Math.min(time(shrunk), time(shrunk));
+    expect(shrinking).toBeLessThan(4 * keeping + 50);
+  });
+});
