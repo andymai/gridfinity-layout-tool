@@ -3,7 +3,6 @@ import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
-import { BackgroundMountBoundary } from '@/shell/BackgroundMountBoundary';
 import type { AskAiMountProps } from './AskAiMount';
 
 const AskAiMount = lazyWithRetry(() => import('./AskAiMount').then(namedExport('AskAiMount')));
@@ -16,7 +15,9 @@ const AskAiMount = lazyWithRetry(() => import('./AskAiMount').then(namedExport('
  */
 export function LazyAskAiMount(props: AskAiMountProps) {
   const available = useAskAiStore((s) => s.available);
+  const open = useAskAiStore((s) => s.open);
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
+  const [failed, setFailed] = useState(false);
 
   // The mount loads the changes dialog lazily too: start both loads together.
   useEffect(() => {
@@ -24,16 +25,16 @@ export function LazyAskAiMount(props: AskAiMountProps) {
   }, [changesLink]);
 
   if (!available && !changesLink) return null;
-  const mount = (
-    <Suspense fallback={null}>
-      <AskAiMount {...props} />
-    </Suspense>
-  );
-  // A changes link waits on a dialog, so a miss shows the panel error with its retry.
-  // Without one, the closed mount renders nothing, and so does a miss.
-  return changesLink ? (
-    <PanelErrorBoundary panelName="Ask AI changes">{mount}</PanelErrorBoundary>
-  ) : (
-    <BackgroundMountBoundary mountName="AskAiMount">{mount}</BackgroundMountBoundary>
+  // A closed mount shows nothing, so a failed one stays out of sight until Ask AI opens.
+  if (failed && !open && !changesLink) return null;
+  return (
+    <PanelErrorBoundary
+      panelName={changesLink ? 'Ask AI changes' : 'Ask AI'}
+      onError={() => setFailed(true)}
+    >
+      <Suspense fallback={null}>
+        <AskAiMount {...props} />
+      </Suspense>
+    </PanelErrorBoundary>
   );
 }

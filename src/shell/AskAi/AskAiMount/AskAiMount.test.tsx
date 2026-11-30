@@ -112,6 +112,26 @@ describe('AskAiMount', () => {
     expect(opener).toHaveFocus();
   });
 
+  it('gives focus back on close when Ask AI opened before this mount loaded', async () => {
+    function Page({ mounted }: { readonly mounted: boolean }) {
+      return (
+        <>
+          <button type="button">Opener</button>
+          {mounted && <AskAiMount variant="tablet" mode="layout" />}
+        </>
+      );
+    }
+    const { rerender } = render(<Page mounted={false} />);
+    const opener = screen.getByRole('button', { name: 'Opener' });
+    opener.focus();
+    act(() => useAskAiStore.getState().setOpen(true));
+    rerender(<Page mounted />);
+    await screen.findByRole('dialog', { name: 'Ask AI' });
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
   it('keeps keys in the overlay from the editor shortcuts behind it, and Escape still closes it', async () => {
     const editor = vi.fn();
     window.addEventListener('keydown', editor);

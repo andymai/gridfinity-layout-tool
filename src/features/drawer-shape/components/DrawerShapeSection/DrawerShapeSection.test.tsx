@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { resetAllStores } from '@/test/testUtils';
 import type { DrawerOutline } from '@/core/types';
+import type * as PenShapeDialogModule from '../PenShapeDialog/PenShapeDialog';
 import { DrawerShapeSection } from './DrawerShapeSection';
 
 vi.mock('@/i18n', () => ({
@@ -14,6 +15,17 @@ const mockSetDrawerOutline = vi.fn(() => ({ ok: true, value: undefined }));
 vi.mock('@/shared/contexts/MutationsContext', () => ({
   useMutations: () => ({ setDrawerOutline: mockSetDrawerOutline }),
 }));
+
+const pen = vi.hoisted(() => ({ throws: false }));
+vi.mock('../PenShapeDialog/PenShapeDialog', async (importOriginal) => {
+  const real = await importOriginal<typeof PenShapeDialogModule>();
+  return {
+    PenShapeDialog: (props: Parameters<typeof real.PenShapeDialog>[0]) => {
+      if (pen.throws) throw new Error('pen editor failed');
+      return <real.PenShapeDialog {...props} />;
+    },
+  };
+});
 
 const U = 42;
 const L_OUTLINE: DrawerOutline = {
@@ -31,6 +43,7 @@ describe('DrawerShapeSection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetAllStores();
+    pen.throws = false;
   });
 
   it('shows the toggle unchecked for rectangular drawers', () => {
@@ -88,6 +101,17 @@ describe('DrawerShapeSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
     expect(await screen.findByText('drawerShape.penTitle')).toBeInTheDocument();
+  });
+
+  it('keeps the section when the pen editor fails to load', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    pen.throws = true;
+    render(<DrawerShapeSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'drawerShape.actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'drawerShape.penOpen' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('drawerShape.penTitle');
+    expect(screen.getByRole('switch', { name: 'drawerShape.toggle' })).toBeInTheDocument();
+    vi.mocked(console.error).mockRestore();
   });
 
   // The trigger sits inside the row; a click on it must not reach the row's

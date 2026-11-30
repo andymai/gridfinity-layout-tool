@@ -3,6 +3,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { ConfirmDialog } from '@/shared/components';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { useLayoutStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useMutations } from '@/shared/contexts/MutationsContext';
@@ -91,9 +92,11 @@ export function DrawerShapeSection({ variant = 'desktop' }: DrawerShapeSectionPr
       <ShapeEditorDialog open={editorOpen} onClose={() => setEditorOpen(false)} />
       <CornerCutsDialog open={cornersOpen} onClose={() => setCornersOpen(false)} />
       {penLoaded && (
-        <Suspense fallback={<LoadingFallback variant="overlay" />}>
-          <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
-        </Suspense>
+        <PanelErrorBoundary panelName={t('drawerShape.penTitle')}>
+          <Suspense fallback={<LoadingFallback variant="overlay" />}>
+            <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+          </Suspense>
+        </PanelErrorBoundary>
       )}
       <ConfirmDialog
         isOpen={confirmReset}

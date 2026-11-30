@@ -67,7 +67,7 @@ describe('LazyAskAiMount', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI changes');
   });
 
-  it('renders nothing when the mount fails without a #changes= link', async () => {
+  it('hides a failed mount while Ask AI is closed, and shows the panel error once it opens', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     loads.mountThrows = true;
     useAskAiStore.setState({ available: true });
@@ -75,5 +75,18 @@ describe('LazyAskAiMount', () => {
     await act(async () => {});
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI');
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps a loaded mount mounted as Ask AI opens and closes', async () => {
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    const mount = await screen.findByTestId('mount');
+    act(() => useAskAiStore.getState().setOpen(true));
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.getByTestId('mount')).toBe(mount);
   });
 });

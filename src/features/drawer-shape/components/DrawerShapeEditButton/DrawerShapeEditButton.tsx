@@ -4,6 +4,7 @@ import { ChevronDownIcon, PencilIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { trackDrawerShapeEditorOpened } from '@/shared/analytics/posthog';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { CornerCutsDialog } from '../CornerCutsDialog/CornerCutsDialog';
 import { LazyPenShapeDialog } from '../PenShapeDialog/lazyPenShapeDialog';
 import { CornerCutIcon } from '../DrawerShapeActionsMenu/DrawerShapeActionsMenu';
@@ -91,9 +92,11 @@ export function DrawerShapeEditButton({ disabledReason }: DrawerShapeEditButtonP
 
       <CornerCutsDialog open={cornersOpen} onClose={() => setCornersOpen(false)} />
       {penLoaded && (
-        <Suspense fallback={<LoadingFallback variant="overlay" />}>
-          <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
-        </Suspense>
+        <PanelErrorBoundary panelName={t('drawerShape.penTitle')}>
+          <Suspense fallback={<LoadingFallback variant="overlay" />}>
+            <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+          </Suspense>
+        </PanelErrorBoundary>
       )}
     </div>
   );
