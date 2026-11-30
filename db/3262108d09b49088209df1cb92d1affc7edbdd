@@ -1,0 +1,27 @@
+src/shared/outlineCleanup/inwardDeviation.test.ts
+  s_cbdce95362cca9::t_4011b1f0568575 498-512
+  s_cbdce95362cca9::t_d08256d4d9dae1 3,486-497,513-516
+src/shell/AskAi/adapters/cutoutRules.test.ts
+  s_cbdce95362cca9::t_4011b1f0568575 700-712
+src/agent/reader/cutoutSmooth.ts
+  s_cbdce95362cca9::t_a855bd5c0dd221 31,116
+src/shared/outlineCleanup/inwardDeviation.ts
+  s_cbdce95362cca9::t_a855bd5c0dd221 30-31,261-279,281-282,285-286,290,292-294,602,609-616
+  s_cbdce95362cca9::t_cd9636420fd4d9 288,291,295
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "db3262108d09b49088209df1cb92d1affc7edbdd",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
