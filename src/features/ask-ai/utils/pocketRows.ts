@@ -5,6 +5,7 @@ import type { CutoutArrayConfig } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+import { ringBounds, rotateAbout } from '@/shared/utils/cutoutOutline';
 
 /** One pocket that a change adds, changes or removes, as the card lists it. */
 export interface PocketChangeRow {
@@ -206,12 +207,16 @@ const at = (pocket: Pocket, field: string): number => {
 function footprintOf(parts: readonly Pocket[], t: TFunction): string {
   const boxes = parts.map((p) => {
     const pad = at(p, 'clearance');
-    return [
-      at(p, 'x') - pad,
-      at(p, 'y') - pad,
-      at(p, 'x') + at(p, 'width') + pad,
-      at(p, 'y') + at(p, 'depth') + pad,
-    ];
+    const [x, y, w, d] = [at(p, 'x'), at(p, 'y'), at(p, 'width'), at(p, 'depth')];
+    const turned = ringBounds(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + d],
+        [x, y + d],
+      ].map(([px, py]) => rotateAbout(px, py, x + w / 2, y + d / 2, at(p, 'rotation')))
+    );
+    return [turned.minX - pad, turned.minY - pad, turned.maxX + pad, turned.maxY + pad];
   });
   const minX = Math.min(...boxes.map((b) => b[0]));
   const minY = Math.min(...boxes.map((b) => b[1]));
