@@ -1,0 +1,23 @@
+src/features/bin-designer/store/designer.test.ts
+  s_cbdce95362cca9::t_34769c279facf0 476
+api/lib/designerValidation.test.ts
+  s_cbdce95362cca9::t_4def0a0978c63b 1233
+src/features/generation/worker/generators/scenarios/customShape.ts
+  s_cbdce95362cca9::t_a16c4b3c3a28ba 458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d67e7101c5c9647b3b644e671dc59392790e50c5",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
