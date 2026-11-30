@@ -64,7 +64,7 @@ type Settings = Record<string, unknown>;
 
 /** The designer's rules for a design change, as the app builds them. */
 type DesignRules = Readonly<
-  Record<'migrate' | 'check' | 'defaults' | 'write' | 'limits' | 'keys', unknown>
+  Record<'migrate' | 'check' | 'defaults' | 'write' | 'limits' | 'shape', unknown>
 >;
 
 interface DesignChangeCode {
