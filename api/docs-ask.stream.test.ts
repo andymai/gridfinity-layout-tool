@@ -398,8 +398,9 @@ describe('docs-ask streaming', () => {
   });
 
   // The model sees the system prompt with the page map, the tools and the
-  // messages; runAgent builds its request from these alone. The hash is the
-  // same request on main at 8869957618, before the docs could offer changes.
+  // messages; runAgent builds its request from these alone. The hash pins the
+  // docs request: only a change to the docs door's own prompt or tools may
+  // move it, never work on the app door.
   it('sends the model the docs request of main, byte for byte, while the app door is off', async () => {
     let seen: AgentOptions | null = null;
     mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
@@ -415,7 +416,7 @@ describe('docs-ask streaming', () => {
       messages: options?.messages,
     });
     expect(createHash('sha256').update(request).digest('hex')).toBe(
-      'f5d05f2c567ca9dda340920460a3620f455b7f62c18799f92058aed58cdbe1b2'
+      '6a5260031956473e4543111f170bff97cc7c361a3284f3ec11cc41173d61ea10'
     );
   });
 

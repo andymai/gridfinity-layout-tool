@@ -28,7 +28,7 @@ export async function importPlanLink(
       errors: error.kind === 'invalid' ? [...error.issues] : ['The plan link is damaged.'],
     };
   }
-  const built = buildPlanLayout(decoded.value);
+  const built = buildPlanLayout(decoded.value.input, decoded.value.arrangement);
   if (!isOk(built)) return { layout: null, errors: [getUserMessage(built.error)] };
   return importLayoutJSON(JSON.stringify(built.value.layout));
 }

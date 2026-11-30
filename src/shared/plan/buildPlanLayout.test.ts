@@ -4,11 +4,11 @@ import { isOk } from '@/core/result';
 import { importLayoutJSON } from '@/core/storage/ShareService';
 import { footprintsOverlap } from '@/shared/utils/collision';
 import { buildPlanLayout } from './buildPlanLayout';
-import type { PlanResult } from './buildPlanLayout';
+import type { PlanArrangement, PlanResult } from './buildPlanLayout';
 import { planInput } from './planInput';
 
-function plan(value: unknown): PlanResult {
-  const built = buildPlanLayout(planInput.parse(value));
+function plan(value: unknown, arrangement?: PlanArrangement): PlanResult {
+  const built = buildPlanLayout(planInput.parse(value), arrangement);
   if (!isOk(built)) throw new Error(JSON.stringify(built.error));
   return built.value;
 }
@@ -51,10 +51,32 @@ describe('buildPlanLayout', () => {
     ).toEqual(['2 mm', '2.5 mm']);
   });
 
-  it('places the largest bins first, in a fixed order', () => {
-    const result = plan(screwDrawer);
-    expect(result.placed[0]).toMatchObject({ label: 'Drill bits', x: 0, y: 0 });
-    expect(JSON.stringify(plan(screwDrawer))).toBe(JSON.stringify(result));
+  // The placements that plan links before v3 opened to, so their answers' maps still match.
+  it.each([
+    [
+      screwDrawer,
+      'Drill bits 0,0 2x2; Hex keys 2,0 3x1; M3 5,0 1x1; M3 6,0 1x1; M3 7,0 1x1; M3 8,0 1x1; M3 2,1 1x1; M3 3,1 1x1',
+      [],
+    ],
+    [
+      {
+        grid: { width: 6, depth: 4, height: 12 },
+        bins: [
+          { label: 'Base', width: 2, depth: 2, height: 3, count: 3 },
+          { label: 'Tray', width: 2, depth: 2, height: 2, layer: 2, count: 2 },
+          { label: 'Wide', width: 4, depth: 2, height: 2, layer: 2 },
+        ],
+      },
+      'Base 0,0 2x2; Base 2,0 2x2; Base 4,0 2x2; Wide 0,0 4x2; Tray 4,0 2x2',
+      [{ label: 'Tray', layer: 2, reason: 'no-support' }],
+    ],
+  ])('keeps the largest-first placement of older links', (input, placements, stashed) => {
+    const result = plan(input, 'largest-first');
+    expect(
+      result.placed.map((b) => `${b.label} ${b.x},${b.y} ${b.width}x${b.depth}`).join('; ')
+    ).toBe(placements);
+    expect(result.stashed).toEqual(stashed);
+    expect(result.splits).toEqual([]);
   });
 
   it('stashes what does not fit, with the reason', () => {
@@ -201,4 +223,29 @@ describe('buildPlanLayout', () => {
     expect(result.placed).toHaveLength(60);
     expect(performance.now() - started).toBeLessThan(5000);
   });
+
+  it.each(['zones', 'largest-first'] as const)(
+    'stays quick, %s, when upper bins fit the drawer but not the stack',
+    (arrangement) => {
+      const started = performance.now();
+      const result = plan(
+        {
+          grid: { width: 50, depth: 50, height: 50 },
+          bins: [
+            { label: 'Base', width: 50, depth: 50, height: 30 },
+            ...Array.from({ length: 59 }, (_, i) => ({
+              label: `Top ${i}`,
+              width: 0.5,
+              depth: 1 + 0.5 * (i % 2),
+              height: 21 + (i % 30),
+              layer: 2,
+            })),
+          ],
+        },
+        arrangement
+      );
+      expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('no-room'));
+      expect(performance.now() - started).toBeLessThan(5000);
+    }
+  );
 });

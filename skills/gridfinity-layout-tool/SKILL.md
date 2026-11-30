@@ -23,7 +23,7 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 3. Make a list of the things to store. For each kind of thing, choose one bin: the footprint of the thing plus room for fingers, in whole or half grid units.
 4. For common items such as "M3 screws", call `bin_size_for` with the labels first. Its size is a habit of other makers, not a fact about the item.
 5. Keep each bin at or below the tallest height for a stack of 1. When bins stack in two layers, use the height for a stack of 2. It applies to every bin in the stack, the lower one too.
-6. Call `plan_layout` with the bins, and with the drawer measurement or, without one, the `grid`. Give a `count` for repeated bins, and `categories` to color groups of bins.
+6. Call `plan_layout` with the bins, and with the drawer measurement or, without one, the `grid`. Give a `count` for repeated bins, and `categories` to group bins into blocks. Give a `use` for a bin that the person takes from every day, or only now and then.
 7. Read the result. It names the bins that it placed, and the bins that went to the stash because they did not fit.
 8. If bins went to the stash, tell the person and offer a change: smaller bins, fewer bins or a second layer. Then call `plan_layout` again.
 9. Give the person the link from the result, unchanged. It opens the plan in the layout editor. To keep the plan, they click **Save to My Layouts** in the banner at the top.

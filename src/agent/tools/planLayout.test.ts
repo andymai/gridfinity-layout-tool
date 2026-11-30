@@ -23,7 +23,7 @@ describe('runPlanLayout', () => {
       'In the stash, not placed: Extra (no room left on its layer).'
     );
     expect(result.plan?.stashed).toEqual([{ label: 'Extra', reason: 'no room left on its layer' }]);
-    expect(result.plan?.link).toMatch(/^https:\/\/example\.test\/#plan=v1\./);
+    expect(result.plan?.link).toMatch(/^https:\/\/example\.test\/#plan=v3\./);
   });
 
   it('names the categories with their colors when the plan gives them', () => {
@@ -33,6 +33,39 @@ describe('runPlanLayout', () => {
     );
     expect(result.content).toContain(
       'Categories and their colors: Meters (coral), Probes (orange).'
+    );
+  });
+
+  it('names a category that no single block holds, and the free space', () => {
+    const result = runPlanLayout(
+      planInput.parse({
+        grid: { width: 4, depth: 4 },
+        categories: ['Boxes', 'Cubes'],
+        bins: [
+          { label: 'Box', width: 3, depth: 3, height: 3, category: 'Boxes', use: 'everyday' },
+          { label: 'Cube', width: 1, depth: 1, height: 3, category: 'Cubes', count: 6 },
+        ],
+      }),
+      context
+    );
+    expect(result.content).toContain(
+      'No single block held each of these categories, so the plan splits them: Cubes in 2 blocks.'
+    );
+    expect(result.content).toContain(
+      'Free on layer 1: 1 of 16 grid cells; the largest free area is 1 x 1 units.'
+    );
+    const unnamed = runPlanLayout(
+      planInput.parse({
+        grid: { width: 4, depth: 4 },
+        bins: [
+          { label: 'Box', width: 3, depth: 3, height: 3 },
+          { label: 'Cube', width: 1, depth: 1, height: 3, count: 6 },
+        ],
+      }),
+      context
+    );
+    expect(unnamed.content).toMatch(
+      /No single block held all the bins, so the plan splits them: layer 1 in \d blocks\./
     );
   });
 
@@ -51,7 +84,7 @@ describe('runPlanLayout', () => {
         'Planned "Drawer plan" on a 13 x 11 unit grid.',
         'Drawer 560 x 470 x 95 mm: the baseplate pads 7 mm at each side and 4 mm at the front and the back.',
         'No bins: the plan opens the empty drawer.',
-        'Free on layer 1: 143 of 143 grid cells.',
+        'Free on layer 1: 143 of 143 grid cells; the largest free area is 13 x 11 units.',
       ].join('\n')
     );
     expect(result.plan).toMatchObject({ grid: { width: 13, depth: 11 }, bins: [], stashed: [] });
@@ -96,7 +129,7 @@ describe('the drawer of a drawer-size answer', () => {
   async function opened(link: string): Promise<Layout> {
     const decoded = await decodePlanLink(link.split(PLAN_HASH_PREFIX)[1] ?? '');
     if (!isOk(decoded)) throw new Error(JSON.stringify(decoded.error));
-    const built = buildPlanLayout(decoded.value);
+    const built = buildPlanLayout(decoded.value.input, decoded.value.arrangement);
     if (!isOk(built)) throw new Error(JSON.stringify(built.error));
     return built.value.layout;
   }
