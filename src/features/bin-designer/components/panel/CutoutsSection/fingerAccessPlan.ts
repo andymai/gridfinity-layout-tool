@@ -7,7 +7,7 @@
 import type { Cutout } from '@/features/bin-designer/types';
 import { maxEntryChamfer } from '@/features/bin-designer/types';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
-import { cutoutOutlineRing, meshOutlineRings } from '@/shared/utils/cutoutOutline';
+import { cutoutOutlineRing, meshOutlineRings, trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import { FINGER_WIDTH_MM } from '@/shared/utils/fingerAccess';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
@@ -93,6 +93,9 @@ function pocketOutline(
   if (pocket.shape === 'path') {
     const cut = pathCutoutCut(pocket, clearance, 0);
     if (cut) return { rings: [cut.base.map((p) => ({ x: p.x, y: p.y }))], pad: 0 };
+  } else if (pocket.shape === 'trapezoid') {
+    const ring = trapezoidRing(centred, clearance / 2);
+    if (ring) return { rings: [ring.map(([x, y]) => ({ x, y }))], pad: 0 };
   } else {
     const ring = cutoutOutlineRing({
       ...pocket,

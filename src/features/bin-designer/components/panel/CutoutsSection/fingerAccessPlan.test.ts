@@ -137,6 +137,24 @@ describe('planFingerAccess', () => {
     }
   });
 
+  // Each edge of a trapezoid moves out by half its clearance, so its side is
+  // 30 mm from its centre line, plus 1 mm square to the slant.
+  it("straddles a trapezoid's side where the clearance puts it", () => {
+    const wide = pocket({
+      shape: 'trapezoid',
+      y: 10,
+      width: 80,
+      depth: 100,
+      taper: 0.5,
+      clearance: 2,
+    });
+    const plan = planFingerAccess(wide, BOARD, MAX_CUT);
+    expect(plan).not.toBeNull();
+    if (!plan) return;
+    const slope = (40 - 80) / 2 / 100;
+    expect(centre(wide).x - centre(plan).x).toBeCloseTo(30 + Math.hypot(1, slope), 1);
+  });
+
   it('runs across a tall pocket from its side', () => {
     const plan = planFingerAccess(pocket({ x: 40, y: 20, width: 24, depth: 60 }), BOARD, MAX_CUT);
     expect(plan).toMatchObject({ width: FINGER_LENGTH_MM, depth: FINGER_WIDTH_MM });
