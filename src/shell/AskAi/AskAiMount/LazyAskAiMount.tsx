@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
@@ -6,6 +6,13 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import type { AskAiMountProps } from './AskAiMount';
 
 const AskAiMount = lazyWithRetry(() => import('./AskAiMount').then(namedExport('AskAiMount')));
+
+// Commits only together with the mount beside it in one Suspense, so its effect
+// tells that the mount rendered.
+function OnMounted({ onMounted }: { readonly onMounted: () => void }) {
+  useEffect(onMounted, [onMounted]);
+  return null;
+}
 
 /**
  * Loads the Ask AI mount only when it can show something: the server turned
@@ -18,6 +25,7 @@ export function LazyAskAiMount(props: AskAiMountProps) {
   const open = useAskAiStore((s) => s.open);
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
   const [failed, setFailed] = useState(false);
+  const recovered = useCallback(() => setFailed(false), []);
 
   // The mount loads the changes dialog lazily too: start both loads together.
   useEffect(() => {
@@ -34,6 +42,7 @@ export function LazyAskAiMount(props: AskAiMountProps) {
     >
       <Suspense fallback={null}>
         <AskAiMount {...props} />
+        <OnMounted onMounted={recovered} />
       </Suspense>
     </PanelErrorBoundary>
   );

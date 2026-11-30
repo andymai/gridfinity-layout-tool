@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
 import { LazyAskAiMount } from './LazyAskAiMount';
@@ -79,6 +79,21 @@ describe('LazyAskAiMount', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI');
     act(() => useAskAiStore.getState().setOpen(false));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('keeps the mount mounted after a Retry that loads it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('alert');
+    loads.mountThrows = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const mount = await screen.findByTestId('mount');
+    act(() => useAskAiStore.getState().setOpen(false));
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(screen.getByTestId('mount')).toBe(mount);
   });
 
   it('keeps a loaded mount mounted as Ask AI opens and closes', async () => {

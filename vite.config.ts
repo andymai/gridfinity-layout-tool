@@ -45,8 +45,8 @@ const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
 const precachedChunks = new Set<string>();
 const precachedAssets = new Set<string>();
 
-// Everyday surfaces that load on first use, off first paint, yet stay in the
-// precache, so an installed app still opens them offline. The build fails when
+// Surfaces that load on first use, off first paint, yet stay in the precache,
+// so an installed app still opens them offline. The build fails when
 // one of them lands in the startup chunk: a barrel re-export that startup code
 // imports does that silently.
 const PRECACHED_LAZY_MODULES = [
@@ -55,6 +55,7 @@ const PRECACHED_LAZY_MODULES = [
   'src/shell/Modals/SettingsModal/SettingsModal.tsx',
   'src/features/layout-library/components/LayoutManagerModal/index.tsx',
   'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
 ].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
 
 const collectPrecachedChunks = (): PluginOption => ({
