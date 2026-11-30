@@ -40,6 +40,7 @@ import { MobileTitleBar } from './MobileTitleBar';
 import { ShareLoadingBanner } from './ShareLoadingBanner';
 import { FractionalEdgeMismatchBanner } from './FractionalEdgeMismatchBanner';
 import { RemixBanner } from './RemixBanner';
+import { RestoreFailedBanner } from './RestoreFailedBanner';
 import { useDesignNameEditor } from './useDesignNameEditor';
 import { useShareLoading } from './useShareLoading';
 import { useFractionalEdgeMismatch } from './useFractionalEdgeMismatch';
@@ -53,9 +54,8 @@ import type { AskAiSlots } from '@/shared/types/askAiSlots';
  * and open the export flow.
  */
 export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
-  // Initialize designer - ensures we always have an active design
   // Must be called before useAutoSave to set currentDesignId
-  useDesignerInit();
+  const restore = useDesignerInit();
 
   // Handle createFrom=bin URL params (must run after init, before generation)
   useCreateFromBin();
@@ -137,6 +137,10 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
         nameEditor={nameEditor}
         AskAiButton={AskAiButton}
       />
+
+      {restore.restoreFailed && (
+        <RestoreFailedBanner retrying={restore.retrying} onRetry={restore.retry} />
+      )}
 
       {shareLoading && <ShareLoadingBanner />}
 

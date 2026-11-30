@@ -58,6 +58,7 @@ describe('transcriptOf', () => {
       },
       { messages: [], command: { name: 'check', mode: 'designer', findings: [] } },
       { messages: asked('Tidy my pockets.', 'Packed.'), command: { name: 'arrange' } },
+      { messages: asked('Clean the wrench.', 'Smoothed.'), command: { name: 'smooth' } },
     ]);
     expect(transcript.split('\n\n')).toEqual([
       'Reader: Check my layout.',
@@ -71,6 +72,9 @@ describe('transcriptOf', () => {
       'Reader: Tidy my pockets.',
       'The reader ran /arrange.',
       'Ask AI: Packed.',
+      'Reader: Clean the wrench.',
+      'The reader ran /smooth.',
+      'Ask AI: Smoothed.',
     ]);
   });
 });

@@ -198,33 +198,45 @@ export function holderMeshHashes(holder: MeshHolder): string[] {
   return holderRefs(holder).map((ref) => ref.hash);
 }
 
-const loadingOutlines = new Set<string>();
+// The read of each hash in flight, which a later caller waits on rather than starting its own.
+const loadingOutlines = new Map<string, Promise<void>>();
 // Asked for while a read of them ran, which may have found the file missing
 // just before it arrived: that read goes again.
 const outlinesAskedAgain = new Set<string>();
 
-/** Read the outlines of every ref not yet on this thread; a file this device lacks stays pending. */
+async function readOutlines(hash: string): Promise<void> {
+  try {
+    do {
+      outlinesAskedAgain.delete(hash);
+      const bytes = await getMeshFile(hash);
+      const parsed = bytes ? parseMeshFile(bytes) : null;
+      if (parsed && !isErr(parsed)) setMeshOutlines(hash, parsed.value.outlines);
+    } while (outlinesAskedAgain.has(hash) && !hasMeshOutlines(hash));
+  } finally {
+    loadingOutlines.delete(hash);
+    outlinesAskedAgain.delete(hash);
+  }
+}
+
+/**
+ * Read the outlines of every ref not yet on this thread, and wait for the reads
+ * already in flight; a file this device lacks stays pending.
+ */
 export async function loadMeshOutlines(entries: Iterable<MeshAssetEntry>): Promise<void> {
-  const wanted = [...entries].filter((e): e is MeshAssetRef => {
-    if (!isEntry(e) || !isMeshAssetRef(e) || hasMeshOutlines(e.hash)) return false;
-    if (!loadingOutlines.has(e.hash)) return true;
-    outlinesAskedAgain.add(e.hash);
-    return false;
-  });
-  await Promise.all(
-    wanted.map(async ({ hash }) => {
-      loadingOutlines.add(hash);
-      try {
-        do {
-          outlinesAskedAgain.delete(hash);
-          const bytes = await getMeshFile(hash);
-          const parsed = bytes ? parseMeshFile(bytes) : null;
-          if (parsed && !isErr(parsed)) setMeshOutlines(hash, parsed.value.outlines);
-        } while (outlinesAskedAgain.has(hash) && !hasMeshOutlines(hash));
-      } finally {
-        loadingOutlines.delete(hash);
-        outlinesAskedAgain.delete(hash);
-      }
-    })
-  );
+  const reads = new Map<string, Promise<void>>();
+  for (const e of entries) {
+    if (!isEntry(e) || !isMeshAssetRef(e) || hasMeshOutlines(e.hash) || reads.has(e.hash)) {
+      continue;
+    }
+    const running = loadingOutlines.get(e.hash);
+    if (running) {
+      outlinesAskedAgain.add(e.hash);
+      reads.set(e.hash, running);
+      continue;
+    }
+    const read = readOutlines(e.hash);
+    loadingOutlines.set(e.hash, read);
+    reads.set(e.hash, read);
+  }
+  await Promise.all(reads.values());
 }
