@@ -29,8 +29,12 @@ export interface ZoneBudget {
   left: number;
 }
 
-/** Thrown when a search spends its whole budget. */
-export class ZoneBudgetSpent extends Error {}
+/**
+ * Thrown when a search spends its whole budget, or when the app's own check
+ * refuses a spot that the cell grid allowed. The caller places the bins
+ * another way.
+ */
+export class ZoneSearchStopped extends Error {}
 
 /** Roughly what one `accepts` call and one bin of a row-up cost, in cells scanned. */
 const ACCEPT_COST = 5000;
@@ -38,7 +42,7 @@ const ROW_COST = 20;
 
 function spend(budget: ZoneBudget, units: number): void {
   budget.left -= units;
-  if (budget.left < 0) throw new ZoneBudgetSpent('The zone search ran out of work budget.');
+  if (budget.left < 0) throw new ZoneSearchStopped('The zone search ran out of work budget.');
 }
 
 export interface ZoneSpace {
@@ -208,16 +212,23 @@ function sat(state: State, space: ZoneSpace, level: number, relaxed: boolean): U
   return sums;
 }
 
-/** The front-most, then left-most, spot where the whole block rests on one flat level. */
+/**
+ * The front-most (or, `fromBack`, the back-most), then left-most, spot where
+ * the whole block rests on one flat level. The cell grid holds every rule
+ * that a plan bin meets, so `verify` runs the app's own check only on the
+ * drawers that a search keeps.
+ */
 function firstFit(
   state: State,
   space: ZoneSpace,
   block: Arrangement,
-  relaxed = false
+  { relaxed = false, fromBack = false } = {}
 ): { x: number; y: number } | null {
   const { cols, rows } = space;
   const tallest = Math.max(...block.spots.map((s) => s.item.height));
-  for (let y = 0; y + block.depth <= rows; y++) {
+  const last = rows - block.depth;
+  for (let row = 0; row <= last; row++) {
+    const y = fromBack ? last - row : row;
     spend(space.budget, cols - block.width + 1);
     for (let x = 0; x + block.width <= cols; x++) {
       const at = y * cols + x;
@@ -232,19 +243,21 @@ function firstFit(
         sums[y * (cols + 1) + x1] -
         sums[y1 * (cols + 1) + x] +
         sums[y * (cols + 1) + x];
-      if (open !== block.width * block.depth) continue;
-      const accepted = block.spots.every((s) => {
-        spend(space.budget, ACCEPT_COST);
-        return space.accepts(
-          s.item,
-          { x: x + s.x, y: y + s.y, width: s.width, depth: s.depth },
-          state.placed
-        );
-      });
-      if (accepted) return { x, y };
+      if (open === block.width * block.depth) return { x, y };
     }
   }
   return null;
+}
+
+/** Runs the app's own check on the bins placed from `from` on, beside the bins before them. */
+function verify(state: State, space: ZoneSpace, from: number): void {
+  const before = state.placed.slice(0, from);
+  for (const { item, rect } of state.placed.slice(from)) {
+    spend(space.budget, ACCEPT_COST);
+    if (!space.accepts(item, rect, before)) {
+      throw new ZoneSearchStopped('The cell grid and the placement check disagree.');
+    }
+  }
 }
 
 function cloneState(state: State, space: ZoneSpace): State {
@@ -308,7 +321,8 @@ function placeInParts(
   state: State,
   space: ZoneSpace,
   items: readonly ZoneItem[],
-  group: number
+  group: number,
+  fromBack: boolean
 ): void {
   let rest = [...items];
   while (rest.length > 0) {
@@ -318,7 +332,7 @@ function placeInParts(
       let found: { x: number; y: number } | null = null;
       while (lo < hi) {
         const mid = Math.ceil((lo + hi) / 2);
-        const at = firstFit(state, space, prefix(block, mid));
+        const at = firstFit(state, space, prefix(block, mid), { fromBack });
         if (at) [lo, found] = [mid, at];
         else hi = mid - 1;
       }
@@ -336,7 +350,7 @@ function placeInParts(
     const [item, ...others] = [...rest].sort(byRank);
     rest = others;
     const fit = arrangements([item], space, true)
-      .map((block) => ({ block, at: firstFit(state, space, block, true) }))
+      .map((block) => ({ block, at: firstFit(state, space, block, { relaxed: true, fromBack }) }))
       .find((candidate) => candidate.at !== null);
     if (fit?.at) placeBlock(state, space, fit.block, fit.at, group);
     else state.unplaced.push(item);
@@ -347,21 +361,23 @@ const xOverlap = (a: CellRect, b: CellRect): boolean => a.x < b.x + b.width && b
 
 /**
  * Lower is better, compared in order: bins left out, extra blocks, a group's
- * less-used bin not wholly behind its more-used one, a taller or less-used
- * bin in front of another, gaps held inside blocks, then how far back and
- * how far right the bins reach.
+ * less-used bin not wholly behind its more-used one, gaps held inside
+ * blocks, a taller or less-used bin in front of another, then how far each
+ * bin sits from its own edge of the drawer (the back for a `back` group, else
+ * the front), and how far right.
  */
-function score(state: State, budget: ZoneBudget): number[] {
+function score(state: State, space: ZoneSpace, back: ReadonlySet<number>): number[] {
   const { placed } = state;
-  spend(budget, placed.length * placed.length);
+  spend(space.budget, placed.length * placed.length);
   let useOrder = 0;
   let inversions = 0;
-  let back = 0;
+  let reach = 0;
   let right = 0;
   for (let i = 0; i < placed.length; i++) {
     const a = placed[i];
     const area = a.rect.width * a.rect.depth;
-    back += area * (2 * a.rect.y + a.rect.depth);
+    const fromEdge = back.has(a.item.group) ? space.rows - a.rect.y - a.rect.depth : a.rect.y;
+    reach += area * (2 * fromEdge + a.rect.depth);
     right += area * (2 * a.rect.x + a.rect.width);
     for (let j = i + 1; j < placed.length; j++) {
       const b = placed[j];
@@ -383,7 +399,7 @@ function score(state: State, budget: ZoneBudget): number[] {
     }
   }
   const extra = [...state.blocks.values()].reduce((sum, n) => sum + n - 1, 0);
-  return [state.unplaced.length, extra, useOrder, state.held, inversions, back, right];
+  return [state.unplaced.length, extra, useOrder, state.held, inversions, reach, right];
 }
 
 const compareScores = (a: readonly number[], b: readonly number[]): number => {
@@ -393,9 +409,10 @@ const compareScores = (a: readonly number[], b: readonly number[]): number => {
 
 /**
  * Packs each group into one block of straight rows where it can. Groups go
- * in order of use, then height, so the everyday and short ones take the
- * front. A beam keeps the best few drawers after each group, by `score`,
- * and all of them come back, best first, so a layer above can choose.
+ * in order of use, then height. A group with more occasional than everyday
+ * bins fills from the back edge, the others from the front. A beam keeps the
+ * best few drawers after each group, by `score`, and all of them come back,
+ * best first, so a layer above can choose.
  */
 export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePack[] {
   const start: State = {
@@ -425,36 +442,40 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
       g - h
   );
 
+  const back = new Set(order.filter(([, m]) => weigh(m, (i) => i.use) > 1).map(([g]) => g));
   let beam: State[] = [start];
   for (const [group, members] of order) {
+    const fromBack = back.has(group);
     const whole = [
       ...frontier(arrangements(members, space, true), space.rows),
       ...(new Set(members.map((m) => m.use)).size > 1
         ? frontier(arrangements(members, space, false), space.rows)
         : []),
     ];
-    const next: { state: State; score: number[] }[] = [];
+    const next: { state: State; score: number[]; from: number }[] = [];
     for (const state of beam) {
+      const from = state.placed.length;
       let any = false;
       for (const block of whole) {
-        const at = firstFit(state, space, block);
+        const at = firstFit(state, space, block, { fromBack });
         if (at === null) continue;
         const child = cloneState(state, space);
         placeBlock(child, space, block, at, group);
-        next.push({ state: child, score: score(child, space.budget) });
+        next.push({ state: child, score: score(child, space, back), from });
         any = true;
       }
       if (!any) {
         const child = cloneState(state, space);
-        placeInParts(child, space, members, group);
-        next.push({ state: child, score: score(child, space.budget) });
+        placeInParts(child, space, members, group, fromBack);
+        next.push({ state: child, score: score(child, space, back), from });
       }
     }
-    beam = next
+    const kept = next
       .map((entry, index) => ({ ...entry, index }))
       .sort((a, b) => compareScores(a.score, b.score) || a.index - b.index)
-      .slice(0, BEAM)
-      .map((entry) => entry.state);
+      .slice(0, BEAM);
+    for (const entry of kept) verify(entry.state, space, entry.from);
+    beam = kept.map((entry) => entry.state);
   }
 
   return beam.map((state) => ({

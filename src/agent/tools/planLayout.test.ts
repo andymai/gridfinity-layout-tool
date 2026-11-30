@@ -54,6 +54,19 @@ describe('runPlanLayout', () => {
     expect(result.content).toContain(
       'Free on layer 1: 1 of 16 grid cells; the largest free area is 1 x 1 units.'
     );
+    const unnamed = runPlanLayout(
+      planInput.parse({
+        grid: { width: 4, depth: 4 },
+        bins: [
+          { label: 'Box', width: 3, depth: 3, height: 3 },
+          { label: 'Cube', width: 1, depth: 1, height: 3, count: 6 },
+        ],
+      }),
+      context
+    );
+    expect(unnamed.content).toMatch(
+      /No single block held all the bins, so the plan splits them: layer 1 in \d blocks\./
+    );
   });
 
   it('names a plan by its content', () => {

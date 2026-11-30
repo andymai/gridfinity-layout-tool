@@ -12,9 +12,10 @@ import { buildDrawerLinkLayout } from '@/shared/utils/drawerLink';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
 import type { FitRect } from '@/shared/utils/findFirstFit';
 import { findUnevenlySupported, resolveRestingStack } from '@/shared/utils/restingStack';
-import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
+import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { PlanBin, PlanInput } from './planInput';
-import { ZoneBudgetSpent, packZones } from './zonePack';
+import { drawerCells, restingLevels, roomFor } from './planCells';
+import { ZoneSearchStopped, packZones } from './zonePack';
 import type { CellRect, ZoneBudget, ZonePack, ZonePlacement } from './zonePack';
 
 const GRID_UNIT_MM = 42;
@@ -192,48 +193,6 @@ function coveredBelow(layout: Layout, layer: number): (rect: FitRect) => boolean
   };
 }
 
-/** For each cell, front-left first: -1 outside the drawer's shape, else 0. */
-function drawerCells(layout: Layout, step: number): Float64Array {
-  const cols = Math.round(layout.drawer.width / step);
-  const rows = Math.round(layout.drawer.depth / step);
-  const cells = new Float64Array(cols * rows);
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const cell = { x: gridUnits(x * step), y: gridUnits(y * step), width: gridUnits(step) };
-      if (!insideDrawer({ ...cell, depth: gridUnits(step) }, layout).valid)
-        cells[y * cols + x] = -1;
-    }
-  }
-  return cells;
-}
-
-/**
- * For each cell of a layer: -1 outside the drawer, else the height that a bin
- * there would rest at, on the plate or on the lower bins.
- */
-function restingLevels(
-  layout: Layout,
-  layer: number,
-  step: number,
-  inside: Float64Array
-): Float64Array {
-  const cols = Math.round(layout.drawer.width / step);
-  const level = inside.slice();
-  if (layer === 1) return level;
-  const lower = new Set(layout.layers.slice(0, layer - 1).map((l) => l.id));
-  const stack = resolveRestingStack(layout.bins, layout.layers);
-  for (const bin of layout.bins) {
-    if (!lower.has(bin.layerId)) continue;
-    const top = stack.bins.get(bin.id)?.stackTop ?? 0;
-    for (let y = Math.round(bin.y / step); y < Math.round((bin.y + bin.depth) / step); y++) {
-      for (let x = Math.round(bin.x / step); x < Math.round((bin.x + bin.width) / step); x++) {
-        if (level[y * cols + x] >= 0) level[y * cols + x] = Math.max(level[y * cols + x], top);
-      }
-    }
-  }
-  return level;
-}
-
 /**
  * The layout that a plan describes: the grid for the drawer, and the bins
  * placed as `arrangement` says. A bin above layer 1 must rest on bins below
@@ -313,12 +272,16 @@ export function placePlanBins(
       !findUnevenlySupported(all, stack).has(candidate.id)
     );
   };
-  const reasonFor = (layout: Layout, unit: Unit): StashReason => {
+  const reasonFor = (
+    layout: Layout,
+    unit: Unit,
+    prefilter?: (rect: FitRect) => boolean
+  ): StashReason => {
     if (unit.bin.height > layout.drawer.height) return 'too-tall';
     const on = layout.layers[unit.layer - 1].id;
     const { width, depth, height } = unit.bin;
     return unit.layer > 1 &&
-      findFirstFit(layout, on, width, depth, heightUnits(height), { step }) !== null
+      findFirstFit(layout, on, width, depth, heightUnits(height), { step, prefilter }) !== null
       ? 'no-support'
       : 'no-room';
   };
@@ -503,11 +466,26 @@ export function placePlanBins(
     }
     best = upward(chosen, 3);
   } catch (error) {
-    if (error instanceof ZoneBudgetSpent) return largestFirst();
+    if (error instanceof ZoneSearchStopped) return largestFirst();
     throw error;
   }
   const left = [...best.left].sort((a, b) => a.layer - b.layer || a.index - b.index);
-  for (const unit of left) toStash(unit, reasonFor(best.layout, unit));
+  // The layout no longer changes, so a size gets one search for its reason,
+  // and the cell grid drops each spot that canPlaceBin would refuse anyway.
+  const reasons = new Map<string, StashReason>();
+  for (const unit of left) {
+    const { width, depth, height } = unit.bin;
+    const key = `${unit.layer}:${width}x${depth}x${height}`;
+    const reason =
+      reasons.get(key) ??
+      reasonFor(
+        best.layout,
+        unit,
+        unit.layer > 1 ? roomFor(best.layout, unit.layer, height, step, inside) : undefined
+      );
+    reasons.set(key, reason);
+    toStash(unit, reason);
+  }
   return {
     layout: { ...best.layout, bins: [...best.layout.bins, ...stash] },
     placed: [...best.placed],

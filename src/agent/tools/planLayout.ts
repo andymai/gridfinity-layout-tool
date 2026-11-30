@@ -113,8 +113,13 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
     );
   }
   if (splits.length > 0) {
+    const named = input.categories !== undefined;
+    const parts = splits.map(
+      (s) =>
+        `${named ? s.category : `layer ${s.layer}`}${named && s.layer > 1 ? ` on layer ${s.layer}` : ''} in ${s.blocks} blocks`
+    );
     lines.push(
-      `No single block held each of these categories, so the plan splits them: ${splits.map((s) => `${s.category}${s.layer > 1 ? ` on layer ${s.layer}` : ''} in ${s.blocks} blocks`).join('; ')}.`
+      `${named ? 'No single block held each of these categories' : 'No single block held all the bins'}, so the plan splits them: ${parts.join('; ')}.`
     );
   }
   const free = largestFree(layout, layerOne, half ? 0.5 : 1);
