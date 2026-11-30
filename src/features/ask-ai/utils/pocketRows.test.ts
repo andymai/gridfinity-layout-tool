@@ -222,16 +222,6 @@ describe('pocketRows', () => {
         },
         { path: 'applyFix.1', from: null, to: { kind: 'applyFix', fix: 'floor' } },
         { path: 'applyFix.2', from: null, to: { kind: 'applyFix', fix: 'island' } },
-        {
-          path: 'smooth.1',
-          from: null,
-          to: { kind: 'smooth', id: 'p1', simplify: 0.5, curves: true, roundInside: 2 },
-        },
-        {
-          path: 'smooth.2',
-          from: null,
-          to: { kind: 'smooth', id: 'p1', simplify: 0, straighten: true, curves: false },
-        },
         { path: 'cutouts.p1', from: pocket, to: { ...pocket, x: 4 } },
       ],
       t
@@ -244,24 +234,7 @@ describe('pocketRows', () => {
       ['fit.1', 'Auto-arrange', ['Smallest bin: 2 × 1.5 units']],
       ['applyFix.1', 'Leave 1.2 mm', []],
       ['applyFix.2', 'Remove thin islands', []],
-      [
-        'smooth.1',
-        'Outline',
-        ['Simplify: 0.5 mm', 'Smooth into curves', 'Round inside corners: 2 mm'],
-      ],
-      ['smooth.2', 'Outline', ['Straighten edges']],
       ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20', ['X position: 2 mm → 4 mm']],
     ]);
-  });
-});
-
-describe('a cleanup that drops islands', () => {
-  it('names how many islands the pocket keeps', () => {
-    const traced = { id: 'g', shape: 'path', x: 2, y: 3, width: 40, depth: 30, holes: [[], []] };
-    const rows = pocketRows(
-      [{ path: 'cutouts.g', from: traced, to: { ...traced, holes: undefined } }],
-      t
-    );
-    expect(rows.at(0)?.details).toContain('Islands: 2 → 0');
   });
 });

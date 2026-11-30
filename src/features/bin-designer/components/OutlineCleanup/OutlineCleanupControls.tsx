@@ -7,7 +7,6 @@ import {
   type MirrorAxisKind,
   type MirrorKeep,
 } from '@/shared/outlineCleanup';
-import { ROUND_MAX_MM, ROUND_STEP_MM, SIMPLIFY_MAX_MM, SIMPLIFY_STEP_MM } from './cleanupFrame';
 
 interface OutlineCleanupControlsProps {
   readonly settings: CleanupSettings;
@@ -35,6 +34,9 @@ const SIDE_KEYS = {
   bottom: 'binDesigner.cutouts.outline.keep.bottom',
 } as const;
 
+const SIMPLIFY_MAX_MM = 2;
+const ROUND_MAX_MM = 5;
+
 export function OutlineCleanupControls({
   settings,
   onChange,
@@ -59,7 +61,7 @@ export function OutlineCleanupControls({
         value={settings.simplify}
         min={0}
         max={SIMPLIFY_MAX_MM}
-        step={SIMPLIFY_STEP_MM}
+        step={0.05}
         unit="mm"
         disabled={disabled}
         onChange={(simplify) => set({ simplify }, false)}
@@ -125,7 +127,7 @@ export function OutlineCleanupControls({
         value={settings.roundInside}
         min={0}
         max={ROUND_MAX_MM}
-        step={ROUND_STEP_MM}
+        step={0.5}
         unit="mm"
         disabled={disabled}
         onChange={(roundInside) => set({ roundInside }, false)}
