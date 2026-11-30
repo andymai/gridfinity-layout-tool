@@ -1,0 +1,29 @@
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_452ff74f258092 168
+content/privacy.md
+  s_cbdce95362cca9::t_990b0e669cbd02 203
+  s_cbdce95362cca9::t_0a3a6b2efea208 49-51
+api/lib/docsAsk/traces.test.ts
+  s_cbdce95362cca9::t_b9d1f76a279d1b 107-136
+public/privacy/index.html
+  s_cbdce95362cca9::t_b0050a4eb539c6 121-122,277
+api/lib/docsAsk/traces.ts
+  s_cbdce95362cca9::t_452ff74f258092 49
+  s_cbdce95362cca9::t_990b0e669cbd02 50-58,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4aa16e521b25f8eabfe37081cb04e8a8b94d2873",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
