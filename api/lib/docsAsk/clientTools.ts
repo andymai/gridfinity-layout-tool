@@ -17,6 +17,7 @@ import {
   formatMySettings,
   formatProposeChanges,
   formatReadMyBaseplate,
+  formatReadMyCutouts,
   formatReadMyDesign,
   formatReadMyLayout,
   myDesignsData,
@@ -26,6 +27,7 @@ import {
   mySettingsData,
   proposeChangesData,
   readMyBaseplateData,
+  readMyCutoutsData,
   readMyDesignData,
   readMyLayoutData,
 } from '../agent/index.js';
@@ -37,6 +39,7 @@ import type {
   MySettingsData,
   ProposeChangesData,
   ReadMyBaseplateData,
+  ReadMyCutoutsData,
   ReadMyDesignData,
   ReadMyLayoutData,
 } from '../agent/index.js';
@@ -176,6 +179,16 @@ const APP_READS: readonly (readonly [string, ClientTool])[] = [
       step: { key: 'readBaseplate' },
       output: readMyBaseplateData,
       format: (data) => formatReadMyBaseplate(data as ReadMyBaseplateData),
+    },
+  ],
+  [
+    'read_my_cutouts',
+    {
+      kind: 'yours',
+      label: () => 'Reading the pockets of your design',
+      step: { key: 'readCutouts' },
+      output: readMyCutoutsData,
+      format: (data) => formatReadMyCutouts(data as ReadMyCutoutsData),
     },
   ],
 ];

@@ -25,6 +25,7 @@ const DONE: Record<Exclude<Did, 'docs'>, string> = {
 const YOURS: Readonly<Record<string, Did>> = {
   listDesigns: 'design',
   readDesign: 'design',
+  readCutouts: 'design',
   readBaseplate: 'baseplate',
 };
 

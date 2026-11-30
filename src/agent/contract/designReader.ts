@@ -10,6 +10,7 @@ export const DESIGN_READER_TOOL_NAMES = [
   'list_my_designs',
   'read_my_design',
   'read_my_baseplate',
+  'read_my_cutouts',
 ] as const;
 export type DesignReaderToolName = (typeof DESIGN_READER_TOOL_NAMES)[number];
 

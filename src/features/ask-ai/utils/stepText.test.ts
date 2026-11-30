@@ -33,11 +33,22 @@ describe('stepSentence', () => {
     const read = (key: string): Step => ({ ...step('yours'), id: key, key });
     expect(
       stepSentence(
-        [read('readLayout'), read('readDesign'), read('listDesigns'), read('readBaseplate')],
+        [
+          read('readLayout'),
+          read('readDesign'),
+          read('listDesigns'),
+          read('readBaseplate'),
+          read('readCutouts'),
+        ],
         english,
         'en'
       )
     ).toBe('Read your layout, read your design, read your baseplate');
+  });
+
+  it('names a read of the pockets as a read of the design', () => {
+    const read = (key: string): Step => ({ ...step('yours'), id: key, key });
+    expect(stepSentence([read('readCutouts')], english, 'en')).toBe('Read your design');
   });
 
   it('counts the steps that failed, and says nothing without steps', () => {
