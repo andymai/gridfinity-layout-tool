@@ -135,7 +135,8 @@ const recipesOf = (params: Settings): Readonly<Record<string, unknown>> =>
 const find = (params: Settings, id: string): Cutout | undefined =>
   cutoutsOf(params).find((c) => c.id === id);
 
-const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL } = CUTOUT_CHANGE_LIMITS;
+const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL, TAPER } =
+  CUTOUT_CHANGE_LIMITS;
 
 /** Why the value cannot go in `field`, or null when it can. */
 function fieldProblem(field: Field, value: unknown): string | null {
@@ -154,6 +155,11 @@ function fieldProblem(field: Field, value: unknown): string | null {
     return value >= 0 && value < 360
       ? null
       : 'rotation is in degrees, clockwise, from 0 up to but not 360.';
+  }
+  if (field === 'taper') {
+    return Math.abs(value) <= TAPER
+      ? null
+      : `taper is a fraction of the width, from ${-TAPER} to ${TAPER}.`;
   }
   const [min, max] = field === 'cutDepth' ? [DEPTH_MIN_MM, DEPTH_MM] : [SIZE_MIN_MM, SIZE_MM];
   return value >= min && value <= max ? null : `${field} is in mm, from ${min} to ${max}.`;
@@ -359,6 +365,9 @@ function applyChange(
       path,
       reason: `A ${pocket.shape} pocket only moves, turns, takes a depth or a label, or goes, here.`,
     };
+  }
+  if (named === 'taper' && pocket.shape !== 'trapezoid') {
+    return { path, reason: 'Only a trapezoid takes a taper.' };
   }
   if (pocket.shape === 'text' && named === 'cutDepth') {
     return { path, reason: 'A text caption cuts no pocket, so it has no depth.' };

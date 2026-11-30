@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Décalage Y",
   "binDesigner.cutouts.acrossFlats": "Entreplats",
   "binDesigner.cutouts.acrossFlatsInfo": "Largeur entre plats — conforme aux cotes six-pans/Allen",
+  "binDesigner.cutouts.topWidth": "Largeur en haut",
+  "binDesigner.cutouts.bottomWidth": "Largeur en bas",
   "binDesigner.cutouts.addCircle": "Cercle",
   "binDesigner.cutouts.addKnifeSlot": "Fente à couteau",
   "binDesigner.cutouts.addPolygon": "Polygone",

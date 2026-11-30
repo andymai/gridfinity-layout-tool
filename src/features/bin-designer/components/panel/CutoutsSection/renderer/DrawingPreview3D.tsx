@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
 import { DEFAULT_KNIFE_SPEC, DEFAULT_POLYGON_SIDES } from '@/features/bin-designer/types';
 import { regularPolygonPoints, slotCornerRadius } from '@/shared/utils/cutoutPolygon';
+import { trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
 import { knifeSlotOverlayLoops } from './knifeSlotOverlayGeometry';
 
@@ -50,6 +51,14 @@ function buildOutlinePoints2D(
     const poly = regularPolygonPoints(DEFAULT_POLYGON_SIDES, width, depth);
     const pts = poly.map((p) => new THREE.Vector2(cx + p.x, cy + p.y));
     if (poly.length > 0) pts.push(new THREE.Vector2(cx + poly[0].x, cy + poly[0].y));
+    return pts;
+  }
+
+  if (shape === 'trapezoid') {
+    // A new trapezoid takes the default taper and no corner radius.
+    const ring = trapezoidOutline({ width, depth, cornerRadius: 0 }) ?? [];
+    const pts = ring.map((p) => new THREE.Vector2(cx + p.x, cy + p.y));
+    if (ring.length > 0) pts.push(new THREE.Vector2(cx + ring[0].x, cy + ring[0].y));
     return pts;
   }
 

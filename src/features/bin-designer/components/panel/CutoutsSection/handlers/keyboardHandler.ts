@@ -207,7 +207,7 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
       ctx.setMode({ type: 'idle' });
       break;
 
-    // Undo/redo
+    // Undo/redo; a bare Z switches to the trapezoid tool
     case 'z':
       if (mod) {
         e.preventDefault();
@@ -216,6 +216,10 @@ export function handleCutoutKeyDown(e: KeyboardEvent, ctx: KeyboardHandlerContex
         } else {
           ctx.onUndo?.();
         }
+      } else {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        ctx.setMode({ type: 'placing', shape: 'trapezoid' });
       }
       break;
     case 'Z':

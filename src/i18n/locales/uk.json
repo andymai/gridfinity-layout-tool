@@ -851,6 +851,8 @@
   "binDesigner.cutoutTextOffsetY": "Зсув Y",
   "binDesigner.cutouts.acrossFlats": "Розмір під ключ",
   "binDesigner.cutouts.acrossFlatsInfo": "Розмір під ключ — відповідає специфікаціям шестигранника/імбуса",
+  "binDesigner.cutouts.topWidth": "Ширина вгорі",
+  "binDesigner.cutouts.bottomWidth": "Ширина внизу",
   "binDesigner.cutouts.addCircle": "Коло",
   "binDesigner.cutouts.addKnifeSlot": "Проріз для ножа",
   "binDesigner.cutouts.addPolygon": "Багатокутник",

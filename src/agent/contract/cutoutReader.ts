@@ -55,6 +55,11 @@ const pocket = z
     clearance: mm,
     /** The tilt of a leaning pocket, in degrees; its depth runs along the tilt. */
     leanDeg: z.number().min(-90).max(90),
+    /**
+     * A trapezoid's taper: the top end is width × (1 − taper) wide, or the
+     * bottom end width × (1 + taper) when it is negative. Null for any other shape.
+     */
+    taper: z.number().min(-1).max(1).nullable(),
     label: z.string().max(CUTOUT_READER_LIMITS.LABEL),
     group: z.string().max(64).nullable(),
     /** Null for a copy that cuts, else why it cuts nothing. */
@@ -165,14 +170,22 @@ function fitOf(p: PocketSummary): string {
     : `cut ${n(p.clearance)} mm larger across for fit`;
 }
 
+function trapezoidSize(p: PocketSummary, taper: number): string {
+  const top = taper >= 0 ? p.width * (1 - taper) : p.width;
+  const bottom = taper >= 0 ? p.width : p.width * (1 + taper);
+  return `${n(top)} mm wide at its top end and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
+}
+
 function pocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
-    round && p.width === p.depth
-      ? `${n(p.width)} mm across`
-      : round
-        ? `an ellipse ${n(p.width)} x ${n(p.depth)} mm`
-        : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'trapezoid' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
+    p.taper !== null
+      ? trapezoidSize(p, p.taper)
+      : round && p.width === p.depth
+        ? `${n(p.width)} mm across`
+        : round
+          ? `an ellipse ${n(p.width)} x ${n(p.depth)} mm`
+          : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
   const parts = [
     `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,

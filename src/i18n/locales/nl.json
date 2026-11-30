@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Verschuif Y",
   "binDesigner.cutouts.acrossFlats": "Sleutelwijdte",
   "binDesigner.cutouts.acrossFlatsInfo": "Sleutelwijdte — komt overeen met inbus-/zeskantmaten",
+  "binDesigner.cutouts.topWidth": "Breedte boven",
+  "binDesigner.cutouts.bottomWidth": "Breedte onder",
   "binDesigner.cutouts.addCircle": "Cirkel",
   "binDesigner.cutouts.addKnifeSlot": "Messleuf",
   "binDesigner.cutouts.addPolygon": "Veelhoek",

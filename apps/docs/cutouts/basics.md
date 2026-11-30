@@ -47,6 +47,7 @@ Pick a tool in the toolbar, then drag on the board. Hold <kbd>Shift</kbd> for a 
 | <Ui k="binDesigner.cutouts.addCircle" />    | <kbd>C</kbd> | Round parts and socket drives.                                                                                  |
 | <Ui k="binDesigner.cutouts.addPolygon" />   | <kbd>G</kbd> | Hex bits and Allen keys. It has 3 to 12 sides, and starts with 6.                                               |
 | <Ui k="binDesigner.cutouts.addSlot" />      | <kbd>S</kbd> | Tools that lie flat. The ends are fully round.                                                                  |
+| <Ui k="binDesigner.cutouts.addTrapezoid" /> | <kbd>Z</kbd> | Tools that taper, such as a chisel blade. One end is narrower than the other.                                   |
 | <Ui k="binDesigner.cutouts.addKnifeSlot" /> | <kbd>K</kbd> | A blade slot for a knife block.                                                                                 |
 | <Ui k="binDesigner.cutouts.penTool" />      | <kbd>P</kbd> | Any outline. Click to add a corner, or click and drag to add a curve. Click the first point to close the shape. |
 | <Ui k="binDesigner.cutouts.addText" />      | <kbd>T</kbd> | A caption on the top. It cuts no cavity.                                                                        |
@@ -59,11 +60,13 @@ Select a cutout and open <Ui k="binDesigner.cutouts.section.transform" />. Type 
 
 Cutting for standard hardware? For a polygon or a circle, the <Ui k="binDesigner.cutouts.section.shape" /> section shows <Ui k="binDesigner.cutouts.sizePreset" />, such as a 1/4" hex bit or a 3/8" drive. A polygon size is <Ui k="binDesigner.cutouts.acrossFlats" />, which is the size on a bit or Allen key specification.
 
+A trapezoid has a <Ui k="binDesigner.cutouts.topWidth" /> and a <Ui k="binDesigner.cutouts.bottomWidth" /> in <Ui k="binDesigner.cutouts.section.shape" />. Either end can be the narrow one. The height in <Ui k="binDesigner.cutouts.section.transform" /> is its length, and <Ui k="binDesigner.cutouts.cornerRadius" /> rounds its corners.
+
 To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>. To line cutouts up on a grid, turn on <Ui k="binDesigner.cutouts.snapToGrid" /> in the toolbar.
 
 ## Set the depth
 
-A new cutout is 5 mm deep. Rectangles, circles, polygons, slots and pen shapes also have a <Ui k="binDesigner.cutouts.depthMode" />:
+A new cutout is 5 mm deep. Rectangles, circles, polygons, slots, trapezoids and pen shapes also have a <Ui k="binDesigner.cutouts.depthMode" />:
 
 | Mode                                             | What it does                                                                                                                                                              |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -82,10 +85,10 @@ A standard base counts toward the floor, so a <Ui k="binDesigner.cutouts.depthMo
 
 Open <Ui k="binDesigner.cutouts.section.fit" />:
 
-- <Ui k="binDesigner.cutouts.clearance" /> makes the cutout larger so a part drops in. It goes from 0 to 5 mm. A circle, polygon or slot gets the value in total, half on each side. A pen shape grows by the value on each side.
+- <Ui k="binDesigner.cutouts.clearance" /> makes the cutout larger so a part drops in. It goes from 0 to 5 mm. A circle, polygon, slot or trapezoid gets the value in total, half on each side. A pen shape grows by the value on each side.
 - <Ui k="binDesigner.cutouts.entryProfile" /> sets the shape of the top edge. <Ui k="binDesigner.cutouts.entryProfile.chamfer" /> is a 45° bevel that guides bits and sockets in. <Ui k="binDesigner.cutouts.entryProfile.round" /> is a smooth curve for tools that you lift out by hand.
 
-New circles, polygons, slots and pen shapes start with 0.4 mm of clearance and a small chamfer. For a 1/4 inch hex bit (6.35 mm), the hole is 6.75 mm across the flats. That leaves room for a printed hole that comes out a little small. For a bit that must not move, lower the clearance to 0.2 mm.
+New circles, polygons, slots, trapezoids and pen shapes start with 0.4 mm of clearance and a small chamfer. For a 1/4 inch hex bit (6.35 mm), the hole is 6.75 mm across the flats. That leaves room for a printed hole that comes out a little small. For a bit that must not move, lower the clearance to 0.2 mm.
 
 Not sure? Keep the start, and [print a fit test](./print-checks#print-a-fit-test) before the whole bin. A rectangle has no clearance setting: it cuts to the size that you set. To find the clearance that suits your printer, see [Fit and tolerances](../printing/fit-and-tolerances).
 
@@ -93,7 +96,7 @@ To round the floor edges, set <Ui k="binDesigner.cutouts.scoopRadius" /> in <Ui 
 
 ## Lean a cutout off vertical
 
-<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The <Ui k="binDesigner.cutouts.rotation" /> sets the direction of the tilt. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots and pen shapes.
+<Ui k="binDesigner.cutouts.lean" /> tilts the cutout up to 80° in each direction, so an item slides in at a slope. The <Ui k="binDesigner.cutouts.rotation" /> sets the direction of the tilt. The Layout Tool measures the depth along the tilt. Lean works on rectangles, circles, polygons, slots, trapezoids and pen shapes.
 
 A steep lean lets a long tool lie in a shallow bin. The hole in the top gets longer as the lean gets steeper: at 80°, it is almost 6 times the length of the shape you draw. A dashed outline on the board shows the real hole.
 

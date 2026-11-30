@@ -463,6 +463,10 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.x', value: 12 },
     { path: 'p1.label', value: 'Bits' },
     { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 20, width: 10, depth: 8 } },
+    {
+      path: 'new.2',
+      value: { shape: 'trapezoid', x: 20, y: 20, width: 12, depth: 16, taper: 0.4 },
+    },
     { path: 'p2', value: null },
     {
       path: 'toolSet.1',

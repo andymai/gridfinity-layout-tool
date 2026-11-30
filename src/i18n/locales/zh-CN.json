@@ -785,6 +785,8 @@
   "binDesigner.cutoutTextOffsetY": "微调 Y",
   "binDesigner.cutouts.acrossFlats": "对边宽度",
   "binDesigner.cutouts.acrossFlatsInfo": "对边到对边的宽度 — 与六角批头 / 内六角规格匹配",
+  "binDesigner.cutouts.topWidth": "顶部宽度",
+  "binDesigner.cutouts.bottomWidth": "底部宽度",
   "binDesigner.cutouts.addCircle": "圆形",
   "binDesigner.cutouts.addKnifeSlot": "刀槽",
   "binDesigner.cutouts.addPolygon": "多边形",

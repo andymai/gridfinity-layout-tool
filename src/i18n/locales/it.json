@@ -807,6 +807,8 @@
   "binDesigner.cutoutTextOffsetY": "Sposta Y",
   "binDesigner.cutouts.acrossFlats": "Tra i piani",
   "binDesigner.cutouts.acrossFlatsInfo": "Larghezza da piano a piano; corrisponde alle specifiche di bit esagonali / brugole",
+  "binDesigner.cutouts.topWidth": "Larghezza in alto",
+  "binDesigner.cutouts.bottomWidth": "Larghezza in basso",
   "binDesigner.cutouts.addCircle": "Cerchio",
   "binDesigner.cutouts.addKnifeSlot": "Asola per coltello",
   "binDesigner.cutouts.addPolygon": "Poligono",

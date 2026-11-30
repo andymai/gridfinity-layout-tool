@@ -24,6 +24,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   DEPTH_MM: 500,
   LABEL: 50,
   POLYGON_SIDES: { min: 3, max: 12 },
+  /** How far a trapezoid's narrow end may narrow, as a fraction of its width, either way. */
+  TAPER: 0.95,
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
@@ -37,12 +39,21 @@ export const CUTOUT_CHANGE_LIMITS = {
 } as const;
 
 /** The pocket shapes that a change can add and size; the others only move, turn, relabel or go. */
-export const SIZED_POCKET_SHAPES = ['rectangle', 'circle', 'slot', 'polygon'] as const;
+export const SIZED_POCKET_SHAPES = ['rectangle', 'circle', 'slot', 'polygon', 'trapezoid'] as const;
 
 const mm = (max: number, min = 0) => z.number().min(min).max(max);
 
 /** The fields of a pocket that a change can set. */
-export const POCKET_FIELDS = ['x', 'y', 'width', 'depth', 'rotation', 'cutDepth', 'label'] as const;
+export const POCKET_FIELDS = [
+  'x',
+  'y',
+  'width',
+  'depth',
+  'rotation',
+  'cutDepth',
+  'label',
+  'taper',
+] as const;
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
 // applyFix.<n> or an arrange op with its number, then at most one field.
@@ -83,6 +94,7 @@ export const newPocket = z
       .min(CUTOUT_CHANGE_LIMITS.POLYGON_SIDES.min)
       .max(CUTOUT_CHANGE_LIMITS.POLYGON_SIDES.max)
       .optional(),
+    taper: z.number().min(-CUTOUT_CHANGE_LIMITS.TAPER).max(CUTOUT_CHANGE_LIMITS.TAPER).optional(),
   })
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
@@ -190,7 +202,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), label, or a trapezoid\'s taper. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot, polygon or trapezoid), x, y, width and depth in mm, and optional rotation, cutDepth, label, sides and taper. A trapezoid\'s width is its wider end and its depth its length; taper narrows its top end to width × (1 − taper), or its bottom end to width × (1 + taper) when negative, from -0.95 to 0.95, 0.5 when left out. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both.'
       ),
   })
   .strict();

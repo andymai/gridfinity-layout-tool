@@ -195,6 +195,32 @@ describe('prepareCutoutChanges', () => {
     });
   });
 
+  it('adds a trapezoid and sets its taper, which no other pocket takes', () => {
+    const chisel = { shape: 'trapezoid', x: 10, y: 10, width: 12, depth: 30, taper: 0.4 };
+    const added = run([{ path: 'new.1', value: chisel }]);
+    if (added.kind !== 'preview') throw new Error(JSON.stringify(added));
+    expect(list(added.params).at(-1)).toMatchObject({ shape: 'trapezoid', taper: 0.4 });
+
+    const trapezoid = { id: 'z1', shape: 'trapezoid', x: 60, y: 5, rotation: 0, cutDepth: 5 };
+    const withTrapezoid = { cutouts: [...list(open), trapezoid] };
+    const turned = run([{ path: 'z1.taper', value: -0.5 }], withTrapezoid);
+    if (turned.kind !== 'preview') throw new Error(JSON.stringify(turned));
+    expect(list(turned.params).find((p) => p.id === 'z1')).toMatchObject({ taper: -0.5 });
+
+    expect(run([{ path: 'z1.taper', value: 1 }], withTrapezoid)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'z1.taper', reason: expect.stringContaining('0.95') },
+    });
+    expect(run([{ path: 'p1.taper', value: 0.4 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.taper', reason: 'Only a trapezoid takes a taper.' },
+    });
+    expect(run([{ path: 'new.1', value: { ...chisel, taper: 2 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.1' },
+    });
+  });
+
   it('refuses a pocket that starts off the floor or cuts below the fill', () => {
     expect(run([{ path: 'p1.x', value: 80 }])).toMatchObject({
       kind: 'refused',

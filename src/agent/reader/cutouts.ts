@@ -17,6 +17,7 @@ import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
+import { resolveTrapezoidTaper } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 
 type Raw = Record<string, unknown>;
@@ -101,6 +102,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     depthMode: facts.through ? 'through' : mode === 'floor' ? 'floor' : 'fixed',
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
+    taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
     group: typeof copy.groupId === 'string' ? copy.groupId.slice(0, 64) : null,
     uncut: uncutOf(copy, facts),

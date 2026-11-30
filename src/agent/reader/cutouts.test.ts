@@ -449,6 +449,19 @@ describe('what the generator cuts, in the read text', () => {
     ]);
   });
 
+  it('reads a trapezoid by its two end widths and its taper', () => {
+    const data = readCutouts(
+      open([pocket('z', { shape: 'trapezoid', width: 20, taper: -0.4 }), pocket('r')])
+    );
+    expect(data.cutouts?.pockets.map((p) => p.taper)).toEqual([-0.4, null]);
+    const text = lines([pocket('z', { shape: 'trapezoid', width: 20, taper: -0.4 })]);
+    expect(text).toContain('20 mm wide at its top end and 12 mm at its bottom end, 20 mm long');
+    // A file without a taper cuts the default one.
+    expect(readCutouts(open([pocket('d', { shape: 'trapezoid' })])).cutouts?.pockets[0].taper).toBe(
+      0.5
+    );
+  });
+
   it('names the lean of a leaning pocket', () => {
     const text = lines([pocket('l', { x: 40, leanDeg: 15 })]);
     expect(text).toContain('leaning 15°, with its depth along the lean');

@@ -93,6 +93,9 @@ export function cutoutRules(design: DesignRules): CutoutRules {
         ...(pocket.sides === undefined || pocket.shape !== 'polygon'
           ? {}
           : { sides: pocket.sides }),
+        ...(pocket.taper === undefined || pocket.shape !== 'trapezoid'
+          ? {}
+          : { taper: pocket.taper }),
       };
       const cutout = { ...mergeCutoutUpdate(placed, extra), zIndex: nextTopZIndexIn(list) };
       return settled(params, withList(params, [...list, cutout]));

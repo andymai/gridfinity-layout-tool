@@ -6,6 +6,7 @@ import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import { ringBounds, rotateAbout } from '@/shared/utils/cutoutOutline';
+import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 
 /** One pocket that a change adds, changes or removes, as the card lists it. */
 export interface PocketChangeRow {
@@ -26,6 +27,7 @@ const SHAPES: Readonly<Partial<Record<string, string>>> = {
   circle: 'binDesigner.cutouts.addCircle',
   slot: 'binDesigner.cutouts.addSlot',
   polygon: 'binDesigner.cutouts.addPolygon',
+  trapezoid: 'binDesigner.cutouts.addTrapezoid',
   knifeSlot: 'binDesigner.cutouts.addKnifeSlot',
   text: 'binDesigner.cutouts.addText',
   path: 'binDesigner.cutouts.shapeName.path',
@@ -47,6 +49,7 @@ const FIELDS: readonly (readonly [string, string, string])[] = [
 const NAMED = new Set([
   ...FIELDS.map(([field]) => field),
   'depthMode',
+  'taper',
   'groupId',
   'groupOp',
   'zIndex',
@@ -86,6 +89,20 @@ const modeOf = (pocket: Pocket, t: TFunction): string =>
 const line = (t: TFunction, key: string, from: string, to: string): string =>
   t('askAi.pockets.field', { field: t(key), from, to });
 
+// A trapezoid reads as the widths of its two ends, as its inspector shows them.
+const ENDS = [
+  ['top', 'binDesigner.cutouts.topWidth'],
+  ['bottom', 'binDesigner.cutouts.bottomWidth'],
+] as const;
+
+function endsOf(pocket: Pocket): { readonly top: number; readonly bottom: number } | null {
+  if (pocket.shape !== 'trapezoid' || typeof pocket.width !== 'number') return null;
+  return trapezoidEnds({
+    width: pocket.width,
+    taper: typeof pocket.taper === 'number' ? pocket.taper : undefined,
+  });
+}
+
 /** What a new pocket cuts beyond its size and place: its depth, a turn, the sides of a polygon. */
 function addedDetails(pocket: Pocket, t: TFunction): string[] {
   return [
@@ -96,6 +113,10 @@ function addedDetails(pocket: Pocket, t: TFunction): string[] {
     ...(pocket.shape === 'polygon' && typeof pocket.sides === 'number'
       ? [`${t('binDesigner.cutouts.sides')}: ${pocket.sides}`]
       : []),
+    ...ENDS.flatMap(([end, key]) => {
+      const ends = endsOf(pocket);
+      return ends ? [`${t(key)}: ${valueOf(ends[end], ' mm')}`] : [];
+    }),
   ];
 }
 
@@ -104,6 +125,13 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
   const moved = FIELDS.filter(([field]) => before[field] !== after[field]).map(
     ([field, key, unit]) => line(t, key, valueOf(before[field], unit), valueOf(after[field], unit))
   );
+  const [was, now] = [endsOf(before), endsOf(after)];
+  const ends =
+    was && now
+      ? ENDS.filter(([end]) => number(was[end]) !== number(now[end])).map(([end, key]) =>
+          line(t, key, valueOf(was[end], ' mm'), valueOf(now[end], ' mm'))
+        )
+      : [];
   const mode =
     modeOf(before, t) === modeOf(after, t)
       ? []
@@ -116,7 +144,7 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
   const other = [...keys].some(
     (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
   );
-  return [...moved, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
+  return [...moved, ...ends, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
 }
 
 // A removal or a change of a repeated pocket goes for each of its copies.

@@ -3539,6 +3539,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.sides': 'Sides',
   'binDesigner.cutouts.acrossFlats': 'Across flats',
   'binDesigner.cutouts.acrossFlatsInfo': 'Flat-to-flat width: matches hex bit / Allen specs',
+  'binDesigner.cutouts.topWidth': 'Top width',
+  'binDesigner.cutouts.bottomWidth': 'Bottom width',
   'binDesigner.cutouts.sizePreset': 'Hardware sizes',
   'binDesigner.cutouts.sizePresetMore': 'More sizes…',
   'binDesigner.cutouts.fitNone': 'No fit allowance',

@@ -7,6 +7,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { MIN_CUTOUT_SIZE } from '@/features/bin-designer/components/panel/CutoutsSection/geometryResize';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
+import { MAX_TRAPEZOID_TAPER } from '@/features/bin-designer/types';
 import type { Cutout } from '@/features/bin-designer/types';
 import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
@@ -82,6 +83,19 @@ describe('cutoutRules', () => {
     expect(added.cutouts).toEqual(params().cutouts);
   });
 
+  it('adds a trapezoid with its taper, as the editor stores one', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const chisel = { shape: 'trapezoid', x: 40, y: 2, width: 12, depth: 30, taper: -0.3 } as const;
+    const added = rules.add(params(), chisel, 'z');
+    useDesignerStore
+      .getState()
+      .addCutout({ ...createDefaultCutout('z', 'trapezoid', 40, 2, 12, 30), taper: -0.3 });
+    expect(added.cutouts).toEqual(params().cutouts);
+    // A taper on any other shape stays out of the stored pocket.
+    const round = rules.add(params(), { ...chisel, shape: 'circle', taper: 0.4 }, 'r');
+    expect((round.cutouts as Cutout[]).find((c) => c.id === 'r')).not.toHaveProperty('taper');
+  });
+
   it('refuses a caption that a longer label recentres past the floor corner', () => {
     const caption = { ...createDefaultCutout('cap', 'text', 1, 1, 10, 6), label: 'A' };
     useDesignerStore.getState().setParams({ cutouts: [caption] });
@@ -99,6 +113,7 @@ describe('cutoutRules', () => {
   it('keeps the limits of the tool to the editor, and its name to the contract', () => {
     expect(CUTOUT_CHANGE_LIMITS.SIZE_MIN_MM).toBe(MIN_CUTOUT_SIZE);
     expect(CUTOUT_CHANGE_LIMITS.LABEL).toBe(TEXT_MAX_LENGTH);
+    expect(CUTOUT_CHANGE_LIMITS.TAPER).toBe(MAX_TRAPEZOID_TAPER);
     expect(NAMED_IN_ADAPTER).toBe(PROPOSE_CUTOUT_CHANGES);
   });
 });
