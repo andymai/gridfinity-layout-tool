@@ -91,8 +91,6 @@ export const myCutoutsData = z
     shapedFloor: z.boolean(),
     total: z.number().int().min(0).max(100_000),
     pockets: z.array(pocket).max(CUTOUT_READER_LIMITS.POCKETS),
-    /** Pockets on the lid, which this read leaves out. */
-    lidPockets: z.number().int().min(0).max(100_000),
   })
   .strict();
 export type MyCutoutsData = z.infer<typeof myCutoutsData>;
@@ -210,15 +208,12 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   }
   const lines = [
     FRAME,
-    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. ${fillOf(cut.fillMm)}Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls. A turn is clockwise about the pocket's center, and x, y, width and depth are the values before the turn. A repeat lists each copy under the id of the pocket that it repeats.`,
+    `Pockets of the bin design ${quote(cut.design)}. The floor inside the walls is ${n(cut.floorMm.width)} x ${n(cut.floorMm.depth)} mm${cut.shapedFloor ? ', cut to a custom footprint' : ''}. ${fillOf(cut.fillMm)}Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls. A turn is clockwise about the pocket's center, and x, y, width and depth are the values before the turn. A repeat lists each copy under the id of the pocket that it repeats. This read does not include the pockets of a lid.`,
   ];
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
     lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(pocketLine));
-  }
-  if (cut.lidPockets > 0) {
-    lines.push(`The lid has ${plural(cut.lidPockets)} of its own, which this read leaves out.`);
   }
   return lines.join('\n');
 }

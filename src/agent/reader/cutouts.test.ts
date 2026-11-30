@@ -35,11 +35,11 @@ const open = (cutouts: unknown[], lid: unknown[] = [], solid = true) => ({
   id: 'd1',
   name: 'Tool tray',
   params: settings(cutouts, lid),
-  board: { width: 81.5, depth: 39.5, shaped: false, solid, lid: lid.length > 0 },
+  board: { width: 81.5, depth: 39.5, shaped: false, solid },
 });
 
 describe('readCutouts', () => {
-  it('lists the pockets on the floor with the floor size, and counts the lid pockets', () => {
+  it('lists the pockets on the floor with the floor size, and leaves the lid out', () => {
     const data = readCutouts(
       open([pocket('c1'), pocket('c2', { shape: 'circle', depthMode: 'through' })], [pocket('l1')])
     );
@@ -50,7 +50,6 @@ describe('readCutouts', () => {
         design: 'Tool tray',
         floorMm: { width: 81.5, depth: 39.5 },
         total: 2,
-        lidPockets: 1,
         pockets: [
           { id: 'c1', shape: 'rectangle', depthMode: 'fixed', label: 'Pliers' },
           { id: 'c2', shape: 'circle', depthMode: 'through' },
@@ -103,14 +102,6 @@ describe('readCutouts', () => {
     expect(formatReadMyCutouts(data)).toContain('not a solid bin');
   });
 
-  it('counts the lid pockets only on a lid that is on', () => {
-    const off = {
-      ...open([pocket('c1')]),
-      params: settings([pocket('c1')], [pocket('l1')], false),
-    };
-    expect(readCutouts(off).cutouts?.lidPockets).toBe(0);
-  });
-
   it('stays under the byte budget, so a long read never fails the turn', () => {
     const many = Array.from({ length: 100 }, (_, i) =>
       pocket(`0b1d7c1e-5f2a-4c3b-9d8e-${String(i).padStart(12, '0')}`, {
@@ -123,12 +114,6 @@ describe('readCutouts', () => {
     expect(readMyCutoutsData.safeParse(data).success).toBe(true);
     expect(data.cutouts?.total).toBe(100);
     expect(data.cutouts?.pockets.length).toBeLessThan(100);
-  });
-
-  it('keeps the counts inside the schema for a design with a huge list', () => {
-    const huge = Array.from({ length: 100_001 }, () => null);
-    const data = readCutouts(open([pocket('c1')], huge));
-    expect(readMyCutoutsData.safeParse(data).success).toBe(true);
   });
 });
 
@@ -431,14 +416,6 @@ describe('what the generator cuts, in the read text', () => {
     expect(text).toContain('cuts nothing, because it has no size');
   });
 
-  it('counts the lid pockets only when the print has a lid', () => {
-    const read = readCutouts({
-      ...open([pocket('c1')], [pocket('l1')]),
-      board: { width: 81.5, depth: 39.5, shaped: false, solid: true, lid: false },
-    });
-    expect(read.cutouts?.lidPockets).toBe(0);
-  });
-
   it("names each copy of a grouped repeat from the member's label list", () => {
     const repeat = {
       mode: 'grid',
@@ -483,11 +460,10 @@ describe('what the generator cuts, in the read text', () => {
     ]);
   });
 
-  it('counts only the lid pockets that cut, and names one pocket in the singular', () => {
-    const text = formatReadMyCutouts(
-      readCutouts(open([pocket('c1')], [null, pocket('l1'), pocket('l2', { hidden: true })]))
-    );
+  it('says that the lid is not in the read, and names one pocket in the singular', () => {
+    const text = formatReadMyCutouts(readCutouts(open([pocket('c1')], [pocket('l1')])));
     expect(text).toContain('1 pocket:');
-    expect(text).toContain('The lid has 1 pocket of its own');
+    expect(text).toContain('This read does not include the pockets of a lid.');
+    expect(text).not.toContain('"l1"');
   });
 });

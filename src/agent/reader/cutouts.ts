@@ -213,10 +213,6 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null)));
   }
-  const lid = params.lid as unknown;
-  const lidPockets = (lid !== null && typeof lid === 'object' ? listOf((lid as Raw).cutouts) : [])
-    .filter(isCutout)
-    .filter((c) => c.hidden !== true && c.shape !== 'text');
   return withinBudget({
     cutouts: {
       design: open.name.slice(0, 64),
@@ -228,7 +224,6 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
       shapedFloor: open.board.shaped,
       total: count(pockets.length),
       pockets: pockets.slice(0, CUTOUT_READER_LIMITS.POCKETS),
-      lidPockets: open.board.lid ? count(lidPockets.length) : 0,
     },
     missing: null,
   });

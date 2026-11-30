@@ -78,19 +78,6 @@ describe('the board of the open design', () => {
     useDesignerStore.setState({ params: { ...params, base: { ...params.base, solid: true } } });
     expect(designerAdapter.openDesign()?.board).toMatchObject({ solid: true });
   });
-
-  it('says the print has a lid only when the generator builds one', () => {
-    const params = useDesignerStore.getState().params;
-    useDesignerStore.setState({
-      itemKind: 'bin',
-      params: {
-        ...params,
-        base: { ...params.base, stackingLip: false },
-        lid: { ...params.lid, enabled: true },
-      },
-    });
-    expect(designerAdapter.openDesign()?.board).toMatchObject({ lid: false });
-  });
 });
 
 describe('the designer check', () => {
