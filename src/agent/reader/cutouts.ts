@@ -2,7 +2,7 @@ import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutRead
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { resolveCutoutLeanDeg } from '@/shared/types/bin';
+import { binDimensions, resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -48,6 +48,11 @@ interface Facts {
   readonly front: boolean;
   /** For a mesh imprint: the mesh stage has its model, so it cuts. */
   readonly modelled: boolean;
+  /**
+   * How far the mesh stage can cut below the fill top: down to the bed. It is
+   * `binDimensions().floorZ`, the mirror of the worker's `baseOffsetZ`, plus the fill.
+   */
+  readonly meshTop: number;
   /** The fill above the floor; null when the app cannot plan the cuts, so the stored values stand. */
   readonly fill: number | null;
 }
@@ -62,6 +67,7 @@ function uncutOf(copy: Cutout, facts: Facts): PocketSummary['uncut'] {
   if (fill === null) return null;
   if (copy.shape === 'mesh') {
     if (!facts.modelled) return 'noModel';
+    if (facts.meshTop <= 0) return 'noFill';
     return finite(copy.cutDepth) > 0 ? null : 'noSize';
   }
   if (fill <= 0) return 'noFill';
@@ -70,8 +76,11 @@ function uncutOf(copy: Cutout, facts: Facts): PocketSummary['uncut'] {
 
 function depthsOf(copy: Cutout, facts: Facts): { deep: number; shallow: number } {
   const { fill } = facts;
-  if (fill === null || copy.shape === 'mesh')
-    return { deep: copy.cutDepth, shallow: copy.cutDepth };
+  if (fill === null) return { deep: copy.cutDepth, shallow: copy.cutDepth };
+  if (copy.shape === 'mesh') {
+    const deep = Math.min(Math.max(0, finite(copy.cutDepth)), Math.max(0, facts.meshTop));
+    return { deep, shallow: deep };
+  }
   if (facts.through) return { deep: fill, shallow: fill };
   return { deep: cutToolDepth(copy, fill), shallow: Math.min(shallowerDepth(copy), fill) };
 }
@@ -116,6 +125,7 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         groupOp: null,
         front: false,
         modelled: false,
+        meshTop: 0,
         fill,
       })
     );
@@ -132,6 +142,7 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         groupOp,
         front: unit.members[j] === front,
         modelled: false,
+        meshTop: 0,
         fill,
       })
     )
@@ -145,6 +156,7 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
   groupOp: null,
   front: false,
   modelled: false,
+  meshTop: 0,
   fill,
 });
 
@@ -154,6 +166,8 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
  * as stored, and a mesh imprint repeats as the mesh stage cuts it, alone.
  */
 function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number): PocketSummary[] {
+  const dims = binDimensions(params);
+  const meshTop = dims.floorZ + dims.wallHeight - params.cutoutConfig.topOffset;
   // The mesh stage skips an imprint whose model has no outlines, as a file not yet on this thread.
   const modelled = new Set(
     visibleMeshImprintCutouts({ cutouts: [...cutouts], meshAssets: params.meshAssets }).filter(
@@ -171,7 +185,7 @@ function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number):
       return [pocketOf(cutout, stored(cutout, fill))];
     if (cutout.shape !== 'mesh') return [];
     const copies = expandCutoutArray(cutout);
-    const facts = { ...stored(cutout, fill), modelled: modelled.has(cutout) };
+    const facts = { ...stored(cutout, fill), modelled: modelled.has(cutout), meshTop };
     return copies.map((copy, i) =>
       pocketOf(copy, { ...facts, repeat: repeatOf(i, copies.length) })
     );
