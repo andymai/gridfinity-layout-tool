@@ -147,6 +147,44 @@ describe('prepareCutoutChanges', () => {
     });
   });
 
+  it("refuses a place that the editor's own update moves off the floor, as a caption recentres", () => {
+    // A rule whose update shifts the pocket, as withTextFootprint recentres a longer caption.
+    const shifting: CutoutRules = {
+      ...rules,
+      update: (params, id, patch) => ({
+        ...params,
+        cutouts: list(params).map((p) =>
+          p.id === id ? { ...p, ...patch, x: p.x - 20, y: patch.label === 'Low' ? -1 : p.y } : p
+        ),
+      }),
+    };
+    expect(
+      prepareCutoutChanges(
+        open,
+        { summary: 'S', set: [{ path: 't1.label', value: 'Long' }] },
+        shifting
+      )
+    ).toMatchObject({ kind: 'preview' });
+    expect(
+      prepareCutoutChanges(
+        open,
+        { summary: 'S', set: [{ path: 'p1.label', value: 'Long' }] },
+        shifting
+      )
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.label', reason: expect.stringContaining('off the floor') },
+    });
+    // t1 sits at x 50, so only y can take it below the corner.
+    expect(
+      prepareCutoutChanges(
+        open,
+        { summary: 'S', set: [{ path: 't1.label', value: 'Low' }] },
+        shifting
+      )
+    ).toMatchObject({ kind: 'refused', data: { path: 't1.label' } });
+  });
+
   it('keeps a fault that a pocket had, but refuses a change that adds one or moves it further', () => {
     // "off" already starts past the 80 mm floor.
     expect(run([{ path: 'off.label', value: 'Chef' }])).toMatchObject({ kind: 'preview' });

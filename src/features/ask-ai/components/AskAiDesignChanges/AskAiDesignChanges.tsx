@@ -4,6 +4,7 @@ import { useTranslation } from '@/i18n';
 import { changeOwnerOf } from '../../adapter';
 import type { DesignCallData } from '../../utils/designCalls';
 import { designRows } from '../../utils/settingRows';
+import { pocketRows } from '../../utils/pocketRows';
 import { AskAiSettingGroups } from '../AskAiSettingChanges';
 
 const noop = (): void => undefined;
@@ -34,7 +35,15 @@ export function AskAiDesignChanges({
   const error = useSyncExternalStore(subscribe, () =>
     previewing ? (owner?.buildError() ?? null) : null
   );
-  const groups = useMemo(() => designRows(data?.changes ?? [], t), [data, t]);
+  const pockets = data?.pockets === true;
+  const groups = useMemo(
+    () => (pockets ? [] : designRows(data?.changes ?? [], t)),
+    [data, pockets, t]
+  );
+  const pocketLines = useMemo(
+    () => (pockets ? pocketRows(data.changes, t) : []),
+    [data, pockets, t]
+  );
   const plan = data?.plan ?? null;
   const planRows = plan
     ? [
@@ -68,6 +77,22 @@ export function AskAiDesignChanges({
         </p>
       )}
       <AskAiSettingGroups groups={groups} />
+      {pocketLines.length > 0 && (
+        <ul className="space-y-1 text-xs">
+          {pocketLines.map((row) => (
+            <li key={row.key}>
+              <span className="font-medium text-content">{row.text}</span>
+              {row.details.length > 0 && (
+                <ul className="mt-0.5 space-y-0.5 pl-3 text-content-secondary">
+                  {row.details.map((detail) => (
+                    <li key={detail}>{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {planRows.length > 0 && (
         <div className="text-xs">
           <div className="mb-1 font-medium text-content">{t('askAi.change.planTitle')}</div>
@@ -95,7 +120,9 @@ export function AskAiDesignChanges({
             ? t('askAi.change.buildFailed', { reason: error ?? '' })
             : build === 'building'
               ? t('askAi.change.building')
-              : t('askAi.change.previewingDesign')}
+              : pockets
+                ? t('askAi.change.previewingPockets')
+                : t('askAi.change.previewingDesign')}
         </p>
       )}
     </div>

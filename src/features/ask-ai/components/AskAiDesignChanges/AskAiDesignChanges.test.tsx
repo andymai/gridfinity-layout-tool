@@ -111,4 +111,36 @@ describe('AskAiDesignChanges', () => {
     );
     expect(screen.getByText('Open the design in Bins, then ask again.')).toBeInTheDocument();
   });
+
+  it('lists pocket changes line by line, and says that the board shows them as ghosts', () => {
+    owner.set('built');
+    const rect = {
+      shape: 'rectangle',
+      x: 2,
+      y: 2,
+      width: 20,
+      depth: 10,
+      rotation: 0,
+      cutDepth: 5,
+      label: '',
+    };
+    render(
+      <AskAiDesignChanges
+        call={call({
+          pockets: true,
+          plan: null,
+          changes: [
+            { path: 'cutouts.n1', from: null, to: rect },
+            { path: 'cutouts.p1', from: rect, to: { ...rect, x: 4 } },
+          ],
+        })}
+        previewing
+      />
+    );
+    expect(screen.getByText('Add a Rectangle, 20 × 10 mm at x 2, y 2')).toBeInTheDocument();
+    expect(screen.getByText('Change the Rectangle, 20 × 10 mm at x 2, y 2')).toBeInTheDocument();
+    expect(screen.getByText('X position: 2 mm → 4 mm')).toBeInTheDocument();
+    expect(screen.queryByText('Shape')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
+  });
 });

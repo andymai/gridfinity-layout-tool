@@ -1,0 +1,155 @@
+import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+import type { TFunction } from '@/i18n';
+import type { CutoutArrayConfig } from '@/shared/types/bin';
+import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+
+/** One pocket that a change adds, changes or removes, as the card lists it. */
+export interface PocketChangeRow {
+  readonly key: string;
+  readonly text: string;
+  /** What the pocket becomes: each field that moves, or the depth and turn of a new one. */
+  readonly details: readonly string[];
+}
+
+interface Pocket {
+  readonly shape?: unknown;
+  readonly label?: unknown;
+  readonly [field: string]: unknown;
+}
+
+const SHAPES: Readonly<Partial<Record<string, string>>> = {
+  rectangle: 'binDesigner.cutouts.addRectangle',
+  circle: 'binDesigner.cutouts.addCircle',
+  slot: 'binDesigner.cutouts.addSlot',
+  polygon: 'binDesigner.cutouts.addPolygon',
+  knifeSlot: 'binDesigner.cutouts.addKnifeSlot',
+  text: 'binDesigner.cutouts.addText',
+  path: 'binDesigner.cutouts.shapeName.path',
+  mesh: 'binDesigner.cutouts.shapeName.mesh',
+};
+
+// The fields that a pocket change can move, with the editor's own labels and units.
+const FIELDS: readonly (readonly [string, string, string])[] = [
+  ['x', 'binDesigner.cutouts.positionX', ' mm'],
+  ['y', 'binDesigner.cutouts.positionY', ' mm'],
+  ['width', 'binDesigner.cutouts.width', ' mm'],
+  ['depth', 'binDesigner.cutouts.depth', ' mm'],
+  ['cutDepth', 'binDesigner.cutouts.cutDepth', ' mm'],
+  ['rotation', 'binDesigner.cutouts.rotation', '°'],
+  ['sides', 'binDesigner.cutouts.sides', ''],
+  ['label', 'binDesigner.cutouts.section.label', ''],
+];
+// Fields with a line of their own, and the editor's ordering, which a reader does not set.
+const NAMED = new Set([
+  ...FIELDS.map(([field]) => field),
+  'depthMode',
+  'groupId',
+  'groupOp',
+  'zIndex',
+  'array',
+]);
+
+const isPocket = (value: unknown): value is Pocket => value !== null && typeof value === 'object';
+
+const number = (value: unknown): string =>
+  typeof value === 'number' ? String(Math.round(value * 100) / 100) : '';
+
+function nameOf(pocket: Pocket, t: TFunction): string {
+  const named = typeof pocket.shape === 'string' ? pocket.shape : '';
+  const key = SHAPES[named];
+  const shape = key === undefined ? named : t(key);
+  const label = typeof pocket.label === 'string' ? pocket.label : '';
+  return label === '' ? shape : t('askAi.pockets.named', { shape, label });
+}
+
+function placeOf(pocket: Pocket, t: TFunction): string {
+  return t('askAi.pockets.place', {
+    width: number(pocket.width),
+    depth: number(pocket.depth),
+    x: number(pocket.x),
+    y: number(pocket.y),
+  });
+}
+
+const valueOf = (value: unknown, unit: string): string =>
+  typeof value === 'number' ? `${number(value)}${unit}` : JSON.stringify(value ?? '');
+
+const modeOf = (pocket: Pocket, t: TFunction): string =>
+  t(
+    `binDesigner.cutouts.depthMode.${typeof pocket.depthMode === 'string' ? pocket.depthMode : 'fixed'}`
+  );
+
+const line = (t: TFunction, key: string, from: string, to: string): string =>
+  t('askAi.pockets.field', { field: t(key), from, to });
+
+/** What a new pocket cuts beyond its size and place: its depth, a turn, the sides of a polygon. */
+function addedDetails(pocket: Pocket, t: TFunction): string[] {
+  return [
+    `${t('binDesigner.cutouts.cutDepth')}: ${valueOf(pocket.cutDepth, ' mm')}`,
+    ...(typeof pocket.rotation === 'number' && pocket.rotation !== 0
+      ? [`${t('binDesigner.cutouts.rotation')}: ${valueOf(pocket.rotation, '°')}`]
+      : []),
+    ...(pocket.shape === 'polygon' && typeof pocket.sides === 'number'
+      ? [`${t('binDesigner.cutouts.sides')}: ${pocket.sides}`]
+      : []),
+  ];
+}
+
+/** Each field that moves, and a line for what the editor's own write changes beside them. */
+function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
+  const moved = FIELDS.filter(([field]) => before[field] !== after[field]).map(
+    ([field, key, unit]) => line(t, key, valueOf(before[field], unit), valueOf(after[field], unit))
+  );
+  const mode =
+    modeOf(before, t) === modeOf(after, t)
+      ? []
+      : [line(t, 'binDesigner.cutouts.depthMode', modeOf(before, t), modeOf(after, t))];
+  const group =
+    before.groupId !== after.groupId && (after.groupId === null || after.groupId === undefined)
+      ? [t('askAi.pockets.leavesGroup')]
+      : [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const other = [...keys].some(
+    (key) => !NAMED.has(key) && JSON.stringify(before[key]) !== JSON.stringify(after[key])
+  );
+  return [...moved, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
+}
+
+// A removal or a change of a repeated pocket goes for each of its copies.
+function repeatOf(pocket: Pocket, t: TFunction): string[] {
+  const config = pocket.array;
+  if (config === null || typeof config !== 'object') return [];
+  const count = arrayInstanceCount(config as CutoutArrayConfig);
+  return count > 1 ? [t('askAi.pockets.repeat', { count })] : [];
+}
+
+/** The card's lines for pocket changes: what each pocket gains, loses or becomes. */
+export function pocketRows(changes: readonly SettingDiff[], t: TFunction): PocketChangeRow[] {
+  return changes.flatMap((change): PocketChangeRow[] => {
+    const before = isPocket(change.from) ? change.from : null;
+    const after = isPocket(change.to) ? change.to : null;
+    if (before === null && after !== null) {
+      const text = t('askAi.pockets.add', { pocket: nameOf(after, t), place: placeOf(after, t) });
+      return [{ key: change.path, text, details: addedDetails(after, t) }];
+    }
+    if (before !== null && after === null) {
+      const text = t('askAi.pockets.remove', {
+        pocket: nameOf(before, t),
+        place: placeOf(before, t),
+      });
+      return [{ key: change.path, text, details: repeatOf(before, t) }];
+    }
+    if (before === null || after === null) return [];
+    const text = t('askAi.pockets.change', {
+      pocket: nameOf(before, t),
+      place: placeOf(before, t),
+    });
+    return [
+      {
+        key: change.path,
+        text,
+        details: [...changedDetails(before, after, t), ...repeatOf(after, t)],
+      },
+    ];
+  });
+}
