@@ -14,6 +14,7 @@ import {
   err,
   isErr,
   isOk,
+  isRetryable,
   storageNotFound,
   storageUnavailable,
   storageCorrupted,
@@ -727,28 +728,20 @@ export async function createNewDesign(
 }
 
 /**
- * Initialize the designer storage system.
- *
- * Similar to how the grid editor's initializeLayoutLibrary() works:
- * - If there's an active design ID saved, try to load it
- * - If loading fails or no active design, create a new one
- * - Always returns a valid SavedDesign
- *
- * @returns The active design (loaded or newly created)
+ * Open the active design, or create a new one when there is none or it can
+ * never open (not found, corrupted). A retryable load error keeps the active
+ * design ID, because the failure can pass and a later call must still open it.
  */
 export async function initializeDesigner(): Promise<Result<SavedDesign, StorageError>> {
-  // Try to load the previously active design
   const activeId = getActiveDesignId();
   if (activeId) {
     const loadResult = await loadDesign(activeId);
-    if (!isErr(loadResult)) {
+    if (!isErr(loadResult) || isRetryable(loadResult.error.code)) {
       return loadResult;
     }
-    // Active design not found - clear the stale reference
     setActiveDesignId(null);
   }
 
-  // No active design or failed to load - create a new one
   const createResult = await createNewDesign();
   if (!isErr(createResult)) {
     setActiveDesignId(createResult.value.id);

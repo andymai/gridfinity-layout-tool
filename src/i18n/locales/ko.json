@@ -1858,6 +1858,7 @@
   "binDesigner.loadingMessage.8": "폴리곤을 돌출하는 중...",
   "binDesigner.loadingMessage.9": "모서리를 필렛하는 중...",
   "binDesigner.loadingSharedDesign": "공유된 디자인 로딩 중",
+  "binDesigner.restoreFailed": "마지막 디자인을 지금 열 수 없습니다. 다시 시도를 눌러 한 번 더 시도하세요.",
   "binDesigner.moreActionsForDesign": "{name}의 추가 작업",
   "binDesigner.moreOptions": "추가 옵션",
   "binDesigner.multiColor.enableHint": "수납통 부위마다 다른 필라멘트를 지정하고 멀티 컬러 3MF로 내보내세요.",

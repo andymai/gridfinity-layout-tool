@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Extruderar polygoner...",
   "binDesigner.loadingMessage.9": "Filéar hörn...",
   "binDesigner.loadingSharedDesign": "Laddar delad design",
+  "binDesigner.restoreFailed": "Din senaste design kan inte öppnas just nu. Tryck på Försök igen för att försöka en gång till.",
   "binDesigner.moreActionsForDesign": "Fler åtgärder för {name}",
   "binDesigner.moreOptions": "Fler alternativ",
   "binDesigner.multiColor.enableHint": "Tilldela olika filament till bin-delar och exportera en flerfärgad 3MF-fil.",

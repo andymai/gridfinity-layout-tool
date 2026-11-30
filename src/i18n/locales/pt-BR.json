@@ -1890,6 +1890,7 @@
   "binDesigner.loadingMessage.8": "Extrudando polígonos...",
   "binDesigner.loadingMessage.9": "Arredondando cantos...",
   "binDesigner.loadingSharedDesign": "Carregando design compartilhado",
+  "binDesigner.restoreFailed": "Não foi possível abrir seu último design agora. Pressione Tentar Novamente para tentar outra vez.",
   "binDesigner.moreActionsForDesign": "Mais ações para {name}",
   "binDesigner.moreOptions": "Mais opções",
   "binDesigner.multiColor.enableHint": "Atribua diferentes filamentos às partes do compartimento e exporte um 3MF multicolorido.",

@@ -1954,6 +1954,7 @@
   "binDesigner.loadingMessage.8": "Wytłaczanie wielokątów...",
   "binDesigner.loadingMessage.9": "Zaokrąglanie narożników...",
   "binDesigner.loadingSharedDesign": "Ładowanie udostępnionego projektu",
+  "binDesigner.restoreFailed": "Nie można teraz otworzyć ostatniego projektu. Naciśnij Ponów, aby spróbować ponownie.",
   "binDesigner.moreActionsForDesign": "Więcej akcji dla {name}",
   "binDesigner.moreOptions": "Więcej opcji",
   "binDesigner.multiColor.enableHint": "Przypisz różne filamenty do części bina i wyeksportuj wielokolorowy 3MF.",
