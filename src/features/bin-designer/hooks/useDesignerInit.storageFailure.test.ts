@@ -10,13 +10,18 @@ import {
   setActiveDesignId,
 } from '@/features/bin-designer/storage/DesignerStorage';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import { failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
+import { breakDatabase, failNextTransaction, installIndexedDbFaults } from '@/test/indexedDbFaults';
 import { expectOk } from '@/test/testUtils';
 import { designId } from '@/core/types';
 
+const routing = vi.hoisted(() => ({ designIdFromUrl: null as string | null }));
+
 vi.mock('@/shared/analytics/posthog/eventsErrors', () => ({ captureException: vi.fn() }));
 vi.mock('@/shared/hooks/useDesignerRouting', () => ({
-  useDesignerRouting: () => ({ designIdFromUrl: null, syncUrlToDesign: vi.fn() }),
+  useDesignerRouting: () => ({
+    designIdFromUrl: routing.designIdFromUrl,
+    syncUrlToDesign: vi.fn(),
+  }),
 }));
 
 const DB_NAME = 'gridfinity-designer-v1';
@@ -40,6 +45,7 @@ describe('useDesignerInit when the remembered design does not open', () => {
   let uninstallFaults: () => void = () => undefined;
 
   beforeEach(async () => {
+    routing.designIdFromUrl = null;
     closeDesignerDb();
     await deleteDatabase();
     useDesignerStore.setState({
@@ -111,6 +117,36 @@ describe('useDesignerInit when the remembered design does not open', () => {
         .map((d) => d.id)
         .sort()
     ).toEqual([REMEMBERED, started].sort());
+  });
+
+  it('shows the message again when a new design cannot save either', async () => {
+    failNextRead();
+    const { result } = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+    breakDatabase(DB_NAME);
+
+    act(() => useDesignerStore.getState().newDesign());
+
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+    expect(useDesignerStore.getState().currentDesignId).toBeNull();
+    expect(getActiveDesignId()).toBe(REMEMBERED);
+  });
+
+  it('keeps the remembered design when the URL leaves a design that did not open', async () => {
+    failNextRead();
+    const { result, rerender } = renderHook(() => useDesignerInit());
+    await waitFor(() => expect(result.current.restoreFailed).toBe(true));
+
+    routing.designIdFromUrl = 'other-design';
+    rerender();
+    routing.designIdFromUrl = null;
+    rerender();
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+    expect(useDesignerStore.getState().currentDesignId).toBeNull();
+    expect(getActiveDesignId()).toBe(REMEMBERED);
+    expect(result.current.restoreFailed).toBe(true);
+    expect(expectOk(await listDesigns()).map((d) => d.id)).toEqual([REMEMBERED]);
   });
 
   it('opens the remembered design when Retry works', async () => {

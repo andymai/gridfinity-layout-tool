@@ -170,17 +170,18 @@ describe('useDesignerInit', () => {
 
     it('keeps a new design that the user starts, before it has an ID', async () => {
       vi.mocked(DesignerStorage.createNewDesign).mockReturnValue(new Promise(() => undefined));
-      const { finishRetry } = await startRetry();
+      const { result, finishRetry } = await startRetry();
       act(() => useDesignerStore.getState().newDesign());
       await waitFor(() => expect(DesignerStorage.createNewDesign).toHaveBeenCalled());
       await finishRetry();
 
       expect(useDesignerStore.getState().currentDesignId).toBeNull();
       expect(useDesignerStore.getState().designName).toBe('Untitled Bin');
+      expect(result.current.restoreFailed).toBe(false);
     });
 
     it('keeps the blank bin that the user saves by naming it', async () => {
-      const { finishRetry } = await startRetry();
+      const { result, finishRetry } = await startRetry();
       act(() => {
         useDesignerStore.getState().setDesignName('Named');
         useDesignerStore.getState().setCurrentDesignId('named-design');
@@ -189,6 +190,7 @@ describe('useDesignerInit', () => {
 
       expect(useDesignerStore.getState().currentDesignId).toBe('named-design');
       expect(useDesignerStore.getState().designName).toBe('Named');
+      expect(result.current.restoreFailed).toBe(false);
     });
   });
 });

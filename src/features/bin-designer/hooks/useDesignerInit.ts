@@ -83,7 +83,15 @@ export function useDesignerInit(): DesignerInit {
   const hasInitialized = useRef(false);
   const initInProgress = useRef(false);
   const [failedSession, setFailedSession] = useState<number | null>(null);
+  // The session of the unsaved bin that stands in for the remembered design;
+  // null once any design has an ID.
+  const unopenedSession = useRef<number | null>(null);
   const [retrying, setRetrying] = useState(false);
+
+  const markRestoreFailed = useCallback((session: number) => {
+    unopenedSession.current = session;
+    setFailedSession(session);
+  }, []);
 
   const openDesign = useCallback(
     (design: SavedDesign) => {
@@ -116,6 +124,7 @@ export function useDesignerInit(): DesignerInit {
     // Skip if we already have a design loaded
     if (currentDesignId) {
       hasInitialized.current = true;
+      unopenedSession.current = null;
       return;
     }
 
@@ -139,12 +148,13 @@ export function useDesignerInit(): DesignerInit {
         if (isOk(result)) {
           openDesign(result.value);
         } else if (getActiveDesignId() !== null) {
-          // initializeDesigner clears the ID only when the design is not
-          // found, so an ID that is still set names a design that did not open.
-          setFailedSession(state.designSession);
+          // initializeDesigner clears the ID only when the design can never
+          // open, so an ID that is still set names a design that did not open.
+          markRestoreFailed(state.designSession);
         }
-      } else {
-        // newDesign() was called - create a fresh design
+      } else if (unopenedSession.current !== state.designSession) {
+        // newDesign() was called - create a fresh design. With the session of
+        // the failed restore, a URL change ran this, and that bin stays as is.
         const result = await createNewDesign();
         if (isOk(result)) {
           const design = result.value;
@@ -152,6 +162,9 @@ export function useDesignerInit(): DesignerInit {
           setCurrentDesignId(design.id);
           setActiveDesignId(design.id);
           if (isBinDesign(design)) syncToRegistry(design);
+        } else if (unopenedSession.current !== null) {
+          // The new bin cannot save either, so Retry comes back for it.
+          markRestoreFailed(state.designSession);
         }
       }
       hasInitialized.current = true;
@@ -168,6 +181,7 @@ export function useDesignerInit(): DesignerInit {
     pendingBinLink,
     openDesign,
     setCurrentDesignId,
+    markRestoreFailed,
   ]);
 
   const retry = useCallback(() => {
