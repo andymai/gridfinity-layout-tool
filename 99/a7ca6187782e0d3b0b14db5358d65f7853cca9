@@ -1,0 +1,40 @@
+src/features/bin-designer/components/panel/ShapeSection/useShapeSection.test.ts
+  s_cbdce95362cca9::t_f49986de66cb6e 156-188
+api/lib/designerValidation.test.ts
+  s_cbdce95362cca9::t_a1aef2f4c4cf92 1233-1243,1246,1248,1250
+src/features/bin-designer/components/panel/ShapeSection/shapePresets.test.ts
+  s_cbdce95362cca9::t_f40830593cbe13 97,107,117,124,129
+src/features/drawer-shape/utils/drawerMask.ts
+  s_cbdce95362cca9::t_4cf6434edc4c8c 99
+api/lib/designerValidationConstants.ts
+  s_cbdce95362cca9::t_15e781e9197699 125,127
+src/features/bin-designer/constants/gridfinity.test.ts
+  s_cbdce95362cca9::t_b6f98b0975c657 5
+  s_cbdce95362cca9::t_7f2cc5aabee8be 129-136
+src/features/generation/worker/generators/scenarios/customShape.ts
+  s_cbdce95362cca9::t_afc6176da1c153 126-139
+  s_cbdce95362cca9::t_4920ae13c3e7ff 458-472
+src/shared/utils/cellMask.ts
+  s_cbdce95362cca9::t_fcab580291d668 45
+  s_cbdce95362cca9::t_72c783fa706e83 41-44
+src/features/bin-designer/store/designer.test.ts
+  s_cbdce95362cca9::t_ed3b89305771f6 476-489
+src/features/bin-designer/components/panel/ShapeSection/shapePresets.ts
+  s_cbdce95362cca9::t_8155aca65790bf 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "99a7ca6187782e0d3b0b14db5358d65f7853cca9",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
