@@ -5,7 +5,7 @@
  */
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { EFFORT, MODEL, runAgent } from './agent.js';
+import { EFFORT, MODEL, runAgent, turnEffort } from './agent.js';
 import type { AgentEvent, AgentOptions, AgentProgress, RoundBudget } from './agent.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
@@ -363,6 +363,58 @@ describe('runAgent', () => {
     expect(calls[0]?.output_config).toEqual({ effort: EFFORT });
   });
 
+  // Text before a tool call is the model's narration, not its answer.
+  it('never sends the text that comes before a tool call in its round', async () => {
+    const narrated: Round = {
+      events: [
+        {
+          type: 'content_block_delta',
+          index: 0,
+          delta: { type: 'text_delta', text: 'The reader wants the design read first.' },
+        },
+        { type: 'content_block_start', index: 1, content_block: readCall },
+      ],
+      content: [{ type: 'text', text: 'The reader wants the design read first.' }, readCall],
+      stopReason: 'tool_use',
+    };
+    const { client } = scripted([narrated, answerRound]);
+    const events: AgentEvent[] = [];
+    await runAgent(options(client, events));
+    const texts = events.flatMap((event) => (event.type === 'text' ? [event.text] : []));
+    expect(texts.join('')).toBe('Layers stack bins.');
+  });
+
+  it('streams a long answer once it passes the held start', async () => {
+    const long = 'Layers stack bins. '.repeat(40);
+    const halves = [long.slice(0, 300), long.slice(300)];
+    const streamed: Round = {
+      events: halves.map((text) => ({
+        type: 'content_block_delta',
+        index: 0,
+        delta: { type: 'text_delta', text },
+      })),
+      content: [{ type: 'text', text: long }],
+      stopReason: 'end_turn',
+    };
+    const { client } = scripted([streamed]);
+    const events: AgentEvent[] = [];
+    await runAgent(options(client, events));
+    const texts = events.flatMap((event) => (event.type === 'text' ? [event.text] : []));
+    expect(texts).toEqual(halves);
+  });
+
+  it("thinks harder on a turn that goes on from the reader's data or sets a change", () => {
+    expect(turnEffort('docs', undefined, 0)).toBe(EFFORT);
+    expect(turnEffort('app', undefined, 0)).toBe('medium');
+    expect(turnEffort('app', undefined, 1)).toBe('high');
+    expect(turnEffort('app', { name: 'smooth' }, 0)).toBe('high');
+    expect(turnEffort('app', { name: 'arrange' }, 0)).toBe('high');
+    expect(
+      turnEffort('app', { name: 'plan', width: 400, depth: 300, unit: 'mm', holds: '' }, 0)
+    ).toBe('high');
+    expect(turnEffort('app', { name: 'check', mode: 'designer', findings: [] }, 0)).toBe('medium');
+  });
+
   it('asks on the model and effort that a caller sets', async () => {
     const { client, calls } = scripted([answerRound]);
     await runAgent({ ...options(client, []), model: 'claude-sonnet-5-5', effort: 'low' });
@@ -386,6 +438,16 @@ describe('runAgent', () => {
     const events: AgentEvent[] = [];
     expect((await runAgent(options(client, events))).steps).toEqual([]);
     expect(events.at(-1)).toEqual({ type: 'notice', code: 'truncated' });
+  });
+
+  it('keeps no narration as the answer when a turn stops on a tool-call round', async () => {
+    const narration = { type: 'text', text: 'The reader wants the design read first.' };
+    const { client } = scripted([
+      { ...toolRound, content: [narration, readCall], stopReason: 'max_tokens' },
+    ]);
+    const result = await runAgent(options(client, []));
+    expect(result.answer).toBe('');
+    expect(result.generations[0]?.text).toBe(narration.text);
   });
 
   it('forbids tools in the last round, so a long search still answers', async () => {
@@ -511,7 +573,14 @@ describe('runAgent', () => {
   });
 
   it('does not try a round again once the reader has seen part of it', async () => {
-    const partly: Round = { ...answerRound, events: answerRound.events.slice(1) };
+    // Past the held start, so the reader saw it.
+    const seen = 'Layers stack bins. '.repeat(20);
+    const partly: Round = {
+      ...answerRound,
+      events: [
+        { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: seen } },
+      ],
+    };
     const { client, calls } = scripted([partly, answerRound]);
     const stream = client.beta.messages.stream as unknown as ReturnType<typeof vi.fn>;
     stream.mockImplementationOnce(() => ({
@@ -523,6 +592,25 @@ describe('runAgent', () => {
     }));
     await expect(runAgent(options(client, []))).rejects.toThrow('socket hang up');
     expect(calls).toHaveLength(0);
+  });
+
+  it('tries a round again when the reader saw only its held start', async () => {
+    const partly: Round = { ...answerRound, events: answerRound.events.slice(1) };
+    const { client, calls } = scripted([partly, answerRound]);
+    const stream = client.beta.messages.stream as unknown as ReturnType<typeof vi.fn>;
+    stream.mockImplementationOnce(() => ({
+      async *[Symbol.asyncIterator]() {
+        yield* partly.events;
+        throw new Error('socket hang up');
+      },
+      finalMessage: () => Promise.reject(new Error('never')),
+    }));
+    const events: AgentEvent[] = [];
+    await runAgent(options(client, events));
+    expect(calls).toHaveLength(1);
+    expect(events.flatMap((event) => (event.type === 'text' ? [event.text] : [])).join('')).toBe(
+      'Layers stack bins.'
+    );
   });
 
   it('keeps the finished rounds of an answer that fails later', async () => {

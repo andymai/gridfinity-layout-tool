@@ -273,9 +273,16 @@ describe('the conversation store', () => {
     expect(answerText(turn('A?'))).toBe('Yes. Two.');
   });
 
-  it('reads the text blocks of one message, and nothing from other shapes', () => {
+  it('reads the text after the last tool call of one message, and nothing from other shapes', () => {
     expect(
       messageText([{ type: 'text', text: 'A' }, { type: 'tool_use' }, { type: 'text', text: 'B' }])
+    ).toBe('B');
+    expect(messageText([{ type: 'text', text: 'Let me look.' }, { type: 'tool_use' }])).toBe('');
+    expect(
+      messageText([
+        { type: 'text', text: 'A' },
+        { type: 'text', text: 'B' },
+      ])
     ).toBe('AB');
     expect(messageText('nope')).toBe('');
   });

@@ -119,6 +119,50 @@ describe('createSession', () => {
     expect(session.busy()).toBe(false);
   });
 
+  // The server holds a round's start; text past that, then a call, is narration all the same.
+  it('drops what a round said once a step of it starts, so narration never stays on screen', async () => {
+    const seen: string[] = [];
+    session = start({
+      changed: () => {
+        const text = state.exchanges.at(-1)?.text;
+        if (text !== undefined) seen.push(text);
+      },
+    });
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['text', { text: 'The reader wants their layout read first.' }],
+        ['step', { id: 'toolu_r', kind: 'yours', state: 'running', label: 'Reading your layout' }],
+        [
+          'message',
+          { content: [{ type: 'text', text: 'The reader wants their layout read first.' }, call] },
+        ],
+        [
+          'pending',
+          { calls: [{ id: 'toolu_r', name: 'read_my_layout', input: {} }], pending: { n: 1 } },
+        ],
+      ])
+    );
+    void session.ask('Q?', '/');
+    await asking();
+    const stepAt = seen.indexOf('The reader wants their layout read first.') + 1;
+    expect(stepAt).toBeGreaterThan(0);
+    expect(seen.slice(stepAt).every((text) => text === '')).toBe(true);
+  });
+
+  it('ends with no answer when the turn stops on a round that calls a tool', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['message', { content: [{ type: 'text', text: 'The reader wants it read.' }, call] }],
+        ['notice', { code: 'truncated' }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '' });
+  });
+
   it('asks, sends what the reader allowed with the envelope, and keeps the whole turn', async () => {
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Q?', '/');

@@ -769,6 +769,119 @@ describe('an Outline cleanup', () => {
     ).toMatchObject({ outcome: 'smoothed' });
   });
 
+  // Hundreds of tiny islands packed closer than the gauge's cells: each search sees thousands of edges.
+  it('refuses a pocket whose edges crowd into a few cells, as too detailed', () => {
+    const disc = (cx: number, cy: number) =>
+      Array.from({ length: 60 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 60;
+        return corner({ x: cx + 0.01 * Math.cos(t), y: cy + 0.01 * Math.sin(t) });
+      });
+    const holes = Array.from({ length: 300 }, (_, j) =>
+      disc(100 + (j % 18) * 0.022, 60 + Math.floor(j / 18) * 0.022)
+    );
+    const outline = [
+      { x: 20, y: 20 },
+      { x: 270, y: 20 },
+      { x: 270, y: 120 },
+      { x: 20, y: 120 },
+    ].map(corner);
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 8,
+      depth: 8,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts: [
+        pocket('g', { shape: 'path', x: 20, y: 20, width: 250, depth: 100, path: outline, holes }),
+      ],
+    } as never);
+    const start = performance.now();
+    expect(
+      tool.smooth(params(), { id: 'g', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
+    ).toMatchObject({
+      outcome: 'tooLarge',
+    });
+    expect(performance.now() - start).toBeLessThan(1000);
+    // Too detailed in any call, so the model does not try it again in a later one.
+    expect(tool.smooth(params(), { id: 'g', simplify: 0.3 }, 10)).toMatchObject({
+      outcome: 'tooLarge',
+      cost: Infinity,
+    });
+  });
+
+  // Each point along a tooth reads every tooth in its cell, and the hold measures many times.
+  it('refuses a comb whose long thin teeth crowd a few cells, as too detailed', () => {
+    const teeth = Array.from({ length: 45 }, (_, t) => {
+      const x = 30 + t * 0.1;
+      return [
+        { x, y: 30 },
+        { x, y: 40 },
+        { x: x + 0.05, y: 40 },
+        { x: x + 0.05, y: 30 },
+      ];
+    }).flat();
+    const outline = [...teeth, { x: 34.5, y: 30 }, { x: 34.5, y: 25 }, { x: 30, y: 25 }];
+    solidBin([
+      pocket('k', {
+        shape: 'path',
+        x: 30,
+        y: 25,
+        width: 4.5,
+        depth: 15,
+        path: outline.map(corner),
+      }),
+    ]);
+    const start = performance.now();
+    expect(
+      tool.smooth(params(), { id: 'k', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
+    ).toMatchObject({ outcome: 'tooLarge', cost: Infinity });
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  // The cells follow the mean edge, so a small island's edges share one: few points fall there.
+  it('smooths a large pocket with one small round island', () => {
+    const r = 3;
+    const h = (4 / 3) * Math.tan(Math.PI / 16) * r;
+    const island = Array.from({ length: 8 }, (_, i) => {
+      const t = (2 * Math.PI * i) / 8;
+      const [tx, ty] = [-Math.sin(t) * h, Math.cos(t) * h];
+      return {
+        x: 120 + r * Math.cos(t),
+        y: 80 + r * Math.sin(t),
+        handleIn: { dx: -tx, dy: -ty },
+        handleOut: { dx: tx, dy: ty },
+        symmetric: true,
+      };
+    });
+    const outline = [
+      { x: 20, y: 20 },
+      { x: 220, y: 20 },
+      { x: 220, y: 140 },
+      { x: 20, y: 140 },
+    ].map(corner);
+    useDesignerStore.getState().setParams({
+      ...DEFAULT_BIN_PARAMS,
+      width: 6,
+      depth: 6,
+      style: 'solid',
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      cutouts: [
+        pocket('w', {
+          shape: 'path',
+          x: 20,
+          y: 20,
+          width: 200,
+          depth: 120,
+          path: outline,
+          holes: [island],
+        }),
+      ],
+    } as never);
+    expect(
+      tool.smooth(params(), { id: 'w', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
+    ).toMatchObject({ outcome: 'smoothed' });
+  });
+
   it('refuses a cleanup that reaches under the stacking lip', () => {
     solidBin([]);
     const wall = tool.floor(params()).width;

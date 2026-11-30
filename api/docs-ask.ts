@@ -3,11 +3,10 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './lib/agent/index.js';
 import { changesOn, doorAccess, doorOf } from './lib/docsAsk/access.js';
-import { runAgent } from './lib/docsAsk/agent.js';
+import { runAgent, turnEffort } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
-import { clientToolsFor } from './lib/docsAsk/clientTools.js';
-import type { ClientResult } from './lib/docsAsk/clientTools.js';
+import { clientToolsFor, type ClientResult } from './lib/docsAsk/clientTools.js';
 import { condenseChat, keptTurns } from './lib/docsAsk/condense.js';
 import { signedCopy } from './lib/docsAsk/copies.js';
 import {
@@ -19,7 +18,6 @@ import {
   checkChain,
   compactRequestSchema,
   feedbackRequestSchema,
-  lastText,
   pendingMessages,
   rebuildMessages,
   resumeRequestSchema,
@@ -199,7 +197,6 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
   });
 
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
-  const notices = new Set<string>();
   let error: string | null = null;
   let result: AgentResult | null = null;
   try {
@@ -212,13 +209,13 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       run,
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
-        if (event.type === 'notice') notices.add(event.code);
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.door),
       progress,
       signal: abort.signal,
       clientTools: clientToolsFor(turn.door),
+      effort: turnEffort(turn.door, turn.command, turn.earlier.results.length),
       firstRound: turn.earlier.rounds,
       clientResults: turn.earlier.results.length,
       sizeBudget: SIZE_BUDGET_TOKENS,
@@ -252,10 +249,8 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
         pending: { ...pending, signature: pendingSignature(envelopeKey, pending, head) },
       });
     } else {
-      // An empty answer, from a refusal or the cap, must not become history. A
-      // turn that the size check stopped ends with the answer that it has so far.
-      const answer = notices.has('tooLong') ? lastText(sent) : result.answer;
-      const answered = answer.trim() !== '';
+      // An empty answer, from a refusal, the cap or the size check, must not become history.
+      const answered = result.answer.trim() !== '';
       const stored = signedCopy(
         {
           ...fields,

@@ -400,19 +400,13 @@ function storedMessages(
   return parsed;
 }
 
-/** The text of the last message, as the panel shows it. */
-export function lastText(messages: readonly unknown[]): string {
-  const last = messages.at(-1);
-  return (Array.isArray(last) ? (last as { type?: unknown; text?: unknown }[]) : [])
-    .flatMap((block) =>
-      block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-    )
-    .join('');
-}
-
+/** The text of the last message after its last tool call, as the panel shows it. */
 function answerOnly(turn: StoredTurn): StoredBlock[][] {
   const last = turn.messages.at(-1);
-  const text = (Array.isArray(last) ? last : [])
+  const blocks: unknown[] = Array.isArray(last) ? last : [];
+  const calls = blocks.map((block) => storedBlock.safeParse(block).data?.type);
+  const text = blocks
+    .slice(calls.lastIndexOf('tool_use') + 1)
     .flatMap((block) => {
       const result = storedBlock.safeParse(block);
       return result.success && result.data.type === 'text' ? [result.data.text] : [];

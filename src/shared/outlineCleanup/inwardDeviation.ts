@@ -258,6 +258,38 @@ class PocketIndex {
     return found;
   }
 
+  /** Whether the boxes of edges `e` and `g`, grown by `TOUCH_MM`, meet: if not, neither do they. */
+  private boxesMeet(e: number, g: number): boolean {
+    const [f, h] = [this.next[e], this.next[g]];
+    return (
+      Math.min(this.xs[e], this.xs[f]) - TOUCH_MM <= Math.max(this.xs[g], this.xs[h]) &&
+      Math.min(this.xs[g], this.xs[h]) - TOUCH_MM <= Math.max(this.xs[e], this.xs[f]) &&
+      Math.min(this.ys[e], this.ys[f]) - TOUCH_MM <= Math.max(this.ys[g], this.ys[h]) &&
+      Math.min(this.ys[g], this.ys[h]) - TOUCH_MM <= Math.max(this.ys[e], this.ys[f])
+    );
+  }
+
+  /**
+   * How many edges a sample point's cell holds, on average over the points
+   * that a measure takes. Each search for a nearest edge reads the edges in
+   * the cells around its point, so a measure's time grows with this.
+   */
+  load(): number {
+    let reads = 0;
+    let points = 0;
+    for (const list of this.cells.values()) {
+      let here = 0;
+      for (const e of list) {
+        const f = this.next[e];
+        const length = Math.hypot(this.xs[f] - this.xs[e], this.ys[f] - this.ys[e]);
+        here += Math.max(1, Math.min(length, this.size) / SAMPLE_MM);
+      }
+      reads += list.length * here;
+      points += here;
+    }
+    return reads / Math.max(1, points);
+  }
+
   /** The least distance between edges `e` and `g`: 0 where they cross. */
   private gap(e: number, g: number): number {
     const [a, b] = [this.point(e), this.point(this.next[e])];
@@ -289,7 +321,8 @@ class PocketIndex {
       const f = this.next[e];
       this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
         found.touch ||= (this.cells.get(key) ?? []).some(
-          (g) => this.ringOf[g] !== this.ringOf[e] && this.gap(e, g) <= TOUCH_MM
+          (g) =>
+            this.ringOf[g] !== this.ringOf[e] && this.boxesMeet(e, g) && this.gap(e, g) <= TOUCH_MM
         );
       });
       if (found.touch) return false;
@@ -595,6 +628,16 @@ export class InwardGauge {
   measure(cleaned: CleanedRings): number {
     return Math.max(...cleanedRingSets(cleaned).map((rings) => this.shortfall(rings)));
   }
+}
+
+/**
+ * How crowded the gauge's grid for `region` is: the edges in a sample point's
+ * cell, on average over the points. Rings whose edges pack many to a cell, as
+ * hundreds of tiny islands closer than a cell or a comb of long thin teeth
+ * do, make every measure slow.
+ */
+export function gaugeLoad(region: Region): number {
+  return new PocketIndex(ringsOf(region)).load();
 }
 
 /**

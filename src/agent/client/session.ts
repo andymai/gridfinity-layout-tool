@@ -23,8 +23,8 @@ import {
   sharedData,
   withTurn,
   withoutLastTurn,
+  type Conversation,
 } from './history';
-import type { Conversation } from './history';
 import type { AskCommand } from '@/agent/contract/commands';
 import {
   STREAM_NOTICES,
@@ -257,6 +257,8 @@ export function createSession(host: SessionHost): Session {
       } else if (event === 'step') {
         const step = payload as unknown as Step;
         const at = current.steps.findIndex((s) => s.id === step.id);
+        // A call starting ends the round's narration; the answer comes after the call.
+        if (at < 0 && step.state === 'running') current.text = '';
         if (at < 0) current.steps.push(step);
         else current.steps.splice(at, 1, step);
       } else if (event === 'plan' && isPlanView(payload.plan)) {
@@ -412,14 +414,7 @@ export function createSession(host: SessionHost): Session {
 
   async function answerRequest(target: Exchange, answer: RequestAnswer): Promise<void> {
     const request = target.request;
-    if (
-      request === null ||
-      request.state !== 'asking' ||
-      target.status !== 'asking' ||
-      !inChat(target)
-    ) {
-      return;
-    }
+    if (request?.state !== 'asking' || target.status !== 'asking' || !inChat(target)) return;
     if (controller) {
       queued = { target, answer };
       return;
