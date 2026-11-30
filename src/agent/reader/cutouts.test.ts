@@ -27,7 +27,7 @@ const settings = (cutouts: unknown[], lid: unknown[] = [], lidOn = lid.length > 
   base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
   cutoutConfig: { topOffset: 0 },
   cutouts,
-  meshAssets: { m1: {} },
+  meshAssets: { m1: { sizeMm: [10, 10, 5], outlines: [] } },
   lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: lidOn, cutouts: lid },
 });
 
@@ -445,6 +445,26 @@ describe('what the generator cuts, in the read text', () => {
   it('names the lean of a leaning pocket', () => {
     const text = lines([pocket('l', { x: 40, leanDeg: 15 })]);
     expect(text).toContain('leaning 15°, with its depth along the lean');
+  });
+
+  it('reads any group with one shape that cuts as one plain pocket, as the worker cuts it whole', () => {
+    const data = readCutouts(
+      open([
+        pocket('a', { groupId: 'g', groupOp: 'exclude' }),
+        pocket('b', { groupId: 'g', groupOp: 'exclude', width: 0 }),
+      ])
+    );
+    expect(data.cutouts?.pockets.map((p) => [p.id, p.groupOp])).toEqual([
+      ['a', 'union'],
+      ['b', 'union'],
+    ]);
+  });
+
+  it('cuts a mesh imprint only when its model has outlines on this thread', () => {
+    const text = lines([pocket('m', { shape: 'mesh', meshId: 'ref' })], {
+      meshAssets: { ref: { hash: 'f'.repeat(64), sizeMm: [10, 10, 5] } },
+    });
+    expect(text).toContain('cuts nothing, because its model is missing');
   });
 
   it('reads a subtract group with one shape that cuts as one plain pocket', () => {

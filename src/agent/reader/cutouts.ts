@@ -4,6 +4,7 @@ import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
+import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import {
   cutToolDepth,
@@ -120,8 +121,8 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
     );
   }
   const front = subtractFront(unit);
-  // With fewer than two shapes that cut, the worker cuts the group whole.
-  const groupOp = unit.op === 'subtract' && front === null ? 'union' : unit.op;
+  // With fewer than two shapes that cut, `combineGroupSolids` cuts the one shape whole.
+  const groupOp = unit.members.filter(hasCutSize).length < 2 ? 'union' : unit.op;
   return copies.flatMap((copy, i) =>
     copy.map((placed, j) =>
       pocketOf(placed, {
@@ -153,8 +154,11 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
  * as stored, and a mesh imprint repeats as the mesh stage cuts it, alone.
  */
 function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number): PocketSummary[] {
+  // The mesh stage skips an imprint whose model has no outlines, as a file not yet on this thread.
   const modelled = new Set(
-    visibleMeshImprintCutouts({ cutouts: [...cutouts], meshAssets: params.meshAssets })
+    visibleMeshImprintCutouts({ cutouts: [...cutouts], meshAssets: params.meshAssets }).filter(
+      (c) => meshAssetOutlines(params.meshAssets?.[c.meshId ?? '']) !== undefined
+    )
   );
   const units = new Map<Cutout, CutoutCutUnit>();
   for (const unit of planCutoutCuts(cutouts, params, { through: true })) {
