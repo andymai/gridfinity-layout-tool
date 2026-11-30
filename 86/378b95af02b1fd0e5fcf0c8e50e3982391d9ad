@@ -1,0 +1,41 @@
+src/agent/tools/planLayout.ts
+  s_cbdce95362cca9::t_e0243c803121d0 112
+src/shared/plan/zonePack.test.ts
+  s_cbdce95362cca9::t_5eccc3425f201c 152-153,169-170,180,190-196,465-466,476,479,484-488
+  s_cbdce95362cca9::t_0b9518fd09b44d 181-189,400-420
+  s_cbdce95362cca9::t_5f7d1f68b83c8c 463-464,467-472,474,478,480
+  s_cbdce95362cca9::t_00d10dbeae31b6 421
+src/shared/plan/buildPlanLayout.ts
+  s_cbdce95362cca9::t_7e82715e5abac5 17,274,300
+  s_cbdce95362cca9::t_2cbc9d39453186 19,262-271,276,361-363,366-375,377,421,438,446-450
+  s_cbdce95362cca9::t_e0243c803121d0 72
+src/shared/plan/planInput.ts
+  s_cbdce95362cca9::t_e0243c803121d0 105
+src/shared/plan/zonePack.ts
+  s_cbdce95362cca9::t_2cbc9d39453186 332-333
+  s_cbdce95362cca9::t_3ea8c46e1bf35f 39-43,219,295-297,331,437-439,449,457,463,466,469-470
+src/shared/plan/planCells.ts
+  s_cbdce95362cca9::t_b57a8a8dba28f6 49-78,82,93,99,103-126,128-135
+skills/gridfinity-layout-tool/references/tools.md
+  s_cbdce95362cca9::t_e0243c803121d0 43
+api/docs-ask.stream.test.ts
+  s_cbdce95362cca9::t_6508e69aef14e0 419
+apps/docs/reference/ai-assistants.md
+  s_cbdce95362cca9::t_e0243c803121d0 33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86378b95af02b1fd0e5fcf0c8e50e3982391d9ad",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
