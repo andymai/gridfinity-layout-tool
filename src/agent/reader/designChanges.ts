@@ -152,23 +152,34 @@ function changedPaths(before: unknown, after: unknown, prefix: string, depth: nu
 
 const INDEX = /^(0|[1-9]\d*)$/;
 
+/** Null stays at a key that its object lists as nullable, and on a list item, which other checks own. */
+function nullStays(path: string, rules: DesignRules): boolean {
+  const cut = path.lastIndexOf('.');
+  const parent = rules.shape(cut < 0 ? '' : path.slice(0, cut));
+  if (parent?.kind === 'list') return true;
+  return parent?.kind === 'object' && parent.nullable.includes(path.slice(cut + 1));
+}
+
+/**
+ * Why a null does not remove the setting at `path`: the designer fills it in
+ * again as it reads the design, so the null would reset it. Null on an
+ * optional setting removes it, and the designer leaves it out.
+ */
+function nullReset(path: string, rules: DesignRules, cleaned: Settings): string | null {
+  if (nullStays(path, rules)) return null;
+  const filled = valueAt(cleaned, path);
+  if (filled === undefined) return null;
+  return filled === null || typeof filled !== 'object'
+    ? `${path} takes a value, not null. To go back to the value that the designer fills in, propose ${JSON.stringify(filled)}.`
+    : `${path} takes a value, not null. Set the fields that you want to change instead.`;
+}
+
 /**
  * Why `path` or `value` does not fit the shape of the settings that it names:
  * a key that its object does not hold, a value of another kind, or a path
  * inside a plain value. A path goes into a list only by the index of an item
  * that `params` holds. Null removes a setting, so it fits any shape.
  */
-/**
- * Whether null may go at `path`: a key that its object lists as nullable, or an
- * optional setting that the designer's defaults leave out. A required setting
- * keeps a value, so null never quietly resets it to the default.
- */
-function takesNull(path: string, rules: DesignRules, defaults: Settings): boolean {
-  const cut = path.lastIndexOf('.');
-  const parent = rules.shape(cut < 0 ? '' : path.slice(0, cut));
-  if (parent?.kind === 'object' && parent.nullable.includes(path.slice(cut + 1))) return true;
-  return valueAt(defaults, path) === undefined;
-}
 
 function shapeProblem(
   path: string,
@@ -251,12 +262,6 @@ export function prepareDesignChanges(
     if (panel !== null) return refused(change.path, panel);
     const shape = shapeProblem(change.path, change.value, rules, params);
     if (shape !== null) return refused(change.path, shape);
-    if (change.value === null && !takesNull(change.path, rules, defaults)) {
-      return refused(
-        change.path,
-        `${change.path} takes a value, not null. To go back to the default, propose it: ${JSON.stringify(valueAt(defaults, change.path) ?? null)}.`
-      );
-    }
     const scalar = scalarAncestor(change.path, params, defaults);
     if (scalar !== null) {
       return refused(change.path, `${scalar} holds a single value, so a path cannot go inside it.`);
@@ -278,6 +283,12 @@ export function prepareDesignChanges(
     cleaned = rules.migrate(params);
   } catch {
     return refused(null, 'The designer could not read these settings.');
+  }
+  for (const change of set) {
+    // Only a null that no later change replaces.
+    if (change.value !== null || (valueAt(params, change.path) ?? null) !== null) continue;
+    const reset = nullReset(change.path, rules, cleaned);
+    if (reset !== null) return refused(change.path, reset);
   }
   const paths = [...new Set(set.map((change) => change.path))];
   for (const path of paths) {

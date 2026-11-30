@@ -22,6 +22,7 @@ const rules: DesignRules = {
   migrate: (params) => ({
     ...DEFAULTS,
     ...params,
+    label: { ...DEFAULTS.label, ...(params.label as object | undefined) },
     height: Math.min(Number(params.height ?? DEFAULTS.height), 20),
     style: (params.base as { solid?: boolean } | undefined)?.solid ? 'solid' : params.style,
   }),
@@ -200,17 +201,48 @@ describe('prepareDesignChanges', () => {
     });
   });
 
-  it('refuses null on a required setting, and names its default, but takes it where null fits', () => {
+  it('refuses null that the designer would fill in again, and names a plain value to propose', () => {
     expect(run([{ path: 'label.width', value: null }])).toMatchObject({
       kind: 'refused',
-      data: { path: 'label.width', reason: expect.stringContaining('propose it: 100') },
+      data: { path: 'label.width', reason: expect.stringContaining('propose 100') },
     });
     expect(run([{ path: 'height', value: null }])).toMatchObject({
       kind: 'refused',
       data: { path: 'height' },
     });
-    // An optional setting that the defaults leave out goes back to having none.
-    expect(run([{ path: 'surfaceText', value: null }])).toMatchObject({ kind: 'preview' });
+    expect(run([{ path: 'label', value: null }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'label', reason: expect.stringContaining('Set the fields') },
+    });
+  });
+
+  it('takes null on an optional setting, which removes it, and on a nullable key', () => {
+    const texts = { ...open, surfaceText: { walls: { front: 'A' } } };
+    const removed = prepareDesignChanges(
+      texts,
+      { summary: 'S', target: 'open', set: [{ path: 'surfaceText', value: null }] },
+      rules
+    );
+    expect(removed).toMatchObject({ kind: 'preview' });
+    if (removed.kind === 'preview') expect(removed.params.surfaceText).toBeUndefined();
+    const walls: DesignRules = {
+      ...rules,
+      shape: (path) =>
+        path === 'walls'
+          ? { kind: 'object', keys: ['widthMm'], nullable: ['widthMm'], orValue: false }
+          : null,
+      migrate: (params) => ({
+        ...rules.migrate(params),
+        walls: { widthMm: 20, ...(params.walls as object) },
+      }),
+    };
+    expect(
+      prepareDesignChanges(
+        { ...open, walls: { widthMm: 20 } },
+        { summary: 'S', target: 'open', set: [{ path: 'walls.widthMm', value: null }] },
+        walls
+      )
+    ).toMatchObject({ kind: 'preview' });
   });
 
   it('refuses the settings that the designer panel builds, and the whole compartments', () => {
