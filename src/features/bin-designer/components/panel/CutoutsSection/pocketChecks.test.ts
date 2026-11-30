@@ -49,10 +49,10 @@ describe('drawnOverlaps', () => {
   it('names the pockets whose drawn outlines cross or nest, which checkPockets leaves alone', () => {
     const crossing = pair(-5);
     expect(check(crossing)).toEqual([]);
-    expect(drawnOverlaps(crossing, BOARD)).toEqual([['a', 'b']]);
+    expect(drawnOverlaps(crossing, BOARD)).toEqual([{ ids: ['a', 'b'], copies: 'a|b' }]);
     expect(
       drawnOverlaps([pocket('a'), pocket('in', { x: 25, y: 25, width: 5, depth: 5 })], BOARD)
-    ).toEqual([['a', 'in']]);
+    ).toEqual([{ ids: ['a', 'in'], copies: 'a|in' }]);
     expect(drawnOverlaps(pair(1), BOARD)).toEqual([]);
   });
 

@@ -14,9 +14,12 @@ export interface PlaceIssue {
   /**
    * overlap: the drawn outlines meet, which the other checks leave alone.
    * near: a cut comes close to a group whose boolean cut the checks cannot measure.
+   * edge: on a custom footprint, a cut comes close to the floor's edge, where the checks measure no wall.
    */
-  readonly kind: 'merge' | 'wall' | 'thin' | 'overlap' | 'near';
+  readonly kind: 'merge' | 'wall' | 'thin' | 'overlap' | 'near' | 'edge';
   readonly ids: readonly string[];
+  /** The copies of a repeat that meet, so one pair of copies cannot stand in for another. */
+  readonly copies?: string;
   /** Plastic left between the cuts, or in the wall, in mm: zero or less once they meet. */
   readonly mm: number;
 }
@@ -133,7 +136,8 @@ export function runArrangeOp(
   return { params: next };
 }
 
-const key = (issue: PlaceIssue): string => `${issue.kind}:${[...issue.ids].sort().join(',')}`;
+const key = (issue: PlaceIssue): string =>
+  `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
 
 const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
   arrange:
@@ -147,6 +151,9 @@ function issueReason(issue: PlaceIssue, head: string): string {
   const ids = issue.ids.map((id) => JSON.stringify(id)).join(' and ');
   const min = CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
   const mm = Math.round(issue.mm * 100) / 100;
+  if (issue.kind === 'edge') {
+    return `The arrangement leaves pocket ${ids} ${mm} mm from the edge of this bin's custom footprint, where the app measures no wall, under the ${min} mm that it keeps there. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
+  }
   if (issue.kind === 'near') {
     return `The arrangement brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
   }

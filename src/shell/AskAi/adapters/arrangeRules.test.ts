@@ -32,6 +32,8 @@ beforeEach(() => {
   resetAllStores();
   useDesignerStore.getState().setParams({
     ...DEFAULT_BIN_PARAMS,
+    // A custom footprint from an earlier test stays unless a write clears it.
+    cellMask: undefined,
     width: 3,
     depth: 2,
     style: 'solid',
@@ -208,6 +210,69 @@ describe('arrangeRules', () => {
       kind: 'refused',
       data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
     });
+  });
+
+  it('refuses a new meeting of repeat copies that an old one of the same two pockets would hide', () => {
+    const row = (pitchX: number) => ({
+      mode: 'grid' as const,
+      cols: 2,
+      rows: 1,
+      pitchX,
+      pitchY: 0,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+      rotateToCenter: false,
+    });
+    // a cuts at 0 and 20 mm and b at 5 and 35 mm, so only their first copies meet.
+    useDesignerStore.getState().setParams({
+      cutouts: [pocket('a', 0, 5, { array: row(20) }), pocket('b', 5, 5, { array: row(30) })],
+    });
+    const input = {
+      summary: 'Line up',
+      set: [{ path: 'align.1', value: { ids: ['a', 'b'], mode: 'right' } }],
+    };
+    expect(prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
+  it('measures a group with a boolean cut by its cut, clearance and entry edge with it', () => {
+    const rules = cutoutRules(DESIGN_RULES);
+    const ring = { groupId: 'cut', groupOp: 'subtract' as const, shape: 'circle' as const };
+    const near = (x: number) => {
+      useDesignerStore.getState().setParams({
+        cutouts: [
+          pocket('base', 60, 20, { ...ring, width: 20, depth: 20, clearance: 3 }),
+          pocket('hole', 65, 25, { ...ring, width: 5, depth: 5 }),
+          pocket('a', x, 25),
+        ],
+      });
+      return rules.issues(params()).filter((issue) => issue.kind === 'near');
+    };
+    // 2 mm from the drawn circle, inside its 3 mm clearance.
+    expect(near(82)).toHaveLength(1);
+    expect(near(90)).toEqual([]);
+  });
+
+  it('keeps a caption on the floor, though it cuts no cavity', () => {
+    const caption = { ...pocket('cap', innerW - 2, 5), shape: 'text' as const, label: 'Bits' };
+    useDesignerStore.getState().setParams({ cutouts: [caption] });
+    expect(cutoutRules(DESIGN_RULES).offFloor(params()).ids).toEqual(['cap']);
+  });
+
+  it("keeps a cut clear of a custom footprint's edge, where the checks measure no wall", () => {
+    // Six by four cells, with the back right corner cut away.
+    const cells = Array.from({ length: 24 }, (_, i) => (i >= 12 && i % 6 >= 4 ? 0 : 1));
+    useDesignerStore.getState().setParams({
+      cellMask: { cols: 6, rows: 4, cells },
+      cutouts: [pocket('a', 0.5, 10), pocket('b', 20, 10)],
+    });
+    const edges = cutoutRules(DESIGN_RULES)
+      .issues(params())
+      .filter((issue) => issue.kind === 'edge');
+    expect(edges).toEqual([{ kind: 'edge', ids: ['a'], mm: 0.5 }]);
   });
 
   it("finds a group's copies past the floor where a member takes the group's repeat", () => {

@@ -32,6 +32,7 @@ import { useDesignerStore } from '@/features/bin-designer';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 
 type Settings = Record<string, unknown>;
 
@@ -130,8 +131,8 @@ interface Copy {
  * come from expandCutoutGroup, so a member with no repeat of its own takes
  * the group's, as a legacy group is cut.
  */
-function copiesOf(cutouts: readonly Cutout[]): Copy[] {
-  const shown = cutouts.filter((c) => c.hidden !== true && c.shape !== 'text');
+function copiesOf(cutouts: readonly Cutout[], captions = false): Copy[] {
+  const shown = cutouts.filter((c) => c.hidden !== true && (captions || c.shape !== 'text'));
   const groups = new Map<string, Cutout[]>();
   const copies: Copy[] = [];
   for (const c of shown) {
@@ -156,9 +157,16 @@ function copiesOf(cutouts: readonly Cutout[]): Copy[] {
 const gapBetween = (a: Bounds, b: Bounds): number =>
   Math.max(a.minX - b.maxX, b.minX - a.maxX, a.minY - b.maxY, b.minY - a.maxY);
 
+/** A copy's box as cut, grown by its clearance and its entry edge, on the side of caution. */
+function cutBox(c: Cutout): Bounds {
+  const b = cutoutPatternBounds(c);
+  const pad = clearedProfile(c).clearance + entryChamferWidth(c);
+  return { minX: b.minX - pad, minY: b.minY - pad, maxX: b.maxX + pad, maxY: b.maxY + pad };
+}
+
 const boxOf = (members: readonly Cutout[]): Bounds =>
   members
-    .map((c) => cutoutPatternBounds(c))
+    .map((c) => cutBox(c))
     .reduce((a, b) => ({
       minX: Math.min(a.minX, b.minX),
       minY: Math.min(a.minY, b.minY),
@@ -197,6 +205,31 @@ function nearBooleanGroups(cutouts: readonly Cutout[]): PlaceIssue[] {
   return near;
 }
 
+/**
+ * The pocket checks measure no wall on a custom footprint. So there each cut
+ * keeps the plastic floor from the floor's edge and from each missing cell.
+ */
+function nearMaskEdges(design: BinParams): PlaceIssue[] {
+  if (!design.cellMask) return [];
+  const { innerW, innerD } = cutoutInterior(design);
+  const notches = isPartialMask(design.cellMask)
+    ? maskNotches(design.cellMask, innerW, innerD)
+    : [];
+  const issues: PlaceIssue[] = [];
+  for (const copy of copiesOf(design.cutouts)) {
+    const b = cutBox(copy.cutout);
+    const mm = Math.min(
+      b.minX,
+      b.minY,
+      innerW - b.maxX,
+      innerD - b.maxY,
+      ...notches.map((n) => gapBetween(b, n))
+    );
+    if (mm < MIN_MATERIAL_MM) issues.push({ kind: 'edge', ids: [copy.owner], mm: Math.max(0, mm) });
+  }
+  return issues;
+}
+
 /** The cutout editor's arrange tools and the checks that their result meets. */
 export function arrangeRules(
   update: (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings
@@ -213,7 +246,8 @@ export function arrangeRules(
     offFloor: (params) => {
       const design = params as unknown as BinParams;
       const board = binBoard(design);
-      const copies = copiesOf(design.cutouts);
+      // A caption cuts no cavity, but an op moves it, and it must stay on the floor.
+      const copies = copiesOf(design.cutouts, true);
       const ids = [
         ...new Set(copies.filter((c) => isCutoutOffBoard(c.cutout, board)).map((c) => c.owner)),
       ];
@@ -233,12 +267,18 @@ export function arrangeRules(
       const checks = checkPockets(design.cutouts, design, board)
         .filter((issue) => PLACE_KINDS.has(issue.kind))
         .map((issue) => ({ kind: issue.kind, ids: issue.ids, mm: issue.mm }) as PlaceIssue);
-      const overlaps = drawnOverlaps(design.cutouts, board).map((ids): PlaceIssue => ({
+      const overlaps = drawnOverlaps(design.cutouts, board).map(({ ids, copies }): PlaceIssue => ({
         kind: 'overlap',
         ids,
         mm: 0,
+        copies,
       }));
-      return [...checks, ...overlaps, ...nearBooleanGroups(design.cutouts)];
+      return [
+        ...checks,
+        ...overlaps,
+        ...nearBooleanGroups(design.cutouts),
+        ...nearMaskEdges(design),
+      ];
     },
   };
 }
