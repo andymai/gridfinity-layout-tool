@@ -100,7 +100,7 @@ Gridfinity magnets are 6 by 2 mm discs. Magnet holes go in the pocket under each
 
 Got a steel drawer or tool chest? Underside magnets hold the plate itself to the steel. The holes sit where four pockets meet, so the plate does not get any taller.
 
-To fasten the plate to a drawer bottom, a bench or a wall, add screw holes. Each printed piece gets its own screws. A 6 mm countersink for an M3 flat-head screw keeps the plate at the standard height. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) give every size.
+To fasten the plate to a drawer bottom, a bench or a wall, add screw holes. Each printed piece gets its own screws. A screw in the solid margin, or in the corner where four pockets meet, keeps the plate at the standard height. A screw in the pocket floor makes the plate a little taller. On a split plate, every piece then gets the same floor, so the pieces stay flush. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) give every size.
 
 ## Split for Your Print Bed
 
