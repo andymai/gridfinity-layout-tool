@@ -27,11 +27,12 @@ const mocks = vi.hoisted(() => ({
   releaseSpend: vi.fn(),
   readSpend: vi.fn(),
   sendCompactionTrace: vi.fn(),
+  sessions: new Map<string, string>(),
 }));
 
 vi.mock('./lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
-  getRedis: () => ({}),
+  getRedis: () => ({ get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null) }),
   getClientIP: () => '203.0.113.1',
 }));
 
@@ -139,7 +140,7 @@ function chatOf(lengths: number[]): StoredTurn[] {
   return turns;
 }
 
-async function compact(body: Record<string, unknown>) {
+async function compact(body: Record<string, unknown>, headers: Record<string, string> = {}) {
   const res = {
     statusCode: 0,
     body: null as unknown,
@@ -168,7 +169,7 @@ async function compact(body: Record<string, unknown>) {
   await mod.default(
     {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...headers },
       body: { op: 'compact', sessionId: SESSION, ...body },
       on: vi.fn(),
     } as unknown as VercelRequest,
@@ -250,6 +251,33 @@ describe('compaction in place', () => {
     await compact({ turns: chat(6), analytics: true });
     expect(mocks.sendCompactionTrace).toHaveBeenCalledWith(
       expect.objectContaining({ door: 'docs', sessionId: SESSION, condensed: 2, generation })
+    );
+  });
+
+  it('marks the compaction trace of a staff session in staff mode', async () => {
+    const staff = 'a'.repeat(32);
+    vi.stubEnv('APP_ASSISTANT_ENABLED', 'staff');
+    vi.stubEnv('APP_ASSISTANT_STAFF', staff);
+    mocks.sessions.set(
+      'session:staff-token',
+      JSON.stringify({
+        userId: staff,
+        provider: 'github',
+        createdAt: 0,
+        expiresAt: Date.now() + 60_000,
+      })
+    );
+    const asked = { door: 'app', turns: chat(6, APP_KEY), analytics: true };
+    expect((await compact(asked)).statusCode).toBe(503);
+    await compact(asked, { cookie: '__Host-gflt_session=staff-token' });
+    expect(mocks.sendCompactionTrace).toHaveBeenCalledTimes(1);
+    expect(mocks.sendCompactionTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ door: 'app', staff: true })
+    );
+    vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+    await compact(asked, { cookie: '__Host-gflt_session=staff-token' });
+    expect(mocks.sendCompactionTrace).toHaveBeenLastCalledWith(
+      expect.objectContaining({ door: 'app', staff: false })
     );
   });
 

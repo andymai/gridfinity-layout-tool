@@ -1,4 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
+import type { VercelRequest } from '@vercel/node';
 import { jpegSize } from '../agent/index.js';
 import type { AskCorpus } from './corpus.js';
 import { MAX_PHOTO_TOKENS, photoTokens } from './photo.js';
@@ -26,6 +27,11 @@ export const MAX_COMPACT_BODY_BYTES = 4 * MAX_BODY_BYTES;
 
 /** An app ask or resume with a photo: the photo, and turns under MAX_BODY_BYTES. */
 export const MAX_PHOTO_BODY_BYTES = 3 * 1024 * 1024;
+
+export function bodyBytes(req: VercelRequest): number {
+  const declared = Number(req.headers['content-length'] ?? 0);
+  return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
+}
 
 /**
  * Whether a body is past its cap. An app ask or resume may carry one photo,
