@@ -299,8 +299,11 @@ function contentBlocks(content: unknown): Record<string, unknown>[] {
   return Array.isArray(content) ? content.filter(isRecord) : [];
 }
 
+/** The text before the last tool call is narration, never the answer. */
 export function messageText(content: unknown): string {
-  return contentBlocks(content)
+  const blocks = contentBlocks(content);
+  return blocks
+    .slice(blocks.map((block) => block.type).lastIndexOf('tool_use') + 1)
     .flatMap((block) =>
       block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
     )

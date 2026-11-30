@@ -440,6 +440,16 @@ describe('runAgent', () => {
     expect(events.at(-1)).toEqual({ type: 'notice', code: 'truncated' });
   });
 
+  it('keeps no narration as the answer when a turn stops on a tool-call round', async () => {
+    const narration = { type: 'text', text: 'The reader wants the design read first.' };
+    const { client } = scripted([
+      { ...toolRound, content: [narration, readCall], stopReason: 'max_tokens' },
+    ]);
+    const result = await runAgent(options(client, []));
+    expect(result.answer).toBe('');
+    expect(result.generations[0]?.text).toBe(narration.text);
+  });
+
   it('forbids tools in the last round, so a long search still answers', async () => {
     const { client, calls } = scripted([
       toolRound,

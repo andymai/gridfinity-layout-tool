@@ -150,6 +150,19 @@ describe('createSession', () => {
     expect(seen.slice(stepAt).every((text) => text === '')).toBe(true);
   });
 
+  it('ends with no answer when the turn stops on a round that calls a tool', async () => {
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000001' }],
+        ['message', { content: [{ type: 'text', text: 'The reader wants it read.' }, call] }],
+        ['notice', { code: 'truncated' }],
+        ['done', {}],
+      ])
+    );
+    await session.ask('Q?', '/');
+    expect(state.exchanges[0]).toMatchObject({ status: 'done', text: '' });
+  });
+
   it('asks, sends what the reader allowed with the envelope, and keeps the whole turn', async () => {
     fetchMock.mockResolvedValueOnce(pending());
     await session.ask('Q?', '/');

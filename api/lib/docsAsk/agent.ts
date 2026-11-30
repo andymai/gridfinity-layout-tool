@@ -84,7 +84,7 @@ export interface AgentOptions {
   /** Filled as rounds finish, so a failed answer still reports what it spent. */
   readonly progress: AgentProgress;
   readonly signal: AbortSignal;
-  /** The eval compares models and effort levels; production uses MODEL and EFFORT. */
+  /** The eval compares models and effort levels; production uses MODEL and turnEffort. */
   readonly model?: string;
   readonly effort?: Effort;
   /** Tools that the reader's browser runs. A call to one ends the request until the reader answers. */
@@ -166,6 +166,11 @@ function placeholderStep(
 
 function textOf(content: readonly ContentBlock[]): string {
   return content.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('');
+}
+
+/** The text before a round's last tool call is narration, never the answer. */
+function answerOf(content: readonly ContentBlock[]): string {
+  return textOf(content.slice(content.map((block) => block.type).lastIndexOf('tool_use') + 1));
 }
 
 export function requestParams(
@@ -386,7 +391,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
         options.send(placeholderStep(block, 'error', options.clientTools));
       }
     }
-    answer = textOf(message.content);
+    answer = answerOf(message.content);
     stopReason = message.stop_reason;
     generations.push({
       spanId: message.id,
@@ -399,7 +404,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       latencySeconds: result.latencySeconds,
       firstTokenSeconds: result.firstTokenSeconds,
       stopReason,
-      text: answer,
+      text: textOf(message.content),
       toolCalls: calls.map((call) => call.name),
     });
     options.send({ type: 'message', content: message.content });

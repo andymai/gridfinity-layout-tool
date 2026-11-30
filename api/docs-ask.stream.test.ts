@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash, createHmac } from 'crypto';
+import { EFFORT } from './lib/docsAsk/agent.js';
+import type * as AgentModule from './lib/docsAsk/agent.js';
 import type { AgentOptions, AgentResult } from './lib/docsAsk/agent.js';
 import { checkChain, summarySignature, turnSignature, turnSigned } from './lib/docsAsk/history.js';
 import type { StoredTurn } from './lib/docsAsk/history.js';
@@ -68,7 +70,10 @@ vi.mock('./lib/docsAsk/traces.js', () => ({
   sendAskTrace: mocks.sendAskTrace,
 }));
 
-vi.mock('./lib/docsAsk/agent.js', () => ({ runAgent: mocks.runAgent }));
+vi.mock('./lib/docsAsk/agent.js', async (importOriginal) => ({
+  ...(await importOriginal<typeof AgentModule>()),
+  runAgent: mocks.runAgent,
+}));
 
 vi.mock('./lib/docsAsk/spend.js', async (importOriginal) => ({
   ...(await importOriginal<typeof Spend>()),
@@ -324,7 +329,8 @@ describe('docs-ask streaming', () => {
       expect(floor).toBeGreaterThan(120_000);
     });
 
-    it('ends a turn that the size check stops with its partial answer, signed, and the notice', async () => {
+    // The text before a call is narration, so it never becomes the answer in history.
+    it('ends a turn that the size check stops with the notice, and keeps no turn', async () => {
       const lead = { type: 'text', text: 'I will read your layout first.' };
       mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
         options.send({ type: 'notice', code: 'tooLong' });
@@ -334,15 +340,7 @@ describe('docs-ask streaming', () => {
         envelope({ messages: [[lead, browserCall]], tokens: SIZE_BUDGET_TOKENS })
       );
       expect(events.map((e) => e.event)).toEqual(['start', 'notice', 'done']);
-      const turn = events.at(-1)?.data.turn as StoredTurn;
-      expect(turn.signature).toEqual(expect.any(String));
-      expect(
-        turnSigned(
-          key('docs-ask turn signature'),
-          { ...turn, messages: [[lead, browserCall]] },
-          SESSION
-        )
-      ).toBe(true);
+      expect((events.at(-1)?.data.turn as StoredTurn).signature).toBeNull();
     });
 
     it('runs one envelope once', async () => {
@@ -523,6 +521,21 @@ describe('docs-ask streaming', () => {
       for (const [trace] of mocks.sendAskTrace.mock.calls) {
         expect(trace).toMatchObject({ door: 'app', staff: true });
       }
+    });
+
+    it('thinks harder on an app turn that sets a change, and keeps the docs door as it is', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      const efforts: (string | undefined)[] = [];
+      for (let i = 0; i < 3; i++) {
+        mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+          efforts.push(options.effort);
+          return Promise.resolve(result('Fine.'));
+        });
+      }
+      await post({ ...questionFor('docs'), op: 'ask' });
+      await post({ ...questionFor('app'), op: 'ask' });
+      await post({ ...questionFor('app'), op: 'ask', command: { name: 'smooth' } });
+      expect(efforts).toEqual([EFFORT, 'medium', 'high']);
     });
 
     it('lists propose_changes, runs the browser tools, and signs with its own keys', async () => {

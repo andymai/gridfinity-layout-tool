@@ -18,7 +18,6 @@ import {
   checkChain,
   compactRequestSchema,
   feedbackRequestSchema,
-  lastText,
   pendingMessages,
   rebuildMessages,
   resumeRequestSchema,
@@ -198,7 +197,6 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
   });
 
   const progress: AgentProgress = { generations: [], steps: [], links: [] };
-  const notices = new Set<string>();
   let error: string | null = null;
   let result: AgentResult | null = null;
   try {
@@ -211,7 +209,6 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       run,
       send: (event: AgentEvent) => {
         if (event.type === 'message') sent.push(event.content);
-        if (event.type === 'notice') notices.add(event.code);
         writeEvent(res, event.type, event);
       },
       budget: roundBudget(turn.door),
@@ -252,10 +249,8 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
         pending: { ...pending, signature: pendingSignature(envelopeKey, pending, head) },
       });
     } else {
-      // An empty answer, from a refusal or the cap, must not become history. A
-      // turn that the size check stopped ends with the answer that it has so far.
-      const answer = notices.has('tooLong') ? lastText(sent) : result.answer;
-      const answered = answer.trim() !== '';
+      // An empty answer, from a refusal, the cap or the size check, must not become history.
+      const answered = result.answer.trim() !== '';
       const stored = signedCopy(
         {
           ...fields,

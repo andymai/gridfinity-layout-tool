@@ -270,14 +270,24 @@ class PocketIndex {
   }
 
   /**
-   * How many edges a corner's cell holds, on average over the corners: about
-   * 4 for rings of even spacing. Each search for a nearest edge reads the
-   * edges of the cells around it, so the gauge's time grows with this.
+   * How many edges a sample point's cell holds, on average over the points
+   * that a measure takes. Each search for a nearest edge reads the edges in
+   * the cells around its point, so a measure's time grows with this.
    */
   load(): number {
-    let sum = 0;
-    for (const list of this.cells.values()) sum += list.length * list.length;
-    return sum / Math.max(1, this.xs.length);
+    let reads = 0;
+    let points = 0;
+    for (const list of this.cells.values()) {
+      let here = 0;
+      for (const e of list) {
+        const f = this.next[e];
+        const length = Math.hypot(this.xs[f] - this.xs[e], this.ys[f] - this.ys[e]);
+        here += Math.max(1, Math.min(length, this.size) / SAMPLE_MM);
+      }
+      reads += list.length * here;
+      points += here;
+    }
+    return reads / Math.max(1, points);
   }
 
   /** The least distance between edges `e` and `g`: 0 where they cross. */
@@ -621,19 +631,20 @@ export class InwardGauge {
 }
 
 /**
- * Whether each island of `region` lies inside its outline and apart from the
- * other islands, with no ring crossing or touching another. Only then does the gauge read
- * the region as the builder cuts it, the outline less the union of its islands.
- */
-/**
- * How crowded the gauge's grid for `region` is: the edges in a corner's cell,
- * on average over the corners. Rings whose edges pack many to a cell, as
- * hundreds of tiny islands closer than a cell do, make every measure slow.
+ * How crowded the gauge's grid for `region` is: the edges in a sample point's
+ * cell, on average over the points. Rings whose edges pack many to a cell, as
+ * hundreds of tiny islands closer than a cell or a comb of long thin teeth
+ * do, make every measure slow.
  */
 export function gaugeLoad(region: Region): number {
   return new PocketIndex(ringsOf(region)).load();
 }
 
+/**
+ * Whether each island of `region` lies inside its outline and apart from the
+ * other islands, with no ring crossing or touching another. Only then does the gauge read
+ * the region as the builder cuts it, the outline less the union of its islands.
+ */
 export function islandsApart(region: Region): boolean {
   return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
 }

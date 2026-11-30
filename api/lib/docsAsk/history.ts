@@ -401,15 +401,6 @@ function storedMessages(
 }
 
 /** The text of the last message, as the panel shows it. */
-export function lastText(messages: readonly unknown[]): string {
-  const last = messages.at(-1);
-  return (Array.isArray(last) ? (last as { type?: unknown; text?: unknown }[]) : [])
-    .flatMap((block) =>
-      block.type === 'text' && typeof block.text === 'string' ? [block.text] : []
-    )
-    .join('');
-}
-
 function answerOnly(turn: StoredTurn): StoredBlock[][] {
   const last = turn.messages.at(-1);
   const text = (Array.isArray(last) ? last : [])

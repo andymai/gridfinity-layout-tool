@@ -150,11 +150,15 @@ describe('contextMessage on the app door', () => {
   it('keeps app answers short and on the whole chat, and designs around the item', () => {
     const app = contextMessage(corpus, 'app/designer', 'en', 'app');
     expect(app).toContain('at most three short lines');
-    expect(app).toContain('in mm and in grid units');
+    expect(app).toContain("in grid units and in the reader's unit");
+    expect(app).toContain('the pitch that read_my_layout returns');
+    expect(app).toContain('numbered steps');
+    expect(app).toContain('each finding of /check');
     expect(app).toContain('Write nothing before a tool call');
     expect(app).toContain('the goal of the whole chat');
     expect(app).toContain('ask one short question');
     expect(app).toContain('say that they are typical');
+    expect(app).toContain('numbers that you may give yourself');
     expect(app).toContain('finger scoop');
     expect(app).toContain('the tallest bin');
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain(
