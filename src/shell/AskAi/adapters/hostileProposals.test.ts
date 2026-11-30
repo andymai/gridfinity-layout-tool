@@ -506,7 +506,11 @@ const cutoutSubject: HostileSubject = {
   run: (calls, beforeApply) =>
     panelRun(
       calls,
-      { prepareChange: prepareCutoutCall, preview: previewCutoutCall, apply: applyCutoutCall },
+      {
+        prepareChange: prepareCutoutCall,
+        preview: previewCutoutCall,
+        apply: (card) => Promise.resolve(applyCutoutCall(card)),
+      },
       beforeApply
     ),
   retarget: () => useDesignerStore.setState({ currentDesignId: 'd2' }),
