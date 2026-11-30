@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "ტოვებს თავის ჯგუფს, ამიტომ ცალკე იჭრება",
   "askAi.pockets.other": "სხვა პარამეტრებიც იცვლება ისე, როგორც ამოჭრის რედაქტორი წერს",
+  "askAi.pockets.repeat": "ეს ეხება მისი გამეორების ყველა {count} ასლს",
   "askAi.change.planTitle": "ამ დიზაინთან დაკავშირებული განთავსებული ყუთები",
   "askAi.change.planResize": "ზომა შეიცვლება შესაბამისად: {count}",
   "askAi.change.planLocked": "ზომას ინარჩუნებს (ზომაჩაკეტილი): {count}",

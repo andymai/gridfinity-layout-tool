@@ -5835,6 +5835,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "グループから外れ、単独でカットされます",
   "askAi.pockets.other": "ほかの設定もカットアウトエディターの書き込みどおりに変わります",
+  "askAi.pockets.repeat": "繰り返しの {count} 個のコピーすべてに適用されます",
   "askAi.change.planTitle": "このデザインにリンクされた配置済みのビン",
   "askAi.change.planResize": "合わせてサイズを変更: {count}",
   "askAi.change.planLocked": "サイズを維持（サイズをロック中）: {count}",

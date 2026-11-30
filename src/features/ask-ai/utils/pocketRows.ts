@@ -1,5 +1,7 @@
 import type { SettingDiff } from '@/agent/reader/baseplateChanges';
 import type { TFunction } from '@/i18n';
+import type { CutoutArrayConfig } from '@/shared/types/bin';
+import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 
 /** One pocket that a change adds, changes or removes, as the card lists it. */
 export interface PocketChangeRow {
@@ -44,6 +46,7 @@ const NAMED = new Set([
   'groupId',
   'groupOp',
   'zIndex',
+  'array',
 ]);
 
 const isPocket = (value: unknown): value is Pocket => value !== null && typeof value === 'object';
@@ -112,6 +115,14 @@ function changedDetails(before: Pocket, after: Pocket, t: TFunction): string[] {
   return [...moved, ...mode, ...group, ...(other ? [t('askAi.pockets.other')] : [])];
 }
 
+// A removal or a change of a repeated pocket goes for each of its copies.
+function repeatOf(pocket: Pocket, t: TFunction): string[] {
+  const config = pocket.array;
+  if (config === null || typeof config !== 'object') return [];
+  const count = arrayInstanceCount(config as CutoutArrayConfig);
+  return count > 1 ? [t('askAi.pockets.repeat', { count })] : [];
+}
+
 /** The card's lines for pocket changes: what each pocket gains, loses or becomes. */
 export function pocketRows(changes: readonly SettingDiff[], t: TFunction): PocketChangeRow[] {
   return changes.flatMap((change): PocketChangeRow[] => {
@@ -126,13 +137,19 @@ export function pocketRows(changes: readonly SettingDiff[], t: TFunction): Pocke
         pocket: nameOf(before, t),
         place: placeOf(before, t),
       });
-      return [{ key: change.path, text, details: [] }];
+      return [{ key: change.path, text, details: repeatOf(before, t) }];
     }
     if (before === null || after === null) return [];
     const text = t('askAi.pockets.change', {
       pocket: nameOf(before, t),
       place: placeOf(before, t),
     });
-    return [{ key: change.path, text, details: changedDetails(before, after, t) }];
+    return [
+      {
+        key: change.path,
+        text,
+        details: [...changedDetails(before, after, t), ...repeatOf(after, t)],
+      },
+    ];
   });
 }

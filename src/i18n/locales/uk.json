@@ -6321,6 +6321,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Виходить зі своєї групи, тож вирізається окремо",
   "askAi.pockets.other": "Інші налаштування змінюються так, як їх записує редактор вирізів",
+  "askAi.pockets.repeat": "Це стосується всіх {count} копій його повтору",
   "askAi.change.planTitle": "Розміщені біни, пов’язані з цим дизайном",
   "askAi.change.planResize": "Змінять розмір відповідно: {count}",
   "askAi.change.planLocked": "Збережуть розмір (заблокований розмір): {count}",

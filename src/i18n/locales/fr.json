@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Quitte son groupe, donc il est découpé seul",
   "askAi.pockets.other": "D’autres réglages changent comme l’éditeur de découpes les écrit",
+  "askAi.pockets.repeat": "Cela vaut pour les {count} copies de sa répétition",
   "askAi.change.planTitle": "Bacs placés liés à ce design",
   "askAi.change.planResize": "S'ajustent à la nouvelle taille : {count}",
   "askAi.change.planLocked": "Gardent leur taille (taille verrouillée) : {count}",

@@ -66,6 +66,31 @@ describe('pocketRows', () => {
     ]);
   });
 
+  it('says that a removal or a change goes for every copy of a repeat', () => {
+    const repeat = {
+      mode: 'grid',
+      cols: 3,
+      rows: 2,
+      pitchX: 12,
+      pitchY: 12,
+      count: 1,
+      radius: 0,
+      startAngle: 0,
+    };
+    const repeated = { ...pocket, array: repeat };
+    const rows = pocketRows(
+      [
+        { path: 'cutouts.r', from: repeated, to: null },
+        { path: 'cutouts.s', from: repeated, to: { ...repeated, cutDepth: 7 } },
+      ],
+      t
+    );
+    expect(rows.map((row) => row.details)).toEqual([
+      ['This goes for all 6 copies of its repeat'],
+      ['Cut depth: 5 mm → 7 mm', 'This goes for all 6 copies of its repeat'],
+    ]);
+  });
+
   it('gives a new polygon its turn and its sides', () => {
     const [row] = pocketRows(
       [

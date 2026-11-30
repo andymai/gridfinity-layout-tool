@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Esce dal suo gruppo, quindi viene tagliata da sola",
   "askAi.pockets.other": "Altre impostazioni cambiano come le scrive l’editor dei ritagli",
+  "askAi.pockets.repeat": "Vale per tutte le {count} copie della sua ripetizione",
   "askAi.change.planTitle": "Bin posizionati collegati a questo design",
   "askAi.change.planResize": "Si ridimensionano per corrispondere: {count}",
   "askAi.change.planLocked": "Mantengono le dimensioni (dimensioni bloccate): {count}",

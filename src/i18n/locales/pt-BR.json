@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Sai do seu grupo, então é cortado sozinho",
   "askAi.pockets.other": "Outras configurações mudam como o editor de recortes as grava",
+  "askAi.pockets.repeat": "Isso vale para todas as {count} cópias da repetição",
   "askAi.change.planTitle": "Bins posicionados vinculados a este design",
   "askAi.change.planResize": "Mudam de tamanho para combinar: {count}",
   "askAi.change.planLocked": "Mantêm o tamanho (tamanho bloqueado): {count}",

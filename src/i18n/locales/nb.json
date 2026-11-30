@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Forlater gruppen sin, så den skjæres alene",
   "askAi.pockets.other": "Andre innstillinger endres slik utskjæringsredigereren skriver dem",
+  "askAi.pockets.repeat": "Dette gjelder alle {count} kopiene i gjentakelsen",
   "askAi.change.planTitle": "Plasserte beholdere koblet til dette designet",
   "askAi.change.planResize": "Endrer størrelse for å passe: {count}",
   "askAi.change.planLocked": "Beholder størrelsen (låst størrelse): {count}",

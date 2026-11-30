@@ -6321,6 +6321,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Opuszcza swoją grupę, więc jest wycinane osobno",
   "askAi.pockets.other": "Inne ustawienia zmieniają się tak, jak zapisuje je edytor wycięć",
+  "askAi.pockets.repeat": "Dotyczy to wszystkich {count} kopii jego powtórzenia",
   "askAi.change.planTitle": "Umieszczone biny połączone z tym projektem",
   "askAi.change.planResize": "Zmienią rozmiar, aby pasować: {count}",
   "askAi.change.planLocked": "Zachowają rozmiar (zablokowany rozmiar): {count}",

@@ -5997,6 +5997,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Verlässt seine Gruppe und wird allein ausgeschnitten",
   "askAi.pockets.other": "Weitere Einstellungen ändern sich so, wie der Ausschnitt-Editor sie schreibt",
+  "askAi.pockets.repeat": "Das gilt für alle {count} Kopien ihrer Wiederholung",
   "askAi.change.planTitle": "Platzierte Bins, die mit diesem Design verknüpft sind",
   "askAi.change.planResize": "Passen ihre Größe an: {count}",
   "askAi.change.planLocked": "Behalten ihre Größe (größengesperrt): {count}",

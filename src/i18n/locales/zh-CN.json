@@ -5835,6 +5835,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "离开其分组，因此单独切割",
   "askAi.pockets.other": "其他设置会按切口编辑器的写法一起改变",
+  "askAi.pockets.repeat": "这适用于其重复的全部 {count} 个副本",
   "askAi.change.planTitle": "链接到此设计的已放置收纳盒",
   "askAi.change.planResize": "调整尺寸以匹配：{count}",
   "askAi.change.planLocked": "保持尺寸（已锁定尺寸）：{count}",

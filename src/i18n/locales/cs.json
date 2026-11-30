@@ -6161,6 +6161,7 @@
   "askAi.pockets.field": "{field}: {from} → {to}",
   "askAi.pockets.leavesGroup": "Opouští svou skupinu, takže se řeže samostatně",
   "askAi.pockets.other": "Další nastavení se mění tak, jak je editor výřezů zapisuje",
+  "askAi.pockets.repeat": "Platí to pro všech {count} kopií jejího opakování",
   "askAi.change.planTitle": "Umístěné biny propojené s tímto návrhem",
   "askAi.change.planResize": "Změní velikost podle návrhu: {count}",
   "askAi.change.planLocked": "Ponechají si velikost (zamčená velikost): {count}",
