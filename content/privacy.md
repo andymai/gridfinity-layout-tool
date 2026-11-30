@@ -7,7 +7,7 @@ schema: Article
 
 # Privacy Policy
 
-**Last updated:** November 2026
+**Last updated:** December 2026
 
 Gridfinity Layout Tool is a free, open-source web application maintained by Andy Aragon. This policy explains what data we collect and how we use it.
 
