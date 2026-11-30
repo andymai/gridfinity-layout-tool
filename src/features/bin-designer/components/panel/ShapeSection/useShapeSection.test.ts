@@ -153,4 +153,37 @@ describe('useShapeSection', () => {
     // Other 1u cells are still filled.
     expect(offHook.result.current.state.mask.cells[0 * 3 + 0]).toBe(1);
   });
+
+  describe.each([
+    [4.5, 12],
+    [12, 4.5],
+    [9.5, 4],
+    [10, 10],
+    [10.5, 4],
+    [11, 3],
+    [16, 16],
+    [16, 2.5],
+  ])('a %s × %s bin', (width, depth) => {
+    beforeEach(() => {
+      useDesignerStore.setState({
+        params: { ...DEFAULT_BIN_PARAMS, width, depth },
+        ui: { ...DEFAULT_UI_STATE, shapeEditorOpen: true },
+      });
+    });
+
+    it.each(['l', 't', 'u'] as const)('applies the %s preset', (preset) => {
+      const { result } = renderHook(() => useShapeSection());
+      act(() => result.current.handlers.applyPreset(preset));
+      const stored = useDesignerStore.getState().params.cellMask;
+      expect(stored?.cols).toBe(width * 2);
+      expect(stored?.rows).toBe(depth * 2);
+    });
+
+    it('clears a corner cell on click', () => {
+      const { result } = renderHook(() => useShapeSection());
+      act(() => result.current.handlers.toggleCell(0, 0));
+      expect(result.current.state.isCustom).toBe(true);
+      expect(useDesignerStore.getState().params.cellMask?.cells[0]).toBe(0);
+    });
+  });
 });

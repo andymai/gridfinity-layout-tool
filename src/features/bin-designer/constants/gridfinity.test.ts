@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { CONSTRAINTS } from '@/core/constants';
 import { DESIGNER_CONSTRAINTS, GRIDFINITY, minHeightUnits } from './gridfinity';
 import { MAX_IMPORTED_MESH_HEIGHT_UNITS } from '@/shared/items/importedMesh/descriptor';
+import { MASK_CELLS_PER_UNIT, MAX_MASK_DIMENSION } from '@/shared/utils/cellMask';
 
 describe('minHeightUnits', () => {
   it('holds an ordinary bin to the usable-cavity minimum', () => {
@@ -123,5 +124,13 @@ describe('imported STL height', () => {
   // schema rejects loads as a placeholder and never syncs.
   it('allows any height a bin can have', () => {
     expect(MAX_IMPORTED_MESH_HEIGHT_UNITS).toBe(DESIGNER_CONSTRAINTS.MAX_HEIGHT);
+  });
+});
+
+describe('custom shape size', () => {
+  // The store refuses a mask past the cap without a word, so a bin wider than
+  // the cap shows a shape editor that ignores every click.
+  it('allows a mask for any footprint a bin can have', () => {
+    expect(MAX_MASK_DIMENSION).toBe(DESIGNER_CONSTRAINTS.MAX_DIMENSION * MASK_CELLS_PER_UNIT);
   });
 });

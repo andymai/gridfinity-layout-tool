@@ -82,7 +82,22 @@ export function toLab(img: ImageDataLike): { L: Float32Array; a: Float32Array; b
 /** Pixels whose centre lies inside `poly` (even-odd), as a 0/1 map. */
 export function fillPolygon(poly: readonly Point[], width: number, height: number): Uint8Array {
   const out = new Uint8Array(width * height);
-  if (poly.length < 3) return out;
+  paintPolygon(out, poly, width, height, 1);
+  return out;
+}
+
+/**
+ * Sets each pixel of `mask` whose centre lies inside `poly` (even-odd) to
+ * `value`, touching only the rows that `poly` spans.
+ */
+export function paintPolygon(
+  mask: Uint8Array,
+  poly: readonly Point[],
+  width: number,
+  height: number,
+  value: number
+): void {
+  if (poly.length < 3) return;
   const ys = poly.map((p) => p.y);
   const y0 = Math.max(0, Math.ceil(Math.min(...ys)));
   const y1 = Math.min(height - 1, Math.floor(Math.max(...ys)));
@@ -98,10 +113,9 @@ export function fillPolygon(poly: readonly Point[], width: number, height: numbe
     for (let k = 0; k + 1 < xs.length; k += 2) {
       const from = Math.max(0, Math.ceil(xs[k]));
       const to = Math.min(width - 1, Math.floor(xs[k + 1]));
-      for (let x = from; x <= to; x++) out[y * width + x] = 1;
+      for (let x = from; x <= to; x++) mask[y * width + x] = value;
     }
   }
-  return out;
 }
 
 /** `poly` pushed out from its centroid by about `margin` pixels. */
