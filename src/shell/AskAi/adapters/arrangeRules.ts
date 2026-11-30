@@ -1,0 +1,284 @@
+import type { ArrangeOp } from '@/agent/contract';
+import type { ArrangeRules, PlaceIssue } from '@/agent/reader/cutoutArrange';
+import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
+import {
+  cutoutPatternBounds,
+  expandSelectionToGroups,
+  toArrangeUnits,
+} from '@/features/bin-designer/components/panel/CutoutsSection/cutoutGroups';
+import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
+import { translateCutoutPreview } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
+import {
+  centerInBin,
+  distributeHorizontally,
+  distributeVertically,
+} from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
+import { computeGrowToFit } from '@/features/bin-designer/components/panel/CutoutsSection/growBinToFit';
+import {
+  PACK_GAP_MM,
+  binBoard,
+  maskNotches,
+} from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
+import { isCutoutOffBoard } from '@/features/bin-designer/components/panel/CutoutsSection/offBoardCutouts';
+import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import {
+  checkPockets,
+  drawnOverlaps,
+  MIN_MATERIAL_MM,
+} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
+import { useDesignerStore } from '@/features/bin-designer';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
+
+type Settings = Record<string, unknown>;
+
+const PLACE_KINDS: ReadonlySet<string> = new Set(['merge', 'wall', 'thin']);
+
+/** Where one arrange tool moves the pockets, as its control in the workspace header does. */
+/** The pockets that the ids name, with the rest of each group, as the header selects them. */
+function targetsOf(params: BinParams, ids: readonly string[] | undefined): readonly Cutout[] {
+  const all = params.cutouts;
+  const chosen = ids ? all.filter((c) => ids.includes(c.id)) : all;
+  return expandSelectionToGroups(all, chosen);
+}
+
+function placements(
+  params: BinParams,
+  op: ArrangeOp
+): ReadonlyMap<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>> {
+  const targets = targetsOf(params, op.ids);
+  const { innerW, innerD } = cutoutInterior(params);
+  switch (op.kind) {
+    case 'arrange': {
+      const keepOut = isPartialMask(params.cellMask)
+        ? maskNotches(params.cellMask, innerW, innerD)
+        : [];
+      const options = {
+        binWidth: innerW,
+        binDepth: innerD,
+        gap: op.gap ?? PACK_GAP_MM,
+        staggered: op.staggered ?? false,
+        // The Arrange popover opens with Turn shapes to fit on.
+        turn: op.turn ?? true,
+        keepOut,
+      };
+      return new Map(Object.entries(autoArrangeCutouts(targets, options)));
+    }
+    case 'align':
+      return alignSelection(targets, op.mode);
+    case 'distribute':
+      return new Map(
+        Object.entries(
+          op.axis === 'horizontal'
+            ? distributeHorizontally(targets, innerW)
+            : distributeVertically(targets, innerD)
+        )
+      );
+    case 'center':
+      return new Map(Object.entries(centerInBin(targets, innerW, innerD, op.axis)));
+  }
+}
+
+/**
+ * The pockets moved so the lowest one starts at the floor's corner. Grow bin to
+ * fit grows only up and right, so a centered row past both walls is measured by
+ * its span.
+ */
+function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
+  // With every copy of a repeat, as Grow bin to fit measures them.
+  const bounds = cutouts.map((c) => cutoutPatternBounds(c));
+  if (bounds.length === 0) return cutouts;
+  const dx = Math.max(0, -Math.min(...bounds.map((b) => b.minX)));
+  const dy = Math.max(0, -Math.min(...bounds.map((b) => b.minY)));
+  if (dx === 0 && dy === 0) return cutouts;
+  return cutouts.map((c) => translateCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
+}
+
+/** Whether the floor holds the pockets' span, every copy of a repeat with them. */
+function spanFits(params: BinParams, cutouts: readonly Cutout[]): boolean {
+  const { innerW, innerD } = cutoutInterior(params);
+  const bounds = cutouts.map((c) => cutoutPatternBounds(c));
+  const span = (lo: (b: Bounds) => number, hi: (b: Bounds) => number): number =>
+    Math.max(...bounds.map(hi)) - Math.min(...bounds.map(lo));
+  const eps = 1e-6;
+  return (
+    span(
+      (b) => b.minX,
+      (b) => b.maxX
+    ) <=
+      innerW + eps &&
+    span(
+      (b) => b.minY,
+      (b) => b.maxY
+    ) <=
+      innerD + eps
+  );
+}
+
+/** One cut copy as the worker places it, by the stored pocket it comes from. */
+interface Copy {
+  readonly owner: string;
+  readonly unit: string;
+  readonly cutout: Cutout;
+}
+
+/**
+ * Every copy that the pockets cut, with no repeat left on it. A group's copies
+ * come from expandCutoutGroup, so a member with no repeat of its own takes
+ * the group's, as a legacy group is cut.
+ */
+function copiesOf(cutouts: readonly Cutout[], captions = false): Copy[] {
+  const shown = cutouts.filter((c) => c.hidden !== true && (captions || c.shape !== 'text'));
+  const groups = new Map<string, Cutout[]>();
+  const copies: Copy[] = [];
+  for (const c of shown) {
+    if (c.groupId === null) {
+      for (const inst of expandCutoutArray(c)) {
+        copies.push({ owner: c.id, unit: `#${c.id}`, cutout: { ...inst, array: undefined } });
+      }
+      continue;
+    }
+    groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+  }
+  for (const [groupId, members] of groups) {
+    for (const copy of expandCutoutGroup(members)) {
+      copy.forEach((m, i) =>
+        copies.push({ owner: members[i].id, unit: groupId, cutout: { ...m, array: undefined } })
+      );
+    }
+  }
+  return copies;
+}
+
+const gapBetween = (a: Bounds, b: Bounds): number =>
+  Math.max(a.minX - b.maxX, b.minX - a.maxX, a.minY - b.maxY, b.minY - a.maxY);
+
+/** A copy's box as cut, grown by its clearance and its entry edge, on the side of caution. */
+function cutBox(c: Cutout): Bounds {
+  const b = cutoutPatternBounds(c);
+  const pad = clearedProfile(c).clearance + entryChamferWidth(c);
+  return { minX: b.minX - pad, minY: b.minY - pad, maxX: b.maxX + pad, maxY: b.maxY + pad };
+}
+
+const boxOf = (members: readonly Cutout[]): Bounds =>
+  members
+    .map((c) => cutBox(c))
+    .reduce((a, b) => ({
+      minX: Math.min(a.minX, b.minX),
+      minY: Math.min(a.minY, b.minY),
+      maxX: Math.max(a.maxX, b.maxX),
+      maxY: Math.max(a.maxY, b.maxY),
+    }));
+
+/**
+ * The pocket checks leave out a group that subtracts, intersects or excludes,
+ * since its cut is not the shapes as drawn. The box of its copies holds that
+ * cut, so a pocket within the plastic floor of the box counts as too close.
+ */
+function nearBooleanGroups(cutouts: readonly Cutout[]): PlaceIssue[] {
+  const ops = new Map(cutouts.map((c) => [c.groupId, c.groupOp ?? DEFAULT_GROUP_OP]));
+  const units = new Map<string, Copy[]>();
+  for (const copy of copiesOf(cutouts)) {
+    units.set(copy.unit, [...(units.get(copy.unit) ?? []), copy]);
+  }
+  const boolean = (unit: string): boolean =>
+    !unit.startsWith('#') && ops.get(unit) !== undefined && ops.get(unit) !== 'union';
+  const all = [...units].map(([unit, copies]) => ({
+    unit,
+    owners: [...new Set(copies.map((c) => c.owner))],
+    box: boxOf(copies.map((c) => c.cutout)),
+  }));
+  const near: PlaceIssue[] = [];
+  for (let i = 0; i < all.length; i++) {
+    for (let j = i + 1; j < all.length; j++) {
+      const [a, b] = [all[i], all[j]];
+      if (!boolean(a.unit) && !boolean(b.unit)) continue;
+      const mm = gapBetween(a.box, b.box);
+      if (mm >= MIN_MATERIAL_MM) continue;
+      near.push({ kind: 'near', ids: [...a.owners, ...b.owners].sort(), mm: Math.max(0, mm) });
+    }
+  }
+  return near;
+}
+
+/**
+ * The pocket checks measure no wall on a custom footprint. So there each cut
+ * keeps the plastic floor from the floor's edge and from each missing cell.
+ */
+function nearMaskEdges(design: BinParams): PlaceIssue[] {
+  if (!design.cellMask) return [];
+  const { innerW, innerD } = cutoutInterior(design);
+  const notches = isPartialMask(design.cellMask)
+    ? maskNotches(design.cellMask, innerW, innerD)
+    : [];
+  const issues: PlaceIssue[] = [];
+  for (const copy of copiesOf(design.cutouts)) {
+    const b = cutBox(copy.cutout);
+    const mm = Math.min(
+      b.minX,
+      b.minY,
+      innerW - b.maxX,
+      innerD - b.maxY,
+      ...notches.map((n) => gapBetween(b, n))
+    );
+    if (mm < MIN_MATERIAL_MM) issues.push({ kind: 'edge', ids: [copy.owner], mm: Math.max(0, mm) });
+  }
+  return issues;
+}
+
+/** The cutout editor's arrange tools and the checks that their result meets. */
+export function arrangeRules(
+  update: (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings
+): ArrangeRules {
+  return {
+    // Each position as updateCutoutsBatch merges it; the clean-up after each one leaves positions alone.
+    arrange: (params, op) =>
+      [...placements(params as unknown as BinParams, op)].reduce(
+        (design, [id, patch]) => update(design, id, patch),
+        params
+      ),
+    units: (params, ids) =>
+      toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,
+    offFloor: (params) => {
+      const design = params as unknown as BinParams;
+      const board = binBoard(design);
+      // A caption cuts no cavity, but an op moves it, and it must stay on the floor.
+      const copies = copiesOf(design.cutouts, true);
+      const ids = [
+        ...new Set(copies.filter((c) => isCutoutOffBoard(c.cutout, board)).map((c) => c.owner)),
+      ];
+      const grows = !isPartialMask(design.cellMask);
+      if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false };
+      const halfGrid = useDesignerStore.getState().ui.halfGridMode;
+      // The copies that the floor check sees, so a hidden one far out sizes nothing.
+      const shown = fromOrigin(copies.map((c) => c.cutout));
+      const room = computeGrowToFit(design, shown, halfGrid);
+      // Grow bin to fit gives no size for a span that the floor already holds.
+      const fits = room === null && spanFits(design, shown);
+      return { ids, room, grows, fits };
+    },
+    issues: (params) => {
+      const design = params as unknown as BinParams;
+      const board = binBoard(design);
+      const checks = checkPockets(design.cutouts, design, board)
+        .filter((issue) => PLACE_KINDS.has(issue.kind))
+        .map((issue) => ({ kind: issue.kind, ids: issue.ids, mm: issue.mm }) as PlaceIssue);
+      const overlaps = drawnOverlaps(design.cutouts, board).map(({ ids, copies }): PlaceIssue => ({
+        kind: 'overlap',
+        ids,
+        mm: 0,
+        copies,
+      }));
+      return [
+        ...checks,
+        ...overlaps,
+        ...nearBooleanGroups(design.cutouts),
+        ...nearMaskEdges(design),
+      ];
+    },
+  };
+}

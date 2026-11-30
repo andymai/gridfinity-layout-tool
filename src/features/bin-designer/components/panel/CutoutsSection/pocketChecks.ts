@@ -586,6 +586,31 @@ function checkFloors(
   }
 }
 
+/**
+ * The pockets whose drawn outlines cross or nest, which the checks leave alone
+ * as an overlap on purpose: by stored id, with the copies that meet.
+ */
+export function drawnOverlaps(
+  cutouts: readonly Cutout[],
+  board: CutoutBoard
+): { readonly ids: readonly string[]; readonly copies: string }[] {
+  const pockets = placePockets(cutouts, board);
+  const pairs = new Map<string, { readonly ids: readonly string[]; readonly copies: string }>();
+  for (let i = 0; i < pockets.length; i++) {
+    for (let j = i + 1; j < pockets.length; j++) {
+      const a = pockets[i];
+      const b = pockets[j];
+      if (a.unit === b.unit || boxGap(a.drawnBox, b.drawnBox) > 0) continue;
+      if (ringsGap(a.drawn, a.drawnBox, b.drawn, b.drawnBox, 0) === 0 || nested(a.drawn, b.drawn)) {
+        const ids = a.owner === b.owner ? [a.owner] : [a.owner, b.owner].sort();
+        const copies = [a.cutout.id, b.cutout.id].sort().join('|');
+        pairs.set(copies, { ids, copies });
+      }
+    }
+  }
+  return [...pairs.values()];
+}
+
 /** Everything worth a warning about how a solid bin's pockets will print. */
 export function checkPockets(
   cutouts: readonly Cutout[],

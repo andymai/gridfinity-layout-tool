@@ -5,7 +5,7 @@ import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
-import { checkPockets, MIN_FLOOR_MM, type PocketIssue } from './pocketChecks';
+import { checkPockets, drawnOverlaps, MIN_FLOOR_MM, type PocketIssue } from './pocketChecks';
 
 const FLAT = {
   ...DEFAULT_BIN_PARAMS.base,
@@ -44,6 +44,23 @@ const pair = (gap: number, a: Partial<Cutout> = {}, b: Partial<Cutout> = {}) => 
   pocket('a', a),
   pocket('b', { x: 40 + gap, ...b }),
 ];
+
+describe('drawnOverlaps', () => {
+  it('names the pockets whose drawn outlines cross or nest, which checkPockets leaves alone', () => {
+    const crossing = pair(-5);
+    expect(check(crossing)).toEqual([]);
+    expect(drawnOverlaps(crossing, BOARD)).toEqual([{ ids: ['a', 'b'], copies: 'a|b' }]);
+    expect(
+      drawnOverlaps([pocket('a'), pocket('in', { x: 25, y: 25, width: 5, depth: 5 })], BOARD)
+    ).toEqual([{ ids: ['a', 'in'], copies: 'a|in' }]);
+    expect(drawnOverlaps(pair(1), BOARD)).toEqual([]);
+  });
+
+  it('leaves out the shapes of one group, which cut as one', () => {
+    const grouped = pair(-5, { groupId: 'g' }, { groupId: 'g' });
+    expect(drawnOverlaps(grouped, BOARD)).toEqual([]);
+  });
+});
 
 describe('checkPockets between pockets', () => {
   it('passes pockets with enough plastic between them', () => {

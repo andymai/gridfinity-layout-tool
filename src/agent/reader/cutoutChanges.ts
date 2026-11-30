@@ -15,6 +15,15 @@ import {
   type ToolSetSpec,
 } from '@/shared/types/toolSet';
 import type { SettingDiff } from './baseplateChanges';
+import {
+  arrangeProblem,
+  isArrangeHead,
+  opChanges,
+  runArrangeOp,
+  type ArrangeRules,
+  type ArrangeRun,
+  type Replay,
+} from './cutoutArrange';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
@@ -38,7 +47,7 @@ export type ToolSetStep =
   | { readonly kind: 'empty' };
 
 /** The cutout editor's own steps on a design, given to the preparer. */
-export interface CutoutRules {
+export interface CutoutRules extends ArrangeRules {
   readonly design: DesignRules;
   /** The design with a new pocket on top of the others, as the editor places one. */
   add(params: Settings, pocket: NewPocket, id: string): Settings;
@@ -289,11 +298,13 @@ function applyChange(
   path: string,
   value: unknown,
   rules: CutoutRules,
-  added: Map<string, string>
+  added: Map<string, string>,
+  run: ArrangeRun
 ): Step {
   const parts = path.split('.');
   const set = parts.slice(0, 2).join('.');
   if (TOOL_SET_HEAD.test(set)) return addToolSet(params, path, set, value, rules, added);
+  if (isArrangeHead(set)) return runArrangeOp(params, path, set, value, rules, run);
   const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];
   const field = isNew ? parts.at(2) : parts.at(1);
@@ -343,27 +354,33 @@ function applyChange(
  * Pocket changes on the floor of the open design, as the cutout editor would
  * make them, checked by the designer's own rules. Nothing here writes.
  */
-export function prepareCutoutChanges(
-  open: Settings | null,
-  input: unknown,
+type Changes = readonly { readonly path: string; readonly value: unknown }[];
+
+/** The changes run on `open` by the editor's steps, and the design as the designer writes it. */
+function runChanges(
+  open: Settings,
+  set: Changes,
   rules: CutoutRules
-): PreparedCutouts {
-  const parsed = proposeCutoutChangesInput.safeParse(input);
-  if (!parsed.success) {
-    const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
-    return refused(path, reason);
-  }
-  if (open === null) return refused(null, 'No bin design is open in the bin designer.');
+):
+  | { readonly kind: 'refused'; readonly prepared: PreparedCutouts }
+  | {
+      readonly kind: 'ran';
+      readonly after: Settings;
+      readonly added: ReadonlyMap<string, string>;
+      readonly run: ArrangeRun;
+    } {
+  const no = (prepared: PreparedCutouts) => ({ kind: 'refused' as const, prepared });
   const added = new Map<string, string>();
+  const run: ArrangeRun = { heads: new Set(), moved: new Map() };
   let params = open;
   try {
-    for (const change of parsed.data.set) {
-      const step = applyChange(params, change.path, change.value, rules, added);
-      if ('reason' in step) return refused(step.path, step.reason, step.room);
+    for (const change of set) {
+      const step = applyChange(params, change.path, change.value, rules, added, run);
+      if ('reason' in step) return no(refused(step.path, step.reason, step.room));
       params = step.params;
     }
   } catch {
-    return refused(null, 'The cutout editor could not make these changes.');
+    return no(refused(null, 'The cutout editor could not make these changes.'));
   }
   const patch = Object.fromEntries(
     CUTOUT_KEYS.filter((key) => !sameSettings(open[key], params[key])).map((key) => [
@@ -377,11 +394,38 @@ export function prepareCutoutChanges(
     after = rules.design.write(open, patch);
     problem = rules.design.check(after);
   } catch {
-    return refused(null, 'The designer could not write or check these changes.');
+    return no(refused(null, 'The designer could not write or check these changes.'));
   }
-  if (problem !== null) return refused(problem.path, problem.reason);
+  if (problem !== null) return no(refused(problem.path, problem.reason));
+  return { kind: 'ran', after, added, run };
+}
+
+export function prepareCutoutChanges(
+  open: Settings | null,
+  input: unknown,
+  rules: CutoutRules
+): PreparedCutouts {
+  const parsed = proposeCutoutChangesInput.safeParse(input);
+  if (!parsed.success) {
+    const { path, reason } = issueRefusal(input, parsed.error.issues.at(0));
+    return refused(path, reason);
+  }
+  if (open === null) return refused(null, 'No bin design is open in the bin designer.');
+  return prepareOn(open, parsed.data.set, rules, true);
+}
+
+/** The changes on `open`; `canReplay` lets a room be tried by preparing them again at its size. */
+function prepareOn(
+  open: Settings,
+  set: Changes,
+  rules: CutoutRules,
+  canReplay: boolean
+): PreparedCutouts {
+  const ran = runChanges(open, set, rules);
+  if (ran.kind === 'refused') return ran.prepared;
+  const { after, added, run } = ran;
   const touched = new Map([...added.entries()].map(([head, id]) => [id, head]));
-  for (const change of parsed.data.set) {
+  for (const change of set) {
     if (!change.path.startsWith('new.')) touched.set(change.path.split('.')[0], change.path);
   }
   const floor = rules.floor(after);
@@ -391,6 +435,24 @@ export function prepareCutoutChanges(
     if (named === undefined) continue;
     const place = placeProblem(pocket, was.get(pocket.id), floor);
     if (place !== null) return refused(named, place);
+  }
+  if (run.heads.size > 0) {
+    let arranged: ReturnType<typeof arrangeProblem>;
+    // The changes again on the bin at a new size, as propose_design_changes would write it.
+    const replay: Replay | null = canReplay
+      ? (size) => {
+          const grown = prepareOn(rules.design.write(open, { ...size }), set, rules, false);
+          return grown.kind === 'refused'
+            ? grown.data
+            : { outcome: 'applied', added: 0, changed: 0, removed: 0 };
+        }
+      : null;
+    try {
+      arranged = arrangeProblem(open, after, run.moved, rules, replay);
+    } catch {
+      return refused(null, 'The cutout editor could not check these changes.');
+    }
+    if (arranged !== null) return refused(arranged.path, arranged.reason, arranged.room);
   }
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
@@ -419,6 +481,7 @@ export function prepareCutoutChanges(
     .filter(([id]) => !Object.hasOwn(recipesBefore, id))
     .map(([id, spec]) => ({ path: `cutoutToolSets.${id}`, from: null, to: spec }));
   const changes = [
+    ...opChanges(set),
     ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];

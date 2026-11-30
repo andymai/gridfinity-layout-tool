@@ -174,4 +174,24 @@ describe('pocketRows', () => {
       'Fit clearance: 0.4 mm',
     ]);
   });
+
+  it("names each arrange op by the editor's label for its tool, before the pockets it moves", () => {
+    const rows = pocketRows(
+      [
+        { path: 'arrange.1', from: null, to: { kind: 'arrange', gap: 3, turn: true } },
+        { path: 'align.1', from: null, to: { kind: 'align', ids: ['a', 'b'], mode: 'middleY' } },
+        { path: 'distribute.1', from: null, to: { kind: 'distribute', ids: [], axis: 'vertical' } },
+        { path: 'center.1', from: null, to: { kind: 'center', axis: 'both' } },
+        { path: 'cutouts.p1', from: pocket, to: { ...pocket, x: 4 } },
+      ],
+      t
+    );
+    expect(rows.map((row) => [row.key, row.text, row.details])).toEqual([
+      ['arrange.1', 'Auto-arrange', ['Gap: 3 mm', 'Turn shapes to fit']],
+      ['align.1', 'Center vertically', []],
+      ['distribute.1', 'Distribute vertically', []],
+      ['center.1', 'Center in bin', []],
+      ['cutouts.p1', 'Change the Rectangle, 10 × 8 mm at x 2, y 20', ['X position: 2 mm → 4 mm']],
+    ]);
+  });
 });

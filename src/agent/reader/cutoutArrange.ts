@@ -1,0 +1,291 @@
+import { ARRANGE_OPS, CUTOUT_CHANGE_LIMITS, arrangeOps } from '@/agent/contract';
+import type {
+  ArrangeOp,
+  ArrangeOpKind,
+  ProposeCutoutChangesData,
+  RoomChange,
+} from '@/agent/contract';
+import type { Cutout } from '@/shared/types/bin';
+
+type Settings = Record<string, unknown>;
+
+/** A pocket check that the place of the pockets decides. */
+export interface PlaceIssue {
+  /**
+   * overlap: the drawn outlines meet, which the other checks leave alone.
+   * near: a cut comes close to a group whose boolean cut the checks cannot measure.
+   * edge: on a custom footprint, a cut comes close to the floor's edge, where the checks measure no wall.
+   */
+  readonly kind: 'merge' | 'wall' | 'thin' | 'overlap' | 'near' | 'edge';
+  readonly ids: readonly string[];
+  /** The copies of a repeat that meet, so one pair of copies cannot stand in for another. */
+  readonly copies?: string;
+  /** Plastic left between the cuts, or in the wall, in mm: zero or less once they meet. */
+  readonly mm: number;
+}
+
+type Size = { readonly width: number; readonly depth: number };
+
+/** The cutout editor's arrange tools and the checks of their result, given to the preparer. */
+export interface ArrangeRules {
+  /** The design after one of the editor's arrange tools, on whole groups. */
+  arrange(params: Settings, op: ArrangeOp): Settings;
+  /** How many units an op on these ids moves as one: a group counts once. */
+  units(params: Settings, ids: readonly string[]): number;
+  /**
+   * The pockets past the floor, and the size of the editor's Grow bin to fit
+   * that holds their span. `grows` is false for a bin that cannot grow, such
+   * as one with a custom footprint.
+   */
+  offFloor(params: Settings): {
+    readonly ids: readonly string[];
+    readonly room: Size | null;
+    readonly grows: boolean;
+    /** The floor holds the pockets' span as it is, so they only need to move. */
+    readonly fits: boolean;
+  };
+  /**
+   * The editor's pocket checks that the place of the pockets decides, with
+   * overlaps of drawn outlines as merges, and a boolean group's box as near.
+   */
+  issues(params: Settings): readonly PlaceIssue[];
+}
+
+type Refusal = {
+  readonly path: string;
+  readonly reason: string;
+  readonly room?: readonly RoomChange[];
+};
+type Step = { readonly params: Settings } | Refusal;
+
+const OP_HEAD = new RegExp(`^(${ARRANGE_OPS.join('|')})\\.[1-9][0-9]?$`);
+
+export const isArrangeHead = (head: string): boolean => OP_HEAD.test(head);
+
+const cutoutsOf = (params: Settings): readonly Cutout[] =>
+  Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
+
+const placeOf = (c: Cutout): string => `${c.x},${c.y},${c.rotation}`;
+const footprintOf = (c: Cutout): string => `${placeOf(c)},${c.width},${c.depth}`;
+
+/** The moved pockets that end in another place or size than they had, by the op that moved them. */
+function changedBy(
+  open: Settings,
+  after: Settings,
+  moved: ReadonlyMap<string, string>
+): ReadonlyMap<string, string> {
+  const was = new Map(cutoutsOf(open).map((c) => [c.id, footprintOf(c)]));
+  const now = new Map(cutoutsOf(after).map((c) => [c.id, footprintOf(c)]));
+  return new Map([...moved].filter(([id]) => now.has(id) && now.get(id) !== was.get(id)));
+}
+
+// The units each tool needs to do anything, as the editor's own routines count them.
+const MIN_UNITS: Readonly<Partial<Record<ArrangeOpKind, number>>> = { align: 2, distribute: 3 };
+
+/** The ops of one call: the pockets that each one moves, by the op's path. */
+export interface ArrangeRun {
+  readonly heads: Set<string>;
+  readonly moved: Map<string, string>;
+}
+
+/**
+ * One arrange op, run on the design. The run gains each pocket that the op
+ * moves, under the op's path, so the checks after the changes name the op.
+ */
+export function runArrangeOp(
+  params: Settings,
+  path: string,
+  head: string,
+  value: unknown,
+  rules: ArrangeRules,
+  run: ArrangeRun
+): Step {
+  if (path !== head) return { path, reason: `Set the whole op at ${head}, as one object.` };
+  if (run.heads.has(head)) return { path, reason: `${head} already names an op in these changes.` };
+  const kind = head.split('.')[0] as ArrangeOpKind;
+  const parsed = arrangeOps[kind].safeParse(value);
+  if (!parsed.success) {
+    const issue = parsed.error.issues.at(0);
+    return {
+      path,
+      reason: `${issue?.path.join('.') || 'the op'}: ${issue?.message ?? 'not an op'}`,
+    };
+  }
+  // A read lists each repeat under one id, so the same id can come twice.
+  const ids = parsed.data.ids ? [...new Set(parsed.data.ids)] : undefined;
+  const op = { ...parsed.data, kind, ...(ids ? { ids } : {}) } as ArrangeOp;
+  const list = cutoutsOf(params);
+  const known = new Set(list.map((c) => c.id));
+  const missing = ids?.find((id) => !known.has(id));
+  if (missing !== undefined) {
+    return { path, reason: `The floor has no pocket with the id ${JSON.stringify(missing)}.` };
+  }
+  const least = MIN_UNITS[kind];
+  if (least !== undefined && ids !== undefined && rules.units(params, ids) < least) {
+    return {
+      path,
+      reason: `${kind} needs ${least} or more pockets or groups, and a group counts as one. These ids name fewer.`,
+    };
+  }
+  const next = rules.arrange(params, op);
+  const was = new Map(list.map((c) => [c.id, placeOf(c)]));
+  for (const c of cutoutsOf(next)) {
+    if (was.get(c.id) !== placeOf(c)) run.moved.set(c.id, head);
+  }
+  run.heads.add(head);
+  return { params: next };
+}
+
+const key = (issue: PlaceIssue): string =>
+  `${issue.kind}:${[...issue.ids].sort().join(',')}:${issue.copies ?? ''}`;
+
+const ADVICE: Readonly<Record<ArrangeOpKind, string>> = {
+  arrange:
+    'Give a larger gap, arrange every pocket together by leaving ids out, or move the pockets apart with x and y.',
+  align: 'Align other pockets, or move the pockets apart with x and y.',
+  distribute: 'Distribute other pockets, or move the pockets apart with x and y.',
+  center: 'Center other pockets, or move the pockets apart with x and y.',
+};
+
+function issueReason(issue: PlaceIssue, head: string): string {
+  const ids = issue.ids.map((id) => JSON.stringify(id)).join(' and ');
+  const min = CUTOUT_CHANGE_LIMITS.WALL_MIN_MM;
+  const mm = Math.round(issue.mm * 100) / 100;
+  if (issue.kind === 'edge') {
+    return `The arrangement leaves pocket ${ids} ${mm} mm from the edge of this bin's custom footprint, where the app measures no wall, under the ${min} mm that it keeps there. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
+  }
+  if (issue.kind === 'near') {
+    return `The arrangement brings pockets ${ids} within ${mm} mm of a group with a boolean cut, which the app cannot measure, under the ${min} mm that prints well. ${ADVICE[head.split('.')[0] as ArrangeOpKind]}`;
+  }
+  const what =
+    issue.kind === 'merge' || issue.kind === 'overlap' || issue.mm <= 0
+      ? issue.kind === 'wall'
+        ? `cuts pocket ${ids} through the bin wall`
+        : `makes pockets ${ids} run into each other`
+      : issue.kind === 'thin'
+        ? `leaves ${mm} mm of plastic between pockets ${ids}, under the ${min} mm that prints well`
+        : `leaves ${mm} mm of wall beside pocket ${ids}, under the ${min} mm that prints well`;
+  const kind = head.split('.')[0] as ArrangeOpKind;
+  return `The arrangement ${what}. ${ADVICE[kind]}`;
+}
+
+/** A check on a pocket that the changes move: a new one, or one that the floor had and that gets worse. */
+function addedIssue(
+  before: readonly PlaceIssue[],
+  after: readonly PlaceIssue[],
+  changed: ReadonlyMap<string, string>
+): PlaceIssue | undefined {
+  const had = new Map(before.map((issue) => [key(issue), issue]));
+  return after.find((issue) => {
+    if (!issue.ids.some((id) => changed.has(id))) return false;
+    const was = had.get(key(issue));
+    // A whole row moved as one keeps its gaps, up to the float noise of the move.
+    return was === undefined || issue.mm < was.mm - 1e-6;
+  });
+}
+
+/** The changes prepared again on the bin at `size`, as the call after a resize prepares them. */
+export type Replay = (size: Size) => ProposeCutoutChangesData | null;
+
+// As the editor's packing: growing the bin moves the rows, so the size is tried again.
+const MAX_GROWS = 4;
+
+type RoomVerdict =
+  | { readonly kind: 'room'; readonly size: Size }
+  | { readonly kind: 'blocked'; readonly size: Size; readonly reason: string };
+
+const sizeIn = (room: readonly RoomChange[] | undefined): Size | null => {
+  const width = room?.find((change) => change.path === 'width')?.value;
+  const depth = room?.find((change) => change.path === 'depth')?.value;
+  return width === undefined || depth === undefined ? null : { width, depth };
+};
+
+/**
+ * The size at which the call after a resize goes through, or the refusal it
+ * would still meet there, or null when no size up to the last grow holds it.
+ */
+function roomThatHolds(first: Size, replay: Replay): RoomVerdict | null {
+  let size = first;
+  for (let attempt = 0; attempt < MAX_GROWS; attempt++) {
+    const verdict = replay(size);
+    if (verdict === null) return null;
+    if (verdict.outcome === 'applied') return { kind: 'room', size };
+    const next = sizeIn(verdict.room);
+    if (next === null) return { kind: 'blocked', size, reason: verdict.reason };
+    size = next;
+  }
+  return null;
+}
+
+/**
+ * Why the arranged pockets cannot stand, or null: an op that puts a pocket off
+ * the floor, or that adds a pocket check that the floor did not have.
+ */
+export function arrangeProblem(
+  open: Settings,
+  after: Settings,
+  moved: ReadonlyMap<string, string>,
+  rules: ArrangeRules,
+  replay: Replay | null
+): Refusal | null {
+  // A pocket that ends where it was keeps the faults that it had.
+  const changed = changedBy(open, after, moved);
+  const off = rules.offFloor(after);
+  const pushed = off.ids.filter((id) => changed.has(id));
+  const first = pushed.at(0);
+  if (first !== undefined) {
+    const path = changed.get(first) ?? first;
+    const what = `The arrangement puts ${pushed.map((id) => JSON.stringify(id)).join(', ')} past the floor`;
+    if (!off.grows) {
+      return {
+        path,
+        reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once, or ask the reader to make room in the bin designer.`,
+      };
+    }
+    // Inside a replay, the room is the next size to try.
+    const verdict =
+      off.room === null
+        ? null
+        : replay === null
+          ? { kind: 'room' as const, size: off.room }
+          : roomThatHolds(off.room, replay);
+    if (verdict === null) {
+      const fix = off.fits
+        ? 'The floor holds them together as they are, so center or arrange them, or move them with x and y.'
+        : 'No bin size that the designer allows holds them. Arrange fewer pockets at once.';
+      return { path, reason: `${what}. ${fix}` };
+    }
+    const room = verdict.size;
+    if (verdict.kind === 'blocked') {
+      return {
+        path,
+        reason: `${what}. At ${room.width} x ${room.depth} grid units, which holds them, the app would still refuse it: ${verdict.reason}`,
+      };
+    }
+    return {
+      path,
+      reason: `${what}. The bin needs ${room.width} x ${room.depth} grid units, and this tool does not resize the bin.`,
+      room: [
+        { path: 'width', value: room.width },
+        { path: 'depth', value: room.depth },
+      ],
+    };
+  }
+  const added = addedIssue(rules.issues(open), rules.issues(after), changed);
+  if (added === undefined) return null;
+  const by = added.ids.map((id) => changed.get(id)).find((head) => head !== undefined) ?? '';
+  return { path: by, reason: issueReason(added, by) };
+}
+
+/** The ops of the changes, in order, for the card. */
+export function opChanges(
+  set: readonly { readonly path: string; readonly value: unknown }[]
+): { readonly path: string; readonly from: null; readonly to: unknown }[] {
+  return set
+    .filter((change) => isArrangeHead(change.path))
+    .map((change) => ({
+      path: change.path,
+      from: null,
+      to: { kind: change.path.split('.')[0], ...(change.value as object) },
+    }));
+}

@@ -24,6 +24,7 @@ import { planToolSetPlacement } from '@/features/bin-designer/components/panel/C
 import { useDesignerStore } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
 import { getStaticTranslation } from '@/i18n';
+import { arrangeRules } from './arrangeRules';
 
 type Settings = Record<string, unknown>;
 
@@ -58,6 +59,16 @@ const namesFor = (spec: ToolSetSpec): ToolSetNames => ({
   channel: getStaticTranslation('binDesigner.toolSets.fingerChannel'),
 });
 
+/** The update that the inspector writes, with the slice's clean-up after it. */
+const update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings =>
+  settled(
+    params,
+    withList(
+      params,
+      listOf(params).map((c) => (c.id === id ? withTextFootprint(mergeCutoutUpdate(c, patch)) : c))
+    )
+  );
+
 /**
  * The cutout editor's own steps on the floor, for the pocket preparer: the
  * shape a click places, the update the inspector writes, and the removal that
@@ -89,16 +100,8 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       const cutout = { ...mergeCutoutUpdate(placed, extra), zIndex: nextTopZIndexIn(list) };
       return settled(params, withList(params, [...list, cutout]));
     },
-    update: (params, id, patch) =>
-      settled(
-        params,
-        withList(
-          params,
-          listOf(params).map((c) =>
-            c.id === id ? withTextFootprint(mergeCutoutUpdate(c, patch)) : c
-          )
-        )
-      ),
+    update,
+    ...arrangeRules(update),
     remove: (params, id) => {
       // The store's own clean-up runs on its draft; a copy of the params stands in for it.
       const state = {

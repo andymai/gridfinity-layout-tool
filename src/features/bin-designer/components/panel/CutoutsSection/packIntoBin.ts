@@ -8,7 +8,7 @@ import type { Bounds } from './geometryCore';
 import { getOffBoardCutoutIds, type CutoutBoard } from './offBoardCutouts';
 
 /** The editor's Arrange defaults, so a phone's packing matches what the editor would do. */
-const PACK_GAP_MM = 2;
+export const PACK_GAP_MM = 2;
 const MAX_GROWS = 4;
 
 export interface BinPacking {
@@ -36,7 +36,7 @@ export function offFloorIds(params: BinParams): ReadonlySet<string> {
 }
 
 /** A custom footprint's missing cells, in interior mm, scaled the way the editor's board is. */
-function notches(mask: CellMask, innerW: number, innerD: number): Bounds[] {
+export function maskNotches(mask: CellMask, innerW: number, innerD: number): Bounds[] {
   const cellW = innerW / mask.cols;
   const cellD = innerD / mask.rows;
   const out: Bounds[] = [];
@@ -71,7 +71,7 @@ export function packIntoBin(
       binDepth: innerD,
       gap: PACK_GAP_MM,
       turn,
-      keepOut: isPartialMask(params.cellMask) ? notches(params.cellMask, innerW, innerD) : [],
+      keepOut: isPartialMask(params.cellMask) ? maskNotches(params.cellMask, innerW, innerD) : [],
     });
     if (attempt === MAX_GROWS) return { size, placements };
     const packed = params.cutouts.map((c) =>

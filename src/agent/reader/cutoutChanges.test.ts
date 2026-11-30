@@ -56,6 +56,32 @@ const rules: CutoutRules = {
   newId: () => 'n1',
   newSetId: () => 'S1',
   floor: () => ({ width: 80, depth: 40, fillMm: 20 }),
+  // Arrange stacks the pockets that it names, or every pocket, in a row 20 mm apart from x 0.
+  arrange: (params, op) => {
+    const ids = op.ids ?? list(params).map((p) => p.id);
+    return {
+      ...params,
+      cutouts: list(params).map((p) =>
+        ids.includes(p.id) ? { ...p, x: ids.indexOf(p.id) * 20, y: 0 } : p
+      ),
+    };
+  },
+  // The floor ends at 65 mm plus 5 mm for each unit of width, and growing adds one unit at a
+  // time, as a packing that moves its rows in a wider bin needs.
+  offFloor: (params) => {
+    const width = Number(params.width ?? 1);
+    const ids = list(params)
+      .filter((p) => p.x > 65 + 5 * width)
+      .map((p) => p.id);
+    return {
+      ids,
+      room: ids.length > 0 ? { width: width + 1, depth: 3 } : null,
+      grows: true,
+      fits: false,
+    };
+  },
+  units: (_params, ids) => ids.length,
+  issues: () => [],
 };
 
 const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
@@ -424,5 +450,231 @@ describe('a tool set', () => {
       data: { path: 'toolSet.1', reason: expect.stringContaining('No bin size') },
     });
     expect(runWith(stepping({ kind: 'empty' }))).toMatchObject({ data: { path: 'toolSet.1' } });
+  });
+});
+
+describe('an arrange op', () => {
+  const runOps = (set: { path: string; value: unknown }[], with_: CutoutRules = rules) =>
+    prepareCutoutChanges(open, { summary: 'Arrange', set }, with_);
+
+  it("runs the editor's tool, lists the op before the pockets it moves, and keeps the others", () => {
+    const done = runOps([{ path: 'arrange.1', value: { ids: ['p1', 'k1'], gap: 3 } }]);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.changes.at(0)).toEqual({
+      path: 'arrange.1',
+      from: null,
+      to: { kind: 'arrange', ids: ['p1', 'k1'], gap: 3 },
+    });
+    expect(done.rows.map((r) => [r.kind, r.id])).toEqual([
+      ['change', 'p1'],
+      ['change', 'k1'],
+    ]);
+  });
+
+  it('refuses an op that is not whole, unknown ids, too few ids, an unknown option and a second op of one number', () => {
+    expect(runOps([{ path: 'arrange.1.gap', value: 3 }])).toMatchObject({
+      data: { path: 'arrange.1.gap', reason: expect.stringContaining('whole op') },
+    });
+    expect(runOps([{ path: 'align.1', value: { ids: ['p1', 'zz'], mode: 'left' } }])).toMatchObject(
+      { data: { path: 'align.1', reason: 'The floor has no pocket with the id "zz".' } }
+    );
+    expect(runOps([{ path: 'align.1', value: { ids: ['p1'], mode: 'left' } }])).toMatchObject({
+      data: { path: 'align.1', reason: expect.stringMatching(/^ids: /) },
+    });
+    expect(
+      runOps([{ path: 'distribute.1', value: { ids: ['p1', 'k1'], axis: 'horizontal' } }])
+    ).toMatchObject({ kind: 'refused', data: { path: 'distribute.1' } });
+    expect(runOps([{ path: 'center.1', value: { axis: 'both', spin: true } }])).toMatchObject({
+      data: { path: 'center.1', reason: expect.stringMatching(/^the op: /) },
+    });
+    expect(
+      runOps([
+        { path: 'center.1', value: { axis: 'x' } },
+        { path: 'center.1', value: { axis: 'y' } },
+      ])
+    ).toMatchObject({ data: { path: 'center.1', reason: expect.stringContaining('already') } });
+  });
+
+  it('refuses an arrangement past the floor, with the room that the editor would grow the bin to', () => {
+    const prepared = runOps([{ path: 'arrange.1', value: {} }]);
+    expect(prepared).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'arrange.1',
+        reason:
+          'The arrangement puts "t1" past the floor. The bin needs 3 x 3 grid units, and this tool does not resize the bin.',
+        room: [
+          { path: 'width', value: 3 },
+          { path: 'depth', value: 3 },
+        ],
+      },
+    });
+    // "off" sat past the floor before, and the op leaves it there: a fault that it had.
+    expect(runOps([{ path: 'arrange.1', value: { ids: ['p1', 'm1'] } }])).toMatchObject({
+      kind: 'preview',
+    });
+    const noGrow: CutoutRules = {
+      ...rules,
+      offFloor: (p) => ({ ...rules.offFloor(p), room: null }),
+    };
+    expect(runOps([{ path: 'arrange.1', value: {} }], noGrow)).toMatchObject({
+      data: { reason: expect.stringContaining('No bin size that the designer allows holds them') },
+    });
+    expect(runOps([{ path: 'arrange.1', value: {} }], noGrow)).not.toHaveProperty('data.room');
+    const footprint: CutoutRules = {
+      ...rules,
+      offFloor: (p) => ({ ...rules.offFloor(p), room: null, grows: false }),
+    };
+    const masked = runOps([{ path: 'arrange.1', value: {} }], footprint);
+    expect(masked).toMatchObject({
+      data: { reason: expect.stringContaining('cannot grow a bin with a custom footprint') },
+    });
+    expect(JSON.stringify(masked)).not.toContain('remove');
+  });
+
+  it('refuses a check that the arrangement adds, and keeps one that the floor had', () => {
+    const thin: CutoutRules = {
+      ...rules,
+      issues: (params) =>
+        list(params).some((p) => p.id === 'p1' && p.x === 0)
+          ? [{ kind: 'thin', ids: ['p1', 'k1'], mm: 0.4 }]
+          : [],
+    };
+    expect(runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], thin)).toEqual(
+      {
+        kind: 'refused',
+        data: {
+          outcome: 'refused',
+          path: 'align.1',
+          reason:
+            'The arrangement leaves 0.4 mm of plastic between pockets "p1" and "k1", under the 1.2 mm that prints well. Align other pockets, or move the pockets apart with x and y.',
+        },
+      }
+    );
+    const had: CutoutRules = { ...thin, issues: () => [{ kind: 'wall', ids: ['p1'], mm: 0.5 }] };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], had)
+    ).toMatchObject({ kind: 'preview' });
+  });
+
+  it('takes an id once, and refuses an op on fewer pockets or groups than its tool needs', () => {
+    let asked: readonly string[] = [];
+    const watching: CutoutRules = {
+      ...rules,
+      arrange: (params, op) => {
+        asked = op.ids ?? [];
+        return rules.arrange(params, op);
+      },
+    };
+    runOps([{ path: 'arrange.1', value: { ids: ['p1', 'p1', 'k1'] } }], watching);
+    expect(asked).toEqual(['p1', 'k1']);
+    const oneGroup: CutoutRules = { ...rules, units: () => 1 };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], oneGroup)
+    ).toMatchObject({
+      data: {
+        path: 'align.1',
+        reason:
+          'align needs 2 or more pockets or groups, and a group counts as one. These ids name fewer.',
+      },
+    });
+  });
+
+  it('refuses a check that the floor had once the arrangement makes the cuts meet', () => {
+    const thinning: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        {
+          kind: 'wall',
+          ids: ['k1'],
+          mm: list(params).some((p) => p.id === 'k1' && p.x === 20) ? -0.3 : 0.8,
+        },
+      ],
+    };
+    expect(
+      runOps([{ path: 'center.1', value: { ids: ['p1', 'k1'], axis: 'x' } }], thinning)
+    ).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'center.1',
+        reason:
+          'The arrangement cuts pocket "k1" through the bin wall. Center other pockets, or move the pockets apart with x and y.',
+      },
+    });
+  });
+
+  it('keeps a fault only for a pocket that ends where it was', () => {
+    // "off" sits past the floor before; this op moves it, and it stays past the floor.
+    expect(
+      runOps([{ path: 'arrange.1', value: { ids: ['p1', 'k1', 'm1', 't1', 'off'] } }])
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'arrange.1', reason: expect.stringContaining('"off"') },
+    });
+    const worse: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        {
+          kind: 'wall',
+          ids: ['p1'],
+          mm: list(params).some((p) => p.id === 'p1' && p.x === 0) ? 0.2 : 0.5,
+        },
+      ],
+    };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], worse)
+    ).toMatchObject({ kind: 'refused', data: { path: 'align.1' } });
+  });
+
+  it('refuses outlines that meet, also where the cuts already merged through their clearance', () => {
+    const meeting: CutoutRules = {
+      ...rules,
+      issues: (params) => [
+        { kind: 'merge', ids: ['k1', 'p1'], mm: 0 },
+        ...(list(params).some((p) => p.id === 'p1' && p.x === 0)
+          ? [{ kind: 'overlap' as const, ids: ['k1', 'p1'], mm: 0 }]
+          : []),
+      ],
+    };
+    expect(
+      runOps([{ path: 'align.1', value: { ids: ['p1', 'k1'], mode: 'left' } }], meeting)
+    ).toMatchObject({
+      kind: 'refused',
+      data: { path: 'align.1', reason: expect.stringContaining('run into each other') },
+    });
+  });
+
+  it('names no room that the call after the resize would still refuse', () => {
+    // At 3 units the pockets fit, but there the arrangement makes two of them meet.
+    const meets: CutoutRules = {
+      ...rules,
+      issues: (params) =>
+        Number(params.width ?? 1) >= 3 && list(params).some((p) => p.id === 't1' && p.x === 80)
+          ? [{ kind: 'merge', ids: ['p1', 't1'], mm: 0 }]
+          : [],
+    };
+    expect(runOps([{ path: 'arrange.1', value: {} }], meets)).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'arrange.1',
+        reason:
+          'The arrangement puts "t1" past the floor. At 3 x 3 grid units, which holds them, the app would still refuse it: The arrangement makes pockets "p1" and "t1" run into each other. Give a larger gap, arrange every pocket together by leaving ids out, or move the pockets apart with x and y.',
+      },
+    });
+  });
+
+  it('runs no arrange check for a change without an op', () => {
+    let checked = false;
+    const watched: CutoutRules = {
+      ...rules,
+      offFloor: (params) => {
+        checked = true;
+        return rules.offFloor(params);
+      },
+    };
+    expect(runOps([{ path: 'p1.x', value: 12 }], watched)).toMatchObject({ kind: 'preview' });
+    expect(checked).toBe(false);
   });
 });
