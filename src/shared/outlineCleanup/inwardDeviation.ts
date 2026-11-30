@@ -67,6 +67,8 @@ function samples(ring: readonly Pt[]): Pt[] {
 }
 
 const STRIDE = 1 << 20;
+/** Rings of cells searched before a point with no edge in reach is tested for being inside. */
+const DEEP_RINGS = 4;
 
 /**
  * A pocket's rings on a grid, for the signed distance from any point to the
@@ -220,10 +222,54 @@ class PocketIndex {
     return false;
   }
 
-  signedDistance(p: Pt): number {
+  /**
+   * Whether `p` lies inside the pocket: an odd number of edges cross the ray
+   * from it along the shorter way out of the grid.
+   */
+  private contains(p: Pt): boolean {
+    const cx = this.cell(p.x, this.minX);
+    const cy = this.cell(p.y, this.minY);
+    if (cx < 0 || cy < 0 || cx >= this.spanX || cy >= this.spanY) return false;
+    const ways = [
+      { along: 'x', step: 1, cells: this.spanX - cx },
+      { along: 'x', step: -1, cells: cx + 1 },
+      { along: 'y', step: 1, cells: this.spanY - cy },
+      { along: 'y', step: -1, cells: cy + 1 },
+    ] as const;
+    const way = ways.reduce((a, b) => (b.cells < a.cells ? b : a));
+    const seen = new Set<number>();
+    let inside = false;
+    for (let k = 0; k < way.cells; k++) {
+      const ix = way.along === 'x' ? cx + way.step * k : cx;
+      const iy = way.along === 'y' ? cy + way.step * k : cy;
+      for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
+        if (seen.has(e)) continue;
+        seen.add(e);
+        const f = this.next[e];
+        // Swapping the axes for a vertical ray keeps one crossing test.
+        const [u, v, au, av, bu, bv] =
+          way.along === 'x'
+            ? [p.x, p.y, this.xs[e], this.ys[e], this.xs[f], this.ys[f]]
+            : [p.y, p.x, this.ys[e], this.xs[e], this.ys[f], this.xs[f]];
+        if (av > v === bv > v) continue;
+        const at = au + ((v - av) * (bu - au)) / (bv - av);
+        if ((at - u) * way.step > 0) inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  /**
+   * The signed distance from `p` to the pocket's edge. With `reach`, a point
+   * inside the pocket with no edge within `reach` reads as -Infinity, so a
+   * caller that wants only distances past `reach` outside never searches far
+   * for the edge nearest a point deep inside.
+   */
+  signedDistance(p: Pt, reach = Infinity): number {
     let best = -1;
     let bestD2 = Infinity;
     let bestT = 0;
+    let deepChecked = false;
     const consider = (e: number) => {
       const { d2, t } = this.toEdge(p.x, p.y, e);
       if (d2 < bestD2) {
@@ -254,6 +300,17 @@ class PocketIndex {
         }
       }
       if (best >= 0 && Math.sqrt(bestD2) <= r * this.size) break;
+      // Every edge not yet seen is at least r cells away. A point a few cells
+      // from an edge stops above; only one deep inside pays for the ray.
+      if (
+        !deepChecked &&
+        r >= DEEP_RINGS &&
+        r * this.size > reach &&
+        (best < 0 || Math.sqrt(bestD2) > reach)
+      ) {
+        if (this.contains(p)) return -Infinity;
+        deepChecked = true;
+      }
     }
     if (best < 0) return Infinity;
     const d = Math.sqrt(bestD2);
@@ -349,7 +406,7 @@ export class InwardGauge {
   private shortfall(rings: readonly (readonly Pt[])[]): number {
     const cleaned = new PocketIndex(rings);
     let worst = 0;
-    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p));
+    for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p, worst));
     for (const p of rings.flatMap(samples)) {
       worst = Math.max(worst, -this.original.signedDistance(p));
     }
@@ -371,7 +428,7 @@ export class InwardGauge {
    * edge keep the pocket on.
    */
   private holds(cleaned: PocketIndex): boolean {
-    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p) > ON_EDGE_MM;
+    const outsideCleaned = (p: Pt) => cleaned.signedDistance(p, ON_EDGE_MM) > ON_EDGE_MM;
     const insideOriginal = (p: Pt) => this.original.signedDistance(p) < -ON_EDGE_MM;
     return (
       !this.original.corners().some(outsideCleaned) &&
