@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { buildFullMask } from '@/shared/utils/cellMask';
 import { ShapeGrid } from './ShapeGrid';
@@ -12,15 +12,117 @@ function renderGrid(overrides: Partial<Parameters<typeof ShapeGrid>[0]> = {}) {
     mask,
     onToggleCell,
     ...render(
-      <ShapeGrid
-        mask={mask}
-        onToggleCell={onToggleCell}
-        cellLabel={cellLabel}
-        ariaLabel={ariaLabel}
-      />
+      <div data-testid="panel" style={{ overflowY: 'auto' }}>
+        <ShapeGrid
+          mask={mask}
+          onToggleCell={onToggleCell}
+          cellLabel={cellLabel}
+          ariaLabel={ariaLabel}
+        />
+      </div>
     ),
   };
 }
+
+/** jsdom has no layout: give the grid's frame a width and its panel a height. */
+function mockLayout(frameWidth: number, panelHeight: number): void {
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.firstElementChild?.getAttribute('role') === 'grid' ? frameWidth : 0;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.dataset.testid === 'panel' ? panelHeight : 0;
+    },
+  });
+}
+
+function mockCoarsePointer(): void {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query: string) =>
+      ({
+        matches: query === '(pointer: coarse)',
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList
+  );
+}
+
+/** The cell at a 1-based aria position, counted from the top-left. */
+function cellAt(col: number, row: number): HTMLElement {
+  const cell = screen
+    .getAllByRole('gridcell')
+    .find(
+      (c) =>
+        c.getAttribute('aria-colindex') === String(col) &&
+        c.getAttribute('aria-rowindex') === String(row)
+    );
+  if (!cell) throw new Error(`no cell at ${col}, ${row}`);
+  return cell;
+}
+
+afterEach(() => {
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientWidth');
+  Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
+  vi.restoreAllMocks();
+});
+
+describe('ShapeGrid sizing', () => {
+  it('uses a 320 px card before the frame has a width', () => {
+    renderGrid();
+    const grid = screen.getByRole('grid');
+    expect(grid.style.width).toBe('320px');
+    expect(grid.style.height).toBe('320px');
+  });
+
+  it('fits a 4.5 × 12 half-grid bin to the panel height with square cells', () => {
+    mockLayout(287, 705);
+    renderGrid({ mask: buildFullMask(4.5, 12) });
+    const grid = screen.getByRole('grid');
+    expect(grid.style.width).toBe('227px');
+    expect(grid.style.height).toBe('572px');
+  });
+
+  it('holds a 16-wide half-grid bin at 12 px cells, wider than its frame', () => {
+    mockLayout(287, 705);
+    renderGrid({ mask: buildFullMask(16, 16) });
+    const grid = screen.getByRole('grid');
+    expect(grid.style.width).toBe('404px');
+    expect(grid.parentElement?.className).toContain('overflow-x-auto');
+  });
+
+  it('on a touch screen, shrinks a 16-wide half-grid bin to fit its frame and panel', () => {
+    mockLayout(366, 383);
+    mockCoarsePointer();
+    renderGrid({ mask: buildFullMask(16, 16) });
+    const grid = screen.getByRole('grid');
+    expect(grid.style.width).toBe('244px');
+    expect(grid.style.height).toBe('244px');
+  });
+});
+
+describe('ShapeGrid clicks on a 32 × 32 grid', () => {
+  it.each([
+    [1, 32, 0, 0],
+    [32, 32, 31, 0],
+    [1, 1, 0, 31],
+    [32, 1, 31, 31],
+    [17, 9, 16, 23],
+  ])(
+    'the cell at aria column %i, aria row %i toggles mask cell (%i, %i)',
+    (visualCol, visualRow, col, row) => {
+      const onToggleCell = vi.fn();
+      renderGrid({ mask: buildFullMask(16, 16), onToggleCell });
+      expect(screen.getAllByRole('gridcell')).toHaveLength(32 * 32);
+      fireEvent.pointerDown(cellAt(visualCol, visualRow));
+      expect(onToggleCell).toHaveBeenCalledExactlyOnceWith(col, row);
+    }
+  );
+});
 
 describe('ShapeGrid', () => {
   it('renders a grid with rows*cols cells', () => {
@@ -88,10 +190,10 @@ describe('ShapeGrid', () => {
 
   it('ends the drag on pointer-up', () => {
     const onToggleCell = vi.fn();
-    const { container } = renderGrid({ onToggleCell });
+    renderGrid({ onToggleCell });
     const cells = screen.getAllByRole('gridcell');
     fireEvent.pointerDown(cells[0]);
-    fireEvent.pointerUp(container.firstChild as Element);
+    fireEvent.pointerUp(screen.getByRole('grid'));
     // Enter should no longer toggle now that drag ended.
     fireEvent.pointerEnter(cells[2]);
     expect(onToggleCell).toHaveBeenCalledTimes(1);

@@ -1,11 +1,62 @@
-import { useRef, useCallback, useEffect, useMemo } from 'react';
-import type { KeyboardEvent, PointerEvent } from 'react';
+import { useRef, useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import type { KeyboardEvent, PointerEvent, RefObject } from 'react';
 import { Button } from '@/design-system';
 import { MASK_CELLS_PER_UNIT, type CellMask } from '@/shared/utils/cellMask';
 import {
   getPreviewBorderColor,
   usePreviewColor,
 } from '@/features/bin-designer/hooks/usePreviewColor';
+import { fitShapeGrid, SHAPE_GRID_MAX_WIDTH_PX, type ShapeGridSpace } from './shapeGridFit';
+
+const UNMEASURED_SPACE: ShapeGridSpace = {
+  frameWidth: SHAPE_GRID_MAX_WIDTH_PX,
+  panelHeight: Number.POSITIVE_INFINITY,
+  coarsePointer: false,
+};
+
+function findScrollParent(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const { overflowY } = getComputedStyle(node);
+    if (overflowY === 'auto' || overflowY === 'scroll') return node;
+  }
+  return null;
+}
+
+function useGridSpace(frameRef: RefObject<HTMLDivElement | null>): ShapeGridSpace {
+  const [space, setSpace] = useState<ShapeGridSpace | null>(null);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    if (!frame) return;
+    const panel = findScrollParent(frame);
+    const pointerQuery = window.matchMedia('(pointer: coarse)');
+    const measure = () => {
+      const frameWidth = frame.clientWidth;
+      // A frame with no layout yet would size every cell to the minimum.
+      if (frameWidth === 0) return;
+      const panelHeight = panel?.clientHeight ?? window.innerHeight;
+      const coarsePointer = pointerQuery.matches;
+      setSpace((prev) =>
+        prev?.frameWidth === frameWidth &&
+        prev.panelHeight === panelHeight &&
+        prev.coarsePointer === coarsePointer
+          ? prev
+          : { frameWidth, panelHeight, coarsePointer }
+      );
+    };
+    measure();
+    pointerQuery.addEventListener('change', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(frame);
+    if (panel) observer?.observe(panel);
+    return () => {
+      pointerQuery.removeEventListener('change', measure);
+      observer?.disconnect();
+    };
+  }, [frameRef]);
+
+  return space ?? UNMEASURED_SPACE;
+}
 
 interface ShapeGridProps {
   readonly mask: CellMask;
@@ -18,9 +69,9 @@ interface ShapeGridProps {
 /**
  * Paint-style grid editor for a half-bin-resolution CellMask.
  *
- * Visually mirrors the compartment-grid UI: one rounded card, aspect ratio
- * derived from the bin footprint, inset box-shadow borders (so merged cells
- * read as one region), and dots at the 1u internal intersections.
+ * Visually mirrors the compartment-grid UI: one rounded card of square cells,
+ * inset box-shadow borders (so merged cells read as one region), and dots at
+ * the 1u internal intersections. `fitShapeGrid` sizes the cells to the panel.
  *
  * Origin is bottom-left to match the generator's coordinate system;
  * `flex-col-reverse` flips the y-axis so row 0 renders at the visual bottom.
@@ -35,8 +86,11 @@ interface ShapeGridProps {
 export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGridProps) {
   const dragModeRef = useRef<'fill' | 'clear' | null>(null);
   const draggedRef = useRef(new Set<number>());
+  const frameRef = useRef<HTMLDivElement>(null);
 
   const { cols, rows, cells } = mask;
+  const space = useGridSpace(frameRef);
+  const fit = useMemo(() => fitShapeGrid(cols, rows, space), [cols, rows, space]);
   const previewColor = usePreviewColor();
   const borderColor = useMemo(() => getPreviewBorderColor(previewColor), [previewColor]);
 
@@ -123,39 +177,13 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
     return dots;
   }, [cols, rows]);
 
-  return (
-    <div
-      role="grid"
-      aria-label={ariaLabel}
-      aria-rowcount={rows}
-      aria-colcount={cols}
-      className="relative mx-auto max-w-[320px] select-none rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-2"
-      style={{
-        width: '100%',
-        aspectRatio: `${cols} / ${rows}`,
-        // Prevent the browser from hijacking the drag for panning/scrolling,
-        // which would cancel the paint stroke mid-gesture on touch devices.
-        touchAction: 'none',
-      }}
-      onPointerUp={endDrag}
-      onPointerLeave={endDrag}
-      onPointerCancel={endDrag}
-    >
-      {gridDots.length > 0 && (
-        <div className="pointer-events-none absolute inset-2">
-          {gridDots.map(({ x, y }, i) => (
-            <div
-              key={i}
-              className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-content-tertiary/40"
-              style={{ left: `${x * 100}%`, top: `${(1 - y) * 100}%` }}
-            />
-          ))}
-        </div>
-      )}
-      {/* flex-col-reverse puts row 0 at the visual bottom, matching the
-          bin generator's bottom-left origin. No row gaps — borders (via
-          inset box-shadow) define cell edges and merged-filled runs read
-          as one region. */}
+  // A panel resize changes only the card size: the cells fill `1fr` tracks,
+  // so they need no new render while the panel width moves.
+  const cellRows = useMemo(
+    () => (
+      // flex-col-reverse puts row 0 at the visual bottom, matching the bin
+      // generator's bottom-left origin. No row gaps: borders (via inset
+      // box-shadow) define cell edges, so merged filled runs read as one region.
       <div className="relative flex h-full w-full flex-col-reverse">
         {Array.from({ length: rows }, (_, row) => (
           <div
@@ -188,6 +216,52 @@ export function ShapeGrid({ mask, onToggleCell, ariaLabel, cellLabel }: ShapeGri
             })}
           </div>
         ))}
+      </div>
+    ),
+    [
+      rows,
+      cols,
+      cells,
+      previewColor,
+      borderColor,
+      cellLabel,
+      handlePointerDown,
+      handlePointerEnter,
+      handleCellKeyDown,
+    ]
+  );
+
+  return (
+    <div ref={frameRef} className="scrollbar-thin w-full overflow-x-auto">
+      <div
+        role="grid"
+        aria-label={ariaLabel}
+        aria-rowcount={rows}
+        aria-colcount={cols}
+        className="relative mx-auto select-none rounded-lg border-2 border-stroke-subtle bg-surface-elevated p-[8px]"
+        style={{
+          width: fit.widthPx,
+          height: fit.heightPx,
+          // Prevent the browser from hijacking the drag for panning/scrolling,
+          // which would cancel the paint stroke mid-gesture on touch devices.
+          touchAction: 'none',
+        }}
+        onPointerUp={endDrag}
+        onPointerLeave={endDrag}
+        onPointerCancel={endDrag}
+      >
+        {gridDots.length > 0 && (
+          <div className="pointer-events-none absolute inset-[8px]">
+            {gridDots.map(({ x, y }, i) => (
+              <div
+                key={i}
+                className="absolute h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-content-tertiary/40"
+                style={{ left: `${x * 100}%`, top: `${(1 - y) * 100}%` }}
+              />
+            ))}
+          </div>
+        )}
+        {cellRows}
       </div>
     </div>
   );

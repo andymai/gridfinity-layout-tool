@@ -166,13 +166,15 @@ export function BinPanelShell({
 
   const pageRegion = (
     <div className="relative h-full">
+      {/* The stable gutter keeps the page width fixed when the scrollbar comes
+          and goes, or the shape grid, sized to that width, resizes each frame. */}
       {DESIGNER_CATEGORIES.map(({ id }) => (
         <Tabs.Panel
           key={id}
           tabId={id}
           activeTab={activeCategory}
           keepMounted
-          className="relative h-full overflow-y-auto scrollbar-thin"
+          className="relative h-full overflow-y-auto scrollbar-thin [scrollbar-gutter:stable]"
         >
           {pages[id]}
           {pageFooter}
