@@ -139,11 +139,11 @@ describe('plan_layout', () => {
     expect(result.isError).toBe(false);
     expect(result.label).toBe('Planning “Screw drawer”');
     expect(result.content).toContain(
-      'Placed 5 bins: Hex keys (3 x 1 units, 3u); 4 x M3 (1 x 1 units, 3u).'
+      'Placed 5 bins: 4 x M3 (1 x 1 units, 3u); Hex keys (3 x 1 units, 3u).'
     );
     expect(result.content).toMatch(/\nPlan handle: [0-9a-f]{8}\.$/);
     expect(result.content).not.toContain('#plan=');
-    expect(result.plan?.link).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v1\./);
+    expect(result.plan?.link).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v3\./);
     expect(result.plan?.bins).toHaveLength(5);
   });
 
@@ -162,7 +162,7 @@ describe('plan_layout', () => {
     expect(result.content).toContain('No bins: the plan opens the empty drawer.');
     expect(result.content).toMatch(/\nPlan handle: [0-9a-f]{8}\.$/);
     expect(result.plan).toMatchObject({ grid: { width: 7.5, depth: 9.5 }, bins: [] });
-    expect(result.plan?.link).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v2\./);
+    expect(result.plan?.link).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v3\./);
   });
 
   it('names the field that breaks a limit', () => {

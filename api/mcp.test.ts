@@ -125,7 +125,7 @@ describe('the MCP server', () => {
     const link = (plan.content as { type: string; uri?: string }[]).find(
       (part) => part.type === 'resource_link'
     );
-    expect(link?.uri).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v1\./);
+    expect(link?.uri).toMatch(/^https:\/\/gridfinitylayouttool\.com\/#plan=v3\./);
     await client.close();
   });
 
