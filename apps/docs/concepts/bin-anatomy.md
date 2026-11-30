@@ -1,5 +1,5 @@
 ---
-title: Anatomy of a bin
+title: Parts of a Gridfinity bin, from the feet to the lid
 description: 'Learn each part of a Gridfinity bin, from the feet to the lid, and where to set it.'
 questions:
   - 'Can I drop to 0.8 mm walls for bolts, or is 1.6 mm safer?'
@@ -17,7 +17,7 @@ sources:
 
 # Anatomy of a bin
 
-Learn the parts of a bin, and you'll know where to find every option in the bin designer. From the bottom up, every Gridfinity bin has feet, a floor, walls and a stacking lip. Inside, it can have compartments, label tabs and a scoop. On top, it can have a lid.
+From the bottom up, every Gridfinity bin has feet, a floor, walls and a stacking lip. Inside, it can have compartments, label tabs and a scoop. On top, it can have a lid. Learn these parts, and you'll know where to find every option in the bin designer.
 
 This page names each part the way the bin designer does, and tells you which group to open for it.
 

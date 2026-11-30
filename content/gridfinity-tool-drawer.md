@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Tool Drawer Organizer — Plan, Generate, and Print
 description: Organize a tool drawer with Gridfinity. Plan the layout in your browser, generate bins for wrenches, bits, and pliers, and print exactly what fits.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity tool drawer, gridfinity toolbox, gridfinity tool organizer, gridfinity tool storage, gridfinity tool drawer organizer, gridfinity workshop storage, gridfinity bit organizer, 3d printed tool drawer organizer
 schema: HowTo
 breadcrumbs:
@@ -75,7 +75,7 @@ A drawer full of tools is a lot of filament. Planning the whole layout first mea
 
 ## Fitted Slots for Bits, Sockets, and Odd Tools
 
-Generic bins handle most tools, but some deserve fitted storage. The [bin generator](/gridfinity-bin-generator) builds these in your browser:
+Generic bins handle most tools, but some deserve fitted storage. The [bin STL generator](/gridfinity-bin-generator) builds these in your browser:
 
 - **Hex floor cutouts** hold screwdriver bits and driver inserts upright in a grid.
 - **Circle cutouts** fit sockets, batteries, and collets — set the diameter per row.
@@ -87,7 +87,7 @@ Generic bins handle most tools, but some deserve fitted storage. The [bin genera
 
 ## Works With Your Tool Chest
 
-Gridfinity baseplates can be sized to any drawer that fits a 42 mm grid — workshop benches, kitchen tool drawers, Husky and Milwaukee chests, [IKEA Alex units](/gridfinity-ikea-alex), or a [Packout drawer](/gridfinity-milwaukee-packout) in the van. Measure the interior, [generate a baseplate](/gridfinity-baseplate-generator) with per-side edge padding to absorb the leftover millimeters, and the planner handles the rest.
+Gridfinity baseplates can be sized to any drawer that fits a 42 mm grid — workshop benches, kitchen tool drawers, Husky and Milwaukee chests, [IKEA Alex units](/gridfinity-ikea-alex), or a [Packout drawer](/gridfinity-milwaukee-packout) in the van. Measure the interior, [generate a baseplate with per-side edge padding](/gridfinity-baseplate-generator) to absorb the leftover millimeters, and the planner handles the rest.
 
 ## Next Steps
 

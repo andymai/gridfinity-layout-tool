@@ -1,6 +1,6 @@
 ---
-title: Magnets and screws
-description: 'Add magnet holes that hold your bins, and fasten the plate to a drawer with underside magnets or screws.'
+title: Gridfinity magnet and screw sizes for baseplates
+description: 'Find the magnets and screws that fit a Gridfinity baseplate, add magnet holes for your bins, and fasten the plate with underside magnets or screws.'
 questions:
   - 'My tool chest is steel. Can the plate stick to it without screws?'
   - 'Should I screw my plate down with M3 or M4 flat-head screws?'
@@ -22,7 +22,7 @@ sources:
 
 # Magnets and screws
 
-A plain baseplate holds bins by the shape of its pockets, and for a normal drawer that's enough. Magnets help when a drawer gets yanked hard or lives in a vehicle. Screws and underside magnets keep the plate itself in place. Here's how to set up each of the three options in <Ui k="baseplate.sectionBase" />, and what each one does to the plate.
+Which magnets and screws fit a Gridfinity baseplate? Find the size of each one below, with the hole settings that go with it. A plain baseplate holds bins by the shape of its pockets, and for a normal drawer that's enough. Magnets help when a drawer gets yanked hard or lives in a vehicle. Screws and underside magnets keep the plate itself in place. Here's how to set up each of the three options in <Ui k="baseplate.sectionBase" />, and what each one does to the plate.
 
 ## Choose what to hold
 

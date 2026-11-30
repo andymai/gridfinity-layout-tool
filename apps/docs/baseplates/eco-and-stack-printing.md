@@ -1,5 +1,5 @@
 ---
-title: Eco plates and stack printing
+title: Stack-print Gridfinity baseplates and save filament
 description: 'Print baseplates with less filament, stack many plates in one print job, and control plate height.'
 questions:
   - 'I have an AMS. Can PETG gaps make my PLA plate tower break clean?'
@@ -19,7 +19,7 @@ sources:
 
 # Eco plates and stack printing
 
-A drawer full of baseplates takes a lot of filament and a lot of print jobs. Two options cut both down. An **eco plate** leaves out plastic that the bins don't need. **Stack printing** builds a tower of plates, so one print job makes many plates.
+A drawer full of Gridfinity baseplates takes a lot of filament and a lot of print jobs. Two options cut both down. An **eco plate** leaves out plastic that the bins don't need. **Stack printing** builds a tower of plates, so one print job makes many plates.
 
 ## Save filament with an eco plate
 

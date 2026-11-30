@@ -1,7 +1,7 @@
 ---
 title: 'Plan Gridfinity for an IKEA Helmer'
 description: 'Measure your Helmer drawer, choose the matching layout, and generate bins and a baseplate sized for your drawer and printer.'
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity helmer, gridfinity ikea helmer, ikea helmer gridfinity, helmer drawer organizer gridfinity, gridfinity helmer drawer
 schema: HowTo
 breadcrumbs:
@@ -101,6 +101,6 @@ Magnet holes in the baseplate raise bins about 2.5 mm, which can cost one height
 
 In the planner, you can drag bins onto the grid, stack layers, color-code bins by category, and get a print list. Bins are generated in your browser and export as STL, STEP, or 3MF. The tool is free and needs no account.
 
-Browse the [named drawer sizes](/gridfinity-drawers), open the [baseplate generator](/gridfinity-baseplate-generator), or make individual parts with the [bin generator](/gridfinity-bin-generator). You can also find sizing pages for [IKEA Alex](/gridfinity-ikea-alex), [IKEA Kallax](/gridfinity-ikea-kallax), and [IKEA Malm](/gridfinity-ikea-malm).
+Browse the [named drawer sizes](/gridfinity-drawers), size a [baseplate with edge padding](/gridfinity-baseplate-generator), or make individual parts with the [bin STL generator](/gridfinity-bin-generator). You can also find sizing pages for [IKEA Alex](/gridfinity-ikea-alex), [IKEA Kallax](/gridfinity-ikea-kallax), and [IKEA Malm](/gridfinity-ikea-malm).
 
 [CTA: Plan Your Helmer](/?drawer=231x388&name=IKEA%20Helmer%20drawer)

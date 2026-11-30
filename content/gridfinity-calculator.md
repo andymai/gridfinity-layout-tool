@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Calculator — Drawer Size to Grid Units
 description: Convert drawer measurements in millimeters to Gridfinity grid units. See leftover space and the tallest bin that fits. Free, and no account needed.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity calculator, gridfinity drawer calculator, gridfinity size calculator, gridfinity bin calculator, gridfinity base calculator, gridfinity grid units, gridfinity rechner, 42mm grid calculator
 schema: Article
 breadcrumbs:
@@ -108,12 +108,12 @@ Convert your drawer measurements to Gridfinity grid units. Enter the interior di
 - Depth: 380 ÷ 42 = 9.0 → **9 units** (378 mm), 2 mm left over
 - Height: (70 − 5) ÷ 7 = 9.2 → up to **9U bins**
 
-The 18 mm of leftover width becomes edge padding on the [baseplate](/gridfinity-baseplate-generator), or a 0.5-unit column of half-bins if you'd rather store than pad.
+The 18 mm of leftover width becomes [edge padding on the baseplate](/gridfinity-baseplate-generator), or a 0.5-unit column of half-bins if you'd rather store than pad.
 
 ## After the Math: Plan the Layout
 
 Numbers tell you the grid; the [layout planner](/?tool=layout) tells you what goes where. Enter the same measurements there and it draws the grid for you — then you drag bins onto it, color-code them by category, preview the drawer in 3D, and export a print list with every bin size and filament estimates.
 
-For the bins themselves, the [bin generator](/gridfinity-bin-generator) builds custom sizes with compartments, label tabs, and shaped cutouts, and the [sizes reference](/gridfinity-sizes) lists standard dimensions if you're downloading pre-made models instead.
+For the bins themselves, the [bin STL generator](/gridfinity-bin-generator) builds custom sizes with compartments, label tabs, and shaped cutouts, and the [sizes reference](/gridfinity-sizes) lists standard dimensions if you're downloading pre-made models instead.
 
 [CTA: Open the Layout Planner](/?tool=layout)

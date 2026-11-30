@@ -1,5 +1,5 @@
 ---
-title: Settings and accessibility
+title: Settings for language, inches, theme and accessibility
 description: 'Find each tab of the Settings dialog: language, theme, accessibility, layout defaults, print values, data and exports.'
 questions:
   - 'My plate keys print too tight on a 0.6 mm nozzle. What do I set?'
@@ -15,7 +15,7 @@ sources:
 
 # Settings and accessibility
 
-Make the app look and work the way you like. The Settings dialog of the Gridfinity Layout Tool holds the choices that apply to all your work. These include the language, the theme, accessibility, and the values that new layouts and bins start with. Each device keeps its own settings, and an account doesn't sync them.
+In Settings, you can change the language, type sizes in inches, or pick a dark theme. The Settings dialog of the Gridfinity Layout Tool holds the choices that apply to all your work. These also include accessibility, and the values that new layouts and bins start with. Each device keeps its own settings, and an account doesn't sync them.
 
 ## Open Settings
 

@@ -1,7 +1,7 @@
 ---
 title: Gridfinity for IKEA Alex Drawers
 description: Measure your IKEA Alex drawer, open a sized layout, and generate a split baseplate that fits your printer.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity ikea alex, gridfinity alex drawer, ikea alex gridfinity baseplate, gridfinity for alex drawers, ikea alex 9 drawer gridfinity, gridfinity alex drawers
 schema: HowTo
 breadcrumbs:
@@ -102,6 +102,6 @@ Start with the [named drawer sizes](/gridfinity-drawers) hub if you are organizi
 
 In the planner, drag bins onto the grid, stack layers, color-code bins by category, and get a print list from the finished layout. The tool is free and needs no account.
 
-Use the [bin generator](/gridfinity-bin-generator) to create the bins in your browser and export them as STL, STEP, or 3MF. For ideas on arranging hand tools, continue with the [Gridfinity tool drawer guide](/gridfinity-tool-drawer).
+Use the [bin STL generator](/gridfinity-bin-generator) to create the bins in your browser and export them as STL, STEP, or 3MF. For ideas on arranging hand tools, continue with the [Gridfinity tool drawer guide](/gridfinity-tool-drawer).
 
 [CTA: Plan this Alex drawer](/?drawer=295x522&name=IKEA%20Alex%20drawer)

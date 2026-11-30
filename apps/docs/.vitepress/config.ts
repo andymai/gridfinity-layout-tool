@@ -6,6 +6,7 @@ import { APP_URL, nav, sidebar } from './navigation.ts';
 import { renderUiTags } from './uiLabels.ts';
 import { DOCK_SCRIPT } from './theme/askAi/flags.ts';
 import { hasFullGitHistory } from './gitHistory.ts';
+import { composeSerpTitle } from '../../../scripts/serpTitle.ts';
 
 const SCREENSHOT_TAG = /<Screenshot\s[^>]*\bid="([^"]+)"[^>]*\/>/g;
 const captured = new Set(
@@ -98,7 +99,10 @@ export default defineConfig({
       pageData.description ??
       defaultDescription;
     const title = (pageData.frontmatter.title as string | undefined) ?? pageData.title ?? 'Docs';
-    const fullTitle = title === SITE_TITLE ? SITE_TITLE : `${title} | ${SITE_TITLE}`;
+    const fullTitle = title === SITE_TITLE ? SITE_TITLE : composeSerpTitle(title, SITE_TITLE);
+    // VitePress appends the site title to <title> itself, so it must be told
+    // to leave it off wherever composeSerpTitle did.
+    if (fullTitle === title) pageData.titleTemplate = false;
     const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
     const url = path ? `${siteUrl}/${path}` : siteUrl;
 

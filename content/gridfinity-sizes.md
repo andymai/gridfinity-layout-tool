@@ -1,7 +1,7 @@
 ---
 title: 'Gridfinity Sizes & Dimensions: Full Tables in mm and Inches'
 description: Every Gridfinity bin and baseplate dimension in millimeters and inches, plus height units, common bin sizes, and how to convert a drawer to grid units.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity sizes, gridfinity dimensions, gridfinity bin sizes, gridfinity height units, gridfinity 42mm, gridfinity grid size, standard gridfinity size, why is gridfinity 42mm
 schema: Article
 breadcrumbs:
@@ -97,7 +97,7 @@ To skip the arithmetic, the [drawer calculator](/gridfinity-calculator) does the
 
 ## Common Bin Sizes
 
-These are what most people print. You can create any of these (or any custom size) in the [bin generator](/gridfinity-bin-generator).
+These are what most people print. You can create any of these (or any custom size) in the [bin STL generator](/gridfinity-bin-generator).
 
 | Bin Size | Dimensions (mm) | Common Uses                               |
 | -------- | --------------- | ----------------------------------------- |

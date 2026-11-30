@@ -1,7 +1,7 @@
 ---
 title: Gridfinity Layout for IKEA Kallax Drawers
 description: Measure your IKEA Kallax insert drawer, open a correctly sized planner, and make a split baseplate that fits your printer.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity kallax, gridfinity ikea kallax, gridfinity kallax drawer, ikea kallax gridfinity insert, kallax drawer organizer gridfinity
 schema: HowTo
 breadcrumbs:
@@ -94,7 +94,7 @@ Magnet holes in the baseplate raise bins by about 2.5 mm. That extra height can 
 
 ## Plan the rest of your storage
 
-Browse the [drawer sizes hub](/gridfinity-drawers) for other named drawer layouts, or use the [Gridfinity bin generator](/gridfinity-bin-generator) to create bins for this one.
+Browse the [drawer sizes hub](/gridfinity-drawers) for other named drawer layouts, or use the [Gridfinity bin generator](/gridfinity-generator) to create bins for this one.
 
 For other IKEA storage, see the guides for [Alex drawers](/gridfinity-ikea-alex), [Malm drawers](/gridfinity-ikea-malm), and [Helmer drawers](/gridfinity-ikea-helmer). Each drawer should still be measured before you print.
 

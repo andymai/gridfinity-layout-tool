@@ -1,5 +1,5 @@
 ---
-title: Filament and time estimates
+title: How much filament a Gridfinity drawer takes
 description: 'Find the filament, time and cost estimates, learn what they assume, and know how far to trust them.'
 questions:
   - 'My bins have many dividers. Which filament estimate do I trust?'
@@ -16,7 +16,7 @@ sources:
 
 # Filament and time estimates
 
-How much filament will this drawer take, how long will it print, and what will it cost? The Gridfinity Layout Tool gives you a quick estimate of all three before you slice. Use the estimates to plan a drawer and to compare designs, and use your slicer for the final numbers.
+How much filament will a Gridfinity drawer take, how long will it print, and what will it cost? The Gridfinity Layout Tool gives you a quick estimate of all three before you slice. Use the estimates to plan a drawer and to compare designs, and use your slicer for the final numbers.
 
 ## Where the estimates show
 

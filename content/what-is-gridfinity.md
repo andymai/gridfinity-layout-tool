@@ -1,7 +1,7 @@
 ---
 title: 'What Is Gridfinity? Free Guide and Drawer Planner'
 description: Learn how the pieces fit and what to print first, then use the free planner to size a layout to your drawer.
-lastmod: 2026-10-15
+lastmod: 2026-11-30
 keywords: gridfinity, what is gridfinity, gridfinity system, gridfinity storage, gridfinity bins, gridfinity explained, drawer organizer, 3D printing, modular storage, Zack Freedman
 schema: Article
 breadcrumbs:
@@ -111,13 +111,13 @@ The [layout planner](/?tool=layout) is built for this: set the drawer size, draw
 
 ### 4. Print the baseplates
 
-Baseplates print flat on the bed with no supports. If your drawer is wider than your printer, split the baseplate into pieces that fit and lay them side by side in the drawer. They don't need to be a single part, and the seams disappear once bins are on top. The [baseplate generator](/gridfinity-baseplate-generator) sizes a plate to your drawer, adds edge padding for the leftover millimeters, and splits it to your print bed automatically.
+Baseplates print flat on the bed with no supports. If your drawer is wider than your printer, split the baseplate into pieces that fit and lay them side by side in the drawer. They don't need to be a single part, and the seams disappear once bins are on top. The [baseplate generator with edge padding](/gridfinity-baseplate-generator) sizes a plate to your drawer, fills the leftover millimeters, and splits it to your print bed automatically.
 
 ### 5. Print the bins
 
 Bins print upright, no supports. Start with two or three, not the whole drawer. Check that they seat properly on your baseplate and that the fit feels right before you commit twenty hours of printing.
 
-If nothing in the community libraries matches what you're storing, the [bin generator](/gridfinity-bin-generator) makes one to your dimensions with compartments, label tabs, scoop ramps, and floor cutouts, exporting STL, STEP, or 3MF.
+If nothing in the community libraries matches what you're storing, the [bin STL generator](/gridfinity-bin-generator) makes one to your dimensions with compartments, label tabs, scoop ramps, and floor cutouts, exporting STL, STEP, or 3MF.
 
 ### 6. Load it and change your mind
 
@@ -173,7 +173,7 @@ Search by what you're storing plus the size, for example "gridfinity 2x2 battery
 2. **Measurements.** Your drawer's usable interior in millimeters. The [sizes reference](/gridfinity-sizes) has conversion tables.
 3. **A plan.** How many grid units fit, which bins you need, and where they go.
 
-This tool handles step 3. Mock up the layout, see how it fits, then export a list of what to print. You can also [generate custom bins and baseplates](/gridfinity-generator) with STL, STEP, and 3MF export directly in your browser, with no account and nothing to install.
+This tool handles step 3. Mock up the layout, see how it fits, then export a list of what to print. The [Gridfinity generator](/gridfinity-generator) also makes custom bins and baseplates as STL, STEP, and 3MF files in your browser, with no account and nothing to install.
 
 ## Next Step
 
