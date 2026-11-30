@@ -164,7 +164,12 @@ export function jpegSize(bytes: Uint8Array): { width: number; height: number } |
     const length = (bytes[at + 2] << 8) | bytes[at + 3];
     if (length < 2) return null;
     if (isFrame(marker)) {
-      if (length < 7 || at + 8 >= bytes.length) return null;
+      // A frame header holds its size, then one 3-byte entry for each of its
+      // components, and its length says exactly that much.
+      if (at + 9 >= bytes.length) return null;
+      const components = bytes[at + 9];
+      if (components === 0 || length !== 8 + 3 * components) return null;
+      if (at + 2 + length > bytes.length) return null;
       const height = (bytes[at + 5] << 8) | bytes[at + 6];
       const width = (bytes[at + 7] << 8) | bytes[at + 8];
       return width > 0 && height > 0 ? { width, height } : null;

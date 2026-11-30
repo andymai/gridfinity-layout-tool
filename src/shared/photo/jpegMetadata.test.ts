@@ -182,4 +182,17 @@ describe('jpegSize', () => {
     expect(jpegSize(after(0xd8))).toBeNull();
     expect(jpegSize(new Uint8Array([0xff, 0xd8, ...frame]))).toEqual({ width: 640, height: 480 });
   });
+
+  it('gives null for a frame header without its components, or with a length that does not fit them', () => {
+    const bare = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x07, 0x08, 0x00, 0x01, 0x00, 0x01];
+    expect(jpegSize(new Uint8Array(bare))).toBeNull();
+    const none = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x00];
+    expect(jpegSize(new Uint8Array(none))).toBeNull();
+    const short = [0xff, 0xd8, 0xff, 0xc0, 0x00, 0x08, 0x08, 0x00, 0x01, 0x00, 0x01, 0x01];
+    expect(jpegSize(new Uint8Array(short))).toBeNull();
+    const cut = [...short.slice(0, 5), 0x0b, ...short.slice(6), 0x01, 0x11];
+    expect(jpegSize(new Uint8Array(cut))).toBeNull();
+    const whole = [...cut, 0x00];
+    expect(jpegSize(new Uint8Array(whole))).toEqual({ width: 1, height: 1 });
+  });
 });
