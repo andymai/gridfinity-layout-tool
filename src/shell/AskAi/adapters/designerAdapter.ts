@@ -14,12 +14,20 @@ import { validateBinParams } from '@/features/bin-designer/utils/validation';
 import { getAllFeatureStatuses } from '@/shared/constraints/engine';
 import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed } from '@/shared/utils/slantPlan';
+import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract/cutoutChanges';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import type * as CutoutChanges from './cutoutChanges';
 import type * as DesignerChanges from './designerChanges';
 
 // The design changes load with the first one, so Bins loads without them.
 let changes: typeof DesignerChanges | null = null;
 const loadChanges = async (): Promise<typeof DesignerChanges> =>
   (changes ??= await import('./designerChanges'));
+let cutouts: typeof CutoutChanges | null = null;
+const loadCutouts = async (): Promise<typeof CutoutChanges> =>
+  (cutouts ??= await import('./cutoutChanges'));
+
+const isPockets = (data: unknown): boolean => (data as DesignCallData | null)?.pockets === true;
 // A clear that comes before the code loads cancels the preview that waits for it.
 let previewToken = 0;
 
@@ -79,16 +87,29 @@ export function designerPlace(
 
 export const designerAdapter: AskAiAdapter = {
   place: () => designerPlace(useDesignerStore.getState()),
-  prepareChange: async (call) => (await loadChanges()).prepareDesignCall(call),
-  applyChange: async (call, mutations) => (await loadChanges()).applyDesignCall(call, mutations),
+  prepareChange: async (call) =>
+    call.name === PROPOSE_CUTOUT_CHANGES
+      ? (await loadCutouts()).prepareCutoutCall(call)
+      : (await loadChanges()).prepareDesignCall(call),
+  applyChange: async (call, mutations) =>
+    isPockets(call.data)
+      ? (await loadCutouts()).applyCutoutCall(call)
+      : (await loadChanges()).applyDesignCall(call, mutations),
   preview: (call) => {
     const token = ++previewToken;
+    if (isPockets(call.data)) {
+      void loadCutouts().then((loaded) => {
+        if (token === previewToken) loaded.previewCutoutCall(call);
+      });
+      return;
+    }
     void loadChanges().then((loaded) => {
       if (token === previewToken) loaded.previewDesignCall(call);
     });
   },
   clearPreview: () => {
     previewToken++;
+    cutouts?.clearCutoutCallPreview();
     changes?.clearDesignCallPreview();
   },
   check: () => {

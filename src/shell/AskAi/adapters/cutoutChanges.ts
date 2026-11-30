@@ -1,0 +1,205 @@
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { PROPOSE_CUTOUT_CHANGES } from '@/agent/contract';
+import type { ProposeCutoutChangesData } from '@/agent/contract';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { clearGhostPockets, showGhostPockets, useDesignerStore } from '@/features/bin-designer';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import {
+  applyDesignPreview,
+  clearDesignPreview,
+  startDesignPreview,
+} from '@/features/bin-designer/utils/designPreview';
+import type { BinParams } from '@/features/bin-designer/types';
+import { sameSettings } from '@/agent/reader/settingsPatch';
+import { cutoutRules } from './cutoutRules';
+import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
+import { DESIGN_RULES } from './designerChanges';
+
+let rules: CutoutRules | null = null;
+const cutoutRulesNow = (): CutoutRules => (rules ??= cutoutRules(DESIGN_RULES));
+
+const refusal = (path: string | null, reason: string): ProposeCutoutChangesData => ({
+  outcome: 'refused',
+  path,
+  reason,
+});
+
+const SAME = refusal(null, 'The floor already has these pockets, so nothing would change.');
+
+// The ids that new pockets get, by call, so the card, the preview and Apply name one pocket.
+const newIds = new Map<string, string[]>();
+
+/** The rules for one call: its new pockets take the same ids each time it is prepared. */
+function rulesFor(callId: string): CutoutRules {
+  const ids = newIds.get(callId) ?? [];
+  newIds.set(callId, ids);
+  let next = 0;
+  const base = cutoutRulesNow();
+  return {
+    ...base,
+    newId: () => {
+      if (next === ids.length) ids.push(base.newId());
+      return ids[next++];
+    },
+  };
+}
+
+function prepareNow(callId: string, input: unknown): PreparedCutouts {
+  const open = openBin();
+  return prepareCutoutChanges(open?.params ?? null, input, rulesFor(callId));
+}
+
+const settled = (
+  base: Omit<PreparedCall, 'data' | 'unavailable'>,
+  data: ProposeCutoutChangesData
+): PreparedCall => ({
+  ...base,
+  data: null,
+  unavailable: false,
+  settled: data,
+});
+
+/** Prepares pocket changes on the floor of the design open in the bin designer, for its card. */
+export async function prepareCutoutCall(
+  call: BrowserCall,
+  attempt = 0
+): Promise<PreparedCall | null> {
+  if (call.name !== PROPOSE_CUTOUT_CHANGES) return null;
+  const base = {
+    id: call.id,
+    kind: 'change' as const,
+    title: summaryOf(call.input),
+    preview: null,
+  };
+  const state = useDesignerStore.getState();
+  if (state.itemKind !== 'bin') {
+    return settled(
+      base,
+      refusal(null, 'The open design is not a parametric bin, so it has no pockets to change here.')
+    );
+  }
+  if (!state.params.base.solid) {
+    return settled(
+      base,
+      refusal(
+        null,
+        'The open design is not a solid bin, so its floor cuts no pockets. Make the bin solid first.'
+      )
+    );
+  }
+  const variants = await variantsOf(state.currentDesignId);
+  if (identityOf(useDesignerStore.getState()) !== identityOf(state)) {
+    if (attempt < 2) return prepareCutoutCall(call, attempt + 1);
+    return settled(
+      base,
+      refusal(null, 'The open design kept changing while the app read it. Nothing changed.')
+    );
+  }
+  if (variants.variant) {
+    return settled(
+      base,
+      refusal(
+        null,
+        'The open design is a variant of another design, which sets its pockets. Change the parent design instead.'
+      )
+    );
+  }
+  const open = openBin();
+  const prepared = prepareNow(call.id, call.input);
+  if (prepared.kind === 'refused') return settled(base, prepared.data);
+  if (prepared.rows.length === 0) return settled(base, SAME);
+  const data: DesignCallData = {
+    tool: 'design',
+    pockets: true,
+    input: call.input,
+    target: 'open',
+    designId: open?.id ?? null,
+    session: open?.session ?? null,
+    name: null,
+    changes: prepared.changes,
+    plan: null,
+  };
+  return { ...base, data, unavailable: false };
+}
+
+const ghostsOf = (rows: readonly PocketRow[]) => ({
+  target: 'bin' as const,
+  added: rows.filter((r) => r.kind === 'add').flatMap((r) => (r.after ? [r.after] : [])),
+  moved: rows.filter((r) => r.kind === 'change').flatMap((r) => (r.after ? [r.after] : [])),
+  removed: rows.filter((r) => r.kind === 'remove').map((r) => r.id),
+});
+
+let stopGhosts: (() => void) | null = null;
+
+function endGhosts(): void {
+  stopGhosts?.();
+  stopGhosts = null;
+  clearGhostPockets();
+}
+
+/** Shows the change as ghost pockets on the board, over a preview of the design with them. */
+export function previewCutoutCall(call: PreparedCall): void {
+  const data = call.data as DesignCallData | null;
+  if (data?.tool !== 'design' || data.pockets !== true) return;
+  const prepared = prepareNow(call.id, data.input);
+  if (prepared.kind !== 'preview' || !sameDesign(openBin(), data)) return;
+  endGhosts();
+  startDesignPreview(prepared.params as unknown as BinParams);
+  showGhostPockets(ghostsOf(prepared.rows));
+  // The ghosts go with the preview: a hand edit, Undo or a switch away ends both.
+  stopGhosts = useDesignPreviewStore.subscribe((preview) => {
+    if (preview.session?.phase !== 'open') endGhosts();
+  });
+}
+
+export function clearCutoutCallPreview(): void {
+  endGhosts();
+  if (useDesignPreviewStore.getState().session?.phase === 'open') clearDesignPreview();
+}
+
+const sameRows = (
+  data: DesignCallData,
+  prepared: Extract<PreparedCutouts, { kind: 'preview' }>
+): boolean => sameSettings(data.changes, prepared.changes);
+
+export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
+  const data = call.data as DesignCallData;
+  const open = openBin();
+  if (open === null || !sameDesign(open, data)) {
+    return refusal(null, 'Nothing changed: the reader opened another design before applying.');
+  }
+  const prepared = prepareNow(call.id, data.input);
+  if (prepared.kind === 'refused') return prepared.data;
+  if (prepared.rows.length === 0) return SAME;
+  if (!sameRows(data, prepared)) {
+    return refusal(
+      null,
+      'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+    );
+  }
+  const before = useDesignerStore.getState().params;
+  const write = (): void => {
+    const store = useDesignerStore.getState();
+    if (store.itemKind !== 'bin' || !sameDesign(openBin(), data)) return;
+    store.startTransaction();
+    store.setParams(prepared.patch);
+    store.commitTransaction();
+  };
+  endGhosts();
+  if (!applyDesignPreview(write)) write();
+  if (useDesignerStore.getState().params === before) {
+    return refusal(null, 'The designer did not take the changes. Nothing changed.');
+  }
+  newIds.delete(call.id);
+  undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
+  const count = (kind: PocketRow['kind']): number =>
+    prepared.rows.filter((r) => r.kind === kind).length;
+  return {
+    outcome: 'applied',
+    added: count('add'),
+    changed: count('change'),
+    removed: count('remove'),
+  };
+}
