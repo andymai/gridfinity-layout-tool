@@ -198,6 +198,50 @@ describe('an Outline cleanup', () => {
     expect(inwardDeviation(curved(after), cut(original))).toBeLessThan(NONE_MM);
   });
 
+  // A bumpy disc by the right wall, and one beside it; the hold pushes a cleaned outline out.
+  const disc = (cx: number, cy: number): Region => ({
+    outline: Array.from({ length: 2000 }, (_, i) => {
+      const t = (2 * Math.PI * i) / 2000;
+      const r = 20 + 0.3 * Math.sin(40 * t);
+      return { x: cx + r * Math.cos(t), y: cy + r * Math.sin(t) };
+    }),
+    holes: [],
+  });
+  const tool = cutoutRules(DESIGN_RULES);
+  const smoothAll = (ids: string[], op: Omit<SmoothOp, 'id'>) =>
+    prepareCutoutChanges(
+      params(),
+      {
+        summary: 'Smooth',
+        set: ids.map((id, i) => ({ path: `smooth.${i + 1}`, value: { id, ...op } })),
+      },
+      tool
+    );
+
+  it('refuses a cleanup that reaches past the wall', () => {
+    useDesignerStore.getState().setParams({ width: 3, depth: 3, cutouts: [] });
+    const wall = tool.floor(params()).width;
+    const near = { ...traced(disc(wall - 20.3 - 0.3, 60), 0), id: 'w' };
+    useDesignerStore.getState().setParams({ cutouts: [near] });
+    expect(tool.offFloor(params()).ids).toEqual([]);
+    expect(smoothAll(['w'], { simplify: 2, curves: true })).toMatchObject({
+      kind: 'refused',
+      data: { path: 'smooth.1', reason: expect.stringContaining('past the floor') },
+    });
+  });
+
+  it('refuses a cleanup that thins the plastic between two pockets', () => {
+    useDesignerStore.getState().setParams({ width: 3, depth: 3, cutouts: [] });
+    const left = { ...traced(disc(30, 60), 0), id: 'l' };
+    const right = { ...traced(disc(30 + 40.6 + 1.5, 60), 0), id: 'r' };
+    useDesignerStore.getState().setParams({ cutouts: [left, right] });
+    expect(tool.issues(params()).filter((issue) => issue.kind === 'thin')).toEqual([]);
+    expect(smoothAll(['l', 'r'], { simplify: 2, straighten: true })).toMatchObject({
+      kind: 'refused',
+      data: { reason: expect.stringContaining('mm of plastic between pockets') },
+    });
+  });
+
   it('takes only a path pocket', () => {
     expect(cutoutRules(DESIGN_RULES).smooth(params(), { id: 'b', simplify: 0.5 })).toEqual({
       outcome: 'notPath',
@@ -326,7 +370,7 @@ describe('an Outline cleanup', () => {
           NONE_MM
         );
       }
-      expect(smoothed).toBeGreaterThan(0);
+      expect(smoothed).toBe(SETTINGS.length);
     });
   });
 });

@@ -1,7 +1,7 @@
 import { smoothOp } from '@/agent/contract';
 import type { SmoothOp } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
-import type { ArrangeRun } from './cutoutArrange';
+import { addedIssue, issueWhat, type ArrangeRules, type ArrangeRun } from './cutoutArrange';
 
 type Settings = Record<string, unknown>;
 
@@ -50,6 +50,10 @@ export function applySmooth(
         'This cleanup changes nothing. Set simplify above 0, or curves, straighten or roundInside.',
     };
   }
+  // The editor starts every setting from the outline as it stood, so cleanups never compound.
+  if ([...run.smooths.values()].some((earlier) => earlier.id === op.id)) {
+    return { path, reason: 'Give each pocket one cleanup, with all its settings.' };
+  }
   const list = Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
   if (!list.some((c) => c.id === op.id)) {
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(op.id)}.` };
@@ -72,4 +76,63 @@ export function applySmooth(
       run.smooths.set(head, op);
       return { params: step.params };
   }
+}
+
+const SMOOTH_ADVICE =
+  'Give a smaller simplify, or move the pockets apart and in from the walls with x and y.';
+
+/**
+ * Why the cleaned pockets cannot stand where they are: past the floor, or
+ * closer to a wall or another pocket than before. The cleanup only grows a
+ * pocket, so this, not the corner rule, places it.
+ */
+export function smoothProblem(
+  open: Settings,
+  after: Settings,
+  smooths: ReadonlyMap<string, SmoothOp>,
+  rules: ArrangeRules
+): { readonly path: string; readonly reason: string } | null {
+  const cleaned = new Map([...smooths].map(([head, op]) => [op.id, head]));
+  try {
+    const past = rules.offFloor(after).ids.find((id) => cleaned.has(id));
+    if (past !== undefined) {
+      return {
+        path: cleaned.get(past) ?? '',
+        reason: `The cleanup puts ${JSON.stringify(past)} past the floor. ${SMOOTH_ADVICE}`,
+      };
+    }
+    const added = addedIssue(rules.issues(open), rules.issues(after), cleaned);
+    if (added === undefined) return null;
+    const by = added.ids.map((id) => cleaned.get(id)).find((head) => head !== undefined) ?? '';
+    return { path: by, reason: `The cleanup ${issueWhat(added)}. ${SMOOTH_ADVICE}` };
+  } catch {
+    return {
+      path: [...smooths.keys()].at(0) ?? '',
+      reason: 'The cutout editor could not check these changes.',
+    };
+  }
+}
+
+type PocketChange = { readonly path: string; readonly from: unknown; readonly to: unknown };
+
+/** The pocket changes with each cleanup just before the pocket that it changes. */
+export function besideTheirPockets(
+  smooths: ReadonlyMap<string, SmoothOp>,
+  pockets: readonly PocketChange[]
+): PocketChange[] {
+  const entry = ([head, op]: [string, SmoothOp]): PocketChange => ({
+    path: head,
+    from: null,
+    to: { kind: 'smooth', ...op },
+  });
+  const byPocket = new Map([...smooths].map((smooth) => [`cutouts.${smooth[1].id}`, smooth]));
+  const shown = new Set(pockets.map((pocket) => pocket.path));
+  return [
+    // A cleanup that leaves its pocket as it was has no pocket line to stand by.
+    ...[...byPocket].filter(([path]) => !shown.has(path)).map(([, smooth]) => entry(smooth)),
+    ...pockets.flatMap((pocket) => {
+      const smooth = byPocket.get(pocket.path);
+      return smooth ? [entry(smooth), pocket] : [pocket];
+    }),
+  ];
 }

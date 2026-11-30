@@ -10,6 +10,7 @@ type Pocket = {
   shape: string;
   x: number;
   y?: number;
+  width?: number;
   label?: string;
   zIndex?: number;
   rotation?: number;
@@ -893,5 +894,103 @@ describe('an Outline cleanup', () => {
         { path: 'smooth.1', value: { id: 'g1', simplify: 0.3 } },
       ])
     ).toMatchObject({ data: { reason: expect.stringContaining('already') } });
+  });
+
+  it('gives each pocket one cleanup, as the editor starts every setting from the outline as it stood', () => {
+    expect(
+      runSmooth([
+        { path: 'smooth.1', value: { id: 'g1', simplify: 0.3 } },
+        { path: 'smooth.2', value: { id: 'g1', simplify: 1.5, curves: true } },
+      ])
+    ).toMatchObject({
+      data: { path: 'smooth.2', reason: expect.stringContaining('one cleanup') },
+    });
+  });
+
+  it('lists each cleanup just before the pocket that it changes', () => {
+    const two: Settings = {
+      cutouts: [
+        ...(traced.cutouts as Pocket[]),
+        { id: 'g2', shape: 'path', x: 40, y: 20, width: 20 },
+      ],
+    };
+    const done = prepareCutoutChanges(
+      two,
+      {
+        summary: 'Smooth',
+        set: [
+          { path: 'smooth.1', value: { id: 'g2', simplify: 0.3 } },
+          { path: 'smooth.2', value: { id: 'g1', simplify: 1 } },
+        ],
+      },
+      rules
+    );
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.changes.map((change) => change.path)).toEqual([
+      'smooth.2',
+      'cutouts.g1',
+      'smooth.1',
+      'cutouts.g2',
+    ]);
+  });
+
+  // The stub's cleanup widens a pocket to 31 mm.
+  const widened = (params: Settings) =>
+    list(params)
+      .filter((p) => p.width === 31)
+      .map((p) => p.id);
+
+  it('refuses a cleanup that reaches past the floor, with the off-floor reason even at the corner', () => {
+    const past: CutoutRules = {
+      ...rules,
+      offFloor: (params) => ({ ids: widened(params), room: null, grows: true, fits: false }),
+    };
+    const smoothed = (rulesFor: CutoutRules) =>
+      prepareCutoutChanges(
+        traced,
+        { summary: 'Smooth', set: [{ path: 'smooth.1', value: { id: 'g1', simplify: 1.5 } }] },
+        rulesFor
+      );
+    expect(smoothed(past)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'smooth.1', reason: expect.stringContaining('past the floor') },
+    });
+    // A cleanup that grows the pocket past the left wall moves its corner off the floor.
+    const leftward: CutoutRules = {
+      ...past,
+      smooth: (params, op) => ({
+        outcome: 'smoothed',
+        params: {
+          ...params,
+          cutouts: list(params).map((p) => (p.id === op.id ? { ...p, x: -0.2, width: 31 } : p)),
+        },
+      }),
+    };
+    expect(smoothed(leftward)).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('smaller simplify') },
+    });
+  });
+
+  it('refuses a cleanup that thins the plastic beside the pocket, and keeps a fault that it leaves as it was', () => {
+    const thin = (mm: number): CutoutRules => ({
+      ...rules,
+      issues: (params) =>
+        widened(params).length > 0 || mm === 0.5
+          ? [{ kind: 'thin', ids: ['g1', 'p1'], mm: widened(params).length > 0 ? mm : 0.5 }]
+          : [],
+    });
+    const smoothed = (rulesFor: CutoutRules) =>
+      prepareCutoutChanges(
+        traced,
+        { summary: 'Smooth', set: [{ path: 'smooth.1', value: { id: 'g1', simplify: 1.5 } }] },
+        rulesFor
+      );
+    expect(smoothed(thin(0.7))).toMatchObject({
+      data: {
+        path: 'smooth.1',
+        reason: expect.stringContaining('leaves 0.7 mm of plastic between pockets "g1" and "p1"'),
+      },
+    });
+    expect(smoothed(thin(0.5))).toMatchObject({ kind: 'preview' });
   });
 });

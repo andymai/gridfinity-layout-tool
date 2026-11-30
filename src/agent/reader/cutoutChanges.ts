@@ -26,7 +26,13 @@ import {
   type Replay,
 } from './cutoutArrange';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
-import { applySmooth, isSmoothHead, type PocketSmooth } from './cutoutSmooth';
+import {
+  applySmooth,
+  besideTheirPockets,
+  isSmoothHead,
+  smoothProblem,
+  type PocketSmooth,
+} from './cutoutSmooth';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
@@ -469,10 +475,12 @@ function prepareOn(
   }
   const floor = rules.floor(after);
   const was = new Map(cutoutsOf(open).map((c) => [c.id, c]));
+  const smoothed = new Set([...run.smooths.values()].map((op) => op.id));
   for (const pocket of cutoutsOf(after)) {
     const named = touched.get(pocket.id);
     if (named === undefined) continue;
-    const arranged = run.moved.has(pocket.id) && !run.placed.has(pocket.id);
+    const arranged =
+      (run.moved.has(pocket.id) && !run.placed.has(pocket.id)) || smoothed.has(pocket.id);
     const place = placeProblem(pocket, was.get(pocket.id), floor, arranged);
     if (place !== null) return refused(named, place);
   }
@@ -494,6 +502,8 @@ function prepareOn(
     }
     if (arranged !== null) return refused(arranged.path, arranged.reason, arranged.room);
   }
+  const cleanup = run.smooths.size > 0 ? smoothProblem(open, after, run.smooths, rules) : null;
+  if (cleanup !== null) return refused(cleanup.path, cleanup.reason);
   const before = new Map(cutoutsOf(open).map((c) => [c.id, c]));
   const written = new Map(cutoutsOf(after).map((c) => [c.id, c]));
   const rows: PocketRow[] = [
@@ -534,12 +544,10 @@ function prepareOn(
       from: null,
       to: { kind: 'applyFix', fix },
     })),
-    ...[...run.smooths].map(([head, op]) => ({
-      path: head,
-      from: null,
-      to: { kind: 'smooth', ...op },
-    })),
-    ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
+    ...besideTheirPockets(
+      run.smooths,
+      rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after }))
+    ),
     ...recipes,
   ];
   return {
