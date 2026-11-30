@@ -6,6 +6,7 @@ import { captureException } from '@/shared/analytics/posthog/eventsErrors';
 import {
   breakConnection,
   breakDatabase,
+  clearNextUpgradeResult,
   closeConnectionSilently,
   installIndexedDbFaults,
 } from '@/test/indexedDbFaults';
@@ -173,6 +174,47 @@ describe('createDbAccessor', () => {
     // The obstacle is gone, but the failure is remembered: no retry.
     await deleteDb(name);
     expect(await accessor.get()).toBeNull();
+
+    accessor.close();
+  });
+});
+
+describe('createDbAccessor when the version change aborts before upgradeneeded runs', () => {
+  let uninstallFaults: () => void = () => undefined;
+
+  beforeEach(() => {
+    uninstallFaults = installIndexedDbFaults();
+  });
+
+  afterEach(() => {
+    uninstallFaults();
+  });
+
+  it('skips the upgrade callback, rejects with AbortError, and upgrades on the next get()', async () => {
+    const name = nextDbName();
+    const upgrade = vi.fn(withStore);
+    const accessor = createDbAccessor({ name, version: 1, upgrade });
+    clearNextUpgradeResult(name);
+
+    await expect(accessor.get()).rejects.toMatchObject({ name: 'AbortError' });
+    expect(upgrade).not.toHaveBeenCalled();
+
+    const db = await accessor.get();
+    expect(db.objectStoreNames.contains('things')).toBe(true);
+    expect(upgrade).toHaveBeenCalledTimes(1);
+
+    accessor.close();
+  });
+
+  it('aborts a version change that is still live, so it cannot commit without the upgrade', async () => {
+    const name = nextDbName();
+    const accessor = createDbAccessor({ name, version: 1, upgrade: withStore });
+    clearNextUpgradeResult(name, { abortVersionChange: false });
+
+    await expect(accessor.get()).rejects.toMatchObject({ name: 'AbortError' });
+
+    const db = await accessor.get();
+    expect(db.objectStoreNames.contains('things')).toBe(true);
 
     accessor.close();
   });
