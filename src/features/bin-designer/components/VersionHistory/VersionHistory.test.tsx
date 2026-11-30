@@ -330,10 +330,10 @@ describe('VersionHistory', () => {
       });
       render(<VersionHistory open onClose={vi.fn()} />);
 
-      const save = await screen.findByText('binDesigner.versions.save');
-      expect(save.closest('button')).toBeDisabled();
+      const restore = await screen.findByText('binDesigner.versions.restore');
+      expect(restore.closest('button')).toBeDisabled();
+      expect(screen.getByText('binDesigner.versions.save').closest('button')).toBeDisabled();
       expect(screen.getAllByText('binDesigner.preview.applyOrDiscardFirst').length).toBe(1);
-      expect(screen.getByText('binDesigner.versions.restore').closest('button')).toBeDisabled();
     });
   });
 });

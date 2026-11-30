@@ -242,3 +242,55 @@ describe('inwardDeviation', () => {
     expect(measured).toBeLessThan(1.2 * sag);
   });
 });
+
+describe('inwardDeviation, with islands that the cleaned pocket drops', () => {
+  // A long pocket with eight islands, as a traced tray of tools gives one.
+  const islands = Array.from({ length: 8 }, (_, k) => denseBox(20 + k * 35, 30, 30 + k * 35, 40));
+  const original = { outline: denseBox(0, 0, 300, 70), holes: islands };
+  // Dense rings, as a fitted outline flattens to, so the gauge's grid is fine.
+  const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
+  const kept = { path: rings(denseBox(0, 0, 300, 70)), holes: islands.map(rings) };
+  const dropped = { path: rings(denseBox(0, 0, 300, 70)), holes: [] };
+
+  it('reads a pocket that drops the islands as holding them, and a shortfall elsewhere in full', () => {
+    expect(inwardDeviation(dropped, original)).toBeLessThan(1e-9);
+    expect(inwardDeviation({ path: box(0, 0, 300, 68.5), holes: [] }, original)).toBeCloseTo(
+      1.5,
+      9
+    );
+  });
+
+  // The samples of an island that the pocket drops lie deep inside it, far from any edge.
+  it('measures a pocket that drops the islands about as fast as one that keeps them', () => {
+    const time = (cleaned: typeof kept) => {
+      const start = performance.now();
+      inwardDeviation(cleaned, original);
+      return performance.now() - start;
+    };
+    time(kept);
+    const keeping = Math.min(time(kept), time(kept));
+    const dropping = Math.min(time(dropped), time(dropped));
+    expect(dropping).toBeLessThan(4 * keeping + 50);
+  });
+});
+
+describe('inwardDeviation, with islands that do not sit apart inside the outline', () => {
+  // Each case leaves no pocket over the original. The ray test reads these rings as the
+  // search for the nearest edge does: 8, 5 and 8 mm from the edge that the original lies past.
+  const original = { outline: denseBox(10, 10, 20, 20), holes: [] };
+  const rings = (ring: Pt[]) => ring.map((p) => corner(p.x, p.y));
+  const outline = rings(denseBox(0, 0, 30, 30));
+
+  it('reads islands that overlap, nest or sit outside the outline as the plain search does', () => {
+    const overlapping = [rings(denseBox(2, 2, 25, 28)), rings(denseBox(5, 2, 28, 28))];
+    const nested = [rings(denseBox(2, 2, 28, 28)), rings(denseBox(5, 5, 25, 25))];
+    expect(inwardDeviation({ path: outline, holes: overlapping }, original)).toBeCloseTo(8, 6);
+    expect(inwardDeviation({ path: outline, holes: nested }, original)).toBeCloseTo(5, 6);
+    expect(
+      inwardDeviation(
+        { path: rings(denseBox(40, 0, 70, 30)), holes: [rings(denseBox(2, 2, 28, 28))] },
+        original
+      )
+    ).toBeCloseTo(8, 6);
+  });
+});

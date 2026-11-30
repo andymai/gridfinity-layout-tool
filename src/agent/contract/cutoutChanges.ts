@@ -34,6 +34,14 @@ export const CUTOUT_CHANGE_LIMITS = {
   WALL_MIN_MM: 1.2,
   /** The thinnest floor under a pocket that the pocket checks pass, and that their fix leaves. */
   FLOOR_MIN_MM: 1.2,
+  /** The widest Simplify and Round inside corners of the Outline cleanup, and their steps, in mm. */
+  SMOOTH_SIMPLIFY_MAX_MM: 2,
+  SMOOTH_ROUND_MAX_MM: 5,
+  SMOOTH_SIMPLIFY_STEP_MM: 0.05,
+  SMOOTH_ROUND_STEP_MM: 0.5,
+  /** The most cleanups in one call, and outline points in all: each runs on the reader's main thread. */
+  SMOOTHS: 8,
+  SMOOTH_POINTS: 4000,
 } as const;
 
 /** The pocket shapes that a change can add and size; the others only move, turn, relabel or go. */
@@ -45,9 +53,9 @@ const mm = (max: number, min = 0) => z.number().min(min).max(max);
 export const POCKET_FIELDS = ['x', 'y', 'width', 'depth', 'rotation', 'cutDepth', 'label'] as const;
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
-// applyFix.<n> or an arrange op with its number, then at most one field.
+// applyFix.<n>, smooth.<n> or an arrange op with its number, then at most one field.
 export const CUTOUT_CHANGE_PATH =
-  /^((?:new|toolSet|arrange|align|distribute|center|fit|applyFix)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
+  /^((?:new|toolSet|arrange|align|distribute|center|fit|applyFix|smooth)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
 
 /** The cutout editor's arrange tools, which a change runs by name. */
 export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center', 'fit'] as const;
@@ -156,6 +164,27 @@ export const applyFixOp = z
   })
   .strict();
 
+/** The Outline cleanup of one traced or drawn pocket, as its controls set it; mirror stays out. */
+export const smoothOp = z
+  .object({
+    id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+    simplify: z
+      .number()
+      .min(0)
+      .max(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_MAX_MM)
+      .multipleOf(CUTOUT_CHANGE_LIMITS.SMOOTH_SIMPLIFY_STEP_MM),
+    curves: z.boolean().optional(),
+    straighten: z.boolean().optional(),
+    roundInside: z
+      .number()
+      .min(0)
+      .max(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_MAX_MM)
+      .multipleOf(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_STEP_MM)
+      .optional(),
+  })
+  .strict();
+export type SmoothOp = z.infer<typeof smoothOp>;
+
 /** One arrange tool's run, with the tool's name. */
 export type ArrangeOp = {
   [K in ArrangeOpKind]: { readonly kind: K } & z.infer<(typeof arrangeOps)[K]>;
@@ -190,7 +219,7 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family (combinationWrench, or hexKey for L-shaped hex keys), units (metric or sae), sizes as the catalog names them (such as "10", "1/2" or "2.5"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel. An arrange op runs one of the cutout editor\'s arrange tools on whole groups, with ids from read_my_cutouts: "arrange.<n>" packs the pockets that ids names, or every pocket, with optional gap in mm (2 when left out), staggered (off when left out) and turn (on when left out); "align.<n>" aligns two or more pockets (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more evenly (axis horizontal or vertical); "center.<n>" centers them, or every pocket, in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them, with optional turn (on when left out). Locked pockets stay where they are. "applyFix.<n>" with a pocket id applies the cutout editor\'s own fix for that pocket: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print, as /check names them. Give the kind when a pocket has both. "smooth.<n>" runs the cutout editor\'s Outline cleanup on a traced or drawn pocket (shape path): id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). The cleaned outline never moves inside the original, so the pocket never gets tighter. At most 8 cleanups go in one call, on pockets of at most 4000 outline points in all.'
       ),
   })
   .strict();
