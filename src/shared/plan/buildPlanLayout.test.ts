@@ -223,4 +223,29 @@ describe('buildPlanLayout', () => {
     expect(result.placed).toHaveLength(60);
     expect(performance.now() - started).toBeLessThan(5000);
   });
+
+  it.each(['zones', 'largest-first'] as const)(
+    'stays quick, %s, when upper bins fit the drawer but not the stack',
+    (arrangement) => {
+      const started = performance.now();
+      const result = plan(
+        {
+          grid: { width: 50, depth: 50, height: 50 },
+          bins: [
+            { label: 'Base', width: 50, depth: 50, height: 30 },
+            ...Array.from({ length: 59 }, (_, i) => ({
+              label: `Top ${i}`,
+              width: 0.5,
+              depth: 1 + 0.5 * (i % 2),
+              height: 21 + (i % 30),
+              layer: 2,
+            })),
+          ],
+        },
+        arrangement
+      );
+      expect(result.stashed).toHaveLength(59);
+      expect(performance.now() - started).toBeLessThan(5000);
+    }
+  );
 });

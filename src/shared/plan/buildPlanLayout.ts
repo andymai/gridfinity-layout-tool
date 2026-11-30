@@ -290,20 +290,24 @@ export function placePlanBins(
       const on = layout.layers[layer - 1].id;
       const sizeKey = `${layer}:${bin.width}x${bin.depth}x${bin.height}`;
       const current = layout;
+      // Both tables refuse only spots that canPlaceBin or the support check
+      // refuse anyway, so they change no placement, only the time.
+      const room = layer > 1 ? roomFor(layout, layer, bin.height, step, inside) : undefined;
+      const flat = layer > 1 ? flatBelow(layout, layer, step, inside) : undefined;
       const fit =
         bin.height > layout.drawer.height || failed.has(sizeKey)
           ? null
           : findFirstFit(layout, on, bin.width, bin.depth, heightUnits(bin.height), {
               step,
-              ...(layer > 1
+              ...(room && flat
                 ? {
-                    prefilter: flatBelow(layout, layer, step, inside),
+                    prefilter: (rect: FitRect) => room(rect) && flat(rect),
                     accept: (rect: FitRect) => supported(current, binAt(unit, rect, on)),
                   }
                 : {}),
             });
       if (fit === null) {
-        const reason = failed.get(sizeKey) ?? reasonFor(layout, unit);
+        const reason = failed.get(sizeKey) ?? reasonFor(layout, unit, room);
         failed.set(sizeKey, reason);
         toStash(unit, reason);
         continue;
@@ -360,17 +364,23 @@ export function placePlanBins(
   }
   // The cell grid holds every rule that a plan bin meets. The app's own
   // checks run once on each pack that a plan uses, and a refusal means the
-  // grid is wrong, so the plan places its bins largest first instead.
+  // grid is wrong, so the plan places its bins largest first instead. The
+  // stack checks height itself: canPlaceBin passes a problem that the bin,
+  // already in the layout, has.
   const withLayer = (from: Outcome, layer: number, pack: ZonePack): Outcome => {
     const on = from.layout.layers[layer - 1].id;
     const added = pack.placed.map((p) => binAt(units[p.item.id], toRect(p.rect), on));
     const layout = { ...from.layout, bins: [...from.layout.bins, ...added] };
-    const stack = layer > 1 ? resolveRestingStack(layout.bins, layout.layers) : null;
-    const uneven = stack ? findUnevenlySupported(layout.bins, stack) : null;
+    const stack = resolveRestingStack(layout.bins, layout.layers);
+    const uneven = findUnevenlySupported(layout.bins, stack);
     for (const bin of added) {
-      const fits = canPlaceBin(bin, on, layout, bin.id).valid;
+      const rest = stack.bins.get(bin.id);
+      const fits =
+        canPlaceBin(bin, on, layout, bin.id).valid &&
+        rest !== undefined &&
+        rest.stackTop <= layout.drawer.height + 1e-9;
       const rests =
-        !stack || ((stack.bins.get(bin.id)?.restsOn.length ?? 0) > 0 && !uneven?.has(bin.id));
+        layer === 1 || (rest !== undefined && rest.restsOn.length > 0 && !uneven.has(bin.id));
       if (!fits || !rests) throw new ZoneSearchStopped('A placement check refused a zone spot.');
     }
     return {

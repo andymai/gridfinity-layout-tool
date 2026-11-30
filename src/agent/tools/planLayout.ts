@@ -109,7 +109,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
   }
   if (built.value.arrangement === 'largest-first') {
     lines.push(
-      'The plan places the largest bins first: category blocks fit fewer bins, or the search for them ran out of work.'
+      'The plan places the largest bins first, because category blocks fit fewer bins or could not be found.'
     );
   }
   if (splits.length > 0) {

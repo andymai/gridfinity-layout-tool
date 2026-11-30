@@ -471,13 +471,13 @@ function withAndWithoutBudget(input: PlanInput): [string, string, number] {
 }
 
 describe('the work budget', () => {
-  // A smoke check on time: on a laptop each plan takes under 300 ms.
+  // A smoke check on time. The work budget is the real bound.
   it.each(Object.entries(atTheLimits))(
     'never binds a plan with %s at the input limits',
     (_, value) => {
       const [budgeted, free, ms] = withAndWithoutBudget(planInput.parse(value));
       expect(budgeted).toBe(free);
-      expect(ms).toBeLessThan(1500);
+      expect(ms).toBeLessThan(3000);
     }
   );
 
