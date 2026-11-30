@@ -176,17 +176,17 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
   }
   const prepared = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (prepared.rows.length === 0) {
-    // Nothing to write, so no transaction and no undo step: only the smaller bin to name.
-    return prepared.room
-      ? { outcome: 'applied', added: 0, changed: 0, removed: 0, room: prepared.room }
-      : SAME;
-  }
+  if (prepared.rows.length === 0 && prepared.room === undefined) return SAME;
   if (!sameRows(data, prepared)) {
     return refusal(
       null,
       'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
     );
+  }
+  if (prepared.rows.length === 0) {
+    // Nothing to write, so no transaction and no undo step: only the smaller bin to name.
+    clearCutoutCallPreview();
+    return { outcome: 'applied', added: 0, changed: 0, removed: 0, room: prepared.room };
   }
   const before = useDesignerStore.getState().params;
   const write = (): void => {

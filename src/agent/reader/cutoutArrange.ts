@@ -153,7 +153,11 @@ export function runArrangeOp(
   const next = rules.arrange(params, op);
   const was = new Map(list.map((c) => [c.id, placeOf(c)]));
   for (const c of cutoutsOf(next)) {
-    if (was.get(c.id) !== placeOf(c)) run.moved.set(c.id, head);
+    if (was.get(c.id) !== placeOf(c)) {
+      run.moved.set(c.id, head);
+      // The op places it now, whatever an earlier change set.
+      run.placed.delete(c.id);
+    }
   }
   run.heads.add(head);
   return { params: next };

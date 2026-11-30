@@ -453,6 +453,22 @@ describe('arrangeRules', () => {
     });
   });
 
+  it('gives an op the place of a pocket that an earlier change set, so it names the room', () => {
+    useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5)] });
+    const input = {
+      summary: 'Widen, place, then center',
+      set: [
+        { path: 'a.width', value: 150 },
+        { path: 'a.x', value: 2 },
+        { path: 'center.1', value: { axis: 'x' } },
+      ],
+    };
+    expect(prepareCutoutChanges(params(), input, cutoutRules(DESIGN_RULES))).toMatchObject({
+      kind: 'refused',
+      data: { path: 'center.1', room: [{ path: 'width' }, { path: 'depth' }] },
+    });
+  });
+
   it('keeps a pocket that an op moved in the collision checks after a change sets its x', () => {
     useDesignerStore.getState().setParams({ cutouts: [pocket('a', 5, 5), pocket('b', 40, 5)] });
     const input = {
