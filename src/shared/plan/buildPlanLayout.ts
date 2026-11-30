@@ -26,9 +26,9 @@ const DEFAULT_TITLE = 'Drawer plan';
 const MM_PER_UNIT = { mm: 1, cm: 10, in: 25.4 } as const;
 const USE_RANK = { everyday: 0, occasional: 2 } as const;
 /**
- * The work units that one zone search of a plan may spend, across every
- * layer. A gathering search past it falls back to a v3 search with a budget
- * of its own, and a v3 search past it places the bins largest first.
+ * The work units that a v3 zone search of one plan may spend, across every
+ * layer. A gathering search may spend half of it, then falls back to a v3
+ * search, and a v3 search that runs out places the bins largest first.
  */
 export const PLAN_WORK_BUDGET = 40_000_000;
 
@@ -71,7 +71,10 @@ export interface PlanResult {
   readonly placed: readonly PlannedBin[];
   readonly stashed: readonly StashedBin[];
   readonly half: boolean;
-  /** How the bins went down: `largest-first` also when zones fit fewer bins or their search stopped. */
+  /**
+   * How the bins went down. A `zones` plan can end as `zones-v3` or `largest-first`, and a
+   * `zones-v3` one as `largest-first`, when the search stops or the other fits more bins.
+   */
   readonly arrangement: PlanArrangement;
   /** Categories that no single block held, with the number of blocks that each one took. */
   readonly splits: readonly PlanSplit[];
@@ -338,7 +341,11 @@ export function placePlanBins(
   });
   const tooTall = (layer: number): Unit[] =>
     units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
-  const budget: ZoneBudget = { left: workBudget };
+  // A gathering search may spend half the budget. Its v3 fallback gets the
+  // whole budget, as a v3 plan does, so it never stashes more than v3 did.
+  const budget: ZoneBudget = {
+    left: arrangement === 'zones' ? Math.floor(workBudget / 2) : workBudget,
+  };
   const packLayer = (below: Layout, layer: number): ZonePack[] => {
     const items = units
       .filter((unit) => unit.layer === layer && !tooTall(layer).includes(unit))
@@ -368,7 +375,7 @@ export function placePlanBins(
   }
   // The cell grid holds every rule that a plan bin meets. The app's own
   // checks run once on each pack that a plan uses, and a refusal means the
-  // grid is wrong, so the plan places its bins largest first instead. The
+  // grid is wrong, so the plan falls back as a spent budget does. The
   // stack checks height itself: canPlaceBin passes a problem that the bin,
   // already in the layout, has.
   const withLayer = (from: Outcome, layer: number, pack: ZonePack): Outcome => {

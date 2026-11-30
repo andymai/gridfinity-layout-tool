@@ -41,7 +41,7 @@ const planBin = z
       .enum(['everyday', 'occasional'])
       .optional()
       .describe(
-        'How often people use the bin. Inside its category, an everyday bin goes toward the front and an occasional bin toward the back, where the rows allow. A category with more occasional than everyday bins goes behind the others. Leave it out when you do not know.'
+        'How often people use the bin. Inside its category, an everyday bin goes toward the front and an occasional bin toward the back, where the rows allow. A category with more occasional than everyday bins goes behind the others where it can. Leave it out when you do not know.'
       ),
     layer: z
       .number()
