@@ -46,7 +46,7 @@ The docs have Ask AI, a chat that answers questions about the app. Where it is a
 
 Ask AI can read your saved layouts, your bin designs and your printer settings, but only when you allow it. In the app, you can also add a photo to a question. Your browser first makes the photo smaller and removes the data that can tell where and when it was taken. The photo goes to Anthropic with that question only. Other data that you share goes with each later question of the same chat. We keep no copy of either.
 
-If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The ID of a layout or a design stays out. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
+If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
 
 With analytics disabled, Ask AI sends no questions, answers, tool inputs or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 

@@ -47,12 +47,16 @@ export interface AskTrace {
 const send = captureServerEvent;
 
 // A saved layout's id is also the key of its share link, and a trace knows the reader by a chat id alone.
+// The input is the model's, not yet checked, so a read keeps no value under any key.
+const ID_TOOLS = new Set(['read_my_layout', 'read_my_design']);
 const ID_KEYS = new Set(['layoutId', 'designId']);
 
-function withoutIds(input: unknown): unknown {
+function withoutIds(call: ToolCall): unknown {
+  const { input } = call;
   if (typeof input !== 'object' || input === null || Array.isArray(input)) return input;
+  const all = ID_TOOLS.has(call.name);
   return Object.fromEntries(
-    Object.entries(input).map(([key, value]) => [key, ID_KEYS.has(key) ? 'id' : value])
+    Object.entries(input).map(([key, value]) => [key, all || ID_KEYS.has(key) ? 'id' : value])
   );
 }
 
@@ -60,7 +64,7 @@ function outputChoices(g: Generation): unknown[] {
   if (g.toolCalls.length === 0) return [{ role: 'assistant', content: g.text }];
   const calls = g.toolCalls.map((call) => ({
     type: 'function',
-    function: { name: call.name, arguments: withoutIds(call.input) },
+    function: { name: call.name, arguments: withoutIds(call) },
   }));
   return [
     {

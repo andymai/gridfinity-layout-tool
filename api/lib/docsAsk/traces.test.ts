@@ -116,6 +116,7 @@ describe('Ask AI traces', () => {
           toolCalls: [
             { name: 'read_my_layout', input: { layoutId: 'share-key-1' } },
             { name: 'read_my_design', input: { designId: 'design-key-1' } },
+            { name: 'read_my_layout', input: { id: 'share-key-2' } },
           ],
         },
       ],
@@ -123,12 +124,14 @@ describe('Ask AI traces', () => {
     const sent = JSON.stringify(bodies);
     expect(sent).not.toContain('share-key-1');
     expect(sent).not.toContain('design-key-1');
+    expect(sent).not.toContain('share-key-2');
     expect(bodies[0]?.properties.$ai_output_choices).toEqual([
       {
         role: 'assistant',
         content: [
           { type: 'function', function: { name: 'read_my_layout', arguments: { layoutId: 'id' } } },
           { type: 'function', function: { name: 'read_my_design', arguments: { designId: 'id' } } },
+          { type: 'function', function: { name: 'read_my_layout', arguments: { id: 'id' } } },
         ],
       },
     ]);
