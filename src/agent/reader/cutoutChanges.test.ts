@@ -740,6 +740,34 @@ describe('a fit op', () => {
     expect(done).not.toHaveProperty('room');
   });
 
+  it('shows the smallest bin only on the last fit, which Apply names', () => {
+    let calls = 0;
+    const twoFits: CutoutRules = {
+      ...rules,
+      smallestBin: () => (++calls === 1 ? { width: 2, depth: 1 } : { width: 3, depth: 1 }),
+    };
+    const done = prepareCutoutChanges(
+      sized,
+      {
+        summary: 'Pack twice',
+        set: [
+          { path: 'fit.1', value: {} },
+          { path: 'fit.2', value: {} },
+        ],
+      },
+      twoFits
+    );
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.room).toEqual([
+      { path: 'width', value: 3 },
+      { path: 'depth', value: 1 },
+    ]);
+    expect(done.changes.slice(0, 2)).toEqual([
+      { path: 'fit.1', from: null, to: { kind: 'fit' } },
+      { path: 'fit.2', from: null, to: { kind: 'fit', smallest: { width: 3, depth: 1 } } },
+    ]);
+  });
+
   it('refuses a bin with a custom footprint, which this tool does not size', () => {
     expect(fit({ ...rules, smallestBin: () => null })).toMatchObject({
       kind: 'refused',

@@ -432,6 +432,30 @@ describe('arrangeRules', () => {
     expect(holds(packed.params, size)).toBe(true);
   });
 
+  it('finds the smallest bin where a deeper start packs mixed pockets tighter', () => {
+    // A 1 unit wide start packs these into 5 units; starting 4 deep turns them into 1 x 4.
+    const sizes = [
+      [57, 28],
+      [57, 17],
+      [45, 31],
+    ];
+    useDesignerStore.getState().setParams({
+      width: 6,
+      depth: 6,
+      cutouts: sizes.map(([width, depth], i) =>
+        pocket(`m${i}`, 2 + i * 3, 2 + i * 3, { width, depth })
+      ),
+    });
+    const packed = prepareCutoutChanges(
+      params(),
+      { summary: 'Pack', set: [{ path: 'fit.1', value: {} }] },
+      cutoutRules(DESIGN_RULES)
+    );
+    if (packed.kind !== 'preview') throw new Error(JSON.stringify(packed));
+    const [width, depth] = (packed.room ?? []).map((change) => change.value);
+    expect(width * depth).toBe(4);
+  });
+
   it('finds the smaller bin that a turned pocket fits, deeper than the first probe', () => {
     // 70 mm across fits neither way on a 1 x 1 floor, but turned it fits a 1 x 2 one.
     useDesignerStore.getState().setParams({

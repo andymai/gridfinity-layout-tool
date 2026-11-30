@@ -419,6 +419,12 @@ function runChanges(
   return { kind: 'ran', after, added, run };
 }
 
+/** The last fit of a call and its bin, which is the one that the room comes from. */
+const lastFit = <V>(fits: ReadonlyMap<string, V>): ReadonlyMap<string, V> => {
+  const last = [...fits].at(-1);
+  return new Map(last ? [last] : []);
+};
+
 export function prepareCutoutChanges(
   open: Settings | null,
   input: unknown,
@@ -507,8 +513,8 @@ function prepareOn(
     room = undefined;
   }
   const changes = [
-    // The card names the smallest bin only where Apply names it too.
-    ...opChanges(set, room ? run.fits : new Map()),
+    // The card names the smallest bin only where Apply names it too: on the last fit.
+    ...opChanges(set, room ? lastFit(run.fits) : new Map()),
     ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
     ...recipes,
   ];
