@@ -321,6 +321,32 @@ describe('the design and baseplate reads', () => {
     });
   });
 
+  it("reads the open design's pockets, with the floor that the designer gives", async () => {
+    const open = () => ({
+      id: 'd1',
+      name: 'Tool tray',
+      params: {
+        cutouts: [{ id: 'c1', shape: 'circle', x: 4, y: 4, width: 20, depth: 20, cutDepth: 10 }],
+      },
+      board: { width: 81.5, depth: 39.5, shaped: false, solid: true },
+    });
+    const [pockets, none] = await prepareCalls(
+      [{ id: 'p', name: 'read_my_cutouts', input: {} }],
+      t,
+      open
+    ).then(async (first) => [
+      ...first,
+      ...(await prepareCalls([{ id: 'n', name: 'read_my_cutouts', input: {} }], t)),
+    ]);
+    expect(pockets).toMatchObject({
+      unavailable: false,
+      title: 'askAi.read.cutouts {"name":"Tool tray"}',
+      data: { cutouts: { total: 1, pockets: [{ id: 'c1', shape: 'circle' }] } },
+    });
+    expect(pockets?.preview).toContain('- id "c1": circle, 20 mm across at x 4, y 4, 10 mm deep.');
+    expect(none).toMatchObject({ title: 'askAi.read.noCutouts', data: { missing: 'notOpen' } });
+  });
+
   it('reads a saved design by its id, and says when there is none', async () => {
     const [tray, gone] = await prepareCalls(
       [

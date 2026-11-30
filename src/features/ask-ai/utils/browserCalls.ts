@@ -8,6 +8,7 @@ import {
   formatMyLayouts,
   formatMySettings,
   formatReadMyBaseplate,
+  formatReadMyCutouts,
   formatReadMyDesign,
   formatReadMyLayout,
 } from '@/agent/contract';
@@ -20,6 +21,7 @@ import type {
   ProposeChangesData,
   ProposeDesignChangesData,
   ReadMyBaseplateData,
+  ReadMyCutoutsData,
   ReadMyDesignData,
   ReadMyLayoutData,
   ReaderToolName,
@@ -107,6 +109,10 @@ function readTitle(
     const plate = (data as ReadMyBaseplateData).baseplate;
     return plate ? t('askAi.read.baseplate', { name: plate.layout }) : t('askAi.read.noBaseplate');
   }
+  if (name === 'read_my_cutouts') {
+    const cut = (data as ReadMyCutoutsData).cutouts;
+    return cut ? t('askAi.read.cutouts', { name: cut.design }) : t('askAi.read.noCutouts');
+  }
   if (name === 'list_my_layouts') {
     return t('askAi.read.layouts', { count: (data as MyLayoutsData).total });
   }
@@ -122,6 +128,7 @@ function readPreview(name: ReaderToolName | DesignReaderToolName, data: unknown)
   if (name === 'list_my_designs') return formatMyDesigns(data as MyDesignsData);
   if (name === 'read_my_design') return formatReadMyDesign(data as ReadMyDesignData);
   if (name === 'read_my_baseplate') return formatReadMyBaseplate(data as ReadMyBaseplateData);
+  if (name === 'read_my_cutouts') return formatReadMyCutouts(data as ReadMyCutoutsData);
   if (name === 'list_my_layouts') return formatMyLayouts(data as MyLayoutsData);
   if (name === 'read_my_layout') return formatReadMyLayout(data as ReadMyLayoutData);
   return formatMySettings(data as MySettingsData);

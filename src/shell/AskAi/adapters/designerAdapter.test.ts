@@ -59,8 +59,24 @@ describe('designerAdapter', () => {
       name: 'Screw bin',
       params: useDesignerStore.getState().params,
     });
+    expect(designerAdapter.openDesign()?.board).toMatchObject({ shaped: false });
+    expect(designerAdapter.openDesign()?.board?.width).toBeGreaterThan(0);
     useDesignerStore.setState({ itemKind: 'toolRack' });
     expect(designerAdapter.openDesign()).not.toHaveProperty('params');
+    expect(designerAdapter.openDesign()).not.toHaveProperty('board');
+  });
+});
+
+describe('the board of the open design', () => {
+  it('reads a solid body from base.solid, as the generator does, not from the style', () => {
+    const params = useDesignerStore.getState().params;
+    useDesignerStore.setState({
+      itemKind: 'bin',
+      params: { ...params, style: 'solid', base: { ...params.base, solid: false } },
+    });
+    expect(designerAdapter.openDesign()?.board).toMatchObject({ solid: false });
+    useDesignerStore.setState({ params: { ...params, base: { ...params.base, solid: true } } });
+    expect(designerAdapter.openDesign()?.board).toMatchObject({ solid: true });
   });
 });
 

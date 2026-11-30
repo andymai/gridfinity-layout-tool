@@ -87,16 +87,17 @@ For bundle size, build main and the branch in two fresh worktrees and compare th
 
 ## Traps
 
-| Symptom                                               | Cause                                               | Fix                                                                                  |
-| ----------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| The grid clips the drawer when the dock opens         | The dock had no width while its chunk loaded        | Give the dock its width as soon as it opens                                          |
-| An eval case drops after a prompt edit                | `APP_RULES` left the per-question context           | Keep it in `contextMessage`; a move needs an A/B eval that shows no loss             |
-| Retry or a reload loses a command's guidance          | `command` did not go through restore or resume      | Carry it through each path of the command recipe                                     |
-| A hand edit during a preview applies the proposal     | An edit handler built its patch from preview values | Show and edit live values only                                                       |
-| A library thumbnail shows a proposal                  | The capture ran on a preview mesh                   | Capture only a live mesh (`waitForPlateCapture`)                                     |
-| A chat stays at 413                                   | Compaction kept each turn of a short, heavy chat    | Keep fewer turns when the signed count is over half the budget (`keptTurns`)         |
-| Escape in the composer closes the tablet overlay      | The overlay listens in the capture phase            | Skip keys from a field with `aria-activedescendant`, a menu or a list box            |
-| The startup chunk grows                               | An eager import of adapter, preview or change code  | Import it on first use; measure the delta against a main build                       |
-| A ghost pocket hides under a pocket or covers handles | A nested three.js group sorts at render order 0     | Give each nested group its band from `RENDER_ORDER`                                  |
-| A discarded preview build blocks the next one         | The old request still holds the bridge lease        | Send through `sendOwned`, which frees the lease on abort and cancels only its own id |
-| A commit adds a `max-lines` warning                   | `api/docs-ask.ts` sits near 500 lines               | Move a pure helper out first (`origin.ts`)                                           |
+| Symptom                                               | Cause                                               | Fix                                                                                                                   |
+| ----------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| The grid clips the drawer when the dock opens         | The dock had no width while its chunk loaded        | Give the dock its width as soon as it opens                                                                           |
+| An eval case drops after a prompt edit                | `APP_RULES` left the per-question context           | Keep it in `contextMessage`; a move needs an A/B eval that shows no loss                                              |
+| Retry or a reload loses a command's guidance          | `command` did not go through restore or resume      | Carry it through each path of the command recipe                                                                      |
+| A hand edit during a preview applies the proposal     | An edit handler built its patch from preview values | Show and edit live values only                                                                                        |
+| A library thumbnail shows a proposal                  | The capture ran on a preview mesh                   | Capture only a live mesh (`waitForPlateCapture`)                                                                      |
+| A chat stays at 413                                   | Compaction kept each turn of a short, heavy chat    | Keep fewer turns when the signed count is over half the budget (`keptTurns`)                                          |
+| Escape in the composer closes the tablet overlay      | The overlay listens in the capture phase            | Skip keys from a field with `aria-activedescendant`, a menu or a list box                                             |
+| The startup chunk grows                               | An eager import of adapter, preview or change code  | Import it on first use; measure the delta against a main build                                                        |
+| A ghost pocket hides under a pocket or covers handles | A nested three.js group sorts at render order 0     | Give each nested group its band from `RENDER_ORDER`                                                                   |
+| A discarded preview build blocks the next one         | The old request still holds the bridge lease        | Send through `sendOwned`, which frees the lease on abort and cancels only its own id                                  |
+| A read tells the model about pockets the print lacks  | The reader rebuilt the worker's rules by hand       | Call the worker's own plan (`planCutoutCuts`, `unitCopies`); move kernel-free worker code to `src/shared/utils` first |
+| A commit adds a `max-lines` warning                   | `api/docs-ask.ts` sits near 500 lines               | Move a pure helper out first (`origin.ts`)                                                                            |

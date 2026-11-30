@@ -71,6 +71,16 @@ export {
   proposeDesignChangesInput,
 } from './contract/designChanges';
 export type { ProposeDesignChangesData, ProposeDesignChangesInput } from './contract/designChanges';
+export {
+  CUTOUT_READER_LIMITS,
+  POCKET_SHAPES,
+  READ_MY_CUTOUTS,
+  formatReadMyCutouts,
+  myCutoutsData,
+  readMyCutoutsData,
+  readMyCutoutsInput,
+} from './contract/cutoutReader';
+export type { MyCutoutsData, PocketSummary, ReadMyCutoutsData } from './contract/cutoutReader';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './contract/calculators';
 export { askCommand } from './contract/commands';
 export { PHOTO_MAX_BYTES, PHOTO_MAX_EDGE_PX } from '@/shared/photo/downscalePhoto';
