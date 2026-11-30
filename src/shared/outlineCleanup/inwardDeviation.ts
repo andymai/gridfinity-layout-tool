@@ -27,6 +27,8 @@ const DRAWN_TOLERANCE_MM = 0.00002;
 const MAX_SPLITS = 18;
 /** A corner this close to an edge counts as on it. */
 const ON_EDGE_MM = 1e-9;
+/** Rings this close count as touching: a corner snapped onto another ring, then turned. */
+const TOUCH_MM = 1e-6;
 /** How far beside an edge the exact test looks, in mm: past `ON_EDGE_MM`, short of any feature. */
 const PROBE_MM = 1e-6;
 
@@ -256,15 +258,41 @@ class PocketIndex {
     return found;
   }
 
+  /** The least distance between edges `e` and `g`: 0 where they cross. */
+  private gap(e: number, g: number): number {
+    const [a, b] = [this.point(e), this.point(this.next[e])];
+    const [c, d] = [this.point(g), this.point(this.next[g])];
+    const side = (o: Pt, p: Pt, q: Pt) => (p.x - o.x) * (q.y - o.y) - (p.y - o.y) * (q.x - o.x);
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return 0;
+    const toSegment = (p: Pt, s: Pt, t: Pt) => {
+      const [dx, dy] = [t.x - s.x, t.y - s.y];
+      const l2 = dx * dx + dy * dy;
+      const u = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - s.x) * dx + (p.y - s.y) * dy) / l2));
+      return Math.hypot(s.x + dx * u - p.x, s.y + dy * u - p.y);
+    };
+    return Math.min(toSegment(a, c, d), toSegment(b, c, d), toSegment(c, a, b), toSegment(d, a, b));
+  }
+
+  private point(i: number): Pt {
+    return { x: this.xs[i], y: this.ys[i] };
+  }
+
   /**
-   * Whether no two rings cross and each island lies inside the outline and
-   * outside the other islands, judged by one corner of each.
+   * Whether no two rings cross or touch, and each island lies inside the
+   * outline and outside the other islands, judged by one corner of each.
    */
   ringsApart(): boolean {
+    // A touch, at a corner, a T or along a side, counts as much as a crossing:
+    // with none, one corner of each island tells which side of each ring it is on.
     for (let e = 0; e < this.xs.length; e++) {
+      const found = { touch: false };
       const f = this.next[e];
-      const a = { x: this.xs[e], y: this.ys[e] };
-      if (this.crosses(a, { x: this.xs[f], y: this.ys[f] })) return false;
+      this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
+        found.touch ||= (this.cells.get(key) ?? []).some(
+          (g) => this.ringOf[g] !== this.ringOf[e] && this.gap(e, g) <= TOUCH_MM
+        );
+      });
+      if (found.touch) return false;
     }
     const firsts = new Map<number, number>();
     this.ringOf.forEach((ring, i) => {
@@ -570,6 +598,15 @@ export class InwardGauge {
 }
 
 /**
+ * Whether each island of `region` lies inside its outline and apart from the
+ * other islands, with no ring crossing or touching another. Only then does the gauge read
+ * the region as the builder cuts it, the outline less the union of its islands.
+ */
+export function islandsApart(region: Region): boolean {
+  return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
+}
+
+/**
  * How far, in mm, `cleaned` falls inside `original`, as drawn or as the
  * builder cuts it: 0 when the cleaned pocket holds the whole original. The
  * distance is measured at points 0.02 mm apart. When they find less than
@@ -577,15 +614,6 @@ export class InwardGauge {
  * original, half the spacing is added, so a pocket that fails to hold never
  * measures near 0.
  */
-/**
- * Whether each island of `region` lies inside its outline and apart from the
- * other islands, with no ring crossing another. Only then does the gauge read
- * the region as the builder cuts it, the outline less the union of its islands.
- */
-export function islandsApart(region: Region): boolean {
-  return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
-}
-
 export function inwardDeviation(cleaned: CleanedRings, original: Region): number {
   return new InwardGauge(original).measure(cleaned);
 }

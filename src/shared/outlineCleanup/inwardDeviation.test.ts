@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { PathPoint } from '@/shared/types/bin';
-import { inwardDeviation } from './inwardDeviation';
+import { inwardDeviation, islandsApart } from './inwardDeviation';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
 
@@ -481,5 +481,36 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
     const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
     expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
     expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
+  });
+});
+
+describe('islandsApart', () => {
+  const pts = (...xy: [number, number][]): Pt[] => xy.map(([x, y]) => ({ x, y }));
+  const outline = pts([0, 0], [100, 0], [100, 100], [0, 100]);
+
+  it('passes islands that lie inside the outline and apart', () => {
+    const holes = [pts([20, 20], [40, 20], [40, 40], [20, 40]), pts([60, 60], [80, 60], [80, 80])];
+    expect(islandsApart({ outline, holes })).toBe(true);
+  });
+
+  it.each([
+    ['crosses the outline', [pts([90, 40], [110, 45], [90, 60])]],
+    [
+      'leaves through two corners on the outline',
+      [pts([90, 40], [100, 45], [110, 50], [100, 55], [90, 60])],
+    ],
+    ['has an edge on the outline', [pts([90, 40], [100, 40], [100, 60], [90, 60])]],
+    ['lies outside, touching at its first corner', [pts([100, 50], [110, 45], [110, 55])]],
+    ['touches an outline corner', [pts([100, 100], [90, 95], [95, 90])]],
+    [
+      'overlaps another along shared lines',
+      [pts([20, 20], [40, 20], [40, 40], [20, 40]), pts([30, 20], [50, 20], [50, 40], [30, 40])],
+    ],
+    [
+      'lies inside another',
+      [pts([20, 20], [60, 20], [60, 60], [20, 60]), pts([30, 30], [40, 30], [40, 40])],
+    ],
+  ])('refuses an island that %s', (_name, holes) => {
+    expect(islandsApart({ outline, holes })).toBe(false);
   });
 });

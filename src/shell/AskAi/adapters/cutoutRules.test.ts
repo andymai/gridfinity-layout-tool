@@ -697,6 +697,19 @@ describe('an Outline cleanup', () => {
           })),
         ],
       ],
+      // Snapped onto two anchors of the outline, which the builder's chords keep as corners.
+      [
+        'on two corners of the outline',
+        [
+          [
+            { x: 190, y: 175 },
+            { x: 200, y: 170 },
+            { x: 210, y: 210 },
+            { x: 170, y: 200 },
+            { x: 175, y: 190 },
+          ].map(corner),
+        ],
+      ],
     ];
     for (const [name, holes] of cases) {
       useDesignerStore.getState().setParams({
