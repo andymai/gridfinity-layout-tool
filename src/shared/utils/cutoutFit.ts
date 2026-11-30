@@ -6,6 +6,7 @@
 
 import type { CutoutEntryProfile } from '@/shared/types/bin';
 import { CHAMFER_SHAPES, CLEARANCE_SHAPES, isCradle } from '@/shared/types/bin';
+import { trapezoidBox } from './cutoutTrapezoid';
 
 /** An entry chamfer narrower than this (mm) is cut as a straight wall. */
 export const MIN_LOFTED_CHAMFER = 0.05;
@@ -77,18 +78,28 @@ export function entryChamferWidth(cutout: {
  * to spec drops in; the cutout stays positioned by its nominal center, so the
  * enlarged shape stays aligned. Missing clearance / non-insert shapes keep
  * their exact nominal size.
+ *
+ * A trapezoid's edges each move out by half the clearance, so its cleared
+ * outline is not its box scaled: read it from `trapezoidRing` or
+ * `trapezoidOutline` with that growth. `w` is that outline's box.
  */
 export function clearedProfile(cutout: {
   readonly shape: string;
   readonly width: number;
   readonly depth: number;
   readonly clearance?: number;
+  readonly taper?: number;
+  readonly cornerRadius?: number;
 }): { readonly clearance: number; readonly w: number; readonly d: number } {
   const clearance =
     (CLEARANCE_SHAPES as readonly string[]).includes(cutout.shape) && cutout.clearance !== undefined
       ? Math.max(0, cutout.clearance)
       : 0;
   const d = cutout.depth + clearance;
+  if (cutout.shape === 'trapezoid') {
+    const box = trapezoidBox({ ...cutout, cornerRadius: cutout.cornerRadius ?? 0 }, clearance / 2);
+    return { clearance, w: box.width, d };
+  }
   // Polygons scale uniformly (across-flats = depth grows by clearance) so the
   // result stays a *regular* N-gon; a flat additive box offset would skew the
   // width/depth ratio. Other shapes use a symmetric additive offset.

@@ -1,0 +1,19 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`trapezoid cutouts > 2×2 solid with a leaning trapezoid 1`] = `2248`;
+
+exports[`trapezoid cutouts > 2×2 solid with a repeated trapezoid 1`] = `2732`;
+
+exports[`trapezoid cutouts > 2×2 solid with a rounded trapezoid, fit and chamfer 1`] = `2500`;
+
+exports[`trapezoid cutouts > 2×2 solid with a scooped trapezoid 1`] = `2736`;
+
+exports[`trapezoid cutouts > 2×2 solid with a sharp chamfered trapezoid 1`] = `2284`;
+
+exports[`trapezoid cutouts > 2×2 solid with a sharp trapezoid 1`] = `2236`;
+
+exports[`trapezoid cutouts > 2×2 solid with a trapezoid and a slot in a union 1`] = `2548`;
+
+exports[`trapezoid cutouts > 2×2 solid with a trapezoid held off the floor 1`] = `2240`;
+
+exports[`trapezoid cutouts > 2×2 solid with a turned trapezoid narrowing down 1`] = `2348`;

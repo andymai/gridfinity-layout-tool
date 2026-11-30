@@ -700,8 +700,18 @@
           "description": "Unique cutout id within the design."
         },
         "shape": {
-          "enum": ["rectangle", "circle", "path", "polygon", "slot", "mesh", "knifeSlot", "text"],
-          "description": "Cutout shape. 'path' needs a valid path array; 'mesh' needs meshId; 'polygon' needs sides. 'text' is a caption on its own: it engraves or embosses its label and cuts no pocket."
+          "enum": [
+            "rectangle",
+            "circle",
+            "path",
+            "polygon",
+            "slot",
+            "trapezoid",
+            "mesh",
+            "knifeSlot",
+            "text"
+          ],
+          "description": "Cutout shape. 'path' needs a valid path array; 'mesh' needs meshId; 'polygon' needs sides. 'trapezoid' reads taper, and its width is its wider end. 'text' is a caption on its own: it engraves or embosses its label and cuts no pocket."
         },
         "x": {
           "type": "number",
@@ -859,6 +869,17 @@
             "default": "DEFAULT_POLYGON_SIDES"
           },
           "description": "Polygon side count. Only meaningful for shape 'polygon'."
+        },
+        "taper": {
+          "type": "number",
+          "minimum": -0.95,
+          "maximum": 0.95,
+          "default": 0.5,
+          "x-constant": {
+            "maximum": "MAX_TRAPEZOID_TAPER",
+            "default": "DEFAULT_TRAPEZOID_TAPER"
+          },
+          "description": "How far a trapezoid narrows, as a fraction of width. Positive narrows the top end (the end toward +y before rotation): the top is width × (1 − taper) wide and the bottom is width. Negative narrows the bottom end the same way. 0 is a rectangle. Only meaningful for shape 'trapezoid'."
         },
         "clearance": {
           "type": "number",

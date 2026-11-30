@@ -96,6 +96,30 @@ describe('findBottomEdges', () => {
   }, 60_000);
 });
 
+describe('labelCenterInFootprint on a trapezoid', () => {
+  // 24 wide at the bottom, 12 at the top, 50 long, centred on the origin.
+  const chisel = {
+    id: 't',
+    shape: 'trapezoid',
+    x: 0,
+    y: 0,
+    width: 24,
+    depth: 50,
+    taper: 0.5,
+    cutDepth: 5,
+    rotation: 0,
+    cornerRadius: 0,
+    label: 'X',
+    groupId: null,
+  } as Cutout;
+
+  it('reads the narrow end as fill beside it and the wide end as floor', () => {
+    expect(labelCenterInFootprint(chisel, 9, 20)).toBe(false);
+    expect(labelCenterInFootprint(chisel, 9, -20)).toBe(true);
+    expect(labelCenterInFootprint(chisel, 0, 0)).toBe(true);
+  });
+});
+
 describe('labelCenterInFootprint over an island', () => {
   const at = (x: number, y: number) => ({
     x,

@@ -12,6 +12,7 @@ import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { DEFAULT_POLYGON_SIDES, MIN_PATH_POINTS } from '@/shared/types/bin';
 import { clampPolygonSides, regularPolygonPoints, slotCornerRadius } from './cutoutPolygon';
+import { trapezoidOutline } from './cutoutTrapezoid';
 import { flattenPath, type Point2D } from './pathGeometryBezier';
 
 export type OutlinePoint = [number, number];
@@ -95,6 +96,18 @@ function polygonRing(c: Cutout): OutlineRing | null {
   return pts.map((p) => rotateAbout(cx + p.x, cy + p.y, cx, cy, c.rotation));
 }
 
+/**
+ * A trapezoid's outline with every edge moved out by `grow` mm, as the
+ * builder grows it for clearance and an entry edge. Null for one with no size.
+ */
+export function trapezoidRing(c: Cutout, grow = 0): OutlineRing | null {
+  const pts = trapezoidOutline(c, grow, { segmentsPerTurn: 4 * CORNER_SEGMENTS_PER_QUADRANT });
+  if (!pts) return null;
+  const cx = c.x + c.width / 2;
+  const cy = c.y + c.depth / 2;
+  return pts.map((p) => rotateAbout(cx + p.x, cy + p.y, cx, cy, c.rotation));
+}
+
 /** Path vertices are absolute mm, so only the rotation is applied. */
 function pathRing(c: Cutout): OutlineRing | null {
   if (!c.path || c.path.length < MIN_PATH_POINTS) return null;
@@ -130,6 +143,7 @@ export function cutoutOutlineRing(c: Cutout): OutlineRing | null {
   if (c.width <= 0 || c.depth <= 0) return null;
   if (c.shape === 'circle') return circleRing(c);
   if (c.shape === 'polygon') return polygonRing(c);
+  if (c.shape === 'trapezoid') return trapezoidRing(c);
   if (c.shape === 'slot' || c.shape === 'knifeSlot') {
     return rectangleRing({ ...c, cornerRadius: slotCornerRadius(c.width, c.depth) });
   }

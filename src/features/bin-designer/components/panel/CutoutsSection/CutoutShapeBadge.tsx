@@ -20,6 +20,8 @@ function shapeName(shape: CutoutShape, t: ReturnType<typeof useTranslation>): st
       return t('binDesigner.cutouts.addPolygon');
     case 'slot':
       return t('binDesigner.cutouts.addSlot');
+    case 'trapezoid':
+      return t('binDesigner.cutouts.addTrapezoid');
     case 'knifeSlot':
       return t('binDesigner.cutouts.addKnifeSlot');
     case 'mesh':
@@ -58,6 +60,12 @@ function ShapeGlyph({ shape }: { readonly shape: CutoutShape }): ReactNode {
       return (
         <svg {...common}>
           <rect x="1" y="4" width="12" height="6" rx="3" />
+        </svg>
+      );
+    case 'trapezoid':
+      return (
+        <svg {...common} strokeLinejoin="round">
+          <path d="M4 2h6l3 10H1z" />
         </svg>
       );
     case 'knifeSlot':

@@ -17,6 +17,7 @@ const SHAPES: Record<CutoutShape, true> = {
   path: true,
   polygon: true,
   slot: true,
+  trapezoid: true,
   mesh: true,
   knifeSlot: true,
   text: true,

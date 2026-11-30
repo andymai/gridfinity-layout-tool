@@ -1,9 +1,9 @@
 /**
- * WebGL mesh renderer for a regular-polygon (hex/n-gon) cutout.
+ * WebGL mesh renderer for a regular-polygon (hex/n-gon) or trapezoid cutout.
  *
- * Vertices are derived from `sides` + the `width × depth` box (no stored path),
- * then rendered with the same distance-field depth shading + stroke as pen-tool
- * paths via the shared `outlineShapeGeometry` helpers.
+ * Vertices are derived from the shape's own fields + the `width × depth` box
+ * (no stored path), then rendered with the same distance-field depth shading +
+ * stroke as pen-tool paths via the shared `outlineShapeGeometry` helpers.
  */
 
 import { memo, useEffect, useMemo } from 'react';
@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_POLYGON_SIDES } from '@/features/bin-designer/types';
 import { regularPolygonPoints, clampPolygonSides } from '@/shared/utils/cutoutPolygon';
+import { trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { triangulatePath } from '../pathGeometry';
 import { RENDER_ORDER } from './constants';
 import { useShapePointerHandlers, useShapeColors, pickStrokeColor } from './shapeInteraction';
@@ -67,17 +68,17 @@ export const PolygonShapeMesh = memo(function PolygonShapeMesh({
     [cutout, previewOverrides]
   );
 
-  // Local-space (origin-centered) vertices — these depend only on the polygon's
-  // sides + box, NOT its x/y, so the distance field + geometry are not re-baked
-  // when the cutout is merely translated. The group position places it in world.
+  // Local-space (origin-centered) vertices — these depend only on the shape's
+  // own fields + box, NOT its x/y, so the distance field + geometry are not
+  // re-baked when the cutout is merely translated. The group position places it
+  // in world.
+  const { shape, sides, width, depth, taper, cornerRadius } = effective;
   const points = useMemo(
     () =>
-      regularPolygonPoints(
-        clampPolygonSides(effective.sides ?? DEFAULT_POLYGON_SIDES),
-        effective.width,
-        effective.depth
-      ),
-    [effective.sides, effective.width, effective.depth]
+      shape === 'trapezoid'
+        ? (trapezoidOutline({ width, depth, taper, cornerRadius }) ?? [])
+        : regularPolygonPoints(clampPolygonSides(sides ?? DEFAULT_POLYGON_SIDES), width, depth),
+    [shape, sides, width, depth, taper, cornerRadius]
   );
   const centerX = effective.x + effective.width / 2;
   const centerY = effective.y + effective.depth / 2;

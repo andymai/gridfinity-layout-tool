@@ -22,6 +22,7 @@ import {
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
 import { regularPolygonPoints } from '@/shared/utils/cutoutPolygon';
+import { trapezoidBox, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { deeperDepth, sideBShare } from '@/shared/utils/cutoutSplit';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
@@ -196,13 +197,17 @@ function pathRimHalfExtents(
  */
 function openingHalfExtents(cutout: Cutout, usableDepthMm: number): { hx: number; hy: number } {
   const grow = openingGrowthMm(cutout);
+  const trapezoidRim =
+    cutout.shape === 'trapezoid' ? trapezoidBox(cutout, grow.clearanceD + grow.chamfer) : null;
   const rim =
     cutout.shape === 'path'
       ? pathRimHalfExtents(cutout, grow)
-      : {
-          hw: cutout.width / 2 + grow.clearanceW + grow.chamfer,
-          hd: cutout.depth / 2 + grow.clearanceD + grow.chamfer,
-        };
+      : trapezoidRim
+        ? { hw: trapezoidRim.width / 2, hd: trapezoidRim.depth / 2 }
+        : {
+            hw: cutout.width / 2 + grow.clearanceW + grow.chamfer,
+            hd: cutout.depth / 2 + grow.clearanceD + grow.chamfer,
+          };
   const hw = rim.hw;
   let hd = rim.hd;
   // A leaned pocket sweeps past its drawn footprint along the local depth
@@ -611,6 +616,8 @@ function openingAreaMm2(cutout: Cutout): number {
       const r = Math.min(cutout.cornerRadius, Math.min(w, d) / 2);
       return w * d - (4 - Math.PI) * r * r;
     }
+    case 'trapezoid':
+      return polygonArea(trapezoidOutline(cutout, grow.clearanceD) ?? []);
     // A freeform path and a scanned mesh have no closed-form area. Their
     // bounding box overstates the material removed, so the card's estimate
     // comes out LOW rather than promising a print that costs more than shown.
@@ -655,6 +662,8 @@ export function openingPerimeterMm(cutout: Cutout): number {
       const r = Math.min(cutout.cornerRadius, Math.min(w, d) / 2);
       return 2 * (w + d) - (8 - 2 * Math.PI) * r;
     }
+    case 'trapezoid':
+      return polygonPerimeter(trapezoidOutline(cutout, grow.clearanceD) ?? []);
     case 'path': {
       const cut = pathCutoutCut(cutout, grow.clearanceD, grow.chamfer);
       return cut ? polygonPerimeter(cut.base) : 2 * (cutout.width + cutout.depth);

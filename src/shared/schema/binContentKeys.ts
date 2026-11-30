@@ -210,6 +210,7 @@ export const CUTOUT_KEYS = [
   'path',
   'holes',
   'sides',
+  'taper',
   'clearance',
   'chamferWidth',
   'entryProfile',

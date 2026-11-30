@@ -69,6 +69,8 @@ import {
   slotCornerRadius,
   clampPolygonSides,
 } from '@/shared/utils/cutoutPolygon';
+import { trapezoidCorners, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
+import type { TrapezoidCorner, TrapezoidSource } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
 import {
   cutToolDepth,
@@ -293,6 +295,46 @@ function profileSections(
   return { at: (fraction, z) => profile(fraction * flare, z), rimReach: p.d / 2 + flare };
 }
 
+/** A trapezoid's outline: straight edges, with a true arc at each rounded corner. */
+function trapezoidDrawing(corners: readonly TrapezoidCorner[]): Drawing {
+  if (corners.every((c) => c.radius <= 0)) return pathWire(corners.map((c) => c.from));
+  // Starting where the last fillet ends makes every arc follow a straight edge,
+  // which gives `tangentArcTo` its tangent.
+  const start = corners[corners.length - 1].to;
+  let pen = draw([start.x, start.y]);
+  for (const { from, to } of corners) {
+    pen = pen.lineTo([from.x, from.y]).tangentArcTo([to.x, to.y]);
+  }
+  return pen.close();
+}
+
+function trapezoidCornersOrThrow(cutout: TrapezoidSource, grow: number): TrapezoidCorner[] {
+  const corners = trapezoidCorners(cutout, grow);
+  if (!corners) throw new Error('trapezoid: no size');
+  return corners;
+}
+
+/**
+ * A trapezoid's entry-edge outlines. Its clearance is across, like a
+ * circle's, so the wall's edges sit half of it out; the rim's sit `flare`
+ * further, and a sharp corner stays sharp at every height.
+ */
+function trapezoidSections(
+  cutout: TrapezoidSource,
+  clearance: number,
+  flare: number
+): EntrySections {
+  const wall = clearance / 2;
+  return {
+    at: (fraction, z) =>
+      trapezoidDrawing(trapezoidCornersOrThrow(cutout, wall + fraction * flare)).sketchOnPlane(
+        'XY',
+        z
+      ) as Sketch,
+    rimReach: cutout.depth / 2 + wall + flare,
+  };
+}
+
 /**
  * An entry edge as a ruled loft: the wall outline from `bottomZ`, then the
  * edge's stations (see `entryEdgeStations`) flaring outward over `flare` mm
@@ -363,6 +405,7 @@ function buildUnrotatedCutoutShape(
     readonly cutDepth: number;
     readonly cornerRadius: number;
     readonly sides?: number;
+    readonly taper?: number;
     readonly clearance?: number;
     readonly chamferWidth?: number;
     readonly entryProfile?: CutoutEntryProfile;
@@ -413,6 +456,16 @@ function buildUnrotatedCutoutShape(
       } catch {
         /* fall through to the straight `case 'path'` below */
       }
+    } else if (cutout.shape === 'trapezoid') {
+      const flare = sunk?.flare ?? chamfer;
+      return loftEntry(
+        trapezoidSections(cutout, clearance, flare),
+        cutout.cutDepth - (sunk?.depth ?? 0),
+        flare,
+        fullDepth,
+        cutoutEntryProfile(cutout),
+        0
+      );
     } else {
       return buildChamferedCutoutShape({
         shape: cutout.shape,
@@ -453,6 +506,10 @@ function buildUnrotatedCutoutShape(
       for (let i = 1; i < pts.length; i++) pen = pen.lineTo([pts[i].x, pts[i].y]);
       return sketch(pen.close(), 'XY').extrude(fullDepth);
     }
+    case 'trapezoid':
+      return sketch(trapezoidDrawing(trapezoidCornersOrThrow(cutout, clearance / 2)), 'XY').extrude(
+        fullDepth
+      );
     case 'slot':
     case 'knifeSlot': {
       // Back the radius off the exact half-short-side by a hair: an exact
@@ -507,6 +564,7 @@ function buildCutoutShape(
     readonly rotation: number;
     readonly cornerRadius: number;
     readonly sides?: number;
+    readonly taper?: number;
     readonly clearance?: number;
     readonly chamferWidth?: number;
     readonly leanDeg?: number;
@@ -1282,7 +1340,9 @@ function buildNestedEntryFlare(
   const sections =
     pocket.shape === 'path'
       ? pathSections(pocket, chamfer, clearance, flare)
-      : profileSections({ ...pocket, w, d }, flare);
+      : pocket.shape === 'trapezoid'
+        ? trapezoidSections(pocket, clearance, flare)
+        : profileSections({ ...pocket, w, d }, flare);
   if (!sections) return null;
 
   // A leaned rim is square to the axis, so its low side dips below the mouth
@@ -2134,6 +2194,10 @@ export function labelCenterInFootprint(cutout: Cutout, lx: number, ly: number): 
       );
       if (pts.length < 3) return Math.abs(lx) <= hw && Math.abs(ly) <= hd;
       return pointInPolyline(pts, lx, ly);
+    }
+    case 'trapezoid': {
+      const outline = trapezoidOutline(cutout);
+      return outline !== null && pointInPolyline(outline, lx, ly);
     }
     case 'slot':
     case 'knifeSlot':

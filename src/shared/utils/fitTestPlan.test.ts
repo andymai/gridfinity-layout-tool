@@ -385,6 +385,13 @@ describe('cutoutDisplacementMm3', () => {
     expect(cutoutDisplacementMm3(params)).toBeCloseTo(10 * 20 * 5, 5);
   });
 
+  it('prices a trapezoid by its area, not its bounding box', () => {
+    const params = board({}, [
+      cutout({ shape: 'trapezoid', taper: 0.5, width: 20, depth: 40, cutDepth: 5 }),
+    ]);
+    expect(cutoutDisplacementMm3(params)).toBeCloseTo(((20 + 10) / 2) * 40 * 5, 5);
+  });
+
   it('prices a circle by its area, not its bounding box', () => {
     const params = board({}, [cutout({ shape: 'circle', width: 10, depth: 10, cutDepth: 4 })]);
     expect(cutoutDisplacementMm3(params)).toBeCloseTo(Math.PI * 25 * 4, 5);
@@ -424,6 +431,11 @@ describe('openingPerimeterMm', () => {
   it('takes the corner arcs off a rounded rectangle', () => {
     const rounded = cutout({ shape: 'rectangle', width: 20, depth: 10, cornerRadius: 2 });
     expect(openingPerimeterMm(rounded)).toBeCloseTo(60 - 16 + 4 * Math.PI, 6);
+  });
+
+  it('runs a trapezoid along its two ends and slanted sides', () => {
+    const chisel = cutout({ shape: 'trapezoid', taper: 0.5, width: 20, depth: 40 });
+    expect(openingPerimeterMm(chisel)).toBeCloseTo(30 + 2 * Math.hypot(5, 40), 6);
   });
 
   it('runs a slot as two straights and two half circles', () => {

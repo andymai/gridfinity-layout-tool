@@ -162,6 +162,17 @@ export function validateCutouts(value: unknown): string | null {
     ) {
       return `cutouts[${i}].leanDeg must be a number within ±${CONSTRAINTS.MAX_CUTOUT_LEAN_DEG}`;
     }
+    // Taper sizes the narrow end of a trapezoid, so a NaN would reach the outline.
+    if (
+      c.taper !== undefined &&
+      !(
+        typeof c.taper === 'number' &&
+        Number.isFinite(c.taper) &&
+        Math.abs(c.taper) <= CONSTRAINTS.MAX_TRAPEZOID_TAPER
+      )
+    ) {
+      return `cutouts[${i}].taper must be a number within ±${CONSTRAINTS.MAX_TRAPEZOID_TAPER}`;
+    }
     if (
       c.entryProfile !== undefined &&
       !VALID_CUTOUT_ENTRY_PROFILES.includes(

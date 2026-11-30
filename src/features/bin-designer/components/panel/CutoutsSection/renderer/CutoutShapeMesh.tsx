@@ -104,8 +104,9 @@ export const CutoutShapeMesh = memo(function CutoutShapeMesh(props: CutoutShapeM
     );
   }
 
-  // Regular polygons (hex/n-gon) also need a triangulated mesh, not an SDF quad.
-  if (props.cutout.shape === 'polygon') {
+  // Regular polygons (hex/n-gon) and trapezoids also need a triangulated mesh,
+  // not an SDF quad.
+  if (props.cutout.shape === 'polygon' || props.cutout.shape === 'trapezoid') {
     return (
       <PolygonShapeMesh
         cutout={props.cutout}

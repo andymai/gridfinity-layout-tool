@@ -22,7 +22,7 @@ import {
 } from '@/shared/utils/cutoutDepth';
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
-import { cutoutOutlineRing, meshOutlineRings } from '@/shared/utils/cutoutOutline';
+import { cutoutOutlineRing, meshOutlineRings, trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { cavityCornerRadiusMm } from '@/shared/utils/insideWallObstacles';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { effectiveOpenSides } from '@/shared/utils/cutoutOpenSides';
@@ -228,7 +228,8 @@ function ringsOf(c: Cutout, board: CutoutBoard): Pt[][] {
  * scale) and a path is offset by its clearance. The entry edge then flares
  * each the way the builder does: a rectangle, round or slot grows its corners
  * round with the flare, a polygon or path is offset and keeps them sharp. A
- * mesh imprint is dilated round by clearance and entry edge alike.
+ * trapezoid is offset by both at once. A mesh imprint is dilated round by
+ * clearance and entry edge alike.
  */
 function cutRingsOf(
   c: Cutout,
@@ -243,6 +244,12 @@ function cutRingsOf(
   };
   if (c.shape === 'mesh') return { rings: drawn, pad: clearance + entry, clipped: drawn };
   if (c.shape === 'path') return offsetBy(drawn, clearance + entry);
+  if (c.shape === 'trapezoid') {
+    // Each edge moves out by half the clearance, then by the entry edge.
+    const ring = trapezoidRing(c, clearance / 2 + entry);
+    const grown = ring ? [ring.map(([x, y]) => ({ x, y }))] : [];
+    return { rings: grown, pad: 0, clipped: grown };
+  }
   // The same shape at a size, about the same centre, its corners rounder by
   // whatever it grew: how the builder grows a rectangle, round or slot.
   const sized = (sw: number, sd: number, grow: number) =>

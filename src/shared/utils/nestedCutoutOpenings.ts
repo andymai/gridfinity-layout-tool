@@ -36,7 +36,7 @@ import {
   isCradle,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
-import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
+import { cutoutOutlineRing, rotateAbout, trapezoidRing } from './cutoutOutline';
 import { expandCutoutArray, expandCutoutGroup } from './cutoutArray';
 import { pointInPolyline } from './drawerOutlineGeometry';
 import { outlinesComeWithin, outlinesTouch } from './outlineSegments';
@@ -258,6 +258,8 @@ function cutRing(cutout: Cutout, depth: number, rotation = cutout.rotation): Pt[
     }
     // A degenerate path is cut as its bounding box.
     ring = cutoutOutlineRing({ ...cutout, shape: 'rectangle', cornerRadius: 0, rotation });
+  } else if (cutout.shape === 'trapezoid') {
+    ring = trapezoidRing({ ...cutout, rotation }, clearance / 2);
   } else {
     const size = { x: cx - w / 2, y: cy - d / 2, width: w, depth: d };
     ring = cutoutOutlineRing({ ...cutout, ...size, rotation });

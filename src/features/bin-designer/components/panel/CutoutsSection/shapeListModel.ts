@@ -14,6 +14,7 @@ import type { Cutout, CutoutShape, GroupOp } from '@/features/bin-designer/types
 import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { groupTag, unitKey } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
+import { trapezoidEnds } from '@/shared/utils/cutoutTrapezoid';
 
 /** A single cutout row. */
 export interface ShapeListLeaf {
@@ -199,6 +200,7 @@ const SHAPE_LABEL_KEYS: Record<CutoutShape, string> = {
   circle: 'binDesigner.shapeList.derived.circle',
   slot: 'binDesigner.shapeList.derived.slot',
   polygon: 'binDesigner.shapeList.derived.polygon',
+  trapezoid: 'binDesigner.shapeList.derived.trapezoid',
   path: 'binDesigner.shapeList.derived.path',
   mesh: 'binDesigner.shapeList.derived.mesh',
   knifeSlot: 'binDesigner.shapeList.derived.knifeSlot',
@@ -225,6 +227,10 @@ export function derivedLabel(cutout: Cutout): DerivedLabel {
       return { key, values: { d: mm(cutout.width) } };
     case 'polygon':
       return { key, values: { sides: String(cutout.sides ?? 6), w: mm(cutout.width) } };
+    case 'trapezoid': {
+      const { top, bottom } = trapezoidEnds(cutout);
+      return { key, values: { top: mm(top), bottom: mm(bottom), d: mm(cutout.depth) } };
+    }
     // A text row is told apart by what it says, not by its box.
     case 'text':
       return { key, values: { label: cutout.label.trim() } };

@@ -4,6 +4,7 @@ import { resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from './cutoutFit';
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
+import { trapezoidOutline } from './cutoutTrapezoid';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -43,6 +44,15 @@ function sections(cutout: Cutout, depth: number): Sections | null {
         islands: pathHoleCuts(cutout, clearance, chamfer).map((hole) => ring(hole.base)),
       };
     }
+  }
+
+  if (cutout.shape === 'trapezoid') {
+    const ring = (grow: number): Ring | null =>
+      trapezoidOutline(cutout, clearance / 2 + grow)?.map((p): [number, number] => [p.x, p.y]) ??
+      null;
+    const wall = ring(0);
+    const rim = ring(chamfer);
+    return wall && rim ? { wall, rim, islands: [] } : null;
   }
 
   const box = (grow: number): Ring | null =>

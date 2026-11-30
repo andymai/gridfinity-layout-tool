@@ -16,6 +16,10 @@ import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labe
  *    with the other shapes.
  *  - `slot` — stadium/capsule: a rounded rectangle whose corner radius is
  *    always half its short side (fully rounded ends). For tools laid flat.
+ *  - `trapezoid` — symmetric about its own depth axis: `width` is the wider
+ *    end and {@link Cutout.taper} narrows the other, so it fills its
+ *    `width × depth` box like the other shapes. For tapered tools such as a
+ *    chisel blade.
  *  - `mesh` — 3D imprint from an imported STL: the referenced
  *    {@link Cutout.meshId} asset is boolean-subtracted from the solid top as a
  *    contoured pocket. The 2D editor shows its silhouette footprint
@@ -36,7 +40,15 @@ import type { LabelPlateIconId, LabelPlateWidthU } from '@/shared/constants/labe
  *    boolean op.
  */
 export type CutoutShape =
-  'rectangle' | 'circle' | 'path' | 'polygon' | 'slot' | 'mesh' | 'knifeSlot' | 'text';
+  | 'rectangle'
+  | 'circle'
+  | 'path'
+  | 'polygon'
+  | 'slot'
+  | 'trapezoid'
+  | 'mesh'
+  | 'knifeSlot'
+  | 'text';
 
 /**
  * Which surfaces of a colored cutout take its {@link Cutout.color}:
@@ -129,9 +141,12 @@ export const MAX_POLYGON_SIDES = 12;
 /** Default side count for a new polygon cutout (hexagon — the bit-organizer staple). */
 export const DEFAULT_POLYGON_SIDES = 6;
 
+// Owned by the geometry module, which cannot import this file without a cycle.
+export { DEFAULT_TRAPEZOID_TAPER, MAX_TRAPEZOID_TAPER } from '@/shared/utils/cutoutTrapezoid';
+
 /**
- * Default insertion clearance (mm) for a new cutout. Circles, polygons and
- * slots grow by it in total, so a 6.35mm hex bit gets 0.2mm per flat: printed
+ * Default insertion clearance (mm) for a new cutout. Circles, polygons, slots
+ * and trapezoids grow by it in total, so a 6.35mm hex bit gets 0.2mm per flat: printed
  * holes come out undersize, and a deep bit hole needs that much to pull out by
  * hand. Paths grow by it on each side, the same as scans and STL imprints.
  */
@@ -146,6 +161,7 @@ export const CLEARANCE_SHAPES: readonly CutoutShape[] = [
   'circle',
   'polygon',
   'slot',
+  'trapezoid',
   'path',
   'mesh',
 ];
@@ -213,6 +229,7 @@ export const CHAMFER_SHAPES: readonly CutoutShape[] = [
   'circle',
   'polygon',
   'slot',
+  'trapezoid',
   'path',
   'mesh',
   'knifeSlot',
@@ -235,6 +252,7 @@ export const LEAN_SHAPES: readonly CutoutShape[] = [
   'circle',
   'polygon',
   'slot',
+  'trapezoid',
   'path',
 ];
 
@@ -553,7 +571,7 @@ export interface Cutout {
   readonly floorMm?: number;
   /** Rotation in degrees (0-359) */
   readonly rotation: number;
-  /** Corner radius for rectangle shape (mm) */
+  /** Corner radius for rectangle and trapezoid shapes (mm) */
   readonly cornerRadius: number;
   /** Optional label for the cutout */
   readonly label: string;
@@ -645,6 +663,14 @@ export interface Cutout {
    * for every other shape.
    */
   readonly sides?: number;
+  /**
+   * How far a trapezoid narrows, as a fraction of {@link width}, within
+   * ±{@link MAX_TRAPEZOID_TAPER}. Positive narrows the top end (local +Y), so
+   * the top is `width × (1 − taper)` wide and the bottom `width`; negative
+   * narrows the bottom end the same way. Absent reads as
+   * {@link DEFAULT_TRAPEZOID_TAPER}. Ignored for every other shape.
+   */
+  readonly taper?: number;
   /**
    * Insertion clearance in mm added to the nominal outline so a part cut to
    * spec actually fits. Applied at generation time to {@link CLEARANCE_SHAPES}

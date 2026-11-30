@@ -76,6 +76,7 @@ import { toolSets } from './toolSets';
 import { cutoutEntryEdges } from './cutoutEntryEdges';
 import { cutoutFingerAccess } from './cutoutFingerAccess';
 import { cutoutSplitPockets } from './cutoutSplitPockets';
+import { trapezoidCutouts } from './trapezoidCutouts';
 import { variantOverrides } from './variantOverrides';
 import { lowProfile } from './lowProfile';
 import { nestedChamfers } from './nestedChamfers';
@@ -158,6 +159,7 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...cutoutEntryEdges,
   ...cutoutFingerAccess,
   ...cutoutSplitPockets,
+  ...trapezoidCutouts,
   ...cutoutIslands,
   ...toolSets,
   ...labelTabFillet,

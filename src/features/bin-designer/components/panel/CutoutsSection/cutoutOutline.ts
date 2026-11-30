@@ -25,6 +25,7 @@ import {
   regularPolygonPoints,
   slotCornerRadius,
 } from '@/shared/utils/cutoutPolygon';
+import { trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import { rotatePoint } from './geometryCore';
 import { getPathBounds, flattenPath } from './pathGeometry';
 import type { Point2D } from '@/shared/utils/pathGeometryBezier';
@@ -174,6 +175,14 @@ export function getCutoutOutline(
       );
       rings =
         pts.length >= MIN_RING_POINTS ? [pts.map((p) => ({ x: cx + p.x, y: cy + p.y }))] : null;
+      break;
+    }
+    case 'trapezoid': {
+      const pts = trapezoidOutline(cutout, 0, {
+        segmentsPerTurn: ARC_SEGMENTS_PER_TURN,
+        circumscribe: true,
+      });
+      rings = pts ? [pts.map((p) => ({ x: cx + p.x, y: cy + p.y }))] : null;
       break;
     }
     case 'slot':

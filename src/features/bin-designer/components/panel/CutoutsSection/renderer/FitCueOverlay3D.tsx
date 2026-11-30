@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { FitCue } from '../cutoutSectionVisibility';
 import { cutoutToPolygon } from '../booleanGeometry';
+import { trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
 
 const ACCENT = new THREE.Color(ACCENT_COLOR_HEX);
@@ -45,10 +46,14 @@ export function FitCueOverlay3D({ cutout, cue }: FitCueOverlay3DProps) {
       width,
       depth,
     };
-    const poly = cutoutToPolygon(expanded);
-    if (!poly || poly.length === 0) return null;
+    // A trapezoid's edges each move out by half the expansion, which changes
+    // its taper, so it is not its box scaled.
+    const ring =
+      cutout.shape === 'trapezoid'
+        ? trapezoidRing(cutout, expand / 2)
+        : cutoutToPolygon(expanded)?.[0];
+    if (!ring) return null;
 
-    const ring = poly[0];
     const pts = ring.map(([x, y]) => new THREE.Vector3(x, y, 0.05));
     if (pts.length === 0) return null;
     pts.push(pts[0].clone());
