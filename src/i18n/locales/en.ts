@@ -5472,6 +5472,9 @@ const en: Record<string, string> = {
   'labs.earlyAccess': 'Early access',
   'labs.enabled': 'On',
   'labs.featureToggle': 'Turn {name} {status}',
+  'labs.askAi.name': 'Ask AI in the app',
+  'labs.askAi.description':
+    "Ask AI helps in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes that you preview before you apply them. It sends your questions to Anthropic's AI model. When you allow it, it also sends a layout or a design, for example the open one, and each photo that you add.",
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',
@@ -7343,6 +7346,8 @@ const en: Record<string, string> = {
   'askAi.handoff.applied': 'Applied the changes from Ask AI. One Undo reverts them.',
   'askAi.handoff.failed': 'The changes could not apply. Your layout did not change.',
   'askAi.handoff.close': 'Close',
+  'askAi.labsOffer.turnOn': 'Turn on Ask AI',
+  'askAi.labsOffer.on': 'Ask AI is on. Open it from the Ask AI button at the top of the page.',
 };
 
 export default en;

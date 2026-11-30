@@ -4235,6 +4235,8 @@
   "labs.experimentalKernel.title": "Aktywny alternatywny silnik 3D",
   "labs.experimentalKernel.warning": "Eksporty mogą mieć wady geometrii.",
   "labs.featureToggle": "Przełącz {name} na {status}",
+  "labs.askAi.name": "Ask AI w aplikacji",
+  "labs.askAi.description": "Ask AI pomaga w Edytorze układu, Kreatorze binów i Generatorze płyt bazowych. Może zaplanować szufladę, sprawdzić twoją pracę i zaproponować zmiany, które zobaczysz w podglądzie przed zastosowaniem. Wysyła twoje pytania do modelu AI firmy Anthropic. Gdy na to pozwolisz, wysyła też układ lub projekt, na przykład ten otwarty, i każde zdjęcie, które dodasz.",
   "layers.addLayer": "Dodaj warstwę",
   "layers.addNewLayer": "Dodaj nową warstwę",
   "layers.announce.renamedTo": "Zmieniono nazwę na {name}",
@@ -6414,5 +6416,7 @@
   "askAi.handoff.noLayout": "Układu, którego dotyczą te zmiany, nie ma w tej przeglądarce. Otwórz link w przeglądarce, w której powstał ten układ.",
   "askAi.handoff.applied": "Zastosowano zmiany od Ask AI. Jedno Cofnij je wycofuje.",
   "askAi.handoff.failed": "Nie udało się zastosować zmian. Twój układ się nie zmienił.",
-  "askAi.handoff.close": "Zamknij"
+  "askAi.handoff.close": "Zamknij",
+  "askAi.labsOffer.turnOn": "Włącz Ask AI",
+  "askAi.labsOffer.on": "Ask AI jest włączone. Otwórz je przyciskiem Ask AI u góry strony."
 }

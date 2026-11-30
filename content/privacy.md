@@ -40,11 +40,13 @@ When analytics is disabled, the app sends no data to PostHog. Analytics is anony
 
 We also respect your browser's privacy settings. If your browser sends a [Global Privacy Control](https://globalprivacycontrol.org/) (GPC) or Do Not Track signal, analytics is disabled by default. You can still enable it manually in Settings if you choose.
 
-### Ask AI (Docs Assistant)
+### Ask AI
 
-The docs have Ask AI, a chat that answers questions about the app. When you ask a question, your question, the docs page you are on, your language and the earlier messages of the chat go to [Anthropic](https://www.anthropic.com), which runs the Claude model that writes the answer. We send no name, email address or layout data with a question. The chat itself stays in your browser tab.
+The docs have Ask AI, a chat that answers questions about the app. Where it is available, the app has Ask AI too, as a Labs feature that stays off until you turn it on in Settings > Labs. A question goes to [Anthropic](https://www.anthropic.com), which runs the Claude model that writes the answer. With it go the docs page or the tool you are on, your language and the earlier messages of the chat. We send no name or email address with a question. The chat itself stays in your browser tab.
 
-If analytics is enabled, the question, the answer, your thumbs up or down, and a random chat ID also go to PostHog, so we can check the quality of the answers. With analytics disabled, Ask AI sends no questions, answers or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below), which holds the error message but not your question or the answer.
+Ask AI can read your saved layouts, your bin designs and your printer settings, but only when you allow it. In the app, you can also add a photo to a question. Your browser first makes the photo smaller and removes the data that can tell where and when it was taken. The photo goes to Anthropic with that question only. Other data that you share goes with each later question of the same chat. We keep no copy of either.
+
+If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer can quote it. With analytics disabled, Ask AI sends no questions, answers or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
 ### Page View Counts
 
@@ -169,7 +171,7 @@ Signed-in users can report a published design, whether or not they have publishe
 | Service    | Purpose                                               | Privacy Policy                                                                                                                                                         |
 | ---------- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | PostHog    | Analytics, server error logs & product emails         | [posthog.com/privacy](https://posthog.com/privacy)                                                                                                                     |
-| Anthropic  | Answers to Ask AI questions in the docs               | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
+| Anthropic  | Answers to Ask AI questions in the docs and the app   | [anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)                                                                                                 |
 | Vercel     | Hosting, storage & page view counts                   | [vercel.com/legal/privacy-policy](https://vercel.com/legal/privacy-policy)                                                                                             |
 | Liveblocks | Real-time collaboration                               | [liveblocks.io/privacy](https://liveblocks.io/privacy)                                                                                                                 |
 | Google     | Sign-in for sync and publishing (only if you sign in) | [policies.google.com/privacy](https://policies.google.com/privacy)                                                                                                     |
@@ -196,7 +198,7 @@ You can:
 - **Analytics:** Retained by PostHog per their data retention policy
 - **Page view counts:** Retained by Vercel per their data retention policy
 - **Server error logs:** 14 days, then PostHog deletes them
-- **Ask AI questions:** We keep no copy. Anthropic, and PostHog if analytics is enabled, retain them per their policies
+- **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions and answers per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted

@@ -16,7 +16,7 @@ const SPARKLE = (
   </svg>
 );
 
-/** Opens and closes Ask AI. It shows only once the server says that Ask AI in the app is on. */
+/** Opens and closes Ask AI. It shows only while the server's app door is open and the Labs flag is on. */
 export function AskAiButton({ iconOnly = false }: AskAiButtonProps) {
   const t = useTranslation();
   const available = useAskAiStore((s) => s.available);

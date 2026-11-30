@@ -15,8 +15,12 @@ describe('FEATURE_FLAGS', () => {
 
   it('gives every flag a name and description for the Labs card', () => {
     FEATURE_FLAGS.forEach((feature) => {
-      expect(feature.name).toBeTruthy();
-      expect(feature.description).toBeTruthy();
+      const [name, description] =
+        'nameKey' in feature
+          ? [feature.nameKey, feature.descriptionKey]
+          : [feature.name, feature.description];
+      expect(name).toBeTruthy();
+      expect(description).toBeTruthy();
     });
   });
 

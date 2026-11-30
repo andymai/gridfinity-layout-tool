@@ -1,16 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { resetAskAiAvailability, useAskAiStore } from '../../store/askAiStore';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useLabsStore } from '@/core/store/labs';
+import { resetAllStores } from '@/test/testUtils';
+import {
+  checkAskAiAvailability,
+  resetAskAiAvailability,
+  useAskAiStore,
+} from '../../store/askAiStore';
 import { AskAiButton } from './AskAiButton';
 
 const fetchMock = vi.fn<typeof fetch>();
 
 beforeEach(() => {
+  resetAllStores();
   resetAskAiAvailability();
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  resetAskAiAvailability();
+  vi.unstubAllGlobals();
+});
 
 describe('AskAiButton', () => {
   it('stays hidden while the app door is off', async () => {
@@ -22,7 +32,27 @@ describe('AskAiButton', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
-  it('shows once the door is on, and opens and closes the panel', async () => {
+  it('stays hidden with the door open while the Labs flag is off, and shows once it is on', async () => {
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false }));
+    render(<AskAiButton />);
+    await act(() => checkAskAiAvailability());
+    expect(useAskAiStore.getState().door).toBe(true);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    act(() => void useLabsStore.getState().enableFeature('ask_ai'));
+    expect(screen.getByRole('button', { name: 'Ask AI' })).toBeInTheDocument();
+  });
+
+  it('stays hidden with the Labs flag on while the door is closed', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    fetchMock.mockResolvedValue(Response.json({ enabled: false, resting: false }));
+    render(<AskAiButton />);
+    await act(() => checkAskAiAvailability());
+    expect(fetchMock).toHaveBeenCalled();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('shows with the door open and the Labs flag on, and opens and closes the panel', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
     fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: false }));
     render(<AskAiButton />);
     const button = await screen.findByRole('button', { name: 'Ask AI' });

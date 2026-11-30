@@ -144,6 +144,8 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 These docs have Ask AI, a chat that answers questions about the Layout Tool from these pages. When you ask a question, the Layout Tool's server sends it to Anthropic, the company that runs the Claude model that writes the answer. The server sends your question, the docs page you are on, your language and the chat so far. It doesn't send your name or your email address.
 
+The app can have Ask AI too, as a [Labs](../settings/labs#ask-ai-in-the-app) feature. It stays off until you turn it on. In place of the docs page, a question in the app sends the tool on screen, such as the layout editor with a selected bin.
+
 Ask AI can read one of your saved layouts or your printer settings, but only when you allow it. It shows what it would send, and you choose **Allow** or **Don't allow**. Each read asks again. A read takes the layout's names, sizes, bins and items, not its notes.
 
 What you share stays in the chat. The server sends it with each later question in the same chat, and **New chat** starts without it. After a read, the answers in that chat link only to this site.
@@ -154,7 +156,7 @@ The `/check` command runs the app's own checks of the tool on screen and sends w
 
 In the app, you can send a photo with a question. First, this browser makes the photo smaller, to at most 1568 pixels on its long edge, and removes the data that can tell where and when it was taken. The server sends the photo to Anthropic with that question only. The chat keeps the photo's size and its hash (a short code that identifies the photo), not the photo, so later questions do not send it again. The tab shows the photo in the chat until you reload the page, start a **New chat** or close the tab. The Layout Tool saves no copy. Before the first photo in this browser, Ask AI shows the photo and asks you, and **Send photos to Ask AI** lasts in this browser. After a photo, the answers in that chat link only to this site.
 
-When you apply a change to a bin design, the server gets the result: whether the change applied, and how many placed bins resized or unlinked.
+When you apply a change or say no to it, the server gets the result. For a bin design, the result also tells how many placed bins resized or unlinked.
 
 When a chat gets long, Ask AI condenses its earlier messages into a short summary, and it keeps your last four questions and their answers as they are. To write the summary, the server sends the earlier messages to Anthropic one more time. The summary can hold what you shared, so it stays in the chat until **New chat**.
 
@@ -162,7 +164,9 @@ A plan that Ask AI draws travels in its link, after the `#`. The browser never s
 
 The chat stays in this browser tab, and it ends when you close the tab.
 
-If <Ui k="settings.helpImprove" /> is on, the server also sends the question, the answer and a random chat ID to PostHog, to check the quality of the answers. It says whether a question had a photo, but it sends no photo. The thumbs under an answer go there too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
+If <Ui k="settings.helpImprove" /> is on, the server also sends each question and its answer to PostHog, to check the quality of the answers. With them go the docs page or the tool, your language and a random chat ID. It says whether a question had a photo and which tools Ask AI used. It doesn't send the photo or a copy of what Ask AI read, but an answer can quote it.
+
+The thumbs under an answer go to PostHog too. With the switch off, Ask AI sends no questions, answers or thumbs to PostHog. A Global Privacy Control or Do Not Track signal starts the switch off.
 
 When an answer fails, the server still writes an error log, as [Server error logs](#server-error-logs) explains. The log holds the error message, not your question or the answer.
 

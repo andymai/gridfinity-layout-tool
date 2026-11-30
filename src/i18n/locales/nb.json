@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Alternativ 3D-motor aktiv",
   "labs.experimentalKernel.warning": "Eksporter kan ha geometrifeil.",
   "labs.featureToggle": "Slå {name} {status}",
+  "labs.askAi.name": "Ask AI i appen",
+  "labs.askAi.description": "Ask AI hjelper deg i Oppsettredigering, Bin Designer og Bunnplate-generator. Den kan planlegge en skuff, sjekke arbeidet ditt og foreslå endringer som du ser i forhåndsvisning før du tar dem i bruk. Den sender spørsmålene dine til AI-modellen til Anthropic. Når du tillater det, sender den også et layout eller et design, for eksempel det som er åpent, og hvert bilde du legger til.",
   "layers.addLayer": "Legg til lag",
   "layers.addNewLayer": "Legg til nytt lag",
   "layers.announce.renamedTo": "Endret navn til {name}",
@@ -6074,5 +6076,7 @@
   "askAi.handoff.noLayout": "Layouten disse endringene gjelder, finnes ikke i denne nettleseren. Åpne lenken i nettleseren der du laget layouten.",
   "askAi.handoff.applied": "Endringene fra Ask AI er tatt i bruk. Én Angre tilbakestiller dem.",
   "askAi.handoff.failed": "Endringene kunne ikke tas i bruk. Layouten din ble ikke endret.",
-  "askAi.handoff.close": "Lukk"
+  "askAi.handoff.close": "Lukk",
+  "askAi.labsOffer.turnOn": "Slå på Ask AI",
+  "askAi.labsOffer.on": "Ask AI er på. Åpne den med Ask AI-knappen øverst på siden."
 }

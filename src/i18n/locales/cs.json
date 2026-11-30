@@ -4162,6 +4162,8 @@
   "labs.experimentalKernel.title": "Aktivní alternativní 3D engine",
   "labs.experimentalKernel.warning": "Exporty mohou mít geometrické vady.",
   "labs.featureToggle": "Přepnout {name} na {status}",
+  "labs.askAi.name": "Ask AI v aplikaci",
+  "labs.askAi.description": "Ask AI pomáhá v editoru rozvržení, v návrháři binů a v generátoru základních desek. Umí naplánovat zásuvku, zkontrolovat tvou práci a navrhnout změny, které si před použitím prohlédneš v náhledu. Tvé otázky posílá do modelu AI společnosti Anthropic. Když to povolíš, pošle také rozvržení nebo návrh, například ten otevřený, a každou fotku, kterou přidáš.",
   "layers.addLayer": "Přidat vrstvu",
   "layers.addNewLayer": "Přidat novou vrstvu",
   "layers.announce.renamedTo": "Přejmenováno na {name}",
@@ -6246,5 +6248,7 @@
   "askAi.handoff.noLayout": "Rozvržení, pro které jsou tyto změny, v tomto prohlížeči není. Otevři odkaz v prohlížeči, ve kterém rozvržení vzniklo.",
   "askAi.handoff.applied": "Změny od Ask AI byly použity. Jedno Zpět je vrátí.",
   "askAi.handoff.failed": "Změny nešlo použít. Tvé rozvržení se nezměnilo.",
-  "askAi.handoff.close": "Zavřít"
+  "askAi.handoff.close": "Zavřít",
+  "askAi.labsOffer.turnOn": "Zapnout Ask AI",
+  "askAi.labsOffer.on": "Ask AI je zapnuté. Otevři ho tlačítkem Ask AI v horní části stránky."
 }

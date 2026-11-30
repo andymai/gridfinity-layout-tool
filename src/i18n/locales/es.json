@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Motor 3D alternativo activo",
   "labs.experimentalKernel.warning": "Las exportaciones pueden tener defectos geométricos.",
   "labs.featureToggle": "Poner {name} en {status}",
+  "labs.askAi.name": "Ask AI en la app",
+  "labs.askAi.description": "Ask AI te ayuda en el Editor de Diseño, el Diseñador de Bins y el Generador de Bases. Puede planificar un cajón, revisar tu trabajo y sugerir cambios que ves en una vista previa antes de aplicarlos. Envía tus preguntas al modelo de IA de Anthropic. Si lo permites, también envía un diseño o un modelo, por ejemplo el que está abierto, y cada foto que añadas.",
   "layers.addLayer": "Agregar Layer",
   "layers.addNewLayer": "Agregar nuevo layer",
   "layers.announce.renamedTo": "Renombrado a {name}",
@@ -6074,5 +6076,7 @@
   "askAi.handoff.noLayout": "El diseño al que corresponden estos cambios no está en este navegador. Abre el enlace en el navegador donde creaste el diseño.",
   "askAi.handoff.applied": "Se aplicaron los cambios de Ask AI. Un solo Deshacer los revierte.",
   "askAi.handoff.failed": "No se pudieron aplicar los cambios. Tu diseño no cambió.",
-  "askAi.handoff.close": "Cerrar"
+  "askAi.handoff.close": "Cerrar",
+  "askAi.labsOffer.turnOn": "Activar Ask AI",
+  "askAi.labsOffer.on": "Ask AI está activado. Ábrelo con el botón Ask AI en la parte superior de la página."
 }

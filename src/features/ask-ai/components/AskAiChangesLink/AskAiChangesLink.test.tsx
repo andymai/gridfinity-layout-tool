@@ -2,12 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { layoutRevision } from '@/core/cqrs/changeSet';
 import { err, isOk, ok, storageQuotaExceeded } from '@/core/result';
-import { useLayoutStore, useLibraryStore } from '@/core/store';
+import { useLabsStore, useLayoutStore, useLibraryStore } from '@/core/store';
 import { layoutId } from '@/core/types';
 import type * as Hooks from '@/shared/hooks';
 import { encodeChangeLink } from '@/shared/changes/changeLink';
 import { settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
+import {
+  checkAskAiAvailability,
+  resetAskAiAvailability,
+  useAskAiStore,
+} from '../../store/askAiStore';
 import * as changePreview from '../../utils/changePreview';
 import { forgetChangeLinkOpening } from '../../utils/openChangeLink';
 import { AskAiChangesLink } from './AskAiChangesLink';
@@ -80,6 +85,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  resetAskAiAvailability();
   settleChangeLink();
   forgetChangeLinkOpening();
   vi.unstubAllGlobals();
@@ -186,5 +192,50 @@ describe('AskAiChangesLink', () => {
     window.history.replaceState(null, '', '/#changes=v1.not!base64');
     render(<AskAiChangesLink />);
     expect(await screen.findByText(/This link to changes is damaged/)).toBeInTheDocument();
+  });
+});
+
+describe('AskAiChangesLink with Ask AI off in Labs', () => {
+  function serverDoor(enabled: boolean): void {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ enabled, resting: false })))
+    );
+  }
+
+  it('offers the Labs flag with the door open, and its button turns Ask AI on', async () => {
+    serverDoor(true);
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByText('Add a bin for M3 screws')).toBeInTheDocument();
+    const turnOn = await screen.findByRole('button', { name: 'Turn on Ask AI' });
+    expect(screen.getByText('Ask AI in the app')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    fireEvent.click(turnOn);
+    expect(useLabsStore.getState().isFeatureEnabled('ask_ai')).toBe(true);
+    expect(useAskAiStore.getState().available).toBe(true);
+    // The button that had the focus is gone, so the focus moves to the note and stays in the dialog.
+    expect(screen.getByText(/^Ask AI is on\./)).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Turn on Ask AI' })).not.toBeInTheDocument();
+  });
+
+  it('offers nothing while the door is closed', async () => {
+    serverDoor(false);
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    await act(() => checkAskAiAvailability());
+    expect(screen.queryByRole('button', { name: 'Turn on Ask AI' })).not.toBeInTheDocument();
+  });
+
+  it('offers nothing when the Labs flag is on already', async () => {
+    useLabsStore.getState().enableFeature('ask_ai');
+    serverDoor(true);
+    openLink('desk');
+    render(<AskAiChangesLink />);
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+    await act(() => checkAskAiAvailability());
+    expect(useAskAiStore.getState().available).toBe(true);
+    expect(screen.queryByText('Ask AI in the app')).not.toBeInTheDocument();
   });
 });

@@ -22,10 +22,10 @@ function OnMounted({ onMounted }: { readonly onMounted: () => void }) {
 }
 
 /**
- * Loads the Ask AI mount only when it can show something: the server turned
- * Ask AI in the app on, or the page opened with a `#changes=` link from the
- * docs. Until then nothing of Ask AI's mount runs, and its code stays out of
- * the startup chunk.
+ * Loads the Ask AI mount only when it can show something: Ask AI is on for
+ * this reader (the server's app door and the Labs flag), or the page opened
+ * with a `#changes=` link from the docs. Until then nothing of Ask AI's mount
+ * runs, and its code stays out of the startup chunk.
  */
 export function LazyAskAiMount(props: AskAiMountProps) {
   const t = useTranslation();

@@ -1,20 +1,73 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { prepareChanges } from '@/agent/reader/changes';
 import { isOk } from '@/core/result';
-import { useLayoutStore } from '@/core/store';
+import { useLabsStore, useLayoutStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
 import { Button, Dialog } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { changeLinkFromURL, settleChangeLink } from '@/shared/changes/changeLinkFragment';
 import { useMutations } from '@/shared/contexts';
 import { useLayoutSwitcher } from '@/shared/hooks';
+import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { checkAskAiAvailability, useAskAiStore } from '../../store/askAiStore';
 import { previewChanges } from '../../utils/changePreview';
 import { FAILURE_KEYS, forgetChangeLinkOpening, openChangeLink } from '../../utils/openChangeLink';
 import type { Opened } from '../../utils/openChangeLink';
 import { AskAiDrawerMap } from '../AskAiDrawerMap';
 
 type Loaded = { readonly kind: 'loading' } | Exclude<Opened, { readonly kind: 'reloading' }>;
+
+/**
+ * The docs hand changes to the app only while its door is open to everyone,
+ * so a reader who has Ask AI off in Labs gets the Labs card here, with its
+ * switch as a button.
+ */
+function LabsOffer() {
+  const t = useTranslation();
+  const door = useAskAiStore((s) => s.door);
+  const flagOn = useFeatureFlag('ask_ai');
+  const [turnedOn, setTurnedOn] = useState(false);
+  const note = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    void checkAskAiAvailability();
+  }, []);
+  // The note takes the place of the focused button, so it takes the focus too.
+  useEffect(() => {
+    if (turnedOn && flagOn) note.current?.focus();
+  }, [turnedOn, flagOn]);
+
+  if (!door || (flagOn && !turnedOn)) return null;
+  return (
+    <div className="space-y-2 border-t border-stroke-subtle pt-3">
+      {flagOn ? (
+        <p
+          ref={note}
+          tabIndex={-1}
+          className="text-xs text-content-secondary outline-none"
+          role="status"
+        >
+          {t('askAi.labsOffer.on')}
+        </p>
+      ) : (
+        <>
+          <p className="text-sm font-medium text-content">{t('labs.askAi.name')}</p>
+          <p className="text-xs text-content-secondary">{t('labs.askAi.description')}</p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              useLabsStore.getState().enableFeature('ask_ai');
+              setTurnedOn(true);
+            }}
+          >
+            {t('askAi.labsOffer.turnOn')}
+          </Button>
+        </>
+      )}
+    </div>
+  );
+}
 
 /**
  * A `#changes=` link from Ask AI on the docs. The app opens the layout that
@@ -125,6 +178,7 @@ export function AskAiChangesLink() {
             )}
           </>
         )}
+        <LabsOffer />
       </Dialog.Body>
       <Dialog.Footer>
         {loaded.kind === 'ready' && preview?.kind === 'preview' ? (

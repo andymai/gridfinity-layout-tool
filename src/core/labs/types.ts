@@ -1,12 +1,23 @@
 export type RiskLevel = 'low' | 'medium' | 'high';
 
-export interface FeatureFlag {
+interface FeatureFlagBase {
   id: string;
-  name: string;
-  description: string;
   risk: RiskLevel;
   warning?: string;
 }
+
+interface EnglishFeatureFlag extends FeatureFlagBase {
+  name: string;
+  description: string;
+}
+
+/** A card in every language: its name and description are en.ts keys. */
+interface TranslatedFeatureFlag extends FeatureFlagBase {
+  nameKey: string;
+  descriptionKey: string;
+}
+
+export type FeatureFlag = EnglishFeatureFlag | TranslatedFeatureFlag;
 
 export interface LabsPreferences {
   enabledFeatures: Record<string, boolean>;

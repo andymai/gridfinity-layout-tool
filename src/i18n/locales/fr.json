@@ -4089,6 +4089,8 @@
   "labs.experimentalKernel.title": "Moteur 3D alternatif actif",
   "labs.experimentalKernel.warning": "Les exportations peuvent présenter des défauts géométriques.",
   "labs.featureToggle": "Mettre {name} sur {status}",
+  "labs.askAi.name": "Ask AI dans l'app",
+  "labs.askAi.description": "Ask AI vous aide dans l'Éditeur de Disposition, le Concepteur de Bacs et le Générateur de Socles. Il peut planifier un tiroir, vérifier votre travail et proposer des modifications que vous voyez en aperçu avant de les appliquer. Il envoie vos questions au modèle d'IA d'Anthropic. Si vous l'autorisez, il envoie aussi un layout ou un modèle, par exemple celui qui est ouvert, et chaque photo que vous ajoutez.",
   "layers.addLayer": "Ajouter un Layer",
   "layers.addNewLayer": "Ajouter un nouveau layer",
   "layers.announce.renamedTo": "Renommé en {name}",
@@ -6074,5 +6076,7 @@
   "askAi.handoff.noLayout": "Le layout concerné par ces modifications n'est pas dans ce navigateur. Ouvrez le lien dans le navigateur où vous avez créé le layout.",
   "askAi.handoff.applied": "Modifications d'Ask AI appliquées. Une seule commande Annuler les défait.",
   "askAi.handoff.failed": "Les modifications n'ont pas pu être appliquées. Votre layout n'a pas changé.",
-  "askAi.handoff.close": "Fermer"
+  "askAi.handoff.close": "Fermer",
+  "askAi.labsOffer.turnOn": "Activer Ask AI",
+  "askAi.labsOffer.on": "Ask AI est activé. Ouvrez-le avec le bouton Ask AI en haut de la page."
 }

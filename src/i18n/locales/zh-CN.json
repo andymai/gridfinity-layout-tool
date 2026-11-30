@@ -4016,6 +4016,8 @@
   "labs.experimentalKernel.title": "备用 3D 引擎已激活",
   "labs.experimentalKernel.warning": "导出可能存在几何缺陷。",
   "labs.featureToggle": "将 {name} 设为{status}",
+  "labs.askAi.name": "应用内的 Ask AI",
+  "labs.askAi.description": "Ask AI 可在布局编辑器、收纳盒设计器和底板生成器中提供帮助。它可以规划抽屉、检查你的工作并建议更改，你可以在应用前预览这些更改。它会把你的问题发送给 Anthropic 的 AI 模型。在你允许时，它还会发送布局或设计（例如当前打开的那个），以及你添加的每张照片。",
   "layers.addLayer": "添加层",
   "layers.addNewLayer": "添加新层",
   "layers.announce.renamedTo": "已重命名为 {name}",
@@ -5904,5 +5906,7 @@
   "askAi.handoff.noLayout": "这些更改所针对的布局不在此浏览器中。请在创建该布局的浏览器中打开此链接。",
   "askAi.handoff.applied": "已应用来自 Ask AI 的更改。撤销一次即可还原。",
   "askAi.handoff.failed": "无法应用这些更改。你的布局没有变化。",
-  "askAi.handoff.close": "关闭"
+  "askAi.handoff.close": "关闭",
+  "askAi.labsOffer.turnOn": "开启 Ask AI",
+  "askAi.labsOffer.on": "Ask AI 已开启。点击页面顶部的 Ask AI 按钮即可打开。"
 }

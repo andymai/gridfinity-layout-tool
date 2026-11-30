@@ -4,6 +4,7 @@ import { getFeature, type FeatureFlag } from '@/core/labs';
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 import { useTranslation } from '@/i18n';
 import { EarlyAccessBadge } from '../EarlyAccessBadge';
+import { featureText } from '../FeatureCard/featureText';
 import { InfoIcon } from '../icons';
 import { BREPKIT_ID } from './kernelIds';
 
@@ -79,7 +80,9 @@ export function EngineSelector() {
       />
 
       <p className="mt-3 text-body text-content-secondary leading-relaxed">
-        {selectedFeature ? selectedFeature.description : t('labs.engine.descriptionDefault')}
+        {selectedFeature
+          ? featureText(selectedFeature, t).description
+          : t('labs.engine.descriptionDefault')}
       </p>
 
       {selectedFeature?.warning &&
