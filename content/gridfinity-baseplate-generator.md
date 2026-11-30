@@ -53,7 +53,7 @@ faqs:
   - q: Can the baseplate include magnet holes?
     a: Yes. Turn on magnet holes to add a hole in the pocket under each bin foot. The default hole fits a standard 6 by 2 mm magnet, and crush ribs can hold the magnet without glue.
   - q: Can I screw the baseplate down?
-    a: Yes. Turn on screw holes to fasten the plate to a drawer bottom, a bench or a wall. Each printed piece gets its own screws, so no piece stays loose.
+    a: Yes. Turn on screw holes to fasten the plate to a drawer bottom, a bench or a wall. Each printed piece gets its own screws, unless it is too small for the edge inset that you set.
   - q: What happens if my baseplate is too large for my print bed?
     a: The generator splits the plate into pieces that fit your print bed. You download a ZIP with one file for each piece, a print guide and a map of the assembly.
   - q: Can I fit the baseplate to my exact drawer dimensions?
@@ -100,7 +100,7 @@ Gridfinity magnets are 6 by 2 mm discs. Magnet holes go in the pocket under each
 
 Got a steel drawer or tool chest? Underside magnets hold the plate itself to the steel. The holes sit where four pockets meet, so the plate does not get any taller.
 
-To fasten the plate to a drawer bottom, a bench or a wall, add screw holes. Each printed piece gets its own screws. A screw in the solid margin, or in the corner where four pockets meet, keeps the plate at the standard height. A screw in the pocket floor makes the plate a little taller. On a split plate, every piece then gets the same floor, so the pieces stay flush. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) give every size.
+To fasten the plate to a drawer bottom, a bench or a wall, add screw holes. Each printed piece gets its own screws, unless it is too small for the edge inset that you set. A screw in the solid margin, or in the corner where four pockets meet, keeps the plate at the standard height. A screw in the pocket floor makes the plate a little taller. On a split plate, every piece then gets the same floor, so the pieces stay flush. The [magnet and screw docs](/docs/baseplates/magnets-and-screws) give every size.
 
 ## Split for Your Print Bed
 

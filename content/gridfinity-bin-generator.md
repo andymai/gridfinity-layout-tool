@@ -122,7 +122,7 @@ For labels that you can change later, add sockets for swappable label plates. Ea
 | Format   | When to Use It                                                                                                    |
 | -------- | ----------------------------------------------------------------------------------------------------------------- |
 | **STL**  | A one-color print in any slicer. A bin with a lid or removable dividers downloads as a ZIP with one STL per part. |
-| **3MF**  | Colors and all the parts of a bin in one file, for Bambu Studio, OrcaSlicer or PrusaSlicer.                       |
+| **3MF**  | Colors, and the bin with its lid and other parts in one file. Label plates export on their own.                   |
 | **STEP** | The exact solid, to edit in a CAD program such as Fusion 360 or FreeCAD.                                          |
 
 A bin that is too big for your print bed splits into pieces that fit.
