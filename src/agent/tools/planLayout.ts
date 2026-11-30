@@ -107,6 +107,11 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       `Categories and their colors: ${layout.categories.map((c) => `${c.name} (${colorName(c.color)})`).join(', ')}.`
     );
   }
+  if (built.value.arrangement === 'largest-first') {
+    lines.push(
+      'The plan has too many bins and sizes to sort into category blocks, so it places the largest bins first.'
+    );
+  }
   if (splits.length > 0) {
     lines.push(
       `No single block held each of these categories, so the plan splits them: ${splits.map((s) => `${s.category}${s.layer > 1 ? ` on layer ${s.layer}` : ''} in ${s.blocks} blocks`).join('; ')}.`

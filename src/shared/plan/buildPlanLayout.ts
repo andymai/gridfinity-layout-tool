@@ -14,8 +14,8 @@ import type { FitRect } from '@/shared/utils/findFirstFit';
 import { findUnevenlySupported, resolveRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
 import type { PlanBin, PlanInput } from './planInput';
-import { packZones } from './zonePack';
-import type { CellRect, ZonePack } from './zonePack';
+import { ZoneBudgetSpent, packZones } from './zonePack';
+import type { CellRect, ZoneBudget, ZonePack, ZonePlacement } from './zonePack';
 
 const GRID_UNIT_MM = 42;
 const HEIGHT_UNIT_MM = 7;
@@ -24,6 +24,11 @@ const DEFAULT_LAYER_HEIGHT = 3;
 const DEFAULT_TITLE = 'Drawer plan';
 const MM_PER_UNIT = { mm: 1, cm: 10, in: 25.4 } as const;
 const USE_RANK = { everyday: 0, occasional: 2 } as const;
+/**
+ * The work units that the zone search of one plan may spend, across every
+ * layer. A plan past it places its bins largest first instead.
+ */
+export const PLAN_WORK_BUDGET = 40_000_000;
 
 export type StashReason = 'too-tall' | 'no-room' | 'no-support';
 
@@ -63,6 +68,8 @@ export interface PlanResult {
   readonly placed: readonly PlannedBin[];
   readonly stashed: readonly StashedBin[];
   readonly half: boolean;
+  /** How the bins went down: `largest-first` also when the zone search spent its budget. */
+  readonly arrangement: PlanArrangement;
   /** Categories that no single block held, with the number of blocks that each one took. */
   readonly splits: readonly PlanSplit[];
 }
@@ -185,22 +192,33 @@ function coveredBelow(layout: Layout, layer: number): (rect: FitRect) => boolean
   };
 }
 
-/**
- * For each cell of a layer, front-left first: -1 outside the drawer's shape,
- * else the height that a bin there would rest at, on the plate or on the
- * lower bins.
- */
-function restingLevels(layout: Layout, layer: number, step: number): Float64Array {
+/** For each cell, front-left first: -1 outside the drawer's shape, else 0. */
+function drawerCells(layout: Layout, step: number): Float64Array {
   const cols = Math.round(layout.drawer.width / step);
   const rows = Math.round(layout.drawer.depth / step);
-  const level = new Float64Array(cols * rows);
+  const cells = new Float64Array(cols * rows);
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const cell = { x: gridUnits(x * step), y: gridUnits(y * step), width: gridUnits(step) };
       if (!insideDrawer({ ...cell, depth: gridUnits(step) }, layout).valid)
-        level[y * cols + x] = -1;
+        cells[y * cols + x] = -1;
     }
   }
+  return cells;
+}
+
+/**
+ * For each cell of a layer: -1 outside the drawer, else the height that a bin
+ * there would rest at, on the plate or on the lower bins.
+ */
+function restingLevels(
+  layout: Layout,
+  layer: number,
+  step: number,
+  inside: Float64Array
+): Float64Array {
+  const cols = Math.round(layout.drawer.width / step);
+  const level = inside.slice();
   if (layer === 1) return level;
   const lower = new Set(layout.layers.slice(0, layer - 1).map((l) => l.id));
   const stack = resolveRestingStack(layout.bins, layout.layers);
@@ -259,7 +277,8 @@ export function placePlanBins(
   base: Layout,
   bins: readonly PlanBin[],
   half: boolean,
-  arrangement: PlanArrangement
+  arrangement: PlanArrangement,
+  workBudget = PLAN_WORK_BUDGET
 ): PlanResult {
   const { categories } = base;
   const groupOf = (bin: PlanBin): number =>
@@ -329,7 +348,7 @@ export function placePlanBins(
     );
   };
 
-  if (arrangement === 'largest-first') {
+  const largestFirst = (): PlanResult => {
     let layout = base;
     const placed: PlannedBin[] = [];
     const order = [...units].sort(
@@ -373,9 +392,11 @@ export function placePlanBins(
       placed,
       stashed,
       half,
+      arrangement: 'largest-first',
       splits: [],
     };
-  }
+  };
+  if (arrangement === 'largest-first') return largestFirst();
 
   const toRect = (rect: CellRect): FitRect => ({
     x: gridUnits(rect.x * step),
@@ -385,6 +406,8 @@ export function placePlanBins(
   });
   const tooTall = (layer: number): Unit[] =>
     units.filter((unit) => unit.layer === layer && unit.bin.height > base.drawer.height);
+  const inside = drawerCells(base, step);
+  const budget: ZoneBudget = { left: workBudget };
   const packLayer = (below: Layout, layer: number): ZonePack[] => {
     const on = below.layers[layer - 1].id;
     const items = units
@@ -397,21 +420,30 @@ export function placePlanBins(
         height: unit.bin.height,
         use: unit.bin.use === undefined ? 1 : USE_RANK[unit.bin.use],
       }));
+    // Bins only ever join a search's list, so its length names what it holds,
+    // and canPlaceBin keeps its resting stack for the same bins array.
+    let memo: { sofar: readonly ZonePlacement[]; count: number; layout: Layout } | null = null;
     return packZones(items, {
       cols: Math.round(below.drawer.width / step),
       rows: Math.round(below.drawer.depth / step),
-      level: restingLevels(below, layer, step),
+      level: restingLevels(below, layer, step, inside),
       onBins: layer > 1,
       ceiling: below.drawer.height,
+      budget,
       accepts: (item, rect, sofar) => {
-        const current = {
-          ...below,
-          bins: [...below.bins, ...sofar.map((p) => binAt(units[p.item.id], toRect(p.rect), on))],
-        };
+        if (memo === null || memo.sofar !== sofar || memo.count !== sofar.length) {
+          const bins = sofar.map((p) => binAt(units[p.item.id], toRect(p.rect), on));
+          memo = {
+            sofar,
+            count: sofar.length,
+            layout: { ...below, bins: [...below.bins, ...bins] },
+          };
+        }
         const candidate = binAt(units[item.id], toRect(rect), on);
+        // Only lower layers carry a bin, so the support check needs no bins of its own layer.
         return (
-          canPlaceBin({ ...toRect(rect), height: candidate.height }, on, current).valid &&
-          (layer === 1 || supported(current, candidate))
+          canPlaceBin({ ...toRect(rect), height: candidate.height }, on, memo.layout).valid &&
+          (layer === 1 || supported(below, candidate))
         );
       },
     });
@@ -452,12 +484,28 @@ export function placePlanBins(
       ? from
       : upward(withLayer(from, layer, packLayer(from.layout, layer)[0]), layer + 1);
   const empty: Outcome = { layout: base, placed: [], left: [], splits: [] };
-  // The best floor can leave a bin above with nothing flat to rest on, so
-  // each floor that the beam kept is tried under the layers above.
-  const floors = packLayer(base, 1);
-  const best = (base.layers.length > 1 ? floors : floors.slice(0, 1))
-    .map((floor) => upward(withLayer(empty, 1, floor), 2))
-    .reduce((a, b) => (b.left.length < a.left.length ? b : a));
+  let best: Outcome;
+  try {
+    // The best floor can leave a bin on layer 2 with nothing flat to rest on,
+    // so the floors that the beam kept are tried under layer 2, best first,
+    // until one leaves out no more than the best floor must.
+    const floors = packLayer(base, 1);
+    const withTwo = (floor: ZonePack): Outcome => {
+      const one = withLayer(empty, 1, floor);
+      return base.layers.length > 1 ? withLayer(one, 2, packLayer(one.layout, 2)[0]) : one;
+    };
+    const least = floors[0].unplaced.length + tooTall(1).length + tooTall(2).length;
+    let chosen = withTwo(floors[0]);
+    for (const floor of base.layers.length > 1 ? floors.slice(1) : []) {
+      if (chosen.left.length === least) break;
+      const outcome = withTwo(floor);
+      if (outcome.left.length < chosen.left.length) chosen = outcome;
+    }
+    best = upward(chosen, 3);
+  } catch (error) {
+    if (error instanceof ZoneBudgetSpent) return largestFirst();
+    throw error;
+  }
   const left = [...best.left].sort((a, b) => a.layer - b.layer || a.index - b.index);
   for (const unit of left) toStash(unit, reasonFor(best.layout, unit));
   return {
@@ -465,6 +513,7 @@ export function placePlanBins(
     placed: [...best.placed],
     stashed,
     half,
+    arrangement: 'zones',
     splits: [...best.splits],
   };
 }

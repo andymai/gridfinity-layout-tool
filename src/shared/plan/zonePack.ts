@@ -20,6 +20,27 @@ export interface ZonePlacement {
   readonly rect: CellRect;
 }
 
+/**
+ * Work units that a search may still spend, counted as cells scanned, bins
+ * rowed and checks run. A count, not a clock, so a plan that runs out does so
+ * the same way on every machine.
+ */
+export interface ZoneBudget {
+  left: number;
+}
+
+/** Thrown when a search spends its whole budget. */
+export class ZoneBudgetSpent extends Error {}
+
+/** Roughly what one `accepts` call and one bin of a row-up cost, in cells scanned. */
+const ACCEPT_COST = 5000;
+const ROW_COST = 20;
+
+function spend(budget: ZoneBudget, units: number): void {
+  budget.left -= units;
+  if (budget.left < 0) throw new ZoneBudgetSpent('The zone search ran out of work budget.');
+}
+
 export interface ZoneSpace {
   readonly cols: number;
   readonly rows: number;
@@ -30,6 +51,7 @@ export interface ZoneSpace {
   readonly ceiling: number;
   /** The app's own check of one bin at a spot, beside the bins placed so far on the layer. */
   readonly accepts: (item: ZoneItem, rect: CellRect, placed: readonly ZonePlacement[]) => boolean;
+  readonly budget: ZoneBudget;
 }
 
 export interface ZonePack {
@@ -126,18 +148,22 @@ function arrangements(
         i.width === t && i.depth !== t ? sizedAs(i.depth, i.width, i) : sizedAs(i.width, i.depth, i)
     ),
   ];
-  const seen = new Set<string>();
+  const turned = new Set<string>();
   const out: Arrangement[] = [];
   for (const turn of turns) {
     const sized = items.map(turn);
+    const key = sized.map((s) => s.width).join(',');
+    if (turned.has(key)) continue;
+    turned.add(key);
     const widest = Math.max(...sized.map((s) => s.width));
     const total = sized.reduce((sum, s) => sum + s.width, 0);
-    for (let w = widest; w <= Math.min(space.cols, total); w++) {
+    // Every width from a row-up's own width to the width asked for gives the
+    // same row-up, so the next width that can differ is one narrower.
+    for (let w = Math.min(space.cols, total); w >= widest;) {
+      spend(space.budget, sized.length * ROW_COST);
       const arrangement = rowsOf(sized, w, tiered);
-      const key = arrangement.spots.map((s) => `${s.item.id}:${s.x},${s.y},${s.width}`).join(' ');
-      if (seen.has(key)) continue;
-      seen.add(key);
       out.push(arrangement);
+      w = arrangement.width - 1;
     }
   }
   return out;
@@ -164,6 +190,7 @@ function sat(state: State, space: ZoneSpace, level: number, relaxed: boolean): U
   const cached = state.sats.get(key);
   if (cached) return cached;
   const { cols, rows } = space;
+  spend(space.budget, cols * rows);
   const sums = new Uint32Array((cols + 1) * (rows + 1));
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
@@ -191,6 +218,7 @@ function firstFit(
   const { cols, rows } = space;
   const tallest = Math.max(...block.spots.map((s) => s.item.height));
   for (let y = 0; y + block.depth <= rows; y++) {
+    spend(space.budget, cols - block.width + 1);
     for (let x = 0; x + block.width <= cols; x++) {
       const at = y * cols + x;
       const level = space.level[at];
@@ -205,20 +233,22 @@ function firstFit(
         sums[y1 * (cols + 1) + x] +
         sums[y * (cols + 1) + x];
       if (open !== block.width * block.depth) continue;
-      const accepted = block.spots.every((s) =>
-        space.accepts(
+      const accepted = block.spots.every((s) => {
+        spend(space.budget, ACCEPT_COST);
+        return space.accepts(
           s.item,
           { x: x + s.x, y: y + s.y, width: s.width, depth: s.depth },
           state.placed
-        )
-      );
+        );
+      });
       if (accepted) return { x, y };
     }
   }
   return null;
 }
 
-function cloneState(state: State): State {
+function cloneState(state: State, space: ZoneSpace): State {
+  spend(space.budget, state.occ.length / 8 + state.placed.length);
   return {
     occ: state.occ.slice(),
     placed: [...state.placed],
@@ -321,8 +351,9 @@ const xOverlap = (a: CellRect, b: CellRect): boolean => a.x < b.x + b.width && b
  * bin in front of another, gaps held inside blocks, then how far back and
  * how far right the bins reach.
  */
-function score(state: State): number[] {
+function score(state: State, budget: ZoneBudget): number[] {
   const { placed } = state;
+  spend(budget, placed.length * placed.length);
   let useOrder = 0;
   let inversions = 0;
   let back = 0;
@@ -408,15 +439,15 @@ export function packZones(items: readonly ZoneItem[], space: ZoneSpace): ZonePac
       for (const block of whole) {
         const at = firstFit(state, space, block);
         if (at === null) continue;
-        const child = cloneState(state);
+        const child = cloneState(state, space);
         placeBlock(child, space, block, at, group);
-        next.push({ state: child, score: score(child) });
+        next.push({ state: child, score: score(child, space.budget) });
         any = true;
       }
       if (!any) {
-        const child = cloneState(state);
+        const child = cloneState(state, space);
         placeInParts(child, space, members, group);
-        next.push({ state: child, score: score(child) });
+        next.push({ state: child, score: score(child, space.budget) });
       }
     }
     beam = next

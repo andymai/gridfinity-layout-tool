@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { CONSTRAINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { footprintsOverlap } from '@/shared/utils/collision';
 import { insideDrawer } from '@/shared/utils/validationPlacement';
-import { buildPlanLayout, placePlanBins } from './buildPlanLayout';
+import { PLAN_WORK_BUDGET, buildPlanLayout, placePlanBins } from './buildPlanLayout';
 import type { PlanArrangement, PlannedBin, PlanResult } from './buildPlanLayout';
-import { planInput } from './planInput';
+import { PLAN_LIMITS, planInput } from './planInput';
 import type { PlanInput } from './planInput';
 
 function build(input: PlanInput, arrangement?: PlanArrangement): PlanResult {
@@ -283,5 +284,68 @@ describe('a stationery drawer', () => {
       if (result.splits.some((s) => s.category === category)) continue;
       expect(blockProblems(result.placed.filter((b) => b.category === category))).toEqual([]);
     }
+  });
+});
+
+const halfStep = (i: number, mod: number): number => 0.5 * (1 + ((i * 7) % mod));
+const useOf = (i: number): 'everyday' | 'occasional' | undefined =>
+  i % 3 === 0 ? 'everyday' : i % 3 === 1 ? 'occasional' : undefined;
+const largest = { width: CONSTRAINTS.GRID_MAX, depth: CONSTRAINTS.GRID_MAX, height: 50 };
+
+/** Plans at the input limits, with bins of many half-unit sizes. */
+const atTheLimits = {
+  'one category': {
+    grid: largest,
+    bins: Array.from({ length: PLAN_LIMITS.BINS_MAX }, (_, i) => ({
+      label: `Bin ${i}`,
+      width: halfStep(i, 59),
+      depth: halfStep(i + 13, 61),
+      height: 2 + (i % 40),
+      use: useOf(i),
+    })),
+  },
+  'every category': {
+    grid: largest,
+    categories: Array.from({ length: PLAN_LIMITS.CATEGORIES_MAX }, (_, i) => `Group ${i}`),
+    bins: Array.from({ length: PLAN_LIMITS.BINS_MAX }, (_, i) => ({
+      label: `Bin ${i}`,
+      width: halfStep(i, 23),
+      depth: halfStep(i + 3, 29),
+      height: 2 + (i % 40),
+      category: `Group ${i % PLAN_LIMITS.CATEGORIES_MAX}`,
+      use: useOf(i),
+    })),
+  },
+  'every layer': {
+    grid: largest,
+    categories: Array.from({ length: 6 }, (_, i) => `Group ${i}`),
+    bins: Array.from({ length: PLAN_LIMITS.BINS_MAX }, (_, i) => ({
+      label: `Bin ${i}`,
+      width: halfStep(i, 17) + 2,
+      depth: halfStep(i + 3, 19) + 2,
+      height: 2 + (i % 3),
+      category: `Group ${i % 6}`,
+      layer: 1 + Math.floor(i / (PLAN_LIMITS.BINS_MAX / PLAN_LIMITS.LAYERS_MAX)),
+    })),
+  },
+};
+
+describe('the work budget', () => {
+  it.each(Object.entries(atTheLimits))(
+    'places a plan with %s at the input limits in zones, inside the budget',
+    (_, value) => {
+      const started = performance.now();
+      expect(build(planInput.parse(value)).arrangement).toBe('zones');
+      expect(performance.now() - started).toBeLessThan(1000);
+    }
+  );
+
+  it('places the bins largest first, the same way each time, when the search spends its budget', () => {
+    const input = planInput.parse(atTheLimits['every category']);
+    const { layout, half } = build(input);
+    const spent = placePlanBins({ ...layout, bins: [] }, input.bins, half, 'zones', 1000);
+    expect(spent.arrangement).toBe('largest-first');
+    expect(JSON.stringify(spent)).toBe(JSON.stringify(build(input, 'largest-first')));
+    expect(PLAN_WORK_BUDGET).toBeGreaterThan(1000);
   });
 });
