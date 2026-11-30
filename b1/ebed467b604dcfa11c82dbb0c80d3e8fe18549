@@ -1,0 +1,26 @@
+src/shell/AskAi/adapters/designRules.ts
+  s_cbdce95362cca9::t_31431a4259c760 159
+  s_cbdce95362cca9::t_21b187bb67b0de 193-198
+src/shell/AskAi/adapters/designRules.test.ts
+  s_cbdce95362cca9::t_53ae427acba079 98-100,104
+  s_cbdce95362cca9::t_a734964707bdad 4-6,8,12,30-33,36,46-49,51-52,55-57,59,62-66,71-72,76-77,89-97,101-103,105-115
+  s_cbdce95362cca9::t_3a6edb70d442de 116-117
+scripts/docs-ask-eval/appFixtures.ts
+  s_cbdce95362cca9::t_583b2ecfaa15e5 66-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1ebed467b604dcfa11c82dbb0c80d3e8fe18549",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
