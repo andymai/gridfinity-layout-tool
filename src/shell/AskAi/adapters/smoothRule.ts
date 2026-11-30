@@ -10,7 +10,10 @@ import { isSelfIntersecting } from '@/features/bin-designer/components/panel/Cut
 import {
   checkPockets,
   MIN_MATERIAL_MM,
+  placedCopies,
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
+import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometry';
+import type { PathPoint } from '@/features/bin-designer/types';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { cleanOutline, NO_CLEANUP, type Pt, type Region } from '@/shared/outlineCleanup';
@@ -49,6 +52,33 @@ function cleanedPatch(cutout: Cutout, region: Region, op: SmoothOp): OutlinePatc
   cleaned.set(key, patch);
   return patch;
 }
+
+const corner = (p: Pt): PathPoint => ({
+  x: p.x,
+  y: p.y,
+  handleIn: null,
+  handleOut: null,
+  symmetric: false,
+});
+
+/**
+ * The pocket's rings as the builder cuts them, turned as drawn: each curve as
+ * its chords, which reach past it where it bows into the pocket. Held to
+ * these, the cleaned pocket holds the original as cut.
+ */
+function cutRegion(cutout: Cutout): Region | null {
+  const path = cutout.path ?? [];
+  const asCut = (ring: readonly PathPoint[]) => (cuttablePolyline(ring) ?? []).map(corner);
+  const b = getPathBounds(path);
+  const pivot = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+  return drawnRegion({ ...cutout, path: asCut(path), holes: cutout.holes?.map(asCut) }, pivot);
+}
+
+const ringLength = (ring: readonly Pt[]): number =>
+  ring.reduce((sum, p, i) => {
+    const q = ring[(i + 1) % ring.length];
+    return sum + Math.hypot(q.x - p.x, q.y - p.y);
+  }, 0);
 
 /**
  * The group op under which a looser outline of the pocket makes the group's
@@ -137,27 +167,32 @@ function thinnerIsland(before: Cutout, after: Cutout): number | null {
  * worse inside the pocket: a thinner island, or a cut further under the lip.
  */
 export function smoothRule(update: Update): PocketSmooth {
-  return (params, op) => {
+  return (params, op, room = Infinity) => {
     const cutout = listOf(params).find((c) => c.id === op.id);
-    const region = cutout?.shape === 'path' ? drawnRegion(cutout) : null;
-    if (!cutout || !region) return { outcome: 'notPath' };
+    if (cutout?.shape !== 'path' || !cutout.path) return { outcome: 'notPath' };
     if (cutout.toolSetPart !== undefined) return { outcome: 'toolSetPart' };
     // The builder cuts such an outline as its box, and leaves out such an island.
-    const rings = [cutout.path ?? [], ...(cutout.holes ?? [])];
+    const rings = [cutout.path, ...(cutout.holes ?? [])];
     if (rings.some((ring) => cuttablePolyline(ring) === null)) return { outcome: 'uncut' };
     const away = cutsAway(params, op.id);
     if (away !== null) return { outcome: 'cutsAway', op: away };
+    const region = cutRegion(cutout);
+    if (!region) return { outcome: 'notPath' };
+    const mm = [region.outline, ...region.holes].reduce((sum, ring) => sum + ringLength(ring), 0);
+    if (mm > room) return { outcome: 'tooLarge', mm };
     const patch = cleanedPatch(cutout, region, op);
     if (patch === null) return { outcome: 'none' };
     const next = update(params, op.id, patch);
     const after = listOf(next).find((c) => c.id === op.id);
-    const island = after ? thinnerIsland(cutout, after) : null;
+    // The island check reads only the pockets that the builder cuts.
+    const cut = placedCopies(listOf(params)).some((copy) => copy.owner === op.id);
+    const island = after && cut ? thinnerIsland(cutout, after) : null;
     if (island !== null) return { outcome: 'worse', kind: 'island', mm: island };
     const lipNow = underLip(next, op.id);
     const lipWas = underLip(params, op.id);
     if (lipNow !== undefined && (lipWas === undefined || lipNow > lipWas + 1e-6)) {
       return { outcome: 'worse', kind: 'lip', mm: lipNow };
     }
-    return { outcome: 'smoothed', params: next };
+    return { outcome: 'smoothed', params: next, mm };
   };
 }

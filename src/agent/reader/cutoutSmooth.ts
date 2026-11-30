@@ -7,7 +7,10 @@ type Settings = Record<string, unknown>;
 
 /** What the cutout editor's Outline cleanup does to one pocket. */
 export type SmoothStep =
-  | { readonly outcome: 'smoothed'; readonly params: Settings }
+  /** `mm`: the length of the pocket's outline and islands, as it stood. */
+  | { readonly outcome: 'smoothed'; readonly params: Settings; readonly mm: number }
+  /** The pocket's outline and islands run past the room left in this call. */
+  | { readonly outcome: 'tooLarge'; readonly mm: number }
   /** The pocket has no outline to clean: it is not a traced or drawn path. */
   | { readonly outcome: 'notPath' }
   /** The pocket is a part of a tool set, whose outline comes from the tool catalog. */
@@ -21,7 +24,8 @@ export type SmoothStep =
   /** The looser outline thins an island, or reaches further under the stacking lip, past what prints. */
   | { readonly outcome: 'worse'; readonly kind: 'island' | 'lip'; readonly mm: number };
 
-export type PocketSmooth = (params: Settings, op: SmoothOp) => SmoothStep;
+/** `room`: the mm of outline and islands that this call can still clean; no bound when left out. */
+export type PocketSmooth = (params: Settings, op: SmoothOp, room?: number) => SmoothStep;
 
 const SMOOTH_HEAD = /^smooth\.[1-9][0-9]?$/;
 
@@ -72,22 +76,8 @@ export function applySmooth(
   if (!list.some((c) => c.id === op.id)) {
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(op.id)}.` };
   }
-  // Each cleanup runs on the reader's main thread, so one call holds a bounded outline.
-  const points = (id: string): number => {
-    const pocket = list.find((c) => c.id === id);
-    return [pocket?.path ?? [], ...(pocket?.holes ?? [])].reduce(
-      (sum, ring) => sum + ring.length,
-      0
-    );
-  };
-  const held = [...run.smooths.values()].reduce((sum, earlier) => sum + points(earlier.id), 0);
-  if (run.smooths.size > 0 && held + points(op.id) > CUTOUT_CHANGE_LIMITS.SMOOTH_POINTS) {
-    return {
-      path,
-      reason: `Clean pockets of at most ${CUTOUT_CHANGE_LIMITS.SMOOTH_POINTS} outline points in all in one call, and the rest in a later call.`,
-    };
-  }
-  const step = smooth(params, op);
+  const used = [...run.smoothMm.values()].reduce((sum, mm) => sum + mm, 0);
+  const step = smooth(params, op, CUTOUT_CHANGE_LIMITS.SMOOTH_RING_MM - used);
   const named = JSON.stringify(op.id);
   switch (step.outcome) {
     case 'notPath':
@@ -103,8 +93,19 @@ export function applySmooth(
     case 'uncut':
       return {
         path,
-        reason: `A ring of ${named} crosses itself, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
+        reason: `A ring of ${named} crosses itself or has fewer than 3 points, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
       };
+    case 'tooLarge': {
+      const mm = Math.round(step.mm);
+      const limit = CUTOUT_CHANGE_LIMITS.SMOOTH_RING_MM;
+      return {
+        path,
+        reason:
+          run.smooths.size === 0
+            ? `The outline and islands of ${named} run ${mm} mm, more than the ${limit} mm that one call cleans. Ask the reader to clean it in the cutout editor's Outline section.`
+            : `The outline and islands of ${named} run ${mm} mm, past the ${limit} mm that one call cleans in all. Clean it in a later call.`,
+      };
+    }
     case 'toolSetPart':
       return {
         path,
@@ -131,6 +132,7 @@ export function applySmooth(
     case 'smoothed':
       added.set(head, op.id);
       run.smooths.set(head, op);
+      run.smoothMm.set(head, step.mm);
       return { params: step.params };
   }
 }

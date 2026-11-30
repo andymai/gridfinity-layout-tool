@@ -410,6 +410,7 @@ function runChanges(
     placed: new Set(),
     fixes: new Map(),
     smooths: new Map(),
+    smoothMm: new Map(),
   };
   let params = open;
   try {

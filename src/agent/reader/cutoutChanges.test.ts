@@ -97,16 +97,20 @@ const rules: CutoutRules = {
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
   // The cleanup takes only the path pocket g1, and finds no outline at a simplify of 2.
-  smooth: (params, op) => {
+  // Its outline and islands run as many mm as the pocket is wide, and it cleans them to 31.
+  smooth: (params, op, room = Infinity) => {
     const pocket = list(params).find((p) => p.id === op.id);
     if (pocket?.shape !== 'path') return { outcome: 'notPath' };
     if (op.simplify === 2) return { outcome: 'none' };
+    const mm = pocket.width ?? 0;
+    if (mm > room) return { outcome: 'tooLarge', mm };
     return {
       outcome: 'smoothed',
       params: {
         ...params,
         cutouts: list(params).map((p) => (p.id === op.id ? { ...p, width: 31 } : p)),
       },
+      mm,
     };
   },
 };
@@ -976,6 +980,7 @@ describe('an Outline cleanup', () => {
           ...params,
           cutouts: list(params).map((p) => (p.id === op.id ? { ...p, x: -0.2, width: 31 } : p)),
         },
+        mm: 31,
       }),
     };
     expect(smoothed(leftward)).toMatchObject({
@@ -1016,22 +1021,17 @@ describe('an Outline cleanup', () => {
     });
   });
 
-  it('cleans pockets of at most 4000 outline points in all in one call, and always the first', () => {
-    const ring = (n: number) => Array.from({ length: n }, (_, i) => ({ x: i, y: i % 2 }));
-    const heavy: Settings = {
-      cutouts: ['h0', 'h1'].map((id) => ({
-        id,
-        shape: 'path',
-        x: 5,
-        y: 5,
-        width: 10,
-        path: ring(1500),
-        holes: [ring(1000)],
-      })),
+  it('cleans pockets of at most 1500 mm of outline in all in one call, counted as they stood', () => {
+    const long: Settings = {
+      cutouts: [
+        { id: 'h0', shape: 'path', x: 5, y: 5, width: 900 },
+        { id: 'h1', shape: 'path', x: 5, y: 5, width: 900 },
+        { id: 'h2', shape: 'path', x: 5, y: 5, width: 2000 },
+      ],
     };
     const smooth = (ids: string[]) =>
       prepareCutoutChanges(
-        heavy,
+        long,
         {
           summary: 'Smooth',
           set: ids.map((id, i) => ({ path: `smooth.${i + 1}`, value: { id, simplify: 0.5 } })),
@@ -1039,8 +1039,12 @@ describe('an Outline cleanup', () => {
         rules
       );
     expect(smooth(['h0'])).toMatchObject({ kind: 'preview' });
+    // h0 cleans to 31 mm, and still counts as the 900 that it ran before.
     expect(smooth(['h0', 'h1'])).toMatchObject({
-      data: { path: 'smooth.2', reason: expect.stringContaining('4000 outline points') },
+      data: { path: 'smooth.2', reason: expect.stringContaining('in a later call') },
+    });
+    expect(smooth(['h2'])).toMatchObject({
+      data: { path: 'smooth.1', reason: expect.stringContaining('Outline section') },
     });
   });
 

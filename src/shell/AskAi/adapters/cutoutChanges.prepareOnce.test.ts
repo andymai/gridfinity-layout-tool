@@ -4,6 +4,9 @@ import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import type * as Reader from '@/agent/reader/cutoutChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { resetAllStores } from '@/test/testUtils';
+import { useLayoutStore } from '@/core/store/layout';
+import { mm } from '@/core/types';
+import { setMeshOutlines } from '@/shared/generation/meshOutlines';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
 
 vi.mock('@/agent/reader/cutoutChanges', async (importOriginal) => {
@@ -58,10 +61,27 @@ describe('one preparation for the card, the preview and Apply', () => {
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(1);
   });
 
-  it('prepares again when a setting that the rules read changes', async () => {
+  it.each([
+    [
+      'the half-grid mode',
+      () => {
+        const ui = useDesignerStore.getState().ui;
+        useDesignerStore.setState({ ui: { ...ui, halfGridMode: !ui.halfGridMode } });
+      },
+    ],
+    [
+      'the print bed',
+      () => {
+        const layout = useLayoutStore.getState().layout;
+        useLayoutStore.setState({
+          layout: { ...layout, printBedSize: mm(layout.printBedSize + 10) },
+        });
+      },
+    ],
+    ['a model outline', () => setMeshOutlines('hash-of-a-model', [])],
+  ])('prepares again when %s that the rules read changes', async (_name, change) => {
     const card = await prepared(call([{ path: 'p1.x', value: 4 }]));
-    const ui = useDesignerStore.getState().ui;
-    useDesignerStore.setState({ ui: { ...ui, halfGridMode: !ui.halfGridMode } });
+    change();
     applyCutoutCall(card);
     expect(prepareCutoutChanges).toHaveBeenCalledTimes(2);
   });

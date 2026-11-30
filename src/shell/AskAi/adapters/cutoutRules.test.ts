@@ -32,7 +32,8 @@ import { handMadeOutlines, tracedOutlines } from '@/shared/outlineCleanup/testin
 import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/cutoutOutline';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
-import { cuttablePolyline } from '@/shared/utils/pathCutoutOutline';
+import { cuttablePolyline, flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
+import type { Pt } from '@/shared/outlineCleanup';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
@@ -421,6 +422,107 @@ describe('an Outline cleanup', () => {
       }),
     ]);
     expect(tool.smooth(params(), { id: 'u', simplify: 0.5 })).toMatchObject({
+      outcome: 'smoothed',
+    });
+  });
+
+  it('refuses a pocket whose outline and islands run past the room, after the refusals of its kind', () => {
+    solidBin([{ ...traced(disc(60, 60), 0), id: 'r' }]);
+    expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 10)).toMatchObject({
+      outcome: 'tooLarge',
+      // A bumpy disc of radius 20 runs a little past its circle.
+      mm: expect.toSatisfy((mm: number) => mm > 2 * Math.PI * 20 && mm < 140),
+    });
+    solidBin([{ ...traced(disc(60, 60), 0), id: 'r', toolSetPart: 'pocket:10' }]);
+    expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 0)).toEqual({
+      outcome: 'toolSetPart',
+    });
+  });
+
+  // The builder cuts each curve as 12 chords; where a curve bows into the pocket, they reach past it.
+  it('holds the original as the builder cuts it', () => {
+    const at = (x: number, y: number, handleIn?: Pt, handleOut?: Pt): PathPoint => ({
+      x,
+      y,
+      handleIn: handleIn ? { dx: handleIn.x, dy: handleIn.y } : null,
+      handleOut: handleOut ? { dx: handleOut.x, dy: handleOut.y } : null,
+      symmetric: false,
+    });
+    const path = [
+      at(10, 20),
+      at(110, 20),
+      at(110, 80, undefined, { x: -33, y: -27 }),
+      at(10, 80, { x: 33, y: -27 }),
+    ];
+    solidBin([pocket('b', { shape: 'path', x: 10, y: 20, width: 100, depth: 60, path })]);
+    const inside = (poly: Pt[], p: Pt) => {
+      let odd = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[i];
+        const b = poly[j];
+        if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
+          odd = !odd;
+        }
+      }
+      return odd;
+    };
+    const gap = (poly: Pt[], p: Pt) =>
+      Math.min(
+        ...poly.map((a, i) => {
+          const b = poly[(i + 1) % poly.length];
+          const [dx, dy] = [b.x - a.x, b.y - a.y];
+          const t = Math.max(
+            0,
+            Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))
+          );
+          return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+        })
+      );
+    const original = flattenPathToPolyline(path);
+    for (const op of [{ simplify: 0.05 }, { simplify: 0.3 }, { simplify: 0.05, curves: true }]) {
+      const step = tool.smooth(params(), { id: 'b', ...op });
+      if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
+      const cut = flattenPathToPolyline((step.params.cutouts as Cutout[])[0].path ?? []);
+      const outside = ringAlong(original, 0.02).reduce(
+        (worst, p) => (inside(cut, p) ? worst : Math.max(worst, gap(cut, p))),
+        0
+      );
+      expect(outside, JSON.stringify(op)).toBeLessThan(1e-3);
+    }
+  });
+
+  it('leaves the island check out for a hidden pocket, which the builder does not cut', () => {
+    const bar = [
+      { x: 30, y: 34 },
+      { x: 39.5, y: 34 },
+      { x: 40, y: 34.5 },
+      { x: 40.5, y: 34 },
+      { x: 50, y: 34 },
+      { x: 50, y: 36 },
+      { x: 40.5, y: 36 },
+      { x: 40, y: 35.5 },
+      { x: 39.5, y: 36 },
+      { x: 30, y: 36 },
+    ].map(corner);
+    const square = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 50 },
+      { x: 20, y: 50 },
+    ].map(corner);
+    const notched = {
+      shape: 'path' as const,
+      x: 20,
+      y: 20,
+      width: 40,
+      depth: 30,
+      path: square,
+      holes: [bar],
+    };
+    solidBin([pocket('i', notched)]);
+    expect(tool.smooth(params(), { id: 'i', simplify: 1.5 })).toMatchObject({ outcome: 'worse' });
+    solidBin([pocket('i', { ...notched, hidden: true })]);
+    expect(tool.smooth(params(), { id: 'i', simplify: 1.5 })).toMatchObject({
       outcome: 'smoothed',
     });
   });

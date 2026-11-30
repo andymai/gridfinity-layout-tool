@@ -102,6 +102,8 @@ export interface ArrangeRun {
   readonly fixes: Map<string, PocketFixKind>;
   /** The Outline cleanups that the changes run, by path, for the card. */
   readonly smooths: Map<string, SmoothOp>;
+  /** The mm of outline and islands of each cleaned pocket, as it stood, by path. */
+  readonly smoothMm: Map<string, number>;
 }
 
 /** The fixes that the editor's pocket checks offer. */
