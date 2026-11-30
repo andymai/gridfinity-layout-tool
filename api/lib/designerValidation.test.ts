@@ -1230,7 +1230,7 @@ describe('validateDesignerShare', () => {
       expect(result.valid).toBe(false);
     });
 
-    it('accepts the mask of a bin past 10 units on a side', () => {
+    it('accepts the mask of a 4.5×12 bin', () => {
       const payload = validPayload();
       payload.params.width = 4.5;
       payload.params.depth = 12;

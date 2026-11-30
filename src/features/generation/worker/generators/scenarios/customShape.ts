@@ -455,7 +455,7 @@ export const customShapes: ScenarioCase[] = [
     },
   }),
 
-  defineScenario('custom-shape', '4.5×12 L (mask past 10u on a side)', {
+  defineScenario('custom-shape', '4.5×12 L preset', {
     assert: 'structural',
     params: {
       width: 4.5,

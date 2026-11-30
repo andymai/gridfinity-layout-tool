@@ -473,7 +473,7 @@ describe('useDesignerStore', () => {
       expect(mask!.cells[0 * 6 + 3]).toBe(0);
     });
 
-    it('keeps the shape when the bin grows past 10 units', () => {
+    it('keeps the shape when a 2×2 bin grows to 2×12', () => {
       useDesignerStore.getState().setParam('width', 2);
       useDesignerStore.getState().setParam('depth', 2);
       useDesignerStore.getState().setCellMask({
