@@ -1,0 +1,28 @@
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_cbdce95362cca9::t_83b418290ea59a 14-16,54-61,103-115
+  s_cbdce95362cca9::t_dfd457be951034 116-117
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_83b418290ea59a 19,118-129
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_83b418290ea59a 125-127
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_cbdce95362cca9::t_14b002c8118886 192-231
+src/agent/contract/checks.ts
+  s_cbdce95362cca9::t_83b418290ea59a 32,126-127,152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2c9e5b5dc0fa36b6bc67fc097bf712ae68b1e96",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
