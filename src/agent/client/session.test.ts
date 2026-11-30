@@ -334,6 +334,72 @@ describe('createSession', () => {
     expect(bodyOf(2)).not.toHaveProperty('command');
   });
 
+  it('sends a photo with its question and each resume of its turn, and never with a later question', async () => {
+    const photo = { data: '/9j/AAAA', width: 640, height: 480 };
+    const note = { sha256: 'b'.repeat(64), width: 640, height: 480 };
+    fetchMock.mockResolvedValueOnce(pending());
+    await session.ask('What is this?', 'app/layout', undefined, photo);
+    expect(bodyOf(0)).toMatchObject({ photo: { mediaType: 'image/jpeg', data: '/9j/AAAA' } });
+    // A photo is the reader's own: the answers link only to this site.
+    expect(state.exchanges[0]).toMatchObject({ photo, personal: true });
+    await asking();
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['message', { content: [{ type: 'text', text: 'A caliper.' }] }],
+        [
+          'done',
+          {
+            turn: {
+              question: 'What is this?',
+              page: 'app/layout',
+              locale: 'en',
+              photo: note,
+              signature: 'a'.repeat(64),
+            },
+          },
+        ],
+      ])
+    );
+    const current = state.exchanges[0];
+    if (current) await session.answerRequest(current, { reads: false });
+    expect(bodyOf(1)).toMatchObject({ op: 'resume', photo: { data: '/9j/AAAA' } });
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('And this?', 'app/layout');
+    expect(bodyOf(2)).not.toHaveProperty('photo');
+    expect(JSON.stringify(bodyOf(2))).not.toContain('/9j/AAAA');
+    expect((bodyOf(2).turns as Record<string, unknown>[])[0]).toMatchObject({ photo: note });
+    // After a reload, the turn keeps its note and its link rule, not the image.
+    state.exchanges = [];
+    start().restore();
+    expect(state.exchanges[0]).toMatchObject({ personal: true, photoGone: true });
+    expect(state.exchanges[0]).not.toHaveProperty('photo');
+  });
+
+  it('does not ask a restored photo question again without its photo', async () => {
+    const turn = {
+      question: 'What is this?',
+      page: 'app/layout',
+      locale: 'en',
+      messages: [[{ type: 'text', text: 'A caliper.' }]],
+      photo: { sha256: 'b'.repeat(64), width: 640, height: 480 },
+      signature: 'a'.repeat(64),
+    };
+    storage.setItem(KEY, JSON.stringify({ sessionId: 'session-0001', turns: [turn] }));
+    session.restore();
+    await session.retry('app/layout');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(JSON.parse(storage.getItem(KEY) ?? '{}')).toMatchObject({ turns: [turn] });
+  });
+
+  it('asks a question with a photo again with it on Retry', async () => {
+    const photo = { data: '/9j/BBBB', width: 64, height: 48 };
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 500 }));
+    await session.ask('What is this?', 'app/layout', undefined, photo);
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.retry('app/layout');
+    expect(bodyOf(1)).toMatchObject({ question: 'What is this?', photo: { data: '/9j/BBBB' } });
+  });
+
   it('keeps the signed turn whole, so a field that a newer server adds goes back with it', async () => {
     fetchMock.mockResolvedValueOnce(
       sse([

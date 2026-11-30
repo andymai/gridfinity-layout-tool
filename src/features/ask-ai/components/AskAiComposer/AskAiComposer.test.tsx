@@ -110,4 +110,63 @@ describe('AskAiComposer', () => {
     expect(onChange).toHaveBeenCalledWith('/');
     expect(screen.getByRole('textbox', { name: 'Your question' })).toHaveFocus();
   });
+
+  it('takes a photo from the picker or a paste, shows it, and lets the reader remove it', () => {
+    const onAttachPhoto = vi.fn();
+    const onRemovePhoto = vi.fn();
+    const onSubmit = vi.fn();
+    const photo = { data: '/9j/AAAA', width: 640, height: 480 };
+    const { rerender, container } = render(
+      <AskAiComposer
+        {...props}
+        value="What is this?"
+        onSubmit={onSubmit}
+        onAttachPhoto={onAttachPhoto}
+        onRemovePhoto={onRemovePhoto}
+      />
+    );
+    // The photo buttons sit in the form, and neither sends the question.
+    fireEvent.click(screen.getByRole('button', { name: 'Add a photo' }));
+    const file = new File(['x'], 'tool.jpg', { type: 'image/jpeg' });
+    const picker = container.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(picker, { target: { files: [file] } });
+    expect(onAttachPhoto).toHaveBeenLastCalledWith(file);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    const clipboard = (files: File[], text = '') => ({ files, getData: () => text });
+    fireEvent.paste(field, { clipboardData: clipboard([file]) });
+    expect(onAttachPhoto).toHaveBeenCalledTimes(2);
+    fireEvent.paste(field, { clipboardData: clipboard([]) });
+    // Copied cells carry a picture of themselves too; the text wins.
+    fireEvent.paste(field, { clipboardData: clipboard([file], 'A1\tB1') });
+    expect(onAttachPhoto).toHaveBeenCalledTimes(2);
+    // A copied web image carries its address as text; the image wins.
+    fireEvent.paste(field, { clipboardData: clipboard([file], 'https://example.com/a.jpg') });
+    expect(onAttachPhoto).toHaveBeenCalledTimes(3);
+    rerender(
+      <AskAiComposer
+        {...props}
+        value=""
+        photo={photo}
+        onSubmit={onSubmit}
+        onAttachPhoto={onAttachPhoto}
+        onRemovePhoto={onRemovePhoto}
+      />
+    );
+    expect(screen.getByRole('img', { name: 'Your photo' })).toHaveAttribute(
+      'src',
+      'data:image/jpeg;base64,/9j/AAAA'
+    );
+    expect(screen.getByText('Photo, 640 × 480 px')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the photo' }));
+    expect(onRemovePhoto).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+    rerender(<AskAiComposer {...props} value="What is this?" photoPreparing />);
+    expect(screen.getByText('Making the photo ready…')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('shows no photo button where the host takes no photos', () => {
+    render(<AskAiComposer {...props} value="" />);
+    expect(screen.queryByRole('button', { name: 'Add a photo' })).not.toBeInTheDocument();
+  });
 });

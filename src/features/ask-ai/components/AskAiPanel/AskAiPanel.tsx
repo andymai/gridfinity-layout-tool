@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import type { ShowMe } from '@/agent/client/render';
 import { CHECK_LIMITS } from '@/agent/contract';
 import type { AskCommand } from '@/agent/contract';
@@ -13,6 +14,7 @@ import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiStore } from '../../store/askAiStore';
 import { chatSession, liveExchange } from '../../utils/askAiChat';
@@ -23,6 +25,7 @@ import { AskAiComposer } from '../AskAiComposer';
 import { AskAiEmpty } from '../AskAiEmpty';
 import { AskAiHeader } from '../AskAiHeader';
 import { AskAiHelpCard } from '../AskAiHelpCard';
+import { AskAiPhotoConsent } from '../AskAiPhotoConsent';
 import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
 
 export interface AskAiPanelProps {
@@ -161,8 +164,20 @@ export function AskAiPanel({
 
   const [helpOpen, setHelpOpen] = useState(false);
   const [commandError, setCommandError] = useState<string | null>(null);
+  const attached = useAskAiPhoto(
+    useShallow((s) => ({ photo: s.photo, preparing: s.preparing, problem: s.problem }))
+  );
+  // The text of a question that waits for the reader's first yes to photos on this device.
+  const [held, setHeld] = useState<string | null>(null);
+  // A tool switch ends the card, as it ends a /check that waits.
+  const [heldMode, setHeldMode] = useState(mode);
+  if (heldMode !== mode) {
+    setHeldMode(mode);
+    setHeld(null);
+  }
 
   function newChat(): void {
+    setHeld(null);
     checkToken.current++;
     setHelpOpen(false);
     setShowEarlier(false);
@@ -174,12 +189,36 @@ export function AskAiPanel({
     // A newer question passes a /check that still waits for its findings.
     checkToken.current++;
     setHelpOpen(false);
+    if (chatSession().busy()) return;
+    if (useAskAiPhoto.getState().preparing) {
+      setDraft(question);
+      return;
+    }
+    const photo = useAskAiPhoto.getState().photo;
+    // Send on the card submits the text again, so a /check runs on the tool as it is then.
+    if (photo !== null && !useAskAiPrefs.getState().photosAllowed) {
+      setHeld(question);
+      useInteractionStore.getState().announceToScreenReader(t('askAi.photo.title'));
+      return;
+    }
+    setHeld(null);
     setDraft('');
-    void chatSession().ask(question, placeNow(), command);
+    if (photo === null) useAskAiPhoto.setState({ problem: null });
+    else useAskAiPhoto.getState().remove();
+    void chatSession().ask(question, placeNow(), command, photo ?? undefined);
   }
 
-  function submit(question: string = draft): void {
+  function submit(question: string = draft, allowPhotos = false): void {
     if (!question.trim() || chatSession().busy()) return;
+    // A photo that is still being made ready would miss its question, which a menu pick took from the field.
+    if (useAskAiPhoto.getState().preparing) {
+      setDraft(question);
+      return;
+    }
+    if (allowPhotos) {
+      useAskAiPrefs.getState().allowPhotos();
+      setHeld(null);
+    }
     setCommandError(null);
     const typed = parseCommand(question);
     if (typed === null) {
@@ -380,6 +419,17 @@ export function AskAiPanel({
               onOpenPlan={(plan) => void open(plan)}
             />
           ))}
+          {held !== null && attached.photo !== null && (
+            <AskAiPhotoConsent
+              photo={attached.photo}
+              disabled={working || attached.preparing}
+              onSend={() => submit(held, true)}
+              onNotNow={() => {
+                setDraft(held);
+                setHeld(null);
+              }}
+            />
+          )}
           {helpOpen && <AskAiHelpCard mode={mode} onClose={() => setHelpOpen(false)} />}
         </div>
         {!atEnd && started && (
@@ -417,11 +467,22 @@ export function AskAiPanel({
             value={draft}
             onChange={(next) => {
               setCommandError(null);
+              setHeld(null);
               setDraft(next);
             }}
             onSubmit={(text) => submit(text)}
             commands={menu}
-            error={commandError}
+            error={
+              commandError ??
+              (attached.problem === null ? null : t(`askAi.photo.${attached.problem}`))
+            }
+            photo={attached.photo}
+            photoPreparing={attached.preparing}
+            onAttachPhoto={(file) => void useAskAiPhoto.getState().attach(file)}
+            onRemovePhoto={() => {
+              setHeld(null);
+              useAskAiPhoto.getState().remove();
+            }}
             working={working}
             onStop={() => chatSession().stop()}
             touch={variant === 'sheet'}

@@ -53,6 +53,10 @@ describe('sharedData', () => {
     expect(sharedData({ command: { ...named, findings: [] } })).toBe(false);
     expect(sharedData({})).toBe(false);
   });
+
+  it('counts a turn that the reader sent a photo with, as its signed note says', () => {
+    expect(sharedData({ photo: { sha256: 'a'.repeat(64), width: 640, height: 480 } })).toBe(true);
+  });
 });
 
 describe('the conversation store', () => {

@@ -28,9 +28,12 @@ import type { Conversation } from './history';
 import type { AskCommand } from '@/agent/contract/commands';
 import {
   STREAM_NOTICES,
+  dropRequest,
   errorNotice,
   exchange,
   answeredSteps,
+  failed,
+  photoField,
   isCall,
   restoredExchanges,
   resultOf,
@@ -41,6 +44,7 @@ import {
 } from './exchange';
 import { readEvents } from './stream';
 import type {
+  AskPhoto,
   CallResult,
   Exchange,
   NoticeCode,
@@ -52,6 +56,7 @@ import type {
 } from './sessionTypes';
 
 export type {
+  AskPhoto,
   BrowserCall,
   CallResult,
   Door,
@@ -200,8 +205,8 @@ export function createSession(host: SessionHost): Session {
   }
 
   // The state's own copy, which a reactive panel tracks; not the object pushed.
-  function push(question: string, page: string, command?: AskCommand): Exchange {
-    state.exchanges.push(exchange(nextId++, question, page, command));
+  function push(question: string, page: string, command?: AskCommand, photo?: AskPhoto): Exchange {
+    state.exchanges.push(exchange(nextId++, question, page, command, photo));
     return state.exchanges[state.exchanges.length - 1];
   }
 
@@ -326,22 +331,6 @@ export function createSession(host: SessionHost): Session {
     }
   }
 
-  function dropRequest(target: Exchange): void {
-    target.status = 'stopped';
-    target.request = null;
-    target.steps = target.steps.map((step) =>
-      step.state === 'waiting' ? { ...step, state: 'error' } : step
-    );
-  }
-
-  async function failed(target: Exchange, response: Response, expired: boolean): Promise<void> {
-    const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
-    if (body?.code === 'RESTING') state.resting = true;
-    target.status = 'error';
-    target.notice =
-      expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);
-  }
-
   function settle(target: Exchange): void {
     settleSteps(target);
     controller = null;
@@ -351,7 +340,12 @@ export function createSession(host: SessionHost): Session {
     if (next !== null) void answerRequest(next.target, next.answer);
   }
 
-  async function ask(question: string, page: string, command?: AskCommand): Promise<void> {
+  async function ask(
+    question: string,
+    page: string,
+    command?: AskCommand,
+    photo?: AskPhoto
+  ): Promise<void> {
     const text = question.trim();
     if (!text || controller) return;
     const full = (state.fill ?? 0) > AUTO_COMPACT_FILL || chat().turns.length >= AUTO_COMPACT_TURNS;
@@ -360,11 +354,12 @@ export function createSession(host: SessionHost): Session {
     // New chat during the compaction ends this question too.
     if (busy() || started !== generation) return;
     abandonRequests();
-    const current = push(text, page, command);
+    const current = push(text, page, command, photo);
     const { analytics, locale } = host.settings();
     const before = chat();
     // The server sends earlier turns back to the model, the reader's data with them.
     current.personal =
+      photo !== undefined ||
       commandShares(command) ||
       before.turns.some(sharedData) ||
       before.summary?.shared === true ||
@@ -384,6 +379,7 @@ export function createSession(host: SessionHost): Session {
           ...summaryField(now),
           turns: sendable(now.turns),
           ...(command === undefined ? {} : { command }),
+          ...photoField(photo),
           analytics,
         },
         abort.signal
@@ -399,7 +395,7 @@ export function createSession(host: SessionHost): Session {
       )
         response = await send();
       if (!response.ok || !response.body) {
-        await failed(current, response, false);
+        await failed(state, current, response, false);
         return;
       }
       await consume(current, response.body, []);
@@ -460,6 +456,7 @@ export function createSession(host: SessionHost): Session {
           op: 'resume',
           sessionId: before.sessionId,
           pending: sent.pending,
+          ...photoField(target.photo),
           results: sent.results,
           ...summaryField(before),
           turns: sendable(before.turns),
@@ -469,7 +466,7 @@ export function createSession(host: SessionHost): Session {
       );
       target.request = null;
       if (!response.ok || !response.body) {
-        await failed(target, response, true);
+        await failed(state, target, response, true);
         // Expired or already used: this envelope can never answer.
         gone = response.status === 410 || response.status === 409;
         return;
@@ -518,11 +515,11 @@ export function createSession(host: SessionHost): Session {
       await resume(last, sent, controller);
       return;
     }
-    // Its question asked again could propose the same changes again.
-    if (last.applied) return;
+    // Its question asked again could propose the same changes again, or go without its photo.
+    if (last.applied || last.photoGone) return;
     if (last.stored) keep(withoutLastTurn(chat()));
     state.exchanges.pop();
-    await ask(last.question, page, last.command);
+    await ask(last.question, page, last.command, last.photo);
   }
 
   function newChat(): void {

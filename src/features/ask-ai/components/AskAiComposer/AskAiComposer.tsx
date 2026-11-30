@@ -1,7 +1,9 @@
 import { forwardRef, useId, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
-import { Button, Popover, ProgressBar, Textarea, cn } from '@/design-system';
+import type { ClipboardEvent, KeyboardEvent } from 'react';
+import type { AskPhoto } from '@/agent/client/session';
+import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 /** A command that the menu offers while the reader types after a slash. */
 export interface ComposerCommand {
@@ -31,7 +33,16 @@ export interface AskAiComposerProps {
   readonly commands?: readonly ComposerCommand[];
   /** Why the last command did not run. */
   readonly error?: string | null;
+  /** The photo for the next question. */
+  readonly photo?: AskPhoto | null;
+  /** A picked or pasted file is being made ready to send. */
+  readonly photoPreparing?: boolean;
+  /** Takes a picked or pasted image. Without it, the composer takes no photos. */
+  readonly onAttachPhoto?: (file: File) => void;
+  readonly onRemovePhoto?: () => void;
 }
+
+const ONE_ADDRESS = /^\s*(?:https?|data|blob|file):\S*\s*$/i;
 
 // Past this the chat soon condenses its earlier messages, so the meter warns.
 const NEARLY_FULL = 0.8;
@@ -117,12 +128,17 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       onCompact,
       commands = [],
       error = null,
+      photo = null,
+      photoPreparing = false,
+      onAttachPhoto,
+      onRemovePhoto,
     },
     ref
   ) {
     const t = useTranslation();
     const menuId = useId();
     const errorId = useId();
+    const picker = useRef<HTMLInputElement>(null);
     const empty = !value.trim();
     const [highlight, setHighlight] = useState(0);
     // Escape closes the menu until the reader types again.
@@ -179,6 +195,54 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
       }
     }
 
+    function onPaste(event: ClipboardEvent<HTMLTextAreaElement>): void {
+      const image = Array.from(event.clipboardData.files).find((file) =>
+        file.type.startsWith('image/')
+      );
+      // Copied cells carry a picture of themselves, and their text wins. A copied web image carries its address.
+      const text = event.clipboardData.getData('text/plain');
+      if (!image || !onAttachPhoto || (text !== '' && !ONE_ADDRESS.test(text))) return;
+      event.preventDefault();
+      onAttachPhoto(image);
+    }
+
+    const photoButton = onAttachPhoto && (
+      <>
+        <IconButton
+          type="button"
+          aria-label={t('askAi.photo.add')}
+          title={t('askAi.photo.add')}
+          className={cn(
+            'flex-none text-content-secondary',
+            touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg'
+          )}
+          onClick={() => picker.current?.click()}
+        >
+          <Glyph
+            paths={[
+              'M2 5.5h2.5L6 3.5h4l1.5 2H14v7H2z',
+              'M10.25 9a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 1 1 4.5 0',
+            ]}
+            className="h-4 w-4 stroke-[1.6]"
+          />
+        </IconButton>
+        {/* The labelled button above is the control; this field only opens the picker. */}
+        <input
+          ref={picker}
+          type="file"
+          accept="image/*"
+          hidden
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) onAttachPhoto(file);
+            event.target.value = '';
+          }}
+        />
+      </>
+    );
+
     return (
       <form
         className={cn('relative flex-none', touch ? 'px-3 pt-2.5 pb-3' : 'px-4 pt-3 pb-3.5')}
@@ -220,6 +284,42 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             ))}
           </ul>
         )}
+        {(photo !== null || photoPreparing) && (
+          <div className="mb-2 flex animate-fade-in items-center gap-2.5 rounded-xl border border-stroke-subtle bg-surface p-1.5 pr-2 text-xs text-content-secondary">
+            {photo !== null && !photoPreparing ? (
+              <img
+                src={`data:image/jpeg;base64,${photo.data}`}
+                alt={t('askAi.photo.alt')}
+                className="h-10 w-10 flex-none rounded-lg object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="h-10 w-10 flex-none animate-pulse rounded-lg bg-surface-elevated motion-reduce:animate-none"
+              />
+            )}
+            <span className="min-w-0 flex-1 truncate">
+              {photo !== null && !photoPreparing
+                ? t('askAi.photo.size', {
+                    width: String(photo.width),
+                    height: String(photo.height),
+                  })
+                : t('askAi.photo.preparing')}
+            </span>
+            {onRemovePhoto && (
+              <IconButton
+                type="button"
+                size="sm"
+                aria-label={t('askAi.photo.remove')}
+                title={t('askAi.photo.remove')}
+                className="h-7 w-7 flex-none text-content-tertiary"
+                onClick={onRemovePhoto}
+              >
+                <Glyph paths={['M4.5 4.5l7 7M11.5 4.5l-7 7']} className="h-3.5 w-3.5" />
+              </IconButton>
+            )}
+          </div>
+        )}
         <div
           data-focus-ring
           className={cn(
@@ -244,6 +344,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
               /
             </Button>
           )}
+          {photoButton}
           <Textarea
             ref={ref}
             value={value}
@@ -262,6 +363,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             )}
             onChange={(event) => change(event.target.value)}
             onKeyDown={onKey}
+            onPaste={onPaste}
           />
           {working ? (
             <Button
@@ -287,7 +389,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
               aria-label={t('askAi.send')}
               title={t('askAi.send')}
               variant={empty ? 'secondary' : 'primary'}
-              disabled={empty}
+              disabled={empty || photoPreparing}
               className={cn(
                 'flex-none border-0 p-0',
                 touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg',

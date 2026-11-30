@@ -136,6 +136,13 @@ export function AskAiAnswer({
             {t('askAi.inTool', { tool: t(TOOL_NAMES[mode]) })}
           </span>
         )}
+        {exchange.photo && (
+          <img
+            src={`data:image/jpeg;base64,${exchange.photo.data}`}
+            alt={t('askAi.photo.alt')}
+            className="max-h-32 max-w-full rounded-[12px] border border-stroke object-contain"
+          />
+        )}
         <p className="w-fit rounded-[12px_12px_4px_12px] border border-stroke bg-surface-elevated px-3 py-2 text-sm leading-5 break-words whitespace-pre-wrap text-content">
           {exchange.question}
         </p>
@@ -283,12 +290,14 @@ export function AskAiAnswer({
               </svg>
             </IconButton>
           )}
-          {/* Its question asked again could apply the same changes again. */}
-          {last && (!exchange.applied || exchange.notice === 'appliedRetry') && (
-            <Button size="sm" variant="ghost" onClick={onRetry}>
-              {t('askAi.retry')}
-            </Button>
-          )}
+          {/* Its question asked again could apply the same changes again, or go without its photo. */}
+          {last &&
+            !exchange.photoGone &&
+            (!exchange.applied || exchange.notice === 'appliedRetry') && (
+              <Button size="sm" variant="ghost" onClick={onRetry}>
+                {t('askAi.retry')}
+              </Button>
+            )}
           {exchange.traceId && exchange.status === 'done' && (
             <>
               <IconButton

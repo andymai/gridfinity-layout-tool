@@ -5,10 +5,12 @@ import type { Conversation, StoredTurn } from './history';
 import type {
   BrowserCall,
   CallResult,
+  AskPhoto,
   Exchange,
   NoticeCode,
   PreparedCall,
   RequestAnswer,
+  SessionState,
   Step,
 } from './sessionTypes';
 
@@ -32,6 +34,31 @@ export function errorNotice(status: number, code: unknown): NoticeCode {
   if (code === 'busy') return 'busy';
   return 'failed';
 }
+
+export function dropRequest(target: Exchange): void {
+  target.status = 'stopped';
+  target.request = null;
+  target.steps = target.steps.map((step) =>
+    step.state === 'waiting' ? { ...step, state: 'error' } : step
+  );
+}
+
+export async function failed(
+  state: Pick<SessionState, 'resting'>,
+  target: Exchange,
+  response: Response,
+  expired: boolean
+): Promise<void> {
+  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  if (body?.code === 'RESTING') state.resting = true;
+  target.status = 'error';
+  target.notice =
+    expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);
+}
+
+/** A photo as the server takes it, in an ask and in each resume of its turn. */
+export const photoField = (photo: AskPhoto | undefined) =>
+  photo === undefined ? {} : { photo: { mediaType: 'image/jpeg', data: photo.data } };
 
 export function isCall(value: unknown): value is BrowserCall {
   return (
@@ -68,13 +95,15 @@ export function exchange(
   id: number,
   question: string,
   page: string,
-  command?: AskCommand
+  command?: AskCommand,
+  photo?: AskPhoto
 ): Exchange {
   return {
     id,
     question,
     page,
     ...(command === undefined ? {} : { command }),
+    ...(photo === undefined ? {} : { photo }),
     text: '',
     thinking: '',
     steps: [],
@@ -118,6 +147,7 @@ export function restoredExchanges(
   }));
   const exchanges = chat.turns.map((turn) => ({
     ...exchange(nextId(), turn.question, turn.page, storedCommand(turn.command)),
+    ...(turn.photo === undefined ? {} : { photoGone: true as const }),
     text: answerText(turn),
     steps: changeCalls(turn).map(({ id, summary }) => ({
       id,

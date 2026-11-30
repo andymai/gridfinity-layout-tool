@@ -5,6 +5,7 @@ import { create } from 'zustand';
 const ALWAYS_KEY = 'gridfinity:ask-ai-reads-always';
 const CHAT_KEY = 'gridfinity:ask-ai-reads-chat';
 const APPLIED_KEY = 'gridfinity:ask-ai-applied-once';
+const PHOTOS_KEY = 'gridfinity:ask-ai-photos';
 
 function read(store: () => Storage, key: string): boolean {
   try {
@@ -33,6 +34,8 @@ interface AskAiPrefs {
   readonly readsChat: boolean;
   /** The reader applied a change once, so the change card no longer explains Apply. */
   readonly appliedOnce: boolean;
+  /** The reader agreed once, on this device, that photos go to Ask AI with their questions. */
+  readonly photosAllowed: boolean;
   readonly allowReadsForChat: () => void;
   readonly allowReadsAlways: () => void;
   /** Back to a card for each read. */
@@ -40,12 +43,14 @@ interface AskAiPrefs {
   /** A new chat asks again, unless the reader chose Always allow. */
   readonly newChat: () => void;
   readonly markApplied: () => void;
+  readonly allowPhotos: () => void;
 }
 
 export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
   readsAlways: read(local, ALWAYS_KEY),
   readsChat: read(session, CHAT_KEY),
   appliedOnce: read(local, APPLIED_KEY),
+  photosAllowed: read(local, PHOTOS_KEY),
   allowReadsForChat: () => {
     write(session, CHAT_KEY, true);
     set({ readsChat: true });
@@ -67,16 +72,21 @@ export const useAskAiPrefs = create<AskAiPrefs>()((set) => ({
     write(local, APPLIED_KEY, true);
     set({ appliedOnce: true });
   },
+  allowPhotos: () => {
+    write(local, PHOTOS_KEY, true);
+    set({ photosAllowed: true });
+  },
 }));
 
 // Always allow holds for the whole browser, so another tab's choice, or a
 // cleared store, reaches this tab too. For this chat stays with this tab.
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key !== null && event.key !== ALWAYS_KEY && event.key !== APPLIED_KEY) return;
+    if (event.key !== null && ![ALWAYS_KEY, APPLIED_KEY, PHOTOS_KEY].includes(event.key)) return;
     useAskAiPrefs.setState({
       readsAlways: read(local, ALWAYS_KEY),
       appliedOnce: read(local, APPLIED_KEY),
+      photosAllowed: read(local, PHOTOS_KEY),
     });
   });
 }
