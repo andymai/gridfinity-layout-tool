@@ -1148,7 +1148,8 @@ const en: Record<string, string> = {
   'settings.stlSearchHint': 'Choose which sites to search for Gridfinity STL files:',
   'settings.privacy': 'Privacy',
   'settings.helpImprove': 'Help improve suggestions',
-  'settings.helpImproveHint': 'Share bin sizes and placement patterns (no personal data)',
+  'settings.helpImproveHint':
+    'Share app usage, errors and Ask AI chats with PostHog. A chat holds what you type, and that can include personal data.',
   'settings.browserPrivacySignal':
     'Analytics disabled based on your browser privacy setting. You can override this below.',
   'settings.toggleUsageData': 'Toggle usage data collection',

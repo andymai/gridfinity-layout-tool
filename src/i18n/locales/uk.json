@@ -4865,7 +4865,7 @@
   "settings.groups.defaults": "Значення за замовчуванням",
   "settings.groups.preferences": "Налаштування",
   "settings.helpImprove": "Допомогти покращити пропозиції",
-  "settings.helpImproveHint": "Поділитися розмірами та шаблонами розміщення бінів (без особистих даних)",
+  "settings.helpImproveHint": "Ділитися з PostHog даними про використання застосунку, помилками та чатами Ask AI. Чат містить те, що ви вводите, і це може включати особисті дані.",
   "settings.highContrast": "Висока контрастність",
   "settings.highContrastHint": "Посилити межі, кільця фокуса та контраст тексту",
   "settings.infillPercent": "Заповнення",

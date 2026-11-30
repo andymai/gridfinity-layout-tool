@@ -4661,7 +4661,7 @@
   "settings.groups.defaults": "Standaardwaarden",
   "settings.groups.preferences": "Voorkeuren",
   "settings.helpImprove": "Help suggesties verbeteren",
-  "settings.helpImproveHint": "Deel bin formaten en plaatsingspatronen (geen persoonlijke gegevens)",
+  "settings.helpImproveHint": "Deel app-gebruik, fouten en Ask AI-chats met PostHog. Een chat bevat wat u typt, en dat kan persoonsgegevens omvatten.",
   "settings.highContrast": "Hoog contrast",
   "settings.highContrastHint": "Randen, focusringen en tekstcontrast versterken",
   "settings.infillPercent": "Vulling",

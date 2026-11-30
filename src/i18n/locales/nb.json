@@ -4661,7 +4661,7 @@
   "settings.groups.defaults": "Standardverdier",
   "settings.groups.preferences": "Innstillinger",
   "settings.helpImprove": "Hjelp med å forbedre forslag",
-  "settings.helpImproveHint": "Del bin-størrelser og plasseringsmønstre (ingen persondata)",
+  "settings.helpImproveHint": "Del appbruk, feil og Ask AI-chatter med PostHog. En chat inneholder det du skriver, og det kan omfatte personopplysninger.",
   "settings.highContrast": "Høy kontrast",
   "settings.highContrastHint": "Forsterk kanter, fokusringer og tekstkontrast",
   "settings.infillPercent": "Fyllingsgrad",

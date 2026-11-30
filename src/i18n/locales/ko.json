@@ -4559,7 +4559,7 @@
   "settings.groups.defaults": "기본값",
   "settings.groups.preferences": "환경 설정",
   "settings.helpImprove": "제안 개선에 도움 주기",
-  "settings.helpImproveHint": "수납통 크기와 배치 패턴 공유(개인 데이터 없음)",
+  "settings.helpImproveHint": "앱 사용 정보, 오류, Ask AI 채팅을 PostHog와 공유합니다. 채팅에는 입력한 내용이 담기며, 개인 데이터가 포함될 수 있습니다.",
   "settings.highContrast": "고대비",
   "settings.highContrastHint": "테두리, 포커스 링, 텍스트 대비 강화",
   "settings.infillPercent": "인필",

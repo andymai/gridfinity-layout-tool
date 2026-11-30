@@ -4559,7 +4559,7 @@
   "settings.groups.defaults": "デフォルト",
   "settings.groups.preferences": "環境設定",
   "settings.helpImprove": "提案の改善に協力",
-  "settings.helpImproveHint": "ビンサイズと配置パターンを共有(個人データは含まれません)",
+  "settings.helpImproveHint": "アプリの利用状況、エラー、Ask AI のチャットを PostHog と共有します。チャットには入力した内容が含まれ、個人データが含まれることもあります。",
   "settings.highContrast": "ハイコントラスト",
   "settings.highContrastHint": "境界線、フォーカスリング、テキストのコントラストを強化",
   "settings.infillPercent": "インフィル",
