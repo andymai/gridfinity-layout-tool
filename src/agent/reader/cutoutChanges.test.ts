@@ -364,7 +364,13 @@ describe('a tool set', () => {
 
   it('refuses a set that needs a larger bin, and names the design changes that make room', () => {
     const prepared = runWith(
-      stepping({ kind: 'grow', size: { width: 5, depth: 3 }, height: 7, fillHeld: false })
+      stepping({
+        kind: 'grow',
+        size: { width: 5, depth: 3 },
+        height: 7,
+        fillHeld: false,
+        topOffset: 0,
+      })
     );
     expect(prepared).toEqual({
       kind: 'refused',
@@ -386,7 +392,7 @@ describe('a tool set', () => {
       'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open" and set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}]. When the reader applies it, call propose_cutout_changes again with the same changes.'
     );
     expect(
-      runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false }))
+      runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false, topOffset: 0 }))
     ).toMatchObject({
       data: {
         reason: 'The set needs a bin 6 height units tall, and this tool does not resize the bin.',
@@ -395,7 +401,13 @@ describe('a tool set', () => {
     });
     expect(
       runWith(
-        stepping({ kind: 'grow', size: { width: 4, depth: 2 }, height: null, fillHeld: true })
+        stepping({
+          kind: 'grow',
+          size: { width: 4, depth: 2 },
+          height: null,
+          fillHeld: true,
+          topOffset: 0,
+        })
       )
     ).toMatchObject({
       data: {
@@ -407,18 +419,33 @@ describe('a tool set', () => {
     });
   });
 
-  it('names no design change when a taller bin would not deepen a fill held from the floor', () => {
+  it('keeps the fill top where it is when the bin grows taller under a fill held from the floor', () => {
     const prepared = runWith(
-      stepping({ kind: 'grow', size: { width: 5, depth: 3 }, height: 7, fillHeld: true })
+      stepping({
+        kind: 'grow',
+        size: { width: 5, depth: 3 },
+        height: 7,
+        fillHeld: true,
+        topOffset: 2,
+      })
     );
-    expect(prepared).toMatchObject({
+    expect(prepared).toEqual({
       kind: 'refused',
       data: {
+        outcome: 'refused',
         path: 'toolSet.1',
-        reason: expect.stringContaining('keeps its fill height from the floor'),
+        reason:
+          'The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin. This fill keeps its height from the floor, so the room also keeps cutoutConfig.topOffset, the fill top 2 mm under the rim: the fill then deepens with the bin.',
+        room: [
+          { path: 'width', value: 5 },
+          { path: 'depth', value: 3 },
+          { path: 'height', value: 7 },
+          { path: 'cutoutConfig.topOffset', value: 2 },
+        ],
       },
     });
-    expect(prepared).not.toHaveProperty('data.room');
+    if (prepared.kind !== 'refused') return;
+    expect(proposeCutoutChangesData.safeParse(prepared.data).success).toBe(true);
     expect(runWith(stepping({ kind: 'noRoom' }))).toMatchObject({
       data: { path: 'toolSet.1', reason: expect.stringContaining('No bin size') },
     });
