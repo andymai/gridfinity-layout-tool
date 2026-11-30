@@ -237,6 +237,36 @@ describe('a design change with a key that its setting does not have', () => {
     );
   });
 
+  it('decides null by what the designer fills in, not by the defaults for new bins', () => {
+    const tabbed = rules.migrate({
+      ...DEFAULT_BIN_PARAMS,
+      pullTab: { enabled: true, width: 30, height: 8 },
+    });
+    // The designer fills a pull tab's width in again, so the null would reset it.
+    expect(reason('pullTab.width', null, tabbed)).toMatch(/takes a value, not null/);
+    // A pull tab is optional, so null removes it, even when the defaults for new bins hold one.
+    const withTab = designRules({
+      defaults: () => ({ ...DEFAULT_BIN_PARAMS, pullTab: { enabled: true, width: 30, height: 8 } }),
+      t: (key) => key,
+    });
+    const removed = prepareDesignChanges(
+      tabbed,
+      { summary: 'Remove it', target: 'open', set: [{ path: 'pullTab', value: null }] },
+      withTab
+    );
+    expect(removed.kind).toBe('preview');
+    if (removed.kind === 'preview') expect(removed.params.pullTab).toBeUndefined();
+    // A nullable key goes back to null.
+    const wide = rules.migrate({
+      ...DEFAULT_BIN_PARAMS,
+      walls: {
+        ...DEFAULT_BIN_PARAMS.walls,
+        front: { ...DEFAULT_BIN_PARAMS.walls.front, enabled: true, widthMm: 20 },
+      },
+    });
+    expect(reason('walls.front.widthMm', null, wide)).toBe('preview');
+  });
+
   it('takes a plain value where the setting also takes one, such as one lip color', () => {
     expect(reason('featureColors.lip', '#336699')).not.toMatch(
       /holds (a single value|a list|an object of settings)|is not a bin design setting/
