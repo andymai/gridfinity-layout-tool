@@ -440,12 +440,15 @@ const newDesignSubject: HostileSubject = {
   retarget: undefined,
 };
 
-/** A solid design with two pockets on its floor, for pocket changes. */
+/** A solid design with two pockets on its floor and room for a tool set, for pocket changes. */
 async function openPockets(): Promise<void> {
   await openDesign();
   const params = useDesignerStore.getState().params;
   const pocket = { rotation: 0, cornerRadius: 0, label: '', groupId: null, cutDepth: 5 };
   useDesignerStore.getState().setParams({
+    width: 6,
+    depth: 5,
+    height: 8,
     style: 'solid',
     base: { ...params.base, solid: true },
     cutouts: [
@@ -466,6 +469,10 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.label', value: 'Bits' },
     { path: 'new.1', value: { shape: 'rectangle', x: 2, y: 20, width: 10, depth: 8 } },
     { path: 'p2', value: null },
+    {
+      path: 'toolSet.1',
+      value: { family: 'combinationWrench', units: 'metric', sizes: ['8', '10'] },
+    },
   ],
   named: settingNamed,
   at: pathOf,
@@ -478,7 +485,7 @@ const cutoutSubject: HostileSubject = {
     { path: 'p1.cutDepth' },
   ],
   lists: [],
-  objects: ['new.1'],
+  objects: ['new.1', 'toolSet.1'],
   scalars: ['p1.x', 'p1.label'],
   texts: ['p1.label'],
   input: settingsInput({}),

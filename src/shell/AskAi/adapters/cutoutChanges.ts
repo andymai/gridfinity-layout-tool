@@ -37,12 +37,14 @@ function rulesFor(callId: string): CutoutRules {
   newIds.set(callId, ids);
   let next = 0;
   const base = cutoutRulesNow();
+  const stable = (make: () => string) => (): string => {
+    if (next === ids.length) ids.push(make());
+    return ids[next++];
+  };
   return {
     ...base,
-    newId: () => {
-      if (next === ids.length) ids.push(base.newId());
-      return ids[next++];
-    },
+    newId: stable(() => base.newId()),
+    newSetId: stable(() => base.newSetId()),
   };
 }
 

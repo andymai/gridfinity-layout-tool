@@ -5990,6 +5990,7 @@
   "askAi.change.newDesign": "Nytt design: «{name}»",
   "askAi.change.previewingPockets": "Beholderdesigneren viser endringen, og utskjæringsredigereren markerer lommene som spøkelser.",
   "askAi.pockets.add": "Legg til {pocket}, {place}",
+  "askAi.pockets.addSet": "Legg til et verktøysett: {set}",
   "askAi.pockets.remove": "Fjern {pocket}, {place}",
   "askAi.pockets.change": "Endre {pocket}, {place}",
   "askAi.pockets.named": "{shape} «{label}»",

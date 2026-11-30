@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
-import type { CutoutRules } from './cutoutChanges';
+import type { CutoutRules, ToolSetStep } from './cutoutChanges';
 
 type Settings = Record<string, unknown>;
 type Pocket = {
@@ -36,9 +38,27 @@ const rules: CutoutRules = {
     cutouts: list(params).map((p) => (p.id === id ? { ...p, ...patch } : p)),
   }),
   remove: (params, id) => ({ ...params, cutouts: list(params).filter((p) => p.id !== id) }),
+  // A set of one pocket and its engraved size for each tool, as the editor places a set that fits.
+  toolSet: (params, spec, ids) => ({
+    kind: 'placed',
+    params: {
+      ...params,
+      cutouts: [
+        ...list(params),
+        ...spec.sizes.flatMap((size) => [
+          { id: ids.partId(), shape: 'path', x: 60, y: 5, parentGroups: [ids.setId], size },
+          { id: ids.partId(), shape: 'text', x: 60, y: 30, parentGroups: [ids.setId], size },
+        ]),
+      ],
+      cutoutToolSets: { [ids.setId]: spec },
+    },
+  }),
   newId: () => 'n1',
+  newSetId: () => 'S1',
   floor: () => ({ width: 80, depth: 40, fillMm: 20 }),
 };
+
+const stepping = (step: ToolSetStep): CutoutRules => ({ ...rules, toolSet: () => step });
 
 const open: Settings = {
   cutouts: [
@@ -212,5 +232,151 @@ describe('prepareCutoutChanges', () => {
   it('gives no rows for a change that leaves the floor as it is', () => {
     const same = run([{ path: 'p1.x', value: 5 }]);
     expect(same).toMatchObject({ kind: 'preview', rows: [] });
+  });
+});
+
+describe('a tool set', () => {
+  const wrenches = { family: 'combinationWrench', units: 'metric', sizes: ['10', '13'] };
+  const runWith = (with_: CutoutRules, value: unknown = wrenches) =>
+    prepareCutoutChanges(
+      open,
+      { summary: 'Add wrenches', set: [{ path: 'toolSet.1', value }] },
+      with_
+    );
+
+  it("adds the set with the editor's defaults, and lists its recipe once beside its parts", () => {
+    let asked: ToolSetSpec | null = null;
+    let n = 0;
+    const counting: CutoutRules = {
+      ...rules,
+      newId: () => `part${++n}`,
+      toolSet: (params, spec, ids) => {
+        asked = spec;
+        return rules.toolSet(params, spec, ids);
+      },
+    };
+    const done = runWith(counting);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(asked).toEqual({
+      family: 'combinationWrench',
+      units: 'metric',
+      sizes: ['10', '13'],
+      style: 'flat',
+      clearanceMm: 0.4,
+      labelSizeMm: 5,
+      fingerChannel: true,
+    });
+    expect(done.rows.map((r) => [r.kind, r.id])).toEqual([
+      ['add', 'part1'],
+      ['add', 'part2'],
+      ['add', 'part3'],
+      ['add', 'part4'],
+    ]);
+    expect(Object.keys(done.patch).sort()).toEqual(['cutoutToolSets', 'cutouts']);
+    expect(done.changes.at(-1)).toEqual({ path: 'cutoutToolSets.S1', from: null, to: asked });
+  });
+
+  it('refuses sizes that the catalog does not make, a size named twice, and a field of the set', () => {
+    expect(runWith(rules, { ...wrenches, sizes: ['10', '20'] })).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'toolSet.1',
+        reason:
+          'The metric catalog has no size "20". Its sizes are 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 24.',
+      },
+    });
+    expect(runWith(rules, { ...wrenches, sizes: ['10', '10'] })).toMatchObject({
+      data: { path: 'toolSet.1', reason: 'sizes names "10" twice.' },
+    });
+    expect(runWith(rules, { ...wrenches, units: 'sae' })).toMatchObject({
+      data: { reason: expect.stringContaining('The sae catalog has no size "10"') },
+    });
+    expect(runWith(rules, { ...wrenches, family: 'socket' })).toMatchObject({
+      data: { path: 'toolSet.1', reason: expect.stringContaining('family') },
+    });
+    const field = prepareCutoutChanges(
+      open,
+      { summary: 'S', set: [{ path: 'toolSet.1.sizes', value: ['10'] }] },
+      rules
+    );
+    expect(field).toMatchObject({
+      data: { path: 'toolSet.1.sizes', reason: expect.stringContaining('whole') },
+    });
+    const twice = prepareCutoutChanges(
+      open,
+      {
+        summary: 'S',
+        set: [
+          { path: 'toolSet.1', value: wrenches },
+          { path: 'toolSet.1', value: wrenches },
+        ],
+      },
+      rules
+    );
+    expect(twice).toMatchObject({ data: { reason: expect.stringContaining('already') } });
+  });
+
+  it('refuses a set that needs a larger bin, and names the design changes that make room', () => {
+    const prepared = runWith(
+      stepping({ kind: 'grow', size: { width: 5, depth: 3 }, height: 7, fillHeld: false })
+    );
+    expect(prepared).toEqual({
+      kind: 'refused',
+      data: {
+        outcome: 'refused',
+        path: 'toolSet.1',
+        reason:
+          'The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.',
+        room: [
+          { path: 'width', value: 5 },
+          { path: 'depth', value: 3 },
+          { path: 'height', value: 7 },
+        ],
+      },
+    });
+    if (prepared.kind !== 'refused') return;
+    expect(proposeCutoutChangesData.safeParse(prepared.data).success).toBe(true);
+    expect(formatProposeCutoutChanges(prepared.data, 'Add wrenches')).toBe(
+      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open" and set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}]. When the reader applies it, call propose_cutout_changes again with the same changes.'
+    );
+    expect(
+      runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false }))
+    ).toMatchObject({
+      data: {
+        reason: 'The set needs a bin 6 height units tall, and this tool does not resize the bin.',
+        room: [{ path: 'height', value: 6 }],
+      },
+    });
+    expect(
+      runWith(
+        stepping({ kind: 'grow', size: { width: 4, depth: 2 }, height: null, fillHeld: true })
+      )
+    ).toMatchObject({
+      data: {
+        room: [
+          { path: 'width', value: 4 },
+          { path: 'depth', value: 2 },
+        ],
+      },
+    });
+  });
+
+  it('names no design change when a taller bin would not deepen a fill held from the floor', () => {
+    const prepared = runWith(
+      stepping({ kind: 'grow', size: { width: 5, depth: 3 }, height: 7, fillHeld: true })
+    );
+    expect(prepared).toMatchObject({
+      kind: 'refused',
+      data: {
+        path: 'toolSet.1',
+        reason: expect.stringContaining('keeps its fill height from the floor'),
+      },
+    });
+    expect(prepared).not.toHaveProperty('data.room');
+    expect(runWith(stepping({ kind: 'noRoom' }))).toMatchObject({
+      data: { path: 'toolSet.1', reason: expect.stringContaining('No bin size') },
+    });
+    expect(runWith(stepping({ kind: 'empty' }))).toMatchObject({ data: { path: 'toolSet.1' } });
   });
 });

@@ -94,13 +94,16 @@ export {
   SIZED_POCKET_SHAPES,
   formatProposeCutoutChanges,
   newPocket,
+  newToolSet,
   proposeCutoutChangesData,
   proposeCutoutChangesInput,
 } from './cutoutChanges';
 export type {
   NewPocket,
+  NewToolSet,
   ProposeCutoutChangesData,
   ProposeCutoutChangesInput,
+  RoomChange,
 } from './cutoutChanges';
 export { binSizeForInput, printEstimateInput, splitPlanInput } from './calculators';
 export { askCommand } from './commands';

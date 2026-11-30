@@ -5990,6 +5990,7 @@
   "askAi.change.newDesign": "Nieuw ontwerp: ‘{name}’",
   "askAi.change.previewingPockets": "De bakontwerper toont de wijziging, en de uitsnede-editor markeert de vakken als spoken.",
   "askAi.pockets.add": "{pocket} toevoegen, {place}",
+  "askAi.pockets.addSet": "Gereedschapsset toevoegen: {set}",
   "askAi.pockets.remove": "{pocket} verwijderen, {place}",
   "askAi.pockets.change": "{pocket} wijzigen, {place}",
   "askAi.pockets.named": "{shape} ‘{label}’",

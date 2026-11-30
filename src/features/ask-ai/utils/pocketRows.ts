@@ -1,6 +1,8 @@
 import type { SettingDiff } from '@/agent/reader/baseplateChanges';
 import type { TFunction } from '@/i18n';
 import type { CutoutArrayConfig } from '@/shared/types/bin';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
+import { sizeEntries, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 
 /** One pocket that a change adds, changes or removes, as the card lists it. */
@@ -123,11 +125,85 @@ function repeatOf(pocket: Pocket, t: TFunction): string[] {
   return count > 1 ? [t('askAi.pockets.repeat', { count })] : [];
 }
 
+const SET_PATH = 'cutoutToolSets.';
+
+const isRecipe = (value: unknown): value is ToolSetSpec =>
+  isPocket(value) &&
+  Array.isArray(value.sizes) &&
+  (value.units === 'metric' || value.units === 'sae') &&
+  typeof value.family === 'string' &&
+  Object.hasOwn(TOOL_FAMILIES, value.family);
+
+/** One line for a new tool set, named as the editor names it, with the choices of its recipe. */
+function setRow(
+  id: string,
+  spec: ToolSetSpec,
+  parts: readonly Pocket[],
+  t: TFunction
+): PocketChangeRow {
+  const sizes = sizeEntries(TOOL_FAMILIES[spec.family], spec.units, spec.sizes).map((e) => e.key);
+  const range = { from: sizes.at(0) ?? '', to: sizes.at(-1) ?? '' };
+  const set = t(
+    spec.units === 'metric'
+      ? 'binDesigner.toolSets.groupNameMetric'
+      : 'binDesigner.toolSets.groupNameSae',
+    range
+  );
+  return {
+    key: `${SET_PATH}${id}`,
+    text: t('askAi.pockets.addSet', { set }),
+    details: [
+      `${t('binDesigner.toolSets.sizes')}: ${sizes.join(', ')}`,
+      `${t('binDesigner.toolSets.clearance')}: ${valueOf(spec.clearanceMm, ' mm')}`,
+      ...(spec.labelSizeMm > 0
+        ? [`${t('binDesigner.toolSets.engraveSizes')}: ${valueOf(spec.labelSizeMm, ' mm')}`]
+        : []),
+      // The generator drops the channel when the handles share no stretch.
+      ...(parts.some((part) => part.toolSetPart === 'channel')
+        ? [t('binDesigner.toolSets.fingerChannel')]
+        : []),
+    ],
+  };
+}
+
 /** The card's lines for pocket changes: what each pocket gains, loses or becomes. */
 export function pocketRows(changes: readonly SettingDiff[], t: TFunction): PocketChangeRow[] {
+  const recipes = new Map(
+    changes.flatMap((change) =>
+      change.path.startsWith(SET_PATH) && change.from === null && isRecipe(change.to)
+        ? [[change.path.slice(SET_PATH.length), change.to] as const]
+        : []
+    )
+  );
+  const setOf = (pocket: Pocket | null): string | undefined => {
+    const groups: unknown = pocket?.parentGroups;
+    if (!Array.isArray(groups)) return undefined;
+    return (groups as unknown[]).find((g): g is string => typeof g === 'string' && recipes.has(g));
+  };
+  const added = changes.flatMap((change) =>
+    change.from === null && isPocket(change.to) && !change.path.startsWith(SET_PATH)
+      ? [change.to]
+      : []
+  );
+  const shown = new Set<string>();
   return changes.flatMap((change): PocketChangeRow[] => {
+    if (change.path.startsWith(SET_PATH)) return [];
     const before = isPocket(change.from) ? change.from : null;
     const after = isPocket(change.to) ? change.to : null;
+    const set = before === null ? setOf(after) : undefined;
+    if (set !== undefined) {
+      const spec = recipes.get(set);
+      if (shown.has(set) || spec === undefined) return [];
+      shown.add(set);
+      return [
+        setRow(
+          set,
+          spec,
+          added.filter((part) => setOf(part) === set),
+          t
+        ),
+      ];
+    }
     if (before === null && after !== null) {
       const text = t('askAi.pockets.add', { pocket: nameOf(after, t), place: placeOf(after, t) });
       return [{ key: change.path, text, details: addedDetails(after, t) }];

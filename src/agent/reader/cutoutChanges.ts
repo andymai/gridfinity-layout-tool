@@ -3,16 +3,37 @@ import {
   POCKET_FIELDS,
   SIZED_POCKET_SHAPES,
   newPocket,
+  newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { NewPocket, ProposeCutoutChangesData } from '@/agent/contract';
+import type { NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
+import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import {
+  DEFAULT_TOOL_SET_CLEARANCE_MM,
+  DEFAULT_TOOL_SET_LABEL_MM,
+  type ToolSetSpec,
+} from '@/shared/types/toolSet';
 import type { SettingDiff } from './baseplateChanges';
 import type { DesignRules } from './designChanges';
 import { issueRefusal, sameSettings } from './settingsPatch';
 
 type Settings = Record<string, unknown>;
 type Field = (typeof POCKET_FIELDS)[number];
+
+/** What the cutout editor's Add a tool set would do to the design. */
+export type ToolSetStep =
+  | { readonly kind: 'placed'; readonly params: Settings }
+  | {
+      readonly kind: 'grow';
+      /** The bin size in grid units, and the height in height units, that the set needs. */
+      readonly size: { readonly width: number; readonly depth: number } | null;
+      readonly height: number | null;
+      /** The fill keeps its height from the floor, so a taller bin alone does not deepen it. */
+      readonly fillHeld: boolean;
+    }
+  | { readonly kind: 'noRoom' }
+  | { readonly kind: 'empty' };
 
 /** The cutout editor's own steps on a design, given to the preparer. */
 export interface CutoutRules {
@@ -23,7 +44,14 @@ export interface CutoutRules {
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
   /** The design after the editor removes one pocket, with the groups and models that it leaves. */
   remove(params: Settings, id: string): Settings;
+  /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
+  toolSet(
+    params: Settings,
+    spec: ToolSetSpec,
+    ids: { readonly setId: string; readonly partId: () => string }
+  ): ToolSetStep;
   newId(): string;
+  newSetId(): string;
   /** The floor inside the walls and the fill above it, in mm. */
   floor(params: Settings): {
     readonly width: number;
@@ -52,20 +80,34 @@ export type PreparedCutouts =
     }
   | { readonly kind: 'refused'; readonly data: ProposeCutoutChangesData };
 
-const refused = (path: string | null, reason: string): PreparedCutouts => ({
+const refused = (
+  path: string | null,
+  reason: string,
+  room?: readonly RoomChange[]
+): PreparedCutouts => ({
   kind: 'refused',
-  data: { outcome: 'refused', path, reason },
+  data: { outcome: 'refused', path, reason, ...(room ? { room: [...room] } : {}) },
 });
+
+type Step =
+  | { readonly params: Settings }
+  | { readonly path: string; readonly reason: string; readonly room?: readonly RoomChange[] };
 
 // The settings that the cutout editor writes when pockets come and go.
 const CUTOUT_KEYS = ['cutouts', 'cutoutGroupNames', 'cutoutToolSets', 'meshAssets'] as const;
 const SIZED: ReadonlySet<string> = new Set(SIZED_POCKET_SHAPES);
 const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label', 'cutDepth']);
 const NEW_HEAD = /^new\.[1-9][0-9]?$/;
+const TOOL_SET_HEAD = /^toolSet\.[1-9][0-9]?$/;
 const FIELDS: ReadonlySet<string> = new Set(POCKET_FIELDS);
 
 const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
+
+const recipesOf = (params: Settings): Readonly<Record<string, unknown>> =>
+  params.cutoutToolSets !== null && typeof params.cutoutToolSets === 'object'
+    ? (params.cutoutToolSets as Record<string, unknown>)
+    : {};
 
 const find = (params: Settings, id: string): Cutout | undefined =>
   cutoutsOf(params).find((c) => c.id === id);
@@ -141,14 +183,107 @@ function placeProblem(pocket: Cutout, earlier: Cutout | undefined, floor: Floor)
   return null;
 }
 
+const parseReason = (
+  issue: { path: PropertyKey[]; message: string } | undefined,
+  subject: string,
+  fallback: string
+): string => `${issue?.path.join('.') ?? subject}: ${issue?.message ?? fallback}`;
+
+/** Why the sizes are not a set the catalog makes, or null when they are. */
+function catalogProblem(spec: ToolSetSpec): string | null {
+  const twice = spec.sizes.find((size, i) => spec.sizes.indexOf(size) !== i);
+  if (twice !== undefined) return `sizes names ${JSON.stringify(twice)} twice.`;
+  const keys = TOOL_FAMILIES[spec.family].table[spec.units].map((entry) => entry.key);
+  const unknown = spec.sizes.find((size) => !keys.includes(size));
+  if (unknown === undefined) return null;
+  return `The ${spec.units} catalog has no size ${JSON.stringify(unknown)}. Its sizes are ${keys.join(', ')}.`;
+}
+
+/** The refusal for a set that needs a larger bin, with the settings that make room when the design tool can set them. */
+function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
+  if (step.height !== null && step.fillHeld) {
+    return {
+      path,
+      reason:
+        "The deepest pocket needs a deeper fill, and this design keeps its fill height from the floor, so a taller bin does not deepen it. The cutout editor's Add a tool set raises the bin and the fill together.",
+    };
+  }
+  const room: RoomChange[] = [
+    ...(step.size
+      ? [
+          { path: 'width' as const, value: step.size.width },
+          { path: 'depth' as const, value: step.size.depth },
+        ]
+      : []),
+    ...(step.height === null ? [] : [{ path: 'height' as const, value: step.height }]),
+  ];
+  const size = step.size ? `${step.size.width} x ${step.size.depth} grid units` : null;
+  const height = step.height === null ? null : `${step.height} height units tall`;
+  const needs = [size, height].filter((part) => part !== null).join(', ');
+  return {
+    path,
+    reason: `The set needs a bin ${needs}, and this tool does not resize the bin.`,
+    room,
+  };
+}
+
+function addToolSet(
+  params: Settings,
+  path: string,
+  head: string,
+  value: unknown,
+  rules: CutoutRules,
+  added: Map<string, string>
+): Step {
+  if (path !== head) return { path, reason: `Set the whole tool set at ${head}, as one object.` };
+  if (added.has(head))
+    return { path, reason: `${head} already names a new tool set in these changes.` };
+  const parsed = newToolSet.safeParse(value);
+  if (!parsed.success)
+    return {
+      path,
+      reason: parseReason(parsed.error.issues.at(0), 'the tool set', 'not a tool set'),
+    };
+  const spec: ToolSetSpec = {
+    family: parsed.data.family,
+    units: parsed.data.units,
+    sizes: parsed.data.sizes,
+    style: 'flat',
+    clearanceMm: parsed.data.clearanceMm ?? DEFAULT_TOOL_SET_CLEARANCE_MM,
+    labelSizeMm: parsed.data.labelSizeMm ?? DEFAULT_TOOL_SET_LABEL_MM,
+    fingerChannel: parsed.data.fingerChannel ?? true,
+  };
+  const problem = catalogProblem(spec);
+  if (problem !== null) return { path, reason: problem };
+  const setId = rules.newSetId();
+  added.set(head, setId);
+  const step = rules.toolSet(params, spec, { setId, partId: () => rules.newId() });
+  switch (step.kind) {
+    case 'placed':
+      return { params: step.params };
+    case 'grow':
+      return growStep(path, step);
+    case 'noRoom':
+      return {
+        path,
+        reason:
+          'No bin size that the designer allows holds this set beside the other pockets. Propose fewer sizes, or make room on the floor.',
+      };
+    case 'empty':
+      return { path, reason: 'The catalog has no outline for these sizes.' };
+  }
+}
+
 function applyChange(
   params: Settings,
   path: string,
   value: unknown,
   rules: CutoutRules,
   added: Map<string, string>
-): { readonly params: Settings } | { readonly path: string; readonly reason: string } {
+): Step {
   const parts = path.split('.');
+  const set = parts.slice(0, 2).join('.');
+  if (TOOL_SET_HEAD.test(set)) return addToolSet(params, path, set, value, rules, added);
   const isNew = NEW_HEAD.test(parts.slice(0, 2).join('.'));
   const head = isNew ? parts.slice(0, 2).join('.') : parts[0];
   const field = isNew ? parts.at(2) : parts.at(1);
@@ -158,13 +293,8 @@ function applyChange(
     if (added.has(head))
       return { path, reason: `${head} already names a new pocket in these changes.` };
     const pocket = newPocket.safeParse(value);
-    if (!pocket.success) {
-      const issue = pocket.error.issues.at(0);
-      return {
-        path,
-        reason: `${issue?.path.join('.') ?? 'the pocket'}: ${issue?.message ?? 'not a pocket'}`,
-      };
-    }
+    if (!pocket.success)
+      return { path, reason: parseReason(pocket.error.issues.at(0), 'the pocket', 'not a pocket') };
     const id = rules.newId();
     added.set(head, id);
     return { params: rules.add(params, pocket.data, id) };
@@ -219,7 +349,7 @@ export function prepareCutoutChanges(
   try {
     for (const change of parsed.data.set) {
       const step = applyChange(params, change.path, change.value, rules, added);
-      if ('reason' in step) return refused(step.path, step.reason);
+      if ('reason' in step) return refused(step.path, step.reason, step.room);
       params = step.params;
     }
   } catch {
@@ -273,10 +403,14 @@ export function prepareCutoutChanges(
       after[key],
     ])
   );
-  const changes = rows.map((row) => ({
-    path: `cutouts.${row.id}`,
-    from: row.before,
-    to: row.after,
-  }));
+  // A new set's recipe goes with its parts, so the card names the set once.
+  const recipesBefore = recipesOf(open);
+  const recipes = Object.entries(recipesOf(after))
+    .filter(([id]) => !Object.hasOwn(recipesBefore, id))
+    .map(([id, spec]) => ({ path: `cutoutToolSets.${id}`, from: null, to: spec }));
+  const changes = [
+    ...rows.map((row) => ({ path: `cutouts.${row.id}`, from: row.before, to: row.after })),
+    ...recipes,
+  ];
   return { kind: 'preview', params: after, patch: stored, rows, changes };
 }

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { TOOL_SET_LIMITS } from '@/shared/types/toolSet';
+import type { ToolFamilyId, ToolUnits } from '@/shared/types/toolSet';
 import { isBoundedJson } from './designReader';
 
 /**
@@ -31,8 +33,9 @@ const mm = (max: number, min = 0) => z.number().min(min).max(max);
 /** The fields of a pocket that a change can set. */
 export const POCKET_FIELDS = ['x', 'y', 'width', 'depth', 'rotation', 'cutDepth', 'label'] as const;
 
-// A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, then at most one field.
-export const CUTOUT_CHANGE_PATH = /^(new\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
+// A pocket id from read_my_cutouts (letters, digits, - and _), new.<n> or toolSet.<n>, then at most one field.
+export const CUTOUT_CHANGE_PATH =
+  /^((?:new|toolSet)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
 
 export const cutoutChange = z
   .object({
@@ -68,6 +71,42 @@ export const newPocket = z
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
 
+const FAMILIES = ['combinationWrench'] as const satisfies readonly ToolFamilyId[];
+const UNITS = ['metric', 'sae'] as const satisfies readonly ToolUnits[];
+
+/** A new tool set, as `toolSet.<n>` takes it: the cutout editor's Add a tool set, with its defaults. */
+export const newToolSet = z
+  .object({
+    family: z.enum(FAMILIES),
+    units: z.enum(UNITS),
+    sizes: z
+      .array(z.string().min(1).max(TOOL_SET_LIMITS.maxSizeKeyLength))
+      .min(1)
+      .max(TOOL_SET_LIMITS.maxSizes),
+    clearanceMm: z
+      .number()
+      .min(TOOL_SET_LIMITS.clearanceMm.min)
+      .max(TOOL_SET_LIMITS.clearanceMm.max)
+      .optional(),
+    labelSizeMm: z
+      .number()
+      .min(TOOL_SET_LIMITS.labelSizeMm.min)
+      .max(TOOL_SET_LIMITS.labelSizeMm.max)
+      .optional(),
+    fingerChannel: z.boolean().optional(),
+  })
+  .strict();
+export type NewToolSet = z.infer<typeof newToolSet>;
+
+/** The bin settings that make room for a tool set, as propose_design_changes takes them. */
+export const roomChange = z
+  .object({
+    path: z.enum(['width', 'depth', 'height']),
+    value: z.number().positive().max(1000),
+  })
+  .strict();
+export type RoomChange = z.infer<typeof roomChange>;
+
 export const proposeCutoutChangesInput = z
   .object({
     summary: z
@@ -83,13 +122,18 @@ export const proposeCutoutChangesInput = z
       .min(1)
       .max(CUTOUT_CHANGE_LIMITS.CHANGES)
       .describe(
-        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides.'
+        'The changes, in order; a later change sees the earlier ones. "<id>.<field>" sets one field of the pocket with that id from read_my_cutouts: x, y, width, depth and cutDepth in mm, rotation in degrees clockwise (a knife slot takes quarter turns), or label. "<id>" with null removes the pocket. "new.<n>" with a pocket object adds one: shape (rectangle, circle, slot or polygon), x, y, width and depth in mm, and optional rotation, cutDepth, label and sides. "toolSet.<n>" with a tool set object adds a set of tool pockets where the cutout editor\'s Add a tool set puts it: family combinationWrench, units (metric or sae), sizes as the catalog names them (such as "10" or "1/2"), and optional clearanceMm, labelSizeMm (0 leaves the engraved sizes off) and fingerChannel.'
       ),
   })
   .strict();
 export type ProposeCutoutChangesInput = z.infer<typeof proposeCutoutChangesInput>;
 
-const count = z.number().int().min(0).max(CUTOUT_CHANGE_LIMITS.CHANGES);
+// A tool set adds a pocket and an engraved size for each tool, and a finger channel.
+const count = z
+  .number()
+  .int()
+  .min(0)
+  .max(CUTOUT_CHANGE_LIMITS.CHANGES * (2 * TOOL_SET_LIMITS.maxSizes + 1));
 
 /** What the browser sends back for pocket changes that the reader saw. */
 export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
@@ -107,6 +151,8 @@ export const proposeCutoutChangesData = z.discriminatedUnion('outcome', [
       /** The change that the app refused, or null for the changes as a whole. */
       path: z.string().max(120).nullable(),
       reason: z.string().max(400),
+      /** The bin settings that would make room for a tool set that does not fit. */
+      room: z.array(roomChange).min(1).max(3).optional(),
     })
     .strict(),
 ]);
@@ -123,6 +169,9 @@ export function formatProposeCutoutChanges(
 ): string {
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
+    if (data.room !== undefined) {
+      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. To make room, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}. When the reader applies it, call propose_cutout_changes again with the same changes.`;
+    }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }
   return `The reader applied the pocket changes (${JSON.stringify(summary)}): ${data.added} added, ${data.changed} changed and ${data.removed} removed. Call read_my_cutouts to see the pockets as they are now.`;
