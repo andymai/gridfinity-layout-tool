@@ -1,4 +1,4 @@
-// LayoutManagerModal intentionally excluded - only used via dynamic import (Header) for code-splitting
+// LayoutManagerModal intentionally excluded - App imports this barrel, so a re-export puts it in the startup chunk
 export { LayoutQuickSwitch } from './components/LayoutQuickSwitch';
 export { FolderBreadcrumb } from './components/LayoutManagerModal/FolderBreadcrumb';
 export { FolderPickList } from './components/LayoutManagerModal/FolderPickList';

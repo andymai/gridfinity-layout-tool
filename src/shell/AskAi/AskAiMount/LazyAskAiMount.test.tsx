@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { resetAllStores } from '@/test/testUtils';
@@ -9,28 +9,39 @@ vi.mock('@/shared/changes/changeLinkFragment', () => ({
   changeLinkFromURL: () => link.value,
 }));
 
-const loads = vi.hoisted(() => ({ count: 0 }));
+const loads = vi.hoisted(() => ({ mount: 0, changesDialog: 0, mountThrows: false }));
 vi.mock('./AskAiMount', () => {
-  loads.count += 1;
+  loads.mount += 1;
   return {
-    AskAiMount: ({ mode, variant }: { readonly mode: string; readonly variant: string }) => (
-      <div data-testid="mount" data-mode={mode} data-variant={variant} />
-    ),
+    AskAiMount: ({ mode, variant }: { readonly mode: string; readonly variant: string }) => {
+      if (loads.mountThrows) throw new Error('mount failed');
+      return <div data-testid="mount" data-mode={mode} data-variant={variant} />;
+    },
   };
+});
+vi.mock('@/features/ask-ai/components/AskAiChangesLink', () => {
+  loads.changesDialog += 1;
+  return { AskAiChangesLink: () => null };
 });
 
 beforeEach(() => {
   resetAllStores();
   link.value = null;
+  loads.mountThrows = false;
   useAskAiStore.setState({ available: false, open: false });
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe('LazyAskAiMount', () => {
-  it('renders nothing and loads no mount code while Ask AI is off', async () => {
+  it('renders nothing and loads no Ask AI code while Ask AI is off', async () => {
     render(<LazyAskAiMount variant="desktop" mode="layout" />);
     await act(async () => {});
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
-    expect(loads.count).toBe(0);
+    expect(loads.mount).toBe(0);
+    expect(loads.changesDialog).toBe(0);
   });
 
   it('loads the mount when the server turns Ask AI on', async () => {
@@ -41,9 +52,28 @@ describe('LazyAskAiMount', () => {
     expect(mount).toHaveAttribute('data-variant', 'desktop');
   });
 
-  it('loads the mount for a #changes= link while Ask AI is off', async () => {
+  it('loads the mount and the changes dialog for a #changes= link while Ask AI is off', async () => {
     link.value = 'encoded';
     render(<LazyAskAiMount variant="phone" mode="layout" />);
     expect(await screen.findByTestId('mount')).toHaveAttribute('data-variant', 'phone');
+    expect(loads.changesDialog).toBe(1);
+  });
+
+  it('shows the panel error with a retry when the mount fails under a #changes= link', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    link.value = 'encoded';
+    loads.mountThrows = true;
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI changes');
+  });
+
+  it('renders nothing when the mount fails without a #changes= link', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 });
