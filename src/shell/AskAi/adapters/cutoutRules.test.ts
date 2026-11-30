@@ -33,6 +33,7 @@ import { cutoutHoleRings, cutoutOutlineRing, rotateAbout } from '@/shared/utils/
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { checkPockets } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import { cuttablePolyline, flattenPathToPolyline } from '@/shared/utils/pathCutoutOutline';
+import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometry';
 import type { Pt } from '@/shared/outlineCleanup';
 import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import { cutoutRules } from './cutoutRules';
@@ -127,6 +128,12 @@ describe('cutoutRules', () => {
     expect(CUTOUT_CHANGE_LIMITS.SMOOTH_ROUND_STEP_MM).toBe(ROUND_STEP_MM);
   });
 });
+
+/** The stored box of a path, as the editor writes it. */
+const boundsOf = (path: PathPoint[]) => {
+  const b = getPathBounds(path);
+  return { x: b.minX, y: b.minY, width: b.maxX - b.minX, depth: b.maxY - b.minY };
+};
 
 describe('an Outline cleanup', () => {
   /**
@@ -426,12 +433,89 @@ describe('an Outline cleanup', () => {
     });
   });
 
+  it('charges a cleanup what its pocket cost as it stood, by length and by points', () => {
+    // A jagged ring: its cleanup runs far shorter than it did.
+    const jaggedRing = Array.from({ length: 200 }, (_, i) => {
+      const t = (2 * Math.PI * i) / 200;
+      const r = 20 + (i % 2 === 0 ? 0 : 1.5);
+      return corner({ x: 32 + r * Math.cos(t), y: 32 + r * Math.sin(t) });
+    });
+    solidBin([
+      pocket('j', { shape: 'path', x: 10, y: 10, width: 44, depth: 44, path: jaggedRing }),
+    ]);
+    const length = jaggedRing.reduce(
+      (sum, p, i) =>
+        sum + Math.hypot(jaggedRing[(i + 1) % 200].x - p.x, jaggedRing[(i + 1) % 200].y - p.y),
+      0
+    );
+    const step = tool.smooth(params(), { id: 'j', simplify: 2 });
+    if (step.outcome !== 'smoothed') throw new Error(step.outcome);
+    expect(step.cost).toBeCloseTo(length + 200 * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST, 6);
+    // Four such pockets: their cleanups would fit one call, as they stood they do not.
+    expect(3 * step.cost).toBeLessThanOrEqual(CUTOUT_CHANGE_LIMITS.SMOOTH_COST);
+    expect(4 * step.cost).toBeGreaterThan(CUTOUT_CHANGE_LIMITS.SMOOTH_COST);
+    const corners: [number, number][] = [
+      [0, 0],
+      [54, 0],
+      [0, 54],
+      [54, 54],
+    ];
+    solidBin(
+      corners.map(([dx, dy], i) =>
+        pocket(`j${i}`, {
+          shape: 'path',
+          x: 10 + dx,
+          y: 10 + dy,
+          width: 44,
+          depth: 44,
+          path: jaggedRing.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy })),
+        })
+      )
+    );
+    expect(smoothAll(['j0', 'j1', 'j2', 'j3'], { simplify: 2 })).toMatchObject({
+      data: { path: 'smooth.4', reason: expect.stringContaining('in a later call') },
+    });
+  });
+
+  it('charges each point of a detailed ring, as the cleanup pays for each', () => {
+    // 64 islands of 200 curved anchors run short, but cut to 12 chords for each curve.
+    const tiny = (cx: number, cy: number) =>
+      Array.from({ length: 200 }, (_, i) => {
+        const t = (2 * Math.PI * i) / 200;
+        return {
+          x: cx + 0.8 * Math.cos(t),
+          y: cy + 0.8 * Math.sin(t),
+          handleIn: { dx: 0.004 * Math.sin(t), dy: -0.004 * Math.cos(t) },
+          handleOut: { dx: -0.004 * Math.sin(t), dy: 0.004 * Math.cos(t) },
+          symmetric: true,
+        };
+      });
+    const holes = Array.from({ length: 64 }, (_, h) =>
+      tiny(25 + (h % 8) * 4, 25 + Math.floor(h / 8) * 4)
+    );
+    const square = [
+      { x: 20, y: 20 },
+      { x: 60, y: 20 },
+      { x: 60, y: 60 },
+      { x: 20, y: 60 },
+    ].map(corner);
+    solidBin([
+      pocket('d', { shape: 'path', x: 20, y: 20, width: 40, depth: 40, path: square, holes }),
+    ]);
+    const step = tool.smooth(
+      params(),
+      { id: 'd', simplify: 0.5 },
+      CUTOUT_CHANGE_LIMITS.SMOOTH_COST
+    );
+    expect(step).toMatchObject({ outcome: 'tooLarge' });
+  });
+
   it('refuses a pocket whose outline and islands run past the room, after the refusals of its kind', () => {
     solidBin([{ ...traced(disc(60, 60), 0), id: 'r' }]);
     expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 10)).toMatchObject({
       outcome: 'tooLarge',
       // A bumpy disc of radius 20 runs a little past its circle.
-      mm: expect.toSatisfy((mm: number) => mm > 2 * Math.PI * 20 && mm < 140),
+      cost: expect.toSatisfy((cost: number) => cost > 2 * Math.PI * 20),
     });
     solidBin([{ ...traced(disc(60, 60), 0), id: 'r', toolSetPart: 'pocket:10' }]);
     expect(tool.smooth(params(), { id: 'r', simplify: 0.5 }, 0)).toEqual({
@@ -440,7 +524,7 @@ describe('an Outline cleanup', () => {
   });
 
   // The builder cuts each curve as 12 chords; where a curve bows into the pocket, they reach past it.
-  it('holds the original as the builder cuts it', () => {
+  it.each([0, 30, 90])('holds the original as the builder cuts it, turned %i°', (rotation) => {
     const at = (x: number, y: number, handleIn?: Pt, handleOut?: Pt): PathPoint => ({
       x,
       y,
@@ -448,13 +532,25 @@ describe('an Outline cleanup', () => {
       handleOut: handleOut ? { dx: handleOut.x, dy: handleOut.y } : null,
       symmetric: false,
     });
+    // The top bows out of the pocket, its peak off its middle and between the builder's chords,
+    // so the box of the curve and the box of its chords have different middles.
     const path = [
-      at(10, 20),
-      at(110, 20),
-      at(110, 80, undefined, { x: -33, y: -27 }),
-      at(10, 80, { x: 33, y: -27 }),
+      at(30, 30),
+      at(110, 30),
+      at(110, 70, undefined, { x: -10, y: 40 }),
+      at(30, 70, { x: 50, y: 10 }),
     ];
-    solidBin([pocket('b', { shape: 'path', x: 10, y: 20, width: 100, depth: 60, path })]);
+    const original = {
+      ...pocket('b', { shape: 'path', path, rotation }),
+      ...boundsOf(path),
+    };
+    solidBin([original]);
+    // Both cuts in the bin's frame, turned about the middle of each pocket's stored box.
+    const inBin = (c: Cutout) =>
+      flattenPathToPolyline(c.path ?? []).map((p) => {
+        const [x, y] = rotateAbout(p.x, p.y, c.x + c.width / 2, c.y + c.depth / 2, c.rotation);
+        return { x, y };
+      });
     const inside = (poly: Pt[], p: Pt) => {
       let odd = false;
       for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
@@ -478,12 +574,11 @@ describe('an Outline cleanup', () => {
           return Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
         })
       );
-    const original = flattenPathToPolyline(path);
     for (const op of [{ simplify: 0.05 }, { simplify: 0.3 }, { simplify: 0.05, curves: true }]) {
       const step = tool.smooth(params(), { id: 'b', ...op });
       if (step.outcome !== 'smoothed') throw new Error(`${JSON.stringify(op)}: ${step.outcome}`);
-      const cut = flattenPathToPolyline((step.params.cutouts as Cutout[])[0].path ?? []);
-      const outside = ringAlong(original, 0.02).reduce(
+      const cut = inBin((step.params.cutouts as Cutout[])[0]);
+      const outside = ringAlong(inBin(original), 0.02).reduce(
         (worst, p) => (inside(cut, p) ? worst : Math.max(worst, gap(cut, p))),
         0
       );

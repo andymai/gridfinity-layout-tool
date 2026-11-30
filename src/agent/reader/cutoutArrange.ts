@@ -66,6 +66,8 @@ type Refusal = {
 };
 type Step = { readonly params: Settings } | Refusal;
 
+export const SEPARATE_CALLS = 'Run cleanups and arrange ops in separate calls.';
+
 const OP_HEAD = new RegExp(`^(${ARRANGE_OPS.join('|')})\\.[1-9][0-9]?$`);
 
 export const isArrangeHead = (head: string): boolean => OP_HEAD.test(head);
@@ -102,8 +104,8 @@ export interface ArrangeRun {
   readonly fixes: Map<string, PocketFixKind>;
   /** The Outline cleanups that the changes run, by path, for the card. */
   readonly smooths: Map<string, SmoothOp>;
-  /** The mm of outline and islands of each cleaned pocket, as it stood, by path. */
-  readonly smoothMm: Map<string, number>;
+  /** What each cleanup cost, as its pocket stood, by path. */
+  readonly smoothCost: Map<string, number>;
 }
 
 /** The fixes that the editor's pocket checks offer. */
@@ -123,6 +125,8 @@ export function runArrangeOp(
 ): Step {
   if (path !== head) return { path, reason: `Set the whole op at ${head}, as one object.` };
   if (run.heads.has(head)) return { path, reason: `${head} already names an op in these changes.` };
+  // A room is tried by running the changes again at each size, cleanups and all.
+  if (run.smooths.size > 0) return { path, reason: SEPARATE_CALLS };
   const kind = head.split('.')[0] as ArrangeOpKind;
   const parsed = arrangeOps[kind].safeParse(value);
   if (!parsed.success) {

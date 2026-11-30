@@ -1,21 +1,32 @@
 import { CUTOUT_CHANGE_LIMITS, smoothOp } from '@/agent/contract';
 import type { SmoothOp } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
-import { addedIssue, issueWhat, type ArrangeRules, type ArrangeRun } from './cutoutArrange';
+import {
+  addedIssue,
+  issueWhat,
+  SEPARATE_CALLS,
+  type ArrangeRules,
+  type ArrangeRun,
+} from './cutoutArrange';
 
 type Settings = Record<string, unknown>;
 
 /** What the cutout editor's Outline cleanup does to one pocket. */
 export type SmoothStep =
-  /** `mm`: the length of the pocket's outline and islands, as it stood. */
-  | { readonly outcome: 'smoothed'; readonly params: Settings; readonly mm: number }
-  /** The pocket's outline and islands run past the room left in this call. */
-  | { readonly outcome: 'tooLarge'; readonly mm: number }
+  /** `cost`: what the cleanup costs, as the pocket stood. */
+  | { readonly outcome: 'smoothed'; readonly params: Settings; readonly cost: number }
+  /** The pocket would cost more than the room left in this call: its rings' mm and points. */
+  | {
+      readonly outcome: 'tooLarge';
+      readonly cost: number;
+      readonly mm: number;
+      readonly points: number;
+    }
   /** The pocket has no outline to clean: it is not a traced or drawn path. */
   | { readonly outcome: 'notPath' }
   /** The pocket is a part of a tool set, whose outline comes from the tool catalog. */
   | { readonly outcome: 'toolSetPart' }
-  /** A ring of the pocket crosses itself, so the builder does not cut it as drawn. */
+  /** A ring of the pocket crosses itself or has fewer than 3 points, so the builder does not cut it as drawn. */
   | { readonly outcome: 'uncut' }
   /** No cleaned outline holds the original, or the one that comes out crosses itself. */
   | { readonly outcome: 'none' }
@@ -24,7 +35,7 @@ export type SmoothStep =
   /** The looser outline thins an island, or reaches further under the stacking lip, past what prints. */
   | { readonly outcome: 'worse'; readonly kind: 'island' | 'lip'; readonly mm: number };
 
-/** `room`: the mm of outline and islands that this call can still clean; no bound when left out. */
+/** `room`: what this call can still spend on cleanups; no bound when left out. */
 export type PocketSmooth = (params: Settings, op: SmoothOp, room?: number) => SmoothStep;
 
 const SMOOTH_HEAD = /^smooth\.[1-9][0-9]?$/;
@@ -76,8 +87,10 @@ export function applySmooth(
   if (!list.some((c) => c.id === op.id)) {
     return { path, reason: `The floor has no pocket with the id ${JSON.stringify(op.id)}.` };
   }
-  const used = [...run.smoothMm.values()].reduce((sum, mm) => sum + mm, 0);
-  const step = smooth(params, op, CUTOUT_CHANGE_LIMITS.SMOOTH_RING_MM - used);
+  // A room is tried by running the changes again at each size, cleanups and all.
+  if (run.heads.size > 0) return { path, reason: SEPARATE_CALLS };
+  const used = [...run.smoothCost.values()].reduce((sum, cost) => sum + cost, 0);
+  const step = smooth(params, op, CUTOUT_CHANGE_LIMITS.SMOOTH_COST - used);
   const named = JSON.stringify(op.id);
   switch (step.outcome) {
     case 'notPath':
@@ -95,17 +108,14 @@ export function applySmooth(
         path,
         reason: `A ring of ${named} crosses itself or has fewer than 3 points, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
       };
-    case 'tooLarge': {
-      const mm = Math.round(step.mm);
-      const limit = CUTOUT_CHANGE_LIMITS.SMOOTH_RING_MM;
+    case 'tooLarge':
       return {
         path,
         reason:
-          run.smooths.size === 0
-            ? `The outline and islands of ${named} run ${mm} mm, more than the ${limit} mm that one call cleans. Ask the reader to clean it in the cutout editor's Outline section.`
-            : `The outline and islands of ${named} run ${mm} mm, past the ${limit} mm that one call cleans in all. Clean it in a later call.`,
+          step.cost > CUTOUT_CHANGE_LIMITS.SMOOTH_COST
+            ? `${named} is too long or too detailed to clean here: its outline and islands run ${Math.round(step.mm)} mm in ${step.points} points as cut. Ask the reader to clean it in the cutout editor's Outline section.`
+            : `Cleaning ${named} too would take this call past what one call cleans. Clean it in a later call.`,
       };
-    }
     case 'toolSetPart':
       return {
         path,
@@ -132,7 +142,7 @@ export function applySmooth(
     case 'smoothed':
       added.set(head, op.id);
       run.smooths.set(head, op);
-      run.smoothMm.set(head, step.mm);
+      run.smoothCost.set(head, step.cost);
       return { params: step.params };
   }
 }

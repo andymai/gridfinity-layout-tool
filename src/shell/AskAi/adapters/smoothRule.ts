@@ -1,4 +1,4 @@
-import type { SmoothOp } from '@/agent/contract';
+import { CUTOUT_CHANGE_LIMITS, type SmoothOp } from '@/agent/contract';
 import type { PocketSmooth } from '@/agent/reader/cutoutSmooth';
 import {
   drawnRegion,
@@ -66,8 +66,7 @@ const corner = (p: Pt): PathPoint => ({
  * its chords, which reach past it where it bows into the pocket. Held to
  * these, the cleaned pocket holds the original as cut.
  */
-function cutRegion(cutout: Cutout): Region | null {
-  const path = cutout.path ?? [];
+function cutRegion(cutout: Cutout, path: readonly PathPoint[]): Region | null {
   const asCut = (ring: readonly PathPoint[]) => (cuttablePolyline(ring) ?? []).map(corner);
   const b = getPathBounds(path);
   const pivot = { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
@@ -172,14 +171,18 @@ export function smoothRule(update: Update): PocketSmooth {
     if (cutout?.shape !== 'path' || !cutout.path) return { outcome: 'notPath' };
     if (cutout.toolSetPart !== undefined) return { outcome: 'toolSetPart' };
     // The builder cuts such an outline as its box, and leaves out such an island.
-    const rings = [cutout.path, ...(cutout.holes ?? [])];
-    if (rings.some((ring) => cuttablePolyline(ring) === null)) return { outcome: 'uncut' };
+    if ([cutout.path, ...(cutout.holes ?? [])].some((ring) => cuttablePolyline(ring) === null)) {
+      return { outcome: 'uncut' };
+    }
     const away = cutsAway(params, op.id);
     if (away !== null) return { outcome: 'cutsAway', op: away };
-    const region = cutRegion(cutout);
+    const region = cutRegion(cutout, cutout.path);
     if (!region) return { outcome: 'notPath' };
-    const mm = [region.outline, ...region.holes].reduce((sum, ring) => sum + ringLength(ring), 0);
-    if (mm > room) return { outcome: 'tooLarge', mm };
+    const rings = [region.outline, ...region.holes];
+    const mm = rings.reduce((sum, ring) => sum + ringLength(ring), 0);
+    const points = rings.reduce((sum, ring) => sum + ring.length, 0);
+    const cost = mm + points * CUTOUT_CHANGE_LIMITS.SMOOTH_POINT_COST;
+    if (cost > room) return { outcome: 'tooLarge', cost, mm, points };
     const patch = cleanedPatch(cutout, region, op);
     if (patch === null) return { outcome: 'none' };
     const next = update(params, op.id, patch);
@@ -193,6 +196,6 @@ export function smoothRule(update: Update): PocketSmooth {
     if (lipNow !== undefined && (lipWas === undefined || lipNow > lipWas + 1e-6)) {
       return { outcome: 'worse', kind: 'lip', mm: lipNow };
     }
-    return { outcome: 'smoothed', params: next, mm };
+    return { outcome: 'smoothed', params: next, cost };
   };
 }

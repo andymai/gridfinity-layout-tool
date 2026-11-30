@@ -97,20 +97,20 @@ const rules: CutoutRules = {
   smallestBin: () => ({ width: 3, depth: 1 }),
   issues: () => [],
   // The cleanup takes only the path pocket g1, and finds no outline at a simplify of 2.
-  // Its outline and islands run as many mm as the pocket is wide, and it cleans them to 31.
+  // A cleanup costs as many mm as the pocket is wide, and cleans it to 31.
   smooth: (params, op, room = Infinity) => {
     const pocket = list(params).find((p) => p.id === op.id);
     if (pocket?.shape !== 'path') return { outcome: 'notPath' };
     if (op.simplify === 2) return { outcome: 'none' };
-    const mm = pocket.width ?? 0;
-    if (mm > room) return { outcome: 'tooLarge', mm };
+    const cost = pocket.width ?? 0;
+    if (cost > room) return { outcome: 'tooLarge', cost, mm: cost, points: 0 };
     return {
       outcome: 'smoothed',
       params: {
         ...params,
         cutouts: list(params).map((p) => (p.id === op.id ? { ...p, width: 31 } : p)),
       },
-      mm,
+      cost,
     };
   },
 };
@@ -980,7 +980,7 @@ describe('an Outline cleanup', () => {
           ...params,
           cutouts: list(params).map((p) => (p.id === op.id ? { ...p, x: -0.2, width: 31 } : p)),
         },
-        mm: 31,
+        cost: 31,
       }),
     };
     expect(smoothed(leftward)).toMatchObject({
@@ -1021,12 +1021,12 @@ describe('an Outline cleanup', () => {
     });
   });
 
-  it('cleans pockets of at most 1500 mm of outline in all in one call, counted as they stood', () => {
+  it('cleans pockets that cost at most 1000 in all in one call, counted as they stood', () => {
     const long: Settings = {
       cutouts: [
-        { id: 'h0', shape: 'path', x: 5, y: 5, width: 900 },
-        { id: 'h1', shape: 'path', x: 5, y: 5, width: 900 },
-        { id: 'h2', shape: 'path', x: 5, y: 5, width: 2000 },
+        { id: 'h0', shape: 'path', x: 5, y: 5, width: 600 },
+        { id: 'h1', shape: 'path', x: 5, y: 5, width: 600 },
+        { id: 'h2', shape: 'path', x: 5, y: 5, width: 1200 },
       ],
     };
     const smooth = (ids: string[]) =>
@@ -1039,13 +1039,33 @@ describe('an Outline cleanup', () => {
         rules
       );
     expect(smooth(['h0'])).toMatchObject({ kind: 'preview' });
-    // h0 cleans to 31 mm, and still counts as the 900 that it ran before.
+    // h0 cleans to 31 mm, and still counts as the 600 that it cost before.
     expect(smooth(['h0', 'h1'])).toMatchObject({
       data: { path: 'smooth.2', reason: expect.stringContaining('in a later call') },
     });
-    expect(smooth(['h2'])).toMatchObject({
-      data: { path: 'smooth.1', reason: expect.stringContaining('Outline section') },
-    });
+    // A pocket past the limit by itself never fits a later call, first or not.
+    for (const ids of [['h2'], ['h0', 'h2']]) {
+      expect(smooth(ids)).toMatchObject({
+        data: { reason: expect.stringContaining('Outline section') },
+      });
+    }
+  });
+
+  it('runs cleanups and arrange ops in separate calls', () => {
+    for (const set of [
+      [
+        { path: 'smooth.1', value: { id: 'g1', simplify: 0.5 } },
+        { path: 'arrange.1', value: {} },
+      ],
+      [
+        { path: 'arrange.1', value: {} },
+        { path: 'smooth.1', value: { id: 'g1', simplify: 0.5 } },
+      ],
+    ]) {
+      expect(runSmooth(set)).toMatchObject({
+        data: { path: set[1].path, reason: expect.stringContaining('separate calls') },
+      });
+    }
   });
 
   it('cleans at most 8 pockets in one call', () => {
