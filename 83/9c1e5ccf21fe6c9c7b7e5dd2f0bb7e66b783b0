@@ -1,0 +1,64 @@
+src/agent/contract/index.ts
+  s_cbdce95362cca9::t_264d30446e1333 95
+src/features/ask-ai/utils/pocketRows.ts
+  s_cbdce95362cca9::t_959607f74cb178 1,139-141
+  s_cbdce95362cca9::t_264d30446e1333 131-138,142-143,281
+src/agent/contract/cutoutChanges.ts
+  s_cbdce95362cca9::t_959607f74cb178 35-36
+  s_cbdce95362cca9::t_264d30446e1333 50,150-152,187
+src/shell/AskAi/adapters/designerAdapter.test.ts
+  s_cbdce95362cca9::t_17c00c6cac07cc 88-89,91-112
+  s_cbdce95362cca9::t_d8c3fc19ab292f 90
+src/agent/reader/cutoutChanges.test.ts
+  s_cbdce95362cca9::t_17c00c6cac07cc 84-94,789-796,799-822
+  s_cbdce95362cca9::t_ceb668bdeed4ee 797-798
+  s_cbdce95362cca9::t_a9dacf2c8673bc 823
+src/features/ask-ai/utils/pocketRows.test.ts
+  s_cbdce95362cca9::t_17c00c6cac07cc 190-191,202-203
+src/agent/contract/checks.ts
+  s_cbdce95362cca9::t_959607f74cb178 139
+  s_cbdce95362cca9::t_c2a3c248dd4e65 24-31,64-68,98-106,108,110-113,123,127-138,143,147
+  s_cbdce95362cca9::t_5a50a81050aa7b 107,109
+  s_cbdce95362cca9::t_8ddaec6ddcc24c 140
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_cbdce95362cca9::t_264d30446e1333 28-29,107-117
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_cbdce95362cca9::t_34c77d23cfc5d3 1-27,30-111,113-135
+  s_cbdce95362cca9::t_ceb668bdeed4ee 28-29,112
+api/lib/docsAsk/prompt.test.ts
+  s_cbdce95362cca9::t_17c00c6cac07cc 150-169
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_cbdce95362cca9::t_af988c1ceca317 1-93
+src/agent/reader/cutoutArrange.ts
+  s_cbdce95362cca9::t_264d30446e1333 100-101,104-105
+  s_cbdce95362cca9::t_7dfbb013a14f6b 106
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_bebc73b2543b05 486
+src/agent/reader/cutoutFix.ts
+  s_cbdce95362cca9::t_775ee8cec64c3f 1-55
+src/agent/reader/cutoutChanges.ts
+  s_cbdce95362cca9::t_264d30446e1333 26,61-64,406
+  s_cbdce95362cca9::t_42f8600e9c667b 29,328-330
+  s_cbdce95362cca9::t_959607f74cb178 65-68,532-536
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_cbdce95362cca9::t_4083ffe8e5130a 117,123
+  s_cbdce95362cca9::t_fdbecf7bbe7511 118-121,124
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_bebc73b2543b05 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "839c1e5ccf21fe6c9c7b7e5dd2f0bb7e66b783b0",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
