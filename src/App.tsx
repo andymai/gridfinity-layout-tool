@@ -71,7 +71,7 @@ import { LocalMutationsProvider } from '@/shared/contexts';
 import { DesignStoreRegistration } from '@/shell/registrations/DesignStoreRegistration';
 import { LinkedRiseRegistration } from '@/shell/registrations/LinkedRiseRegistration';
 import { useTranslation } from '@/i18n';
-import { useCommandPalette } from '@/features/command-palette';
+import { useCommandPalette } from '@/features/command-palette/hooks/useCommandPalette';
 import { useEngagementNudges } from '@/features/engagement';
 import { useOnboarding } from '@/features/onboarding';
 import { useWhatsNewAutoOpen } from '@/features/whats-new';

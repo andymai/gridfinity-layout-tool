@@ -37,29 +37,53 @@ const CONTENT_ROUTE = new RegExp(`^${CONTENT_ROUTE_SOURCE}`);
 const CONTENT_ROUTE_HREF = new RegExp(CONTENT_ROUTE_SOURCE);
 
 // Chunks reachable from the entry by static import, i.e. the ones the app needs
-// to boot. Collected from the bundle graph so the precache can hold the boot
-// graph and nothing else: precaching every emitted chunk downloads all ~190 of
-// them on install, including the designer, community and baseplate code that a
-// given visitor may never open, which is the code splitting paid for twice.
-const eagerChunks = new Set<string>();
-const eagerAssets = new Set<string>();
+// to boot, plus the PRECACHED_LAZY_MODULES chunks. Collected from the bundle
+// graph so the precache can hold the boot graph and nothing else: precaching
+// every emitted chunk downloads all ~190 of them on install, including the
+// designer, community and baseplate code that a given visitor may never open,
+// which is the code splitting paid for twice.
+const precachedChunks = new Set<string>();
+const precachedAssets = new Set<string>();
 
-const collectEagerChunks = (): PluginOption => ({
-  name: 'collect-eager-chunks',
+// Surfaces that load on first use, off first paint, yet stay in the precache,
+// so an installed app still opens them offline. The build fails when
+// one of them lands in the startup chunk: a barrel re-export that startup code
+// imports does that silently.
+const PRECACHED_LAZY_MODULES = [
+  'src/features/command-palette/components/CommandPalette/index.ts',
+  'src/shell/Modals/SettingsModal/index.ts',
+  'src/shell/Modals/SettingsModal/SettingsModal.tsx',
+  'src/features/layout-library/components/LayoutManagerModal/index.tsx',
+  'src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx',
+  'src/shell/AskAi/AskAiMount/AskAiMount.tsx',
+].map((path) => fileURLToPath(new URL(`./${path}`, import.meta.url)));
+
+const collectPrecachedChunks = (): PluginOption => ({
+  name: 'collect-precached-chunks',
   generateBundle(_options, bundle) {
-    eagerChunks.clear();
-    eagerAssets.clear();
+    precachedChunks.clear();
+    precachedAssets.clear();
     const walk = (fileName: string): void => {
-      if (eagerChunks.has(fileName)) return;
+      if (precachedChunks.has(fileName)) return;
       if (!Object.hasOwn(bundle, fileName)) return;
       const chunk = bundle[fileName];
       if (chunk.type !== 'chunk') return;
-      eagerChunks.add(fileName);
-      for (const asset of chunk.viteMetadata?.importedAssets ?? []) eagerAssets.add(asset);
+      precachedChunks.add(fileName);
+      for (const asset of chunk.viteMetadata?.importedAssets ?? []) precachedAssets.add(asset);
       for (const imported of chunk.imports) walk(imported);
     };
-    for (const chunk of Object.values(bundle)) {
-      if (chunk.type === 'chunk' && chunk.isEntry) walk(chunk.fileName);
+    const chunks = Object.values(bundle).filter((output) => output.type === 'chunk');
+    for (const chunk of chunks) if (chunk.isEntry) walk(chunk.fileName);
+    const boot = new Set(precachedChunks);
+    for (const id of PRECACHED_LAZY_MODULES) {
+      const owners = chunks.filter((chunk) => chunk.moduleIds.includes(id));
+      if (owners.length === 0) this.error(`${id} is in no chunk. Update PRECACHED_LAZY_MODULES.`);
+      for (const owner of owners) {
+        if (boot.has(owner.fileName)) {
+          this.error(`${id} is in the startup chunk ${owner.fileName}. Find its static importer.`);
+        }
+        walk(owner.fileName);
+      }
     }
   },
 });
@@ -135,7 +159,7 @@ export default defineConfig({
     contentRoutesPlugin(),
     mediapipeAssetsPlugin(),
     minifyJsonAssets(),
-    collectEagerChunks(),
+    collectPrecachedChunks(),
     posthogSourcemaps(),
     VitePWA({
       // 'prompt' so the smoke gate (src/shared/pwa/smokeGate.ts) controls activation.
@@ -232,7 +256,7 @@ export default defineConfig({
           // Same reasoning as the MediaPipe segmenter above.
           'draco/**',
         ],
-        // Hold the boot graph, drop the rest. globPatterns cannot express "only
+        // Hold the boot graph and PRECACHED_LAZY_MODULES, drop the rest. globPatterns cannot express "only
         // the chunks the entry statically imports" because the hashed names are
         // not known until the bundle exists, so the filtering happens here, against
         // the graph collected in generateBundle. A lazy chunk left out is fetched
@@ -243,8 +267,9 @@ export default defineConfig({
         manifestTransforms: [
           (entries) => {
             const manifest = entries.filter((entry) => {
-              if (/^assets\/.*\.js$/.test(entry.url)) return eagerChunks.has(entry.url);
-              if (/^assets\/.*\.(?:png|svg)$/.test(entry.url)) return eagerAssets.has(entry.url);
+              if (/^assets\/.*\.js$/.test(entry.url)) return precachedChunks.has(entry.url);
+              if (/^assets\/.*\.(?:png|svg)$/.test(entry.url))
+                return precachedAssets.has(entry.url);
               return true;
             });
             return { manifest, warnings: [] };

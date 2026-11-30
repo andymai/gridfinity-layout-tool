@@ -1,2 +1,2 @@
-export { AskAiMount } from './AskAiMount';
+export { LazyAskAiMount } from './LazyAskAiMount';
 export type { AskAiMountProps } from './AskAiMount';

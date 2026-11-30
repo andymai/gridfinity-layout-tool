@@ -9,7 +9,7 @@ import { MutationsContext } from '@/shared/contexts';
 import { useViewStore } from '@/core/store/view';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
-import { AskAiMount } from '../AskAiMount';
+import { LazyAskAiMount } from '../AskAiMount';
 import { useMutationsRelay } from '../mutationsRelay';
 import { DockSlot } from './DockSlot';
 
@@ -153,7 +153,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   const tabletLayout = variant === 'tablet' && mode === 'layout';
   const panel = (
     <MutationsContext.Provider value={mutations}>
-      <AskAiMount
+      <LazyAskAiMount
         variant={side ? 'side' : desktop ? 'desktop' : variant}
         mode={mode}
         onShowSidebar={tabletLayout ? options.openLeftPanel : undefined}

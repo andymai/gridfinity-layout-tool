@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { resetAllStores } from '@/test/testUtils';
+import { LazyAskAiMount } from './LazyAskAiMount';
+
+const link = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('@/shared/changes/changeLinkFragment', () => ({
+  changeLinkFromURL: () => link.value,
+  settleChangeLink: () => {
+    link.value = null;
+  },
+}));
+
+const loads = vi.hoisted(() => ({ mount: 0, changesDialog: 0, mountThrows: false }));
+vi.mock('./AskAiMount', () => {
+  loads.mount += 1;
+  return {
+    AskAiMount: ({ mode, variant }: { readonly mode: string; readonly variant: string }) => {
+      if (loads.mountThrows) throw new Error('mount failed');
+      return <div data-testid="mount" data-mode={mode} data-variant={variant} />;
+    },
+  };
+});
+vi.mock('@/features/ask-ai/components/AskAiChangesLink', () => {
+  loads.changesDialog += 1;
+  return { AskAiChangesLink: () => null };
+});
+
+beforeEach(() => {
+  resetAllStores();
+  link.value = null;
+  loads.mountThrows = false;
+  useAskAiStore.setState({ available: false, open: false });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('LazyAskAiMount', () => {
+  it('renders nothing and loads no Ask AI code while Ask AI is off', async () => {
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+    expect(loads.mount).toBe(0);
+    expect(loads.changesDialog).toBe(0);
+  });
+
+  it('loads the mount when the server turns Ask AI on', async () => {
+    render(<LazyAskAiMount variant="desktop" mode="designer" />);
+    act(() => useAskAiStore.setState({ available: true }));
+    const mount = await screen.findByTestId('mount');
+    expect(mount).toHaveAttribute('data-mode', 'designer');
+    expect(mount).toHaveAttribute('data-variant', 'desktop');
+  });
+
+  it('loads the mount and the changes dialog for a #changes= link while Ask AI is off', async () => {
+    link.value = 'encoded';
+    render(<LazyAskAiMount variant="phone" mode="layout" />);
+    expect(await screen.findByTestId('mount')).toHaveAttribute('data-variant', 'phone');
+    expect(loads.changesDialog).toBe(1);
+  });
+
+  it('shows the panel error with a retry when the mount fails under a #changes= link', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    link.value = 'encoded';
+    loads.mountThrows = true;
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI changes');
+  });
+
+  it('hides a failed mount while Ask AI is closed, and shows the panel error once it opens', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Ask AI');
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it.each(['phone', 'tablet'] as const)(
+    'pins a failed mount to the bottom of the screen on a %s, with a Close',
+    async (variant) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      loads.mountThrows = true;
+      useAskAiStore.setState({ available: true });
+      render(<LazyAskAiMount variant={variant} mode="layout" />);
+      act(() => useAskAiStore.getState().setOpen(true));
+      const alert = await screen.findByRole('alert');
+      expect(alert.parentElement).toHaveClass('fixed', 'bottom-0');
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(useAskAiStore.getState().open).toBe(false);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    }
+  );
+
+  it('settles a failed #changes= link on Close, so a remount does not offer it again', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    link.value = 'encoded';
+    loads.mountThrows = true;
+    const { unmount } = render(<LazyAskAiMount variant="phone" mode="layout" />);
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    unmount();
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(link.value).toBeNull();
+  });
+
+  it('keeps a failed mount in the dock on a desktop', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    const alert = await screen.findByRole('alert');
+    expect(alert.parentElement).not.toHaveClass('fixed');
+  });
+
+  it('keeps the mount mounted after a Retry that loads it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    loads.mountThrows = true;
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('alert');
+    loads.mountThrows = false;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    const mount = await screen.findByTestId('mount');
+    act(() => useAskAiStore.getState().setOpen(false));
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(screen.getByTestId('mount')).toBe(mount);
+  });
+
+  it('keeps a loaded mount mounted as Ask AI opens and closes', async () => {
+    useAskAiStore.setState({ available: true });
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    const mount = await screen.findByTestId('mount');
+    act(() => useAskAiStore.getState().setOpen(true));
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(screen.getByTestId('mount')).toBe(mount);
+  });
+});

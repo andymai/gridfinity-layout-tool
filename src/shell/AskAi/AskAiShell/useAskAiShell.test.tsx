@@ -39,7 +39,7 @@ function Panel({
     </div>
   );
 }
-vi.mock('../AskAiMount', () => ({ AskAiMount: Panel }));
+vi.mock('../AskAiMount', () => ({ LazyAskAiMount: Panel }));
 
 function Page({ name, slots }: { readonly name: string; readonly slots: AskAiSlots }) {
   const { AskAiButton, askAiDock } = slots;

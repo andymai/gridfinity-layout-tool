@@ -2,4 +2,4 @@ export { HalfGridModeBlockedHost } from './HalfGridModeBlockedModal';
 export { LayoutConflictHost } from './LayoutConflictModal';
 // DesignGalleryModal intentionally excluded - only used via dynamic import in App.tsx for code-splitting
 // HelpModal intentionally excluded - only used via dynamic import in App.tsx for code-splitting
-export { SettingsModal } from './SettingsModal';
+// SettingsModal intentionally excluded - App imports this barrel, so a re-export puts it in the startup chunk

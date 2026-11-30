@@ -1,10 +1,12 @@
-import { useCallback, useId, useRef, useState } from 'react';
+import { Suspense, useCallback, useId, useRef, useState } from 'react';
 import { Button, Menu } from '@/design-system';
 import { ChevronDownIcon, PencilIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 import { trackDrawerShapeEditorOpened } from '@/shared/analytics/posthog';
+import { LoadingFallback } from '@/shared/components/LoadingFallback';
+import { PanelErrorBoundary } from '@/shared/components/PanelErrorBoundary';
 import { CornerCutsDialog } from '../CornerCutsDialog/CornerCutsDialog';
-import { PenShapeDialog } from '../PenShapeDialog/PenShapeDialog';
+import { LazyPenShapeDialog } from '../PenShapeDialog/lazyPenShapeDialog';
 import { CornerCutIcon } from '../DrawerShapeActionsMenu/DrawerShapeActionsMenu';
 
 interface DrawerShapeEditButtonProps {
@@ -26,6 +28,8 @@ export function DrawerShapeEditButton({ disabledReason }: DrawerShapeEditButtonP
   const [menu, setMenu] = useState({ open: false, position: { x: 0, y: 0 } });
   const [cornersOpen, setCornersOpen] = useState(false);
   const [penOpen, setPenOpen] = useState(false);
+  // Stays true after the first open, so the pen editor keeps its state between opens.
+  const [penLoaded, setPenLoaded] = useState(false);
   const disabled = disabledReason !== undefined;
 
   const closeMenu = useCallback(() => setMenu((m) => ({ ...m, open: false })), []);
@@ -45,6 +49,7 @@ export function DrawerShapeEditButton({ disabledReason }: DrawerShapeEditButtonP
 
   const openPen = useCallback(() => {
     trackDrawerShapeEditorOpened('pen');
+    setPenLoaded(true);
     setPenOpen(true);
   }, []);
 
@@ -86,7 +91,13 @@ export function DrawerShapeEditButton({ disabledReason }: DrawerShapeEditButtonP
       </Menu.Root>
 
       <CornerCutsDialog open={cornersOpen} onClose={() => setCornersOpen(false)} />
-      <PenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+      {penLoaded && (
+        <PanelErrorBoundary panelName={t('drawerShape.penTitle')}>
+          <Suspense fallback={<LoadingFallback variant="overlay" />}>
+            <LazyPenShapeDialog open={penOpen} onClose={() => setPenOpen(false)} />
+          </Suspense>
+        </PanelErrorBoundary>
+      )}
     </div>
   );
 }

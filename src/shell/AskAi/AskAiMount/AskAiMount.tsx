@@ -60,13 +60,17 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   const overlay = open && variant === 'tablet';
   // Read as the store opens the panel, before the panel or the dialog takes the focus.
   const openerRef = useRef<Element | null>(null);
-  useEffect(
-    () =>
-      useAskAiStore.subscribe((state, before) => {
-        if (state.open && !before.open) openerRef.current = document.activeElement;
-      }),
-    []
+  // This mount loads apart, so Ask AI can open first. Read at the first render,
+  // before the open panel takes the focus.
+  const [openedBefore] = useState(() =>
+    useAskAiStore.getState().open ? document.activeElement : null
   );
+  useEffect(() => {
+    openerRef.current ??= openedBefore;
+    return useAskAiStore.subscribe((state, before) => {
+      if (state.open && !before.open) openerRef.current = document.activeElement;
+    });
+  }, [openedBefore]);
   useEffect(() => {
     if (!overlay) return;
     const opener = openerRef.current;
