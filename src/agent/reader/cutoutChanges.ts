@@ -108,7 +108,7 @@ const PLACE_RULES: readonly {
 }[] = [
   {
     fields: ['x', 'y'],
-    fails: (p, floor) => p.x >= floor.width || p.y >= floor.depth,
+    fails: (p, floor) => p.x < 0 || p.y < 0 || p.x >= floor.width || p.y >= floor.depth,
     reason: (floor) =>
       `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
   },
