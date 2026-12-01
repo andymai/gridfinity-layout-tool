@@ -1,0 +1,23 @@
+src/shared/scanReview/serverTraceConsent.test.ts
+  s_cbdce95362cca9::t_4bfc85d5e53e57 100-101,108-127
+src/shared/scanReview/serverTraceConsent.ts
+  s_cbdce95362cca9::t_d8d4cd0b502651 8-10,67
+src/shell/Modals/SettingsModal/tabs/LabsTab/LabsTab.test.tsx
+  s_cbdce95362cca9::t_bca1b811ab48b5 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6b1e8e9bd0b6f0adf1dfd54ef4c38dd9ea3f8167",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
