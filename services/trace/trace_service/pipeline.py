@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import io
+import json
+import math
 import time
 from dataclasses import asdict, dataclass, field
 
@@ -40,14 +42,49 @@ class TraceInputError(ValueError):
     """The request cannot be traced as sent."""
 
 
+def parse_number_lists(text: str | None, size: int, what: str) -> list[tuple[float, ...]] | None:
+    """A JSON list of lists of `size` numbers, or None for no text. A string or
+    an object is refused, though Python would iterate it: "1234" is not the
+    box (1, 2, 3, 4)."""
+    if not text:
+        return None
+    try:
+        value = json.loads(text)
+    except ValueError as error:
+        raise TraceInputError(f'{what} is not JSON') from error
+    ok = isinstance(value, list) and all(
+        isinstance(item, list)
+        and len(item) == size
+        and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in item)
+        for item in value
+    )
+    message = f'{what} must be a JSON list of lists of {size} finite numbers'
+    if not ok:
+        raise TraceInputError(message)
+    try:
+        rows = [tuple(float(n) for n in item) for item in value]
+    except OverflowError as error:
+        raise TraceInputError(message) from error
+    # json.loads takes NaN and Infinity.
+    if not all(math.isfinite(n) for row in rows for n in row):
+        raise TraceInputError(message)
+    return rows
+
+
 def open_photo(data: bytes) -> Image.Image:
     """Decodes as the browser does: EXIF orientation applied, so pixel
     coordinates mean the same on both sides. The size is checked from the
-    header, before the pixels are decoded."""
-    image = Image.open(io.BytesIO(data))
-    if image.width * image.height > MAX_PIXELS:
-        raise TraceInputError('photo too large')
-    return ImageOps.exif_transpose(image).convert('RGB')
+    header, before the pixels are decoded. Bytes Pillow cannot read are a
+    TraceInputError, so a caller can tell bad input from its own faults."""
+    try:
+        image = Image.open(io.BytesIO(data))
+        if image.width * image.height > MAX_PIXELS:
+            raise TraceInputError('photo too large')
+        return ImageOps.exif_transpose(image).convert('RGB')
+    except Image.DecompressionBombError as error:
+        raise TraceInputError('photo too large') from error
+    except OSError as error:
+        raise TraceInputError('not a readable image') from error
 
 
 def check_inputs(

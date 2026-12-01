@@ -486,11 +486,11 @@ jobs:
 
       - name: Run the CPU tests
         working-directory: services/trace
-        # The dependencies come from pyproject.toml, core and test only: the
-        # model extras are what these tests prove the code can do without.
+        # The dependencies come from pyproject.toml, without the model extras:
+        # those are what these tests prove the code can do without.
         run: |
           python3 -m venv .venv
-          .venv/bin/python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; print('\n'.join(p['dependencies'] + p['optional-dependencies']['test']))" > requirements-ci.txt
+          .venv/bin/python -c "import tomllib; p = tomllib.load(open('pyproject.toml', 'rb'))['project']; o = p['optional-dependencies']; print('\n'.join(p['dependencies'] + o['server'] + o['test']))" > requirements-ci.txt
           .venv/bin/pip install --quiet -r requirements-ci.txt
           .venv/bin/python -m pytest -q
 

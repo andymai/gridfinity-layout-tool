@@ -18,7 +18,12 @@ models = [
   "kornia>=0.8",
   "einops>=0.8",
 ]
-test = ["pytest>=8.0"]
+server = [
+  "fastapi>=0.115",
+  "python-multipart>=0.0.9",
+  "uvicorn>=0.30",
+]
+test = ["pytest>=8.0", "httpx>=0.27"]
 
 [tool.uv]
 package = false

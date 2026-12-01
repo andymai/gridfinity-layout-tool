@@ -1,0 +1,150 @@
+"""The trace service over HTTP: POST /trace with a token from the app's API.
+
+Environment:
+- TRACE_TOKEN_SECRET: the secret shared with the app's API (required).
+- TRACE_ALLOWED_ORIGINS: comma-separated origins allowed to call it from a
+  browser, for example the app's own origin.
+
+Run locally: uvicorn trace_service.server:app --port 8077
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import time
+
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import tokens
+from .pipeline import TraceInputError, open_photo, parse_number_lists, trace
+
+# A phone photo with its form fields is well under this.
+MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+
+
+class TokenGate:
+    """Checks the size and the token before any of the body is read.
+
+    FastAPI reads and spools a whole multipart body before the endpoint runs,
+    so a check there would come after an unauthenticated upload. The gate
+    needs a declared Content-Length within the limit, spends the token's nonce
+    (one trace per token), then counts the streamed bytes in case the declared
+    length was wrong.
+    """
+
+    def __init__(self, app, secret: str, spent: tokens.SpentNonces):
+        self.app = app
+        self.secret = secret
+        self.spent = spent
+
+    async def __call__(self, scope, receive, send):
+        # Every POST, whatever its path: the router matches paths its own way
+        # (root_path, slashes), so a path test here could miss the trace route.
+        if scope['type'] != 'http' or scope['method'] != 'POST':
+            await self.app(scope, receive, send)
+            return
+        headers = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in scope['headers']}
+        try:
+            declared = int(headers.get('content-length', ''))
+        except ValueError:
+            await _refuse(send, 411, 'Content-Length required')
+            return
+        limit = MAX_UPLOAD_BYTES
+        if declared > limit:
+            await _refuse(send, 413, 'photo too large')
+            return
+        token = headers.get('authorization', '').removeprefix('Bearer ').strip()
+        now = time.time()
+        try:
+            nonce, exp = tokens.verify(token, self.secret, now)
+        except tokens.TokenError as error:
+            await _refuse(send, 401, str(error))
+            return
+        if not self.spent.spend(nonce, exp, now):
+            await _refuse(send, 401, 'token already used')
+            return
+
+        received = 0
+
+        async def counted():
+            nonlocal received
+            message = await receive()
+            if message['type'] == 'http.request':
+                received += len(message.get('body', b''))
+                if received > limit:
+                    raise HTTPException(status_code=413, detail='photo too large')
+            return message
+
+        # The endpoint refuses a request without this mark, so a request that
+        # reaches it any other way fails closed.
+        scope.setdefault('state', {})[GATE_PASSED] = True
+        await self.app(scope, counted, send)
+
+
+GATE_PASSED = 'trace_token_checked'
+
+
+def require_gate(request: Request) -> None:
+    if not request.scope.get('state', {}).get(GATE_PASSED):
+        raise HTTPException(status_code=401, detail='token not checked')
+
+
+async def _refuse(send, status: int, detail: str) -> None:
+    body = json.dumps({'detail': detail}).encode()
+    await send({
+        'type': 'http.response.start',
+        'status': status,
+        'headers': [(b'content-type', b'application/json'), (b'content-length', str(len(body)).encode())],
+    })
+    await send({'type': 'http.response.body', 'body': body})
+
+
+def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
+    app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
+
+    # A plain def: FastAPI runs it in its thread pool, so the GPU work does
+    # not block the event loop. The gate has already checked the token.
+    @app.post('/trace', dependencies=[Depends(require_gate)])
+    def post_trace(
+        photo: UploadFile = File(...),
+        region: str | None = Form(None),
+        hints: str | None = Form(None),
+    ):
+        data = photo.file.read(MAX_UPLOAD_BYTES + 1)
+        if len(data) > MAX_UPLOAD_BYTES:
+            raise HTTPException(status_code=413, detail='photo too large')
+        try:
+            area = parse_number_lists(region, 2, 'region')
+            boxes = parse_number_lists(hints, 4, 'hints') or []
+            result = trace(open_photo(data), area, boxes)
+        except TraceInputError as error:
+            raise HTTPException(status_code=422, detail=str(error)) from error
+        return result.to_json()
+
+    # Added last, so CORS wraps the gate and its refusals carry CORS headers.
+    app.add_middleware(TokenGate, secret=secret, spent=tokens.SpentNonces())
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_methods=['POST'],
+        allow_headers=['Authorization'],
+    )
+    return app
+
+
+def _app_from_env() -> FastAPI:
+    secret = os.environ.get('TRACE_TOKEN_SECRET', '')
+    if not secret:
+        raise RuntimeError('TRACE_TOKEN_SECRET is not set')
+    origins = [o.strip() for o in os.environ.get('TRACE_ALLOWED_ORIGINS', '').split(',') if o.strip()]
+    return create_app(secret, origins)
+
+
+def __getattr__(name: str):
+    # `uvicorn trace_service.server:app` builds the app from the environment
+    # only when it is asked for, so tests import this module without a secret.
+    if name == 'app':
+        return _app_from_env()
+    raise AttributeError(name)

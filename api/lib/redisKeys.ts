@@ -15,6 +15,7 @@
  *   ratelimit:{action}:{scope}      → sliding-window rate-limit counter
  *   session:{token}                 → user session record (sync feature)
  *   scan:session:{token}            → ephemeral phone-scan handoff (traced SVG)
+ *   trace:tokens:{YYYY-MM-DD}       → GPU trace tokens handed out on one UTC day, 2-day TTL
  *   docsAsk:spend:{YYYY-MM-DD}      → USD that Ask AI spent on one UTC day, 2-day TTL
  *   appAsk:spend:{YYYY-MM-DD}       → the same for Ask AI in the app, which has its own cap
  *   identity:{saltedHash}           → OAuth identity → user id (see userIdentityKey)
@@ -133,6 +134,11 @@ export function appAskSpendKey(day: string): string {
 /** Calls to the public MCP server in one UTC day, for its daily cap. */
 export function mcpCallsKey(day: string): string {
   return `mcp:calls:${day}`;
+}
+
+/** Trace tokens handed out in one UTC day, for the GPU trace's daily cap. */
+export function traceTokensKey(day: string): string {
+  return `trace:tokens:${day}`;
 }
 
 /** A pending Ask AI turn's nonce, held so that one resume cannot run twice. */

@@ -10,22 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from .pipeline import TraceInputError, open_photo, trace
-
-
-def number_lists(text: str, size: int, what: str) -> list[tuple[float, ...]]:
-    """A JSON list of lists of `size` numbers. A string or an object is refused,
-    though Python would iterate it: "1234" is not the box (1, 2, 3, 4)."""
-    value = json.loads(text)
-    ok = isinstance(value, list) and all(
-        isinstance(item, list)
-        and len(item) == size
-        and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in item)
-        for item in value
-    )
-    if not ok:
-        raise TraceInputError(f'{what} must be a JSON list of lists of {size} numbers')
-    return [tuple(float(n) for n in item) for item in value]
+from .pipeline import TraceInputError, open_photo, parse_number_lists, trace
 
 
 def main() -> None:
@@ -35,10 +20,10 @@ def main() -> None:
     parser.add_argument('--hints', help='JSON list of [x0, y0, x1, y1] boxes from the colour pass')
     args = parser.parse_args()
     try:
-        region = number_lists(args.region, 2, '--region') if args.region else None
-        hints = number_lists(args.hints, 4, '--hints') if args.hints else []
+        region = parse_number_lists(args.region, 2, '--region')
+        hints = parse_number_lists(args.hints, 4, '--hints') or []
         result = trace(open_photo(args.photo.read_bytes()), region, hints)
-    except (TraceInputError, ValueError, TypeError) as error:
+    except (TraceInputError, OSError) as error:
         parser.error(str(error))
     json.dump(result.to_json(), sys.stdout)
 
