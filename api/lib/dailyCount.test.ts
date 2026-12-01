@@ -36,7 +36,7 @@ describe('countToday', () => {
   });
 
   it('counts as over any cap in production when Redis throws or is missing', async () => {
-    mocks.exec.mockRejectedValue(new Error('down'));
+    mocks.exec.mockRejectedValueOnce(new Error('down'));
     expect(await countToday(key, 'Test')).toBe(Number.POSITIVE_INFINITY);
     mocks.getRedis.mockReturnValue(null);
     expect(await countToday(key, 'Test')).toBe(Number.POSITIVE_INFINITY);
