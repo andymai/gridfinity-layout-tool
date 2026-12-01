@@ -41,9 +41,11 @@ export function AskAiDesignChanges({
     [data, pockets, t]
   );
   const pocketLines = useMemo(
-    () => (pockets ? pocketRows(data.changes, t) : []),
+    () => pocketRows((pockets ? data.changes : data?.pocketChanges) ?? [], t),
     [data, pockets, t]
   );
+  // An open design marks the pockets of its change as ghosts; a new one shows whole.
+  const ghosts = pockets || (data?.target === 'open' && pocketLines.length > 0);
   const plan = data?.plan ?? null;
   const planRows = plan
     ? [
@@ -120,7 +122,7 @@ export function AskAiDesignChanges({
             ? t('askAi.change.buildFailed', { reason: error ?? '' })
             : build === 'building'
               ? t('askAi.change.building')
-              : pockets
+              : ghosts
                 ? t('askAi.change.previewingPockets')
                 : t('askAi.change.previewingDesign')}
         </p>

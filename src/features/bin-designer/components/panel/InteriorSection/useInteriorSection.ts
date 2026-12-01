@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import { resolveConstraints } from '@/shared/constraints';
+import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { cardToStyle, resolveInteriorCard } from '@/features/bin-designer/types';
 import type { BinStyle, InteriorCard } from '@/features/bin-designer/types';
 
@@ -25,30 +25,7 @@ export function useInteriorSection() {
       // No-op when style is unchanged — prevents stale-closure overwrites
       // if clicks on interior controls bubble up to the mode card button.
       if (newStyle === style) return;
-
-      // Determine which feature to enable based on the new style
-      const featureToEnable =
-        newStyle === 'slotted' ? 'style.slotted' : newStyle === 'solid' ? 'style.solid' : undefined;
-      const featureToDisable =
-        style === 'slotted' ? 'style.slotted' : style === 'solid' ? 'style.solid' : undefined;
-
-      if (featureToEnable) {
-        const { params: resolved } = resolveConstraints(params, {
-          feature: featureToEnable,
-          enabled: true,
-        });
-        setParams(resolved);
-      } else if (featureToDisable) {
-        // Switching back to standard — disable the current style
-        const { params: resolved } = resolveConstraints(params, {
-          feature: featureToDisable,
-          enabled: false,
-        });
-        setParams(resolved);
-      } else {
-        // Standard → standard (no-op)
-        setParams({ ...params, style: newStyle });
-      }
+      setParams(paramsWithStyle(params, newStyle));
     },
     [style, params, setParams]
   );

@@ -383,7 +383,7 @@ describe('propose_cutout_changes, the act on the pockets of the open design', ()
     const run = (room: unknown) =>
       clientRun(pockets, input, { callId: 'c', status: 'shared', data: { ...refused, room } });
     expect(run([{ path: 'width', value: 5 }])?.content).toContain(
-      'call propose_design_changes with target "open" and set [{"path":"width","value":5}]'
+      'call propose_design_changes with target "open", set [{"path":"width","value":5}] and these changes in pockets'
     );
     expect(run([{ path: 'cutouts', value: 1 }])).toBeNull();
     expect(run([{ path: 'width', value: -1 }])).toBeNull();

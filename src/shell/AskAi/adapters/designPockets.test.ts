@@ -1,0 +1,246 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { BrowserCall, PreparedCall } from '@/agent/client/session';
+import { formatProposeDesignChanges } from '@/agent/contract';
+import type { ProposeDesignChangesData } from '@/agent/contract';
+import { commandBus } from '@/core/cqrs';
+import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
+import { binId, designId, gridUnits } from '@/core/types';
+import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
+import { useDesignerStore, useGhostPockets } from '@/features/bin-designer';
+import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
+import type { Cutout } from '@/features/bin-designer/types';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import { prepareCutoutCall } from './cutoutChanges';
+import {
+  applyDesignCall,
+  clearDesignCallPreview,
+  designOwner,
+  prepareDesignCall,
+  previewDesignCall,
+} from './designerChanges';
+
+let seq = 0;
+const call = (
+  set: { path: string; value: unknown }[],
+  pockets: { path: string; value: unknown }[],
+  extra: object = {}
+): BrowserCall => ({
+  id: `toolu_${++seq}`,
+  name: 'propose_design_changes',
+  input: { summary: 'Add a tape pocket', target: 'open', set, pockets, ...extra },
+});
+
+async function prepared(browser: BrowserCall): Promise<PreparedCall> {
+  const result = await prepareDesignCall(browser);
+  if (result === null) throw new Error('not a design call');
+  return result;
+}
+
+const apply = (card: PreparedCall): Promise<ProposeDesignChangesData> =>
+  applyDesignCall(card, createCqrsMutations(commandBus));
+
+const params = () => useDesignerStore.getState().params;
+const tape = { shape: 'circle', x: 10, y: 10, width: 66, depth: 66, cutDepth: 12 };
+const hand: Cutout = {
+  id: 'hand',
+  shape: 'rectangle',
+  x: 2,
+  y: 2,
+  width: 10,
+  depth: 10,
+  cutDepth: 5,
+  rotation: 0,
+  cornerRadius: 0,
+  label: '',
+  groupId: null,
+};
+
+beforeEach(async () => {
+  resetAllStores();
+  useHistoryStore.getState().clear();
+  localStorage.clear();
+  closeDesignerDb();
+  await new Promise<void>((resolve) => {
+    const req = indexedDB.deleteDatabase('gridfinity-designer-v1');
+    req.onsuccess = req.onerror = req.onblocked = () => resolve();
+  });
+  useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Tape bin', itemKind: 'bin' });
+  // The store keeps the last test's design, so the floor and its pockets reset here too.
+  useDesignerStore.getState().setParams({
+    width: 2,
+    depth: 2,
+    height: 6,
+    style: 'standard',
+    base: { ...params().base, solid: false },
+    cutouts: [],
+  });
+  useDesignerStore.setState({ history: { past: [], future: [] } });
+});
+
+describe('a design change with pockets', () => {
+  it('makes a compartment bin solid and adds the pocket in one card, one Apply and one Undo', async () => {
+    expect(params().base.solid).toBe(false);
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])
+    );
+    const data = card.data as DesignCallData;
+    expect(card.settled).toBeUndefined();
+    expect(data.changes.map((change) => change.path)).toContain('style');
+
+    previewDesignCall(card);
+    expect(useDesignPreviewStore.getState().session?.phase).toBe('open');
+    const ghost = useGhostPockets.getState().ghosts?.added[0];
+    expect(ghost).toMatchObject({ shape: 'circle', width: 66 });
+    // The card, the ghost and Apply name one pocket.
+    expect(data.pocketChanges?.map((change) => change.path)).toEqual([`cutouts.${ghost?.id}`]);
+
+    const result = await apply(card);
+    expect(result).toEqual({
+      outcome: 'applied',
+      created: false,
+      resized: 0,
+      unlinked: 0,
+      pockets: { added: 1, changed: 0, removed: 0 },
+    });
+    expect(params()).toMatchObject({ style: 'solid', base: { solid: true } });
+    // The pocket takes the id that the card and its ghost showed.
+    expect(params().cutouts.map((c) => c.id)).toEqual([ghost?.id]);
+    expect(useDesignerStore.getState().history.past).toHaveLength(1);
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    // The card can show again before the answer comes; it ghosts nothing new.
+    previewDesignCall(card);
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+    expect(params().cutouts).toHaveLength(1);
+
+    designOwner.undo(card.id);
+    expect(params()).toMatchObject({ style: 'standard', base: { solid: false }, cutouts: [] });
+  });
+
+  it('resizes the linked bins and adds the pockets, and one Undo reverts both histories', async () => {
+    useDesignerStore
+      .getState()
+      .setParams({ style: 'solid', base: { ...params().base, solid: true } });
+    useDesignerStore.setState({ history: { past: [], future: [] } });
+    useLayoutStore.setState({
+      layout: createTestLayout({
+        bins: [
+          createTestBin({
+            id: binId('a'),
+            width: gridUnits(2),
+            depth: gridUnits(2),
+            linkedDesignId: designId('d1'),
+          }),
+        ],
+      }),
+    });
+    const card = await prepared(
+      call([{ path: 'width', value: 3 }], [{ path: 'new.1', value: tape }])
+    );
+    expect((card.data as DesignCallData).plan).toMatchObject({ resize: 1 });
+    expect(await apply(card)).toMatchObject({ resized: 1, pockets: { added: 1 } });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(3) });
+    expect(params().cutouts).toHaveLength(1);
+
+    expect(designOwner.canUndo(card.id)).toBe(true);
+    designOwner.undo(card.id);
+    expect(params()).toMatchObject({ width: 2, cutouts: [] });
+    expect(useLayoutStore.getState().layout.bins[0]).toMatchObject({ width: gridUnits(2) });
+  });
+
+  it('makes a new design with its pockets', async () => {
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }], {
+        target: 'new',
+        name: 'Tape tray',
+      })
+    );
+    const result = await apply(card);
+    expect(result).toEqual({
+      outcome: 'applied',
+      created: true,
+      resized: 0,
+      unlinked: 0,
+      pockets: { added: 1, changed: 0, removed: 0 },
+    });
+    expect(formatProposeDesignChanges(result, 'Tape tray')).toContain('added 1');
+  });
+
+  it('refuses pockets on a bin that the settings leave without a solid floor', async () => {
+    const card = await prepared(
+      call([{ path: 'height', value: 7 }], [{ path: 'new.1', value: tape }])
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'pockets' });
+    expect(card.data).toBeNull();
+  });
+
+  it.each(['arrange.1', 'fit.1', 'applyFix.1', 'smooth.1'])(
+    'leaves %s to its own pocket call',
+    async (path) => {
+      const card = await prepared(call([{ path: 'style', value: 'solid' }], [{ path, value: {} }]));
+      expect(card.settled).toMatchObject({
+        outcome: 'refused',
+        path: `pockets.${path}`,
+        reason: expect.stringContaining('propose_cutout_changes'),
+      });
+    }
+  );
+
+  it('names a pocket change that the pocket rules refuse by its place in pockets', async () => {
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'nope.x', value: 4 }])
+    );
+    expect(card.settled).toMatchObject({ outcome: 'refused', path: 'pockets.nope.x' });
+  });
+
+  it('refuses at Apply when the pockets changed since the card, and writes nothing', async () => {
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])
+    );
+    // A pocket drawn by hand while the card waited: the card no longer shows the floor.
+    useDesignerStore.getState().setParams({
+      style: 'solid',
+      base: { ...params().base, solid: true },
+      cutouts: [hand],
+    });
+    const before = params();
+    expect(await apply(card)).toMatchObject({ outcome: 'refused', path: 'pockets' });
+    expect(params()).toBe(before);
+  });
+
+  it('takes the room that a refused tool set names, with the same set, in one card', async () => {
+    useDesignerStore
+      .getState()
+      .setParams({ style: 'solid', base: { ...params().base, solid: true } });
+    const wrenches = {
+      path: 'toolSet.1',
+      value: { family: 'combinationWrench', units: 'metric', sizes: ['8', '10', '13', '17'] },
+    };
+    const alone = await prepareCutoutCall({
+      id: 'toolu_alone',
+      name: 'propose_cutout_changes',
+      input: { summary: 'Add wrenches', set: [wrenches] },
+    });
+    const room = (alone?.settled as { room?: { path: string; value: unknown }[] } | undefined)
+      ?.room;
+    expect(room).toBeDefined();
+    const card = await prepared(call(room ?? [], [wrenches]));
+    expect(card.settled).toBeUndefined();
+    const result = await apply(card);
+    expect(result).toMatchObject({ outcome: 'applied', created: false });
+    // Each wrench is a pocket, and the set adds more, such as its finger channel.
+    expect((result as { pockets?: { added: number } }).pockets?.added).toBeGreaterThanOrEqual(4);
+  });
+
+  it('ends the ghosts on a clear', async () => {
+    const card = await prepared(
+      call([{ path: 'style', value: 'solid' }], [{ path: 'new.1', value: tape }])
+    );
+    previewDesignCall(card);
+    expect(useGhostPockets.getState().ghosts).not.toBeNull();
+    clearDesignCallPreview();
+    expect(useGhostPockets.getState().ghosts).toBeNull();
+  });
+});

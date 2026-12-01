@@ -9,6 +9,7 @@ import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartme
 import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
 import {
   paramsAfterSet,
+  paramsWithStyle,
   regridCompartments,
   withStoreSyncs,
 } from '@/features/bin-designer/utils/paramWrite';
@@ -340,7 +341,12 @@ export function designRules(options: {
     shape: shapeOf,
     write: (params, patch, named = []) => {
       const base = asParams(params);
-      const set = paramsAfterSet(base, withGrid(base, patch));
+      const merged = paramsAfterSet(base, withGrid(base, patch));
+      // A new style goes through the style picker's own switch, which sets base.solid with it.
+      const set =
+        merged.style === base.style
+          ? merged
+          : paramsWithStyle({ ...merged, style: base.style }, merged.style);
       const fill = namedFill(base, set, patch, named);
       const written =
         fill === null ? set : { ...set, cutoutConfig: { ...set.cutoutConfig, topOffset: fill } };

@@ -143,4 +143,22 @@ describe('AskAiDesignChanges', () => {
     expect(screen.queryByText('Shape')).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
   });
+
+  it('lists the settings and the pockets of one design change on one card', () => {
+    owner.set('built');
+    const tape = { shape: 'circle', x: 10, y: 10, width: 66, depth: 66, rotation: 0, label: '' };
+    render(
+      <AskAiDesignChanges
+        call={call({
+          plan: null,
+          changes: [{ path: 'height', from: 3, to: 6 }],
+          pocketChanges: [{ path: 'cutouts.n1', from: null, to: tape }],
+        })}
+        previewing
+      />
+    );
+    expect(screen.getByText('Height')).toBeInTheDocument();
+    expect(screen.getByText(/^Add a Circle, 66 × 66 mm/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('marks the pockets as ghosts');
+  });
 });
