@@ -1,39 +1,39 @@
 api/docs-ask.ts
-  s_e620ea7d6bc444::t_d9d123cb1e2989 483
+  s_e620ea7d6bc444::t_9640426031f7a6 483
 api/lib/agent/index.ts
-  s_e620ea7d6bc444::t_7f454a7d5f5aea 46
+  s_e620ea7d6bc444::t_9c69d6ab65932a 46
 api/lib/docsAsk/prepare.ts
-  s_e620ea7d6bc444::t_830c6fe92afe38 22-23,37-38,99
+  s_e620ea7d6bc444::t_56cf3644dc1fc9 22-23,37-38,99
 api/lib/docsAsk/tools.test.ts
-  s_cbdce95362cca9::t_6bb764f5b69a00 53-63
+  s_cbdce95362cca9::t_d01f92765b758b 53-63
 api/lib/docsAsk/tools.ts
-  s_e620ea7d6bc444::t_50d017f31deccc 14,118,309-310,379
+  s_e620ea7d6bc444::t_caa6705c60a91c 14,118,309-310,379
 api/lib/mcp/server.ts
-  s_e620ea7d6bc444::t_e1ae5eb8fcc7c6 7,83
+  s_e620ea7d6bc444::t_a88fd2fee9bf0d 7,83
 scripts/docs-ask-eval/checks.test.ts
-  s_cbdce95362cca9::t_ae216bc359d6ee 2,232-233,235
+  s_cbdce95362cca9::t_45d76285ba3286 2,232-233,235
 scripts/docs-ask-eval/run.ts
-  s_e620ea7d6bc444::t_2dbd3b5991f1b7 395
+  s_e620ea7d6bc444::t_b6ea3a976f8b63 395
 src/agent/client/history.test.ts
-  s_cbdce95362cca9::t_e70368bc20da70 264-268
+  s_cbdce95362cca9::t_f6b28bbdd29f32 264-268
 src/agent/client/history.ts
-  s_cbdce95362cca9::t_0f16cad3d07ec4 111-112
+  s_cbdce95362cca9::t_5d8475d35249ee 111-112
 src/agent/contract/index.ts
-  s_e620ea7d6bc444::t_a373df3c34eb2f 4
+  s_e620ea7d6bc444::t_6f9e28fb30d09f 4
 src/agent/contract/planLayout.ts
-  s_cbdce95362cca9::t_57ec8ad7cda6ec 1-4,23-24
+  s_cbdce95362cca9::t_19cb1c1c40c885 1-4,23-24
 src/agent/server.ts
-  s_e620ea7d6bc444::t_887cebd669580b 5
+  s_e620ea7d6bc444::t_372523b774dd63 5
 src/agent/tools/planLayout.test.ts
-  s_cbdce95362cca9::t_4f823b4f9fd00e 74,80,83,87-91
+  s_cbdce95362cca9::t_75b859e29059e7 74,80,83,87-91
 src/agent/tools/planLayout.ts
-  s_cbdce95362cca9::t_7b448a07921d76 135-136,138,156
+  s_cbdce95362cca9::t_f031619a6bd858 135-136,138,156
 src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.test.tsx
-  s_cbdce95362cca9::t_21c078588bf1d6 29
+  s_cbdce95362cca9::t_381c901071ecc1 29
 src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.tsx
-  s_cbdce95362cca9::t_53a08e8ca9ba62 19-21
+  s_cbdce95362cca9::t_a0b7d1f49e7734 19-21
 src/shared/plan/planInput.ts
-  s_cbdce95362cca9::t_2d0e4e6e47d37b 60-66,72,77-156,159,162-172,174-187
+  s_cbdce95362cca9::t_c949140982067a 60-66,72,77-156,159,162-172,174-187
 ---
 {
   "schema_version": "authorship/3.0.0",
