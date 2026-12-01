@@ -98,6 +98,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     state: sharpenState,
     start: startSharpen,
     reset: resetSharpen,
+    restore: restoreSharpen,
     setSheet,
   } = useScanSharpen(setStatus);
 
@@ -260,9 +261,9 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     const back = undone(status, previous, options);
     setStatus(back);
     const run = runAfterUndo(previous, back, options);
-    if (run === 'drop') resetSharpen();
-    else if (run !== 'keep') startSharpen(run);
-  }, [status, cardSize, setSheet, resetSharpen, startSharpen]);
+    if (run.kind === 'restore') restoreSharpen(run.scene);
+    else if (run.kind === 'start') startSharpen(run.input);
+  }, [status, cardSize, setSheet, restoreSharpen, startSharpen]);
 
   const handleCardSize = useCallback((next: CardSizeMm) => {
     setCardSize(next);

@@ -95,13 +95,14 @@ function next(state: SharpenState, step: ServerStep): SharpenState {
  * The server's sharper trace of a photo the device already traced, run beside
  * it so the reader never waits: `start` it once the device's scene shows, and
  * read `state` as the server works. `onSettled` hears the server's scene, or
- * null when it has none. A new `start`, or `reset`, drops the run before it,
- * which then settles never.
+ * null when it has none. A new `start`, `reset` or `restore` drops the run
+ * before it, which then settles never.
  */
 export function useServerSharpen(): {
   readonly state: SharpenState;
   readonly start: (input: SharpenInput, onSettled?: (scene: SceneTrace | null) => void) => void;
   readonly reset: () => void;
+  readonly restore: (scene: SceneTrace) => void;
 } {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
@@ -110,6 +111,14 @@ export function useServerSharpen(): {
     run.current?.abort();
     run.current = null;
     setState(SHARPEN_OFF);
+  }, []);
+
+  // An undo that brings back a search with its server trace: the run under way
+  // was for the undone search, and the status line shows the trace again.
+  const restore = useCallback((scene: SceneTrace) => {
+    run.current?.abort();
+    run.current = null;
+    setState({ ...SHARPEN_OFF, stage: 'done', scene });
   }, []);
 
   const start = useCallback(
@@ -142,5 +151,5 @@ export function useServerSharpen(): {
 
   useEffect(() => () => run.current?.abort(), []);
 
-  return { state, start, reset };
+  return { state, start, reset, restore };
 }

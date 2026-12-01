@@ -2,6 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { err, ok } from '@/core/result';
 import type * as ScanReview from '@/shared/scanReview';
+import type * as ScanFlow from '@/shared/scanReview/scanFlow';
+import type * as Consent from '@/shared/scanReview/serverTraceConsent';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { SceneShape, SceneTrace, SoftMask } from '@/shared/scanTrace';
 import { InfoDot } from '@/shared/components/InfoDot';
@@ -36,6 +38,17 @@ vi.mock('@/shared/scanReview', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanReview>()),
   useServerTraceAsk: () => ({ ask: serverAsk.ask, prompt: null }),
   useServerTraceUpload: () => serverAsk.upload,
+}));
+
+// The GPU server's trace, when a test lets one come.
+const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn() }));
+vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
+  ...(await importOriginal<typeof ScanFlow>()),
+  sharpenOnServer: server.sharpen,
+}));
+vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
+  ...(await importOriginal<typeof Consent>()),
+  serverTraceAllowed: server.allowed,
 }));
 
 const box = (x0: number, y0: number, x1: number, y1: number): SceneShape => {
@@ -85,6 +98,8 @@ describe('TraceView', () => {
     mockTrace.mockReturnValue(ok(SCENE));
     serverAsk.ask.mockImplementation(() => Promise.resolve());
     serverAsk.upload = false;
+    server.allowed.mockResolvedValue(false);
+    server.sharpen.mockResolvedValue(null);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -103,6 +118,27 @@ describe('TraceView', () => {
 
     answer();
     await waitFor(() => expect(mockDecode).toHaveBeenCalledTimes(1));
+  });
+
+  it('starts each new photo with Compare off', async () => {
+    let photos = 0;
+    URL.createObjectURL = vi.fn(() => `blob:photo-${++photos}`);
+    server.allowed.mockResolvedValue(true);
+    server.sharpen.mockResolvedValue({ ...SCENE, shapes: [box(12, 12, 48, 38)] });
+    render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    // The dialog draws in a portal, outside the render container.
+    const outlines = () => document.querySelectorAll('svg path[fill-rule]').length;
+
+    choosePhoto();
+    const compare = await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
+    const served = outlines();
+    fireEvent.click(compare);
+    expect(outlines()).not.toBe(served);
+
+    choosePhoto();
+    await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
+    await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
+    expect(outlines()).toBe(served);
   });
 
   it('says where the photo goes', () => {

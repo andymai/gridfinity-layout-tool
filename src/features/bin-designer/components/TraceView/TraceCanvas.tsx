@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { IconButton, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { ScanOverlay } from '@/shared/scanReview';
@@ -23,6 +23,8 @@ interface TraceCanvasProps {
   readonly onTap: (seed: Point) => void;
   readonly onRegion: (region: readonly Point[]) => void;
   readonly onMarks: (marks: readonly Point[]) => void;
+  /** Drawn over the photo in its own pixels, panned and zoomed with it. */
+  readonly overlay?: ReactNode;
 }
 
 /** Screen pixels a press may travel and still count as a click. */
@@ -63,6 +65,7 @@ export function TraceCanvas({
   onTap,
   onRegion,
   onMarks,
+  overlay,
 }: TraceCanvasProps) {
   const t = useTranslation();
   const box = useRef<HTMLDivElement | null>(null);
@@ -228,6 +231,7 @@ export function TraceCanvas({
           keepHoles={keepHoles}
           badgeRadius={BADGE_PX / view.scale}
         />
+        {overlay}
         <svg
           className="pointer-events-none absolute inset-0 h-full w-full"
           viewBox={`0 0 ${width} ${height}`}

@@ -197,23 +197,29 @@ describe('undone', () => {
 describe('runAfterUndo', () => {
   it('keeps the run for an edit or a sheet size', () => {
     const review = reviewOf(PHOTO, trace(), true);
-    expect(runAfterUndo(snapshotOf(review, null), review, {})).toBe('keep');
-    expect(runAfterUndo(snapshotOf(review, 'a4', 'sheet'), review, {})).toBe('keep');
+    expect(runAfterUndo(snapshotOf(review, null), review, {})).toEqual({ kind: 'keep' });
+    expect(runAfterUndo(snapshotOf(review, 'a4', 'sheet'), review, {})).toEqual({ kind: 'keep' });
   });
 
-  it('drops the run for an undone search whose earlier server trace came', () => {
+  it('shows the server trace again for an undone search whose trace came', () => {
     const back = { ...reviewOf(PHOTO, trace(), true), served: trace() };
-    expect(runAfterUndo(snapshotOf(back, 'a4', 'search'), back, {})).toBe('drop');
+    expect(runAfterUndo(snapshotOf(back, 'a4', 'search'), back, {})).toEqual({
+      kind: 'restore',
+      scene: back.served,
+    });
   });
 
   it('starts a run again for the search it goes back to, when that had no server trace', () => {
     const back = reviewOf(PHOTO, trace(), true);
     const run = runAfterUndo(snapshotOf(back, 'off', 'search'), back, { paper: 'off' });
     expect(run).toMatchObject({
-      hints: back.device.shapes,
-      reference: back.device.reference,
-      foundByItself: false,
-      options: { paper: 'off' },
+      kind: 'start',
+      input: {
+        hints: back.device.shapes,
+        reference: back.device.reference,
+        foundByItself: false,
+        options: { paper: 'off' },
+      },
     });
   });
 });

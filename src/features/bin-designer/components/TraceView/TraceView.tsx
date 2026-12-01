@@ -8,7 +8,13 @@ import { ScalePanel } from './ScalePanel';
 import { ToolsPanel } from './ToolsPanel';
 import { OutlineCleanupControls } from '../OutlineCleanup/OutlineCleanupControls';
 import { NO_CLEANUP } from '@/shared/outlineCleanup';
-import { TraceExportMenu, useServerTraceAsk, useServerTraceUpload } from '@/shared/scanReview';
+import {
+  ServerTraceLayer,
+  ServerTraceStatus,
+  TraceExportMenu,
+  useServerTraceAsk,
+  useServerTraceUpload,
+} from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
 export interface TraceViewProps {
@@ -78,6 +84,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
+  // Compare belongs to one photo, so a new photo starts with it off.
+  const [comparedPhoto, setComparedPhoto] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const leaveMode = () => {
@@ -119,6 +127,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   }, [marking]);
 
   const { scene, photo } = session;
+  const comparing = photo !== null && comparedPhoto === photo.url;
   const busy = session.working || session.loading;
   const count = session.shapes.length;
   const svg = mode === 'tap' ? session.traced() : null;
@@ -159,7 +168,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               key={photo.url}
               photo={photo}
               scene={scene}
-              shapes={session.shapes}
+              shapes={(comparing && session.other) || session.shapes}
               keepHoles={session.keepHoles}
               mode={mode}
               region={session.region}
@@ -172,9 +181,26 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
                 session.setRegion(region);
               }}
               onMarks={setMarks}
+              overlay={
+                <ServerTraceLayer
+                  width={photo.image.width}
+                  height={photo.image.height}
+                  state={session.sharpen}
+                />
+              }
             />
           ) : (
             <DropZone onChoose={pick} serverUpload={serverUpload} />
+          )}
+          {photo && scene && !session.loading && (
+            <ServerTraceStatus
+              state={session.sharpen}
+              comparing={comparing}
+              onCompare={(holding) => setComparedPhoto(holding ? photo.url : null)}
+              canCompare={session.other !== null}
+              onServer={session.fromServer}
+              className="absolute left-3 top-3"
+            />
           )}
           {session.failed && (
             <p
