@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.560.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.559.0...gridfinity-layout-tool-v4.560.0) (2026-12-01)
+
+
+### Features
+
+* **ask-ai:** ask what a drawer holds, and plan the bins that the chat designed ([#5408](https://github.com/andymai/gridfinity-layout-tool/issues/5408)) ([a48dd18](https://github.com/andymai/gridfinity-layout-tool/commit/a48dd18fccc3ebe6deb5334e98fcaf6723e2ce2a))
+* **ask-ai:** clean up a traced outline with /smooth, within a bound on main-thread time ([#5392](https://github.com/andymai/gridfinity-layout-tool/issues/5392)) ([4e6456d](https://github.com/andymai/gridfinity-layout-tool/commit/4e6456da30163c5379fb5aa15fca8b0498740c33))
+* **ask-ai:** clean up a traced outline with the editor's Outline tool, and add /smooth ([#5371](https://github.com/andymai/gridfinity-layout-tool/issues/5371)) ([4c6a136](https://github.com/andymai/gridfinity-layout-tool/commit/4c6a13648e1199a822fe058eeb7285a8da3b0d87))
+* **ask-ai:** gather a plan's free space into one area ([#5402](https://github.com/andymai/gridfinity-layout-tool/issues/5402)) ([8448048](https://github.com/andymai/gridfinity-layout-tool/commit/84480484956d36268bf9fdae349827be280dbe83))
+* **ask-ai:** offer tap answers when Ask AI in the app needs a choice ([#5406](https://github.com/andymai/gridfinity-layout-tool/issues/5406)) ([280dc13](https://github.com/andymai/gridfinity-layout-tool/commit/280dc13b529e166b79d6bf17581af444f9d2aa46))
+* **ask-ai:** place planned bins in category zones of straight rows ([#5395](https://github.com/andymai/gridfinity-layout-tool/issues/5395)) ([1da284f](https://github.com/andymai/gridfinity-layout-tool/commit/1da284fd35560ef6e755edb1bee11602a97f42a8))
+* **ask-ai:** put a design change and its pockets on one card ([#5407](https://github.com/andymai/gridfinity-layout-tool/issues/5407)) ([dc8df50](https://github.com/andymai/gridfinity-layout-tool/commit/dc8df5061854a8315681f43306feb708b5d3b80b))
+* **ask-ai:** send each tool call's input in Ask AI traces ([#5403](https://github.com/andymai/gridfinity-layout-tool/issues/5403)) ([61048e0](https://github.com/andymai/gridfinity-layout-tool/commit/61048e0046bdd3947f16c8c10b98f75f9d6a07db))
+* **bin-designer:** add a trapezoid cutout shape to the model and generator ([#5397](https://github.com/andymai/gridfinity-layout-tool/issues/5397)) ([7c8c222](https://github.com/andymai/gridfinity-layout-tool/commit/7c8c2220edd4cbcda71f00fb15b650ba2aab6824))
+* **bin-designer:** add hex key sets to Add a tool set ([#5388](https://github.com/andymai/gridfinity-layout-tool/issues/5388)) ([c819800](https://github.com/andymai/gridfinity-layout-tool/commit/c81980092910a25ddc6f1dfe18b4b03eafa3e11a))
+* **bin-designer:** draw and edit trapezoid cutouts, and let Ask AI propose them ([#5399](https://github.com/andymai/gridfinity-layout-tool/issues/5399)) ([5ff4172](https://github.com/andymai/gridfinity-layout-tool/commit/5ff417263272ab3e13142cb14c35c3241216dd1f))
+* **docs-ask-ai:** let a docs chat allow reads once, as the app does ([#5409](https://github.com/andymai/gridfinity-layout-tool/issues/5409)) ([84b4150](https://github.com/andymai/gridfinity-layout-tool/commit/84b4150ee2d6449bc1ff1e7168024199bdf5b581))
+
+
+### Bug Fixes
+
+* **ask-ai:** hide narration before a tool call, think harder on change turns, and answer short in the app ([#5400](https://github.com/andymai/gridfinity-layout-tool/issues/5400)) ([de6e1bc](https://github.com/andymai/gridfinity-layout-tool/commit/de6e1bc1242f4b8dec899931403db78a935e2e27))
+* **bin-designer:** fit the custom shape grid to the panel on large bins ([#5396](https://github.com/andymai/gridfinity-layout-tool/issues/5396)) ([007ff3c](https://github.com/andymai/gridfinity-layout-tool/commit/007ff3c0775b5eb5385ce712f21c5b0e7f288089))
+* **bin-designer:** keep the last design when storage fails at startup ([#5376](https://github.com/andymai/gridfinity-layout-tool/issues/5376)) ([21f5cc4](https://github.com/andymai/gridfinity-layout-tool/commit/21f5cc40a406594f075c48dedde86676b60cefd9))
+* **bin-designer:** make the custom shape editor work on bins over 10 units ([#5394](https://github.com/andymai/gridfinity-layout-tool/issues/5394)) ([3896d9b](https://github.com/andymai/gridfinity-layout-tool/commit/3896d9b00221358a04a6c18e794694bedab7fcb7))
+* **bin-designer:** paint every cell that a drag crosses in the custom shape grid ([#5401](https://github.com/andymai/gridfinity-layout-tool/issues/5401)) ([18089b2](https://github.com/andymai/gridfinity-layout-tool/commit/18089b263d0caa44c9dd0d59ee1f5e143a50ef7f))
+* **generation:** treat a WebAssembly feature that V8 does not enable as an unsupported browser ([#5372](https://github.com/andymai/gridfinity-layout-tool/issues/5372)) ([d05eaec](https://github.com/andymai/gridfinity-layout-tool/commit/d05eaec6993d1f95f07849c85616045b3cb39463))
+* **settings:** say that the analytics switch also sends Ask AI chats ([#5404](https://github.com/andymai/gridfinity-layout-tool/issues/5404)) ([2c235b9](https://github.com/andymai/gridfinity-layout-tool/commit/2c235b9e10a4ee219d26686f331f54379d416748))
+* **storage:** skip the upgrade when WebKit fires upgradeneeded after the version change aborts ([#5373](https://github.com/andymai/gridfinity-layout-tool/issues/5373)) ([e646332](https://github.com/andymai/gridfinity-layout-tool/commit/e64633264567b04bff2e0f57906b58c1a9ea2676))
+
 ## [4.559.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.558.0...gridfinity-layout-tool-v4.559.0) (2026-11-30)
 
 
