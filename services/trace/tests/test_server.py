@@ -1,11 +1,14 @@
+import asyncio
 import base64
 import hashlib
 import hmac
 import io
 import json
+import threading
 import time
 import uuid
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -34,17 +37,17 @@ def jpeg(width=40, height=30):
 def client(monkeypatch):
     calls = []
 
-    def fake_trace(image, region, hints):
+    def fake_steps(image, region, hints):
         # The real input checks, so the server tests see the pipeline's refusals.
         pipeline.check_inputs(image.width, image.height, region, hints)
         calls.append((image.size, region, hints))
-        return pipeline.TraceResult(
-            width=image.width,
-            height=image.height,
-            tools=[pipeline.TracedTool(outline=[(1.0, 1.0), (9.0, 1.0), (9.0, 9.0)], holes=[], source='detected')],
-        )
+        tool = pipeline.TracedTool(outline=[(1.0, 1.0), (9.0, 1.0), (9.0, 9.0)], holes=[], source='detected')
+        yield {'type': 'found', 'boxes': [[1.0, 1.0, 9.0, 9.0], [20.0, 1.0, 30.0, 9.0]]}
+        yield {'type': 'traced', 'index': 0, 'count': 2, 'tool': tool}
+        yield {'type': 'traced', 'index': 1, 'count': 2, 'tool': None}
+        yield {'type': 'done', 'result': pipeline.TraceResult(width=image.width, height=image.height, tools=[tool])}
 
-    monkeypatch.setattr(server, 'trace', fake_trace)
+    monkeypatch.setattr(server, 'trace_steps', fake_steps)
     c = TestClient(server.create_app(SECRET, [ORIGIN]))
     c.calls = calls
     return c
@@ -236,8 +239,9 @@ def test_refuses_a_decompression_bomb_as_bad_input(client, monkeypatch):
 def test_a_fault_in_the_trace_is_a_server_error_not_bad_input(monkeypatch):
     def broken(image, region, hints):
         raise OSError('model weights missing')
+        yield  # a generator, as trace_steps is
 
-    monkeypatch.setattr(server, 'trace', broken)
+    monkeypatch.setattr(server, 'trace_steps', broken)
     c = TestClient(server.create_app(SECRET, [ORIGIN]), raise_server_exceptions=False)
     assert post(c, token()).status_code == 500
 
@@ -246,3 +250,149 @@ def test_refuses_a_token_that_is_not_ascii():
     app = server.create_app(SECRET, [ORIGIN])
     status, reads = raw_request(app, [(b'content-length', b'10'), (b'authorization', b'Bearer v1.e30.\xe9')], [b'x'])
     assert status == 401 and reads == 0
+
+
+def test_warm_checks_the_token_without_spending_it(client):
+    t = token()
+    warm = client.get('/warm', headers={'Authorization': f'Bearer {t}'})
+    assert warm.status_code == 204
+    assert post(client, t).status_code == 200
+
+
+@pytest.mark.parametrize('auth', [None, 'nonsense', token(secret='other'), token(exp=time.time() - 1)])
+def test_warm_refuses_a_missing_bad_or_expired_token(client, auth):
+    headers = {'Authorization': f'Bearer {auth}'} if auth is not None else {}
+    assert client.get('/warm', headers=headers).status_code == 401
+
+
+def events(res):
+    return [json.loads(block.removeprefix('data: ')) for block in res.text.split('\n\n') if block]
+
+
+def stream(client, auth, **fields):
+    files = {'photo': ('p.jpg', jpeg(), 'image/jpeg')}
+    headers = {'Authorization': f'Bearer {auth}', 'Accept': 'text/event-stream'}
+    return client.post('/trace', headers=headers, files=files, data=fields)
+
+
+def test_streams_each_step_as_it_happens(client):
+    res = stream(client, token())
+    assert res.status_code == 200
+    assert res.headers['content-type'].startswith('text/event-stream')
+    steps = events(res)
+    assert [s['type'] for s in steps] == ['started', 'found', 'traced', 'traced', 'done']
+    assert steps[1]['boxes'] == [[1.0, 1.0, 9.0, 9.0], [20.0, 1.0, 30.0, 9.0]]
+    assert steps[2]['tool']['source'] == 'detected' and steps[2]['count'] == 2
+    assert steps[3]['tool'] is None
+    assert steps[4]['width'] == 40 and len(steps[4]['tools']) == 1
+
+
+def test_sends_each_step_before_the_trace_goes_on(monkeypatch):
+    # TestClient waits for the whole reply, so this drives the ASGI app itself.
+    go_on = threading.Event()
+
+    def held(image, region, hints):
+        yield {'type': 'found', 'boxes': [[1.0, 1.0, 9.0, 9.0]]}
+        go_on.wait(5)
+        yield {'type': 'done', 'result': pipeline.TraceResult(width=image.width, height=image.height)}
+
+    monkeypatch.setattr(server, 'trace_steps', held)
+    app = server.create_app(SECRET, [ORIGIN])
+    request = httpx.Request(
+        'POST',
+        'http://trace.test/trace',
+        headers={'Authorization': f'Bearer {token()}', 'Accept': 'text/event-stream'},
+        files={'photo': ('p.jpg', jpeg(), 'image/jpeg')},
+    )
+    body = request.read()
+    scope = {
+        'type': 'http',
+        'asgi': {'version': '3.0'},
+        'http_version': '1.1',
+        'method': 'POST',
+        'scheme': 'http',
+        'path': '/trace',
+        'raw_path': b'/trace',
+        'query_string': b'',
+        'root_path': '',
+        'headers': [(k.lower().encode(), v.encode()) for k, v in request.headers.items()],
+        'client': ('127.0.0.1', 1),
+        'server': ('trace.test', 80),
+    }
+
+    async def run():
+        sent = asyncio.Queue()
+        asked = False
+
+        async def receive():
+            nonlocal asked
+            if asked:
+                await asyncio.Event().wait()  # The client stays connected.
+            asked = True
+            return {'type': 'http.request', 'body': body, 'more_body': False}
+
+        async def read(text):
+            message = await asyncio.wait_for(sent.get(), 5)
+            return text + message.get('body', b'').decode() if message['type'] == 'http.response.body' else text
+
+        task = asyncio.create_task(app(scope, receive, sent.put))
+        text = ''
+        while '"found"' not in text:
+            text = await read(text)
+        before = text
+        go_on.set()
+        await asyncio.wait_for(task, 5)
+        while not sent.empty():
+            text = await read(text)
+        return before, text
+
+    before, after = asyncio.run(run())
+    assert '"done"' not in before
+    assert '"done"' in after
+
+
+def test_ends_the_stream_with_an_error_when_the_trace_fails(monkeypatch):
+    def broken(image, region, hints):
+        yield {'type': 'found', 'boxes': [[1.0, 1.0, 9.0, 9.0]]}
+        raise RuntimeError('CUDA out of memory')
+
+    monkeypatch.setattr(server, 'trace_steps', broken)
+    res = stream(TestClient(server.create_app(SECRET, [ORIGIN])), token())
+    assert [step['type'] for step in events(res)] == ['started', 'found', 'error']
+
+
+def test_refuses_bad_input_before_the_stream_begins(client):
+    res = stream(client, token(), region='[[0, 0], [1, 1]]')
+    assert res.status_code == 422
+    assert client.calls == []
+
+
+def test_a_token_shared_store_keeps_it_to_one_trace_across_containers(client):
+    # `client` patches the trace, so both apps below trace without the models.
+    # Two apps stand for two containers; the store is the one they share.
+    class Shared:
+        def __init__(self):
+            self.seen = set()
+
+        async def spend(self, nonce, exp, now):
+            fresh = nonce not in self.seen
+            self.seen.add(nonce)
+            return fresh
+
+    shared = Shared()
+    one = TestClient(server.create_app(SECRET, [ORIGIN], shared))
+    two = TestClient(server.create_app(SECRET, [ORIGIN], shared))
+    t = token()
+    assert post(one, t).status_code == 200
+    second = post(two, t)
+    assert second.status_code == 401
+    assert 'already used' in second.json()['detail']
+
+
+def test_refuses_when_the_shared_store_is_down():
+    class Down:
+        def spend(self, nonce, exp, now):
+            raise ConnectionError('store unreachable')
+
+    res = post(TestClient(server.create_app(SECRET, [ORIGIN], Down())), token())
+    assert res.status_code == 503

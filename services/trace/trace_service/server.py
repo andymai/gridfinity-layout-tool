@@ -10,15 +10,19 @@ Run locally: uvicorn trace_service.server:app --port 8077
 
 from __future__ import annotations
 
+import inspect
 import json
+import logging
 import os
 import time
+from collections.abc import Iterator
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from . import tokens
-from .pipeline import TraceInputError, open_photo, parse_number_lists, trace
+from .pipeline import TraceInputError, check_inputs, finished, open_photo, parse_number_lists, trace_steps
 
 # A phone photo with its form fields is well under this.
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
@@ -62,7 +66,16 @@ class TokenGate:
         except tokens.TokenError as error:
             await _refuse(send, 401, str(error))
             return
-        if not self.spent.spend(nonce, exp, now):
+        try:
+            spent = self.spent.spend(nonce, exp, now)
+            fresh = await spent if inspect.isawaitable(spent) else spent
+        except Exception:
+            # The store that keeps tokens to one trace is down: refuse rather
+            # than let a token start a second trace.
+            logging.exception('nonce store failed')
+            await _refuse(send, 503, 'try again later')
+            return
+        if not fresh:
             await _refuse(send, 401, 'token already used')
             return
 
@@ -101,16 +114,30 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
-def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
+def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
+    """`spent` keeps each token to one trace: by default per process; a host with
+    several containers passes one they all share."""
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
     # not block the event loop. The gate has already checked the token.
+    # Wakes a container when a scan opens, so it is ready when the photo comes.
+    # It checks the token without spending it: the same token then carries the photo.
+    @app.get('/warm', status_code=204)
+    def warm(authorization: str | None = Header(None)) -> Response:
+        token = (authorization or '').removeprefix('Bearer ').strip()
+        try:
+            tokens.verify(token, secret, time.time())
+        except tokens.TokenError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from error
+        return Response(status_code=204)
+
     @app.post('/trace', dependencies=[Depends(require_gate)])
     def post_trace(
         photo: UploadFile = File(...),
         region: str | None = Form(None),
         hints: str | None = Form(None),
+        accept: str | None = Header(None),
     ):
         data = photo.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
@@ -118,33 +145,64 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
         try:
             area = parse_number_lists(region, 2, 'region')
             boxes = parse_number_lists(hints, 4, 'hints') or []
-            result = trace(open_photo(data), area, boxes)
+            image = open_photo(data)
+            check_inputs(image.width, image.height, area, boxes)
         except TraceInputError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-        return result.to_json()
+        if 'text/event-stream' in (accept or ''):
+            # Server-sent events: proxies pass them through as they come.
+            return StreamingResponse(
+                _events(image, area, boxes),
+                media_type='text/event-stream',
+                headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'},
+            )
+        return finished(trace_steps(image, area, boxes)).to_json()
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
-    app.add_middleware(TokenGate, secret=secret, spent=tokens.SpentNonces())
+    app.add_middleware(TokenGate, secret=secret, spent=spent or tokens.SpentNonces())
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
-        allow_methods=['POST'],
+        allow_methods=['GET', 'POST'],
         allow_headers=['Authorization'],
     )
     return app
 
 
-def _app_from_env() -> FastAPI:
+def _events(image, area, boxes) -> Iterator[str]:
+    """The trace's steps as server-sent events, one JSON step in each, for a
+    client that shows them as they come. The input was checked before the
+    stream began, so a failure here is the server's: it ends the stream with an
+    `error` step."""
+    yield _event({'type': 'started'})
+    try:
+        for step in trace_steps(image, area, boxes):
+            if step['type'] == 'traced':
+                tool = step['tool']
+                step = {**step, 'tool': tool and {'outline': tool.outline, 'holes': tool.holes, 'source': tool.source}}
+            elif step['type'] == 'done':
+                step = {'type': 'done', **step['result'].to_json()}
+            yield _event(step)
+    except Exception:
+        logging.exception('trace failed')
+        yield _event({'type': 'error'})
+
+
+def _event(step: dict) -> str:
+    return f"data: {json.dumps(step, separators=(',', ':'))}\n\n"
+
+
+def app_from_env(spent=None) -> FastAPI:
     secret = os.environ.get('TRACE_TOKEN_SECRET', '')
     if not secret:
         raise RuntimeError('TRACE_TOKEN_SECRET is not set')
     origins = [o.strip() for o in os.environ.get('TRACE_ALLOWED_ORIGINS', '').split(',') if o.strip()]
-    return create_app(secret, origins)
+    return create_app(secret, origins, spent)
 
 
 def __getattr__(name: str):
     # `uvicorn trace_service.server:app` builds the app from the environment
     # only when it is asked for, so tests import this module without a secret.
     if name == 'app':
-        return _app_from_env()
+        return app_from_env()
     raise AttributeError(name)
