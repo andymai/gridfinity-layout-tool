@@ -1,5 +1,6 @@
 import { isOk } from '@/core/result';
 import { downscalePhoto, type PhotoLimits } from '@/shared/photo';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 import {
   decodedPhoto,
   traceRegion,
@@ -127,7 +128,7 @@ export async function outlinesFromServer(
     const upright = await downscalePhoto(photo.blob, UPLOAD_LIMITS);
     if (!isOk(upright)) return null;
     const sent = { width: upright.value.width, height: upright.value.height };
-    const signal = AbortSignal.timeout(SERVER_TRACE_TIMEOUT_MS);
+    const signal = timeoutSignal(SERVER_TRACE_TIMEOUT_MS);
     const granted = await fetch(TRACE_TOKEN_ENDPOINT, { method: 'POST', signal });
     if (granted.status !== 201) return null;
     const access = accessFrom(await granted.json());

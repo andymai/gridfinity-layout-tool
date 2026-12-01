@@ -1,0 +1,14 @@
+/**
+ * A signal that aborts after `ms`. `AbortSignal.timeout` came in Safari 16,
+ * Chrome 103 and Firefox 100, after the browsers this build targets, so an
+ * older one gets the same thing from a controller and a timer.
+ */
+export function timeoutSignal(ms: number): AbortSignal {
+  if ('timeout' in AbortSignal) return AbortSignal.timeout(ms);
+  const controller = new AbortController();
+  setTimeout(
+    () => controller.abort(new DOMException('The operation timed out.', 'TimeoutError')),
+    ms
+  );
+  return controller.signal;
+}

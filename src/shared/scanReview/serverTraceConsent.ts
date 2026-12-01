@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
+import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
 
@@ -64,7 +65,7 @@ export function checkServerTraceDoor(): Promise<boolean> {
       try {
         const response = await fetch(TRACE_TOKEN_ENDPOINT, {
           headers: { Accept: 'application/json' },
-          signal: AbortSignal.timeout(DOOR_TIMEOUT_MS),
+          signal: timeoutSignal(DOOR_TIMEOUT_MS),
         });
         if (response.ok) open = ((await response.json()) as { enabled?: unknown }).enabled === true;
       } catch {
