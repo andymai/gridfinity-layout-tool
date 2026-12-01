@@ -263,7 +263,7 @@ export function detectReference(
   // A sheet is card-shaped within the card search's tolerance, and so is each
   // piece of one a tool cut across: left in, either would be taken for a card
   // 86 mm wide.
-  const notCard = [sheetOfPaper.corners, ...sheetOfPaper.parts];
+  const notCard = [...(options.notCard ?? []), sheetOfPaper.corners, ...sheetOfPaper.parts];
   const card = detectCard(image, { ...options, notCard }, excludeMask);
   return card ? { kind: 'card', card } : null;
 }

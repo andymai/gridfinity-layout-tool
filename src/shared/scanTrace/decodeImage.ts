@@ -38,7 +38,7 @@ export async function decodeImageToCanvas(
   blob: Blob,
   maxDim: number = DEFAULT_MAX_DIM
 ): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(blob);
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));

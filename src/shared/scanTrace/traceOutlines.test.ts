@@ -140,28 +140,51 @@ describe('referenceBesideOutlines', () => {
 
   it('keeps a card that lies beside the tools', () => {
     const tools = [{ contour: rect(250, 40, 300, 200) }];
-    expect(referenceBesideOutlines(photo, tools, found)?.kind).toBe('card');
+    expect(referenceBesideOutlines(photo, tools, found).reference?.kind).toBe('card');
   });
 
   it('drops a card found on a tool, since it was part of that tool', () => {
-    const tools = [{ contour: rect(30, 50, 330, 180) }];
-    expect(referenceBesideOutlines(photo, tools, found)).toBeNull();
+    // The tool's bulk lies off the card, and a thin arm crosses the card's middle.
+    const arm: Point[] = [
+      { x: 100, y: 105 },
+      { x: 230, y: 105 },
+      { x: 230, y: 40 },
+      { x: 350, y: 40 },
+      { x: 350, y: 220 },
+      { x: 230, y: 220 },
+      { x: 230, y: 125 },
+      { x: 100, y: 125 },
+    ];
+    expect(referenceBesideOutlines(photo, [{ contour: arm }], found).reference).toBeNull();
   });
 
   it('rules out a sheet read as a card, with the tools lying on it', () => {
     // Small tools inside the bright quad: a card lies beside the tools, never under them.
     const tools = [{ contour: rect(60, 80, 100, 150) }, { contour: rect(130, 90, 190, 120) }];
-    expect(referenceBesideOutlines(photo, tools, found)).toBeNull();
+    expect(referenceBesideOutlines(photo, tools, found).reference).toBeNull();
   });
 
   it('keeps a card the service drew as a tool of its own', () => {
     const tools = [{ contour: CARD_BOX }, { contour: rect(250, 40, 300, 200) }];
-    expect(referenceBesideOutlines(photo, tools, found)?.kind).toBe('card');
+    expect(referenceBesideOutlines(photo, tools, found).reference?.kind).toBe('card');
+  });
+
+  it('keeps a card that a tool only touches at its edge', () => {
+    // The tool crosses the card's right edge, but neither lies on the other.
+    const tools = [{ contour: rect(200, 40, 330, 200) }];
+    expect(referenceBesideOutlines(photo, tools, found).reference?.kind).toBe('card');
+  });
+
+  it('drops the card the service drew when a tool on it rules the card out', () => {
+    const onCard = { contour: rect(60, 80, 100, 150) };
+    const beside = referenceBesideOutlines(photo, [{ contour: CARD_BOX }, onCard], found);
+    expect(beside.reference).toBeNull();
+    expect(beside.outlines).toEqual([onCard]);
   });
 
   it('passes any other reference through', () => {
     const tools = [{ contour: rect(30, 50, 330, 180) }];
-    expect(referenceBesideOutlines(photo, tools, ruler)).toBe(ruler);
-    expect(referenceBesideOutlines(photo, tools, null)).toBeNull();
+    expect(referenceBesideOutlines(photo, tools, ruler).reference).toBe(ruler);
+    expect(referenceBesideOutlines(photo, tools, null).reference).toBeNull();
   });
 });

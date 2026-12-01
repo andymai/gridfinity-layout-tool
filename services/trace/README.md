@@ -5,9 +5,10 @@ tool from a concept prompt, and BiRefNet_HR traces each one on a crop of the
 full-resolution photo. The browser keeps its own size reference and its own
 finishing tail; this service only returns outlines.
 
-Nothing here is deployed yet. The app calls it from `traceAll` while the
-`server_trace` Labs flag is on (`src/shared/scanReview/serverTrace.ts`), and
-traces on the device when it cannot.
+Nothing here is deployed yet. The app calls it from `traceAll` in
+`src/shared/scanReview/scanFlow.ts` while the `server_trace` Labs flag is on,
+through `outlinesFromServer` in `serverTrace.ts`, and traces on the device when
+it cannot.
 
 ## Contract
 

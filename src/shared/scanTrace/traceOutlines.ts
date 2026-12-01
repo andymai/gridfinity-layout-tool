@@ -55,6 +55,12 @@ export interface FinishedOutline {
   readonly holes?: readonly (readonly Point[])[];
 }
 
+const seedOf = ({ contour, holes = [] }: FinishedOutline): Point =>
+  interiorSeed(contour, 1, 1, holes);
+
+const covers = ({ contour, holes = [] }: FinishedOutline, p: Point): boolean =>
+  pointInPolygon(p, contour) && !holes.some((hole) => pointInPolygon(p, hole));
+
 /**
  * Outlines traced elsewhere, at a finer scale than this image and already on
  * their edges, such as the GPU trace service's, given in this image's pixels
@@ -72,8 +78,6 @@ export function traceSceneFromOutlines(
   const { width, height } = size;
   const minArea = options.minToolAreaPx ?? defaultMinArea(width, height);
   const quads = notToolQuads(reference);
-  const seedOf = ({ contour, holes = [] }: FinishedOutline): Point =>
-    interiorSeed(contour, 1, 1, holes);
   const kept = outlines
     .filter(
       (outline) =>
@@ -103,50 +107,61 @@ export function traceSceneFromOutlines(
 
 /** An outline centred on a card, with an area within this factor of its area, is that card. */
 const CARD_LIKE_AREA = 1.5;
-/** A card with more of its area than this under tools, or over one, is no card. */
-const CARD_OVERLAP_SHARE = 0.02;
+
+export interface OutlinesBeside {
+  readonly reference: SceneReference | null;
+  readonly outlines: readonly FinishedOutline[];
+}
 
 /**
  * The reference to size `outlines` traced elsewhere by, given the one found by
- * itself before they came. A card lies beside the tools, so one that overlaps
- * them is something else: a sheet of paper the tools lie on, read as a card in
- * hard light, or a tool's straight part. It is looked for again with that quad
- * ruled out and the tools left out, as a tap does. An outline that is the card
- * itself, as when the service traced the card too, does not count.
+ * itself before they came, and the outlines that are tools.
+ *
+ * A card lies beside the tools. A found card with a tool on it, or lying on a
+ * tool, is something else: in hard light a sheet of paper reads as a card,
+ * and so can a tool's straight part. It is looked for again with that quad
+ * ruled out and the tools left out, as a tap does, and an outline that is
+ * that card goes with it. A tool that only touches a card's edge leaves it be.
  */
 export function referenceBesideOutlines(
   image: ImageDataLike,
   outlines: readonly FinishedOutline[],
   reference: SceneReference | null,
   options: SceneTraceOptions = {}
-): SceneReference | null {
-  if (reference?.kind !== 'card') return reference;
+): OutlinesBeside {
+  if (reference?.kind !== 'card') return { reference, outlines };
   const { width, height } = image;
   const quad = reference.card.corners;
   const cardArea = polygonArea(quad);
-  const tools = new Uint8Array(width * height);
-  for (const outline of outlines) {
-    const seed = interiorSeed(outline.contour, 1, 1, outline.holes ?? []);
+  const centre = {
+    x: quad.reduce((sum, p) => sum + p.x, 0) / quad.length,
+    y: quad.reduce((sum, p) => sum + p.y, 0) / quad.length,
+  };
+  const isCard = (outline: FinishedOutline): boolean => {
     const ratio = polygonArea(outline.contour) / cardArea;
-    if (pointInPolygon(seed, quad) && ratio >= 1 / CARD_LIKE_AREA && ratio <= CARD_LIKE_AREA) {
-      continue;
-    }
-    const tool = fillPolygon(outline.contour, width, height);
-    for (const hole of outline.holes ?? []) {
+    return (
+      pointInPolygon(seedOf(outline), quad) &&
+      ratio >= 1 / CARD_LIKE_AREA &&
+      ratio <= CARD_LIKE_AREA
+    );
+  };
+  const tools = outlines.filter((outline) => !isCard(outline));
+  const overlapped = tools.some(
+    (tool) => pointInPolygon(seedOf(tool), quad) || covers(tool, centre)
+  );
+  if (!overlapped) return { reference, outlines };
+  const data = new Uint8Array(width * height);
+  for (const tool of tools) {
+    const inside = fillPolygon(tool.contour, width, height);
+    for (const hole of tool.holes ?? []) {
       const open = fillPolygon(hole, width, height);
-      for (let i = 0; i < tool.length; i++) if (open[i]) tool[i] = 0;
+      for (let i = 0; i < inside.length; i++) if (open[i]) inside[i] = 0;
     }
-    for (let i = 0; i < tool.length; i++) if (tool[i]) tools[i] = 1;
+    for (let i = 0; i < inside.length; i++) if (inside[i]) data[i] = 1;
   }
-  const card = fillPolygon(quad, width, height);
-  let inside = 0;
-  let covered = 0;
-  for (let i = 0; i < card.length; i++) {
-    if (!card[i]) continue;
-    inside++;
-    if (tools[i]) covered++;
-  }
-  if (covered <= CARD_OVERLAP_SHARE * inside) return reference;
   const notCard = [...(options.notCard ?? []), quad];
-  return detectReference(image, { ...options, notCard }, { width, height, data: tools });
+  return {
+    reference: detectReference(image, { ...options, notCard }, { width, height, data }),
+    outlines: tools,
+  };
 }

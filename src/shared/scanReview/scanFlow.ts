@@ -74,11 +74,18 @@ export async function traceAll(
   options: SceneTraceOptions,
   reference?: SceneReference | null
 ): Promise<Result<TracedScene, 'noObject'>> {
-  const classical =
-    reference === undefined ? traceScene(image, options) : traceScene(image, options, reference);
+  const found = reference === undefined ? detectReference(image, options) : reference;
+  const classical = traceScene(image, options, found);
   if (isFeatureEnabled('server_trace')) {
-    const colour = isOk(classical) ? classical.value : null;
-    const served = await servedScene(canvas, image, colour, reference, options);
+    const colour = isOk(classical) ? classical.value.shapes : [];
+    const served = await servedScene(
+      canvas,
+      image,
+      colour,
+      found,
+      reference === undefined,
+      options
+    );
     if (served) return ok({ scene: served, canRefine: true });
   }
   if (!isOk(classical)) {
@@ -140,20 +147,17 @@ export async function traceAll(
 async function servedScene(
   canvas: HTMLCanvasElement,
   image: ImageDataLike,
-  colour: SceneTrace | null,
-  reference: SceneReference | null | undefined,
+  hints: readonly SceneShape[],
+  reference: SceneReference | null,
+  foundByItself: boolean,
   options: SceneTraceOptions
 ): Promise<SceneTrace | null> {
-  const found = colour
-    ? colour.reference
-    : reference === undefined
-      ? detectReference(image, options)
-      : reference;
-  const outlines = await outlinesFromServer(canvas, colour?.shapes ?? [], found, options);
+  const outlines = await outlinesFromServer(canvas, hints, reference, options);
   if (!outlines) return null;
-  const sizedBy =
-    reference === undefined ? referenceBesideOutlines(image, outlines, found, options) : found;
-  const scene = traceSceneFromOutlines(outlines, image, sizedBy, options);
+  const beside = foundByItself
+    ? referenceBesideOutlines(image, outlines, reference, options)
+    : { reference, outlines };
+  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
   return isOk(scene) ? scene.value : null;
 }
 

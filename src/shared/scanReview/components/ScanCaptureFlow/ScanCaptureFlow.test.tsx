@@ -129,7 +129,8 @@ describe('ScanCaptureFlow', () => {
     expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
     expect(mockTrace).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ paper: 'off' })
+      expect.objectContaining({ paper: 'off' }),
+      null
     );
     expect(screen.getByRole('radio', { checked: true })).toHaveTextContent('scan.paper.notPaper');
 
