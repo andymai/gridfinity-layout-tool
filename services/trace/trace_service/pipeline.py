@@ -6,6 +6,7 @@ import io
 import json
 import math
 import time
+from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 
 from PIL import Image, ImageOps
@@ -108,24 +109,52 @@ def check_inputs(
     return poly
 
 
+def trace_steps(
+    image: Image.Image,
+    region: list[tuple[float, float]] | None = None,
+    hints: list[geometry.Box] | None = None,
+) -> Iterator[dict]:
+    """The trace as it happens, for a client that shows each step:
+
+    - `found`: the boxes to trace, detections first, then the hints no
+      detection covered.
+    - `traced`: one for each box, in order, with the tool it gave, or None
+      when the box held no tool.
+    - `done`: the whole result, as `trace` returns it.
+    """
+    started = time.monotonic()
+    hints = hints or []
+    area = check_inputs(image.width, image.height, region, hints)
+    result = TraceResult(width=image.width, height=image.height)
+    picked = geometry.pick_boxes(models.detect(image), hints, area)
+    yield {'type': 'found', 'boxes': [list(box) for box, _ in picked]}
+    for index, (box, source) in enumerate(picked):
+        x0, y0, x1, y1 = geometry.crop_box(box, image.width, image.height)
+        field_ = models.refine(image.crop((x0, y0, x1, y1)))
+        ring = geometry.tool_ring(field_, 0.5, box, (x0, y0))
+        tool = None
+        # A hint's crop can trace a tool the detector already gave whole.
+        if ring is not None and not (
+            source == 'hint' and geometry.part_of_traced(ring.outline, [t.outline for t in result.tools])
+        ):
+            tool = TracedTool(outline=ring.outline, holes=ring.holes, source=source)
+            result.tools.append(tool)
+        yield {'type': 'traced', 'index': index, 'count': len(picked), 'tool': tool}
+    result.ms = int((time.monotonic() - started) * 1000)
+    yield {'type': 'done', 'result': result}
+
+
+def finished(steps: Iterator[dict]) -> TraceResult:
+    """The result at the end of `trace_steps`."""
+    for step in steps:
+        if step['type'] == 'done':
+            return step['result']
+    raise RuntimeError('trace ended without a result')
+
+
 def trace(
     image: Image.Image,
     region: list[tuple[float, float]] | None = None,
     hints: list[geometry.Box] | None = None,
 ) -> TraceResult:
-    started = time.monotonic()
-    hints = hints or []
-    area = check_inputs(image.width, image.height, region, hints)
-    result = TraceResult(width=image.width, height=image.height)
-    for box, source in geometry.pick_boxes(models.detect(image), hints, area):
-        x0, y0, x1, y1 = geometry.crop_box(box, image.width, image.height)
-        field_ = models.refine(image.crop((x0, y0, x1, y1)))
-        ring = geometry.tool_ring(field_, 0.5, box, (x0, y0))
-        if ring is None:
-            continue
-        # A hint's crop can trace a tool the detector already gave whole.
-        if source == 'hint' and geometry.part_of_traced(ring.outline, [t.outline for t in result.tools]):
-            continue
-        result.tools.append(TracedTool(outline=ring.outline, holes=ring.holes, source=source))
-    result.ms = int((time.monotonic() - started) * 1000)
-    return result
+    return finished(trace_steps(image, region, hints))

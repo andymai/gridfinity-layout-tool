@@ -1,0 +1,101 @@
+"""The trace service on Modal: one L4 per container, scaled to zero when idle.
+
+Deploy from the repo root: `modal deploy services/trace/modal_app.py`. Set
+`TRACE_MODAL_APP` to deploy another copy under a different name.
+
+Two Modal secrets, created by hand and never kept in the repo:
+- `huggingface`: `HF_TOKEN` for an account with access to the gated
+  facebook/sam3 weights. Only the image build reads it.
+- `gflt-trace`: `TRACE_TOKEN_SECRET`, the value the app's API signs tokens
+  with, and `TRACE_ALLOWED_ORIGINS`, the app's origin. `TRACE_MODAL_SECRET`
+  names another secret for another copy.
+"""
+
+from __future__ import annotations
+
+import os
+
+import modal
+
+APP_NAME = os.environ.get('TRACE_MODAL_APP', 'gflt-trace')
+SERVICE_SECRET = os.environ.get('TRACE_MODAL_SECRET', 'gflt-trace')
+WEIGHTS = '/weights'
+
+
+def download_weights() -> None:
+    """Both models at their pinned revisions, baked into the image, so a cold
+    start reads them from disk and needs no token."""
+    from huggingface_hub import snapshot_download
+
+    from trace_service import models
+
+    snapshot_download(models.SAM3_REPO, revision=models.SAM3_REVISION)
+    snapshot_download(models.BIREFNET_REPO, revision=models.BIREFNET_REVISION)
+
+
+# The versions the bench measured (runs/full5): the service is pinned to them.
+image = (
+    modal.Image.debian_slim(python_version='3.12')
+    .uv_pip_install('torch==2.14.1', index_url='https://download.pytorch.org/whl/cu130')
+    .uv_pip_install(
+        'transformers==5.24.1',
+        'timm==1.0.31',
+        'kornia==0.9.2',
+        'einops==0.8.2',
+        'numpy==2.5.4',
+        'pillow==13.0.0',
+        'shapely==2.2.0',
+        'scikit-image==0.26.0',
+        'fastapi==0.165.0',
+        'python-multipart==0.0.34',
+        'uvicorn==0.55.0',
+        'huggingface-hub==2.5.0',
+    )
+    .env({'HF_HOME': WEIGHTS})
+    .add_local_python_source('trace_service', copy=True)
+    .run_function(download_weights, secrets=[modal.Secret.from_name('huggingface')])
+    .env({'HF_HUB_OFFLINE': '1'})
+    # Modal imports this file again in each container, where the deploy's
+    # environment is gone: the names go into the image so both sides agree.
+    .env({'TRACE_MODAL_APP': APP_NAME, 'TRACE_MODAL_SECRET': SERVICE_SECRET})
+)
+
+app = modal.App(APP_NAME, image=image)
+
+
+@app.cls(
+    # L4 first, as the bench ran; when none is free, Modal takes the next type
+    # rather than leave the scan waiting minutes for an L4.
+    gpu=['L4', 'A10', 'L40S'],
+    secrets=[modal.Secret.from_name(SERVICE_SECRET)],
+    # One trace at a time per GPU; a burst waits for a second container, at most.
+    max_containers=2,
+    # Long enough to outlast a scan from opening it to sending the photo, which
+    # wakes the container (GET /warm).
+    scaledown_window=120,
+    timeout=300,
+    # A cold start restores the GPU with both models loaded and warm, in place
+    # of importing torch and loading them again.
+    enable_memory_snapshot=True,
+    experimental_options={'enable_gpu_snapshot': True},
+)
+class Trace:
+    @modal.enter(snap=True)
+    def load(self) -> None:
+        from PIL import Image
+
+        from trace_service import models
+
+        models.detector()
+        models.refiner()
+        # One pass of each, so CUDA's first-run work goes into the snapshot too.
+        models.detect(Image.new('RGB', (1024, 768), (200, 200, 200)))
+        models.refine(Image.new('RGB', (512, 512), (200, 200, 200)))
+
+    @modal.asgi_app()
+    def web(self):
+        # Built after the restore, so each container reads the secret and keeps
+        # its own spent tokens.
+        from trace_service.server import app as trace_app
+
+        return trace_app

@@ -11,14 +11,17 @@ Run locally: uvicorn trace_service.server:app --port 8077
 from __future__ import annotations
 
 import json
+import logging
 import os
 import time
+from collections.abc import Iterator
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 
 from . import tokens
-from .pipeline import TraceInputError, open_photo, parse_number_lists, trace
+from .pipeline import TraceInputError, check_inputs, finished, open_photo, parse_number_lists, trace_steps
 
 # A phone photo with its form fields is well under this.
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
@@ -106,11 +109,23 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
     # not block the event loop. The gate has already checked the token.
+    # Wakes a container when a scan opens, so it is ready when the photo comes.
+    # It checks the token without spending it: the same token then carries the photo.
+    @app.get('/warm', status_code=204)
+    def warm(authorization: str | None = Header(None)) -> Response:
+        token = (authorization or '').removeprefix('Bearer ').strip()
+        try:
+            tokens.verify(token, secret, time.time())
+        except tokens.TokenError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from error
+        return Response(status_code=204)
+
     @app.post('/trace', dependencies=[Depends(require_gate)])
     def post_trace(
         photo: UploadFile = File(...),
         region: str | None = Form(None),
         hints: str | None = Form(None),
+        accept: str | None = Header(None),
     ):
         data = photo.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
@@ -118,20 +133,45 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
         try:
             area = parse_number_lists(region, 2, 'region')
             boxes = parse_number_lists(hints, 4, 'hints') or []
-            result = trace(open_photo(data), area, boxes)
+            image = open_photo(data)
+            check_inputs(image.width, image.height, area, boxes)
         except TraceInputError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-        return result.to_json()
+        if 'application/x-ndjson' in (accept or ''):
+            return StreamingResponse(_lines(image, area, boxes), media_type='application/x-ndjson')
+        return finished(trace_steps(image, area, boxes)).to_json()
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
     app.add_middleware(TokenGate, secret=secret, spent=tokens.SpentNonces())
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
-        allow_methods=['POST'],
+        allow_methods=['GET', 'POST'],
         allow_headers=['Authorization'],
     )
     return app
+
+
+def _lines(image, area, boxes) -> Iterator[str]:
+    """The trace's steps as JSON lines, for a client that shows them as they
+    come. The input was checked before the stream began, so a failure here is
+    the server's: it ends the stream with an `error` line."""
+    yield _line({'type': 'started'})
+    try:
+        for step in trace_steps(image, area, boxes):
+            if step['type'] == 'traced':
+                tool = step['tool']
+                step = {**step, 'tool': tool and {'outline': tool.outline, 'holes': tool.holes, 'source': tool.source}}
+            elif step['type'] == 'done':
+                step = {'type': 'done', **step['result'].to_json()}
+            yield _line(step)
+    except Exception:
+        logging.exception('trace failed')
+        yield _line({'type': 'error'})
+
+
+def _line(step: dict) -> str:
+    return json.dumps(step, separators=(',', ':')) + '\n'
 
 
 def _app_from_env() -> FastAPI:
