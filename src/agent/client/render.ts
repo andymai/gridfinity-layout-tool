@@ -15,7 +15,9 @@ const PLAN_LINE = /^\s*\[\[plan:([^\]\s]*)\]\]\s*$/;
 const PLAN_INLINE = / ?\[\[plan:[^\]]*\]\]/g;
 const CHIP = /\[\[ui:([^\]]+)\]\]/g;
 // A model may still list the replies, as bullets or numbers.
-const REPLY_LINE = /^\s*(?:[-*+]|\d+[.)])?\s*\[\[reply:(.*)\]\]\s*$/;
+const REPLY_LINE = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:(.*)\]\]\s*$/;
+// A reply line that still streams: a bracket inside it would end OPEN_MARKER early.
+const OPEN_REPLY_LINE = /(^|\n)\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:[^\n]*$/;
 // A reply taps only from a line of its own, so a marker inside a line is dropped.
 const REPLY_INLINE = / ?\[\[reply:[^\]]*\]\]/g;
 const MAX_REPLIES = 4;
@@ -158,7 +160,9 @@ export function answerSegments(
     options.showMe ?? null,
     options.copyLabel ?? 'Copy'
   );
-  const source = options.streaming ? text.replace(OPEN_MARKER, '') : text;
+  const source = options.streaming
+    ? text.replace(OPEN_REPLY_LINE, '$1').replace(OPEN_MARKER, '')
+    : text;
   const segments: Segment[] = [];
   let lines: string[] = [];
   let captures = 0;

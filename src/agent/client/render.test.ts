@@ -121,6 +121,23 @@ describe('quick replies', () => {
     expect(answerReplies('Size?\n[[reply:A]] or [[reply:B]]\n[[reply:C]]')).toEqual([]);
   });
 
+  it('reads a long run of spaces in a line at once', () => {
+    const start = performance.now();
+    expect(answerReplies(`${' '.repeat(100_000)}x`)).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+
+  it('hides a reply line while it streams, in a list or with a bracket', () => {
+    const streamed = (text: string) => html(text, true);
+    expect(streamed('Which pens go in it?\n- [[reply:Pencils]]\n- [[reply:Mark')).toBe(
+      '<p>Which pens go in it?</p>\n'
+    );
+    expect(streamed('Which pens?\n\n1. [[reply:Pencils]]\n2. [[reply:Mark')).toBe(
+      '<p>Which pens?</p>\n'
+    );
+    expect(streamed('Size?\n[[reply:Small [S] or')).toBe('<p>Size?</p>\n');
+  });
+
   it('names the question that the replies answer', () => {
     expect(replyQuestion(text)).toBe('Which pens go in it?');
     expect(replyQuestion('A pen bin.\n\nDo you want it **tall** or flat?\n[[reply:Tall]]')).toBe(
