@@ -334,6 +334,36 @@ describe('ScanCaptureFlow', () => {
       expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
     });
 
+    it('keeps Compare after an undone search whose server trace came', async () => {
+      const a4 = {
+        kind: 'paper' as const,
+        paper: {
+          corners: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 80 },
+            { x: 0, y: 80 },
+          ] as const,
+          widthMm: 297,
+          heightMm: 210,
+        },
+      };
+      server.sharpen
+        .mockResolvedValueOnce({ ...SERVED, units: 'mm', reference: a4 })
+        .mockImplementationOnce(() => new Promise(() => {}));
+      mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: a4 }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
+
+      mockTrace.mockReturnValue(ok({ ...SCENE }));
+      fireEvent.click(screen.getByRole('radio', { name: 'scan.paper.notPaper' }));
+      await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(2));
+      fireEvent.click(await screen.findByText('scan.review.undo'));
+
+      expect(screen.getByRole('button', { name: 'scan.serverTrace.compare' })).toBeTruthy();
+    });
+
     it('lets the reader retake while only the server traces the photo', async () => {
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));

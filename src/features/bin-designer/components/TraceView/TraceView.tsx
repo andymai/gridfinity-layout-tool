@@ -84,7 +84,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
-  const [comparing, setComparing] = useState(false);
+  // Compare belongs to one photo, so a new photo starts with it off.
+  const [comparedPhoto, setComparedPhoto] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const leaveMode = () => {
@@ -126,6 +127,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   }, [marking]);
 
   const { scene, photo } = session;
+  const comparing = photo !== null && comparedPhoto === photo.url;
   const busy = session.working || session.loading;
   const count = session.shapes.length;
   const svg = mode === 'tap' ? session.traced() : null;
@@ -194,7 +196,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
             <ServerTraceStatus
               state={session.sharpen}
               comparing={comparing}
-              onCompare={setComparing}
+              onCompare={(holding) => setComparedPhoto(holding ? photo.url : null)}
               canCompare={session.other !== null}
               onServer={session.fromServer}
               className="absolute left-3 top-3"

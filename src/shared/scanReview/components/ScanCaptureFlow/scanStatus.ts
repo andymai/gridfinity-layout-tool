@@ -114,27 +114,30 @@ export function undone(
   }
 }
 
+/** What an undo does to the server run. */
+export type UndoRun =
+  | { readonly kind: 'keep' }
+  | { readonly kind: 'restore'; readonly scene: SceneTrace }
+  | { readonly kind: 'start'; readonly input: SharpenInput };
+
 /**
- * What an undo does to the server run: an edit or a sheet size keeps it. The
- * run for an undone search has nothing to sharpen, so it drops, and the search
- * it goes back to gets its own run again unless its server trace already came.
+ * An edit or a sheet size keeps the run. The run for an undone search has
+ * nothing to sharpen, so it drops: the search it goes back to shows its server
+ * trace again, or gets its own run again when that trace had not come.
  */
 export function runAfterUndo(
   previous: ReviewSnapshot,
   back: Review,
   options: SceneTraceOptions
-): 'keep' | 'drop' | SharpenInput {
-  if (previous.step !== 'search') return 'keep';
-  if (back.served) return 'drop';
+): UndoRun {
+  if (previous.step !== 'search') return { kind: 'keep' };
+  if (back.served) return { kind: 'restore', scene: back.served };
   const { canvas, image, device } = back;
   const foundByItself = previous.paper !== 'off';
+  const hints = device.shapes;
   return {
-    canvas,
-    image,
-    hints: device.shapes,
-    reference: device.reference,
-    foundByItself,
-    options,
+    kind: 'start',
+    input: { canvas, image, hints, reference: device.reference, foundByItself, options },
   };
 }
 

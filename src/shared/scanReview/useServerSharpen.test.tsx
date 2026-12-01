@@ -127,6 +127,22 @@ describe('useServerSharpen', () => {
     expect(fresh).toHaveBeenCalledWith(scene);
   });
 
+  it('shows a restored trace as done, and drops the run under way', async () => {
+    const run = scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    const settled = vi.fn();
+    act(() => result.current.start(INPUT, settled));
+    await waitFor(() => expect(result.current.state.stage).toBe('sending'));
+
+    const scene = trace();
+    act(() => result.current.restore(scene));
+    expect(result.current.state).toMatchObject({ stage: 'done', scene });
+
+    await run.end(trace());
+    expect(settled).not.toHaveBeenCalled();
+    expect(result.current.state.scene).toBe(scene);
+  });
+
   it('resets to off', async () => {
     scripted();
     const { result } = renderHook(() => useServerSharpen());

@@ -216,7 +216,7 @@ export function useTraceSession(): TraceSession {
   const ticket = useRef(0);
   // Where the slider sits mid-drag; the session keeps the value last traced with.
   const [dragging, setDragging] = useState<number | null>(null);
-  const { state: sharpen, start, reset: resetSharpen } = useServerSharpen();
+  const { state: sharpen, start, reset: resetSharpen, restore } = useServerSharpen();
 
   useEffect(() => {
     preloadSegmenter();
@@ -472,7 +472,11 @@ export function useTraceSession(): TraceSession {
     if (previous.step !== 'search') return;
     // The run for the undone search has nothing to sharpen; the search it goes
     // back to gets its own run again unless its server trace already came.
-    if (back.served || !back.device) {
+    if (back.served) {
+      restore(back.served);
+      return;
+    }
+    if (!back.device) {
       resetSharpen();
       return;
     }
@@ -484,7 +488,7 @@ export function useTraceSession(): TraceSession {
       foundByItself: !previous.manual,
       options: opts,
     });
-  }, [session, options, resetSharpen, startSharpen]);
+  }, [session, options, resetSharpen, restore, startSharpen]);
 
   const setCardSize = useCallback((size: CardSizeMm) => {
     setCardSizeState(size);

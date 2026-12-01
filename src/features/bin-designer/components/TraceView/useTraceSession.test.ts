@@ -404,6 +404,8 @@ describe('useTraceSession with the server trace', () => {
     expect(result.current.fromServer).toBe(true);
     expect(result.current.scene?.shapes).toHaveLength(1);
     expect(result.current.other).toHaveLength(2);
+    // The status line shows that trace again, with Compare.
+    expect(result.current.sharpen.stage).toBe('done');
   });
 
   it('keeps the server run through an undone scale', async () => {
