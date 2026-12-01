@@ -1,0 +1,151 @@
+src/features/bin-designer/components/panel/InteriorSection/useInteriorSection.ts
+  s_cbdce95362cca9::t_caf801d566a500 28
+  s_cbdce95362cca9::t_256ffc7146a7f4 4
+src/agent/contract/designChanges.ts
+  s_cbdce95362cca9::t_17a0ea4f8f6770 39-46
+  s_cbdce95362cca9::t_9e83ef9fed721f 63-64
+  s_cbdce95362cca9::t_908d7b54553766 91-94,96,102
+  s_cbdce95362cca9::t_9dbfbb703c66a1 3
+src/shell/AskAi/adapters/designPockets.ts
+  s_cbdce95362cca9::t_946243f376fc4d 1-6,8-9,11-26,28-31,33-36,38-56,61-63,65-84,86-121
+  s_cbdce95362cca9::t_e7feb01e5f2ca7 85
+  s_cbdce95362cca9::t_e9a75461554bf6 7
+  s_cbdce95362cca9::t_3d2cd1c8640717 57-60,64
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.tsx
+  s_cbdce95362cca9::t_1672012a1bd251 44
+  s_cbdce95362cca9::t_0db277738ab861 47-48,125
+src/shell/AskAi/adapters/designerChanges.ts
+  s_cbdce95362cca9::t_fa0b1fe39b27bb 284
+  s_cbdce95362cca9::t_eed4f5f465400c 438,443
+  s_cbdce95362cca9::t_0768a0c3f715d7 459
+  s_cbdce95362cca9::t_1ab449275054e1 51,53
+  s_cbdce95362cca9::t_e10282230b0d0a 181-185,188,191-205,207-208,211-212
+  s_cbdce95362cca9::t_e38c1615149bcb 322,326-327,332
+  s_cbdce95362cca9::t_a029cac6b6f754 264,268
+  s_cbdce95362cca9::t_cf1416dda903d2 391,393-404,408
+  s_cbdce95362cca9::t_9f157a1fc202dc 206,213,319-321
+src/agent/reader/settingsPatch.ts
+  s_cbdce95362cca9::t_07b244fd91ec9f 82-84,96-97,100-105
+src/shell/AskAi/adapters/designPockets.test.ts
+  s_cbdce95362cca9::t_07750002b14138 1-177
+  s_cbdce95362cca9::t_51d3947e6a1e79 178-246
+src/shell/AskAi/adapters/designRules.ts
+  s_cbdce95362cca9::t_a45ac448934c1f 12
+  s_cbdce95362cca9::t_41887ef5c4bac7 344-349
+src/features/ask-ai/utils/designCalls.ts
+  s_cbdce95362cca9::t_133721f0d5920a 29-30
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_cbdce95362cca9::t_d99fc3a3a27c82 33
+  s_cbdce95362cca9::t_c8072db7de3009 562
+  s_cbdce95362cca9::t_c9819e612f0470 513-533
+.claude/skills/ask-ai/SKILL.md
+  s_cbdce95362cca9::t_29646fb8ce8613 100
+api/lib/docsAsk/clientTools.test.ts
+  s_cbdce95362cca9::t_b76aa4aa2c81d1 386
+scripts/doc-budget.json
+  s_cbdce95362cca9::t_4cf82591e4ccf8 6
+src/agent/contract/cutoutReader.ts
+  s_cbdce95362cca9::t_b41e921fba3113 217
+src/features/ask-ai/components/AskAiDesignChanges/AskAiDesignChanges.test.tsx
+  s_cbdce95362cca9::t_612ca36b73c3ef 146-163
+src/features/bin-designer/utils/paramWrite.test.ts
+  s_cbdce95362cca9::t_405b3003116a0c 4,38-56
+src/features/bin-designer/utils/paramWrite.ts
+  s_cbdce95362cca9::t_4bfea5812297f0 1-2,105-124
+src/shell/AskAi/adapters/designRules.test.ts
+  s_cbdce95362cca9::t_01c8d38e4d7269 403-424
+src/shared/plan/planDesignLinks.test.ts
+  s_cbdce95362cca9::t_ab119bd9fca091 1-108
+  s_cbdce95362cca9::t_8dba5b10b2c718 109-111
+  s_cbdce95362cca9::t_d8e4c08657e6c0 112-113
+src/shared/plan/planDesignLinks.ts
+  s_cbdce95362cca9::t_b80e45f85152e3 1-64
+api/lib/docsAsk/prompt.test.ts
+  s_cbdce95362cca9::t_b95e152d8e8d1a 102,178-179,187-195
+api/lib/docsAsk/prompt.ts
+  s_cbdce95362cca9::t_1c8fedf80fe6c7 90,123
+api/lib/docsAsk/tools.test.ts
+  s_cbdce95362cca9::t_e9534caa914da4 38-54
+api/lib/docsAsk/tools.ts
+  s_cbdce95362cca9::t_0872e5e1402ba9 116-126,202,207,249
+src/agent/client/history.test.ts
+  s_cbdce95362cca9::t_9962c3dfb74749 264-265
+src/agent/client/history.ts
+  s_cbdce95362cca9::t_e460afb8d9d399 110-111
+src/agent/contract/planLayout.ts
+  s_cbdce95362cca9::t_c9c6f1512298b5 20-21
+src/agent/tools/planLayout.test.ts
+  s_cbdce95362cca9::t_b07bf3e91ae78f 72-91
+src/agent/tools/planLayout.ts
+  s_cbdce95362cca9::t_4df9fcb9671553 6,135-140,156
+src/core/storage/planLinkImport.test.ts
+  s_cbdce95362cca9::t_8e36a42809c2f0 5,33-59,80
+src/core/storage/planLinkImport.ts
+  s_cbdce95362cca9::t_fc6c954966d12c 4,11-14,18,22-23,28,34,38-40
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.test.tsx
+  s_cbdce95362cca9::t_ff715452f7eccc 28-34
+src/features/ask-ai/components/AskAiPlanCard/AskAiPlanCard.tsx
+  s_cbdce95362cca9::t_09b957f8a218be 19
+src/features/ask-ai/hooks/useOpenPlan.test.ts
+  s_cbdce95362cca9::t_85eb9168d54bdc 8,37,113-127
+src/features/ask-ai/hooks/useOpenPlan.ts
+  s_cbdce95362cca9::t_98517b87433aab 30,55
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_0c3203d1f8a0db 6263-6264
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_7b6bad941429db 6091-6092
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_662645891452ca 7359-7361
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_787115b71ad5a3 6091-6092
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_f27b48c4f85f30 6091-6092
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_c2c7bf2dd31ee3 6091-6092
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_96a16633ad765a 5921-5922
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_90921a8d714712 6091-6092
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_4f275365124c6c 5921-5922
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_224e2ed8e71cd5 6091-6092
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_668bbb2ba1ae84 6091-6092
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_213f3380643c9d 6431-6432
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_e458ce39ef1214 6091-6092
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_e3e6bb09af9676 6091-6092
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_807949072ef79a 6431-6432
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_68373f6dad1566 5921-5922
+src/shared/plan/buildPlanLayout.ts
+  s_cbdce95362cca9::t_34d3bc7f236a7a 9,17,223
+src/shared/plan/planInput.ts
+  s_cbdce95362cca9::t_f9863685644e67 60-66
+src/shared/plan/planLink.test.ts
+  s_cbdce95362cca9::t_b614f8c8bd82e5 28,30,47-59,61-62
+src/shared/plan/planLink.ts
+  s_cbdce95362cca9::t_3954921b761b3e 9-13,15-16,51-54
+src/shared/utils/placedSlant.ts
+  s_cbdce95362cca9::t_72dd66420a0f78 49-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4e591ab9a39a575482d96291f11cdb44dbf1371d",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
