@@ -2,9 +2,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { err, ok } from '@/core/result';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { Point, SceneReference, SceneShape } from '@/shared/scanTrace';
-import { outlinesFromServer } from './serverTrace';
+import type * as Consent from './serverTraceConsent';
+import type * as ServerTrace from './serverTrace';
+import type { ServerStep } from './serverTrace';
+import type { StreamEnd, StreamHandlers } from './traceStream';
 
-const mocks = vi.hoisted(() => ({ decodedPhoto: vi.fn(), fetch: vi.fn(), downscale: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  decodedPhoto: vi.fn(),
+  fetch: vi.fn(),
+  downscale: vi.fn(),
+  post: vi.fn(),
+  allowed: vi.fn(),
+}));
 
 vi.mock('@/shared/photo', () => ({ downscalePhoto: mocks.downscale }));
 
@@ -12,6 +21,16 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
   decodedPhoto: mocks.decodedPhoto,
 }));
+
+vi.mock('./traceStream', () => ({ postAndStream: mocks.post }));
+
+vi.mock('./serverTraceConsent', async (importOriginal) => ({
+  ...(await importOriginal<typeof Consent>()),
+  serverTraceAllowed: mocks.allowed,
+}));
+
+// The kept token is module state, so each test gets a fresh copy.
+let client: typeof ServerTrace;
 
 // The canvas is the photo at half size.
 const CANVAS = { width: 1000, height: 500 } as HTMLCanvasElement;
@@ -35,11 +54,39 @@ const paper: SceneReference = {
 const json = (status: number, body: unknown): Response =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
-const granted = () =>
-  json(201, { token: 'tok', url: 'https://trace.example/trace', expiresInSeconds: 300 });
+const granted = (expiresInSeconds = 300) =>
+  json(201, { token: 'tok', url: 'https://trace.example/trace', expiresInSeconds });
 
-const traced = (tools: unknown, width = 2000, height = 1000) =>
-  json(200, { width, height, tools, ms: 900, refiner_revision: 'r' });
+const done = (tools: unknown, width = 2000, height = 1000) => ({
+  type: 'done',
+  width,
+  height,
+  tools,
+  ms: 900,
+  refiner_revision: 'r',
+});
+
+/** The service streams `events`, then the stream ends as `end` says. */
+const streams = (events: unknown[], end: StreamEnd = 'done') =>
+  mocks.post.mockImplementationOnce(
+    async (_url: string, _token: string, _form: FormData, handlers: StreamHandlers) => {
+      handlers.onUpload(50, 100);
+      handlers.onUpload(100, 100);
+      for (const event of events) handlers.onEvent(event);
+      return end;
+    }
+  );
+
+const posted = () => {
+  const [url, token, form, , options] = mocks.post.mock.calls[0] as [
+    string,
+    string,
+    FormData,
+    StreamHandlers,
+    { timeoutMs: number; signal?: AbortSignal },
+  ];
+  return { url, token, form, options };
+};
 
 /** A form field the client sent as JSON. */
 const sent = (form: FormData, name: string): unknown => {
@@ -57,27 +104,33 @@ const tool = (x0: number, y0: number, x1: number, y1: number) => ({
 const redrawn = (width = 2000, height = 1000) =>
   ok({ bytes: new Uint8Array([1, 2, 3]), size: 3, sha256: 'x', width, height, quality: 0.9 });
 
-beforeEach(() => {
+beforeEach(async () => {
   vi.clearAllMocks();
   mocks.decodedPhoto.mockReturnValue(PHOTO);
   mocks.downscale.mockResolvedValue(redrawn());
+  mocks.allowed.mockResolvedValue(true);
   vi.stubGlobal('fetch', mocks.fetch);
+  vi.resetModules();
+  client = await import('./serverTrace');
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('outlinesFromServer', () => {
   it('sends the original photo with the region and hints in its pixels, and scales what comes back', async () => {
-    mocks.fetch
-      .mockResolvedValueOnce(granted())
-      .mockResolvedValueOnce(traced([tool(400, 300, 1200, 600)]));
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([tool(400, 300, 1200, 600)])]);
 
-    const outlines = await outlinesFromServer(CANVAS, [shape(rect(210, 160, 590, 290))], paper, {});
+    const outlines = await client.outlinesFromServer(
+      CANVAS,
+      [shape(rect(210, 160, 590, 290))],
+      paper,
+      {}
+    );
 
-    const [, upload] = mocks.fetch.mock.calls[1] as [string, RequestInit];
-    expect(mocks.fetch.mock.calls[1][0]).toBe('https://trace.example/trace');
-    expect(upload.headers).toEqual({ Authorization: 'Bearer tok' });
-    const form = upload.body as FormData;
+    const { url, token, form } = posted();
+    expect(url).toBe('https://trace.example/trace');
+    expect(token).toBe('tok');
     expect(form.get('photo')).toBeInstanceOf(Blob);
     expect(sent(form, 'hints')).toEqual([[420, 320, 1180, 580]]);
     const region = sent(form, 'region') as number[][];
@@ -89,30 +142,71 @@ describe('outlinesFromServer', () => {
     expect(outlines).toEqual([{ contour: rect(200, 150, 600, 300), holes: [] }]);
   });
 
-  it('sends the photo redrawn without its metadata, at most 4096 px on its long edge', async () => {
-    mocks.fetch.mockResolvedValueOnce(granted()).mockResolvedValueOnce(traced([]));
+  it('reports each step as the server takes it, in canvas pixels', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    const traced = { type: 'traced', index: 0, count: 2, tool: tool(400, 300, 1200, 600) };
+    streams([
+      { type: 'started' },
+      {
+        type: 'found',
+        boxes: [
+          [400, 300, 1200, 600],
+          [0, 0, 200, 100],
+        ],
+      },
+      traced,
+      { type: 'traced', index: 1, count: 2, tool: null },
+      done([tool(400, 300, 1200, 600)]),
+    ]);
+    const steps: ServerStep[] = [];
 
-    await outlinesFromServer(CANVAS, [], paper, {});
+    await client.outlinesFromServer(CANVAS, [], paper, {}, (step) => steps.push(step));
+
+    expect(steps).toEqual([
+      { kind: 'sending', fraction: 0 },
+      { kind: 'sending', fraction: 0.5 },
+      { kind: 'sending', fraction: 1 },
+      { kind: 'starting' },
+      { kind: 'finding' },
+      {
+        kind: 'found',
+        boxes: [
+          { x0: 200, y0: 150, x1: 600, y1: 300 },
+          { x0: 0, y0: 0, x1: 100, y1: 50 },
+        ],
+      },
+      { kind: 'traced', index: 0, count: 2, outline: rect(200, 150, 600, 300) },
+      { kind: 'traced', index: 1, count: 2, outline: null },
+    ]);
+  });
+
+  it('sends the photo redrawn without its metadata, at most 4096 px on its long edge', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([])]);
+
+    await client.outlinesFromServer(CANVAS, [], paper, {});
 
     expect(mocks.downscale).toHaveBeenCalledWith(PHOTO.blob, {
       maxEdge: 4096,
       maxBytes: 25_000_000,
     });
-    const form = (mocks.fetch.mock.calls[1] as [string, RequestInit])[1].body as FormData;
-    expect((form.get('photo') as Blob).size).toBe(3);
+    expect((posted().form.get('photo') as Blob).size).toBe(3);
   });
 
   it('places the region, the hints and the reply in the redrawn photo', async () => {
     // A 48 MP original comes back at 4096 px: 4.096 photo pixels to a canvas pixel.
     mocks.downscale.mockResolvedValue(redrawn(4096, 2048));
-    mocks.fetch
-      .mockResolvedValueOnce(granted())
-      .mockResolvedValueOnce(traced([tool(819.2, 614.4, 2457.6, 1228.8)], 4096, 2048));
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([tool(819.2, 614.4, 2457.6, 1228.8)], 4096, 2048)]);
 
-    const outlines = await outlinesFromServer(CANVAS, [shape(rect(200, 150, 600, 300))], null, {});
+    const outlines = await client.outlinesFromServer(
+      CANVAS,
+      [shape(rect(200, 150, 600, 300))],
+      null,
+      {}
+    );
 
-    const form = (mocks.fetch.mock.calls[1] as [string, RequestInit])[1].body as FormData;
-    expect(sent(form, 'hints')).toEqual([[819.2, 614.4, 2457.6, 1228.8]]);
+    expect(sent(posted().form, 'hints')).toEqual([[819.2, 614.4, 2457.6, 1228.8]]);
     const xs = outlines?.[0].contour.map((p) => p.x) ?? [];
     expect(Math.min(...xs)).toBeCloseTo(200, 6);
     expect(Math.max(...xs)).toBeCloseTo(600, 6);
@@ -120,64 +214,171 @@ describe('outlinesFromServer', () => {
 
   it('leaves a photo the browser cannot redraw to the device', async () => {
     mocks.downscale.mockResolvedValue(err({ code: 'UNREADABLE' }));
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('sends at most 32 hints', async () => {
-    mocks.fetch.mockResolvedValueOnce(granted()).mockResolvedValueOnce(traced([]));
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([])]);
     const many = Array.from({ length: 40 }, (_, i) => shape(rect(i * 20, 10, i * 20 + 10, 40)));
 
-    await outlinesFromServer(CANVAS, many, null, {});
+    await client.outlinesFromServer(CANVAS, many, null, {});
 
-    const form = (mocks.fetch.mock.calls[1] as [string, RequestInit])[1].body as FormData;
-    expect(sent(form, 'hints')).toHaveLength(32);
-    expect(form.get('region')).toBeNull();
+    expect(sent(posted().form, 'hints')).toHaveLength(32);
+    expect(posted().form.get('region')).toBeNull();
   });
 
   it.each([['baseplate'], ['strip']])(
     'leaves a photo sized by a %s to the device',
     async (kind) => {
       const reference = { kind } as SceneReference;
-      expect(await outlinesFromServer(CANVAS, [], reference, {})).toBeNull();
+      expect(await client.outlinesFromServer(CANVAS, [], reference, {})).toBeNull();
       expect(mocks.fetch).not.toHaveBeenCalled();
     }
   );
 
   it('leaves a canvas with no original to the device', async () => {
     mocks.decodedPhoto.mockReturnValue(undefined);
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('stops at a refused token', async () => {
     mocks.fetch.mockResolvedValueOnce(json(503, { error: 'off' }));
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(mocks.post).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a refusal', () => streams([], 'refused')],
+    ['the timeout', () => streams([{ type: 'started' }], 'timeout')],
+    [
+      'a reply for the photo turned',
+      () => streams([done([tool(400, 300, 1200, 600)], 1000, 2000)]),
+    ],
+    ['a reply it cannot read', () => streams([done([{}])])],
+    ['no tool found', () => streams([done([])])],
+    ['a stream that ends early', () => streams([{ type: 'started' }])],
+  ])('gives up on %s from the service', async (_, reply) => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    reply();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+  });
+
+  it('gives up when the token request fails or runs out of time', async () => {
+    mocks.fetch.mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'));
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect((mocks.fetch.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('gives the photo 30 s from the token on, and passes the caller abort through', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([])]);
+    const signal = new AbortController().signal;
+
+    await client.outlinesFromServer(CANVAS, [], paper, {}, () => {}, signal);
+
+    const { options } = posted();
+    expect(options.signal).toBe(signal);
+    expect(options.timeoutMs).toBeGreaterThan(29_000);
+    expect(options.timeoutMs).toBeLessThanOrEqual(30_000);
+  });
+
+  it('sends a photo the network lost once more, on the same unspent token', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([], 'lost');
+    streams([done([tool(400, 300, 1200, 600)])]);
+
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toHaveLength(1);
+    expect(mocks.post).toHaveBeenCalledTimes(2);
+    expect(mocks.post.mock.calls[1][1]).toBe('tok');
     expect(mocks.fetch).toHaveBeenCalledTimes(1);
   });
 
   it.each([
-    ['a refusal', () => json(401, { detail: 'expired' })],
-    ['a reply for the photo turned', () => traced([tool(400, 300, 1200, 600)], 1000, 2000)],
-    ['a reply it cannot read', () => json(200, { width: 2000, height: 1000, tools: [{}] })],
-    ['no tool found', () => traced([])],
-  ])('gives up on %s from the service', async (_, reply) => {
-    mocks.fetch.mockResolvedValueOnce(granted()).mockResolvedValueOnce(reply());
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    ['once the service began', () => streams([{ type: 'started' }], 'lost')],
+    ['after a refusal', () => streams([], 'refused')],
+  ])('sends nothing more %s', async (_, first) => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    first();
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
-  it('gives up when the network fails or the wait runs out', async () => {
-    mocks.fetch.mockRejectedValueOnce(new DOMException('timed out', 'TimeoutError'));
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
-    mocks.fetch.mockResolvedValueOnce(granted()).mockRejectedValueOnce(new TypeError('offline'));
-    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+  it('sends a lost photo again only once', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([], 'lost');
+    streams([], 'lost');
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(mocks.post).toHaveBeenCalledTimes(2);
   });
 
-  it('bounds both requests by one deadline', async () => {
-    mocks.fetch.mockResolvedValueOnce(granted()).mockResolvedValueOnce(traced([]));
-    await outlinesFromServer(CANVAS, [], paper, {});
-    const signals = mocks.fetch.mock.calls.map((call) => (call[1] as RequestInit).signal);
-    expect(signals[0]).toBeInstanceOf(AbortSignal);
-    expect(signals[1]).toBe(signals[0]);
+  it('keeps an unspent token for the next photo when the caller aborts', async () => {
+    const controller = new AbortController();
+    mocks.fetch.mockImplementationOnce(async () => {
+      controller.abort();
+      return granted();
+    });
+
+    expect(
+      await client.outlinesFromServer(CANVAS, [], paper, {}, () => {}, controller.signal)
+    ).toBeNull();
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    streams([done([tool(400, 300, 1200, 600)])]);
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toHaveLength(1);
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('warmServerTrace', () => {
+  it('wakes the server with a token that then carries the photo', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce(granted())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await client.warmServerTrace();
+
+    const [url, init] = mocks.fetch.mock.calls[1] as [string, RequestInit];
+    expect(url).toBe('https://trace.example/warm');
+    expect(init.headers).toEqual({ Authorization: 'Bearer tok' });
+
+    streams([done([tool(400, 300, 1200, 600)])]);
+    await client.outlinesFromServer(CANVAS, [], paper, {});
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(posted().token).toBe('tok');
+  });
+
+  it('does nothing unless the reader allowed the server', async () => {
+    mocks.allowed.mockResolvedValue(false);
+    await client.warmServerTrace();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
+  it('never rejects, even when the consent check fails', async () => {
+    mocks.allowed.mockRejectedValue(new Error('storage blocked'));
+    await expect(client.warmServerTrace()).resolves.toBeUndefined();
+  });
+
+  it('wakes once for scans that open together', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce(granted())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await Promise.all([client.warmServerTrace(), client.warmServerTrace()]);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes a new token for a photo once the kept one is near its end', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce(granted(30))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(granted());
+    await client.warmServerTrace();
+
+    streams([done([])]);
+    await client.outlinesFromServer(CANVAS, [], paper, {});
+
+    expect(mocks.fetch).toHaveBeenCalledTimes(3);
   });
 });

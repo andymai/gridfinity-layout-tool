@@ -7,11 +7,15 @@ import {
   useServerTrace,
   type ServerTraceAnswer,
 } from '../../serverTraceConsent';
+import { warmServerTrace } from '../../serverTrace';
 import { ServerTraceAsk } from './ServerTraceAsk';
 
 /**
  * `ask` resolves once the scan may go on: at once when there is nothing to
  * ask, else when the reader answers or closes the question. Render `prompt`.
+ *
+ * A scan mounts it when it opens, so it also wakes the trace server then, if
+ * the reader allowed it: a GPU is up by the time the photo comes.
  */
 export function useServerTraceAsk(): {
   readonly ask: () => Promise<void>;
@@ -21,6 +25,10 @@ export function useServerTraceAsk(): {
   // One question at a time: scans that start together wait on the same one.
   const pending = useRef<Promise<void> | null>(null);
   const release = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    void warmServerTrace();
+  }, []);
 
   const ask = useCallback((): Promise<void> => {
     pending.current ??= (async () => {

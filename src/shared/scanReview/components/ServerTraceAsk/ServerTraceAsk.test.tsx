@@ -11,6 +11,9 @@ const consent = vi.hoisted(() => ({
   setAnswer: vi.fn(),
 }));
 
+const warm = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../../serverTrace', () => ({ warmServerTrace: warm }));
+
 vi.mock('../../serverTraceConsent', () => ({
   serverTraceUnasked: () => Promise.resolve(consent.unasked && consent.answer === null),
   checkServerTraceDoor: () => Promise.resolve(consent.door),
@@ -54,6 +57,13 @@ beforeEach(() => {
 });
 
 describe('useServerTraceAsk', () => {
+  it('wakes the trace server once, when the scan opens', () => {
+    warm.mockClear();
+    const { rerender } = render(<Scan onGo={() => {}} />);
+    rerender(<Scan onGo={() => {}} />);
+    expect(warm).toHaveBeenCalledTimes(1);
+  });
+
   it('asks before the first upload, and goes on with the answer kept', async () => {
     const onGo = vi.fn();
     render(<Scan onGo={onGo} />);
