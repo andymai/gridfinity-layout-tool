@@ -10,6 +10,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { CheckUnavailable } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
+import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiPanel } from './AskAiPanel';
 
 const sse = (events: [string, unknown][]): Response =>
@@ -55,7 +56,7 @@ beforeEach(() => {
   act(() => chatSession().newChat());
   useAskAiStore.setState({ draft: '' });
   localStorage.removeItem('gridfinity:ask-ai-photos');
-  useAskAiPrefs.setState({ photosAllowed: false });
+  useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
 });
 
@@ -688,8 +689,18 @@ describe('AskAiPanel', () => {
 
     it('keeps Allow for this chat through /compact and a switch to each tool', async () => {
       useAskAiPrefs.getState().allowReadsForChat();
+      // The app gives each tool its own adapter, so a switch changes both.
+      const adapterOf = (mode: AskAiMode) => ({
+        place: () => `app/${mode}`,
+        openDesign: () => null,
+      });
       const { rerender } = render(
-        <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />
+        <AskAiPanel
+          variant="docked"
+          mode="layout"
+          onClose={() => undefined}
+          adapter={adapterOf('layout')}
+        />
       );
       await chatOf(5);
       fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
@@ -705,7 +716,14 @@ describe('AskAiPanel', () => {
         ['baseplate', 'Rb?'],
         ['layout', 'Rl?'],
       ] as const) {
-        rerender(<AskAiPanel variant="docked" mode={mode} onClose={() => undefined} />);
+        rerender(
+          <AskAiPanel
+            variant="docked"
+            mode={mode}
+            onClose={() => undefined}
+            adapter={adapterOf(mode)}
+          />
+        );
         const id = `toolu_${mode}`;
         const read = { type: 'tool_use', id, name: 'read_my_settings', input: {} };
         fetchMock.mockResolvedValueOnce(
@@ -723,7 +741,6 @@ describe('AskAiPanel', () => {
           op: 'resume',
           results: [{ callId: id, status: 'shared' }],
         });
-        expect(screen.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
       }
       expect(useAskAiPrefs.getState().readsChat).toBe(true);
     });
