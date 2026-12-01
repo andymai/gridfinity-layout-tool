@@ -14,6 +14,12 @@ const PLAN_LINE = /^\s*\[\[plan:([^\]\s]*)\]\]\s*$/;
 // A plan draws only on a line of its own, so a marker inside a line is dropped.
 const PLAN_INLINE = / ?\[\[plan:[^\]]*\]\]/g;
 const CHIP = /\[\[ui:([^\]]+)\]\]/g;
+const REPLY_LINE = /^\s*\[\[reply:([^\]\n]*)\]\]\s*$/;
+// A reply taps only from a line of its own, so a marker inside a line is dropped.
+const REPLY_INLINE = / ?\[\[reply:[^\]]*\]\]/g;
+const MAX_REPLIES = 4;
+const MAX_REPLY_CHARS = 80;
+const MAX_QUESTION_CHARS = 120;
 const OPEN_MARKER = /\[\[[^\]]*\]?$/;
 
 function escapeHtml(text: string): string {
@@ -163,6 +169,7 @@ export function answerSegments(
     lines = [];
   };
   for (const line of source.split('\n')) {
+    if (REPLY_LINE.test(line)) continue;
     const handle = PLAN_LINE.exec(line)?.[1];
     if (handle !== undefined) {
       if (!options.isPlan(handle)) continue;
@@ -172,7 +179,7 @@ export function answerSegments(
     }
     const id = CAPTURE_LINE.exec(line)?.[1];
     if (id === undefined) {
-      lines.push(line.replace(PLAN_INLINE, ''));
+      lines.push(line.replace(PLAN_INLINE, '').replace(REPLY_INLINE, ''));
       continue;
     }
     if (!options.isCapture(id) || captures >= MAX_CAPTURES) continue;
@@ -187,10 +194,35 @@ export function answerSegments(
 export function plainAnswer(text: string): string {
   return text
     .split('\n')
-    .filter((line) => !CAPTURE_LINE.test(line) && !PLAN_LINE.test(line))
+    .filter((line) => !CAPTURE_LINE.test(line) && !PLAN_LINE.test(line) && !REPLY_LINE.test(line))
     .join('\n')
     .replace(PLAN_INLINE, '')
+    .replace(REPLY_INLINE, '')
     .replace(CHIP, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+/**
+ * The answers that the reader can tap, from the answer's reply lines. A tap
+ * sends one as the reader's next question, so none may start a command, and
+ * fewer than two is no choice.
+ */
+export function answerReplies(text: string): string[] {
+  const replies: string[] = [];
+  for (const line of text.split('\n')) {
+    const reply = REPLY_LINE.exec(line)?.[1]?.trim().replace(/^\/+/, '').trim();
+    if (!reply || reply.length > MAX_REPLY_CHARS || replies.includes(reply)) continue;
+    replies.push(reply);
+  }
+  return replies.length < 2 ? [] : replies.slice(0, MAX_REPLIES);
+}
+
+/** The answer's last line with a question mark, as plain text: the question that its replies answer. */
+export function replyQuestion(text: string): string | null {
+  const line = plainAnswer(text)
+    .split('\n')
+    .findLast((candidate) => candidate.includes('?'));
+  const question = line?.replace(/[*_`#>]/g, '').trim();
+  return question ? question.slice(0, MAX_QUESTION_CHARS) : null;
 }

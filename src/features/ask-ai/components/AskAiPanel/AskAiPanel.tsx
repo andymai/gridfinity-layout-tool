@@ -415,6 +415,7 @@ export function AskAiPanel({
               showMode={mixedModes}
               toolMode={mode}
               last={i === chat.exchanges.length - 1}
+              onReply={ask}
               plans={plans}
               showMe={showMe}
               onShowMe={showControl}

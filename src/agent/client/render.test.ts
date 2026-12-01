@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answerSegments, docsPath, plainAnswer } from './render';
+import { answerReplies, answerSegments, docsPath, plainAnswer, replyQuestion } from './render';
 import type { ShowMe } from './render';
 
 const isCapture = (id: string): boolean => id.startsWith('shot');
@@ -78,6 +78,45 @@ it('copies an answer as plain text', () => {
   expect(plainAnswer('Click [[ui:Fit grid]].\n\n[[capture:shot-a]]\n\n\nDone.')).toBe(
     'Click Fit grid.\n\nDone.'
   );
+});
+
+describe('quick replies', () => {
+  const text = [
+    'Which pens go in it?',
+    '',
+    '[[reply:Pencils, laid flat]]',
+    '[[reply:Markers, standing up]]',
+    '[[reply: Markers, standing up ]]',
+    '[[reply:/new]]',
+  ].join('\n');
+
+  it('takes the replies off their lines, trimmed, without duplicates or a command', () => {
+    expect(answerReplies(text)).toEqual(['Pencils, laid flat', 'Markers, standing up', 'new']);
+  });
+
+  it('shows the reader no reply marker, on a line or inside one', () => {
+    const out = html(`${text}\nOr [[reply:Both]] here.`);
+    expect(out).not.toContain('[[reply');
+    expect(out).toContain('Or here.');
+    expect(plainAnswer(`${text}\nDone.`)).toBe('Which pens go in it?\n\nDone.');
+  });
+
+  it('offers a choice only with 2 to 4 short replies', () => {
+    expect(answerReplies('Which?\n[[reply:Only one]]')).toEqual([]);
+    const five = ['A', 'B', 'C', 'D', 'E'].map((r) => `[[reply:${r}]]`).join('\n');
+    expect(answerReplies(`Which?\n${five}`)).toEqual(['A', 'B', 'C', 'D']);
+    const long = `[[reply:${'x'.repeat(81)}]]`;
+    expect(answerReplies(`Which?\n${long}\n[[reply:A]]\n[[reply:B]]`)).toEqual(['A', 'B']);
+    expect(answerReplies('Which?\nPick [[reply:A]] or [[reply:B]].')).toEqual([]);
+  });
+
+  it('names the question that the replies answer', () => {
+    expect(replyQuestion(text)).toBe('Which pens go in it?');
+    expect(replyQuestion('A pen bin.\n\nDo you want it **tall** or flat?\n[[reply:Tall]]')).toBe(
+      'Do you want it tall or flat?'
+    );
+    expect(replyQuestion('Pick one.\n[[reply:A]]\n[[reply:B]]')).toBeNull();
+  });
 });
 
 describe('plans in an answer', () => {

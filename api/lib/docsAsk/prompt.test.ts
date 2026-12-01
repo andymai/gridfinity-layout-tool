@@ -169,6 +169,18 @@ describe('contextMessage on the app door', () => {
     );
   });
 
+  // Tap answers are for a question that blocks the design, never a default close.
+  it('offers tap answers only for a missing design fact or a request that points two ways', () => {
+    const app = contextMessage(corpus, 'app/designer', 'en', 'app');
+    expect(app).toContain('[[reply:Answer]]');
+    expect(app).toContain('2 to 4');
+    expect(app).toContain('a fact that changes the design is missing');
+    expect(app).toContain('the size, the count or which kind');
+    expect(app).toContain("a short request such as 'do it' points two ways");
+    expect(app).toContain('End no other answer with them.');
+    expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('[[reply:');
+  });
+
   it('guides /smooth to the cleanup op through the pocket tool', () => {
     const smoothed = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'smooth',

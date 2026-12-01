@@ -141,4 +141,25 @@ describe('AskAiAnswer', () => {
     );
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
   });
+
+  it('offers the replies of the newest finished answer, and sends the one tapped', () => {
+    const onReply = vi.fn();
+    const asked = exchange({
+      text: 'Which pens?\n\n[[reply:Pencils, laid flat]]\n[[reply:Markers, standing up]]',
+    });
+    const { rerender } = render(<AskAiAnswer {...props} exchange={asked} onReply={onReply} />);
+    const group = screen.getByRole('group', { name: 'Answers to “Which pens?”' });
+    expect(group).toHaveTextContent('Pencils, laid flat');
+    expect(screen.getByText('Or type your own answer.')).toBeInTheDocument();
+    expect(screen.queryByText(/\[\[reply/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Markers, standing up' }));
+    expect(onReply).toHaveBeenCalledWith('Markers, standing up');
+
+    rerender(<AskAiAnswer {...props} last={false} exchange={asked} onReply={onReply} />);
+    expect(screen.queryByRole('group', { name: /Answers to/ })).not.toBeInTheDocument();
+    rerender(
+      <AskAiAnswer {...props} exchange={{ ...asked, status: 'streaming' }} onReply={onReply} />
+    );
+    expect(screen.queryByRole('button', { name: 'Pencils, laid flat' })).not.toBeInTheDocument();
+  });
 });
