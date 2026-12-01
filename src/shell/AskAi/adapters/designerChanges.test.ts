@@ -15,6 +15,7 @@ import { createCqrsMutations } from '@/core/cqrs/integration/mutationsAdapter';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { applyDesignCall, designOwner, prepareDesignCall } from './designerChanges';
 import type * as CollabMode from '@/shared/hooks/useCollabMode';
+import { timeBudget } from '@/test/timeBudget';
 
 const collab = vi.hoisted(() => ({ isCollaborative: false }));
 const gate = vi.hoisted(() => ({ saved: true }));
@@ -448,7 +449,7 @@ describe('untrusted numbers', () => {
     const started = performance.now();
     const card = await prepared(call([{ path: 'compartments.cols', value: 100_000_000 }]));
     expect(card.settled).toMatchObject({ outcome: 'refused', path: 'compartments.cols' });
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(1_000));
   });
 
   it('refuses a huge footprint before a custom shape resizes to it', async () => {
@@ -462,6 +463,6 @@ describe('untrusted numbers', () => {
     const started = performance.now();
     const card = await prepared(call([{ path: 'width', value: 100_000_000 }]));
     expect(card.settled).toMatchObject({ outcome: 'refused', path: 'width' });
-    expect(performance.now() - started).toBeLessThan(1_000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(1_000));
   });
 });

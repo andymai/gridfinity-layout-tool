@@ -40,6 +40,7 @@ import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSectio
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
 import { PROPOSE_CUTOUT_CHANGES as NAMED_IN_ADAPTER } from './designerAdapter';
+import { timeBudget } from '@/test/timeBudget';
 
 type Settings = Record<string, unknown>;
 
@@ -801,7 +802,7 @@ describe('an Outline cleanup', () => {
     ).toMatchObject({
       outcome: 'tooLarge',
     });
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(performance.now() - start).toBeLessThan(timeBudget(1000));
     // Too detailed in any call, so the model does not try it again in a later one.
     expect(tool.smooth(params(), { id: 'g', simplify: 0.3 }, 10)).toMatchObject({
       outcome: 'tooLarge',
@@ -835,7 +836,7 @@ describe('an Outline cleanup', () => {
     expect(
       tool.smooth(params(), { id: 'k', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
     ).toMatchObject({ outcome: 'tooLarge', cost: Infinity });
-    expect(performance.now() - start).toBeLessThan(1000);
+    expect(performance.now() - start).toBeLessThan(timeBudget(1000));
   });
 
   // The cells follow the mean edge, so a small island's edges share one: few points fall there.

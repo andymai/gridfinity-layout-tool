@@ -3,6 +3,7 @@ import { countFillableCells, fillAllWithSize, fillGaps } from '@/shared/utils/fi
 import { createTestLayout as baseCreateTestLayout } from '@/test/testUtils';
 import type { Layout } from '@/core/types';
 import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { timeBudget } from '@/test/timeBudget';
 
 // 6×6 drawer for fill algorithm tests
 const createTestLayout = () =>
@@ -538,7 +539,7 @@ describe('fill and the resting stack', () => {
     };
     const started = performance.now();
     const result = fillAllWithSize(tall, layers[0].id, 1, 1, categoryId('cat1'));
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(1000));
     expect(result.bins).toHaveLength(0);
   });
 

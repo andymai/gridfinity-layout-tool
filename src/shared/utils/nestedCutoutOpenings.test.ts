@@ -4,6 +4,7 @@ import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type * as CutoutArrayModule from '@/shared/utils/cutoutArray';
 import { planNestedOpenings } from './nestedCutoutOpenings';
 import type { NestedOpeningPlan } from './nestedCutoutOpenings';
+import { timeBudget } from '@/test/timeBudget';
 
 vi.mock('@/shared/utils/cutoutArray', async (importOriginal) => {
   const actual = await importOriginal<typeof CutoutArrayModule>();
@@ -360,7 +361,7 @@ describe('planNestedOpenings', () => {
     });
     const started = performance.now();
     const plan = planNestedOpenings([floor, pocket], SURFACE);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(1000));
     expect([...plan.sunk]).toEqual([['pocket', { depth: 6, flare: 0.8 }]]);
   });
 });

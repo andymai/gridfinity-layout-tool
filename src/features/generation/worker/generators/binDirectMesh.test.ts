@@ -5,6 +5,7 @@ import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { generateBinDirect, canBinUseDirectMesh } from './binDirectMesh';
 import { CORNER_SEGMENTS } from './directMeshBuilder';
 import { LIP_HEIGHT, CLEARANCE } from './generatorConstants';
+import { timeBudget } from '@/test/timeBudget';
 
 const bin = (overrides: Partial<BinParams> = {}): BinParams => ({
   ...DEFAULT_BIN_PARAMS,
@@ -204,7 +205,7 @@ describe('binDirectMesh — geometry sanity', () => {
     const mesh = generateBinDirect(bin({ width: 8, depth: 8, height: 6 }), noop);
     const elapsed = performance.now() - start;
     expect(mesh.triangleCount).toBeGreaterThan(0);
-    expect(elapsed).toBeLessThan(200);
+    expect(elapsed).toBeLessThan(timeBudget(200));
   });
 
   it('throws on degenerate dimensions', () => {

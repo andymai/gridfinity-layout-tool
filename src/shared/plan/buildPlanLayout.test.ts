@@ -6,6 +6,7 @@ import { footprintsOverlap } from '@/shared/utils/collision';
 import { buildPlanLayout } from './buildPlanLayout';
 import type { PlanArrangement, PlanResult } from './buildPlanLayout';
 import { planInput } from './planInput';
+import { timeBudget } from '@/test/timeBudget';
 
 function plan(value: unknown, arrangement?: PlanArrangement): PlanResult {
   const built = buildPlanLayout(planInput.parse(value), arrangement);
@@ -208,7 +209,7 @@ describe('buildPlanLayout', () => {
     });
     expect(result.stashed).toHaveLength(59);
     expect(result.stashed[0].reason).toBe('no-support');
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
   });
 
   it('plans 60 bins on a large drawer quickly', () => {
@@ -221,7 +222,7 @@ describe('buildPlanLayout', () => {
       ],
     });
     expect(result.placed).toHaveLength(60);
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(5000));
   });
 
   it.each(['zones', 'largest-first'] as const)(
@@ -245,7 +246,7 @@ describe('buildPlanLayout', () => {
         arrangement
       );
       expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('no-room'));
-      expect(performance.now() - started).toBeLessThan(5000);
+      expect(performance.now() - started).toBeLessThan(timeBudget(5000));
     }
   );
 });
