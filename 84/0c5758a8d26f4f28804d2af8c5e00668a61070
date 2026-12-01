@@ -1,0 +1,23 @@
+services/trace/tests/test_models.py
+  s_cbdce95362cca9::t_bfc54020491c95 1-33
+services/trace/modal_app.py
+  s_cbdce95362cca9::t_550a4a7cd7b408 83,94-97
+services/trace/trace_service/models.py
+  s_cbdce95362cca9::t_4f6fe59e96ac25 9,26-29,63-73,86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "840c5758a8d26f4f28804d2af8c5e00668a61070",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
