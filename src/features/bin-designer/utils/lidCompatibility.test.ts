@@ -1123,6 +1123,13 @@ describe('checkLidCompatibility — sliding attachment', () => {
     expect(hasLidBlocker(checkLidCompatibility(p))).toBe(true);
   });
 
+  it('names removable dividers as the reason a slotted bin takes no sliding lid', () => {
+    // The divider slots notch the walls the channel runs along, at any size.
+    const p = slideParams({ style: 'slotted' });
+    expect(ids(p)).toEqual(['slideSlotConflict']);
+    expect(hasLidBlocker(checkLidCompatibility(p))).toBe(true);
+  });
+
   it('asks a solid bin filled to its rim to lower the fill', () => {
     const p = slideParams({ style: 'solid', base: { ...DEFAULT_BIN_PARAMS.base, solid: true } });
     expect(ids(p)).toEqual(['slideFillTooHigh']);
@@ -1336,6 +1343,7 @@ const ALL_ISSUES: Record<LidCompatibilityId, LidCompatibilitySeverity> = {
   magnetBinTooSmall: 'blocker',
   slideFlushNeedsNoLip: 'blocker',
   slideUnbuildable: 'blocker',
+  slideSlotConflict: 'blocker',
   slideFillTooHigh: 'blocker',
   slideInteriorBlocked: 'warning',
   slideLongSpan: 'warning',

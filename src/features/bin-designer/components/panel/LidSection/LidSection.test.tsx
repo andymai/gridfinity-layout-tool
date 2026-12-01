@@ -790,6 +790,26 @@ describe('LidSection', () => {
       expect(screen.getByRole('switch', { name: ENABLE })).toBeEnabled();
     });
 
+    it('names removable dividers and offers fixed dividers for a sliding lid', () => {
+      resetStore({
+        style: 'slotted',
+        lid: {
+          ...DEFAULT_BIN_PARAMS.lid,
+          enabled: true,
+          attachment: 'slide',
+          slide: DEFAULT_LID_SLIDE_CONFIG,
+        },
+      });
+      render(<LidSection />);
+      expect(
+        screen.getByText('Resolve the conflict to enable lid: use fixed dividers')
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Fix: Removable dividers/ }));
+      const { params } = useDesignerStore.getState();
+      expect(params.style).toBe('standard');
+      expect(slideLidPlanForParams(params).geometry).not.toBeNull();
+    });
+
     it('offers a one-click Fix that lowers a solid bin’s fill just enough for a sliding lid', () => {
       resetStore({
         width: 1,

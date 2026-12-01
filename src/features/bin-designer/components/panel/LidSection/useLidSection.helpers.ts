@@ -261,6 +261,7 @@ const FIXABLE_IDS: ReadonlySet<LidCompatibilityId> = new Set<LidCompatibilityId>
   // is a single Base switch, and the placement the user just chose is what
   // makes it impossible.
   'slideFlushNeedsNoLip',
+  'slideSlotConflict',
   'slideFillTooHigh',
   'hingeStackableTop',
 ]);

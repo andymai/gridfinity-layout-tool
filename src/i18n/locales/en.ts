@@ -2912,6 +2912,11 @@ const en: Record<string, string> = {
   'binDesigner.lid.compat.slideUnbuildableDetail':
     'This bin can’t take a sliding lid: it’s too small or too shallow for the channel, or its style has no cavity to cover.',
   'binDesigner.lid.compat.fix.slideUnbuildable': 'pick another attachment',
+  'binDesigner.lid.compat.slideSlotConflict':
+    'Removable dividers and a sliding lid can’t share a bin.',
+  'binDesigner.lid.compat.slideSlotConflictDetail':
+    'The divider slots cut into the walls the lid slides along. Use fixed dividers, or pick another attachment.',
+  'binDesigner.lid.compat.fix.slideSlotConflict': 'use fixed dividers',
   'binDesigner.lid.compat.slideFillTooHigh':
     'The solid fill sits too close to the rim for the lid’s channel.',
   'binDesigner.lid.compat.slideFillTooHighDetail':

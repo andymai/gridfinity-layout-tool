@@ -105,6 +105,8 @@ export type LidCompatibilityId =
   | 'slideFlushNeedsNoLip'
   /** The plan refused this design outright; the message names the reason. */
   | 'slideUnbuildable'
+  /** Removable dividers slot the walls the channel runs along. Carries a one-click fix. */
+  | 'slideSlotConflict'
   /** A solid bin's fill leaves too little room above it for the channel. Carries a one-click fix. */
   | 'slideFillTooHigh'
   /** The plate's travel is blocked because the interior relief is switched off. */
@@ -298,7 +300,9 @@ function checkSlideLidCompatibility(params: BinParams): LidCompatibilityIssue[] 
   const { geometry, rejection } = slideLidPlanForParams(params);
   if (!geometry) {
     // `not-slide` cannot reach here; every other rejection is a real refusal.
-    if (rejection !== null && rejection !== 'not-slide') {
+    if (rejection === 'slot-conflict') {
+      issues.push({ id: 'slideSlotConflict', severity: 'blocker' });
+    } else if (rejection !== null && rejection !== 'not-slide') {
       const id = slideLidFillOffsetMm(params) === null ? 'slideUnbuildable' : 'slideFillTooHigh';
       issues.push({ id, severity: 'blocker' });
     }
