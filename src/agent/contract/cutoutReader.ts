@@ -214,7 +214,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   const cut = data.cutouts;
   if (cut === null) {
     if (data.missing === 'notSolid') {
-      return `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets; the cutout editor makes the bin solid.`;
+      return `${FRAME}\nThe open design is not a solid bin, so its floor cuts no pockets. Only a solid bin has pockets. To add them, call propose_design_changes with style solid in set and the pockets in pockets, so the reader applies both from one card.`;
     }
     return data.missing === 'notBin'
       ? `${FRAME}\nThe open design is not a parametric bin (for example a tool rack, an imported model or an assembly), so it has no pockets to read.`

@@ -30,6 +30,7 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { baseplateAdapter } from './baseplateAdapter';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
+import { pocketPath } from '@/agent/reader/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
 
@@ -509,6 +510,27 @@ const cutoutSubject: HostileSubject = {
   previews: () => counts.previews,
 };
 
+// Pockets that ride on a design change go through the design call's own write, so they
+// meet the same attack there. Arrange, fit, applyFix and smooth stay in their own call.
+const designPocketsSubject: HostileSubject = {
+  ...cutoutSubject,
+  name: `${PROPOSE_DESIGN_CHANGES} (with pockets)`,
+  tool: PROPOSE_DESIGN_CHANGES,
+  neighbour: PROPOSE_CUTOUT_CHANGES,
+  output: proposeDesignChangesData,
+  valid: cutoutSubject.valid.filter(({ path }) => /^(p\d|new\.|toolSet\.)/.test(path)),
+  named: (path) => (path === '' ? null : pocketPath(path)),
+  input: (edits, extra = {}) => ({
+    summary: 'Change it',
+    target: 'open',
+    set: [{ path: 'height', value: 9 }],
+    pockets: edits,
+    ...extra,
+  }),
+  otherTargets: [{ target: 'd2' }, { designId: 'd2' }],
+  run: designSubject.run,
+};
+
 beforeAll(async () => {
   // The first call loads the designer's code and storage, which no case should pay for.
   await openDesign();
@@ -537,3 +559,4 @@ describeHostileProposals(baseplateSubject);
 describeHostileProposals(designSubject);
 describeHostileProposals(newDesignSubject);
 describeHostileProposals(cutoutSubject);
+describeHostileProposals(designPocketsSubject);

@@ -48,7 +48,9 @@ import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
+import { sameSettings } from '@/agent/reader/settingsPatch';
 import { designRules, FILL_PATHS } from './designRules';
+import * as Pockets from './designPockets';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.
 function sharedLive(): boolean {
@@ -176,13 +178,38 @@ function linkedPlan(id: string | null, before: Settings, after: Settings, varian
 const targetOf = (input: unknown): 'open' | 'new' =>
   (input as { target?: unknown } | null)?.target === 'new' ? 'new' : 'open';
 
-function prepareNow(input: unknown): {
+/** The change prepared on the open design; its pockets, if any, run on the design after it. */
+function prepareNow(
+  callId: string,
+  input: unknown
+): {
   open: ReturnType<typeof openBin>;
   prepared: PreparedDesign;
+  pockets: Extract<Pockets.PreparedPockets, { kind: 'preview' }> | null;
 } {
   const open = openBin();
-  return { open, prepared: prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES) };
+  const prepared = prepareDesignChanges(open?.params ?? null, input, DESIGN_RULES);
+  const list = Pockets.pocketsOf(input);
+  if (prepared.kind !== 'preview' || list === null) return { open, prepared, pockets: null };
+  const pockets = Pockets.preparePocketsOn(
+    callId,
+    prepared.params,
+    list,
+    summaryOf(input),
+    DESIGN_RULES
+  );
+  if (pockets.kind === 'refused') return { open, prepared: pockets, pockets: null };
+  // One write: the pocket patch is whole top-level values on top of the settings.
+  const merged = {
+    ...prepared,
+    params: pockets.params,
+    patch: { ...prepared.patch, ...pockets.patch },
+  };
+  return { open, prepared: merged, pockets };
 }
+
+const nothingMoves = (prepared: PreparedDesign, pockets: { rows: readonly unknown[] } | null) =>
+  prepared.kind === 'preview' && prepared.changes.length === 0 && (pockets?.rows.length ?? 0) === 0;
 
 /** Prepares a design change on the design open in the bin designer, for its card. */
 export async function prepareDesignCall(
@@ -234,11 +261,11 @@ export async function prepareDesignCall(
       ),
     };
   }
-  const { open, prepared } = prepareNow(call.input);
+  const { open, prepared, pockets } = prepareNow(call.id, call.input);
   if (prepared.kind === 'refused') {
     return { ...base, data: null, unavailable: false, settled: prepared.data };
   }
-  if (prepared.changes.length === 0 && target === 'open') {
+  if (nothingMoves(prepared, pockets) && target === 'open') {
     return { ...base, data: null, unavailable: false, settled: SAME };
   }
   const designId = target === 'open' ? (open?.id ?? null) : null;
@@ -254,6 +281,7 @@ export async function prepareDesignCall(
     session: target === 'open' ? (open?.session ?? null) : null,
     name: prepared.name,
     changes: prepared.changes,
+    ...(pockets ? { pocketChanges: pockets.changes } : {}),
     plan,
   };
   return { ...base, data, unavailable: false };
@@ -288,14 +316,20 @@ function refreshRegistry(id: string, settings: Settings): void {
 export function previewDesignCall(call: PreparedCall): void {
   const data = call.data as DesignCallData | null;
   if (data?.tool !== 'design') return;
-  const { open, prepared } = prepareNow(data.input);
+  // A card that Apply took can show again before its answer comes. Its pockets now
+  // have new ids, so a preview would ghost them again.
+  if (Pockets.pocketsOf(data.input) !== null && undos.has(call.id)) return;
+  const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind !== 'preview') return;
   if (data.target === 'open' && !sameDesign(open, data)) return;
   startDesignPreview(prepared.params as unknown as BinParams);
+  // A new design shows whole in its preview; the open one marks its pocket changes as ghosts.
+  if (pockets && data.target === 'open') Pockets.showPocketGhosts(pockets.rows);
 }
 
 /** Ends a preview that still waits for the reader; one that Apply took stays until its build. */
 export function clearDesignCallPreview(): void {
+  Pockets.endPocketGhosts();
   if (useDesignPreviewStore.getState().session?.phase === 'open') clearDesignPreview();
 }
 
@@ -354,13 +388,24 @@ export async function applyDesignCall(
   mutations: Mutations
 ): Promise<ProposeDesignChangesData> {
   const data = call.data as DesignCallData;
-  const { open, prepared } = prepareNow(data.input);
+  const { open, prepared, pockets } = prepareNow(call.id, data.input);
   if (prepared.kind === 'refused') return prepared.data;
-  if (data.target === 'new') return createDesign(prepared.name ?? 'Untitled', prepared.params);
+  if (pockets && !sameSettings(data.pocketChanges ?? [], pockets.changes)) {
+    return refusal(
+      'pockets',
+      'The pockets changed since the card showed these changes, so nothing changed. Read the pockets again and propose the changes again.'
+    );
+  }
+  const counts = pockets ? { pockets: Pockets.pocketCounts(pockets.rows) } : {};
+  if (data.target === 'new') {
+    const made = await createDesign(prepared.name ?? 'Untitled', prepared.params);
+    Pockets.forgetPocketIds(call.id);
+    return made.outcome === 'applied' ? { ...made, ...counts } : made;
+  }
   if (open === null || !sameDesign(open, data)) {
     return refusal(null, 'Nothing changed: the reader opened another design before applying.');
   }
-  if (prepared.changes.length === 0) return SAME;
+  if (nothingMoves(prepared, pockets)) return SAME;
   const planned = linkedPlan(open.id, open.params, prepared.params, data.plan?.variantBins ?? 0);
   if (data.plan !== null && !samePlan(planned.plan, data.plan)) {
     return refusal(
@@ -390,10 +435,12 @@ export async function applyDesignCall(
     }
     store.commitTransaction();
   };
+  Pockets.endPocketGhosts();
   if (!applyDesignPreview(write)) write();
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
+  Pockets.forgetPocketIds(call.id);
   // The card's decisions stand: the bins resize and unlink as its plan says.
   const moved = planned.plan.collab
     ? { resized: 0, unlinked: 0 }
@@ -409,7 +456,7 @@ export async function applyDesignCall(
         ? (useHistoryStore.getState().past.at(-1)?.layout ?? null)
         : null,
   });
-  return { outcome: 'applied', created: false, ...moved };
+  return { outcome: 'applied', created: false, ...moved, ...counts };
 }
 
 const BUILD: Readonly<Record<string, ChangeBuild>> = {

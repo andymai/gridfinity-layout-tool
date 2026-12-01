@@ -79,6 +79,9 @@ interface Issue {
 // The longest path that a refusal may name, as the tools' data schemas take it.
 const NAMED_MAX = 120;
 
+/** How a refusal names a pocket change that rides on a design change. */
+export const pocketPath = (path: string): string => `pockets.${path}`.slice(0, NAMED_MAX);
+
 /**
  * A schema issue of a settings proposal as a refusal that the model can act
  * on: the change that it is about, and where in that change the issue is.
@@ -90,11 +93,16 @@ export function issueRefusal(
   if (issue === undefined) return { path: null, reason: 'The changes are malformed.' };
   const [list, index, ...inside] = issue.path;
   const change =
-    list === 'set' && typeof index === 'number'
-      ? (input as { set?: readonly unknown[] }).set?.[index]
+    (list === 'set' || list === 'pockets') && typeof index === 'number'
+      ? (input as Record<string, readonly unknown[] | undefined>)[list]?.[index]
       : undefined;
   const named = (change as { path?: unknown } | null | undefined)?.path;
-  const path = typeof named === 'string' && named !== '' ? named.slice(0, NAMED_MAX) : null;
+  const path =
+    typeof named !== 'string' || named === ''
+      ? null
+      : list === 'pockets'
+        ? pocketPath(named)
+        : named.slice(0, NAMED_MAX);
   const where = (path === null ? issue.path : inside).map(String).join('.');
   return { path, reason: where === '' ? issue.message : `${where}: ${issue.message}` };
 }

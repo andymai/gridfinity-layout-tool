@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { resetAllStores } from '@/test/testUtils';
-import { paramsAfterSet, regridCompartments, withStoreSyncs } from './paramWrite';
+import { paramsAfterSet, paramsWithStyle, regridCompartments, withStoreSyncs } from './paramWrite';
 
 beforeEach(() => resetAllStores());
 
@@ -33,5 +33,24 @@ describe('paramsAfterSet', () => {
     const expected = regridCompartments(before, 3, 1).compartments;
     useDesignerStore.getState().setCompartmentGrid(3, 1);
     expect(useDesignerStore.getState().params.compartments).toEqual(expected);
+  });
+});
+
+describe('paramsWithStyle', () => {
+  it('keeps base.solid in step with the solid style, both ways', () => {
+    const standard = useDesignerStore.getState().params;
+    expect(paramsWithStyle(standard, standard.style)).toBe(standard);
+    const solid = paramsWithStyle(standard, 'solid');
+    expect(solid).toMatchObject({ style: 'solid', base: { solid: true } });
+    expect(paramsWithStyle(solid, 'standard')).toMatchObject({
+      style: 'standard',
+      base: { solid: false },
+    });
+  });
+
+  it('takes a crafted style as a plain value, with no inherited feature', () => {
+    const standard = useDesignerStore.getState().params;
+    const crafted = 'constructor' as typeof standard.style;
+    expect(paramsWithStyle(standard, crafted)).toMatchObject({ style: 'constructor' });
   });
 });

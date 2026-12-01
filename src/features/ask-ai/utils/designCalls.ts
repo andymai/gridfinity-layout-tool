@@ -26,6 +26,8 @@ export interface DesignCallData {
   readonly session?: number | null;
   readonly name: string | null;
   readonly changes: readonly SettingDiff[];
+  /** A design change's own pocket changes, run on the design after its settings. */
+  readonly pocketChanges?: readonly SettingDiff[];
   readonly plan: DesignPlan | null;
 }
 

@@ -315,7 +315,7 @@ export function formatProposeCutoutChanges(
   if (data.outcome === 'refused') {
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     if (data.room !== undefined) {
-      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. To make room, call propose_design_changes with target "open" and set ${JSON.stringify(data.room)}. When the reader applies it, call propose_cutout_changes again with the same changes.`;
+      return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. To make room, call propose_design_changes with target "open", set ${JSON.stringify(data.room)} and these changes in pockets, so the reader applies both from one card.`;
     }
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_cutout_changes again, or tell the reader what stops them.`;
   }

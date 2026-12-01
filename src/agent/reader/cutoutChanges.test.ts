@@ -462,7 +462,7 @@ describe('a tool set', () => {
     if (prepared.kind !== 'refused') return;
     expect(proposeCutoutChangesData.safeParse(prepared.data).success).toBe(true);
     expect(formatProposeCutoutChanges(prepared.data, 'Add wrenches')).toBe(
-      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open" and set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}]. When the reader applies it, call propose_cutout_changes again with the same changes.'
+      'The app refused the change to "toolSet.1": "The set needs a bin 5 x 3 grid units, 7 height units tall, and this tool does not resize the bin.". Nothing changed. To make room, call propose_design_changes with target "open", set [{"path":"width","value":5},{"path":"depth","value":3},{"path":"height","value":7}] and these changes in pockets, so the reader applies both from one card.'
     );
     expect(
       runWith(stepping({ kind: 'grow', size: null, height: 6, fillHeld: false, topOffset: 0 }))

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { settingChange } from './baseplateChanges';
+import { CUTOUT_CHANGE_LIMITS, cutoutChange } from './cutoutChanges';
 
 /**
  * A browser act of the app door: the model proposes new settings for the bin
@@ -35,6 +36,14 @@ export const proposeDesignChangesInput = z
       .min(1)
       .max(40)
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
+    pockets: z
+      .array(cutoutChange)
+      .min(1)
+      .max(CUTOUT_CHANGE_LIMITS.CHANGES)
+      .optional()
+      .describe(
+        'Pocket changes on the floor, in the form that propose_cutout_changes takes ("new.<n>", "<id>.<field>", "<id>" with null, "toolSet.<n>"), run on the design after the settings. Use it when the pockets need the settings first, such as a pocket in a bin that set turns into Custom cutouts (style solid), or a tool set that needs the bin bigger: the reader sees one card and applies both with one Undo. Arrange, fit, applyFix and smooth ops go in their own propose_cutout_changes call.'
+      ),
   })
   .strict();
 export type ProposeDesignChangesInput = z.infer<typeof proposeDesignChangesInput>;
@@ -51,6 +60,8 @@ export const proposeDesignChangesData = z.discriminatedUnion('outcome', [
       /** Placed bins of the open layout that the change resized, and those it unlinked. */
       resized: count,
       unlinked: count,
+      /** The pockets that the same Apply added, changed and removed, when the call had pockets. */
+      pockets: z.object({ added: count, changed: count, removed: count }).strict().optional(),
     })
     .strict(),
   z
@@ -77,12 +88,16 @@ export function formatProposeDesignChanges(
     const where = data.path === null ? 'the changes' : `the change to ${JSON.stringify(data.path)}`;
     return `The app refused ${where}: ${JSON.stringify(data.reason)}. Nothing changed. Fix the changes and call propose_design_changes again, or tell the reader what stops them.`;
   }
+  const pockets =
+    data.pockets === undefined
+      ? ''
+      : ` The same Apply added ${data.pockets.added}, changed ${data.pockets.changed} and removed ${data.pockets.removed} pockets.`;
   if (data.created) {
-    return `The reader made the new design (${JSON.stringify(summary)}), and the bin designer opened it.`;
+    return `The reader made the new design (${JSON.stringify(summary)}), and the bin designer opened it.${pockets}`;
   }
   const linked =
     data.resized + data.unlinked === 0
       ? ''
       : ` In the open layout, ${data.resized} linked bins resized to match${data.unlinked > 0 ? ` and ${data.unlinked} could not and were unlinked` : ''}.`;
-  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${linked}`;
+  return `The reader applied the design changes (${JSON.stringify(summary)}). One Undo in the bin designer reverts them.${pockets}${linked}`;
 }

@@ -400,3 +400,25 @@ describe('a design change with a key that its setting does not have', () => {
     );
   });
 });
+
+describe('a new interior style', () => {
+  const open = { ...DEFAULT_BIN_PARAMS } as unknown as Record<string, unknown>;
+  const write = (style: string, extra: { path: string; value: unknown }[] = []) =>
+    prepareDesignChanges(
+      open,
+      { summary: 'Style', target: 'open', set: [{ path: 'style', value: style }, ...extra] },
+      rules
+    );
+
+  it('switches as the style picker does, so a solid bin cuts its floor', () => {
+    const solid = write('solid');
+    if (solid.kind !== 'preview') throw new Error(JSON.stringify(solid));
+    expect(solid.params).toMatchObject({ style: 'solid', base: { solid: true } });
+    expect(solid.changes.map((change) => change.path)).toContain('base.solid');
+  });
+
+  it('refuses a solid style with a floor that the change keeps open', () => {
+    const kept = write('solid', [{ path: 'base.solid', value: false }]);
+    expect(kept).toMatchObject({ kind: 'refused', data: { path: 'base.solid' } });
+  });
+});

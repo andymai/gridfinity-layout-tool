@@ -1,4 +1,5 @@
-import type { BinParams, CompartmentConfig } from '@/features/bin-designer/types';
+import type { BinParams, BinStyle, CompartmentConfig } from '@/features/bin-designer/types';
+import { resolveConstraints } from '@/shared/constraints';
 import { carryCompartmentTextsByPosition } from '@/features/bin-designer/utils/compartmentRemap';
 import { heldCutoutFillMm, reanchorCutoutFill } from '@/features/bin-designer/utils/cutoutFill';
 import { syncedLidHeight } from '@/features/bin-designer/utils/lidHeightUnits';
@@ -100,4 +101,24 @@ export function paramsAfterSet(params: BinParams, partial: Partial<BinParams>): 
   return topOffset === undefined
     ? next
     : { ...next, cutoutConfig: { ...next.cutoutConfig, topOffset } };
+}
+
+// A Map, so a crafted style such as `constructor` finds no inherited feature.
+const STYLE_FEATURE: ReadonlyMap<string, 'style.slotted' | 'style.solid'> = new Map([
+  ['slotted', 'style.slotted'],
+  ['solid', 'style.solid'],
+]);
+
+/**
+ * The design after a switch of interior style, as the style picker makes it:
+ * the constraint engine sets `base.solid` with the solid style and turns off
+ * the features that the new style rules out.
+ */
+export function paramsWithStyle(params: BinParams, style: BinStyle): BinParams {
+  if (style === params.style) return params;
+  const enable = STYLE_FEATURE.get(style);
+  if (enable) return resolveConstraints(params, { feature: enable, enabled: true }).params;
+  const disable = STYLE_FEATURE.get(params.style);
+  if (disable) return resolveConstraints(params, { feature: disable, enabled: false }).params;
+  return { ...params, style };
 }
