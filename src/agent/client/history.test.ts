@@ -261,8 +261,11 @@ describe('the conversation store', () => {
     expect(loaded?.question).toBe('A?');
     expect(loaded?.plans).toEqual({ [plan.handle]: plan });
     expect(isPlanView(plan)).toBe(true);
-    expect(isPlanView({ ...plan, designs: 2 })).toBe(true);
-    expect(isPlanView({ ...plan, designs: '2' })).toBe(false);
+    expect(isPlanView({ ...plan, designBins: 2 })).toBe(true);
+    expect(isPlanView({ ...plan, designBins: 0 })).toBe(true);
+    for (const designBins of ['2', -1, 1.5, Number.NaN]) {
+      expect(isPlanView({ ...plan, designBins })).toBe(false);
+    }
   });
 
   it('tells a message with a tool call from an answer', () => {

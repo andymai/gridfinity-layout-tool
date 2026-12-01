@@ -50,6 +50,17 @@ describe('plan_layout', () => {
     expect(binFields('docs')).not.toContain('design');
     expect(binFields('docs')).toEqual(binFields('app').filter((field) => field !== 'design'));
   });
+
+  it('refuses a design on a plan bin at the docs door, as its schema leaves it out', () => {
+    const plan = {
+      grid: { width: 4, depth: 3 },
+      bins: [{ label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' }],
+    };
+    const docs = createToolRunner(corpus, () => ({}), {}, 'https://example.test');
+    const app = createToolRunner(corpus, () => ({}), {}, 'https://example.test', 'app');
+    expect(docs('plan_layout', plan, 'en').isError).toBe(true);
+    expect(app('plan_layout', plan, 'en').isError).toBe(false);
+  });
 });
 
 describe('read_page', () => {

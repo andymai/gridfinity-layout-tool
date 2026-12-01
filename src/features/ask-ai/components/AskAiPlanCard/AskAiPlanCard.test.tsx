@@ -26,7 +26,7 @@ describe('AskAiPlanCard', () => {
   });
 
   it('counts the bins that are designs of the reader in the caption', () => {
-    render(<AskAiPlanCard plan={{ ...plan, designs: 2 }} onOpen={vi.fn()} />);
+    render(<AskAiPlanCard plan={{ ...plan, designBins: 2 }} onOpen={vi.fn()} />);
     expect(
       screen.getByText('6 × 4 units · 2 bins · 1 in the stash · 2 of your designs')
     ).toBeInTheDocument();

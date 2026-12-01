@@ -11,6 +11,7 @@ import {
   proposeDesignChangesInput,
   listMyLayoutsInput,
   planLayoutInput,
+  publicPlanLayoutInput,
   printEstimateInput,
   proposeChangesInput,
   readMyBaseplateInput,
@@ -114,16 +115,7 @@ function inputSchema(schema: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
 }
 const PLAN_LAYOUT_SCHEMA = inputSchema(planLayoutInput);
 // The docs door cannot read designs, so its plan bins name none, and its request stays byte for byte.
-const DOCS_PLAN_LAYOUT_SCHEMA = withoutBinDesign(PLAN_LAYOUT_SCHEMA);
-
-function withoutBinDesign(
-  schema: Anthropic.Beta.BetaTool.InputSchema
-): Anthropic.Beta.BetaTool.InputSchema {
-  const copy = structuredClone(schema);
-  const bins = copy.properties as { bins?: { items?: { properties?: Record<string, unknown> } } };
-  delete bins.bins?.items?.properties?.design;
-  return copy;
-}
+const DOCS_PLAN_LAYOUT_SCHEMA = inputSchema(publicPlanLayoutInput);
 const PROPOSE_CHANGES_SCHEMA = inputSchema(proposeChangesInput);
 
 const ASKS_FIRST =
@@ -314,7 +306,8 @@ export function createToolRunner(
   corpus: AskCorpus,
   labelsFor: (locale: string) => AskLabels,
   english: AskLabels,
-  origin: string
+  origin: string,
+  door: Door = 'docs'
 ): ToolRunner {
   const search = searchFor(corpus);
   return (name, input, locale) => {
@@ -383,7 +376,7 @@ export function createToolRunner(
       };
     }
     if (name === 'plan_layout') {
-      const parsed = planLayoutInput.safeParse(input);
+      const parsed = (door === 'app' ? planLayoutInput : publicPlanLayoutInput).safeParse(input);
       if (!parsed.success) {
         return {
           isError: true,

@@ -480,7 +480,7 @@ async function handleCompact(
   // would no longer line up with the panel's.
   const whole = from !== undefined || chain.dropped > 0;
   const verified = chain.turns;
-  const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en');
+  const { source, run } = await toolRunner(verified, verified.at(-1)?.locale ?? 'en', door);
   const tools = toolDefinitions(source.corpus, changesOn(door), door);
   const localeOf = (locale: string) => source.locale(locale);
   const keep = whole ? 0 : keptTurns(chain, origin.door, run, source.corpus, tools, localeOf);
