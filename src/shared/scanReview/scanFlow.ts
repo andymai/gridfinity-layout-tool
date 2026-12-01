@@ -1,17 +1,22 @@
 import { err, isOk, ok, type Result } from '@/core/result';
+import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { CardSizeMm } from './cardSize';
+import { outlinesFromServer } from './serverTrace';
 import {
+  detectReference,
   interiorSeed,
   nestShapes,
   pointInPolygon,
   pointsToSvgPath,
+  referenceBesideOutlines,
   sameReference,
   seededAgrees,
   segmentAt,
   sizedShape,
   traceScene,
+  traceSceneFromOutlines,
   traceSceneSegmented,
   wideHoles,
   withLostReach,
@@ -58,6 +63,10 @@ export interface TracedScene {
  *
  * `reference` sizes the photo when one is already settled, such as a ruler
  * the user drew; left out, the photo's own reference is found.
+ *
+ * With `server_trace` on, the GPU trace service draws every tool from the
+ * full-resolution photo, given the colour pass's tools as hints, and the
+ * steps here run only when it cannot.
  */
 export async function traceAll(
   canvas: HTMLCanvasElement,
@@ -65,8 +74,20 @@ export async function traceAll(
   options: SceneTraceOptions,
   reference?: SceneReference | null
 ): Promise<Result<TracedScene, 'noObject'>> {
-  const classical =
-    reference === undefined ? traceScene(image, options) : traceScene(image, options, reference);
+  const found = reference === undefined ? detectReference(image, options) : reference;
+  const classical = traceScene(image, options, found);
+  if (isFeatureEnabled('server_trace')) {
+    const colour = isOk(classical) ? classical.value.shapes : [];
+    const served = await servedScene(
+      canvas,
+      image,
+      colour,
+      found,
+      reference === undefined,
+      options
+    );
+    if (served) return ok({ scene: served, canRefine: true });
+  }
   if (!isOk(classical)) {
     const { region } = options;
     const seed = region
@@ -116,6 +137,28 @@ export async function traceAll(
     }
   }
   return ok({ scene, canRefine: true });
+}
+
+/**
+ * The scene as the GPU trace service draws it, or null when it cannot. A
+ * reference found by itself is checked against the tools it drew; one the
+ * caller settled is kept.
+ */
+async function servedScene(
+  canvas: HTMLCanvasElement,
+  image: ImageDataLike,
+  hints: readonly SceneShape[],
+  reference: SceneReference | null,
+  foundByItself: boolean,
+  options: SceneTraceOptions
+): Promise<SceneTrace | null> {
+  const outlines = await outlinesFromServer(canvas, hints, reference, options);
+  if (!outlines) return null;
+  const beside = foundByItself
+    ? referenceBesideOutlines(image, outlines, reference, options)
+    : { reference, outlines };
+  const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
+  return isOk(scene) ? scene.value : null;
 }
 
 /**

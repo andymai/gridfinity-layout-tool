@@ -12,6 +12,23 @@ import type { ImageDataLike } from './types';
 
 const DEFAULT_MAX_DIM = 1280;
 
+export interface DecodedPhoto {
+  readonly blob: Blob;
+  /** As decoded, EXIF orientation applied, before the downscale. */
+  readonly width: number;
+  readonly height: number;
+}
+
+const decoded = new WeakMap<HTMLCanvasElement, DecodedPhoto>();
+
+/**
+ * The photo `canvas` was decoded from, so a later step can send the original
+ * rather than the downscaled copy every other step reads.
+ */
+export function decodedPhoto(canvas: HTMLCanvasElement): DecodedPhoto | undefined {
+  return decoded.get(canvas);
+}
+
 /**
  * Decode a Blob into a downscaled canvas. The canvas doubles as the ML
  * segmenter's image source and the backing for `imageDataFromCanvas`, so the
@@ -21,7 +38,7 @@ export async function decodeImageToCanvas(
   blob: Blob,
   maxDim: number = DEFAULT_MAX_DIM
 ): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(blob);
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   try {
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));
@@ -34,6 +51,7 @@ export async function decodeImageToCanvas(
     if (!ctx) throw new Error('Canvas 2D context unavailable');
 
     ctx.drawImage(bitmap, 0, 0, width, height);
+    decoded.set(canvas, { blob, width: bitmap.width, height: bitmap.height });
     return canvas;
   } finally {
     bitmap.close();

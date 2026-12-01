@@ -32,8 +32,12 @@ export function LabsTab() {
     void checkAskAiAvailability();
   }, []);
 
+  // TODO: show `server_trace` once the scan dialog asks before it uploads a photo.
   const toggleableFeatures = FEATURE_FLAGS.filter(
-    (f) => !KERNEL_FEATURE_IDS.some((id) => id === f.id) && (f.id !== 'ask_ai' || askAiDoor)
+    (f) =>
+      !KERNEL_FEATURE_IDS.some((id) => id === f.id) &&
+      (f.id !== 'ask_ai' || askAiDoor) &&
+      f.id !== 'server_trace'
   );
 
   return (

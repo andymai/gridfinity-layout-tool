@@ -182,11 +182,11 @@ export interface SceneTraceOptions
   readonly symmetrize?: boolean;
 }
 
-function defaultMinArea(width: number, height: number): number {
+export function defaultMinArea(width: number, height: number): number {
   return Math.max(16, Math.round(width * height * 0.0008));
 }
 
-function defaultTolerance(width: number, height: number): number {
+export function defaultTolerance(width: number, height: number): number {
   // ~0.3% of the image diagonal. Loose enough to straighten the per-pixel
   // contour's stair-stepping on straight edges, tight enough to keep small
   // features (a tool's notches/tips) rather than rounding them off.
@@ -198,7 +198,7 @@ function defaultTolerance(width: number, height: number): number {
  * staircase left to straighten, only the edge's own noise of a fraction of a
  * pixel, so it does not grow with the photo.
  */
-const SNAPPED_TOLERANCE = 1;
+export const SNAPPED_TOLERANCE = 1;
 
 /** How far a point may move to its edge: a mask's outline, and the model's coarser one. */
 const MASK_REACH = 4;
@@ -263,7 +263,7 @@ export function detectReference(
   // A sheet is card-shaped within the card search's tolerance, and so is each
   // piece of one a tool cut across: left in, either would be taken for a card
   // 86 mm wide.
-  const notCard = [sheetOfPaper.corners, ...sheetOfPaper.parts];
+  const notCard = [...(options.notCard ?? []), sheetOfPaper.corners, ...sheetOfPaper.parts];
   const card = detectCard(image, { ...options, notCard }, excludeMask);
   return card ? { kind: 'card', card } : null;
 }
@@ -317,6 +317,14 @@ function searchRegion(reference: SceneReference | null): readonly Point[] | unde
     default:
       return undefined;
   }
+}
+
+/** Where the tools are looked for: the region asked for, else the reference's own search area. */
+export function traceRegion(
+  reference: SceneReference | null,
+  options: SceneTraceOptions = {}
+): readonly Point[] | undefined {
+  return options.region ?? searchRegion(reference);
 }
 
 /** The reference's map from image pixels to millimetres, or null when there is none. */
@@ -378,7 +386,7 @@ export function referenceToImage(
  * Shared tail: simplify + smooth each raw contour, optionally symmetrize a
  * manufactured tool's outline, and rectify through the reference's homography.
  */
-function finishTrace(
+export function finishTrace(
   raw: readonly {
     readonly contour: readonly Point[];
     readonly holes?: readonly (readonly Point[])[];
@@ -657,7 +665,7 @@ export function traceScene(
   const { width, height } = image;
   if (width <= 0 || height <= 0) return err({ code: 'NO_OBJECT', detail: 'Empty image' });
 
-  const region = options.region ?? searchRegion(reference);
+  const region = traceRegion(reference, options);
   const toolMask = segmentTools(image, {
     sensitivity: options.sensitivity,
     region,

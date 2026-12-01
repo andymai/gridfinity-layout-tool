@@ -33,6 +33,7 @@ graph TB
 | `sliding_tray`         | Rail-and-tray sliding insert in the bin designer's Walls section   |
 | `places`               | Bin contents, Find across layouts, and folders as places           |
 | `ask_ai`               | Ask AI in the app, while the server's app door is also open        |
+| `server_trace`         | GPU trace of scan photos, kept out of the Labs tab                 |
 
 Kernel selection priority in `BridgeManager`/`WorkerPoolManager` is `brepkit > default (occt-wasm)`.
 
