@@ -4,6 +4,7 @@ import type { SceneTrace } from '@/shared/scanTrace';
 import {
   idle,
   reviewOf,
+  runAfterUndo,
   servedOnSheet,
   snapshotOf,
   undone,
@@ -12,18 +13,23 @@ import {
   type Status,
 } from './scanStatus';
 
-const detected = vi.hoisted(() => vi.fn());
+const SHEET = { kind: 'paper' } as unknown as ScanTrace.SceneReference;
+const mocks = vi.hoisted(() => ({ detected: vi.fn(), referenced: vi.fn() }));
+const { detected, referenced } = mocks;
 
 vi.mock('../../paperChoice', () => ({
-  withPaperChosen: (scene: SceneTrace) => {
-    detected();
-    return { ...scene, units: 'mm' };
+  withPaperChosen: (scene: SceneTrace, _image: unknown, options: unknown) => {
+    mocks.detected(options);
+    return { ...scene, units: 'mm', reference: SHEET };
   },
 }));
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
-  withReference: (scene: SceneTrace) => ({ ...scene, units: 'mm' }),
+  withReference: (scene: SceneTrace, reference: unknown) => {
+    mocks.referenced(scene, reference);
+    return { ...scene, units: 'mm', reference };
+  },
 }));
 
 const IMAGE = { width: 10, height: 10, data: new Uint8ClampedArray(400) };
@@ -101,6 +107,7 @@ describe('withSheetResized', () => {
 
   it("resizes the server's trace behind an edit on its own, by the sheet found once", () => {
     detected.mockClear();
+    referenced.mockClear();
     const served = trace();
     const review = { ...reviewOf(PHOTO, trace(), true), scene: trace(), served };
     const next = withSheetResized(review, {});
@@ -108,6 +115,7 @@ describe('withSheetResized', () => {
     expect(next.served?.units).toBe('mm');
     expect(next.device.units).toBe('mm');
     expect(detected).toHaveBeenCalledTimes(1);
+    expect(referenced).toHaveBeenCalledWith(served, SHEET);
   });
 });
 
@@ -116,6 +124,7 @@ describe('servedOnSheet', () => {
     detected.mockClear();
     const review = reviewOf(PHOTO, trace(), true);
     expect(servedOnSheet(review, trace(), { paper: 'letter' })?.units).toBe('mm');
+    expect(detected).toHaveBeenCalledWith({ paper: 'letter' });
     expect(detected).toHaveBeenCalledTimes(1);
   });
 
@@ -152,9 +161,9 @@ describe('idle', () => {
 describe('undone', () => {
   it('puts back the traces that a change of the search replaced', () => {
     const before = { ...reviewOf(PHOTO, trace(), true), served: trace() };
-    const after = { ...reviewOf(PHOTO, trace(), true), previous: snapshotOf(before, 'a4') };
+    const after = reviewOf(PHOTO, trace(), true);
 
-    const back = undone(after, snapshotOf(before, 'a4'));
+    const back = undone(after, snapshotOf(before, 'a4', 'search'), {});
 
     expect(back).toMatchObject({
       scene: before.scene,
@@ -168,8 +177,43 @@ describe('undone', () => {
     const served = trace();
     const after = { ...before, scene: trace(), served };
 
-    const back = undone(after, snapshotOf(before, null));
+    const back = undone(after, snapshotOf(before, null), {});
 
     expect(back).toMatchObject({ scene: before.scene, device: before.device, served });
+  });
+
+  it('gives a sheet size back to every trace, a server trace that came after too', () => {
+    const served = trace();
+    const after = { ...reviewOf(PHOTO, trace(), true), served };
+
+    const back = undone(after, snapshotOf(after, 'letter', 'sheet'), { paper: 'a4' });
+
+    expect(detected).toHaveBeenLastCalledWith({ paper: 'a4' });
+    expect(back.device).toBe(back.scene);
+    expect(back.served?.reference).toBe(SHEET);
+  });
+});
+
+describe('runAfterUndo', () => {
+  it('keeps the run for an edit or a sheet size', () => {
+    const review = reviewOf(PHOTO, trace(), true);
+    expect(runAfterUndo(snapshotOf(review, null), review, {})).toBe('keep');
+    expect(runAfterUndo(snapshotOf(review, 'a4', 'sheet'), review, {})).toBe('keep');
+  });
+
+  it('drops the run for an undone search whose earlier server trace came', () => {
+    const back = { ...reviewOf(PHOTO, trace(), true), served: trace() };
+    expect(runAfterUndo(snapshotOf(back, 'a4', 'search'), back, {})).toBe('drop');
+  });
+
+  it('starts a run again for the search it goes back to, when that had no server trace', () => {
+    const back = reviewOf(PHOTO, trace(), true);
+    const run = runAfterUndo(snapshotOf(back, 'off', 'search'), back, { paper: 'off' });
+    expect(run).toMatchObject({
+      hints: back.device.shapes,
+      reference: back.device.reference,
+      foundByItself: false,
+      options: { paper: 'off' },
+    });
   });
 });

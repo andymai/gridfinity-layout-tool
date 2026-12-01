@@ -256,7 +256,7 @@ describe('ScanCaptureFlow', () => {
       expect(server.sharpen).toHaveBeenCalledTimes(1);
     });
 
-    it("takes the server's trace that comes after a sheet change", async () => {
+    it("sizes a server trace that comes after a sheet change by the reader's sheet", async () => {
       const sheet = (longMm: number, shortMm: number) => ({
         kind: 'paper' as const,
         paper: {
@@ -284,12 +284,54 @@ describe('ScanCaptureFlow', () => {
       fireEvent.click(
         screen.getByRole('radio', { name: 'binDesigner.cutouts.traceView.paper.letter' })
       );
+      mockDetect.mockClear();
       await act(async () => finish({ ...SERVED, units: 'mm', reference: sheet(297, 210) }));
 
+      // The late trace is sized again, by the Letter sheet the reader chose.
+      expect(mockDetect).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ paper: 'letter' })
+      );
       expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
       expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(
         'binDesigner.cutouts.traceView.paper.letter'
       );
+    });
+
+    it('keeps the server run through an undone sheet size', async () => {
+      const sheet = (longMm: number, shortMm: number) => ({
+        kind: 'paper' as const,
+        paper: {
+          corners: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 80 },
+            { x: 0, y: 80 },
+          ] as const,
+          widthMm: longMm,
+          heightMm: shortMm,
+        },
+      });
+      let finish: (scene: SceneTrace | null) => void = () => {};
+      server.sharpen.mockImplementation(
+        () => new Promise<SceneTrace | null>((resolve) => (finish = resolve))
+      );
+      mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
+      await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
+
+      mockDetect.mockReturnValue(sheet(279.4, 215.9));
+      fireEvent.click(
+        screen.getByRole('radio', { name: 'binDesigner.cutouts.traceView.paper.letter' })
+      );
+      mockDetect.mockReturnValue(sheet(297, 210));
+      fireEvent.click(screen.getByText('scan.review.undo'));
+      await act(async () => finish({ ...SERVED, units: 'mm', reference: sheet(297, 210) }));
+
+      expect(server.sharpen).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
     });
 
     it('lets the reader retake while only the server traces the photo', async () => {

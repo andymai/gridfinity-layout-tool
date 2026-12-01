@@ -5,9 +5,18 @@ import {
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
 import { withPaperChosen, type PaperChoice } from '../../paperChoice';
+import type { SharpenInput } from '../../useServerSharpen';
+
+/**
+ * What the undone step did: `edit`, a tap or a removal; `sheet`, a new size
+ * for the same sheet; `search`, a new place to look for the tools, which
+ * started a new server run.
+ */
+export type UndoStep = 'edit' | 'sheet' | 'search';
 
 /** What an undo puts back. */
 export interface ReviewSnapshot {
+  readonly step: UndoStep;
   readonly scene: SceneTrace;
   readonly paper: PaperChoice | null;
   readonly fromServer: boolean;
@@ -56,7 +65,12 @@ export type Status =
 /** A redraw or an upload is under way, so the outlines must hold still. */
 export const busy = (review: ReviewState): boolean => review.resegmenting || review.sending;
 
-export const snapshotOf = (review: ReviewState, paper: PaperChoice | null): ReviewSnapshot => ({
+export const snapshotOf = (
+  review: ReviewState,
+  paper: PaperChoice | null,
+  step: UndoStep = 'edit'
+): ReviewSnapshot => ({
+  step,
   scene: review.scene,
   paper,
   fromServer: review.fromServer,
@@ -73,19 +87,54 @@ export function idle(review: Review): Review {
 }
 
 /**
- * The review an undo puts back. A step that changed the search also put new
- * traces behind Compare, so those come back too; otherwise the server's trace
- * stays, as it may have come after the step.
+ * The review an undo puts back; `options` are those of the sheet it goes back
+ * to. An edit gives back the trace, and the server's trace stays, as it may
+ * have come after the edit. A sheet size goes back on every trace, a late
+ * server trace too. A search gives back its own traces behind Compare.
  */
-export function undone(review: Review, previous: ReviewSnapshot): Review {
-  const search = previous.device !== review.device;
+export function undone(
+  review: Review,
+  previous: ReviewSnapshot,
+  options: SceneTraceOptions
+): Review {
+  switch (previous.step) {
+    case 'edit':
+      return { ...review, scene: previous.scene, fromServer: previous.fromServer, previous: null };
+    case 'sheet':
+      return { ...withSheetResized(review, options), previous: null };
+    case 'search':
+      return {
+        ...review,
+        scene: previous.scene,
+        fromServer: previous.fromServer,
+        device: previous.device,
+        served: previous.served,
+        previous: null,
+      };
+  }
+}
+
+/**
+ * What an undo does to the server run: an edit or a sheet size keeps it. The
+ * run for an undone search has nothing to sharpen, so it drops, and the search
+ * it goes back to gets its own run again unless its server trace already came.
+ */
+export function runAfterUndo(
+  previous: ReviewSnapshot,
+  back: Review,
+  options: SceneTraceOptions
+): 'keep' | 'drop' | SharpenInput {
+  if (previous.step !== 'search') return 'keep';
+  if (back.served) return 'drop';
+  const { canvas, image, device } = back;
+  const foundByItself = previous.paper !== 'off';
   return {
-    ...review,
-    scene: previous.scene,
-    fromServer: previous.fromServer,
-    device: previous.device,
-    served: search ? previous.served : review.served,
-    previous: null,
+    canvas,
+    image,
+    hints: device.shapes,
+    reference: device.reference,
+    foundByItself,
+    options,
   };
 }
 

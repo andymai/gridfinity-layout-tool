@@ -27,7 +27,6 @@ import {
   withCardSize,
   STEEP_CARD_SKEW,
   type Point,
-  type SceneTraceOptions,
 } from '@/shared/scanTrace';
 import {
   cardOptions,
@@ -51,7 +50,7 @@ import {
 } from '../..';
 import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceAsk, useServerTraceUpload } from '../ServerTraceAsk';
-import { comparedTrace, useServerSharpen, type SharpenInput } from '../../useServerSharpen';
+import { comparedTrace } from '../../useServerSharpen';
 import { serverTraceAllowed } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
@@ -59,13 +58,13 @@ import {
   busy,
   idle,
   reviewOf,
-  servedOnSheet,
+  runAfterUndo,
   snapshotOf,
   undone,
-  withServed,
   withSheetResized,
   type Status,
 } from './scanStatus';
+import { useScanSharpen } from './useScanSharpen';
 import type { Step } from './ScanCaptureGuide';
 
 /**
@@ -95,17 +94,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [paper, setPaper] = useState<PaperChoice | null>(null);
   const { ask, prompt } = useServerTraceAsk();
   const serverUpload = useServerTraceUpload();
-  const { state: sharpenState, start, reset: resetSharpen } = useServerSharpen();
-  // The sheet the reader sized last, which the server's trace may have missed.
-  const sheet = useRef<SceneTraceOptions | null>(null);
-  // The server's trace, once it comes, takes the device's place or waits behind Compare.
-  const startSharpen = useCallback(
-    (input: SharpenInput) =>
-      start(input, (served) =>
-        setStatus((s) => withServed(s, servedOnSheet(s, served, sheet.current)))
-      ),
-    [start]
-  );
+  const {
+    state: sharpenState,
+    start: startSharpen,
+    reset: resetSharpen,
+    setSheet,
+  } = useScanSharpen(setStatus);
 
   // Warm the model while the user reads the guidance and frames the shot, so
   // the first segmentation isn't gated on the download.
@@ -134,7 +128,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       }
       const image = imageDataFromCanvas(canvas);
       setPaper(null);
-      sheet.current = null;
+      setSheet(null);
       await ask();
       const options = cardOptions(cardSize);
       const traced = await traceAll(canvas, image, options);
@@ -153,7 +147,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       setStatus(reviewOf(photo, scene, traced.value.canRefine));
       startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },
-    [cardSize, ask, startSharpen, resetSharpen]
+    [cardSize, ask, startSharpen, resetSharpen, setSheet]
   );
 
   // Redraw (or add) the tool the user tapped on the photo.
@@ -196,13 +190,13 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       const was = shownPaperChoice(status.scene.reference, paper);
       setPaper(choice);
       const options = withPaperChoice(cardOptions(cardSize), choice);
-      sheet.current = choice === 'off' ? null : options;
+      setSheet(choice === 'off' ? null : options);
       const sized = withSheetResized(status, options);
-      const previous = snapshotOf(status, paper);
       if (choice !== 'off' && was !== 'off') {
-        setStatus({ ...sized, previous });
+        setStatus({ ...sized, previous: snapshotOf(status, paper, 'sheet') });
         return;
       }
+      const previous = snapshotOf(status, paper, 'search');
       // The sheet bounds the search, so ruling it out or back in finds the tools again.
       setStatus({ ...status, resegmenting: true });
       const { canvas, image } = status;
@@ -233,7 +227,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         });
       });
     },
-    [status, cardSize, paper, startSharpen]
+    [status, cardSize, paper, startSharpen, setSheet]
   );
 
   // `index` counts the tools on screen, judged as the list judges them.
@@ -259,11 +253,16 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   // A change of the paper choice is undone with the outlines it replaced.
   const handleUndo = useCallback(() => {
     if (status.kind !== 'review' || !status.previous || busy(status)) return;
-    setPaper(status.previous.paper);
-    // A server run for the search being undone has nothing left to sharpen.
-    if (status.previous.device !== status.device) resetSharpen();
-    setStatus(undone(status, status.previous));
-  }, [status, resetSharpen]);
+    const { previous } = status;
+    const options = withPaperChoice(cardOptions(cardSize), previous.paper);
+    setPaper(previous.paper);
+    setSheet(previous.paper && previous.paper !== 'off' ? options : null);
+    const back = undone(status, previous, options);
+    setStatus(back);
+    const run = runAfterUndo(previous, back, options);
+    if (run === 'drop') resetSharpen();
+    else if (run !== 'keep') startSharpen(run);
+  }, [status, cardSize, setSheet, resetSharpen, startSharpen]);
 
   const handleCardSize = useCallback((next: CardSizeMm) => {
     setCardSize(next);
