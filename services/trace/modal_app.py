@@ -80,7 +80,7 @@ class SharedNonces:
     # rather than leave the scan waiting minutes for an L4.
     gpu=['L4', 'A10', 'L40S'],
     secrets=[modal.Secret.from_name(SERVICE_SECRET)],
-    # One trace at a time per GPU; a burst waits for a second container, at most.
+    # At most two GPUs, however many scans come at once.
     max_containers=2,
     # Long enough to outlast a scan from opening it to sending the photo, which
     # wakes the container (GET /warm).
@@ -91,6 +91,10 @@ class SharedNonces:
     enable_memory_snapshot=True,
     experimental_options={'enable_gpu_snapshot': True},
 )
+# A scan's wake-up and its photo share one container, as do scans that come
+# together: without this, a cold scan starts two GPUs. `models.GPU` keeps the
+# traces in one container to one at a time.
+@modal.concurrent(max_inputs=4)
 class Trace:
     @modal.enter(snap=True)
     def load(self) -> None:
