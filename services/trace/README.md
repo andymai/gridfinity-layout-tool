@@ -24,7 +24,12 @@ Nothing here is deployed yet, and nothing in the app calls it.
 body of `photo`, and optional `region` and `hints` as JSON. A token comes from
 the app's `POST /api/trace-token` and lasts 5 minutes; `tokens.py` checks it
 with the secret the two share (format in its docstring, kept in step with
-`api/lib/traceToken.ts`). Missing, bad or expired token: 401. Upload over 30 MB: 413. Bad input or not an image: 422.
+`api/lib/traceToken.ts`). A token starts one trace: `SpentNonces` keeps each
+nonce until its token expires, per process.
+
+`TokenGate` runs before FastAPI reads the body, so an unauthenticated client
+uploads nothing: no `Content-Length`: 411; over 30 MB declared or streamed: 413;
+missing, bad, expired or spent token: 401. Then bad input or not an image: 422.
 
 Environment: `TRACE_TOKEN_SECRET` (required) and `TRACE_ALLOWED_ORIGINS` (the
 app's origins, comma-separated, for CORS).

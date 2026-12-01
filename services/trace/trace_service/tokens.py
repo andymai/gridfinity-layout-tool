@@ -28,7 +28,8 @@ def _unb64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + '=' * (-len(text) % 4))
 
 
-def verify(token: str, secret: str, now: float) -> None:
+def verify(token: str, secret: str, now: float) -> tuple[str, float]:
+    """The token's nonce and expiry, once its signature and expiry check out."""
     parts = token.split('.')
     if len(parts) != 3 or parts[0] != VERSION:
         raise TokenError('malformed token')
@@ -37,8 +38,30 @@ def verify(token: str, secret: str, now: float) -> None:
     if not hmac.compare_digest(expected, parts[2]):
         raise TokenError('bad signature')
     try:
-        exp = json.loads(_unb64(parts[1]))['exp']
+        claims = json.loads(_unb64(parts[1]))
+        exp, nonce = claims['exp'], claims['nonce']
     except (ValueError, KeyError, TypeError) as error:
         raise TokenError('malformed payload') from error
+    if not isinstance(nonce, str) or not nonce:
+        raise TokenError('malformed payload')
     if not isinstance(exp, (int, float)) or isinstance(exp, bool) or now >= exp:
         raise TokenError('expired')
+    return nonce, float(exp)
+
+
+class SpentNonces:
+    """Nonces already used, each kept until its token expires, so a token
+    starts one trace. Per process: with several workers a token could start
+    one trace in each, which still bounds the spend per token."""
+
+    def __init__(self) -> None:
+        self._until: dict[str, float] = {}
+
+    def spend(self, nonce: str, exp: float, now: float) -> bool:
+        """Records the nonce; False when it was already spent."""
+        for old in [n for n, until in self._until.items() if until <= now]:
+            del self._until[old]
+        if nonce in self._until:
+            return False
+        self._until[nonce] = exp
+        return True

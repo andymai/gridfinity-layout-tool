@@ -10,42 +10,95 @@ Run locally: uvicorn trace_service.server:app --port 8077
 
 from __future__ import annotations
 
+import json
 import os
 import time
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import tokens
 from .pipeline import TraceInputError, open_photo, parse_number_lists, trace
 
-# A phone photo is well under this; a larger upload is refused before decoding.
+# A phone photo with its form fields is well under this.
 MAX_UPLOAD_BYTES = 30 * 1024 * 1024
+
+
+class TokenGate:
+    """Checks the size and the token before any of the body is read.
+
+    FastAPI reads and spools a whole multipart body before the endpoint runs,
+    so a check there would come after an unauthenticated upload. The gate
+    needs a declared Content-Length within the limit, spends the token's nonce
+    (one trace per token), then counts the streamed bytes in case the declared
+    length was wrong.
+    """
+
+    def __init__(self, app, secret: str, spent: tokens.SpentNonces):
+        self.app = app
+        self.secret = secret
+        self.spent = spent
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http' or scope['method'] != 'POST' or scope['path'] != '/trace':
+            await self.app(scope, receive, send)
+            return
+        headers = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in scope['headers']}
+        try:
+            declared = int(headers.get('content-length', ''))
+        except ValueError:
+            await _refuse(send, 411, 'Content-Length required')
+            return
+        limit = MAX_UPLOAD_BYTES
+        if declared > limit:
+            await _refuse(send, 413, 'photo too large')
+            return
+        token = headers.get('authorization', '').removeprefix('Bearer ').strip()
+        now = time.time()
+        try:
+            nonce, exp = tokens.verify(token, self.secret, now)
+        except tokens.TokenError as error:
+            await _refuse(send, 401, str(error))
+            return
+        if not self.spent.spend(nonce, exp, now):
+            await _refuse(send, 401, 'token already used')
+            return
+
+        received = 0
+
+        async def counted():
+            nonlocal received
+            message = await receive()
+            if message['type'] == 'http.request':
+                received += len(message.get('body', b''))
+                if received > limit:
+                    raise HTTPException(status_code=413, detail='photo too large')
+            return message
+
+        await self.app(scope, counted, send)
+
+
+async def _refuse(send, status: int, detail: str) -> None:
+    body = json.dumps({'detail': detail}).encode()
+    await send({
+        'type': 'http.response.start',
+        'status': status,
+        'headers': [(b'content-type', b'application/json'), (b'content-length', str(len(body)).encode())],
+    })
+    await send({'type': 'http.response.body', 'body': body})
 
 
 def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=allowed_origins,
-        allow_methods=['POST'],
-        allow_headers=['Authorization'],
-    )
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
-    # not block the event loop.
+    # not block the event loop. The gate has already checked the token.
     @app.post('/trace')
     def post_trace(
         photo: UploadFile = File(...),
         region: str | None = Form(None),
         hints: str | None = Form(None),
-        authorization: str | None = Header(None),
     ):
-        token = (authorization or '').removeprefix('Bearer ').strip()
-        try:
-            tokens.verify(token, secret, time.time())
-        except tokens.TokenError as error:
-            raise HTTPException(status_code=401, detail=str(error)) from error
         data = photo.file.read(MAX_UPLOAD_BYTES + 1)
         if len(data) > MAX_UPLOAD_BYTES:
             raise HTTPException(status_code=413, detail='photo too large')
@@ -60,6 +113,14 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
             raise HTTPException(status_code=422, detail='not a readable image') from error
         return result.to_json()
 
+    # Added last, so CORS wraps the gate and its refusals carry CORS headers.
+    app.add_middleware(TokenGate, secret=secret, spent=tokens.SpentNonces())
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=allowed_origins,
+        allow_methods=['POST'],
+        allow_headers=['Authorization'],
+    )
     return app
 
 
