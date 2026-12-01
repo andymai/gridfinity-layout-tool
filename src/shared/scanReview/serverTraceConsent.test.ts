@@ -97,9 +97,31 @@ describe('server trace consent', () => {
     expect(fetchMock.mock.calls[0][0]).toBe('/api/trace-token');
     expect(await consent.serverTraceUnasked()).toBe(false);
 
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
+
     fetchMock.mockRejectedValue(new TypeError('offline'));
     const offline = await load();
     expect(await offline.checkServerTraceDoor()).toBe(false);
     expect(offline.useServerTrace.getState().door).toBe(false);
   });
+});
+
+it('reads a server that never answers as off, so no scan waits on it', async () => {
+  vi.useFakeTimers();
+  try {
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('timed out', 'TimeoutError'))
+          );
+        })
+    );
+    const consent = await load();
+    const open = consent.checkServerTraceDoor();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await open).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -173,7 +173,7 @@ describe('LabsTab', () => {
     ];
     mockEnabledFeatures.server_trace = true;
     render(<LabsTab />);
-    expect(screen.getByText('labs.serverTrace.name')).toBeInTheDocument();
+    expect(screen.getByText('labs.serverTrace.name')).toHaveAttribute('data-enabled', 'true');
   });
 
   it('forgets the upload answer when the server trace switch goes off, not on', () => {

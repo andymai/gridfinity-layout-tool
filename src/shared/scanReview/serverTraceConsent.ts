@@ -5,6 +5,9 @@ export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
 
 const ANSWER_KEY = 'gridfinity:server-trace';
 
+/** A scan waits on this check, so a server that never answers counts as off after this long. */
+const DOOR_TIMEOUT_MS = 5_000;
+
 /** The reader's answer to the question a scan asks before its first upload. */
 export type ServerTraceAnswer = 'allowed' | 'declined';
 
@@ -61,6 +64,7 @@ export function checkServerTraceDoor(): Promise<boolean> {
       try {
         const response = await fetch(TRACE_TOKEN_ENDPOINT, {
           headers: { Accept: 'application/json' },
+          signal: AbortSignal.timeout(DOOR_TIMEOUT_MS),
         });
         if (response.ok) open = ((await response.json()) as { enabled?: unknown }).enabled === true;
       } catch {
