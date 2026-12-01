@@ -10,6 +10,7 @@ import type { CheckFinding } from '@/agent/contract';
 import { CheckUnavailable } from '../../adapter';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
+import type { AskAiMode } from '../../utils/askAiMode';
 import { AskAiPanel } from './AskAiPanel';
 
 const sse = (events: [string, unknown][]): Response =>
@@ -55,7 +56,7 @@ beforeEach(() => {
   act(() => chatSession().newChat());
   useAskAiStore.setState({ draft: '' });
   localStorage.removeItem('gridfinity:ask-ai-photos');
-  useAskAiPrefs.setState({ photosAllowed: false });
+  useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
 });
 
@@ -684,6 +685,64 @@ describe('AskAiPanel', () => {
       fireEvent.click(show);
       expect(screen.getByText('Answer 0.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('keeps Allow for this chat through /compact and a switch to each tool', async () => {
+      useAskAiPrefs.getState().allowReadsForChat();
+      // The app gives each tool its own adapter, so a switch changes both.
+      const adapterOf = (mode: AskAiMode) => ({
+        place: () => `app/${mode}`,
+        openDesign: () => null,
+      });
+      const { rerender } = render(
+        <AskAiPanel
+          variant="docked"
+          mode="layout"
+          onClose={() => undefined}
+          adapter={adapterOf('layout')}
+        />
+      );
+      await chatOf(5);
+      fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: '/compact ' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await screen.findByText('Earlier messages condensed');
+      expect(bodyOf(5)).toMatchObject({ op: 'compact' });
+
+      let sent = 6;
+      for (const [mode, question] of [
+        ['designer', 'Rd?'],
+        ['baseplate', 'Rb?'],
+        ['layout', 'Rl?'],
+      ] as const) {
+        rerender(
+          <AskAiPanel
+            variant="docked"
+            mode={mode}
+            onClose={() => undefined}
+            adapter={adapterOf(mode)}
+          />
+        );
+        const id = `toolu_${mode}`;
+        const read = { type: 'tool_use', id, name: 'read_my_settings', input: {} };
+        fetchMock.mockResolvedValueOnce(
+          sse([
+            ['message', { content: [read] }],
+            ['step', { id, kind: 'yours', state: 'waiting', label: 'Reading your settings' }],
+            ['pending', { calls: [{ id, name: 'read_my_settings', input: {} }], pending: {} }],
+          ])
+        );
+        fetchMock.mockResolvedValueOnce(answered(question, 'Fine.'));
+        await act(() => chatSession().ask(question, `app/${mode}`));
+        sent += 2;
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(sent));
+        expect(bodyOf(sent - 1)).toMatchObject({
+          op: 'resume',
+          results: [{ callId: id, status: 'shared' }],
+        });
+      }
+      expect(useAskAiPrefs.getState().readsChat).toBe(true);
     });
 
     it('condenses with /compact and its focus, and says when there is nothing to condense', async () => {

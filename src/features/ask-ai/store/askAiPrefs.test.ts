@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { readsAllowed, useAskAiPrefs } from './askAiPrefs';
 
 beforeEach(() => {
@@ -27,6 +27,17 @@ describe('useAskAiPrefs', () => {
     prefs.askBeforeReads();
     expect(readsAllowed(useAskAiPrefs.getState())).toBe(false);
     expect(localStorage.getItem('gridfinity:ask-ai-reads-always')).toBeNull();
+  });
+
+  it('keeps Allow for this chat through a reload of the page, and New chat still ends it', async () => {
+    useAskAiPrefs.getState().allowReadsForChat();
+    vi.resetModules();
+    const reloaded = await import('./askAiPrefs');
+    expect(reloaded.readsAllowed(reloaded.useAskAiPrefs.getState())).toBe(true);
+    reloaded.useAskAiPrefs.getState().newChat();
+    vi.resetModules();
+    const again = await import('./askAiPrefs');
+    expect(again.readsAllowed(again.useAskAiPrefs.getState())).toBe(false);
   });
 
   it('remembers on this device that the reader agreed to send photos, past New chat', () => {
