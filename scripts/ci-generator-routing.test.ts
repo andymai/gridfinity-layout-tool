@@ -50,6 +50,7 @@ describe('Unit Tests Complete gate', () => {
     TEST_RESULT: 'success',
     INTEGRATION_RESULT: 'success',
     MERGE_RESULT: 'skipped',
+    TRACE_RESULT: 'success',
   };
   const MAIN = {
     EVENT_NAME: 'push',
@@ -61,6 +62,7 @@ describe('Unit Tests Complete gate', () => {
     MERGE_RESULT: 'success',
     SELFHOSTED_RESULT: 'skipped',
     CLOUD_GENERATORS_RESULT: 'skipped',
+    TRACE_RESULT: 'success',
   };
 
   function gate(env: Record<string, string>): boolean {
@@ -133,4 +135,17 @@ describe('Unit Tests Complete gate', () => {
   it('fails main when a PR-only generator pool ran', () => {
     expect(gate({ ...MAIN, CLOUD_GENERATORS_RESULT: 'success' })).toBe(false);
   });
+
+  it.each(['failure', 'cancelled', 'skipped'])(
+    'fails a PR and main when the trace service tests end %s',
+    (result) => {
+      const routed = {
+        ROUTE_TARGET: 'self',
+        SELFHOSTED_RESULT: 'success',
+        CLOUD_GENERATORS_RESULT: 'skipped',
+      };
+      expect(gate({ ...PR, ...routed, TRACE_RESULT: result })).toBe(false);
+      expect(gate({ ...MAIN, TRACE_RESULT: result })).toBe(false);
+    }
+  );
 });
