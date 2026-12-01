@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answerRequest, ask, askAi, canCompact, compact, newChat, noticeText } from './useAskAi';
+import { allowReadsForChat, readsAllowedForChat } from './readsConsent';
 
 vi.mock('./reads', () => ({
   prepareReads: (calls: readonly { id: string }[]) =>
@@ -92,6 +93,13 @@ describe('reads of the reader data', () => {
     fetchMock.mockResolvedValueOnce(answer(undefined));
     await ask('And then?', '/');
     expect(askAi.exchanges[1]?.personal).toBe(true);
+  });
+
+  it('asks again in a new chat after Allow for this chat', () => {
+    allowReadsForChat();
+    expect(readsAllowedForChat()).toBe(true);
+    newChat();
+    expect(readsAllowedForChat()).toBe(false);
   });
 
   it('sends only a decline when the reader does not allow it', async () => {
