@@ -1,0 +1,29 @@
+src/shared/scanReview/components/ServerTraceAsk/ServerTraceAsk.test.tsx
+  s_cbdce95362cca9::t_b34ea35a6cde8e 14-16,60-66
+src/shared/scanReview/components/ServerTraceAsk/useServerTraceAsk.tsx
+  s_cbdce95362cca9::t_2ea4dc1b8614ea 10,16-18,29-32
+src/shared/scanReview/serverTrace.test.ts
+  s_cbdce95362cca9::t_3dc1516f3dda6f 5-16,25-34,57-58,60-89,107,111,113-114,121-133,145-182,184-185,187,193,199-200,202-207,209,217,222-223,226,228-229,236,243,249-250,254-262,264-266,269,271-361,364-382
+src/shared/scanReview/serverTrace.ts
+  s_cbdce95362cca9::t_7927195d593b8e 13-14,16,19-29,48,51-71,81-93,95-134,190-222,225-226,229,231-232,234,240-242,249,251,253-257,260,268-306
+src/shared/scanReview/traceStream.test.ts
+  s_cbdce95362cca9::t_c5713535030ce4 1-133
+src/shared/scanReview/traceStream.ts
+  s_cbdce95362cca9::t_1ed42b10e44912 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f996a498cdc128a74b9e49025912e7369314c490",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
