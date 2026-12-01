@@ -11,6 +11,7 @@ import { buildPlanLayout, placePlanBins } from './buildPlanLayout';
 import type { PlanArrangement, PlannedBin, PlanResult } from './buildPlanLayout';
 import { PLAN_LIMITS, planInput } from './planInput';
 import type { PlanInput } from './planInput';
+import { timeBudget } from '@/test/timeBudget';
 
 function build(input: PlanInput, arrangement?: PlanArrangement): PlanResult {
   const built = buildPlanLayout(input, arrangement);
@@ -590,7 +591,7 @@ describe('the work budget', () => {
       const input = planInput.parse(value);
       const started = performance.now();
       const { stashed } = build(input);
-      expect(performance.now() - started).toBeLessThan(3000);
+      expect(performance.now() - started).toBeLessThan(timeBudget(3000));
       expect(stashed.length).toBeLessThanOrEqual(build(input, 'largest-first').stashed.length);
     }
   );

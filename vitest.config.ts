@@ -80,6 +80,8 @@ export default defineConfig({
   test: {
     globals: true,
     testTimeout: 30000,
+    // Instrumented code runs slower, so wall-clock budgets read this (`timeBudget`).
+    provide: { coverage: process.argv.includes('--coverage') },
     // Kernel-specific snapshot files: scenario triangle counts depend on the
     // active kernel's tessellation density, so route each non-default kernel to
     // its own `.<kernel>.snap`. The default (occt-wasm) keeps the plain `.snap`

@@ -16,6 +16,7 @@ import {
   pngFile,
   xmpSegment,
 } from './testing/photoFixtures';
+import { timeBudget } from '@/test/timeBudget';
 
 const phonePhoto = (orientation: number) =>
   jpegFile(64, 48, [
@@ -138,7 +139,7 @@ describe('withoutJpegMetadata, past the first scan', () => {
     ]);
     const started = performance.now();
     expect(withoutJpegMetadata(file)).toEqual(file);
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(performance.now() - started).toBeLessThan(timeBudget(1000));
   });
 
   it('counts bytes after the end of the image as metadata', () => {

@@ -3,6 +3,7 @@ import type { PathPoint } from '@/shared/types/bin';
 import { inwardDeviation, islandsApart } from './inwardDeviation';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
+import { timeBudget } from '@/test/timeBudget';
 
 const corner = (x: number, y: number): PathPoint => ({
   x,
@@ -262,17 +263,21 @@ describe('inwardDeviation, with islands that the cleaned pocket drops', () => {
   });
 
   // The samples of an island that the pocket drops lie deep inside it, far from any edge.
-  it('measures a pocket that drops the islands about as fast as one that keeps them', () => {
-    const time = (cleaned: typeof kept) => {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      return performance.now() - start;
-    };
-    time(kept);
-    const keeping = Math.min(time(kept), time(kept));
-    const dropping = Math.min(time(dropped), time(dropped));
-    expect(dropping).toBeLessThan(4 * keeping + 50);
-  });
+  it(
+    'measures a pocket that drops the islands about as fast as one that keeps them',
+    () => {
+      const time = (cleaned: typeof kept) => {
+        const start = performance.now();
+        inwardDeviation(cleaned, original);
+        return performance.now() - start;
+      };
+      time(kept);
+      const keeping = Math.min(time(kept), time(kept));
+      const dropping = Math.min(time(dropped), time(dropped));
+      expect(dropping).toBeLessThan(4 * keeping + 50);
+    },
+    timeBudget(30_000)
+  );
 });
 
 describe('inwardDeviation, with islands that do not sit apart inside the outline', () => {
@@ -332,17 +337,21 @@ describe('inwardDeviation, with islands that the cleaned pocket shrinks', () => 
     expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
   });
 
-  it('measures them about as fast as islands that it keeps', () => {
-    const time = (cleaned: typeof kept) => {
-      const start = performance.now();
-      inwardDeviation(cleaned, original);
-      return performance.now() - start;
-    };
-    time(kept);
-    const keeping = Math.min(time(kept), time(kept));
-    const shrinking = Math.min(time(shrunk), time(shrunk));
-    expect(shrinking).toBeLessThan(4 * keeping + 50);
-  });
+  it(
+    'measures them about as fast as islands that it keeps',
+    () => {
+      const time = (cleaned: typeof kept) => {
+        const start = performance.now();
+        inwardDeviation(cleaned, original);
+        return performance.now() - start;
+      };
+      time(kept);
+      const keeping = Math.min(time(kept), time(kept));
+      const shrinking = Math.min(time(shrunk), time(shrunk));
+      expect(shrinking).toBeLessThan(4 * keeping + 50);
+    },
+    timeBudget(30_000)
+  );
 });
 
 describe('inwardDeviation, with the slow cases of its grid', () => {
@@ -355,77 +364,85 @@ describe('inwardDeviation, with the slow cases of its grid', () => {
   };
 
   // Dense round islands make the cells small, and a long edge at a slant crosses many of them.
-  it('measures a pocket turned 45 degrees about as fast as one that is square', () => {
-    const turned =
-      (deg: number) =>
-      (p: Pt): Pt => {
-        const a = (deg * Math.PI) / 180;
-        const [x, y] = [p.x - 100, p.y - 100];
+  it(
+    'measures a pocket turned 45 degrees about as fast as one that is square',
+    () => {
+      const turned =
+        (deg: number) =>
+        (p: Pt): Pt => {
+          const a = (deg * Math.PI) / 180;
+          const [x, y] = [p.x - 100, p.y - 100];
+          return {
+            x: 100 + x * Math.cos(a) - y * Math.sin(a),
+            y: 100 + x * Math.sin(a) + y * Math.cos(a),
+          };
+        };
+      const island = (cx: number, cy: number) =>
+        Array.from({ length: 1500 }, (_, i) => {
+          const t = (2 * Math.PI * i) / 1500;
+          return { x: cx + Math.cos(t), y: cy + Math.sin(t) };
+        });
+      const pocketAt = (deg: number) => {
+        const outline = [
+          { x: 25, y: 25 },
+          { x: 175, y: 25 },
+          { x: 175, y: 175 },
+          { x: 25, y: 175 },
+        ].map(turned(deg));
+        const holes = Array.from({ length: 40 }, (_, k) =>
+          island(40 + (k % 8) * 15, 60 + Math.floor(k / 8) * 15).map(turned(deg))
+        );
         return {
-          x: 100 + x * Math.cos(a) - y * Math.sin(a),
-          y: 100 + x * Math.sin(a) + y * Math.cos(a),
+          original: { outline, holes } as Region,
+          cleaned: { path: rings(outline), holes: holes.map(rings) },
         };
       };
-    const island = (cx: number, cy: number) =>
-      Array.from({ length: 1500 }, (_, i) => {
-        const t = (2 * Math.PI * i) / 1500;
-        return { x: cx + Math.cos(t), y: cy + Math.sin(t) };
-      });
-    const pocketAt = (deg: number) => {
-      const outline = [
-        { x: 25, y: 25 },
-        { x: 175, y: 25 },
-        { x: 175, y: 175 },
-        { x: 25, y: 175 },
-      ].map(turned(deg));
-      const holes = Array.from({ length: 40 }, (_, k) =>
-        island(40 + (k % 8) * 15, 60 + Math.floor(k / 8) * 15).map(turned(deg))
+      const square = pocketAt(0);
+      const slanted = pocketAt(45);
+      expect(timeOf(slanted.cleaned, slanted.original)).toBeLessThan(
+        4 * timeOf(square.cleaned, square.original) + 50
       );
-      return {
-        original: { outline, holes } as Region,
-        cleaned: { path: rings(outline), holes: holes.map(rings) },
-      };
-    };
-    const square = pocketAt(0);
-    const slanted = pocketAt(45);
-    expect(timeOf(slanted.cleaned, slanted.original)).toBeLessThan(
-      4 * timeOf(square.cleaned, square.original) + 50
-    );
-  });
+    },
+    timeBudget(30_000)
+  );
 
   // An island that the cleanup shrinks deep puts its samples far outside the original pocket.
-  it('measures an island shrunk by 5 mm about as fast as one that it keeps', () => {
-    const box = (x0: number, y0: number, x1: number, y1: number) =>
-      Array.from({ length: 4000 }, (_, i) => {
-        const side = Math.floor(i / 1000);
-        const t = (i % 1000) / 1000;
-        const [a, b] = [
-          [
-            { x: x0, y: y0 },
-            { x: x1, y: y0 },
-          ],
-          [
-            { x: x1, y: y0 },
-            { x: x1, y: y1 },
-          ],
-          [
-            { x: x1, y: y1 },
-            { x: x0, y: y1 },
-          ],
-          [
-            { x: x0, y: y1 },
-            { x: x0, y: y0 },
-          ],
-        ][side];
-        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
-      });
-    const outline = box(0, 0, 80, 60);
-    const original: Region = { outline, holes: [box(15, 15, 65, 45)] };
-    const kept = { path: rings(outline), holes: [rings(box(15, 15, 65, 45))] };
-    const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
-    expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
-    expect(timeOf(shrunk, original)).toBeLessThan(4 * timeOf(kept, original) + 50);
-  });
+  it(
+    'measures an island shrunk by 5 mm about as fast as one that it keeps',
+    () => {
+      const box = (x0: number, y0: number, x1: number, y1: number) =>
+        Array.from({ length: 4000 }, (_, i) => {
+          const side = Math.floor(i / 1000);
+          const t = (i % 1000) / 1000;
+          const [a, b] = [
+            [
+              { x: x0, y: y0 },
+              { x: x1, y: y0 },
+            ],
+            [
+              { x: x1, y: y0 },
+              { x: x1, y: y1 },
+            ],
+            [
+              { x: x1, y: y1 },
+              { x: x0, y: y1 },
+            ],
+            [
+              { x: x0, y: y1 },
+              { x: x0, y: y0 },
+            ],
+          ][side];
+          return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+        });
+      const outline = box(0, 0, 80, 60);
+      const original: Region = { outline, holes: [box(15, 15, 65, 45)] };
+      const kept = { path: rings(outline), holes: [rings(box(15, 15, 65, 45))] };
+      const shrunk = { path: rings(outline), holes: [rings(box(20, 20, 60, 40))] };
+      expect(inwardDeviation(shrunk, original)).toBeLessThan(1e-9);
+      expect(timeOf(shrunk, original)).toBeLessThan(4 * timeOf(kept, original) + 50);
+    },
+    timeBudget(30_000)
+  );
 });
 
 describe('inwardDeviation, with a shortfall on one side and islands that it drops', () => {
@@ -462,26 +479,30 @@ describe('inwardDeviation, with a shortfall on one side and islands that it drop
     return performance.now() - start;
   };
 
-  it('reads the shortfall, and measures as fast as with none', () => {
-    const notched = {
-      path: rings(
-        fine([
-          { x: 0, y: 0 },
-          { x: 150, y: 0 },
-          { x: 150, y: 60 },
-          { x: 79, y: 60 },
-          { x: 79, y: 57 },
-          { x: 71, y: 57 },
-          { x: 71, y: 60 },
-          { x: 0, y: 60 },
-        ])
-      ),
-      holes: [],
-    };
-    const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
-    expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
-    expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
-  });
+  it(
+    'reads the shortfall, and measures as fast as with none',
+    () => {
+      const notched = {
+        path: rings(
+          fine([
+            { x: 0, y: 0 },
+            { x: 150, y: 0 },
+            { x: 150, y: 60 },
+            { x: 79, y: 60 },
+            { x: 79, y: 57 },
+            { x: 71, y: 57 },
+            { x: 71, y: 60 },
+            { x: 0, y: 60 },
+          ])
+        ),
+        holes: [],
+      };
+      const whole = { path: rings(fineBox(0, 0, 150, 60)), holes: [] };
+      expect(inwardDeviation(notched, original)).toBeCloseTo(3, 6);
+      expect(timeOf(notched)).toBeLessThan(4 * timeOf(whole) + 50);
+    },
+    timeBudget(30_000)
+  );
 });
 
 describe('islandsApart', () => {

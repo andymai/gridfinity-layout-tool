@@ -13,6 +13,7 @@ import { inwardDeviation } from './inwardDeviation';
 import { mirrorAxis, type Region } from './mirror';
 import type { Pt } from './runs';
 import { handMadeOutlines, tracedOutlines } from './testing/cleanupFixtures';
+import { timeBudget } from '@/test/timeBudget';
 
 /** What still counts as no inward deviation at all, in mm: rounding, not a fit. */
 const NONE_MM = 1e-3;
@@ -141,16 +142,20 @@ function bruteShortfall(held: CleanedOutline, original: Region): number {
 }
 
 describe('cleanOutline, never inward', () => {
-  it('strays inside the original by default, so the tests below can fail', () => {
-    let worst = 0;
-    for (const [name, region] of OUTLINES) {
-      for (const settings of FITS) {
-        const { plain } = cleaned(name, region, settings);
-        if (plain) worst = Math.max(worst, inwardDeviation(plain, region));
+  it(
+    'strays inside the original by default, so the tests below can fail',
+    () => {
+      let worst = 0;
+      for (const [name, region] of OUTLINES) {
+        for (const settings of FITS) {
+          const { plain } = cleaned(name, region, settings);
+          if (plain) worst = Math.max(worst, inwardDeviation(plain, region));
+        }
       }
-    }
-    expect(worst).toBeGreaterThan(0.5);
-  });
+      expect(worst).toBeGreaterThan(0.5);
+    },
+    timeBudget(30_000)
+  );
 
   describe.each(OUTLINES)('on %s', (name, region) => {
     it.each(FITS)(

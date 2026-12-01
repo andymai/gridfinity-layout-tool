@@ -16,6 +16,7 @@ import { outlineLatticeShift } from '@/shared/utils/drawerOutlineGeometry';
 import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline';
 import { cornerCutVertices } from '@/shared/utils/cornerCutOutline';
 import type { DrawerOutline } from '@/core/types';
+import { timeBudget } from '@/test/timeBudget';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -620,7 +621,7 @@ describe('computeBaseplateTiling', () => {
     const tiling = computeBaseplateTiling(params, 256);
     const elapsed = performance.now() - start;
 
-    expect(elapsed).toBeLessThan(100);
+    expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);
     // Verify all pieces fit
     for (const piece of tiling.pieces) {
@@ -644,7 +645,7 @@ describe('computeBaseplateTiling', () => {
     const tiling = computeBaseplateTiling(params, 256);
     const elapsed = performance.now() - start;
 
-    expect(elapsed).toBeLessThan(100);
+    expect(elapsed).toBeLessThan(timeBudget(100));
     expect(tiling.isSplit).toBe(true);
     // Verify all pieces fit
     for (const piece of tiling.pieces) {
