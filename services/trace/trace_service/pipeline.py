@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import json
 import time
 from dataclasses import asdict, dataclass, field
 
@@ -38,6 +39,27 @@ class TraceResult:
 
 class TraceInputError(ValueError):
     """The request cannot be traced as sent."""
+
+
+def parse_number_lists(text: str | None, size: int, what: str) -> list[tuple[float, ...]] | None:
+    """A JSON list of lists of `size` numbers, or None for no text. A string or
+    an object is refused, though Python would iterate it: "1234" is not the
+    box (1, 2, 3, 4)."""
+    if not text:
+        return None
+    try:
+        value = json.loads(text)
+    except ValueError as error:
+        raise TraceInputError(f'{what} is not JSON') from error
+    ok = isinstance(value, list) and all(
+        isinstance(item, list)
+        and len(item) == size
+        and all(isinstance(n, (int, float)) and not isinstance(n, bool) for n in item)
+        for item in value
+    )
+    if not ok:
+        raise TraceInputError(f'{what} must be a JSON list of lists of {size} numbers')
+    return [tuple(float(n) for n in item) for item in value]
 
 
 def open_photo(data: bytes) -> Image.Image:

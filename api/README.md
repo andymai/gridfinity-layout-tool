@@ -103,6 +103,10 @@ A public MCP server for outside agents, on stateless Streamable HTTP with the of
 
 Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the `mcp.call` limit per IP is loose. `mcp:calls:{day}` counts every request against `MCP_DAILY_CALL_CAP`, and production refuses when Redis is missing or fails. Until `EVENT_CEILING` requests in a day, each tool call sends one `mcp_tool_called` event to PostHog with the tool, the outcome, the time and the client's User-Agent product token.
 
+## GPU trace token (`trace-token.ts`, `lib/traceToken.ts`)
+
+POST returns a 5-minute token and the trace service's URL, so the photo goes straight there, not through Vercel. Off unless `TRACE_SERVER_ENABLED=true` with `TRACE_SERVER_URL` and `TRACE_TOKEN_SECRET`; a 503 means trace on the device. Limits: `trace.token` per IP, and `TRACE_DAILY_CAP` (2,000) per day, closed in production without Redis. `services/trace/trace_service/tokens.py` checks the same format; a shared literal in both tests keeps them in step.
+
 ## Ko-fi supporter ingest
 
 `/api/kofi-webhook` is the **only** way a supporter reaches `/supporters`. Ko-fi

@@ -21,6 +21,7 @@ export type RateLimitAction =
   | 'scan.create'
   | 'scan.upload'
   | 'scan.poll'
+  | 'trace.token'
   | 'kofi.webhook'
   | 'supporters.read'
   | 'supporters.me'
@@ -88,6 +89,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   'scan.create': { limit: 30, windowSeconds: 60 }, // 30/minute per IP
   'scan.upload': { limit: 30, windowSeconds: 60 }, // 30/minute per IP
   'scan.poll': { limit: 240, windowSeconds: 60 }, // 240/minute per IP
+  // Each GPU trace token is one photo traced on a paid GPU, keyed by IP.
+  'trace.token': { limit: 30, windowSeconds: 3600 }, // 30/hour per IP
   // Ko-fi webhook — keyed by client IP. Only ever hit after the verification
   // token matches, so this is a backstop against a leaked token, not the front
   // door. Generous enough that a burst of real donations can't be dropped.

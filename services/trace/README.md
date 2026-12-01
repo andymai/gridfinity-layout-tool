@@ -18,18 +18,30 @@ Nothing here is deployed yet, and nothing in the app calls it.
 - A photo over 50 MP, more than 32 hints, a hint outside the photo, or a region
   that is not a simple polygon of 3 to 64 points is refused.
 
+## HTTP
+
+`server.py`: `POST /trace` with `Authorization: Bearer <token>` and a multipart
+body of `photo`, and optional `region` and `hints` as JSON. A token comes from
+the app's `POST /api/trace-token` and lasts 5 minutes; `tokens.py` checks it
+with the secret the two share (format in its docstring, kept in step with
+`api/lib/traceToken.ts`). Missing, bad or expired token: 401. Upload over 30 MB: 413. Bad input or not an image: 422.
+
+Environment: `TRACE_TOKEN_SECRET` (required) and `TRACE_ALLOWED_ORIGINS` (the
+app's origins, comma-separated, for CORS).
+
 ## Run
 
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r pyproject.toml --all-extras
 .venv/bin/python -m trace_service.cli photo.jpg --region '[[x, y], ...]' > out.json
+TRACE_TOKEN_SECRET=dev .venv/bin/uvicorn trace_service.server:app --port 8077
 .venv/bin/python -m pytest -q                               # CPU tests
 TRACE_GPU_PHOTO=photo.jpg .venv/bin/python -m pytest -q    # and the models
 ```
 
-CI runs the CPU tests only (`Trace service` in `ci.yml`). `geometry.py` and
-`pipeline.py` must import without torch: `models.py` imports it inside each
-function.
+CI runs the CPU tests only (`Trace service` in `ci.yml`), with the core, server
+and test dependencies. Everything but `models.py` must import without torch:
+`models.py` imports it inside each function.
 
 ## Models
 
