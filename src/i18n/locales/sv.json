@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Den öppnas som förhandsvisning. Spara den för att behålla den som en ny layout.",
   "askAi.plan.opened": "Visar planen ”{name}”",
   "askAi.plan.failed": "Den här planen kunde inte öppnas.",
+  "askAi.plan.designs": "{count} av dina designer",
+  "askAi.plan.unlinked": "Vissa fack öppnas som vanliga fack: deras design finns inte på den här enheten i den storleken, eller får inte plats i planen.",
   "askAi.handoff.title": "Ändringar från Ask AI",
   "askAi.handoff.layout": "För din layout ”{name}”, så som den är nu:",
   "askAi.handoff.update": "De här ändringarna kräver en nyare version av appen. Ladda om sidan för att uppdatera.",

@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Het opent als voorbeeld. Sla het op om het als nieuwe layout te bewaren.",
   "askAi.plan.opened": "Je bekijkt het plan “{name}”",
   "askAi.plan.failed": "Dit plan kon niet worden geopend.",
+  "askAi.plan.designs": "{count} van je ontwerpen",
+  "askAi.plan.unlinked": "Sommige bins openen als gewone bins: hun ontwerp staat niet in die maat op dit apparaat, of past niet in het plan.",
   "askAi.handoff.title": "Wijzigingen van Ask AI",
   "askAi.handoff.layout": "Voor je layout “{name}”, zoals die nu is:",
   "askAi.handoff.update": "Deze wijzigingen hebben een nieuwere versie van de app nodig. Laad de pagina opnieuw om bij te werken.",

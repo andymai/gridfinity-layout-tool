@@ -6,7 +6,7 @@ import {
 } from '@/core/constants';
 import { err, isOk, ok, validationImportFailed } from '@/core/result';
 import type { Result, ValidationError } from '@/core/result';
-import { binId, categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
+import { categoryId, gridUnits, heightUnits, layerId, mm } from '@/core/types';
 import type { Bin, Category, Layer, LayerId, Layout } from '@/core/types';
 import { buildDrawerLinkLayout } from '@/shared/utils/drawerLink';
 import { findFirstFit } from '@/shared/utils/findFirstFit';
@@ -14,6 +14,7 @@ import type { FitRect } from '@/shared/utils/findFirstFit';
 import { findUnevenlySupported, resolveRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import type { PlanBin, PlanInput } from './planInput';
+import { planBinId } from './planDesignLinks';
 import { drawerCells, flatBelow, restingLevels, roomFor } from './planCells';
 import { ZoneSearchStopped, packZones } from './zonePack';
 import type { CellRect, ZoneBudget, ZonePack } from './zonePack';
@@ -219,7 +220,7 @@ export function placePlanBins(
   const step = half ? 0.5 : 1;
 
   const binAt = (unit: Unit, rect: FitRect, on: LayerId): Bin => ({
-    id: binId(`plan-bin-${unit.index + 1}`),
+    id: planBinId(unit.index),
     layerId: on,
     ...rect,
     height: heightUnits(unit.bin.height),

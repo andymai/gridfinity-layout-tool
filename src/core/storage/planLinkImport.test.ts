@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { planInput } from '@/shared/plan/planInput';
 import { isOk } from '@/core/result';
 import { encodePlanLink } from '@/shared/plan/planLink';
+import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { importPlanLink } from './planLinkImport';
 import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
 
@@ -29,6 +30,33 @@ describe('importPlanLink', () => {
     expect(first.layout?.bins[0].id).not.toBe(second.layout?.bins[0].id);
   });
 
+  it('keeps the link of a bin whose design this device holds, through the fresh ids', async () => {
+    registerLinkedSlantResolver((id) =>
+      id === 'pens' ? { width: 2, depth: 1, height: 3 } : undefined
+    );
+    try {
+      const linked = encodePlanLink(
+        planInput.parse({
+          grid: { width: 4, depth: 3 },
+          bins: [
+            { label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' },
+            { label: 'Gone', width: 1, depth: 1, height: 3, design: 'deleted' },
+          ],
+        })
+      );
+      if (!isOk(linked)) throw new Error('plan too large');
+      const opened = await importPlanLink(linked.value);
+      expect(opened.errors).toEqual([]);
+      const byLabel = new Map(opened.layout?.bins.map((bin) => [bin.label, bin]));
+      expect(byLabel.get('Pens')?.linkedDesignId).toBe('pens');
+      expect(byLabel.get('Pens')?.id).not.toBe('plan-bin-1');
+      expect(byLabel.get('Gone')?.linkedDesignId).toBeUndefined();
+      expect(opened.unlinked).toBe(1);
+    } finally {
+      registerLinkedSlantResolver(null);
+    }
+  });
+
   it('opens a drawer without bins at its grid and height', async () => {
     const drawer = encodePlanLink(
       planInput.parse({ drawer: { width: 52, depth: 44, height: 8, unit: 'cm' }, bins: [] })
@@ -49,6 +77,7 @@ describe('importPlanLink', () => {
     expect(await importPlanLink(`v9.${link.slice(3)}`)).toEqual({
       layout: null,
       errors: [PLAN_LINK_NEEDS_UPDATE],
+      unlinked: 0,
     });
   });
 

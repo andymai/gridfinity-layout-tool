@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Si apre come anteprima. Salvalo per tenerlo come nuovo layout.",
   "askAi.plan.opened": "Visualizzazione del piano «{name}»",
   "askAi.plan.failed": "Non è stato possibile aprire questo piano.",
+  "askAi.plan.designs": "{count} dei tuoi design",
+  "askAi.plan.unlinked": "Alcuni bin si aprono come bin semplici: il loro design non è su questo dispositivo in quella misura, oppure non entra nel piano.",
   "askAi.handoff.title": "Modifiche di Ask AI",
   "askAi.handoff.layout": "Per il tuo layout «{name}», così com'è ora:",
   "askAi.handoff.update": "Queste modifiche richiedono una versione più recente dell'app. Ricarica la pagina per aggiornarla.",

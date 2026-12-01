@@ -57,6 +57,13 @@ const planBin = z
       .max(PLAN_LIMITS.BINS_MAX)
       .optional()
       .describe('How many of this bin. Default 1.'),
+    design: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
+      .optional()
+      .describe(
+        "In the app: the id of the reader's design that this bin is, from list_my_designs, with the width, depth and height that the list names. The plan opens with the bin linked to that design."
+      ),
   })
   .strict();
 

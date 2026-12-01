@@ -113,6 +113,17 @@ function inputSchema(schema: z.ZodType): Anthropic.Beta.BetaTool.InputSchema {
   return rest as Anthropic.Beta.BetaTool.InputSchema;
 }
 const PLAN_LAYOUT_SCHEMA = inputSchema(planLayoutInput);
+// The docs door cannot read designs, so its plan bins name none, and its request stays byte for byte.
+const DOCS_PLAN_LAYOUT_SCHEMA = withoutBinDesign(PLAN_LAYOUT_SCHEMA);
+
+function withoutBinDesign(
+  schema: Anthropic.Beta.BetaTool.InputSchema
+): Anthropic.Beta.BetaTool.InputSchema {
+  const copy = structuredClone(schema);
+  const bins = copy.properties as { bins?: { items?: { properties?: Record<string, unknown> } } };
+  delete bins.bins?.items?.properties?.design;
+  return copy;
+}
 const PROPOSE_CHANGES_SCHEMA = inputSchema(proposeChangesInput);
 
 const ASKS_FIRST =
@@ -188,12 +199,12 @@ export function toolDefinitions(
   changes = true,
   door: Door = 'docs'
 ): Anthropic.Beta.BetaToolUnion[] {
-  const tools = listedTools(corpus);
+  const tools = listedTools(corpus, door);
   const listed = changes ? [...tools, PROPOSE_CHANGES_TOOL] : tools;
   return door === 'app' ? [...listed, ...APP_ONLY_TOOLS] : listed;
 }
 
-function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {
+function listedTools(corpus: AskCorpus, door: Door): Anthropic.Beta.BetaToolUnion[] {
   return [
     {
       name: 'read_page',
@@ -235,7 +246,7 @@ function listedTools(corpus: AskCorpus): Anthropic.Beta.BetaToolUnion[] {
       name: 'plan_layout',
       description:
         "Plan a whole drawer with the Layout Tool's own placement code. Give the measured drawer (or a grid size when there is no measurement) and a bin for each kind of thing to store, or no bins for the drawer alone. Give bins categories, and a use when the reader says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Returns what it placed and stashed, the free space, and each category that needed more than one block. The panel draws the plan with a button that opens it in the app, so never write a link to it.",
-      input_schema: PLAN_LAYOUT_SCHEMA,
+      input_schema: door === 'app' ? PLAN_LAYOUT_SCHEMA : DOCS_PLAN_LAYOUT_SCHEMA,
       eager_input_streaming: true,
     },
     {

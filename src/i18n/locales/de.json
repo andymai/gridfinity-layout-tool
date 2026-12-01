@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Er öffnet sich als Vorschau. Speichere ihn, um ihn als neues Layout zu behalten.",
   "askAi.plan.opened": "Plan „{name}“ wird angezeigt",
   "askAi.plan.failed": "Dieser Plan konnte nicht geöffnet werden.",
+  "askAi.plan.designs": "{count} deiner Designs",
+  "askAi.plan.unlinked": "Einige Bins öffnen sich als einfache Bins, weil ihr Design auf diesem Gerät nicht in dieser Größe vorliegt oder nicht in den Plan passt.",
   "askAi.handoff.title": "Änderungen von Ask AI",
   "askAi.handoff.layout": "Für dein Layout „{name}“ im aktuellen Stand:",
   "askAi.handoff.update": "Diese Änderungen brauchen eine neuere Version der App. Lade die Seite neu, um sie zu aktualisieren.",

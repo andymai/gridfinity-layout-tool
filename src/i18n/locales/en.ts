@@ -7356,6 +7356,9 @@ const en: Record<string, string> = {
   'askAi.plan.openHint': 'It opens as a preview. Save it to keep it as a new layout.',
   'askAi.plan.opened': 'Viewing the plan “{name}”',
   'askAi.plan.failed': 'This plan could not open.',
+  'askAi.plan.designs': '{count} of your designs',
+  'askAi.plan.unlinked':
+    'Some bins open as plain bins: their design is not on this device at that size, or does not fit the plan.',
   'askAi.handoff.title': 'Changes from Ask AI',
   'askAi.handoff.layout': 'For your layout “{name}”, as it is now:',
   'askAi.handoff.update':

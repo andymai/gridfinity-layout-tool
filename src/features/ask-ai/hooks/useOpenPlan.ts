@@ -27,7 +27,7 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
       const at = plan.link.indexOf(PLAN_HASH);
       if (at < 0) return false;
       const { importPlanLink } = await import('@/core/storage/planLinkImport');
-      const { layout } = await importPlanLink(plan.link.slice(at + PLAN_HASH.length));
+      const { layout, unlinked } = await importPlanLink(plan.link.slice(at + PLAN_HASH.length));
       if (layout === null) {
         addToast(t('askAi.plan.failed'), 'error');
         return false;
@@ -52,6 +52,7 @@ export function useOpenPlan(): (plan: PlanView) => Promise<boolean> {
         addToast(t('toast.layoutSaveFailed'), 'error');
         return false;
       }
+      if (unlinked > 0) addToast(t('askAi.plan.unlinked'), 'info');
       return true;
     },
     [activateLayout, setSharedLayoutPreview, addToast, t]

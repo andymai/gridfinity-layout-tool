@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Den åpnes som forhåndsvisning. Lagre den for å beholde den som en ny layout.",
   "askAi.plan.opened": "Viser planen «{name}»",
   "askAi.plan.failed": "Denne planen kunne ikke åpnes.",
+  "askAi.plan.designs": "{count} av designene dine",
+  "askAi.plan.unlinked": "Noen bins åpnes som vanlige bins: designet deres finnes ikke på denne enheten i den størrelsen, eller passer ikke i planen.",
   "askAi.handoff.title": "Endringer fra Ask AI",
   "askAi.handoff.layout": "For layouten din «{name}», slik den er nå:",
   "askAi.handoff.update": "Disse endringene krever en nyere versjon av appen. Last inn siden på nytt for å oppdatere.",

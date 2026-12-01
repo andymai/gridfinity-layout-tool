@@ -6428,6 +6428,8 @@
   "askAi.plan.openHint": "Otworzy się jako podgląd. Zapisz go, aby zachować go jako nowy układ.",
   "askAi.plan.opened": "Podgląd planu „{name}”",
   "askAi.plan.failed": "Nie udało się otworzyć tego planu.",
+  "askAi.plan.designs": "{count} z twoich projektów",
+  "askAi.plan.unlinked": "Niektóre biny otworzą się jako zwykłe biny: ich projektu nie ma na tym urządzeniu w tym rozmiarze albo nie mieści się w planie.",
   "askAi.handoff.title": "Zmiany od Ask AI",
   "askAi.handoff.layout": "Dla twojego układu „{name}” w obecnym stanie:",
   "askAi.handoff.update": "Te zmiany wymagają nowszej wersji aplikacji. Odśwież stronę, aby ją zaktualizować.",

@@ -5918,6 +5918,8 @@
   "askAi.plan.openHint": "它会以预览形式打开。保存后即可保留为新布局。",
   "askAi.plan.opened": "正在查看方案“{name}”",
   "askAi.plan.failed": "无法打开此方案。",
+  "askAi.plan.designs": "你的 {count} 个设计",
+  "askAi.plan.unlinked": "部分收纳盒将作为普通收纳盒打开：其设计在此设备上没有该尺寸的版本，或放不进方案。",
   "askAi.handoff.title": "来自 Ask AI 的更改",
   "askAi.handoff.layout": "针对你的布局“{name}”的当前状态：",
   "askAi.handoff.update": "这些更改需要更新版本的应用。请重新加载页面以更新。",

@@ -261,6 +261,8 @@ describe('the conversation store', () => {
     expect(loaded?.question).toBe('A?');
     expect(loaded?.plans).toEqual({ [plan.handle]: plan });
     expect(isPlanView(plan)).toBe(true);
+    expect(isPlanView({ ...plan, designs: 2 })).toBe(true);
+    expect(isPlanView({ ...plan, designs: '2' })).toBe(false);
   });
 
   it('tells a message with a tool call from an answer', () => {

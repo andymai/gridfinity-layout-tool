@@ -17,5 +17,7 @@ export interface PlanView {
     readonly color: string;
   }[];
   readonly stashed: readonly { readonly label: string; readonly reason: string }[];
+  /** The bins that name one of the reader's designs, which the plan opens linked where it can. */
+  readonly designs?: number;
   readonly link: string;
 }

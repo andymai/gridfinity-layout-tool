@@ -3,6 +3,7 @@ import { getUserMessage, isOk } from '@/core/result';
 import type { LayerId, Layout } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import type { StashReason } from '@/shared/plan/buildPlanLayout';
+import { planDesigns } from '@/shared/plan/planDesignLinks';
 import { PLAN_LINK_MAX_CHARS, planLinkUrl } from '@/shared/plan/planLink';
 import type { PlanInput } from '@/shared/plan/planInput';
 import type { PlanView } from '../contract/planLayout';
@@ -131,6 +132,12 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       `In the stash, not placed: ${stashed.map((bin) => `${bin.label} (${REASONS[bin.reason]})`).join('; ')}.`
     );
   }
+  const designs = planDesigns(input.bins).size;
+  if (designs > 0) {
+    lines.push(
+      `${designs === 1 ? '1 bin names' : `${designs} bins name`} one of the reader's designs. The plan opens each one linked to its design where the reader's device holds that design at the bin's size, and as a plain bin elsewhere.`
+    );
+  }
 
   const plan: PlanView = {
     handle,
@@ -146,6 +153,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       color: bin.color,
     })),
     stashed: stashed.map((bin) => ({ label: bin.label, reason: REASONS[bin.reason] })),
+    ...(designs > 0 ? { designs } : {}),
     link: url.value,
   };
   return { isError: false, content: lines.join('\n'), plan };

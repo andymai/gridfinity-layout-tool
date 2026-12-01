@@ -6260,6 +6260,8 @@
   "askAi.plan.openHint": "Otevře se jako náhled. Pokud ho chceš zachovat, ulož ho jako nové rozvržení.",
   "askAi.plan.opened": "Prohlížíš plán „{name}“",
   "askAi.plan.failed": "Tento plán nejde otevřít.",
+  "askAi.plan.designs": "{count} z tvých návrhů",
+  "askAi.plan.unlinked": "Některé biny se otevřou jako obyčejné biny: jejich návrh v tomto zařízení v té velikosti není, nebo se do plánu nevejde.",
   "askAi.handoff.title": "Změny od Ask AI",
   "askAi.handoff.layout": "Pro tvé rozvržení „{name}“ v současné podobě:",
   "askAi.handoff.update": "Tyto změny potřebují novější verzi aplikace. K aktualizaci načti stránku znovu.",
