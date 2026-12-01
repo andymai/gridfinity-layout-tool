@@ -40,6 +40,16 @@ export const FEATURE_FLAGS = [
     descriptionKey: 'labs.askAi.description',
     risk: 'low',
   },
+  {
+    // Kept out of the Labs tab until the scan dialog asks before it uploads a photo.
+    id: 'server_trace',
+    name: 'Sharper Tool Outlines',
+    description:
+      'Trace tool photos at full resolution on a GPU server, for sharper outlines of thin and shiny tools.',
+    risk: 'medium',
+    warning:
+      'Sends the photo to a server to trace it. Offline, or when the server is busy, the trace runs on this device as before.',
+  },
 ] as const satisfies readonly FeatureFlag[];
 
 export type FeatureId = (typeof FEATURE_FLAGS)[number]['id'];

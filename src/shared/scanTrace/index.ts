@@ -2,6 +2,7 @@ export { traceImage, traceToPoints, pointsToSvgPath, polygonArea } from './trace
 export {
   traceScene,
   traceSceneSegmented,
+  traceRegion,
   detectCard,
   detectReference,
   sameReference,
@@ -30,6 +31,11 @@ export type {
   ScenePaper,
   SceneTraceOptions,
 } from './traceScene';
+export {
+  referenceBesideOutlines,
+  traceSceneFromOutlines,
+  type FinishedOutline,
+} from './traceOutlines';
 export {
   rulerReference,
   paperReference,
@@ -61,6 +67,6 @@ export {
   calibrationNodes,
   calibrationSpanMm,
 } from './calibrationGrid';
-export { decodeImageToCanvas, imageDataFromCanvas } from './decodeImage';
+export { decodeImageToCanvas, decodedPhoto, imageDataFromCanvas } from './decodeImage';
 export { segmentAt, preloadSegmenter } from './interactiveSegment';
 export type { ImageDataLike, Mask, Point, TraceOptions, TraceError, TraceResult } from './types';

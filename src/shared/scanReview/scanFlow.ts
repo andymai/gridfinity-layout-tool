@@ -1,17 +1,22 @@
 import { err, isOk, ok, type Result } from '@/core/result';
+import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { CardSizeMm } from './cardSize';
+import { outlinesFromServer } from './serverTrace';
 import {
+  detectReference,
   interiorSeed,
   nestShapes,
   pointInPolygon,
   pointsToSvgPath,
+  referenceBesideOutlines,
   sameReference,
   seededAgrees,
   segmentAt,
   sizedShape,
   traceScene,
+  traceSceneFromOutlines,
   traceSceneSegmented,
   wideHoles,
   withLostReach,
@@ -58,6 +63,10 @@ export interface TracedScene {
  *
  * `reference` sizes the photo when one is already settled, such as a ruler
  * the user drew; left out, the photo's own reference is found.
+ *
+ * With `server_trace` on, the GPU trace service draws every tool from the
+ * full-resolution photo, given the colour pass's tools as hints, and the
+ * steps here run only when it cannot.
  */
 export async function traceAll(
   canvas: HTMLCanvasElement,
@@ -67,6 +76,11 @@ export async function traceAll(
 ): Promise<Result<TracedScene, 'noObject'>> {
   const classical =
     reference === undefined ? traceScene(image, options) : traceScene(image, options, reference);
+  if (isFeatureEnabled('server_trace')) {
+    const colour = isOk(classical) ? classical.value : null;
+    const served = await servedScene(canvas, image, colour, reference, options);
+    if (served) return ok({ scene: served, canRefine: true });
+  }
   if (!isOk(classical)) {
     const { region } = options;
     const seed = region
@@ -116,6 +130,31 @@ export async function traceAll(
     }
   }
   return ok({ scene, canRefine: true });
+}
+
+/**
+ * The scene as the GPU trace service draws it, or null when it cannot. A
+ * reference found by itself is checked against the tools it drew; one the
+ * caller settled is kept.
+ */
+async function servedScene(
+  canvas: HTMLCanvasElement,
+  image: ImageDataLike,
+  colour: SceneTrace | null,
+  reference: SceneReference | null | undefined,
+  options: SceneTraceOptions
+): Promise<SceneTrace | null> {
+  const found = colour
+    ? colour.reference
+    : reference === undefined
+      ? detectReference(image, options)
+      : reference;
+  const outlines = await outlinesFromServer(canvas, colour?.shapes ?? [], found, options);
+  if (!outlines) return null;
+  const sizedBy =
+    reference === undefined ? referenceBesideOutlines(image, outlines, found, options) : found;
+  const scene = traceSceneFromOutlines(outlines, image, sizedBy, options);
+  return isOk(scene) ? scene.value : null;
 }
 
 /**

@@ -210,5 +210,7 @@ scan bundle.
 
 - Segmentation: `@/shared/scanTrace` (`decodeImageToCanvas` + `traceScene` +
   `segmentAt` + `traceSceneSegmented` + `withRefinedShape`).
+- Server trace: with the `server_trace` Labs flag on, `traceAll` sends the original photo to
+  the GPU service (`services/trace/`) and traces on the device when it cannot.
 - Handoff endpoint: `POST /api/scan-session/:token` (see `api/scan-session/[token].ts`).
 - A Vercel rewrite maps `/scan/:token` → `/` (`vercel.json`).

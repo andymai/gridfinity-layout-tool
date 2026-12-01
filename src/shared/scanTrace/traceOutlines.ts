@@ -1,0 +1,152 @@
+import type { Result } from '@/core/result';
+import { err } from '@/core/result';
+import type { ImageDataLike, Point, TraceError } from './types';
+import { polygonArea } from './traceImage';
+import { fillPolygon } from './colorSegment';
+import { interiorSeed, pointInPolygon } from './toolBlobs';
+import {
+  SNAPPED_TOLERANCE,
+  defaultMinArea,
+  defaultTolerance,
+  detectReference,
+  finishTrace,
+  type SceneReference,
+  type SceneTrace,
+  type SceneTraceOptions,
+} from './traceScene';
+
+/**
+ * Reference objects that are not tools: the card, and a sheet's markers. A
+ * baseplate lies under the tools and a strip across one, so neither counts.
+ */
+function notToolQuads(reference: SceneReference | null): readonly (readonly Point[])[] {
+  switch (reference?.kind) {
+    case 'card':
+      return [reference.card.corners];
+    case 'sheet':
+      return reference.fit.cells.map((cell) => cell.outline);
+    case 'strip':
+      return reference.sheet?.cells.map((cell) => cell.outline) ?? [];
+    default:
+      return [];
+  }
+}
+
+/**
+ * `ring` with a point at least every `step` pixels. The curve fit scores its
+ * error only at the points it is given, so on a simplified ring a cubic could
+ * bow far off a long straight edge that is left as its two ends.
+ */
+function filledIn(ring: readonly Point[], step = 1): Point[] {
+  const out: Point[] = [];
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / step));
+    for (let k = 0; k < n; k++) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    }
+  }
+  return out;
+}
+
+export interface FinishedOutline {
+  readonly contour: readonly Point[];
+  readonly holes?: readonly (readonly Point[])[];
+}
+
+/**
+ * Outlines traced elsewhere, at a finer scale than this image and already on
+ * their edges, such as the GPU trace service's, given in this image's pixels
+ * and perhaps simplified. They take the tail a fresh trace takes (curve fit,
+ * symmetry, sizing by `reference`) without the edge snap, and at a snapped
+ * outline's tolerance: this image is coarser than they are. An outline on the
+ * card or on a sheet's marker goes, and one in another's hole is marked as such.
+ */
+export function traceSceneFromOutlines(
+  outlines: readonly FinishedOutline[],
+  size: { readonly width: number; readonly height: number },
+  reference: SceneReference | null,
+  options: SceneTraceOptions = {}
+): Result<SceneTrace, TraceError> {
+  const { width, height } = size;
+  const minArea = options.minToolAreaPx ?? defaultMinArea(width, height);
+  const quads = notToolQuads(reference);
+  const seedOf = ({ contour, holes = [] }: FinishedOutline): Point =>
+    interiorSeed(contour, 1, 1, holes);
+  const kept = outlines
+    .filter(
+      (outline) =>
+        outline.contour.length >= 3 &&
+        polygonArea(outline.contour) >= minArea &&
+        !quads.some((quad) => pointInPolygon(seedOf(outline), quad))
+    )
+    .sort((a, b) => polygonArea(b.contour) - polygonArea(a.contour));
+  if (kept.length === 0) return err({ code: 'NO_OBJECT', detail: 'No tool found' });
+  const raw = kept.map((outline) => {
+    const seed = seedOf(outline);
+    const inHole = kept.some(
+      (other) => other !== outline && (other.holes ?? []).some((hole) => pointInPolygon(seed, hole))
+    );
+    return {
+      contour: filledIn(outline.contour),
+      holes: (outline.holes ?? []).map((hole) => filledIn(hole)),
+      inHole,
+    };
+  });
+  return finishTrace(raw, width, height, reference, {
+    ...options,
+    simplifyTolerance:
+      options.simplifyTolerance ?? Math.min(SNAPPED_TOLERANCE, defaultTolerance(width, height)),
+  });
+}
+
+/** An outline centred on a card, with an area within this factor of its area, is that card. */
+const CARD_LIKE_AREA = 1.5;
+/** A card with more of its area than this under tools, or over one, is no card. */
+const CARD_OVERLAP_SHARE = 0.02;
+
+/**
+ * The reference to size `outlines` traced elsewhere by, given the one found by
+ * itself before they came. A card lies beside the tools, so one that overlaps
+ * them is something else: a sheet of paper the tools lie on, read as a card in
+ * hard light, or a tool's straight part. It is looked for again with that quad
+ * ruled out and the tools left out, as a tap does. An outline that is the card
+ * itself, as when the service traced the card too, does not count.
+ */
+export function referenceBesideOutlines(
+  image: ImageDataLike,
+  outlines: readonly FinishedOutline[],
+  reference: SceneReference | null,
+  options: SceneTraceOptions = {}
+): SceneReference | null {
+  if (reference?.kind !== 'card') return reference;
+  const { width, height } = image;
+  const quad = reference.card.corners;
+  const cardArea = polygonArea(quad);
+  const tools = new Uint8Array(width * height);
+  for (const outline of outlines) {
+    const seed = interiorSeed(outline.contour, 1, 1, outline.holes ?? []);
+    const ratio = polygonArea(outline.contour) / cardArea;
+    if (pointInPolygon(seed, quad) && ratio >= 1 / CARD_LIKE_AREA && ratio <= CARD_LIKE_AREA) {
+      continue;
+    }
+    const tool = fillPolygon(outline.contour, width, height);
+    for (const hole of outline.holes ?? []) {
+      const open = fillPolygon(hole, width, height);
+      for (let i = 0; i < tool.length; i++) if (open[i]) tool[i] = 0;
+    }
+    for (let i = 0; i < tool.length; i++) if (tool[i]) tools[i] = 1;
+  }
+  const card = fillPolygon(quad, width, height);
+  let inside = 0;
+  let covered = 0;
+  for (let i = 0; i < card.length; i++) {
+    if (!card[i]) continue;
+    inside++;
+    if (tools[i]) covered++;
+  }
+  if (covered <= CARD_OVERLAP_SHARE * inside) return reference;
+  const notCard = [...(options.notCard ?? []), quad];
+  return detectReference(image, { ...options, notCard }, { width, height, data: tools });
+}
