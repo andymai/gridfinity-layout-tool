@@ -35,7 +35,8 @@ def verify(token: str, secret: str, now: float) -> tuple[str, float]:
         raise TokenError('malformed token')
     signed = f'{parts[0]}.{parts[1]}'
     expected = _b64(hmac.new(secret.encode(), signed.encode(), hashlib.sha256).digest())
-    if not hmac.compare_digest(expected, parts[2]):
+    # compare_digest raises TypeError for a str that is not ASCII.
+    if not parts[2].isascii() or not hmac.compare_digest(expected, parts[2]):
         raise TokenError('bad signature')
     try:
         claims = json.loads(_unb64(parts[1]))

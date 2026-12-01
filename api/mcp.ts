@@ -4,24 +4,19 @@ import { appOrigin } from './lib/docsAsk/origin.js';
 import { logger } from './lib/logger.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './lib/mcp/server.js';
 import { clientToken, observeToolCalls, protocolVersion } from './lib/mcp/telemetry.js';
-import { checkRateLimit, getClientIP, getRedis } from './lib/rateLimit.js';
+import { capFromEnv, countToday } from './lib/dailyCount.js';
+import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
 import { mcpCallsKey } from './lib/redisKeys.js';
 import { captureServerEvent, withRequestMetrics } from './lib/serverEvents.js';
 
 const MAX_BODY_BYTES = 256 * 1024;
 const DEFAULT_DAILY_CAP = 20_000;
-const DAY_SECONDS = 24 * 60 * 60;
 // Events stop after this many requests in a day, so abuse cannot spend the
 // PostHog event budget.
 const EVENT_CEILING = 2_000;
 
 function enabled(): boolean {
   return process.env.MCP_SERVER_ENABLED === 'true';
-}
-
-function dailyCap(): number {
-  const cap = Number(process.env.MCP_DAILY_CALL_CAP);
-  return Number.isFinite(cap) && cap > 0 ? cap : DEFAULT_DAILY_CAP;
 }
 
 // MCP clients read errors as JSON-RPC, so even an HTTP refusal carries one.
@@ -33,32 +28,6 @@ function refuse(
 ): VercelResponse {
   for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);
   return res.status(status).json({ jsonrpc: '2.0', error: { code: -32000, message }, id: null });
-}
-
-/**
- * Counts this request against the day's cap and returns the day's count.
- * Without Redis, or when Redis fails, production counts as over the cap,
- * because the cap is what bounds the cost of a public endpoint.
- */
-async function countToday(): Promise<number> {
-  const closed = process.env.VERCEL_ENV === 'production' ? Number.POSITIVE_INFINITY : 1;
-  const redis = getRedis();
-  if (!redis) return closed;
-  const key = mcpCallsKey(new Date().toISOString().slice(0, 10));
-  try {
-    const results = await redis
-      .multi()
-      .incr(key)
-      .expire(key, DAY_SECONDS * 2)
-      .exec();
-    const count = Number(results?.[0]?.[1]);
-    return Number.isFinite(count) ? count : closed;
-  } catch (error) {
-    logger.error('MCP daily count failed', {
-      error: error instanceof Error ? error.message : String(error),
-    });
-    return closed;
-  }
 }
 
 // Vercel buffers and parses the body before this runs, under its own 4.5 MB
@@ -92,8 +61,8 @@ async function handler(req: VercelRequest, res: VercelResponse) {
         'Retry-After': String(limit.retryAfterSeconds ?? 60),
       });
     }
-    const count = await countToday();
-    if (count > dailyCap()) {
+    const count = await countToday(mcpCallsKey, 'MCP');
+    if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
       return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
     }
     const server = createMcpServer(

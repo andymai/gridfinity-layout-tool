@@ -1,0 +1,57 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({ getRedis: vi.fn(), exec: vi.fn() }));
+
+vi.mock('./rateLimit.js', () => ({ getRedis: mocks.getRedis }));
+
+import { capFromEnv, countToday } from './dailyCount.js';
+
+function redisReplying() {
+  const chain = { incr: () => chain, expire: () => chain, exec: mocks.exec };
+  return { multi: () => chain };
+}
+
+const key = (day: string) => `test:${day}`;
+
+describe('countToday', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv('VERCEL_ENV', 'production');
+    mocks.getRedis.mockReturnValue(redisReplying());
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("returns the day's count", async () => {
+    mocks.exec.mockResolvedValue([
+      [null, 7],
+      [null, 1],
+    ]);
+    expect(await countToday(key, 'Test')).toBe(7);
+  });
+
+  it('counts as over any cap in production when the INCR fails inside MULTI', async () => {
+    mocks.exec.mockResolvedValue([[new Error('WRONGTYPE')], [null, 1]]);
+    expect(await countToday(key, 'Test')).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('counts as over any cap in production when Redis throws or is missing', async () => {
+    mocks.exec.mockRejectedValue(new Error('down'));
+    expect(await countToday(key, 'Test')).toBe(Number.POSITIVE_INFINITY);
+    mocks.getRedis.mockReturnValue(null);
+    expect(await countToday(key, 'Test')).toBe(Number.POSITIVE_INFINITY);
+  });
+
+  it('stays open outside production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'preview');
+    mocks.getRedis.mockReturnValue(null);
+    expect(await countToday(key, 'Test')).toBe(1);
+  });
+});
+
+describe('capFromEnv', () => {
+  it('takes a positive number and falls back otherwise', () => {
+    expect(capFromEnv('50', 9)).toBe(50);
+    for (const value of [undefined, '', '0', '-3', 'many']) expect(capFromEnv(value, 9)).toBe(9);
+  });
+});

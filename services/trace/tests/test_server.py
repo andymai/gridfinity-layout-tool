@@ -35,6 +35,8 @@ def client(monkeypatch):
     calls = []
 
     def fake_trace(image, region, hints):
+        # The real input checks, so the server tests see the pipeline's refusals.
+        pipeline.check_inputs(image.width, image.height, region, hints)
         calls.append((image.size, region, hints))
         return pipeline.TraceResult(
             width=image.width,
@@ -149,44 +151,21 @@ def test_a_bad_token_is_refused_with_cors_headers_the_browser_can_read(client):
     assert res.headers.get('access-control-allow-origin') == ORIGIN
 
 
-def test_stops_a_body_that_runs_past_its_declared_length(client, monkeypatch):
-    # A client declares a small body, then streams more than the limit.
-    import asyncio
-
+def test_stops_reading_a_body_that_runs_past_its_declared_length(client, monkeypatch):
+    # The client declares a small body, then streams more than the limit.
     monkeypatch.setattr(server, 'MAX_UPLOAD_BYTES', 1000)
     app = server.create_app(SECRET, [ORIGIN])
-    boundary = 'b'
-    chunk = (f'--{boundary}\r\nContent-Disposition: form-data; name="photo"; filename="p.jpg"\r\n\r\n').encode()
-    chunks = [chunk, b'x' * 600, b'x' * 600, f'\r\n--{boundary}--\r\n'.encode()]
-    scope = {
-        'type': 'http',
-        'method': 'POST',
-        'path': '/trace',
-        'raw_path': b'/trace',
-        'query_string': b'',
-        'root_path': '',
-        'scheme': 'http',
-        'server': ('test', 80),
-        'client': ('test', 1),
-        'http_version': '1.1',
-        'headers': [
-            (b'content-type', f'multipart/form-data; boundary={boundary}'.encode()),
-            (b'content-length', b'100'),
-            (b'authorization', f'Bearer {token()}'.encode()),
-        ],
-    }
-    sent = []
-
-    async def receive():
-        body = chunks.pop(0) if chunks else b''
-        return {'type': 'http.request', 'body': body, 'more_body': bool(chunks)}
-
-    async def send(message):
-        sent.append(message)
-
-    asyncio.run(app(scope, receive, send))
-    start = next(m for m in sent if m['type'] == 'http.response.start')
-    assert start['status'] == 413
+    head = b'--b\r\nContent-Disposition: form-data; name="photo"; filename="p.jpg"\r\n\r\n'
+    chunks = [head, b'x' * 600, b'x' * 600, b'x' * 600, b'\r\n--b--\r\n']
+    headers = [
+        (b'content-type', b'multipart/form-data; boundary=b'),
+        (b'content-length', b'100'),
+        (b'authorization', f'Bearer {token()}'.encode()),
+    ]
+    status, reads = raw_request(app, headers, chunks)
+    assert status == 413
+    # The third read crosses the limit; the endpoint's own check would read all five.
+    assert reads == 3
     assert client.calls == []
 
 
@@ -229,3 +208,41 @@ def raw_request_at(app, path, headers):
 
     asyncio.run(app(scope, receive, send))
     return next(m for m in sent if m['type'] == 'http.response.start')['status'], None
+
+
+@pytest.mark.parametrize(
+    'fields',
+    [
+        {'region': '[[0, 0], [1, 1]]'},
+        {'region': '[[0, 0], [40, 30], [40, 0], [0, 30]]'},
+        {'hints': '[[0, 0, 99, 99]]'},
+        {'region': '[[NaN, 0], [40, 0], [40, 30]]'},
+        {'region': '[[1' + '0' * 400 + ', 0], [40, 0], [40, 30]]'},
+    ],
+)
+def test_refuses_input_the_pipeline_rejects(client, fields):
+    res = post(client, token(), **fields)
+    assert res.status_code == 422
+    assert client.calls == []
+
+
+def test_refuses_a_decompression_bomb_as_bad_input(client, monkeypatch):
+    monkeypatch.setattr(Image, 'MAX_IMAGE_PIXELS', 100)
+    res = post(client, token())
+    assert res.status_code == 422
+    assert res.json()['detail'] == 'photo too large'
+
+
+def test_a_fault_in_the_trace_is_a_server_error_not_bad_input(monkeypatch):
+    def broken(image, region, hints):
+        raise OSError('model weights missing')
+
+    monkeypatch.setattr(server, 'trace', broken)
+    c = TestClient(server.create_app(SECRET, [ORIGIN]), raise_server_exceptions=False)
+    assert post(c, token()).status_code == 500
+
+
+def test_refuses_a_token_that_is_not_ascii():
+    app = server.create_app(SECRET, [ORIGIN])
+    status, reads = raw_request(app, [(b'content-length', b'10'), (b'authorization', b'Bearer v1.e30.\xe9')], [b'x'])
+    assert status == 401 and reads == 0

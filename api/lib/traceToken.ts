@@ -27,7 +27,7 @@ export function mintTraceToken(
   return `${signed}.${sign(secret, signed)}`;
 }
 
-/** Whether `token` is one this secret signed and it has not expired. */
+/** Whether `token` is one this secret signed, with a nonce, and it has not expired. */
 export function traceTokenValid(secret: string, token: string, nowSeconds: number): boolean {
   const parts = token.split('.');
   if (parts.length !== 3 || parts[0] !== VERSION) return false;
@@ -35,10 +35,11 @@ export function traceTokenValid(secret: string, token: string, nowSeconds: numbe
   const given = Buffer.from(parts[2]);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return false;
   try {
-    const { exp } = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
+    const { exp, nonce } = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')) as {
       exp?: unknown;
+      nonce?: unknown;
     };
-    return typeof exp === 'number' && nowSeconds < exp;
+    return typeof nonce === 'string' && nonce !== '' && typeof exp === 'number' && nowSeconds < exp;
   } catch {
     return false;
   }

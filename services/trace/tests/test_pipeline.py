@@ -65,3 +65,20 @@ def test_check_inputs_refuses_an_oversized_photo_from_any_caller(monkeypatch):
     monkeypatch.setattr(pipeline, 'MAX_PIXELS', 100)
     with pytest.raises(pipeline.TraceInputError):
         pipeline.check_inputs(40, 20, None, [])
+
+
+@pytest.mark.parametrize('text', ['[[NaN, 1]]', '[[Infinity, 1]]', '[[-Infinity, 1]]', '[[1' + '0' * 400 + ', 1]]'])
+def test_parse_number_lists_refuses_numbers_that_are_not_finite(text):
+    with pytest.raises(pipeline.TraceInputError, match='finite'):
+        pipeline.parse_number_lists(text, 2, 'region')
+
+
+def test_open_photo_refuses_bytes_that_are_not_an_image():
+    with pytest.raises(pipeline.TraceInputError, match='not a readable image'):
+        pipeline.open_photo(b'not an image')
+
+
+def test_open_photo_refuses_a_decompression_bomb(monkeypatch):
+    monkeypatch.setattr(Image, 'MAX_IMAGE_PIXELS', 100)
+    with pytest.raises(pipeline.TraceInputError, match='too large'):
+        pipeline.open_photo(jpeg(40, 30))

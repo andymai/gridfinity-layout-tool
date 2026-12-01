@@ -121,9 +121,6 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
             result = trace(open_photo(data), area, boxes)
         except TraceInputError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-        except OSError as error:
-            # Pillow raises this for bytes that are not an image it can read.
-            raise HTTPException(status_code=422, detail='not a readable image') from error
         return result.to_json()
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.

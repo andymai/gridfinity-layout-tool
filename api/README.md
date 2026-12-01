@@ -105,7 +105,7 @@ Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the 
 
 ## GPU trace token (`trace-token.ts`, `lib/traceToken.ts`)
 
-POST returns a 5-minute token and the trace service's URL, so the photo goes straight there, not through Vercel. Off unless `TRACE_SERVER_ENABLED=true` with `TRACE_SERVER_URL` and `TRACE_TOKEN_SECRET`; a 503 means trace on the device. Limits: `trace.token` per IP, and `TRACE_DAILY_CAP` (2,000) per day, closed in production without Redis. `services/trace/trace_service/tokens.py` checks the same format; a shared literal in both tests keeps them in step.
+`POST /api/trace-token` returns a 5-minute token and the trace service's `/trace` URL, so the photo goes straight there, not through Vercel. Off unless `TRACE_SERVER_ENABLED=true` with `TRACE_SERVER_URL` and `TRACE_TOKEN_SECRET`; on any refusal the client traces on the device. Limits: 30 tokens an hour per IP (`trace.token`), and `TRACE_DAILY_CAP` (2,000) a day via `lib/dailyCount.ts`, closed in production without Redis. The service host needs the same `TRACE_TOKEN_SECRET`, and `TRACE_ALLOWED_ORIGINS` set to the app's origin, or the browser's CORS preflight fails (`services/trace/README.md`). `services/trace/trace_service/tokens.py` checks the same format; a shared literal in both tests keeps them in step.
 
 ## Ko-fi supporter ingest
 

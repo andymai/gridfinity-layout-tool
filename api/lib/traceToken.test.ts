@@ -1,3 +1,4 @@
+import { createHmac } from 'crypto';
 import { describe, expect, it } from 'vitest';
 import { TRACE_TOKEN_TTL_SECONDS, mintTraceToken, traceTokenValid } from './traceToken.js';
 
@@ -31,5 +32,17 @@ describe('trace tokens', () => {
     expect(traceTokenValid('s', `${v}.${later}.${sig}`, NOW)).toBe(false);
     expect(traceTokenValid('s', 'v1.only-two', NOW)).toBe(false);
     expect(traceTokenValid('s', `v2.${token.slice(3)}`, NOW)).toBe(false);
+  });
+
+  it('refuses a signed token without a nonce, as the service does', () => {
+    for (const claims of [
+      { exp: NOW + 300 },
+      { exp: NOW + 300, nonce: '' },
+      { exp: NOW + 300, nonce: 7 },
+    ]) {
+      const signed = `v1.${Buffer.from(JSON.stringify(claims)).toString('base64url')}`;
+      const sig = createHmac('sha256', 's').update(signed).digest('base64url');
+      expect(traceTokenValid('s', `${signed}.${sig}`, NOW)).toBe(false);
+    }
   });
 });

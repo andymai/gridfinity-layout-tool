@@ -114,6 +114,7 @@ describe('trace-token', () => {
     expect(res._status).toBe(201);
     const body = res._body as { token: string; url: string; expiresInSeconds: number };
     expect(body.url).toBe('https://trace.example/trace');
+    expect(body.expiresInSeconds).toBe(300);
     expect(traceTokenValid('secret', body.token, Math.floor(Date.now() / 1000))).toBe(true);
     expect(traceTokenValid('other', body.token, Math.floor(Date.now() / 1000))).toBe(false);
   });

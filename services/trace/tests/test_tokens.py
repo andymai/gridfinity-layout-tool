@@ -38,7 +38,7 @@ def test_refuses_an_edited_payload():
         tokens.verify(f'{v}.{later}.{sig}', 'parity-secret', NOW)
 
 
-@pytest.mark.parametrize('token', ['', 'v1.two', f'v2{PARITY_TOKEN[2:]}', 'a.b.c.d'])
+@pytest.mark.parametrize('token', ['', 'v1.two', f'v2{PARITY_TOKEN[2:]}', 'a.b.c.d', f'{PARITY_TOKEN[:-1]}\u00e9'])
 def test_refuses_a_malformed_token(token):
     with pytest.raises(tokens.TokenError):
         tokens.verify(token, 'parity-secret', NOW)

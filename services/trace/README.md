@@ -41,7 +41,7 @@ app's origins, comma-separated, for CORS).
 ```bash
 uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r pyproject.toml --all-extras
 .venv/bin/python -m trace_service.cli photo.jpg --region '[[x, y], ...]' > out.json
-TRACE_TOKEN_SECRET=dev .venv/bin/uvicorn trace_service.server:app --port 8077
+TRACE_TOKEN_SECRET=dev TRACE_ALLOWED_ORIGINS=http://localhost:5173 .venv/bin/uvicorn trace_service.server:app --port 8077
 .venv/bin/python -m pytest -q                               # CPU tests
 TRACE_GPU_PHOTO=photo.jpg .venv/bin/python -m pytest -q    # and the models
 ```
