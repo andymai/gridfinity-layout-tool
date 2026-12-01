@@ -28,6 +28,17 @@ describe('ServerTraceLayer', () => {
     }
   );
 
+  it('dims the photo around every box it found, before it traces any', () => {
+    const { container } = layer({ stage: 'found', boxes });
+    const holes = container.querySelectorAll('mask rect[fill="black"]');
+    expect(holes).toHaveLength(2);
+    expect(container.querySelector('rect[mask]')).not.toBeNull();
+    // The first box is the one the server traces first.
+    expect(
+      container.querySelectorAll('g > rect[rx]')[0].getAttribute('stroke-dasharray')
+    ).toBeNull();
+  });
+
   it('draws each box the server found, the one it traces now marked out', () => {
     const { container } = layer({ stage: 'tracing', boxes, tracing: 1 });
     const drawn = container.querySelectorAll('g > rect[rx]');

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { err, ok } from '@/core/result';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import type * as ScanFlow from '../../scanFlow';
@@ -254,6 +254,54 @@ describe('ScanCaptureFlow', () => {
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).toHaveBeenCalledTimes(1);
+    });
+
+    it("takes the server's trace that comes after a sheet change", async () => {
+      const sheet = (longMm: number, shortMm: number) => ({
+        kind: 'paper' as const,
+        paper: {
+          corners: [
+            { x: 0, y: 0 },
+            { x: 100, y: 0 },
+            { x: 100, y: 80 },
+            { x: 0, y: 80 },
+          ] as const,
+          widthMm: longMm,
+          heightMm: shortMm,
+        },
+      });
+      let finish: (scene: SceneTrace | null) => void = () => {};
+      server.sharpen.mockImplementation(
+        () => new Promise<SceneTrace | null>((resolve) => (finish = resolve))
+      );
+      mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
+      await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
+
+      mockDetect.mockReturnValue(sheet(279.4, 215.9));
+      fireEvent.click(
+        screen.getByRole('radio', { name: 'binDesigner.cutouts.traceView.paper.letter' })
+      );
+      await act(async () => finish({ ...SERVED, units: 'mm', reference: sheet(297, 210) }));
+
+      expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
+      expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(
+        'binDesigner.cutouts.traceView.paper.letter'
+      );
+    });
+
+    it('lets the reader retake while only the server traces the photo', async () => {
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      server.sharpen.mockImplementation(() => new Promise(() => {}));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'scan.retake' }));
+
+      expect(screen.getByRole('button', { name: 'scan.takePhoto' })).toBeTruthy();
     });
 
     it('asks no server the reader did not allow', async () => {

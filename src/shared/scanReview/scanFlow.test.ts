@@ -18,6 +18,9 @@ const mockTrace = vi.fn();
 const mockTraceSegmented = vi.fn();
 const mockServer = vi.fn();
 const mockDetect = vi.fn();
+const mockAllowed = vi.fn();
+
+vi.mock('./serverTraceConsent', () => ({ serverTraceAllowed: () => mockAllowed() }));
 
 vi.mock('./serverTrace', () => ({
   outlinesFromServer: (...args: unknown[]) => mockServer(...args),
@@ -76,10 +79,13 @@ beforeEach(() => {
   vi.clearAllMocks();
   mockSegment.mockResolvedValue(EMPTY);
   mockServer.mockResolvedValue(null);
+  mockAllowed.mockResolvedValue(true);
   mockDetect.mockReturnValue(null);
 });
 
 describe('sharpenOnServer', () => {
+  const sceneOf = (result: SceneTrace | 'none' | null): SceneTrace | null =>
+    result === 'none' ? null : result;
   const served = [{ contour: rect(4, 4, 31, 41) }, { contour: rect(49, 4, 91, 41) }];
   const input = (
     reference: SceneReference | null,
@@ -93,7 +99,7 @@ describe('sharpenOnServer', () => {
     const signal = new AbortController().signal;
     mockServer.mockResolvedValue(served);
 
-    const sharpened = await sharpenOnServer(input(null, false, hints), onStep, signal);
+    const sharpened = sceneOf(await sharpenOnServer(input(null, false, hints), onStep, signal));
 
     expect(mockServer).toHaveBeenCalledWith(CANVAS, hints, null, {}, onStep, signal);
     expect(mockSegment).not.toHaveBeenCalled();
@@ -103,17 +109,17 @@ describe('sharpenOnServer', () => {
   it('keeps a reference the reader set, and a card found by itself beside the tools', async () => {
     mockServer.mockResolvedValue(served);
     const settled: SceneReference = { kind: 'card', card: card(40) };
-    expect((await sharpenOnServer(input(settled, false)))?.reference).toBe(settled);
+    expect(sceneOf(await sharpenOnServer(input(settled, false)))?.reference).toBe(settled);
 
     const own: SceneReference = { kind: 'card', card: card(0) };
-    expect((await sharpenOnServer(input(own, true)))?.reference).toBe(own);
+    expect(sceneOf(await sharpenOnServer(input(own, true)))?.reference).toBe(own);
   });
 
   it('looks again for a card found by itself that a tool lies on', async () => {
     // A tool over the card; the blank test image holds no other card.
     mockServer.mockResolvedValue([{ contour: rect(0, 45, 60, 79) }]);
 
-    const sharpened = await sharpenOnServer(input({ kind: 'card', card: card(0) }, true));
+    const sharpened = sceneOf(await sharpenOnServer(input({ kind: 'card', card: card(0) }, true)));
 
     expect(sharpened?.reference).toBeNull();
     expect(sharpened?.shapes).toHaveLength(1);
@@ -121,6 +127,18 @@ describe('sharpenOnServer', () => {
 
   it('gives null when the service cannot trace the photo', async () => {
     expect(await sharpenOnServer(input(null, true))).toBeNull();
+  });
+
+  it('says so when the service found no tool', async () => {
+    mockServer.mockResolvedValue([]);
+    expect(await sharpenOnServer(input(null, true))).toBe('none');
+  });
+
+  it('sends nothing without the reader allowing it', async () => {
+    mockAllowed.mockResolvedValue(false);
+    mockServer.mockResolvedValue([{ contour: rect(4, 4, 31, 41) }]);
+    expect(await sharpenOnServer(input(null, true))).toBeNull();
+    expect(mockServer).not.toHaveBeenCalled();
   });
 });
 

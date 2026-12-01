@@ -258,12 +258,17 @@ describe('outlinesFromServer', () => {
       () => streams([done([tool(400, 300, 1200, 600)], 1000, 2000)]),
     ],
     ['a reply it cannot read', () => streams([done([{}])])],
-    ['no tool found', () => streams([done([])])],
     ['a stream that ends early', () => streams([{ type: 'started' }])],
   ])('gives up on %s from the service', async (_, reply) => {
     mocks.fetch.mockResolvedValueOnce(granted());
     reply();
     expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+  });
+
+  it('gives no outline, but no failure, when the service found no tool', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([])]);
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toEqual([]);
   });
 
   it('gives up when the token request fails or runs out of time', async () => {

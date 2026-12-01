@@ -27,6 +27,7 @@ import {
   withCardSize,
   STEEP_CARD_SKEW,
   type Point,
+  type SceneTraceOptions,
 } from '@/shared/scanTrace';
 import {
   cardOptions,
@@ -56,8 +57,11 @@ import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
 import {
   busy,
+  idle,
   reviewOf,
+  servedOnSheet,
   snapshotOf,
+  undone,
   withServed,
   withSheetResized,
   type Status,
@@ -92,9 +96,14 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const { ask, prompt } = useServerTraceAsk();
   const serverUpload = useServerTraceUpload();
   const { state: sharpenState, start, reset: resetSharpen } = useServerSharpen();
+  // The sheet the reader sized last, which the server's trace may have missed.
+  const sheet = useRef<SceneTraceOptions | null>(null);
   // The server's trace, once it comes, takes the device's place or waits behind Compare.
   const startSharpen = useCallback(
-    (input: SharpenInput) => start(input, (served) => setStatus((s) => withServed(s, served))),
+    (input: SharpenInput) =>
+      start(input, (served) =>
+        setStatus((s) => withServed(s, servedOnSheet(s, served, sheet.current)))
+      ),
     [start]
   );
 
@@ -125,6 +134,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       }
       const image = imageDataFromCanvas(canvas);
       setPaper(null);
+      sheet.current = null;
       await ask();
       const options = cardOptions(cardSize);
       const traced = await traceAll(canvas, image, options);
@@ -171,7 +181,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                     previous: snapshotOf(s, paper),
                     resegmenting: false,
                   }
-                : { ...s, resegmenting: false }
+                : idle(s)
           );
         })();
         return { ...prev, resegmenting: true };
@@ -186,6 +196,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       const was = shownPaperChoice(status.scene.reference, paper);
       setPaper(choice);
       const options = withPaperChoice(cardOptions(cardSize), choice);
+      sheet.current = choice === 'off' ? null : options;
       const sized = withSheetResized(status, options);
       const previous = snapshotOf(status, paper);
       if (choice !== 'off' && was !== 'off') {
@@ -249,13 +260,10 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const handleUndo = useCallback(() => {
     if (status.kind !== 'review' || !status.previous || busy(status)) return;
     setPaper(status.previous.paper);
-    setStatus({
-      ...status,
-      scene: status.previous.scene,
-      fromServer: status.previous.fromServer,
-      previous: null,
-    });
-  }, [status]);
+    // A server run for the search being undone has nothing left to sharpen.
+    if (status.previous.device !== status.device) resetSharpen();
+    setStatus(undone(status, status.previous));
+  }, [status, resetSharpen]);
 
   const handleCardSize = useCallback((next: CardSizeMm) => {
     setCardSize(next);
@@ -286,7 +294,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     const count = sending.length;
     setStatus({ ...status, sending: true });
     const outcome = await onUse(svg, count).catch(() => null);
-    if (outcome === null) setStatus(status);
+    // Not sent: a server trace that came meanwhile still counts.
+    if (outcome === null) setStatus((s) => (s.kind === 'review' ? idle(s) : s));
     else if (outcome.kind === 'sent') setStatus({ kind: 'sent', count });
     else if (outcome.kind === 'error') setStatus({ kind: 'error', messageKey: outcome.messageKey });
     else setStatus({ kind: 'capture' });
@@ -523,6 +532,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 {t('scan.sent.done')}
               </Button>
             </div>
+          )}
+
+          {status.kind === 'serverOnly' && (
+            <Button type="button" variant="secondary" size="lg" fullWidth onClick={reset}>
+              {t('scan.retake')}
+            </Button>
           )}
 
           {status.kind === 'error' && (

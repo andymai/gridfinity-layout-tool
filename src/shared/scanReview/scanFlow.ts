@@ -3,6 +3,7 @@ import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { CardSizeMm } from './cardSize';
 import { outlinesFromServer, type ServerStep } from './serverTrace';
+import { serverTraceAllowed } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -126,10 +127,11 @@ export async function traceAll(
 }
 
 /**
- * The scene as the GPU trace service draws it, or null when it cannot, for a
- * photo the device has traced already: its tools go as hints. A reference
- * found in the photo is checked against the tools the server drew; one the
- * reader set is kept. `onStep` hears each step as the server takes it.
+ * The scene as the GPU trace service draws it: `none` when it found no tool,
+ * null when it cannot trace the photo or the reader did not allow it. The
+ * device's tools, when it found any, go as hints. A reference found in the
+ * photo is checked against the tools the server drew; one the reader set is
+ * kept. `onStep` hears each step as the server takes it.
  */
 export async function sharpenOnServer(
   input: {
@@ -142,7 +144,8 @@ export async function sharpenOnServer(
   },
   onStep: (step: ServerStep) => void = () => {},
   signal?: AbortSignal
-): Promise<SceneTrace | null> {
+): Promise<SceneTrace | 'none' | null> {
+  if (!(await serverTraceAllowed())) return null;
   const { canvas, image, hints, reference, foundByItself, options } = input;
   const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
@@ -150,7 +153,7 @@ export async function sharpenOnServer(
     ? referenceBesideOutlines(image, outlines, reference, options)
     : { reference, outlines };
   const scene = traceSceneFromOutlines(beside.outlines, image, beside.reference, options);
-  return isOk(scene) ? scene.value : null;
+  return isOk(scene) ? scene.value : 'none';
 }
 
 /**

@@ -12,6 +12,8 @@ interface ServerTraceLayerProps {
 const ring = (points: readonly Point[]): string =>
   `M ${points.map((p) => `${p.x} ${p.y}`).join(' L ')} Z`;
 
+const WAITING = new Set(['sending', 'starting', 'finding']);
+
 /**
  * The server's trace as it happens, over the photo: a faint band crosses it
  * while the photo goes up and a GPU starts; then the photo dims around the
@@ -19,8 +21,6 @@ const ring = (points: readonly Point[]): string =>
  * each outline draws itself as it arrives. It shows only while the server
  * works; the scene takes over after.
  */
-const WAITING = new Set(['sending', 'starting', 'finding']);
-
 export function ServerTraceLayer({ width, height, state }: ServerTraceLayerProps) {
   const id = useId();
   if (WAITING.has(state.stage)) return <WaitingSweep id={id} width={width} height={height} />;

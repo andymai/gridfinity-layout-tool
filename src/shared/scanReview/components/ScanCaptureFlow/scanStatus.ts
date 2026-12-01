@@ -1,4 +1,9 @@
-import type { ImageDataLike, SceneTrace, SceneTraceOptions } from '@/shared/scanTrace';
+import {
+  withReference,
+  type ImageDataLike,
+  type SceneTrace,
+  type SceneTraceOptions,
+} from '@/shared/scanTrace';
 import { withPaperChosen, type PaperChoice } from '../../paperChoice';
 
 /** What an undo puts back. */
@@ -6,6 +11,8 @@ export interface ReviewSnapshot {
   readonly scene: SceneTrace;
   readonly paper: PaperChoice | null;
   readonly fromServer: boolean;
+  readonly device: SceneTrace;
+  readonly served: SceneTrace | null;
 }
 
 export interface ReviewState {
@@ -53,7 +60,34 @@ export const snapshotOf = (review: ReviewState, paper: PaperChoice | null): Revi
   scene: review.scene,
   paper,
   fromServer: review.fromServer,
+  device: review.device,
+  served: review.served,
 });
+
+/** The review with its redraw or upload over: a server trace that waited on it takes its place now. */
+export function idle(review: Review): Review {
+  const done = { ...review, resegmenting: false, sending: false };
+  return done.served && done.scene === done.device && done.served !== done.scene
+    ? { ...done, scene: done.served, fromServer: true }
+    : done;
+}
+
+/**
+ * The review an undo puts back. A step that changed the search also put new
+ * traces behind Compare, so those come back too; otherwise the server's trace
+ * stays, as it may have come after the step.
+ */
+export function undone(review: Review, previous: ReviewSnapshot): Review {
+  const search = previous.device !== review.device;
+  return {
+    ...review,
+    scene: previous.scene,
+    fromServer: previous.fromServer,
+    device: previous.device,
+    served: search ? previous.served : review.served,
+    previous: null,
+  };
+}
 
 /** A new search's trace, to review while the server traces the same photo. */
 export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boolean): Review => ({
@@ -88,11 +122,26 @@ export function withServed(status: Status, served: SceneTrace | null): Status {
     : { ...status, served };
 }
 
+/**
+ * The server's trace sized by the sheet the reader chose last, when it went up
+ * before that choice: the run kept the size it started with.
+ */
+export function servedOnSheet(
+  status: Status,
+  served: SceneTrace | null,
+  sheet: SceneTraceOptions | null
+): SceneTrace | null {
+  return served && sheet && status.kind === 'review'
+    ? withPaperChosen(served, status.image, sheet)
+    : served;
+}
+
 /** The review with its sheet's size changed, Compare's traces with it, an untouched one still untouched. */
 export function withSheetResized(review: Review, options: SceneTraceOptions): Review {
   const resized = withPaperChosen(review.scene, review.image, options);
+  // The sheet is found once, and sizes every trace.
   const along = (other: SceneTrace) =>
-    other === review.scene ? resized : withPaperChosen(other, review.image, options);
+    other === review.scene ? resized : withReference(other, resized.reference, options);
   return {
     ...review,
     scene: resized,

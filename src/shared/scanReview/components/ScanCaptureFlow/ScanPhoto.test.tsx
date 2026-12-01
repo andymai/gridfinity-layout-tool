@@ -77,7 +77,9 @@ describe('ScanPhoto', () => {
   });
 
   it('covers the photo while a tool is redrawn', () => {
-    photo(traced({ redrawing: true }));
-    expect(screen.getAllByRole('status').length).toBeGreaterThan(0);
+    const { container } = photo(traced({ redrawing: true }));
+    const cover = container.querySelector('.bg-surface\\/40');
+    expect(cover).not.toBeNull();
+    expect(cover?.querySelector('[role="status"]')).not.toBeNull();
   });
 });

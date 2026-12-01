@@ -121,7 +121,6 @@ export function CardStatusIcon({ ok }: { readonly ok: boolean }) {
   );
 }
 
-/** Pointing-hand cue that the photo is tappable to re-select the tool. */
 type T = ReturnType<typeof useTranslation>;
 
 /** What a tap on the photo does, or, when the model cannot run, why it does nothing. */
@@ -186,6 +185,7 @@ function SentIcon() {
   );
 }
 
+/** Pointing-hand cue that the photo is tappable to re-select the tool. */
 function TapIcon() {
   return (
     <svg

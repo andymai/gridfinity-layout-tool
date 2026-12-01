@@ -63,17 +63,33 @@ describe('ServerTraceStatus', () => {
     expect(screen.getAllByText('Traced on this device')).not.toHaveLength(0);
   });
 
-  it('shows the other trace while Compare is held, by pointer or by key', () => {
+  it('shows the other trace while a pointer holds Compare, and not after', () => {
     const { onCompare } = show({ stage: 'done' }, { onServer: true });
     const compare = screen.getByRole('button', { name: 'Compare' });
 
     fireEvent.pointerDown(compare);
     fireEvent.pointerUp(compare);
-    fireEvent.keyDown(compare, { key: ' ' });
-    fireEvent.keyDown(compare, { key: ' ', repeat: true });
-    fireEvent.keyUp(compare, { key: ' ' });
+    // The click that ends the hold turns nothing on again.
+    fireEvent.click(compare);
 
-    expect(onCompare.mock.calls).toEqual([[true], [false], [true], [false]]);
+    expect(onCompare.mock.calls).toEqual([[true], [false]]);
+  });
+
+  it('turns Compare on with a click from a key or an assistive device', () => {
+    const { onCompare } = show({ stage: 'done' }, { onServer: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Compare' }));
+    expect(onCompare.mock.calls).toEqual([[true]]);
+  });
+
+  it('ends a hold whose pointer left the button, and still takes a click after', () => {
+    const { onCompare } = show({ stage: 'done' }, { onServer: true });
+    const compare = screen.getByRole('button', { name: 'Compare' });
+
+    fireEvent.pointerDown(compare);
+    fireEvent.pointerLeave(compare);
+    fireEvent.click(compare);
+
+    expect(onCompare.mock.calls).toEqual([[true], [false], [true]]);
   });
 
   it('offers no Compare without another trace, or before the server is done', () => {

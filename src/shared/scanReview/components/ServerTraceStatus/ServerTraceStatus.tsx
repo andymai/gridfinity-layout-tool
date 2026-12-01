@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { SharpenState } from '../../useServerSharpen';
@@ -43,6 +43,8 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
+  // The click that ends a pointer hold must not turn Compare on again.
+  const held = useRef(false);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -73,10 +75,14 @@ export function ServerTraceStatus({
   })();
 
   // A screen reader hears each step once, not every tick of the counters.
-  const announced = useMemo(() => text, [state.stage, onServer]); // eslint-disable-line react-hooks/exhaustive-deps
+  const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (text === null) return null;
-  const hold = (holding: boolean) => () => onCompare(holding);
+  // No click follows a pointer that left the button, so the hold ends here.
+  const letGo = () => {
+    held.current = false;
+    onCompare(false);
+  };
 
   return (
     <div
@@ -105,17 +111,20 @@ export function ServerTraceStatus({
           size="sm"
           variant="ghost"
           aria-pressed={comparing}
-          onPointerDown={hold(true)}
-          onPointerUp={hold(false)}
-          onPointerLeave={hold(false)}
-          onPointerCancel={hold(false)}
-          onKeyDown={(e) => {
-            if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) onCompare(true);
+          // A pointer holds it down to look; a click, from a key or an
+          // assistive device, turns it on and off.
+          onPointerDown={() => {
+            held.current = true;
+            onCompare(true);
           }}
-          onKeyUp={(e) => {
-            if (e.key === ' ' || e.key === 'Enter') onCompare(false);
+          onPointerUp={() => onCompare(false)}
+          onPointerLeave={letGo}
+          onPointerCancel={letGo}
+          onClick={() => {
+            if (held.current) held.current = false;
+            else onCompare(!comparing);
           }}
-          onBlur={hold(false)}
+          onBlur={() => onCompare(false)}
         >
           {t('scan.serverTrace.compare')}
         </Button>

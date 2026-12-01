@@ -13,8 +13,8 @@ import { serverTraceAllowed } from './serverTraceConsent';
 
 /**
  * Where the server trace is, for the status line and the photo's live layer.
- * `off`: no server in play, nothing to show. `device`: the server found
- * nothing to add, so the device's trace stands. `busy`: the server failed.
+ * `off`: no server in play, nothing to show. `device`: the server found no
+ * tool, so the device's trace stands. `busy`: the server failed.
  */
 export type SharpenStage =
   'off' | 'sending' | 'starting' | 'finding' | 'found' | 'tracing' | 'done' | 'device' | 'busy';
@@ -121,22 +121,20 @@ export function useServerSharpen(): {
       setState(SHARPEN_OFF);
       void (async () => {
         if (!(await serverTraceAllowed()) || stopped()) return;
-        let found = false;
         const onStep = (step: ServerStep) => {
-          if (stopped()) return;
-          if (step.kind === 'found') found = true;
-          setState((s) => next(s, step));
+          if (!stopped()) setState((s) => next(s, step));
         };
         setState({ ...SHARPEN_OFF, stage: 'sending' });
-        const scene = await sharpenOnServer(input, onStep, controller.signal);
+        const result = await sharpenOnServer(input, onStep, controller.signal);
         if (stopped()) return;
         setState((s) =>
-          scene
-            ? { ...s, stage: 'done', scene }
-            : // A server that found nothing adds nothing; one that never got that far failed.
-              { ...s, stage: found ? 'device' : 'busy' }
+          result === 'none'
+            ? { ...s, stage: 'device' }
+            : result
+              ? { ...s, stage: 'done', scene: result }
+              : { ...s, stage: 'busy' }
         );
-        onSettled?.(scene);
+        onSettled?.(result === 'none' ? null : result);
       })();
     },
     []

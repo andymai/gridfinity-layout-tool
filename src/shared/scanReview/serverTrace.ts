@@ -246,10 +246,10 @@ function stepFrom(event: Record<string, unknown>, down: Point): ServerStep | nul
  * hears each step as the server takes it.
  *
  * The photo goes upright, without the metadata that can tell where and when
- * it was taken. Null on any failure, and the device's trace stands: no
- * original kept for the canvas, a reference the service is not used for, a
- * photo the browser cannot redraw, a refused token, an error, an abort or the
- * timeout, no tool found, or a reply for a photo of another size.
+ * it was taken. Empty when the service found no tool. Null on any failure, and
+ * the device's trace stands: no original kept for the canvas, a reference the
+ * service is not used for, a photo the browser cannot redraw, a refused token,
+ * an error, an abort or the timeout, or a reply for a photo of another size.
  *
  * `hints` are the device trace's tools; `reference` sets the region searched.
  */
@@ -323,7 +323,7 @@ export async function outlinesFromServer(
     const result = reply as Reply | null;
     if (end !== 'done' || !result || result.width !== sent.width) return null;
     if (result.height !== sent.height) return null;
-    return result.outlines.length > 0 ? result.outlines : null;
+    return result.outlines;
   } catch {
     return null;
   }

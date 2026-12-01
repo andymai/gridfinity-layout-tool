@@ -22,17 +22,17 @@ const trace = (): SceneTrace => ({
 /** A server run the test plays step by step, then ends with `scene`. */
 function scripted() {
   let onStep: (step: ServerStep) => void = () => {};
-  let finish: (scene: SceneTrace | null) => void = () => {};
+  let finish: (scene: SceneTrace | 'none' | null) => void = () => {};
   mocks.sharpen.mockImplementationOnce(
     (_input: unknown, steps: (step: ServerStep) => void) =>
-      new Promise<SceneTrace | null>((resolve) => {
+      new Promise<SceneTrace | 'none' | null>((resolve) => {
         onStep = steps;
         finish = resolve;
       })
   );
   return {
     step: (step: ServerStep) => act(() => onStep(step)),
-    end: (scene: SceneTrace | null) => act(async () => finish(scene)),
+    end: (scene: SceneTrace | 'none' | null) => act(async () => finish(scene)),
   };
 }
 
@@ -87,17 +87,17 @@ describe('useServerSharpen', () => {
   });
 
   it.each([
-    ['keeps the device trace when the server found nothing to add', true, 'device'],
-    ['reports a busy server that never found anything', false, 'busy'],
-  ])('%s', async (_, found, stage) => {
+    ['keeps the device trace when the server found no tool', 'none', 'device'],
+    ['reports a server that failed after it found tools as busy', null, 'busy'],
+  ] as const)('%s', async (_, end, stage) => {
     const run = scripted();
     const { result } = renderHook(() => useServerSharpen());
     const settled = vi.fn();
     act(() => result.current.start(INPUT, settled));
     await waitFor(() => expect(result.current.state.stage).toBe('sending'));
-    if (found) run.step({ kind: 'found', boxes: [] });
+    run.step({ kind: 'found', boxes: [{ x0: 0, y0: 0, x1: 5, y1: 5 }] });
 
-    await run.end(null);
+    await run.end(end);
 
     expect(result.current.state.stage).toBe(stage);
     expect(settled).toHaveBeenCalledWith(null);
