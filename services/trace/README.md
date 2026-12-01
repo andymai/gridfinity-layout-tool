@@ -27,7 +27,9 @@ with the secret the two share (format in its docstring, kept in step with
 `api/lib/traceToken.ts`). A token starts one trace: `SpentNonces` keeps each
 nonce until its token expires, per process.
 
-`TokenGate` runs before FastAPI reads the body, so an unauthenticated client
+`TokenGate` checks every POST, whatever its path, and marks the request; the
+endpoint refuses a request without the mark, so one that misses the gate fails
+closed. The gate runs before FastAPI reads the body, so an unauthenticated client
 uploads nothing: no `Content-Length`: 411; over 30 MB declared or streamed: 413;
 missing, bad, expired or spent token: 401. Then bad input or not an image: 422.
 

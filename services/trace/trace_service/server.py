@@ -14,7 +14,7 @@ import json
 import os
 import time
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import tokens
@@ -40,7 +40,9 @@ class TokenGate:
         self.spent = spent
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http' or scope['method'] != 'POST' or scope['path'] != '/trace':
+        # Every POST, whatever its path: the router matches paths its own way
+        # (root_path, slashes), so a path test here could miss the trace route.
+        if scope['type'] != 'http' or scope['method'] != 'POST':
             await self.app(scope, receive, send)
             return
         headers = {k.decode('latin-1').lower(): v.decode('latin-1') for k, v in scope['headers']}
@@ -75,7 +77,18 @@ class TokenGate:
                     raise HTTPException(status_code=413, detail='photo too large')
             return message
 
+        # The endpoint refuses a request without this mark, so a request that
+        # reaches it any other way fails closed.
+        scope.setdefault('state', {})[GATE_PASSED] = True
         await self.app(scope, counted, send)
+
+
+GATE_PASSED = 'trace_token_checked'
+
+
+def require_gate(request: Request) -> None:
+    if not request.scope.get('state', {}).get(GATE_PASSED):
+        raise HTTPException(status_code=401, detail='token not checked')
 
 
 async def _refuse(send, status: int, detail: str) -> None:
@@ -93,7 +106,7 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
     # not block the event loop. The gate has already checked the token.
-    @app.post('/trace')
+    @app.post('/trace', dependencies=[Depends(require_gate)])
     def post_trace(
         photo: UploadFile = File(...),
         region: str | None = Form(None),

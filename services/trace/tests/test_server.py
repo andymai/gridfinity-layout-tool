@@ -188,3 +188,44 @@ def test_stops_a_body_that_runs_past_its_declared_length(client, monkeypatch):
     start = next(m for m in sent if m['type'] == 'http.response.start')
     assert start['status'] == 413
     assert client.calls == []
+
+
+def test_the_endpoint_fails_closed_when_a_request_misses_the_gate(client, monkeypatch):
+    # A gate that lets everything through unmarked, as a mismatched route would.
+    async def pass_through(self, scope, receive, send):
+        await self.app(scope, receive, send)
+
+    monkeypatch.setattr(server.TokenGate, '__call__', pass_through)
+    app = server.create_app(SECRET, [ORIGIN])
+    res = TestClient(app).post('/trace', files={'photo': ('p.jpg', jpeg(), 'image/jpeg')})
+    assert res.status_code == 401
+    assert client.calls == []
+
+
+def test_the_gate_checks_a_post_to_any_path():
+    app = server.create_app(SECRET, [ORIGIN])
+    got, reads = raw_request(app, [(b'content-length', b'10'), (b'authorization', b'Bearer nonsense')], [b'x'])
+    assert got == 401 and reads == 0
+    scope_path_app = server.create_app(SECRET, [ORIGIN])
+    status, _ = raw_request_at(scope_path_app, '/prefix/trace', [(b'content-length', b'10')])
+    assert status == 401
+
+
+def raw_request_at(app, path, headers):
+    import asyncio
+
+    scope = {
+        'type': 'http', 'method': 'POST', 'path': path, 'raw_path': path.encode(), 'query_string': b'',
+        'root_path': '/prefix', 'scheme': 'http', 'server': ('test', 80), 'client': ('test', 1),
+        'http_version': '1.1', 'headers': headers,
+    }
+    sent = []
+
+    async def receive():
+        return {'type': 'http.request', 'body': b'', 'more_body': False}
+
+    async def send(message):
+        sent.append(message)
+
+    asyncio.run(app(scope, receive, send))
+    return next(m for m in sent if m['type'] == 'http.response.start')['status'], None
