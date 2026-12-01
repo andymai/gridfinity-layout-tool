@@ -61,6 +61,10 @@ scripts/train-bin-recommender/.env*
 # Python bytecode from training script execution
 scripts/train-bin-recommender/__pycache__/
 scripts/train-bin-recommender/.venv/
+# The trace service's local venvs and bytecode
+services/trace/.venv*/
+services/trace/**/__pycache__/
+services/trace/.pytest_cache/
 
 # Generated content pages (built from content/*.md and content/{locale}/*.md)
 public/what-is-gridfinity/

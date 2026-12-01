@@ -1,0 +1,28 @@
+[project]
+name = "trace-service"
+version = "0.1.0"
+description = "Server-side tool tracing: SAM 3 finds each tool, BiRefNet_HR traces it on a full-resolution crop."
+requires-python = ">=3.12"
+dependencies = [
+  "numpy>=2.0",
+  "pillow>=11.0",
+  "shapely>=2.0",
+  "scikit-image>=0.24",
+]
+
+[project.optional-dependencies]
+models = [
+  "torch>=2.9",
+  "transformers>=5.0",
+  "timm>=1.0",
+  "kornia>=0.8",
+  "einops>=0.8",
+]
+test = ["pytest>=8.0"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

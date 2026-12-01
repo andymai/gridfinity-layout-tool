@@ -471,6 +471,21 @@ jobs:
           fi
           echo "All unit-test shards and integration tests passed."
 
+  # The trace service's pure parts: no models and no torch, so a CPU runs them.
+  trace-service:
+    name: Trace service
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Run the CPU tests
+        working-directory: services/trace
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet 'numpy>=2.0' 'pillow>=11.0' 'shapely>=2.0' 'scikit-image>=0.24' 'pytest>=8.0'
+          .venv/bin/python -m pytest -q
+
   # PRs + main: Lint, i18n, module boundaries, union exhaustiveness
   # All checks run to completion so every failure is visible in one pass
   quality:
