@@ -104,3 +104,28 @@ def test_trace_steps_reports_each_box_as_it_goes(monkeypatch):
     assert steps[1]['tool'] is not None and steps[1]['count'] == 2
     assert steps[-1]['result'].tools[0] is steps[1]['tool']
     assert pipeline.trace(image, hints=[(60.0, 60.0, 140.0, 140.0)]).tools[0].outline == steps[1]['tool'].outline
+
+
+def test_trace_steps_times_its_own_work_not_the_reader(monkeypatch):
+    import numpy as np
+
+    now = [0.0]
+    monkeypatch.setattr(pipeline.time, 'monotonic', lambda: now[0])
+
+    def detect(image):
+        now[0] += 0.25
+        return [(50.0, 50.0, 150.0, 150.0)]
+
+    def refine(crop):
+        now[0] += 0.5
+        return np.zeros((crop.height, crop.width), dtype=np.float32)
+
+    monkeypatch.setattr(pipeline.models, 'detect', detect)
+    monkeypatch.setattr(pipeline.models, 'refine', refine)
+    steps = pipeline.trace_steps(Image.new('RGB', (200, 200)))
+    for step in steps:
+        if step['type'] == 'done':
+            break
+        now[0] += 10.0  # A reader that takes its time with each step.
+
+    assert step['result'].ms == 750

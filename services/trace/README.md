@@ -39,9 +39,9 @@ missing, bad, expired or spent token: 401. Then bad input or not an image: 422.
 With `Accept: text/event-stream`, `POST /trace` streams one server-sent event
 per step as `trace_steps` runs, each a JSON step: `started`, `found` (the boxes
 to trace), one `traced` for each box (its tool, or null), then `done` with the
-whole result. Input is checked before the stream begins; a failure after it
-ends the stream with an `error` step. Without that header, the reply is the
-result as one JSON.
+whole result. Input is checked before the stream begins. If the trace fails
+after the stream begins, the service sends an `error` step and closes the
+stream. Without that header, the reply is the result as one JSON.
 
 `create_app` takes the store that keeps each token to one trace. By default it
 is per process; `modal_app.py` passes a Modal Dict that every container shares.

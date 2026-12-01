@@ -1,11 +1,14 @@
+import asyncio
 import base64
 import hashlib
 import hmac
 import io
 import json
+import threading
 import time
 import uuid
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
@@ -282,6 +285,70 @@ def test_streams_each_step_as_it_happens(client):
     assert steps[2]['tool']['source'] == 'detected' and steps[2]['count'] == 2
     assert steps[3]['tool'] is None
     assert steps[4]['width'] == 40 and len(steps[4]['tools']) == 1
+
+
+def test_sends_each_step_before_the_trace_goes_on(monkeypatch):
+    # TestClient waits for the whole reply, so this drives the ASGI app itself.
+    go_on = threading.Event()
+
+    def held(image, region, hints):
+        yield {'type': 'found', 'boxes': [[1.0, 1.0, 9.0, 9.0]]}
+        go_on.wait(5)
+        yield {'type': 'done', 'result': pipeline.TraceResult(width=image.width, height=image.height)}
+
+    monkeypatch.setattr(server, 'trace_steps', held)
+    app = server.create_app(SECRET, [ORIGIN])
+    request = httpx.Request(
+        'POST',
+        'http://trace.test/trace',
+        headers={'Authorization': f'Bearer {token()}', 'Accept': 'text/event-stream'},
+        files={'photo': ('p.jpg', jpeg(), 'image/jpeg')},
+    )
+    body = request.read()
+    scope = {
+        'type': 'http',
+        'asgi': {'version': '3.0'},
+        'http_version': '1.1',
+        'method': 'POST',
+        'scheme': 'http',
+        'path': '/trace',
+        'raw_path': b'/trace',
+        'query_string': b'',
+        'root_path': '',
+        'headers': [(k.lower().encode(), v.encode()) for k, v in request.headers.items()],
+        'client': ('127.0.0.1', 1),
+        'server': ('trace.test', 80),
+    }
+
+    async def run():
+        sent = asyncio.Queue()
+        asked = False
+
+        async def receive():
+            nonlocal asked
+            if asked:
+                await asyncio.Event().wait()  # The client stays connected.
+            asked = True
+            return {'type': 'http.request', 'body': body, 'more_body': False}
+
+        async def read(text):
+            message = await asyncio.wait_for(sent.get(), 5)
+            return text + message.get('body', b'').decode() if message['type'] == 'http.response.body' else text
+
+        task = asyncio.create_task(app(scope, receive, sent.put))
+        text = ''
+        while '"found"' not in text:
+            text = await read(text)
+        before = text
+        go_on.set()
+        await asyncio.wait_for(task, 5)
+        while not sent.empty():
+            text = await read(text)
+        return before, text
+
+    before, after = asyncio.run(run())
+    assert '"done"' not in before
+    assert '"done"' in after
 
 
 def test_ends_the_stream_with_an_error_when_the_trace_fails(monkeypatch):

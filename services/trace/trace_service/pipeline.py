@@ -121,13 +121,19 @@ def trace_steps(
     - `traced`: one for each box, in order, with the tool it gave, or None
       when the box held no tool.
     - `done`: the whole result, as `trace` returns it.
+
+    The result's `ms` counts only the time this generator runs, not the time
+    a slow reader keeps it waiting between steps.
     """
-    started = time.monotonic()
+    spent = 0.0
+    mark = time.monotonic()
     hints = hints or []
     area = check_inputs(image.width, image.height, region, hints)
     result = TraceResult(width=image.width, height=image.height)
     picked = geometry.pick_boxes(models.detect(image), hints, area)
+    spent += time.monotonic() - mark
     yield {'type': 'found', 'boxes': [list(box) for box, _ in picked]}
+    mark = time.monotonic()
     for index, (box, source) in enumerate(picked):
         x0, y0, x1, y1 = geometry.crop_box(box, image.width, image.height)
         field_ = models.refine(image.crop((x0, y0, x1, y1)))
@@ -139,8 +145,10 @@ def trace_steps(
         ):
             tool = TracedTool(outline=ring.outline, holes=ring.holes, source=source)
             result.tools.append(tool)
+        spent += time.monotonic() - mark
         yield {'type': 'traced', 'index': index, 'count': len(picked), 'tool': tool}
-    result.ms = int((time.monotonic() - started) * 1000)
+        mark = time.monotonic()
+    result.ms = int((spent + time.monotonic() - mark) * 1000)
     yield {'type': 'done', 'result': result}
 
 
