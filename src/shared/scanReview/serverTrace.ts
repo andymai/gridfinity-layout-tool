@@ -10,10 +10,22 @@ import {
   type SceneShape,
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { TRACE_TOKEN_ENDPOINT } from './serverTraceConsent';
+import { TRACE_TOKEN_ENDPOINT, serverTraceAllowed } from './serverTraceConsent';
+import { postAndStream } from './traceStream';
 
-/** Longest wait, from the token to the outlines; past it the device traces. */
+/** Longest wait for the outlines, from the token on; the scan waits on it. */
 const SERVER_TRACE_TIMEOUT_MS = 30_000;
+
+/** A kept token goes with the photo only while it has this long left. */
+const ACCESS_MARGIN_MS = 60_000;
+
+const TOKEN_TIMEOUT_MS = 10_000;
+
+/** A GPU that starts cold can take most of a minute. */
+const WARM_TIMEOUT_MS = 90_000;
+
+/** A lost photo goes again only with at least this long left before the timeout. */
+const RETRY_FLOOR_MS = 15_000;
 
 /**
  * A phone photo goes at its own size; a larger one comes down to an edge that
@@ -33,7 +45,29 @@ const DEVICE_ONLY: ReadonlySet<SceneReference['kind']> = new Set(['baseplate', '
 interface Access {
   readonly token: string;
   readonly url: string;
+  readonly expiresAt: number;
 }
+
+/** A box in the canvas's pixels. */
+export interface TraceBox {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+}
+
+/** What the server is doing, for the scan to show as it happens. */
+export type ServerStep =
+  | { readonly kind: 'sending'; readonly fraction: number }
+  | { readonly kind: 'starting' }
+  | { readonly kind: 'finding' }
+  | { readonly kind: 'found'; readonly boxes: readonly TraceBox[] }
+  | {
+      readonly kind: 'traced';
+      readonly index: number;
+      readonly count: number;
+      readonly outline: readonly Point[] | null;
+    };
 
 interface Reply {
   readonly width: number;
@@ -44,10 +78,77 @@ interface Reply {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-function accessFrom(body: unknown): Access | null {
+/** The token kept from waking the server, for the next photo. */
+let kept: Access | null = null;
+
+const fresh = (access: Access | null): access is Access =>
+  access !== null && access.expiresAt - Date.now() > ACCESS_MARGIN_MS;
+
+async function requestAccess(): Promise<Access | null> {
+  const granted = await fetch(TRACE_TOKEN_ENDPOINT, {
+    method: 'POST',
+    signal: timeoutSignal(TOKEN_TIMEOUT_MS),
+  });
+  if (granted.status !== 201) return null;
+  const body: unknown = await granted.json();
   if (!isRecord(body)) return null;
-  const { token, url } = body;
-  return typeof token === 'string' && typeof url === 'string' ? { token, url } : null;
+  const { token, url, expiresInSeconds } = body;
+  if (typeof token !== 'string' || typeof url !== 'string') return null;
+  const seconds = typeof expiresInSeconds === 'number' ? expiresInSeconds : 0;
+  return { token, url, expiresAt: Date.now() + seconds * 1000 };
+}
+
+/** A token that has not carried a photo: the one kept from waking, or a new one. */
+/** A wake-up's token on its way; set from the start of the wake-up. */
+let arriving: Promise<Access | null> | null = null;
+
+async function takeAccess(): Promise<Access | null> {
+  // A photo that comes while a wake-up asks for its token carries that token.
+  if (arriving) await arriving;
+  const access = kept;
+  kept = null;
+  return fresh(access) ? access : requestAccess();
+}
+
+let warming: Promise<void> | null = null;
+
+/**
+ * Wakes the trace server when a scan opens, if the reader allowed it, so a
+ * GPU is up by the time the photo comes. The token it takes carries that
+ * photo, so a scan still costs one token.
+ */
+export function warmServerTrace(): Promise<void> {
+  warming ??= wake().finally(() => {
+    warming = null;
+  });
+  return warming;
+}
+
+async function wake(): Promise<void> {
+  arriving = wakeToken();
+  const access = await arriving;
+  arriving = null;
+  if (!access) return;
+  try {
+    await fetch(access.url.replace(/\/trace$/, '/warm'), {
+      headers: { Authorization: `Bearer ${access.token}` },
+      signal: timeoutSignal(WARM_TIMEOUT_MS),
+    });
+  } catch {
+    // A server that does not wake is woken by the photo, or the device traces.
+  }
+}
+
+/** The token a wake-up keeps for the next photo; null when it takes none. Never rejects. */
+async function wakeToken(): Promise<Access | null> {
+  try {
+    if (fresh(kept) || !(await serverTraceAllowed())) return null;
+    const access = await requestAccess();
+    if (access) kept = access;
+    return access;
+  } catch {
+    return null;
+  }
 }
 
 function ringFrom(value: unknown, scale: Point): Point[] | null {
@@ -103,38 +204,77 @@ function hintBoxes(
   return boxes;
 }
 
+/** One streamed event as a step for the scan, in the canvas's pixels; null for one it does not show. */
+function stepFrom(event: Record<string, unknown>, down: Point): ServerStep | null {
+  switch (event.type) {
+    case 'started':
+      return { kind: 'finding' };
+    case 'found': {
+      if (!Array.isArray(event.boxes)) return null;
+      const boxes: TraceBox[] = [];
+      for (const box of event.boxes) {
+        if (!Array.isArray(box) || box.length !== 4) return null;
+        const [x0, y0, x1, y1] = box as unknown[];
+        if (![x0, y0, x1, y1].every((v) => typeof v === 'number' && Number.isFinite(v)))
+          return null;
+        boxes.push({
+          x0: (x0 as number) * down.x,
+          y0: (y0 as number) * down.y,
+          x1: (x1 as number) * down.x,
+          y1: (y1 as number) * down.y,
+        });
+      }
+      return { kind: 'found', boxes };
+    }
+    case 'traced': {
+      const { index, count, tool } = event;
+      if (typeof index !== 'number' || typeof count !== 'number') return null;
+      const outline = isRecord(tool) ? ringFrom(tool.outline, down) : null;
+      return { kind: 'traced', index, count, outline };
+    }
+    default:
+      return null;
+  }
+}
+
 /**
  * The tools in the photo behind `canvas`, as the GPU trace service outlines
- * them from the full-resolution original, in the canvas's pixels.
+ * them from the full-resolution original, in the canvas's pixels. `onStep`
+ * hears each step as the server takes it.
  *
  * The photo goes upright, without the metadata that can tell where and when
- * it was taken. Null on any failure, and the caller traces on the device: no
+ * it was taken. Null on any failure, and the device's trace stands: no
  * original kept for the canvas, a reference the service is not used for, a
- * photo the browser cannot redraw, a refused token, an error or a timeout, no
- * tool found, or a reply for a photo of another size.
+ * photo the browser cannot redraw, a refused token, an error, an abort or the
+ * timeout, no tool found, or a reply for a photo of another size.
  *
- * `hints` are the colour pass's tools; `reference` sets the region searched.
+ * `hints` are the device trace's tools; `reference` sets the region searched.
  */
 export async function outlinesFromServer(
   canvas: HTMLCanvasElement,
   hints: readonly SceneShape[],
   reference: SceneReference | null,
-  options: SceneTraceOptions
+  options: SceneTraceOptions,
+  onStep: (step: ServerStep) => void = () => {},
+  signal?: AbortSignal
 ): Promise<FinishedOutline[] | null> {
   if (reference && DEVICE_ONLY.has(reference.kind)) return null;
   const photo = decodedPhoto(canvas);
   if (!photo) return null;
   try {
     const upright = await downscalePhoto(photo.blob, UPLOAD_LIMITS);
-    if (!isOk(upright)) return null;
+    if (!isOk(upright) || signal?.aborted) return null;
     const sent = { width: upright.value.width, height: upright.value.height };
-    const signal = timeoutSignal(SERVER_TRACE_TIMEOUT_MS);
-    const granted = await fetch(TRACE_TOKEN_ENDPOINT, { method: 'POST', signal });
-    if (granted.status !== 201) return null;
-    const access = accessFrom(await granted.json());
+    const access = await takeAccess();
     if (!access) return null;
+    if (signal?.aborted) {
+      // Not spent, so the next photo can carry it.
+      kept ??= access;
+      return null;
+    }
 
     const up = { x: sent.width / canvas.width, y: sent.height / canvas.height };
+    const down = { x: 1 / up.x, y: 1 / up.y };
     const form = new FormData();
     form.append('photo', new Blob([upright.value.bytes], { type: 'image/jpeg' }), 'photo.jpg');
     const region = traceRegion(reference, options);
@@ -142,16 +282,45 @@ export async function outlinesFromServer(
     const boxes = hintBoxes(hints, up, sent);
     if (boxes.length > 0) form.append('hints', JSON.stringify(boxes));
 
-    const traced = await fetch(access.url, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${access.token}` },
-      body: form,
-      signal,
-    });
-    if (!traced.ok) return null;
-    const reply = replyFrom(await traced.json(), canvas);
-    if (!reply || reply.width !== sent.width || reply.height !== sent.height) return null;
-    return reply.outlines.length > 0 ? reply.outlines : null;
+    let reply: Reply | null = null;
+    // An object, so the check after the await sees what the callbacks set.
+    const seen = { started: false };
+    const deadline = Date.now() + SERVER_TRACE_TIMEOUT_MS;
+    const send = () => {
+      onStep({ kind: 'sending', fraction: 0 });
+      return postAndStream(
+        access.url,
+        access.token,
+        form,
+        {
+          onUpload: (loaded, total) => {
+            if (seen.started) return;
+            onStep({ kind: 'sending', fraction: total > 0 ? loaded / total : 0 });
+            if (loaded >= total) onStep({ kind: 'starting' });
+          },
+          onEvent: (event) => {
+            if (!isRecord(event)) return;
+            if (event.type === 'started') seen.started = true;
+            if (event.type === 'done') {
+              reply = replyFrom(event, canvas);
+              return;
+            }
+            const step = stepFrom(event, down);
+            if (step) onStep(step);
+          },
+        },
+        { timeoutMs: Math.max(0, deadline - Date.now()), signal }
+      );
+    };
+    let end = await send();
+    // A photo the network lost before the service took it left the token
+    // unspent, so it goes once more: a GPU taking its snapshot can drop one.
+    if (end === 'lost' && !seen.started && deadline - Date.now() > RETRY_FLOOR_MS)
+      end = await send();
+    const result = reply as Reply | null;
+    if (end !== 'done' || !result || result.width !== sent.width) return null;
+    if (result.height !== sent.height) return null;
+    return result.outlines.length > 0 ? result.outlines : null;
   } catch {
     return null;
   }

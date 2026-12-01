@@ -11,6 +11,9 @@ const consent = vi.hoisted(() => ({
   setAnswer: vi.fn(),
 }));
 
+const warm = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../../serverTrace', () => ({ warmServerTrace: warm }));
+
 vi.mock('../../serverTraceConsent', () => ({
   serverTraceUnasked: () => Promise.resolve(consent.unasked && consent.answer === null),
   checkServerTraceDoor: () => Promise.resolve(consent.door),
@@ -54,6 +57,13 @@ beforeEach(() => {
 });
 
 describe('useServerTraceAsk', () => {
+  it('wakes the trace server once, when the scan opens', () => {
+    warm.mockClear();
+    const { rerender } = render(<Scan onGo={() => {}} />);
+    rerender(<Scan onGo={() => {}} />);
+    expect(warm).toHaveBeenCalledTimes(1);
+  });
+
   it('asks before the first upload, and goes on with the answer kept', async () => {
     const onGo = vi.fn();
     render(<Scan onGo={onGo} />);
@@ -95,6 +105,19 @@ describe('useServerTraceAsk', () => {
     await settle();
     expect(consent.setAnswer).not.toHaveBeenCalled();
     expect(onGo).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['wakes the trace server again on a yes', 'scan.serverTrace.ask.allow', 2],
+    ['does not on a no', 'scan.serverTrace.ask.deny', 1],
+  ])('%s', async (_, button, wakes) => {
+    warm.mockClear();
+    render(<Scan onGo={() => {}} />);
+    fireEvent.click(screen.getByText('scan'));
+    await settle();
+    fireEvent.click(screen.getByText(button));
+    await settle();
+    expect(warm).toHaveBeenCalledTimes(wakes);
   });
 
   it('keeps a no as well', async () => {
