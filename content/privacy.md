@@ -7,7 +7,7 @@ schema: Article
 
 # Privacy Policy
 
-**Last updated:** November 2026
+**Last updated:** December 2026
 
 Gridfinity Layout Tool is a free, open-source web application maintained by Andy Aragon. This policy explains what data we collect and how we use it.
 
@@ -46,7 +46,9 @@ The docs have Ask AI, a chat that answers questions about the app. Where it is a
 
 Ask AI can read your saved layouts, your bin designs and your printer settings, but only when you allow it. In the app, you can also add a photo to a question. Your browser first makes the photo smaller and removes the data that can tell where and when it was taken. The photo goes to Anthropic with that question only. Other data that you share goes with each later question of the same chat. We keep no copy of either.
 
-If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer can quote it. With analytics disabled, Ask AI sends no questions, answers or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
+If analytics is enabled, the question and the answer also go to PostHog, so we can check the quality of the answers. What Ask AI gave each tool goes there too, such as a page to read or the changes that it proposes. The server takes the ID of a layout or a design out of each tool input. Your thumbs up or down and a random chat ID go there too. PostHog gets no photo and no copy of what Ask AI read, but an answer or a tool input can quote it.
+
+With analytics disabled, Ask AI sends no questions, answers, tool inputs or feedback to PostHog. When an answer fails, the server still writes an error log (see Server Error Logs below). The log holds the error message but not your question or the answer.
 
 ### Page View Counts
 
@@ -198,7 +200,7 @@ You can:
 - **Analytics:** Retained by PostHog per their data retention policy
 - **Page view counts:** Retained by Vercel per their data retention policy
 - **Server error logs:** 14 days, then PostHog deletes them
-- **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions and answers per its policy if analytics is enabled
+- **Ask AI questions, shared data and photos:** We keep no copy. Anthropic retains them per its policy, and PostHog retains the questions, answers and tool inputs per its policy if analytics is enabled
 - **Product email address:** Kept in PostHog for each browser where you turned product emails on, until you turn them off, turn analytics off or sign out in that browser. After you delete your account, each browser removes it the next time you open the app there
 - **Account session cookies:** 30 days from sign-in
 - **Account profile (name, email, provider account ID):** 1 year, refreshed on every sign-in. Profiles for accounts that don't sign in for a year are automatically deleted

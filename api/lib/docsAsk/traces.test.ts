@@ -76,6 +76,67 @@ describe('Ask AI traces', () => {
     });
   });
 
+  it('sends what each tool call of a round asked, beside its text', () => {
+    const input = { summary: 'Add a pen bin', changes: [{ op: 'add', width: 1, depth: 3 }] };
+    const round = trace.generations[0];
+    sendAskTrace({
+      ...trace,
+      door: 'app',
+      generations: [
+        { ...round, text: 'Here is a bin.', toolCalls: [{ name: 'propose_changes', input }] },
+        round,
+      ],
+    });
+    expect(bodies[0]?.properties).toMatchObject({
+      docs_ask_tool_calls: ['propose_changes'],
+      $ai_output_choices: [
+        {
+          role: 'assistant',
+          content: [
+            { type: 'text', text: 'Here is a bin.' },
+            { type: 'function', function: { name: 'propose_changes', arguments: input } },
+          ],
+        },
+      ],
+    });
+    expect(bodies[1]?.properties.$ai_output_choices).toEqual([
+      { role: 'assistant', content: 'Layers stack bins.' },
+    ]);
+  });
+
+  it("keeps a layout's or a design's id out of a call's input", () => {
+    const round = trace.generations[0];
+    sendAskTrace({
+      ...trace,
+      door: 'app',
+      generations: [
+        {
+          ...round,
+          text: '',
+          toolCalls: [
+            { name: 'read_my_layout', input: { layoutId: 'share-key-1' } },
+            { name: 'read_my_design', input: { designId: 'design-key-1' } },
+            { name: 'read_my_layout', input: { id: 'share-key-2' } },
+          ],
+        },
+      ],
+    });
+    const sent = JSON.stringify(bodies);
+    expect(sent).not.toContain('share-key-1');
+    expect(sent).not.toContain('design-key-1');
+    expect(sent).not.toContain('share-key-2');
+    expect(bodies[0]?.properties.$ai_output_choices).toEqual([
+      {
+        role: 'assistant',
+        content: [
+          { type: 'function', function: { name: 'read_my_layout', arguments: { layoutId: 'id' } } },
+          { type: 'function', function: { name: 'read_my_design', arguments: { designId: 'id' } } },
+          { type: 'function', function: { name: 'read_my_layout', arguments: { id: 'id' } } },
+        ],
+      },
+    ]);
+  });
+
   it('marks the trace and each of its generations when staff mode answered', () => {
     sendAskTrace({ ...trace, door: 'app', staff: true });
     expect(bodies.map((body) => body.event)).toEqual(['$ai_generation', '$ai_trace']);

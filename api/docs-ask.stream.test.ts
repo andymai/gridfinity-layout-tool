@@ -202,7 +202,7 @@ const generation = {
   firstTokenSeconds: null,
   stopReason: 'tool_use',
   text: '',
-  toolCalls: ['read_my_layout'],
+  toolCalls: [{ name: 'read_my_layout', input: {} }],
 };
 
 describe('docs-ask streaming', () => {
