@@ -10,6 +10,7 @@ import {
   sameReference,
   seededAgrees,
   segmentAt,
+  sizedShape,
   traceScene,
   traceSceneSegmented,
   wideHoles,
@@ -131,12 +132,7 @@ function withReach(
   if (!seededAgrees(colour, shape)) return shape;
   const joined = withLostReach(colour.imagePoints, shape.imagePoints);
   if (!joined) return shape;
-  const sized = withReference(
-    { ...redrawn, shapes: [{ ...shape, imagePoints: joined, outputPoints: joined }] },
-    redrawn.reference,
-    options
-  );
-  return sized.shapes[0] ?? shape;
+  return sizedShape({ ...shape, imagePoints: joined }, redrawn.reference, options);
 }
 
 /**

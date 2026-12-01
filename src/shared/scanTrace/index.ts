@@ -5,6 +5,7 @@ export {
   detectCard,
   detectReference,
   sameReference,
+  sizedShape,
   withCardSize,
   withReference,
   wideHoles,

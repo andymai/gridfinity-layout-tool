@@ -130,7 +130,8 @@ the table around a sheet never reads as a tool. MediaPipe's **Interactive Segmen
 ("Magic Touch", on-device) then redraws each tool from a seed inside it (`interiorSeed`),
 and `refineScene.ts` keeps a redraw only where it agrees with the colour outline. Agreement
 is by area, so a redraw of a handle alone passes; `withLostReach` joins back any long thin
-part it dropped that makes the tool longer, such as a shaft, but not a shadow along its side. A tap
+part it dropped that makes the tool longer, such as a shaft. A shadow along its side stays
+out, but a hard shadow cast lengthwise off an end can join. A tap
 redraws, or adds, the tool under it. `@/shared/scanReview` runs these passes for the phone and the desktop alike. Holes are found from the
 same mask (background regions that never reach the frame's edge) and shown only
 while the review's Keep holes switch is on; a tool lying in a hole is flagged

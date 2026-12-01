@@ -470,6 +470,32 @@ function sized(
 }
 
 /**
+ * One outline in image pixels, sized by `reference` as a fresh trace sizes it.
+ * Unlike `withReference`, it keeps an outline that lies over the reference,
+ * as every tool on a baseplate does.
+ */
+export function sizedShape(
+  shape: SceneShape,
+  reference: SceneReference | null,
+  options: SceneTraceOptions = {}
+): SceneShape {
+  const [sizedOne] = sized(
+    [
+      {
+        imagePoints: shape.imagePoints,
+        holes: (shape.holes ?? []).map((h) => h.imagePoints),
+        inHole: shape.inHole === true,
+        underStrip: shape.underStrip === true,
+        offSheet: shape.offSheet === true,
+      },
+    ],
+    reference,
+    options
+  ).shapes;
+  return sizedOne;
+}
+
+/**
  * `scene` sized by a different reference, its outlines otherwise kept, so a
  * tool the user removed stays removed. An outline lying on the new reference
  * goes: it was that card, traced as a tool while another object was taken

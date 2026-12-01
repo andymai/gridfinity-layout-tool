@@ -134,6 +134,49 @@ describe('traceAll', () => {
     expect(traced.value.scene.shapes).toHaveLength(1);
   });
 
+  it('keeps the shaft of a tool lying on a baseplate, over the reference itself', async () => {
+    const screwdriver = [
+      { x: 10, y: 25 },
+      { x: 45, y: 25 },
+      { x: 45, y: 38 },
+      { x: 95, y: 38 },
+      { x: 95, y: 42 },
+      { x: 45, y: 42 },
+      { x: 45, y: 55 },
+      { x: 10, y: 55 },
+    ];
+    // One baseplate cell under the whole frame, so every tool lies over it.
+    const cell = [
+      { x: 0, y: 0 },
+      { x: W, y: 0 },
+      { x: W, y: H },
+      { x: 0, y: H },
+    ];
+    const baseplate = {
+      kind: 'baseplate',
+      fit: { cells: [{ outline: cell }], homography: [1, 0, 0, 0, 1, 0, 0, 0, 1], rmsMm: 0 },
+    } as unknown as SceneReference;
+    const onPlate = (shapes: SceneShape[]): SceneTrace => ({
+      shapes,
+      units: 'mm',
+      card: null,
+      grid: null,
+      reference: baseplate,
+    });
+    mockTrace.mockReturnValue(
+      ok(onPlate([{ imagePoints: screwdriver, outputPoints: screwdriver }]))
+    );
+    mockTraceSegmented.mockReturnValue(ok(onPlate([box(11, 26, 44, 54)])));
+
+    const traced = await traceAll(CANVAS, IMAGE, {});
+
+    expect(traced.ok).toBe(true);
+    if (!traced.ok) return;
+    const [tool] = traced.value.scene.shapes;
+    expect(Math.max(...tool.imagePoints.map((p) => p.x))).toBeCloseTo(95, 0);
+    expect(Math.max(...tool.outputPoints.map((p) => p.x))).toBeCloseTo(95, 0);
+  });
+
   it('joins nothing onto a redraw that grabbed a neighbour, which it still leaves out', async () => {
     // A long thin tool, and a redraw that crosses only its top.
     const found = scene([box(10, 10, 20, 75)]);
