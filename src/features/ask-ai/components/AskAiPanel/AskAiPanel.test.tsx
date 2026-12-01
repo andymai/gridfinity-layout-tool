@@ -150,7 +150,7 @@ describe('AskAiPanel', () => {
     expect(field).toHaveFocus();
   });
 
-  it('holds the replies while a photo waits in the composer, and turns them off while the panel cannot send', async () => {
+  it('holds the replies while a photo waits in the composer or the panel rests', async () => {
     render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
     fetchMock.mockResolvedValueOnce(
       sse([
@@ -173,7 +173,7 @@ describe('AskAiPanel', () => {
     expect(group()).toBeNull();
     act(() => useAskAiPhoto.setState({ preparing: false }));
     act(() => useAskAiStore.setState({ resting: true }));
-    expect(screen.getByRole('button', { name: 'Flat' })).toBeDisabled();
+    expect(group()).toBeNull();
   });
 
   it('offers starter questions in an empty chat', () => {

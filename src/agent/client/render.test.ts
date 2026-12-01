@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { answerReplies, answerSegments, docsPath, plainAnswer, replyQuestion } from './render';
 import type { ShowMe } from './render';
+import { timeLimitMs } from '@/test/timeLimit';
 
 const isCapture = (id: string): boolean => id.startsWith('shot');
 const html = (text: string, streaming = false): string =>
@@ -119,12 +120,14 @@ describe('quick replies', () => {
       'Large [L]',
     ]);
     expect(answerReplies('Size?\n[[reply:A]] or [[reply:B]]\n[[reply:C]]')).toEqual([]);
+    expect(html('Or [[reply:Small [S]]] or [[reply:B]] here.')).toBe('<p>Or or here.</p>\n');
+    expect(plainAnswer('Or [[reply:Small [S]]] here.')).toBe('Or here.');
   });
 
   it('reads a long run of spaces in a line at once', () => {
     const start = performance.now();
     expect(answerReplies(`${' '.repeat(100_000)}x`)).toEqual([]);
-    expect(performance.now() - start).toBeLessThan(200);
+    expect(performance.now() - start).toBeLessThan(timeLimitMs(200));
   });
 
   it('hides a reply line while it streams, in a list or with a bracket', () => {

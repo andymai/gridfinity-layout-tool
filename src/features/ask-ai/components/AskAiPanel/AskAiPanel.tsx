@@ -423,8 +423,8 @@ export function AskAiPanel({
               showMode={mixedModes}
               toolMode={mode}
               last={i === chat.exchanges.length - 1}
-              onReply={composerFree ? reply : undefined}
-              replyDisabled={working || resting}
+              onReply={composerFree && !resting ? reply : undefined}
+              replyDisabled={working}
               plans={plans}
               showMe={showMe}
               onShowMe={showControl}

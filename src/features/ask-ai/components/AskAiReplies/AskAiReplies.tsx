@@ -7,7 +7,7 @@ export interface AskAiRepliesProps {
   /** The question that the replies answer, when the answer asks one. */
   readonly question: string | null;
   readonly onReply: (reply: string) => void;
-  /** The panel cannot send now: it condenses the chat, answers, or rests. */
+  /** The panel cannot send now: it condenses the chat or answers. */
   readonly disabled?: boolean;
 }
 

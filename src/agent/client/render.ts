@@ -19,7 +19,7 @@ const REPLY_LINE = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:(.*)\]\]\s*$/;
 // A reply line that still streams: a bracket inside it would end OPEN_MARKER early.
 const OPEN_REPLY_LINE = /(^|\n)\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:[^\n]*$/;
 // A reply taps only from a line of its own, so a marker inside a line is dropped.
-const REPLY_INLINE = / ?\[\[reply:[^\]]*\]\]/g;
+const REPLY_INLINE = / ?\[\[reply:[^\n]*?\]\](?!\])/g;
 const MAX_REPLIES = 4;
 const MAX_REPLY_CHARS = 80;
 const MAX_QUESTION_CHARS = 120;
