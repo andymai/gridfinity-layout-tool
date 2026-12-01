@@ -56,6 +56,7 @@ import { dividerRailBlocks } from '@/shared/utils/dividerRailPlan';
 import { lipGapRailBlocks, lipGaps, polygonLipGaps } from '@/shared/utils/lipGapPlan';
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
 import { matchingTrayParams } from '@/features/bin-designer/utils/matchingTray';
+import { paramsWithStyle } from '@/features/bin-designer/utils/paramWrite';
 import { lidWallBottomZ } from '@/features/bin-designer/components/preview/LidMesh/lidAnchorZ';
 import { lidCutoutsAllowed } from '@/shared/utils/lidCutoutPlan';
 import { MAGNET_DIAMETER_STEP_MM, snapMagnetDiameter } from '@/shared/utils/magnetDiameter';
@@ -770,6 +771,11 @@ export function useLidSection() {
           if (topOffset !== null) updateCutoutConfig({ topOffset });
           return;
         }
+        // Through the interior picker's own write, so the constraint engine
+        // leaves the slotted style as the picker does.
+        case 'slideSlotConflict':
+          setParams(paramsWithStyle(params, 'standard'));
+          return;
         // Through the picker's own write so the grid-only options (magnet
         // pockets, lip-only, separate plate) are cleared with the grid.
         case 'hingeStackableTop':
@@ -794,6 +800,7 @@ export function useLidSection() {
     [
       params,
       setParam,
+      setParams,
       setTopSurface,
       updateBase,
       updateCutoutConfig,
