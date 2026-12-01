@@ -123,11 +123,11 @@ export async function outlinesFromServer(
   if (reference && DEVICE_ONLY.has(reference.kind)) return null;
   const photo = decodedPhoto(canvas);
   if (!photo) return null;
-  const signal = AbortSignal.timeout(SERVER_TRACE_TIMEOUT_MS);
   try {
     const upright = await downscalePhoto(photo.blob, UPLOAD_LIMITS);
     if (!isOk(upright)) return null;
     const sent = { width: upright.value.width, height: upright.value.height };
+    const signal = AbortSignal.timeout(SERVER_TRACE_TIMEOUT_MS);
     const granted = await fetch(TRACE_TOKEN_ENDPOINT, { method: 'POST', signal });
     if (granted.status !== 201) return null;
     const access = accessFrom(await granted.json());

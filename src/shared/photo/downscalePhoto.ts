@@ -1,8 +1,9 @@
 /**
  * A photo made ready to send: turned upright by its EXIF orientation, scaled
- * to at most 1568 px on the long edge, and encoded as a JPEG under 1.5 MB
- * with no metadata left in it, so where and when it was taken never leaves
- * the device. The browser decodes and encodes; everything else is plain code.
+ * to fit its `PhotoLimits` (by default 1568 px on the long edge and under
+ * 1.5 MB), and encoded as a JPEG with no metadata left in it, so where and
+ * when it was taken never leaves the device. The browser decodes and encodes;
+ * everything else is plain code.
  */
 
 import { err, ok, type Result } from '@/core/result';

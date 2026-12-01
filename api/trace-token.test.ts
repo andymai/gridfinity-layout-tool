@@ -75,7 +75,7 @@ describe('trace-token', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('rejects methods other than GET and POST with 405', async () => {
+  it('rejects unsupported methods with 405', async () => {
     expect((await handle('PUT'))._status).toBe(405);
   });
 

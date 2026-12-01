@@ -57,15 +57,20 @@ describe('server trace consent', () => {
     expect(later.useServerTrace.getState().answer).toBe('declined');
   });
 
-  it('sends a scan to the server only with the switch on and a yes', async () => {
+  it('sends a scan to the server only with the switch on, a yes and the server on', async () => {
+    fetchMock.mockResolvedValue(door(true));
     const consent = await load({ [KEY]: 'allowed' });
-    expect(consent.serverTraceAllowed()).toBe(true);
+    expect(await consent.serverTraceAllowed()).toBe(true);
     flags.on = false;
-    expect(consent.serverTraceAllowed()).toBe(false);
+    expect(await consent.serverTraceAllowed()).toBe(false);
     flags.on = true;
     consent.forgetServerTraceAnswer();
-    expect(consent.serverTraceAllowed()).toBe(false);
+    expect(await consent.serverTraceAllowed()).toBe(false);
     expect(globalThis.localStorage.getItem(KEY)).toBeNull();
+
+    fetchMock.mockResolvedValue(door(false));
+    const closed = await load({ [KEY]: 'allowed' });
+    expect(await closed.serverTraceAllowed()).toBe(false);
   });
 
   it('asks while the server is up and no answer is kept', async () => {

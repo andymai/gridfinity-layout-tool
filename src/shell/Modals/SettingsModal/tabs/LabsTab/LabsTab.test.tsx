@@ -162,6 +162,20 @@ describe('LabsTab', () => {
     expect(screen.getByText('labs.serverTrace.name')).toBeInTheDocument();
   });
 
+  it('keeps the server trace card while its switch is on, so it can be turned off', () => {
+    trace.door = false;
+    mockFeatures.toggleable = [
+      {
+        id: 'server_trace',
+        titleKey: 'labs.serverTrace.name',
+        descriptionKey: 'labs.serverTrace.description',
+      },
+    ];
+    mockEnabledFeatures.server_trace = true;
+    render(<LabsTab />);
+    expect(screen.getByText('labs.serverTrace.name')).toBeInTheDocument();
+  });
+
   it('forgets the upload answer when the server trace switch goes off, not on', () => {
     trace.door = true;
     mockFeatures.toggleable = [

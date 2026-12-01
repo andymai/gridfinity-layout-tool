@@ -15,7 +15,8 @@ vi.mock('@/i18n', () => ({
     if (params) {
       return `${key}:${JSON.stringify(params)}`;
     }
-    return key;
+    // One key reads as a translation, so a test can tell it from the raw key.
+    return key === 'labs.serverTrace.warning' ? 'Avertissement traduit' : key;
   },
 }));
 
@@ -101,7 +102,7 @@ describe('FeatureCard', () => {
     };
 
     render(<FeatureCard feature={translated} isEnabled={false} onToggle={mockToggle} />);
-    expect(screen.getByText('labs.serverTrace.warning')).toBeInTheDocument();
+    expect(screen.getByText('Avertissement traduit')).toBeInTheDocument();
   });
 
   it('shows warning for high risk features', () => {

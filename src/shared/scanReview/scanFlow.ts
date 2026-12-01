@@ -76,7 +76,7 @@ export async function traceAll(
 ): Promise<Result<TracedScene, 'noObject'>> {
   const found = reference === undefined ? detectReference(image, options) : reference;
   const classical = traceScene(image, options, found);
-  if (serverTraceAllowed()) {
+  if (await serverTraceAllowed()) {
     const colour = isOk(classical) ? classical.value.shapes : [];
     const served = await servedScene(
       canvas,

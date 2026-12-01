@@ -78,9 +78,15 @@ export function forgetServerTraceAnswer(): void {
   useServerTrace.getState().setAnswer(null);
 }
 
-/** The next scan goes to the server: the Labs switch is on and the reader said yes. */
-export function serverTraceAllowed(): boolean {
-  return isFeatureEnabled('server_trace') && useServerTrace.getState().answer === 'allowed';
+/**
+ * The next scan goes to the server: the Labs switch is on, the reader said
+ * yes, and the server is on. The same door decides the line that says so.
+ */
+export async function serverTraceAllowed(): Promise<boolean> {
+  if (!isFeatureEnabled('server_trace') || useServerTrace.getState().answer !== 'allowed') {
+    return false;
+  }
+  return checkServerTraceDoor();
 }
 
 /** A scan must ask before it uploads: the switch is on, the server is up and no answer is kept. */

@@ -12,7 +12,7 @@ const consent = vi.hoisted(() => ({
 }));
 
 vi.mock('../../serverTraceConsent', () => ({
-  serverTraceUnasked: () => Promise.resolve(consent.unasked),
+  serverTraceUnasked: () => Promise.resolve(consent.unasked && consent.answer === null),
   checkServerTraceDoor: () => Promise.resolve(consent.door),
   useServerTrace: Object.assign(
     (selector: (state: { answer: typeof consent.answer; door: boolean | null }) => unknown) =>
@@ -20,7 +20,10 @@ vi.mock('../../serverTraceConsent', () => ({
     { getState: () => ({ setAnswer: consent.setAnswer }) }
   ),
 }));
-vi.mock('@/shared/hooks/useFeatureFlag', () => ({ useFeatureFlag: () => consent.flag }));
+vi.mock('@/shared/hooks/useFeatureFlag', () => ({
+  useFeatureFlag: () => consent.flag,
+  isFeatureEnabled: () => consent.flag,
+}));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 function Scan({ onGo }: { readonly onGo: () => void }) {
@@ -44,7 +47,10 @@ beforeEach(() => {
   consent.flag = true;
   consent.answer = null;
   consent.door = true;
-  consent.setAnswer.mockClear();
+  consent.setAnswer.mockReset();
+  consent.setAnswer.mockImplementation((answer: 'allowed' | 'declined' | null) => {
+    consent.answer = answer;
+  });
 });
 
 describe('useServerTraceAsk', () => {
@@ -63,6 +69,32 @@ describe('useServerTraceAsk', () => {
     expect(consent.setAnswer).toHaveBeenCalledWith('allowed');
     expect(onGo).toHaveBeenCalledTimes(1);
     expect(screen.queryByText('scan.serverTrace.ask.title')).not.toBeInTheDocument();
+  });
+
+  it('does not ask again once the answer is kept', async () => {
+    const onGo = vi.fn();
+    render(<Scan onGo={onGo} />);
+    fireEvent.click(screen.getByText('scan'));
+    await settle();
+    fireEvent.click(screen.getByText('scan.serverTrace.ask.allow'));
+    await settle();
+
+    fireEvent.click(screen.getByText('scan'));
+    await settle();
+    expect(screen.queryByText('scan.serverTrace.ask.title')).not.toBeInTheDocument();
+    expect(onGo).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps no answer when the switch went off while the question was open', async () => {
+    const onGo = vi.fn();
+    render(<Scan onGo={onGo} />);
+    fireEvent.click(screen.getByText('scan'));
+    await settle();
+    consent.flag = false;
+    fireEvent.click(screen.getByText('scan.serverTrace.ask.allow'));
+    await settle();
+    expect(consent.setAnswer).not.toHaveBeenCalled();
+    expect(onGo).toHaveBeenCalledTimes(1);
   });
 
   it('keeps a no as well', async () => {
@@ -112,9 +144,13 @@ describe('useServerTraceAsk', () => {
 });
 
 describe('useServerTraceUpload', () => {
-  it('says the photo goes to the server while the switch is on, the server is up and no no is kept', async () => {
+  it('says the photo goes to the server only with the switch on, the server up and a yes', async () => {
     const { rerender } = render(<Line />);
     await settle();
+    expect(screen.getByText('device')).toBeInTheDocument();
+
+    consent.answer = 'allowed';
+    rerender(<Line />);
     expect(screen.getByText('server')).toBeInTheDocument();
 
     consent.answer = 'declined';

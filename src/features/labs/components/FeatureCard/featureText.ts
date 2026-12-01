@@ -7,6 +7,6 @@ export function featureText(
   if (!('nameKey' in feature)) {
     return { name: feature.name, description: feature.description, warning: feature.warning };
   }
-  const warning = feature.warningKey ? t(feature.warningKey) : feature.warning;
+  const warning = feature.warningKey ? t(feature.warningKey) : undefined;
   return { name: t(feature.nameKey), description: t(feature.descriptionKey), warning };
 }

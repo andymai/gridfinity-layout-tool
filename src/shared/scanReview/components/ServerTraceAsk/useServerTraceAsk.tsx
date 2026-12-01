@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
+import { isFeatureEnabled, useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import {
   checkServerTraceDoor,
   serverTraceUnasked,
@@ -37,7 +37,8 @@ export function useServerTraceAsk(): {
 
   const onAnswer = useCallback((answer: ServerTraceAnswer | null) => {
     // Closed without an answer: this scan stays on the device, and the next one asks again.
-    if (answer) useServerTrace.getState().setAnswer(answer);
+    // A switch turned off meanwhile, in another tab, forgot the question with it.
+    if (answer && isFeatureEnabled('server_trace')) useServerTrace.getState().setAnswer(answer);
     setOpen(false);
     release.current?.();
     release.current = null;
@@ -53,5 +54,5 @@ export function useServerTraceUpload(): boolean {
   useEffect(() => {
     if (flag) void checkServerTraceDoor();
   }, [flag]);
-  return flag && door === true && answer !== 'declined';
+  return flag && door === true && answer === 'allowed';
 }

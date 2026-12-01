@@ -37,7 +37,8 @@ export function LabsTab() {
     void checkAskAiAvailability();
   }, []);
 
-  // The server trace card shows only while the trace server is on.
+  // The server trace card shows while the trace server is on, and while the
+  // switch is on, so it can always be turned off.
   const serverTraceDoor = useServerTrace((s) => s.door);
   useEffect(() => {
     void checkServerTraceDoor();
@@ -47,7 +48,7 @@ export function LabsTab() {
     (f) =>
       !KERNEL_FEATURE_IDS.some((id) => id === f.id) &&
       (f.id !== 'ask_ai' || askAiDoor) &&
-      (f.id !== 'server_trace' || serverTraceDoor === true)
+      (f.id !== 'server_trace' || serverTraceDoor === true || enabledFeatures.server_trace)
   );
 
   const toggle = (id: FeatureId) => {

@@ -16,6 +16,7 @@ interface TranslatedFeatureFlag extends FeatureFlagBase {
   nameKey: string;
   descriptionKey: string;
   warningKey?: string;
+  warning?: never;
 }
 
 export type FeatureFlag = EnglishFeatureFlag | TranslatedFeatureFlag;
