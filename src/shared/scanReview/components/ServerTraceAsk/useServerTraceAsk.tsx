@@ -46,7 +46,11 @@ export function useServerTraceAsk(): {
   const onAnswer = useCallback((answer: ServerTraceAnswer | null) => {
     // Closed without an answer: this scan stays on the device, and the next one asks again.
     // A switch turned off meanwhile, in another tab, forgot the question with it.
-    if (answer && isFeatureEnabled('server_trace')) useServerTrace.getState().setAnswer(answer);
+    if (answer && isFeatureEnabled('server_trace')) {
+      useServerTrace.getState().setAnswer(answer);
+      // The device traces first, so a GPU woken now gains that time.
+      if (answer === 'allowed') void warmServerTrace();
+    }
     setOpen(false);
     release.current?.();
     release.current = null;

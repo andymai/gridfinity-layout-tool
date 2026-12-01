@@ -53,23 +53,25 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-const start = (signal?: AbortSignal) => {
+const start = (signal?: AbortSignal, timeoutMs = 90_000) => {
   const events: unknown[] = [];
   const uploads: [number, number][] = [];
+  const form = new FormData();
   const done = postAndStream(
     'https://trace.example/trace',
     'tok',
-    new FormData(),
+    form,
     { onUpload: (loaded, total) => uploads.push([loaded, total]), onEvent: (e) => events.push(e) },
-    { timeoutMs: 90_000, signal }
+    { timeoutMs, signal }
   );
   const xhr = FakeXhr.last as FakeXhr;
-  return { done, xhr, events, uploads };
+  return { done, xhr, events, uploads, form };
 };
 
 describe('postAndStream', () => {
-  it('sends the token and asks for events', () => {
-    const { xhr } = start();
+  it('sends the photo with the token, and asks for events', () => {
+    const { xhr, form } = start();
+    expect(xhr.body).toBe(form);
     expect(xhr.method).toBe('POST');
     expect(xhr.url).toBe('https://trace.example/trace');
     expect(xhr.headers).toEqual({ Authorization: 'Bearer tok', Accept: 'text/event-stream' });
@@ -121,6 +123,12 @@ describe('postAndStream', () => {
     end(xhr);
     expect(await done).toBe(how);
     expect(events).toEqual([]);
+  });
+
+  it('sends nothing with no time left, since a timeout of 0 means none', async () => {
+    const { done, xhr } = start(undefined, 0);
+    expect(await done).toBe('timeout');
+    expect(xhr.body).toBeNull();
   });
 
   it('stops when the caller aborts', async () => {

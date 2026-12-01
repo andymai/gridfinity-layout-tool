@@ -107,6 +107,19 @@ describe('useServerTraceAsk', () => {
     expect(onGo).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['wakes the trace server again on a yes', 'scan.serverTrace.ask.allow', 2],
+    ['does not on a no', 'scan.serverTrace.ask.deny', 1],
+  ])('%s', async (_, button, wakes) => {
+    warm.mockClear();
+    render(<Scan onGo={() => {}} />);
+    fireEvent.click(screen.getByText('scan'));
+    await settle();
+    fireEvent.click(screen.getByText(button));
+    await settle();
+    expect(warm).toHaveBeenCalledTimes(wakes);
+  });
+
   it('keeps a no as well', async () => {
     const onGo = vi.fn();
     render(<Scan onGo={onGo} />);

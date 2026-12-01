@@ -62,6 +62,8 @@ export function postAndStream(
     xhr.ontimeout = () => resolve('timeout');
     xhr.onabort = () => resolve('aborted');
     if (options.signal?.aborted) return resolve('aborted');
+    // An XMLHttpRequest takes a timeout of 0 as none at all.
+    if (options.timeoutMs <= 0) return resolve('timeout');
     options.signal?.addEventListener('abort', () => xhr.abort(), { once: true });
     xhr.send(form);
   });
