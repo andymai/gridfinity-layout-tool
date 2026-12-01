@@ -169,6 +169,11 @@ describe('referenceBesideOutlines', () => {
     expect(referenceBesideOutlines(photo, tools, found).reference?.kind).toBe('card');
   });
 
+  it('keeps a card with only a speck on it, too small to be a tool', () => {
+    const tools = [{ contour: rect(100, 100, 105, 105) }, { contour: rect(250, 40, 300, 200) }];
+    expect(referenceBesideOutlines(photo, tools, found).reference?.kind).toBe('card');
+  });
+
   it('keeps a card that a tool only touches at its edge', () => {
     // The tool crosses the card's right edge, but neither lies on the other.
     const tools = [{ contour: rect(200, 40, 330, 200) }];

@@ -137,18 +137,19 @@ export function referenceBesideOutlines(
     x: quad.reduce((sum, p) => sum + p.x, 0) / quad.length,
     y: quad.reduce((sum, p) => sum + p.y, 0) / quad.length,
   };
-  const isCard = (outline: FinishedOutline): boolean => {
-    const ratio = polygonArea(outline.contour) / cardArea;
-    return (
-      pointInPolygon(seedOf(outline), quad) &&
-      ratio >= 1 / CARD_LIKE_AREA &&
-      ratio <= CARD_LIKE_AREA
-    );
-  };
-  const tools = outlines.filter((outline) => !isCard(outline));
-  const overlapped = tools.some(
-    (tool) => pointInPolygon(seedOf(tool), quad) || covers(tool, centre)
-  );
+  const minArea = options.minToolAreaPx ?? defaultMinArea(width, height);
+  const tools: FinishedOutline[] = [];
+  let overlapped = false;
+  for (const outline of outlines) {
+    const area = polygonArea(outline.contour);
+    const ratio = area / cardArea;
+    const onCard = pointInPolygon(seedOf(outline), quad);
+    // The card itself, traced as a tool too.
+    if (onCard && ratio >= 1 / CARD_LIKE_AREA && ratio <= CARD_LIKE_AREA) continue;
+    tools.push(outline);
+    // A speck too small to be a tool is no sign the card is something else.
+    if (area >= minArea && (onCard || covers(outline, centre))) overlapped = true;
+  }
   if (!overlapped) return { reference, outlines };
   const data = new Uint8Array(width * height);
   for (const tool of tools) {

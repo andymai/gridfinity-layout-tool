@@ -540,7 +540,7 @@ describe('ScanPage', () => {
       selectPhoto();
 
       await waitFor(() =>
-        expect(mockTrace).toHaveBeenLastCalledWith(IMAGE, { widthMm: 85.6, heightMm: 54.1 })
+        expect(mockTrace).toHaveBeenLastCalledWith(IMAGE, { widthMm: 85.6, heightMm: 54.1 }, null)
       );
       // The redraw is sized against the card the colour pass already found.
       await waitFor(() =>
