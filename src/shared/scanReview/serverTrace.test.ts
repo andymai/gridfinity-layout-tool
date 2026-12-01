@@ -361,6 +361,27 @@ describe('warmServerTrace', () => {
     await expect(client.warmServerTrace()).resolves.toBeUndefined();
   });
 
+  it('lets a photo that comes while the wake-up asks for its token carry that token', async () => {
+    let grant: (reply: Response) => void = () => {};
+    mocks.fetch
+      .mockImplementationOnce(() => new Promise<Response>((resolve) => (grant = resolve)))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const waking = client.warmServerTrace();
+    streams([done([tool(400, 300, 1200, 600)])]);
+    const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(mocks.post).not.toHaveBeenCalled();
+
+    grant(granted());
+
+    expect(await outlines).toHaveLength(1);
+    await waking;
+    expect(mocks.fetch.mock.calls.map(([url]) => String(url))).toEqual([
+      '/api/trace-token',
+      'https://trace.example/warm',
+    ]);
+  });
+
   it('wakes once for scans that open together', async () => {
     mocks.fetch
       .mockResolvedValueOnce(granted())

@@ -99,7 +99,12 @@ async function requestAccess(): Promise<Access | null> {
 }
 
 /** A token that has not carried a photo: the one kept from waking, or a new one. */
+/** A wake-up's token on its way; set from the start of the wake-up. */
+let arriving: Promise<Access | null> | null = null;
+
 async function takeAccess(): Promise<Access | null> {
+  // A photo that comes while a wake-up asks for its token carries that token.
+  if (arriving) await arriving;
   const access = kept;
   kept = null;
   return fresh(access) ? access : requestAccess();
@@ -120,17 +125,29 @@ export function warmServerTrace(): Promise<void> {
 }
 
 async function wake(): Promise<void> {
+  arriving = wakeToken();
+  const access = await arriving;
+  arriving = null;
+  if (!access) return;
   try {
-    if (fresh(kept) || !(await serverTraceAllowed())) return;
-    const access = await requestAccess();
-    if (!access) return;
-    kept = access;
     await fetch(access.url.replace(/\/trace$/, '/warm'), {
       headers: { Authorization: `Bearer ${access.token}` },
       signal: timeoutSignal(WARM_TIMEOUT_MS),
     });
   } catch {
     // A server that does not wake is woken by the photo, or the device traces.
+  }
+}
+
+/** The token a wake-up keeps for the next photo; null when it takes none. Never rejects. */
+async function wakeToken(): Promise<Access | null> {
+  try {
+    if (fresh(kept) || !(await serverTraceAllowed())) return null;
+    const access = await requestAccess();
+    if (access) kept = access;
+    return access;
+  } catch {
+    return null;
   }
 }
 
