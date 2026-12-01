@@ -1,0 +1,26 @@
+src/agent/client/render.ts
+  s_cbdce95362cca9::t_940c57076621a3 18-20,163-165
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.test.tsx
+  s_cbdce95362cca9::t_89f961e5abf9a2 56
+  s_cbdce95362cca9::t_940c57076621a3 144-146,153-176
+  s_cbdce95362cca9::t_363f30cdb5a5cb 177-178
+src/agent/client/render.test.ts
+  s_cbdce95362cca9::t_940c57076621a3 124-139
+  s_cbdce95362cca9::t_654387f425cc6d 123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "787faae0b49c6363a7500572e40c2cdac7797ce3",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "unknown"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
