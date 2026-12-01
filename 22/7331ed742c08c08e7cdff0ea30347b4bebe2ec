@@ -1,0 +1,39 @@
+src/features/bin-designer/components/TraceView/TraceView.test.tsx
+  s_cbdce95362cca9::t_76bf4e71fa5e89 5-6,43-53,101-102,123-143
+src/features/bin-designer/components/TraceView/TraceView.tsx
+  s_cbdce95362cca9::t_bd11b7eaf2fcd5 87-88,130,199
+src/features/bin-designer/components/TraceView/useTraceSession.test.ts
+  s_cbdce95362cca9::t_4df7f658b57939 407-408
+src/features/bin-designer/components/TraceView/useTraceSession.ts
+  s_cbdce95362cca9::t_74c0294fafaf91 219,475-479,491
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_cbdce95362cca9::t_3bedf49eb9e6fd 337-366
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_cbdce95362cca9::t_6b4cc51292c088 101,264-266
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.test.ts
+  s_cbdce95362cca9::t_361f2f25c77c29 200-201,204,206-209,216-222
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.ts
+  s_cbdce95362cca9::t_8a8e7fb2c6ba39 117-122,124-126,132-134,137,139-140
+src/shared/scanReview/components/ScanCaptureFlow/useScanSharpen.ts
+  s_cbdce95362cca9::t_478f71179e2ae7 12,24
+src/shared/scanReview/useServerSharpen.test.tsx
+  s_cbdce95362cca9::t_1dd6cfa400d32d 130-145
+src/shared/scanReview/useServerSharpen.ts
+  s_cbdce95362cca9::t_9266598630fa85 98-99,105,116-123,154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "227331ed742c08c08e7cdff0ea30347b4bebe2ec",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
