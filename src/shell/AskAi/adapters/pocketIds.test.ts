@@ -24,9 +24,12 @@ describe('stablePocketIds', () => {
     const kept = ids.rulesFor('old', base).newId();
     for (let call = 0; call < 50; call++) ids.rulesFor(`call-${call}`, base).newId();
     expect(ids.rulesFor('old', base).newId()).not.toBe(kept);
-    // A call that prepares again moves to the newest, so it keeps its ids.
+    // A call that prepares again moves to the newest, so it keeps its ids past
+    // 60 newer calls: 30 before it prepares again, and 30 after.
     const recent = ids.rulesFor('recent', base).newId();
-    for (let call = 0; call < 49; call++) ids.rulesFor(`more-${call}`, base).newId();
+    for (let call = 0; call < 30; call++) ids.rulesFor(`more-${call}`, base).newId();
+    expect(ids.rulesFor('recent', base).newId()).toBe(recent);
+    for (let call = 30; call < 60; call++) ids.rulesFor(`more-${call}`, base).newId();
     expect(ids.rulesFor('recent', base).newId()).toBe(recent);
   });
 });
