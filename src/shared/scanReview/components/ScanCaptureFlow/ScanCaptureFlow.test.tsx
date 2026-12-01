@@ -45,6 +45,16 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
 }));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
+// The question before a server upload: answered at once unless a test holds it.
+const serverAsk = vi.hoisted(() => ({
+  ask: vi.fn(() => Promise.resolve()),
+  upload: false,
+}));
+vi.mock('../ServerTraceAsk', () => ({
+  useServerTraceAsk: () => ({ ask: serverAsk.ask, prompt: null }),
+  useServerTraceUpload: () => serverAsk.upload,
+}));
+
 const points = [
   { x: 10, y: 10 },
   { x: 35, y: 10 },
@@ -65,8 +75,38 @@ describe('ScanCaptureFlow', () => {
   beforeEach(() => {
     mockTrace.mockReturnValue(ok(SCENE));
     mockDetect.mockReturnValue(null);
+    serverAsk.ask.mockImplementation(() => Promise.resolve());
+    serverAsk.upload = false;
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
+  });
+
+  it('traces only once the reader has answered the server question', async () => {
+    let answer: () => void = () => {};
+    serverAsk.ask.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        })
+    );
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    mockTrace.mockClear();
+    selectPhoto();
+    await waitFor(() => expect(serverAsk.ask).toHaveBeenCalledTimes(1));
+    expect(mockTrace).not.toHaveBeenCalled();
+
+    answer();
+    await waitFor(() => expect(mockTrace).toHaveBeenCalled());
+  });
+
+  it('says where the photo goes', () => {
+    const { unmount } = render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
+    unmount();
+
+    serverAsk.upload = true;
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    expect(screen.getByText('scan.capture.privacyServer')).toBeInTheDocument();
   });
 
   it('leaves the title to the dialog it sits in', () => {

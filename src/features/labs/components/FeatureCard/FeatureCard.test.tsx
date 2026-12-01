@@ -91,6 +91,19 @@ describe('FeatureCard', () => {
     expect(screen.getByText('This might cause issues')).toBeInTheDocument();
   });
 
+  it("shows a translated card's warning in the reader's language", () => {
+    const translated = {
+      id: 'server_trace',
+      nameKey: 'labs.serverTrace.name',
+      descriptionKey: 'labs.serverTrace.description',
+      warningKey: 'labs.serverTrace.warning',
+      risk: 'medium' as const,
+    };
+
+    render(<FeatureCard feature={translated} isEnabled={false} onToggle={mockToggle} />);
+    expect(screen.getByText('labs.serverTrace.warning')).toBeInTheDocument();
+  });
+
   it('shows warning for high risk features', () => {
     const highRiskFeature = {
       ...baseFeature,

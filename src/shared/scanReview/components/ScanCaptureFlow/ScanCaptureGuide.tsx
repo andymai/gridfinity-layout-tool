@@ -69,7 +69,14 @@ export function ProgressSteps({
   );
 }
 
-export function CaptureGuide({ t }: { readonly t: ReturnType<typeof useTranslation> }) {
+export function CaptureGuide({
+  t,
+  serverUpload = false,
+}: {
+  readonly t: ReturnType<typeof useTranslation>;
+  /** The photo goes to the trace server, so the line says so. */
+  readonly serverUpload?: boolean;
+}) {
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-5">
       <ScanExamplePhoto t={t} />
@@ -81,7 +88,7 @@ export function CaptureGuide({ t }: { readonly t: ReturnType<typeof useTranslati
         <GuideTip text={t('scan.capture.tip.highUp')} />
         <GuideTip text={t('scan.capture.tip.several')} />
       </ul>
-      <PrivacyNote text={t('scan.capture.privacy')} />
+      <PrivacyNote text={t(serverUpload ? 'scan.capture.privacyServer' : 'scan.capture.privacy')} />
     </div>
   );
 }

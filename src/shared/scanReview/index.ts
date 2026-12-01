@@ -36,6 +36,7 @@ export { PaperSizeSwitch, type PaperSizeSwitchProps } from './components/PaperSi
 export { ScanOverlay } from './components/ScanOverlay';
 export { ScanToolList } from './components/ScanToolList';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
+export { useServerTraceAsk, useServerTraceUpload } from './components/ServerTraceAsk';
 export {
   DEFAULT_TRACE_THICKNESS_MM,
   SCAN_CLEARANCE_MM,

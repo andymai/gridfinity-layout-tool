@@ -75,8 +75,18 @@ describe('trace-token', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('rejects non-POST methods with 405', async () => {
-    expect((await handle('GET'))._status).toBe(405);
+  it('rejects methods other than GET and POST with 405', async () => {
+    expect((await handle('PUT'))._status).toBe(405);
+  });
+
+  it('tells GET whether server tracing is on, without a token or a count', async () => {
+    const on = await handle('GET');
+    expect(on._status).toBe(200);
+    expect(on._body).toEqual({ enabled: true });
+    vi.stubEnv('TRACE_SERVER_ENABLED', 'false');
+    expect((await handle('GET'))._body).toEqual({ enabled: false });
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    expect(mocks.exec).not.toHaveBeenCalled();
   });
 
   it.each([

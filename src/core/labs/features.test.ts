@@ -26,7 +26,7 @@ describe('FEATURE_FLAGS', () => {
 
   it('warns on every medium or high risk flag', () => {
     FEATURE_FLAGS.filter((f) => f.risk !== 'low').forEach((feature) => {
-      expect(feature.warning).toBeTruthy();
+      expect('warningKey' in feature ? feature.warningKey : feature.warning).toBeTruthy();
     });
   });
 });

@@ -1,9 +1,9 @@
 import { err, isOk, ok, type Result } from '@/core/result';
-import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { CardSizeMm } from './cardSize';
 import { outlinesFromServer } from './serverTrace';
+import { serverTraceAllowed } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
@@ -64,9 +64,9 @@ export interface TracedScene {
  * `reference` sizes the photo when one is already settled, such as a ruler
  * the user drew; left out, the photo's own reference is found.
  *
- * With `server_trace` on, the GPU trace service draws every tool from the
- * full-resolution photo, given the colour pass's tools as hints, and the
- * steps here run only when it cannot.
+ * With `server_trace` on and the reader's yes, the GPU trace service draws
+ * every tool from the full-resolution photo, given the colour pass's tools as
+ * hints, and the steps here run only when it cannot.
  */
 export async function traceAll(
   canvas: HTMLCanvasElement,
@@ -76,7 +76,7 @@ export async function traceAll(
 ): Promise<Result<TracedScene, 'noObject'>> {
   const found = reference === undefined ? detectReference(image, options) : reference;
   const classical = traceScene(image, options, found);
-  if (isFeatureEnabled('server_trace')) {
+  if (serverTraceAllowed()) {
     const colour = isOk(classical) ? classical.value.shapes : [];
     const served = await servedScene(
       canvas,

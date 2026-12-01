@@ -1,3 +1,5 @@
+import { isOk } from '@/core/result';
+import { downscalePhoto, type PhotoLimits } from '@/shared/photo';
 import {
   decodedPhoto,
   traceRegion,
@@ -7,9 +9,16 @@ import {
   type SceneShape,
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
+import { TRACE_TOKEN_ENDPOINT } from './serverTraceConsent';
 
 /** Longest wait, from the token to the outlines; past it the device traces. */
 const SERVER_TRACE_TIMEOUT_MS = 30_000;
+
+/**
+ * A phone photo goes at its own size; a larger one comes down to an edge that
+ * every phone's canvas can draw. Well under the service's 30 MB limit.
+ */
+const UPLOAD_LIMITS: PhotoLimits = { maxEdge: 4096, maxBytes: 25_000_000 };
 
 /** The service takes at most this many hint boxes. */
 const MAX_HINTS = 32;
@@ -97,12 +106,11 @@ function hintBoxes(
  * The tools in the photo behind `canvas`, as the GPU trace service outlines
  * them from the full-resolution original, in the canvas's pixels.
  *
- * Null on any failure, and the caller traces on the device: no original kept
- * for the canvas, a reference the service is not used for, a refused token,
- * an error or a timeout, no tool found, or a reply for a photo of another
- * size. The browser sends its region and hints in the photo's size as it
- * decoded it, so a service that turned the photo another way would answer in
- * another frame.
+ * The photo goes upright, without the metadata that can tell where and when
+ * it was taken. Null on any failure, and the caller traces on the device: no
+ * original kept for the canvas, a reference the service is not used for, a
+ * photo the browser cannot redraw, a refused token, an error or a timeout, no
+ * tool found, or a reply for a photo of another size.
  *
  * `hints` are the colour pass's tools; `reference` sets the region searched.
  */
@@ -117,17 +125,20 @@ export async function outlinesFromServer(
   if (!photo) return null;
   const signal = AbortSignal.timeout(SERVER_TRACE_TIMEOUT_MS);
   try {
-    const granted = await fetch('/api/trace-token', { method: 'POST', signal });
+    const upright = await downscalePhoto(photo.blob, UPLOAD_LIMITS);
+    if (!isOk(upright)) return null;
+    const sent = { width: upright.value.width, height: upright.value.height };
+    const granted = await fetch(TRACE_TOKEN_ENDPOINT, { method: 'POST', signal });
     if (granted.status !== 201) return null;
     const access = accessFrom(await granted.json());
     if (!access) return null;
 
-    const up = { x: photo.width / canvas.width, y: photo.height / canvas.height };
+    const up = { x: sent.width / canvas.width, y: sent.height / canvas.height };
     const form = new FormData();
-    form.append('photo', photo.blob, 'photo');
+    form.append('photo', new Blob([upright.value.bytes], { type: 'image/jpeg' }), 'photo.jpg');
     const region = traceRegion(reference, options);
     if (region) form.append('region', JSON.stringify(region.map((p) => [p.x * up.x, p.y * up.y])));
-    const boxes = hintBoxes(hints, up, photo);
+    const boxes = hintBoxes(hints, up, sent);
     if (boxes.length > 0) form.append('hints', JSON.stringify(boxes));
 
     const traced = await fetch(access.url, {
@@ -138,7 +149,7 @@ export async function outlinesFromServer(
     });
     if (!traced.ok) return null;
     const reply = replyFrom(await traced.json(), canvas);
-    if (!reply || reply.width !== photo.width || reply.height !== photo.height) return null;
+    if (!reply || reply.width !== sent.width || reply.height !== sent.height) return null;
     return reply.outlines.length > 0 ? reply.outlines : null;
   } catch {
     return null;

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { err, ok } from '@/core/result';
+import type * as ScanReview from '@/shared/scanReview';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { SceneShape, SceneTrace, SoftMask } from '@/shared/scanTrace';
 import { InfoDot } from '@/shared/components/InfoDot';
@@ -24,6 +25,17 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   traceScene: (...args: unknown[]) => mockTrace(...args),
   traceSceneSegmented: () => err({ code: 'NO_OBJECT', detail: '' }),
   segmentAt: async () => SOFT,
+}));
+
+// The question before a server upload: answered at once unless a test holds it.
+const serverAsk = vi.hoisted(() => ({
+  ask: vi.fn((): Promise<void> => Promise.resolve()),
+  upload: false,
+}));
+vi.mock('@/shared/scanReview', async (importOriginal) => ({
+  ...(await importOriginal<typeof ScanReview>()),
+  useServerTraceAsk: () => ({ ask: serverAsk.ask, prompt: null }),
+  useServerTraceUpload: () => serverAsk.upload,
 }));
 
 const box = (x0: number, y0: number, x1: number, y1: number): SceneShape => {
@@ -71,8 +83,37 @@ describe('TraceView', () => {
     URL.revokeObjectURL = vi.fn();
     mockDecode.mockResolvedValue({});
     mockTrace.mockReturnValue(ok(SCENE));
+    serverAsk.ask.mockImplementation(() => Promise.resolve());
+    serverAsk.upload = false;
   });
   afterEach(() => vi.unstubAllGlobals());
+
+  it('loads a photo only once the reader has answered the server question', async () => {
+    let answer: () => void = () => {};
+    serverAsk.ask.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          answer = resolve;
+        })
+    );
+    render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    choosePhoto();
+    await waitFor(() => expect(serverAsk.ask).toHaveBeenCalledTimes(1));
+    expect(mockDecode).not.toHaveBeenCalled();
+
+    answer();
+    await waitFor(() => expect(mockDecode).toHaveBeenCalledTimes(1));
+  });
+
+  it('says where the photo goes', () => {
+    const { unmount } = render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    expect(screen.getByText('binDesigner.cutouts.traceView.privacy')).toBeInTheDocument();
+    unmount();
+
+    serverAsk.upload = true;
+    render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    expect(screen.getByText('scan.capture.privacyServer')).toBeInTheDocument();
+  });
 
   it('starts from a drop zone and holds Add back', () => {
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);

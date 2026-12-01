@@ -28,6 +28,9 @@ function traceServer(): TraceServer | null {
 }
 
 /**
+ * GET: whether server tracing is on, so the app shows its Labs card and asks
+ * before the first upload only while it is.
+ *
  * POST: a short-lived token for one GPU trace, and where to send the photo.
  *
  * The photo goes straight to the trace service, never through this API, so
@@ -36,7 +39,11 @@ function traceServer(): TraceServer | null {
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
-  if (req.method !== 'POST') return methodNotAllowed(res, 'POST');
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ enabled: traceServer() !== null });
+  }
+  if (req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
 
   const server = traceServer();
   if (!server) return serviceUnavailable(res, 'Server tracing is off.');

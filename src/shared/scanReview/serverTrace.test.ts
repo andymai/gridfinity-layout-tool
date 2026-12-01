@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { err, ok } from '@/core/result';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { Point, SceneReference, SceneShape } from '@/shared/scanTrace';
 import { outlinesFromServer } from './serverTrace';
 
-const mocks = vi.hoisted(() => ({ decodedPhoto: vi.fn(), fetch: vi.fn() }));
+const mocks = vi.hoisted(() => ({ decodedPhoto: vi.fn(), fetch: vi.fn(), downscale: vi.fn() }));
+
+vi.mock('@/shared/photo', () => ({ downscalePhoto: mocks.downscale }));
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
@@ -50,9 +53,14 @@ const tool = (x0: number, y0: number, x1: number, y1: number) => ({
   source: 'detected',
 });
 
+/** The photo as the browser redraws it: upright, without metadata. */
+const redrawn = (width = 2000, height = 1000) =>
+  ok({ bytes: new Uint8Array([1, 2, 3]), size: 3, sha256: 'x', width, height, quality: 0.9 });
+
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.decodedPhoto.mockReturnValue(PHOTO);
+  mocks.downscale.mockResolvedValue(redrawn());
   vi.stubGlobal('fetch', mocks.fetch);
 });
 
@@ -79,6 +87,41 @@ describe('outlinesFromServer', () => {
     expect(region[0][0]).toBeLessThan(230);
 
     expect(outlines).toEqual([{ contour: rect(200, 150, 600, 300), holes: [] }]);
+  });
+
+  it('sends the photo redrawn without its metadata, at most 4096 px on its long edge', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted()).mockResolvedValueOnce(traced([]));
+
+    await outlinesFromServer(CANVAS, [], paper, {});
+
+    expect(mocks.downscale).toHaveBeenCalledWith(PHOTO.blob, {
+      maxEdge: 4096,
+      maxBytes: 25_000_000,
+    });
+    const form = (mocks.fetch.mock.calls[1] as [string, RequestInit])[1].body as FormData;
+    expect((form.get('photo') as Blob).size).toBe(3);
+  });
+
+  it('places the region, the hints and the reply in the redrawn photo', async () => {
+    // A 48 MP original comes back at 4096 px: 4.096 photo pixels to a canvas pixel.
+    mocks.downscale.mockResolvedValue(redrawn(4096, 2048));
+    mocks.fetch
+      .mockResolvedValueOnce(granted())
+      .mockResolvedValueOnce(traced([tool(819.2, 614.4, 2457.6, 1228.8)], 4096, 2048));
+
+    const outlines = await outlinesFromServer(CANVAS, [shape(rect(200, 150, 600, 300))], null, {});
+
+    const form = (mocks.fetch.mock.calls[1] as [string, RequestInit])[1].body as FormData;
+    expect(sent(form, 'hints')).toEqual([[819.2, 614.4, 2457.6, 1228.8]]);
+    const xs = outlines?.[0].contour.map((p) => p.x) ?? [];
+    expect(Math.min(...xs)).toBeCloseTo(200, 6);
+    expect(Math.max(...xs)).toBeCloseTo(600, 6);
+  });
+
+  it('leaves a photo the browser cannot redraw to the device', async () => {
+    mocks.downscale.mockResolvedValue(err({ code: 'UNREADABLE' }));
+    expect(await outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it('sends at most 32 hints', async () => {

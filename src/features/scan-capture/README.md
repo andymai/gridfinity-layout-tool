@@ -211,7 +211,9 @@ scan bundle.
 
 - Segmentation: `@/shared/scanTrace` (`decodeImageToCanvas` + `traceScene` +
   `segmentAt` + `traceSceneSegmented` + `withRefinedShape`).
-- Server trace: with the `server_trace` Labs flag on, `traceAll` sends the original photo to
-  the GPU service (`services/trace/`) and traces on the device when it cannot.
+- Server trace: with the `server_trace` Labs flag on and the reader's yes, `traceAll` sends the
+  photo, redrawn upright without its metadata, to the GPU service (`services/trace/`) and traces
+  on the device when it cannot. `useServerTraceAsk` asks before the first upload in a browser;
+  the answer stays in `gridfinity:server-trace` until the Labs switch goes off.
 - Handoff endpoint: `POST /api/scan-session/:token` (see `api/scan-session/[token].ts`).
 - A Vercel rewrite maps `/scan/:token` → `/` (`vercel.json`).

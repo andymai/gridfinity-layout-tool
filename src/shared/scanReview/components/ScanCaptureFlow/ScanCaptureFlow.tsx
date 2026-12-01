@@ -51,6 +51,7 @@ import {
   toolsFromShapes,
 } from '../..';
 import { ProgressSteps, CaptureGuide, SentIcon, TapIcon } from './ScanCaptureGuide';
+import { useServerTraceAsk, useServerTraceUpload } from '../ServerTraceAsk';
 import { ScanScaleStatus } from './ScanScaleStatus';
 import type { Step } from './ScanCaptureGuide';
 
@@ -104,6 +105,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [keepHoles, setKeepHoles] = useState(false);
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
+  const { ask, prompt } = useServerTraceAsk();
+  const serverUpload = useServerTraceUpload();
 
   // Warm the model while the user reads the guidance and frames the shot, so
   // the first segmentation isn't gated on the download.
@@ -130,6 +133,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       }
       const image = imageDataFromCanvas(canvas);
       setPaper(null);
+      await ask();
       const traced = await traceAll(canvas, image, cardOptions(cardSize));
       if (!isOk(traced)) {
         setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
@@ -147,7 +151,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         sending: false,
       });
     },
-    [cardSize]
+    [cardSize, ask]
   );
 
   // Redraw (or add) the tool the user tapped on the photo.
@@ -332,7 +336,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
       <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
         <div className="m-auto flex w-full flex-col items-center px-5 py-4">
-          {status.kind === 'capture' && <CaptureGuide t={t} />}
+          {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
           {status.kind === 'processing' && (
             <div className="flex flex-col items-center gap-3 py-16 text-content-secondary">
@@ -570,6 +574,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           e.target.value = '';
         }}
       />
+      {prompt}
     </div>
   );
 }
