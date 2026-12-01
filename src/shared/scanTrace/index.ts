@@ -5,12 +5,19 @@ export {
   detectCard,
   detectReference,
   sameReference,
+  sizedShape,
   withCardSize,
   withReference,
   wideHoles,
   referenceToImage,
 } from './traceScene';
-export { nestShapes, withRefinedShape, type Refinement } from './refineScene';
+export {
+  nestShapes,
+  seededAgrees,
+  withLostReach,
+  withRefinedShape,
+  type Refinement,
+} from './refineScene';
 export { interiorSeed, pointInPolygon } from './toolBlobs';
 export type {
   SceneShape,

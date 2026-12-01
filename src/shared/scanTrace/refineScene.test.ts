@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest';
-import { coverage, nestShapes, withRefinedShape } from './refineScene';
+import { describe, it, expect, vi } from 'vitest';
+import polygonClipping from 'polygon-clipping';
+import { coverage, nestShapes, withLostReach, withRefinedShape } from './refineScene';
 import type { SceneShape, SceneTrace } from './traceScene';
 import type { Point } from './types';
 
@@ -161,5 +162,76 @@ describe('nesting after a merge', () => {
     const [m, i] = nestShapes([middle, inner]);
     expect(m.inHole).toBeUndefined();
     expect(i.inHole).toBe(true);
+  });
+});
+
+describe('withLostReach', () => {
+  // A handle with a long thin shaft, as the colour pass finds a screwdriver.
+  const screwdriver: Point[] = [
+    { x: 10, y: 25 },
+    { x: 45, y: 25 },
+    { x: 45, y: 38 },
+    { x: 95, y: 38 },
+    { x: 95, y: 42 },
+    { x: 45, y: 42 },
+    { x: 45, y: 55 },
+    { x: 10, y: 55 },
+  ];
+  const xsOf = (points: readonly Point[]) => points.map((p) => p.x);
+
+  it('joins back a shaft the redraw left out, keeping the redraw’s edge on the handle', () => {
+    const joined = withLostReach(screwdriver, square(11, 26, 44, 54));
+    expect(joined).not.toBeNull();
+    expect(Math.max(...xsOf(joined ?? []))).toBeCloseTo(95, 6);
+    expect(Math.min(...xsOf(joined ?? []))).toBeCloseTo(11, 6);
+  });
+
+  it('leaves out the colour pass’s halo round the redraw', () => {
+    expect(withLostReach(square(8, 23, 47, 57), square(10, 25, 45, 55))).toBeNull();
+  });
+
+  it('leaves out a nub too short to be a part of the tool', () => {
+    const nub: Point[] = [
+      { x: 10, y: 25 },
+      { x: 45, y: 25 },
+      { x: 45, y: 38 },
+      { x: 49, y: 38 },
+      { x: 49, y: 42 },
+      { x: 45, y: 42 },
+      { x: 45, y: 55 },
+      { x: 10, y: 55 },
+    ];
+    expect(withLostReach(nub, square(10, 25, 45, 55))).toBeNull();
+  });
+
+  it('leaves out a shadow along the tool’s side, which the redraw was right to drop', () => {
+    // The colour pass took a 12-pixel shadow under the whole handle.
+    expect(withLostReach(square(10, 25, 45, 67), square(10, 25, 45, 55))).toBeNull();
+  });
+
+  it('leaves out a thin strip that runs off the tool’s side without making it longer', () => {
+    // A hard shadow cast away from the middle of a tool the redraw drew whole.
+    const withStrip: Point[] = [
+      { x: 10, y: 40 },
+      { x: 110, y: 40 },
+      { x: 110, y: 50 },
+      { x: 64, y: 50 },
+      { x: 64, y: 90 },
+      { x: 60, y: 90 },
+      { x: 60, y: 50 },
+      { x: 10, y: 50 },
+    ];
+    expect(withLostReach(withStrip, square(10, 40, 110, 50))).toBeNull();
+  });
+
+  it('keeps the redraw as it is when a boolean op throws', () => {
+    const spy = vi.spyOn(polygonClipping, 'difference').mockImplementation(() => {
+      throw new Error('Unable to pop() left SweepEvent');
+    });
+    try {
+      expect(withLostReach(screwdriver, square(11, 26, 44, 54))).toBeNull();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });
