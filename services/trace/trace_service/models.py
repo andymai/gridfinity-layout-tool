@@ -6,6 +6,7 @@ import, and test, without it.
 
 from __future__ import annotations
 
+import threading
 from functools import cache
 
 import numpy as np
@@ -21,6 +22,10 @@ SAM3_REPO = 'facebook/sam3'
 SAM3_REVISION = '3c879f39826c281e95690f02c7821c4de09afae7'
 DETECT_PHRASE = 'tool'
 DETECT_THRESHOLD = 0.3
+
+# A container serves several requests at once, but one trace near fills a
+# 24 GB GPU, so the model calls take turns.
+GPU = threading.Lock()
 
 
 @cache
@@ -55,6 +60,17 @@ def refiner():
 
 def detect(image: Image.Image) -> list[tuple[float, float, float, float]]:
     """Tool boxes in photo pixels, most confident first."""
+    with GPU:
+        return _detect(image)
+
+
+def refine(crop: Image.Image) -> np.ndarray:
+    """BiRefNet_HR's foreground probability over the crop, 0 to 1."""
+    with GPU:
+        return _refine(crop)
+
+
+def _detect(image: Image.Image) -> list[tuple[float, float, float, float]]:
     import torch
 
     model, processor = detector()
@@ -67,8 +83,7 @@ def detect(image: Image.Image) -> list[tuple[float, float, float, float]]:
     return [tuple(float(v) for v in found['boxes'][i].cpu()) for i in order]
 
 
-def refine(crop: Image.Image) -> np.ndarray:
-    """BiRefNet_HR's foreground probability over the crop, 0 to 1."""
+def _refine(crop: Image.Image) -> np.ndarray:
     import torch
 
     model = refiner()
