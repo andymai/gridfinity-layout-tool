@@ -7,6 +7,7 @@ import { useDesignPreviewStore } from '@/features/bin-designer/store/designPrevi
 import { pocketPath } from '@/agent/reader/settingsPatch';
 import type { Settings } from './designCallShared';
 import { cutoutRules } from './cutoutRules';
+import { stablePocketIds } from './pocketIds';
 
 /** The ops that keep their own call: their room, cost and order rules are the pocket tool's. */
 const OWN_CALL = /^(arrange|align|distribute|center|fit|applyFix|smooth)\./;
@@ -23,26 +24,17 @@ export function pocketsOf(input: unknown): readonly unknown[] | null {
   return Array.isArray(pockets) && pockets.length > 0 ? pockets : null;
 }
 
-// The ids that new pockets get, by call, so the card, the preview and Apply name one pocket.
-const newIds = new Map<string, string[]>();
+const pocketIds = stablePocketIds();
 let baseRules: { readonly design: DesignRules; readonly rules: CutoutRules } | null = null;
 
 function rulesFor(callId: string, design: DesignRules): CutoutRules {
   if (baseRules?.design !== design) baseRules = { design, rules: cutoutRules(design) };
-  const base = baseRules.rules;
-  const ids = newIds.get(callId) ?? [];
-  newIds.set(callId, ids);
-  let next = 0;
-  const stable = (make: () => string) => (): string => {
-    if (next === ids.length) ids.push(make());
-    return ids[next++];
-  };
-  return { ...base, newId: stable(() => base.newId()), newSetId: stable(() => base.newSetId()) };
+  return pocketIds.rulesFor(callId, baseRules.rules);
 }
 
 /** Forgets the ids of a call that Apply wrote, so a new call starts fresh. */
 export function forgetPocketIds(callId: string): void {
-  newIds.delete(callId);
+  pocketIds.forget(callId);
 }
 
 export type PreparedPockets =

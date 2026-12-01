@@ -18,6 +18,7 @@ import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
 import { cutoutRules } from './cutoutRules';
 import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
 import { DESIGN_RULES } from './designerChanges';
+import { stablePocketIds } from './pocketIds';
 
 let rules: CutoutRules | null = null;
 const cutoutRulesNow = (): CutoutRules => (rules ??= cutoutRules(DESIGN_RULES));
@@ -30,25 +31,10 @@ const refusal = (path: string | null, reason: string): ProposeCutoutChangesData 
 
 const SAME = refusal(null, 'The floor already has these pockets, so nothing would change.');
 
-// The ids that new pockets get, by call, so the card, the preview and Apply name one pocket.
-const newIds = new Map<string, string[]>();
+const pocketIds = stablePocketIds();
 
 /** The rules for one call: its new pockets take the same ids each time it is prepared. */
-function rulesFor(callId: string): CutoutRules {
-  const ids = newIds.get(callId) ?? [];
-  newIds.set(callId, ids);
-  let next = 0;
-  const base = cutoutRulesNow();
-  const stable = (make: () => string) => (): string => {
-    if (next === ids.length) ids.push(make());
-    return ids[next++];
-  };
-  return {
-    ...base,
-    newId: stable(() => base.newId()),
-    newSetId: stable(() => base.newSetId()),
-  };
-}
+const rulesFor = (callId: string): CutoutRules => pocketIds.rulesFor(callId, cutoutRulesNow());
 
 const NOT_SOLID = refusal(
   null,
@@ -230,7 +216,7 @@ export function applyCutoutCall(call: PreparedCall): ProposeCutoutChangesData {
   if (useDesignerStore.getState().params === before) {
     return refusal(null, 'The designer did not take the changes. Nothing changed.');
   }
-  newIds.delete(call.id);
+  pocketIds.forget(call.id);
   undos.set(call.id, { designId: open.id, paramsBefore: before, layoutStep: null });
   const count = (kind: PocketRow['kind']): number =>
     prepared.rows.filter((r) => r.kind === kind).length;
