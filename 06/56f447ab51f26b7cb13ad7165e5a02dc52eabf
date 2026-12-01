@@ -1,0 +1,114 @@
+src/shared/scanReview/traceStream.ts
+  s_cbdce95362cca9::t_56e7e033e9a16a 1-64
+  s_cbdce95362cca9::t_2e893385e3002f 65-68
+src/shared/scanReview/serverTrace.test.ts
+  s_cbdce95362cca9::t_ccf19adc75feaf 5-16,25-34,57-58,60-89,107,111,113-114,121-133,145-182,184-185,187,193,199-200,202-207,209,217,222-223,226,228-229,236,243,249-250,254-262,264-266,269,271-296,299-336
+  s_cbdce95362cca9::t_952396179dca75 337-377
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.test.tsx
+  s_cbdce95362cca9::t_01f967913d2aed 1-96
+  s_cbdce95362cca9::t_0d4bb665f2201c 97-101
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.test.ts
+  s_cbdce95362cca9::t_01ecb6997ed0ec 1-90
+src/shared/scanReview/components/ScanCaptureFlow/ScanPhoto.tsx
+  s_cbdce95362cca9::t_d2892ba2e44f40 1-83
+  s_cbdce95362cca9::t_059ba35a4ba760 84-85
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.tsx
+  s_cbdce95362cca9::t_da77eeda1227ba 1-125
+  s_cbdce95362cca9::t_2b77b13a6473d9 126-142
+src/shared/scanReview/components/ScanCaptureFlow/ScanPhoto.test.tsx
+  s_cbdce95362cca9::t_231e485789cdaa 1-83
+src/shared/scanReview/components/ServerTraceLayer/ServerTraceLayer.test.tsx
+  s_cbdce95362cca9::t_8f8b4cbc7ff8c4 1-53
+  s_cbdce95362cca9::t_abe22c2098e7ce 54-70
+src/shared/scanReview/useServerSharpen.ts
+  s_cbdce95362cca9::t_79db1c3c61e1a0 1-127
+  s_cbdce95362cca9::t_f7df14efd8c25a 128-148
+src/shared/scanReview/traceStream.test.ts
+  s_cbdce95362cca9::t_c18e6ffa6a8fd8 1-126
+  s_cbdce95362cca9::t_bc7da131a02cf8 127-133
+src/shared/scanReview/components/ServerTraceLayer/ServerTraceLayer.tsx
+  s_cbdce95362cca9::t_e6fbc9472918e1 1-99
+  s_cbdce95362cca9::t_619671e8fc181f 100-173
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.ts
+  s_cbdce95362cca9::t_a8f0314590dd42 1-102
+src/features/bin-designer/components/TraceView/TraceCanvas.tsx
+  s_cbdce95362cca9::t_c64a837cccf67c 1,26-27,68,234
+src/features/bin-designer/components/TraceView/TraceView.tsx
+  s_cbdce95362cca9::t_1c864609fe649b 11-17,87,169,182-188,193-202
+src/features/bin-designer/components/TraceView/useTraceSession.test.ts
+  s_cbdce95362cca9::t_0f30a8cacf6962 12,26-38,98-99,310-385
+src/features/bin-designer/components/TraceView/useTraceSession.ts
+  s_cbdce95362cca9::t_bb58cf732613ed 25,28-30,36-37,56,77-82,98-100,112,156-161,177,181,208-227,233,246,250-251,255-262,264,267-268,275-276,286,289,294-295,297-306,309,324,326,356-360,367-369,437-443,494-496
+src/features/scan-capture/README.md
+  s_cbdce95362cca9::t_86fdab5831348b 214-219
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_6b88c0b116ad89 4644-4654
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_e88b21c88f702a 4541-4550
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_b0b79bf4a8541a 1789-1798
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_e933d566c66784 4541-4550
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_b48f9eb5765142 4541-4550
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_c8ef7e5f009b91 4541-4550
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_b5d8f3c38dd8ca 4439-4447
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_7c3fcf3ef2d2e3 1436-1445
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_e72a0af26c7411 4439-4447
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_7967fb6a444ac5 4541-4550
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_6e40113333be5d 4541-4550
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_d1389a68b65f39 4745-4756
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_01478c2b58e9b1 4541-4550
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_8dd0ac1162886d 4541-4550
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_2d032790bf6736 4745-4756
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_66b247f833fdb7 4439-4447
+src/index.css
+  s_cbdce95362cca9::t_43af10cf54de14 150-156,867-895
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_cbdce95362cca9::t_fead47c65febbf 4,6,11-12,24-25,62-69,92-93,211-270
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_cbdce95362cca9::t_e32dc52033e807 5-6,23,51,53-56,58-65,95-100,102-103,106,110-111,119,131-133,135-140,143-146,148,153,155,173,191-192,194,199-201,207-210,215-225,227,243,254-259,297-300,319-324,363-373,376-389,432,436
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureGuide.tsx
+  s_cbdce95362cca9::t_48ca54fdfa5b8a 125-169,189
+src/shared/scanReview/components/ServerTraceLayer/index.ts
+  s_cbdce95362cca9::t_3223b72ba6037b 1
+src/shared/scanReview/components/ServerTraceStatus/index.ts
+  s_cbdce95362cca9::t_162e29125ebf2f 1
+src/shared/scanReview/index.ts
+  s_cbdce95362cca9::t_3c9bc1116502ef 40-48
+src/shared/scanReview/scanFlow.test.ts
+  s_cbdce95362cca9::t_2087b0bc733f65 7,82,84-93,96,98,100,103,105-106,109,116,118-119,122-128,134
+src/shared/scanReview/scanFlow.ts
+  s_cbdce95362cca9::t_7bd842999d6bd3 5,66-67,129-132,134-144,146-147
+src/shared/scanReview/serverTrace.ts
+  s_cbdce95362cca9::t_141ffaa2482d0d 13-14,16-28,48-56,59-71,81-93,95-134,190-222,225-226,229,231-232,234,240-242,249,251,253-257,260,268-306
+src/shared/scanReview/useServerSharpen.test.tsx
+  s_cbdce95362cca9::t_72ffa91712a160 1-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0656f447ab51f26b7cb13ad7165e5a02dc52eabf",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
