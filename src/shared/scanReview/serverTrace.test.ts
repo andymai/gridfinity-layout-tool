@@ -272,7 +272,7 @@ describe('outlinesFromServer', () => {
     expect((mocks.fetch.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('gives the photo 30 s from the token on, and passes the caller abort through', async () => {
+  it('gives the photo 90 s from the token on, and passes the caller abort through', async () => {
     mocks.fetch.mockResolvedValueOnce(granted());
     streams([done([])]);
     const signal = new AbortController().signal;
@@ -281,8 +281,8 @@ describe('outlinesFromServer', () => {
 
     const { options } = posted();
     expect(options.signal).toBe(signal);
-    expect(options.timeoutMs).toBeGreaterThan(29_000);
-    expect(options.timeoutMs).toBeLessThanOrEqual(30_000);
+    expect(options.timeoutMs).toBeGreaterThan(89_000);
+    expect(options.timeoutMs).toBeLessThanOrEqual(90_000);
   });
 
   it('sends a photo the network lost once more, on the same unspent token', async () => {

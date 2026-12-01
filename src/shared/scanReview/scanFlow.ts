@@ -2,8 +2,7 @@ import { err, isOk, ok, type Result } from '@/core/result';
 import type { PathPoint } from '@/shared/types/bin';
 import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import type { CardSizeMm } from './cardSize';
-import { outlinesFromServer } from './serverTrace';
-import { serverTraceAllowed } from './serverTraceConsent';
+import { outlinesFromServer, type ServerStep } from './serverTrace';
 import {
   detectReference,
   interiorSeed,
@@ -64,9 +63,8 @@ export interface TracedScene {
  * `reference` sizes the photo when one is already settled, such as a ruler
  * the user drew; left out, the photo's own reference is found.
  *
- * With `server_trace` on and the reader's yes, the GPU trace service draws
- * every tool from the full-resolution photo, given the colour pass's tools as
- * hints, and the steps here run only when it cannot.
+ * The GPU trace service sharpens the result afterwards, beside it
+ * (`sharpenOnServer`), so the reader never waits on the server.
  */
 export async function traceAll(
   canvas: HTMLCanvasElement,
@@ -76,18 +74,6 @@ export async function traceAll(
 ): Promise<Result<TracedScene, 'noObject'>> {
   const found = reference === undefined ? detectReference(image, options) : reference;
   const classical = traceScene(image, options, found);
-  if (await serverTraceAllowed()) {
-    const colour = isOk(classical) ? classical.value.shapes : [];
-    const served = await servedScene(
-      canvas,
-      image,
-      colour,
-      found,
-      reference === undefined,
-      options
-    );
-    if (served) return ok({ scene: served, canRefine: true });
-  }
   if (!isOk(classical)) {
     const { region } = options;
     const seed = region
@@ -140,19 +126,25 @@ export async function traceAll(
 }
 
 /**
- * The scene as the GPU trace service draws it, or null when it cannot. A
- * reference found by itself is checked against the tools it drew; one the
- * caller settled is kept.
+ * The scene as the GPU trace service draws it, or null when it cannot, for a
+ * photo the device has traced already: its tools go as hints. A reference
+ * found in the photo is checked against the tools the server drew; one the
+ * reader set is kept. `onStep` hears each step as the server takes it.
  */
-async function servedScene(
-  canvas: HTMLCanvasElement,
-  image: ImageDataLike,
-  hints: readonly SceneShape[],
-  reference: SceneReference | null,
-  foundByItself: boolean,
-  options: SceneTraceOptions
+export async function sharpenOnServer(
+  input: {
+    readonly canvas: HTMLCanvasElement;
+    readonly image: ImageDataLike;
+    readonly hints: readonly SceneShape[];
+    readonly reference: SceneReference | null;
+    readonly foundByItself: boolean;
+    readonly options: SceneTraceOptions;
+  },
+  onStep: (step: ServerStep) => void = () => {},
+  signal?: AbortSignal
 ): Promise<SceneTrace | null> {
-  const outlines = await outlinesFromServer(canvas, hints, reference, options);
+  const { canvas, image, hints, reference, foundByItself, options } = input;
+  const outlines = await outlinesFromServer(canvas, hints, reference, options, onStep, signal);
   if (!outlines) return null;
   const beside = foundByItself
     ? referenceBesideOutlines(image, outlines, reference, options)

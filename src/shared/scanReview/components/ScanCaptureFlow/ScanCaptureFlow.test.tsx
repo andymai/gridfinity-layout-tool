@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type * as ScanTrace from '@/shared/scanTrace';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { ok } from '@/core/result';
+import { err, ok } from '@/core/result';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
+import type * as ScanFlow from '../../scanFlow';
 import { ScanCaptureFlow } from './ScanCaptureFlow';
 
 const mockTrace = vi.fn();
 const mockDetect = vi.fn();
+// Unset, the model's redraw is the fixed shape below.
+const mockSegmented = vi.fn();
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanTrace>()),
   detectReference: (...args: unknown[]) => mockDetect(...args),
@@ -18,7 +21,8 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
   }),
   segmentAt: async () => ({ width: 100, height: 80, data: new Float32Array(100 * 80) }),
   // The model's redraw lands away from the tool, so the colour trace stands.
-  traceSceneSegmented: () =>
+  traceSceneSegmented: (...args: unknown[]): unknown =>
+    mockSegmented(...args) ??
     ok({
       ...SCENE,
       shapes: [
@@ -55,6 +59,13 @@ vi.mock('../ServerTraceAsk', () => ({
   useServerTraceUpload: () => serverAsk.upload,
 }));
 
+const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn() }));
+vi.mock('../../scanFlow', async (importOriginal) => ({
+  ...(await importOriginal<typeof ScanFlow>()),
+  sharpenOnServer: server.sharpen,
+}));
+vi.mock('../../serverTraceConsent', () => ({ serverTraceAllowed: server.allowed }));
+
 const points = [
   { x: 10, y: 10 },
   { x: 35, y: 10 },
@@ -77,6 +88,8 @@ describe('ScanCaptureFlow', () => {
     mockDetect.mockReturnValue(null);
     serverAsk.ask.mockImplementation(() => Promise.resolve());
     serverAsk.upload = false;
+    server.allowed.mockResolvedValue(false);
+    server.sharpen.mockResolvedValue(null);
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
   });
@@ -193,5 +206,65 @@ describe('ScanCaptureFlow', () => {
     await waitFor(() => expect(use).toBeEnabled());
     fireEvent.click(use);
     await waitFor(() => expect(onUse).toHaveBeenCalledTimes(2));
+  });
+
+  describe('with the server trace', () => {
+    const shifted = points.map((p) => ({ x: p.x + 50, y: p.y }));
+    const SERVED: SceneTrace = {
+      ...SCENE,
+      shapes: [TOOL, { imagePoints: shifted, outputPoints: shifted }],
+    };
+
+    beforeEach(() => {
+      server.allowed.mockResolvedValue(true);
+      mockSegmented.mockReset();
+    });
+
+    it("puts the server's trace in place of the device's", async () => {
+      server.sharpen.mockResolvedValue(SERVED);
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
+      );
+      expect(server.sharpen.mock.calls[0][0]).toMatchObject({ hints: [TOOL], foundByItself: true });
+      expect(screen.getAllByText('scan.serverTrace.status.done')).not.toHaveLength(0);
+    });
+
+    it('traces a photo the device found no tool in on the server alone', async () => {
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      server.sharpen.mockResolvedValue(SERVED);
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await waitFor(() =>
+        expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
+      );
+      expect(server.sharpen.mock.calls[0][0]).toMatchObject({ hints: [] });
+      expect(screen.queryByRole('button', { name: 'scan.serverTrace.compare' })).toBeNull();
+    });
+
+    it('says no tool was found when the server finds none either', async () => {
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
+      expect(server.sharpen).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks no server the reader did not allow', async () => {
+      server.allowed.mockResolvedValue(false);
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
+      expect(server.sharpen).not.toHaveBeenCalled();
+    });
   });
 });

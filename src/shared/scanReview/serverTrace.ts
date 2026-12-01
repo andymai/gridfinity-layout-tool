@@ -13,8 +13,11 @@ import {
 import { TRACE_TOKEN_ENDPOINT, serverTraceAllowed } from './serverTraceConsent';
 import { postAndStream } from './traceStream';
 
-/** Longest wait for the outlines, from the token on; the scan waits on it. */
-const SERVER_TRACE_TIMEOUT_MS = 30_000;
+/**
+ * Longest wait for the outlines, from the token on. The device trace shows
+ * meanwhile, so the server can take its time: a cold GPU can take a minute.
+ */
+const SERVER_TRACE_TIMEOUT_MS = 90_000;
 
 /** A kept token goes with the photo only while it has this long left. */
 const ACCESS_MARGIN_MS = 60_000;

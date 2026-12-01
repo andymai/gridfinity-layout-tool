@@ -147,6 +147,13 @@
   /* For staggered cards: the backwards fill holds the first frame through the
      card's inline animationDelay, so no card shows before its turn. */
   --animate-fade-in-up: slideUp var(--transition-normal) backwards;
+  /* The scan's live server trace (ServerTraceLayer): a band crosses the photo
+     while it waits, boxes settle in, a band sweeps the tool being traced, and
+     each outline draws itself. */
+  --animate-trace-box: traceBox 360ms var(--ease-out-quart) backwards;
+  --animate-trace-sweep: traceSweep 1.4s var(--ease-in-out-quart) infinite;
+  --animate-trace-draw: traceDraw 700ms var(--ease-out-quart) forwards;
+  --animate-trace-wait: traceSweep 2.4s var(--ease-in-out-quart) infinite;
 }
 
 /* Shadow utilities must reference the runtime var, not a build-time literal:
@@ -854,6 +861,35 @@ input[type='range']:hover::-moz-range-thumb {
   40%,
   80% {
     transform: translateX(4px);
+  }
+}
+
+@keyframes traceBox {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes traceSweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes traceDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
   }
 }
 
