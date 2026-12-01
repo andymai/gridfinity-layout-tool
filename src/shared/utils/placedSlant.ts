@@ -46,6 +46,11 @@ export function registerLinkedSlantResolver(resolver: LinkedSlantResolver | null
   linkedSlantResolver = resolver;
 }
 
+/** A design's facts from the registry, or undefined where the registry does not know it. */
+export function linkedDesignFacts(designId: DesignId): LinkedSlantFacts | undefined {
+  return linkedSlantResolver?.(designId);
+}
+
 /** Runs `fn` as though one design's facts were `next` of them, to check a change before making it. */
 export function withLinkedSlantFacts<T>(
   designId: DesignId,

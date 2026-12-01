@@ -5,6 +5,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { err, ok, storageQuotaExceeded } from '@/core/result';
 import { useLayoutStore, useLibraryStore } from '@/core/store';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
+import { useToastStore } from '@/core/store/toast';
 import { saveLayoutWithMetadata } from '@/core/storage';
 import type * as Storage from '@/core/storage';
 import type { SaveResult } from '@/core/storage';
@@ -33,7 +34,7 @@ const desk = createTestLayout({ name: 'Desk' });
 
 beforeEach(() => {
   resetAllStores();
-  vi.mocked(importPlanLink).mockResolvedValue({ layout: planLayout, errors: [] });
+  vi.mocked(importPlanLink).mockResolvedValue({ layout: planLayout, errors: [], unlinked: 0 });
   useLayoutStore.getState().importLayout(desk, layoutId('desk'), 'init');
   const library = useLibraryStore.getState().library;
   useLibraryStore.setState({
@@ -107,6 +108,21 @@ describe('useOpenPlan', () => {
       await result.current(plan);
     });
     expect(window.location.pathname).toBe('/l/Abc123def456/desk');
+  });
+
+  it('says when some bins open as plain bins, and says nothing when all link', async () => {
+    const { result } = renderHook(() => useOpenPlan());
+    await act(async () => {
+      await result.current(plan);
+    });
+    const plainText = 'Some bins open as plain bins';
+    const texts = () => useToastStore.getState().toasts.map((toast) => toast.message);
+    expect(texts().some((text) => text.startsWith(plainText))).toBe(false);
+    vi.mocked(importPlanLink).mockResolvedValue({ layout: planLayout, errors: [], unlinked: 2 });
+    await act(async () => {
+      await result.current(plan);
+    });
+    expect(texts().some((text) => text.startsWith(plainText))).toBe(true);
   });
 
   it('keeps the open layout when its save fails', async () => {

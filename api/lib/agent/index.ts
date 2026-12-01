@@ -43,6 +43,7 @@ export {
   myLayoutsData,
   mySettingsData,
   planLayoutInput,
+  publicPlanLayoutInput,
   printEstimateInput,
   proposeBaseplateChangesData,
   proposeBaseplateChangesInput,

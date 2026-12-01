@@ -5918,6 +5918,8 @@
   "askAi.plan.openHint": "プレビューとして開きます。新しいレイアウトとして残すには保存してください。",
   "askAi.plan.opened": "プラン「{name}」を表示中",
   "askAi.plan.failed": "このプランを開けませんでした。",
+  "askAi.plan.designs": "あなたのデザイン{count}個",
+  "askAi.plan.unlinked": "一部のビンは通常のビンとして開きます。そのデザインがこの端末にそのサイズでないか、プランに収まりません。",
   "askAi.handoff.title": "Ask AI からの変更",
   "askAi.handoff.layout": "あなたのレイアウト「{name}」の現在の状態に対して:",
   "askAi.handoff.update": "これらの変更には新しいバージョンのアプリが必要です。ページを再読み込みして更新してください。",

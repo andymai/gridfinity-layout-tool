@@ -19,7 +19,8 @@ type MessageParam = Anthropic.Beta.BetaMessageParam;
 
 export async function toolRunner(
   turns: readonly StoredTurn[],
-  locale: string
+  locale: string,
+  door: Door
 ): Promise<{ source: DocsSource; run: ToolRunner }> {
   const source = await docsSource();
   const locales = new Set([
@@ -33,7 +34,8 @@ export async function toolRunner(
     source.corpus,
     (code) => tables.get(code) ?? source.english,
     source.english,
-    appOrigin()
+    appOrigin(),
+    door
   );
   return { source, run };
 }
@@ -94,7 +96,7 @@ export async function prepareChat(input: ChatInput): Promise<PreparedChat> {
       : checkChain(key, sessionId, input.summary, input.turns);
   if (checked.repeated) return { ok: false };
   const { summary, turns, dropped } = checked;
-  const { source, run } = await toolRunner(turns, input.locale);
+  const { source, run } = await toolRunner(turns, input.locale, door);
   const history = [
     ...summaryMessages(summary),
     ...rebuildMessages(

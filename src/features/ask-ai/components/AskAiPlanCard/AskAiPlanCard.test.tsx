@@ -25,6 +25,13 @@ describe('AskAiPlanCard', () => {
     expect(onOpen).toHaveBeenCalledWith(plan);
   });
 
+  it('counts the bins that are designs of the reader in the caption', () => {
+    render(<AskAiPlanCard plan={{ ...plan, designBins: 2 }} onOpen={vi.fn()} />);
+    expect(
+      screen.getByText('6 × 4 units · 2 bins · 1 in the stash · 2 of your designs')
+    ).toBeInTheDocument();
+  });
+
   it('lists each bin in words beside the drawing, for a screen reader', () => {
     render(<AskAiPlanCard plan={plan} onOpen={vi.fn()} />);
     const items = screen.getAllByRole('listitem').map((item) => item.textContent);

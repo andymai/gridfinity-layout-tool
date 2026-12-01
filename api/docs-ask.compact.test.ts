@@ -435,6 +435,37 @@ describe('compaction in place', () => {
     expect(wrongRoot.body).toMatchObject({ code: 'UNVERIFIED' });
   });
 
+  // The source chat's tool rounds run again under its own door's rules.
+  it('rebuilds a plan of the app chat that names a design when it carries to the docs', async () => {
+    const plan = {
+      grid: { width: 4, depth: 3 },
+      bins: [{ label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' }],
+    };
+    const turns = chat(2, APP_KEY);
+    const fields = {
+      question: 'Plan my drawer.',
+      page: 'app/layout',
+      locale: 'en',
+      v: 2 as const,
+      messages: [
+        [{ type: 'tool_use', id: 'toolu_plan', name: 'plan_layout', input: plan }],
+        [{ type: 'text', text: 'Here is the plan.' }],
+      ],
+      tokens: 40_000,
+    };
+    turns.push({ ...fields, signature: turnSignature(APP_KEY, fields, turns[1]?.signature ?? '') });
+    const res = await compact({
+      door: 'docs',
+      sessionId: 'new12345-tab',
+      from: { door: 'app', sessionId: SESSION },
+      turns,
+    });
+    expect(res.statusCode).toBe(200);
+    const transcript = String(mocks.writeSummary.mock.calls.at(-1)?.[1]);
+    expect(transcript).toContain('on a 4 x 3 unit grid');
+    expect(transcript).not.toContain('Unrecognized key');
+  });
+
   it('keeps fewer turns when the last four alone would fill half the budget', async () => {
     const res = await compact({ turns: chatOf([10, 10, 10, 90_000, 90_000, 90_000]) });
     expect(res.statusCode).toBe(200);

@@ -6088,6 +6088,8 @@
   "askAi.plan.openHint": "Il s'ouvre en aperçu. Enregistrez-le pour le garder comme nouveau layout.",
   "askAi.plan.opened": "Consultation du plan « {name} »",
   "askAi.plan.failed": "Ce plan n'a pas pu s'ouvrir.",
+  "askAi.plan.designs": "{count} de vos designs",
+  "askAi.plan.unlinked": "Certains bins s'ouvrent comme des bins simples : leur design n'est pas sur cet appareil à cette taille, ou ne tient pas dans le plan.",
   "askAi.handoff.title": "Modifications d'Ask AI",
   "askAi.handoff.layout": "Pour votre layout « {name} », dans son état actuel :",
   "askAi.handoff.update": "Ces modifications nécessitent une version plus récente de l'application. Rechargez la page pour la mettre à jour.",

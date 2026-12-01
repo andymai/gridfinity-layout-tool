@@ -16,6 +16,9 @@ export function AskAiPlanCard({ plan, onOpen }: AskAiPlanCardProps) {
     t('askAi.plan.grid', { width: String(plan.grid.width), depth: String(plan.grid.depth) }),
     empty ? t('askAi.plan.empty') : t('askAi.plan.bins', { count: plan.bins.length }),
     ...(plan.stashed.length > 0 ? [t('askAi.plan.stashed', { count: plan.stashed.length })] : []),
+    ...((plan.designBins ?? 0) > 0
+      ? [t('askAi.plan.designs', { count: String(plan.designBins) })]
+      : []),
   ].join(' · ');
   // The drawing in words: the label of the map gives only the counts.
   const lines = [

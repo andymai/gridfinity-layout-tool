@@ -35,6 +35,34 @@ describe('toolDefinitions', () => {
   });
 });
 
+describe('plan_layout', () => {
+  // Only the app door reads designs, so only its plan bins can name one.
+  it('takes a design on a plan bin at the app door only', () => {
+    const binFields = (door: 'docs' | 'app'): string[] => {
+      const plan = toolDefinitions(corpus, true, door).find(
+        (tool) => 'name' in tool && tool.name === 'plan_layout'
+      );
+      const schema = (plan as { input_schema: { properties: Record<string, unknown> } })
+        .input_schema.properties.bins as { items: { properties: Record<string, unknown> } };
+      return Object.keys(schema.items.properties);
+    };
+    expect(binFields('app')).toContain('design');
+    expect(binFields('docs')).not.toContain('design');
+    expect(binFields('docs')).toEqual(binFields('app').filter((field) => field !== 'design'));
+  });
+
+  it('refuses a design on a plan bin at the docs door, as its schema leaves it out', () => {
+    const plan = {
+      grid: { width: 4, depth: 3 },
+      bins: [{ label: 'Pens', width: 2, depth: 1, height: 3, design: 'pens' }],
+    };
+    const docs = createToolRunner(corpus, () => ({}), {}, 'https://example.test');
+    const app = createToolRunner(corpus, () => ({}), {}, 'https://example.test', 'app');
+    expect(docs('plan_layout', plan, 'en').isError).toBe(true);
+    expect(app('plan_layout', plan, 'en').isError).toBe(false);
+  });
+});
+
 describe('read_page', () => {
   it('returns the page and its step label', () => {
     const result = run('read_page', { link: '/baseplates/splitting' }, 'en');

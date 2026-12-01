@@ -6,11 +6,14 @@ import { planInput } from './planInput';
 import type { PlanInput } from './planInput';
 
 /**
- * The newest link version that this app reads, and the one it writes. A link
- * opens with the placement of its own version, as the answer that gave it
- * drew: largest first before v3, and zones without gathered free space at v3.
+ * The newest link version that this app reads. A link opens with the
+ * placement of its own version, as the answer that gave it drew: largest
+ * first before v3, and zones without gathered free space at v3. A plan writes
+ * v5 only when a bin names a design, so an older app asks for an update
+ * instead of refusing the field, and every other plan still opens there.
  */
-export const PLAN_LINK_VERSION = 4;
+export const PLAN_LINK_VERSION = 5;
+const PLAN_LINK_VERSION_PLAIN = 4;
 /** Longest encoded plan, so a link stays far below what browsers and chat apps cut. */
 export const PLAN_LINK_MAX_CHARS = 6144;
 export const PLAN_HASH_PREFIX = '#plan=';
@@ -45,7 +48,10 @@ export interface DecodedPlanLink {
 }
 
 export function encodePlanLink(input: PlanInput): Result<string, PlanTooLarge> {
-  const encoded = `v${PLAN_LINK_VERSION}.${toBase64Url(deflateSync(strToU8(JSON.stringify(input))))}`;
+  const version = input.bins.some((bin) => bin.design !== undefined)
+    ? PLAN_LINK_VERSION
+    : PLAN_LINK_VERSION_PLAIN;
+  const encoded = `v${version}.${toBase64Url(deflateSync(strToU8(JSON.stringify(input))))}`;
   return encoded.length > PLAN_LINK_MAX_CHARS
     ? err({ kind: 'too-large', chars: encoded.length })
     : ok(encoded);

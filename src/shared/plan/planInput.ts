@@ -60,92 +60,131 @@ const planBin = z
   })
   .strict();
 
-export const planInput = z
-  .object({
-    title: z
+// Only the app door can read designs, so only its plans and the links that
+// they write name one; the docs door and MCP take plans without it.
+const appPlanBin = planBin
+  .extend({
+    design: z
       .string()
-      .trim()
-      .min(1)
-      .max(CONSTRAINTS.NAME_MAX_LENGTH)
-      .optional()
-      .describe('The layout name.'),
-    drawer: z
-      .object({
-        width: z.number().positive(),
-        depth: z.number().positive(),
-        height: z.number().positive().optional(),
-        unit: z.enum(['mm', 'cm', 'in']),
-      })
-      .strict()
-      .optional()
-      .describe('The inside size of the drawer, as measured. Give this or grid.'),
-    grid: z
-      .object({
-        width: gridSize,
-        depth: gridSize,
-        height: heightUnits
-          .optional()
-          .describe('The drawer height in height units of 7 mm, if known.'),
-      })
-      .strict()
-      .optional()
-      .describe('The grid size in units, when there is no measurement. Give this or drawer.'),
-    halfGrid: z
-      .boolean()
+      .regex(/^[A-Za-z0-9_-]{1,64}$/)
       .optional()
       .describe(
-        'With a measured drawer: true fits the grid in half units, as Half-grid mode does, where that fits tighter. A bin in half units turns it on by itself.'
+        "The id of the reader's design that this bin is, from list_my_designs, with the width, depth and height that the list names. The plan opens with the bin linked to that design."
       ),
-    categories: z
-      .array(shortName)
-      .min(1)
-      .max(PLAN_LIMITS.CATEGORIES_MAX)
-      .optional()
-      .describe(
-        'Category names. Bins of one category share a color and sit together in one block where it fits.'
-      ),
-    bins: z
-      .array(planBin)
-      .max(PLAN_LIMITS.BINS_MAX)
-      .describe('The bins to place. Empty for the drawer alone, with its grid and no bins.'),
   })
-  .strict()
-  .superRefine((plan, ctx) => {
-    if ((plan.drawer === undefined) === (plan.grid === undefined)) {
-      ctx.addIssue({ code: 'custom', message: 'Give either a measured drawer or a grid size.' });
-    }
-    const total = plan.bins.reduce((sum, bin) => sum + (bin.count ?? 1), 0);
-    if (total > PLAN_LIMITS.BINS_MAX) {
+  .strict();
+
+const planFields = {
+  title: z
+    .string()
+    .trim()
+    .min(1)
+    .max(CONSTRAINTS.NAME_MAX_LENGTH)
+    .optional()
+    .describe('The layout name.'),
+  drawer: z
+    .object({
+      width: z.number().positive(),
+      depth: z.number().positive(),
+      height: z.number().positive().optional(),
+      unit: z.enum(['mm', 'cm', 'in']),
+    })
+    .strict()
+    .optional()
+    .describe('The inside size of the drawer, as measured. Give this or grid.'),
+  grid: z
+    .object({
+      width: gridSize,
+      depth: gridSize,
+      height: heightUnits
+        .optional()
+        .describe('The drawer height in height units of 7 mm, if known.'),
+    })
+    .strict()
+    .optional()
+    .describe('The grid size in units, when there is no measurement. Give this or drawer.'),
+  halfGrid: z
+    .boolean()
+    .optional()
+    .describe(
+      'With a measured drawer: true fits the grid in half units, as Half-grid mode does, where that fits tighter. A bin in half units turns it on by itself.'
+    ),
+  categories: z
+    .array(shortName)
+    .min(1)
+    .max(PLAN_LIMITS.CATEGORIES_MAX)
+    .optional()
+    .describe(
+      'Category names. Bins of one category share a color and sit together in one block where it fits.'
+    ),
+};
+
+const binsOf = <T extends z.ZodType>(bin: T) =>
+  z
+    .array(bin)
+    .max(PLAN_LIMITS.BINS_MAX)
+    .describe('The bins to place. Empty for the drawer alone, with its grid and no bins.');
+
+interface RefinedPlan {
+  readonly drawer?: unknown;
+  readonly grid?: unknown;
+  readonly categories?: readonly string[];
+  readonly bins: readonly {
+    readonly label: string;
+    readonly category?: string;
+    readonly layer?: number;
+    readonly count?: number;
+  }[];
+}
+
+function refinePlan(plan: RefinedPlan, ctx: z.RefinementCtx): void {
+  if ((plan.drawer === undefined) === (plan.grid === undefined)) {
+    ctx.addIssue({ code: 'custom', message: 'Give either a measured drawer or a grid size.' });
+  }
+  const total = plan.bins.reduce((sum, bin) => sum + (bin.count ?? 1), 0);
+  if (total > PLAN_LIMITS.BINS_MAX) {
+    ctx.addIssue({
+      code: 'custom',
+      message: `A plan holds at most ${PLAN_LIMITS.BINS_MAX} bins after counts; this one has ${total}.`,
+    });
+  }
+  const names = (plan.categories ?? []).map((name) => name.toLowerCase());
+  if (new Set(names).size !== names.length) {
+    ctx.addIssue({ code: 'custom', message: 'Category names must differ.' });
+  }
+  for (const bin of plan.bins) {
+    if (bin.category !== undefined && !names.includes(bin.category.toLowerCase())) {
       ctx.addIssue({
         code: 'custom',
-        message: `A plan holds at most ${PLAN_LIMITS.BINS_MAX} bins after counts; this one has ${total}.`,
+        message: `Bin "${bin.label}" names category "${bin.category}", which is not in categories.`,
       });
     }
-    const names = (plan.categories ?? []).map((name) => name.toLowerCase());
-    if (new Set(names).size !== names.length) {
-      ctx.addIssue({ code: 'custom', message: 'Category names must differ.' });
+  }
+  const layers = new Set(plan.bins.map((bin) => bin.layer ?? 1));
+  // Bounded by the limit: a field error does not stop this check, and a crafted
+  // layer number must not set the loop length.
+  const top = Math.min(Math.max(...layers), PLAN_LIMITS.LAYERS_MAX);
+  for (let layer = 1; layer <= top; layer++) {
+    if (!layers.has(layer)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `Layers must be filled from 1 up; no bin is on layer ${layer}.`,
+      });
     }
-    for (const bin of plan.bins) {
-      if (bin.category !== undefined && !names.includes(bin.category.toLowerCase())) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `Bin "${bin.label}" names category "${bin.category}", which is not in categories.`,
-        });
-      }
-    }
-    const layers = new Set(plan.bins.map((bin) => bin.layer ?? 1));
-    // Bounded by the limit: a field error does not stop this check, and a crafted
-    // layer number must not set the loop length.
-    const top = Math.min(Math.max(...layers), PLAN_LIMITS.LAYERS_MAX);
-    for (let layer = 1; layer <= top; layer++) {
-      if (!layers.has(layer)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: `Layers must be filled from 1 up; no bin is on layer ${layer}.`,
-        });
-      }
-    }
-  });
+  }
+}
+
+/** A plan as the docs door and MCP take it: its bins name no design. */
+export const publicPlanInput = z
+  .object({ ...planFields, bins: binsOf(planBin) })
+  .strict()
+  .superRefine(refinePlan);
+
+/** A plan as the app door and a plan link take it. */
+export const planInput = z
+  .object({ ...planFields, bins: binsOf(appPlanBin) })
+  .strict()
+  .superRefine(refinePlan);
 
 export type PlanInput = z.infer<typeof planInput>;
 export type PlanBin = PlanInput['bins'][number];

@@ -5918,6 +5918,8 @@
   "askAi.plan.openHint": "미리 보기로 열립니다. 새 레이아웃으로 남기려면 저장하세요.",
   "askAi.plan.opened": "계획 “{name}” 보는 중",
   "askAi.plan.failed": "이 계획을 열 수 없습니다.",
+  "askAi.plan.designs": "내 디자인 {count}개",
+  "askAi.plan.unlinked": "일부 수납통은 일반 수납통으로 열립니다. 해당 디자인이 이 기기에 그 크기로 없거나 계획에 맞지 않습니다.",
   "askAi.handoff.title": "Ask AI의 변경 사항",
   "askAi.handoff.layout": "현재 상태의 내 레이아웃 “{name}”에 대한 변경 사항:",
   "askAi.handoff.update": "이 변경 사항에는 최신 버전의 앱이 필요합니다. 업데이트하려면 페이지를 새로고침하세요.",

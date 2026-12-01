@@ -392,7 +392,7 @@ async function runCase(golden: GoldenCase): Promise<CaseResult> {
     [locale, await source.labels(locale)],
   ]);
   const labelsFor = (code: string) => tables.get(code) ?? source.english;
-  const runner = createToolRunner(corpus, labelsFor, source.english, PRODUCTION_ORIGIN);
+  const runner = createToolRunner(corpus, labelsFor, source.english, PRODUCTION_ORIGIN, door);
   let stored: StoredTurn[] = [];
   let summary: ChatSummary | null = null;
   const results: TurnResult[] = [];

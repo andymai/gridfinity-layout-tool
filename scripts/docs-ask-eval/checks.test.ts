@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { planLayoutInput, runPlanLayout } from '../../api/lib/agent/index.js';
+import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/lib/agent/index.js';
 import type { PlanView } from '../../api/lib/agent/index.js';
 import type { AskCorpus } from '../../api/lib/docsAsk/corpus.js';
 import { DISCUSSIONS_URL } from '../../api/lib/docsAsk/prompt.js';
@@ -229,9 +229,10 @@ describe('checkPlans', () => {
   });
 
   it('flags a link from a newer version than the app reads', () => {
-    const newer: PlanView = { ...half, link: half.link.replace('#plan=v4.', '#plan=v5.') };
+    const next = PLAN_LINK_VERSION + 1;
+    const newer: PlanView = { ...half, link: half.link.replace(/#plan=v\d+\./, `#plan=v${next}.`) };
     expect(checkPlans(ending(newer), [newer], expected)).toContain(
-      'the plan link is v5, newer than the app reads'
+      `the plan link is v${next}, newer than the app reads`
     );
   });
 

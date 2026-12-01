@@ -25,9 +25,9 @@ describe('plan links', () => {
     expect(isOk(url) && url.value).toMatch(/^https:\/\/example\.test\/#plan=v4\./);
   });
 
-  // An older app would place these bins another way, so every plan is v4 and
+  // An older app would place these bins another way, so a plan is v4 at least and
   // that app asks to update. An older link keeps the placement of its version.
-  it('writes every plan as v4, and places the bins of an older link as its version did', async () => {
+  it('writes a plan without designs as v4, and places the bins of an older link as its version did', async () => {
     const drawer = planInput.parse({ drawer: { width: 52, depth: 44, unit: 'cm' }, bins: [] });
     const half = planInput.parse({ ...input, halfGrid: true });
     for (const plan of [input, drawer, half]) {
@@ -44,9 +44,22 @@ describe('plan links', () => {
     }
   });
 
+  // An app before designs in plans reads only up to v4, so it asks to update
+  // instead of refusing the field; every other plan still opens there.
+  it('writes a plan whose bins name a design as v5, placed in zones', async () => {
+    const linked = planInput.parse({
+      ...input,
+      bins: [{ ...input.bins[0], design: 'design-1' }],
+    });
+    const link = encoded(linked);
+    expect(link).toMatch(/^v5\./);
+    const decoded = await decodePlanLink(link);
+    expect(isOk(decoded) && decoded.value).toEqual({ input: linked, arrangement: 'zones' });
+  });
+
   it('names a link from a newer app version apart from a damaged one', async () => {
-    const newer = await decodePlanLink(`v5.${encoded(input).slice(3)}`);
-    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 5 });
+    const newer = await decodePlanLink(`v6.${encoded(input).slice(3)}`);
+    expect(!isOk(newer) && newer.error).toEqual({ kind: 'newer-version', version: 6 });
     const damaged = await decodePlanLink('v1.not!base64');
     expect(!isOk(damaged) && damaged.error).toEqual({ kind: 'malformed' });
   });

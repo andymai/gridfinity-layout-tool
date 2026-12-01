@@ -69,6 +69,29 @@ describe('runPlanLayout', () => {
     );
   });
 
+  it('counts the bins that name a design, which the plan opens linked where it can', () => {
+    const result = runPlanLayout(
+      planInput.parse({
+        grid: { width: 4, depth: 3 },
+        bins: [
+          { label: 'Pens', width: 2, depth: 1, height: 3, count: 2, design: 'pens' },
+          { label: 'Bits', width: 1, depth: 1, height: 3 },
+        ],
+      }),
+      context
+    );
+    expect(result.plan?.designBins).toBe(2);
+    expect(result.content).toContain("2 bins name one of the reader's designs");
+    expect(result.content).toContain('as a plain bin elsewhere');
+    expect(result.plan?.link).toContain('#plan=v5.');
+    const plain = runPlanLayout(
+      planInput.parse({ grid: { width: 4, depth: 3 }, bins: [] }),
+      context
+    );
+    expect(plain.plan).not.toHaveProperty('designBins');
+    expect(plain.content).not.toContain("reader's designs");
+  });
+
   it('names a plan by its content', () => {
     expect(planHandle(plan)).toBe(planHandle(planInput.parse(JSON.parse(JSON.stringify(plan)))));
     expect(planHandle(plan)).not.toBe(planHandle({ ...plan, title: 'Other' }));

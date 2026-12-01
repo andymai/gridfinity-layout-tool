@@ -107,7 +107,9 @@ export function isPlanView(value: unknown): value is PlanView {
     Array.isArray(value.bins) &&
     value.bins.every(isPlanBin) &&
     Array.isArray(value.stashed) &&
-    value.stashed.every(isStashedBin)
+    value.stashed.every(isStashedBin) &&
+    (value.designBins === undefined ||
+      (Number.isInteger(value.designBins) && (value.designBins as number) >= 0))
   );
 }
 
