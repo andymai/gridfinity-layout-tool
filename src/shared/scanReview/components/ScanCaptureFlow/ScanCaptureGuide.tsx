@@ -121,8 +121,51 @@ export function CardStatusIcon({ ok }: { readonly ok: boolean }) {
   );
 }
 
-/** Pointing-hand cue that the photo is tappable to re-select the tool. */
-export function SentIcon() {
+type T = ReturnType<typeof useTranslation>;
+
+/** What a tap on the photo does, or, when the model cannot run, why it does nothing. */
+export function ReviewHint({
+  t,
+  canRefine,
+  many,
+}: {
+  readonly t: T;
+  readonly canRefine: boolean;
+  readonly many: boolean;
+}) {
+  return canRefine ? (
+    <div className="flex w-full items-start gap-2.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2.5 text-left">
+      <TapIcon />
+      <div className="flex flex-col gap-0.5">
+        <p className="text-sm font-semibold text-content">
+          {t(many ? 'scan.review.confirmTitleMany' : 'scan.review.confirmTitle')}
+        </p>
+        <p className="text-xs text-content-secondary">
+          {t(many ? 'scan.review.tapHintMany' : 'scan.review.tapHint')}
+        </p>
+      </div>
+    </div>
+  ) : (
+    <p className="text-center text-xs text-content-tertiary">{t('scan.review.retakeHint')}</p>
+  );
+}
+
+/** The outlines went on to the other device. */
+export function SentScreen({ t, count }: { readonly t: T; readonly count: number }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <SentIcon />
+      <p className="text-lg font-medium">
+        {t(count > 1 ? 'scan.sent.titleMany' : 'scan.sent.title')}
+      </p>
+      <p className="max-w-xs text-sm text-content-secondary">
+        {t(count > 1 ? 'scan.sent.bodyMany' : 'scan.sent.body')}
+      </p>
+    </div>
+  );
+}
+
+function SentIcon() {
   return (
     <div className="flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
       <svg
@@ -142,7 +185,8 @@ export function SentIcon() {
   );
 }
 
-export function TapIcon() {
+/** Pointing-hand cue that the photo is tappable to re-select the tool. */
+function TapIcon() {
   return (
     <svg
       width="18"

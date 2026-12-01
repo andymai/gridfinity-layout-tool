@@ -4,6 +4,7 @@ import { err, ok } from '@/core/result';
 import type { SceneReference, SceneShape, SceneTrace } from '@/shared/scanTrace';
 import {
   MAX_AUTO_REFINE,
+  sharpenOnServer,
   svgFromCleaned,
   svgFromShapes,
   traceAll,
@@ -17,14 +18,12 @@ const mockTrace = vi.fn();
 const mockTraceSegmented = vi.fn();
 const mockServer = vi.fn();
 const mockDetect = vi.fn();
-const mockFlag = vi.fn();
+const mockAllowed = vi.fn();
+
+vi.mock('./serverTraceConsent', () => ({ serverTraceAllowed: () => mockAllowed() }));
 
 vi.mock('./serverTrace', () => ({
   outlinesFromServer: (...args: unknown[]) => mockServer(...args),
-}));
-
-vi.mock('./serverTraceConsent', () => ({
-  serverTraceAllowed: () => mockFlag(),
 }));
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
@@ -79,90 +78,80 @@ const scene = (shapes: SceneShape[], cardAt = 0): SceneTrace => ({
 beforeEach(() => {
   vi.clearAllMocks();
   mockSegment.mockResolvedValue(EMPTY);
-  mockFlag.mockReturnValue(false);
   mockServer.mockResolvedValue(null);
+  mockAllowed.mockResolvedValue(true);
   mockDetect.mockReturnValue(null);
 });
 
-describe('traceAll with the server trace', () => {
+describe('sharpenOnServer', () => {
+  const sceneOf = (result: SceneTrace | 'none' | null): SceneTrace | null =>
+    result === 'none' ? null : result;
   const served = [{ contour: rect(4, 4, 31, 41) }, { contour: rect(49, 4, 91, 41) }];
+  const input = (
+    reference: SceneReference | null,
+    foundByItself: boolean,
+    hints: SceneShape[] = []
+  ) => ({ canvas: CANVAS, image: IMAGE, hints, reference, foundByItself, options: {} });
 
-  it('asks the service only while the flag is on', async () => {
-    mockTrace.mockReturnValue(ok(scene([box(5, 5, 30, 40)])));
-    mockTraceSegmented.mockReturnValue(ok(scene([box(5, 5, 30, 40)])));
-
-    await traceAll(CANVAS, IMAGE, {});
-
-    expect(mockFlag).toHaveBeenCalled();
-    expect(mockServer).not.toHaveBeenCalled();
-  });
-
-  it("takes the service's tools in place of the model's redraws", async () => {
-    mockFlag.mockReturnValue(true);
-    const colour = scene([box(5, 5, 30, 40), box(50, 5, 90, 40)]);
-    mockTrace.mockReturnValue(ok(colour));
+  it("sends the device's tools as hints and takes the service's in their place", async () => {
+    const hints = [box(5, 5, 30, 40), box(50, 5, 90, 40)];
+    const onStep = vi.fn();
+    const signal = new AbortController().signal;
     mockServer.mockResolvedValue(served);
 
-    const traced = await traceAll(CANVAS, IMAGE, { sensitivity: 3 });
+    const sharpened = sceneOf(await sharpenOnServer(input(null, false, hints), onStep, signal));
 
-    expect(mockServer).toHaveBeenCalledWith(CANVAS, colour.shapes, null, { sensitivity: 3 });
+    expect(mockServer).toHaveBeenCalledWith(CANVAS, hints, null, {}, onStep, signal);
     expect(mockSegment).not.toHaveBeenCalled();
-    expect(traced.ok && traced.value.canRefine).toBe(true);
-    expect(traced.ok && traced.value.scene.shapes).toHaveLength(2);
+    expect(sharpened?.shapes).toHaveLength(2);
   });
 
-  it('keeps a settled reference, and a card found by itself beside the tools', async () => {
-    mockFlag.mockReturnValue(true);
-    // The colour pass reports card(0); the caller settled another card.
-    const settled: SceneReference = { kind: 'card', card: card(40) };
-    mockTrace.mockReturnValue(ok(scene([box(5, 5, 30, 40)])));
+  it('keeps a reference the reader set, and a card found by itself beside the tools', async () => {
     mockServer.mockResolvedValue(served);
-
-    const kept = await traceAll(CANVAS, IMAGE, {}, settled);
-    expect(kept.ok && kept.value.scene.reference).toBe(settled);
+    const settled: SceneReference = { kind: 'card', card: card(40) };
+    expect(sceneOf(await sharpenOnServer(input(settled, false)))?.reference).toBe(settled);
 
     const own: SceneReference = { kind: 'card', card: card(0) };
-    mockDetect.mockReturnValue(own);
-    const beside = await traceAll(CANVAS, IMAGE, {});
-    expect(beside.ok && beside.value.scene.reference).toBe(own);
-    expect(mockDetect).toHaveBeenCalledTimes(1);
+    expect(sceneOf(await sharpenOnServer(input(own, true)))?.reference).toBe(own);
   });
 
   it('looks again for a card found by itself that a tool lies on', async () => {
-    mockFlag.mockReturnValue(true);
-    mockDetect.mockReturnValue({ kind: 'card', card: card(0) });
-    mockTrace.mockReturnValue(ok(scene([box(5, 5, 30, 40)])));
     // A tool over the card; the blank test image holds no other card.
     mockServer.mockResolvedValue([{ contour: rect(0, 45, 60, 79) }]);
 
-    const traced = await traceAll(CANVAS, IMAGE, {});
+    const sharpened = sceneOf(await sharpenOnServer(input({ kind: 'card', card: card(0) }, true)));
 
-    expect(traced.ok && traced.value.scene.reference).toBeNull();
-    expect(traced.ok && traced.value.scene.shapes).toHaveLength(1);
+    expect(sharpened?.reference).toBeNull();
+    expect(sharpened?.shapes).toHaveLength(1);
   });
 
-  it('redraws on the device when the service cannot', async () => {
-    mockFlag.mockReturnValue(true);
+  it('gives null when the service cannot trace the photo', async () => {
+    expect(await sharpenOnServer(input(null, true))).toBeNull();
+  });
+
+  it('says so when the service found no tool', async () => {
+    mockServer.mockResolvedValue([]);
+    expect(await sharpenOnServer(input(null, true))).toBe('none');
+  });
+
+  it('sends nothing without the reader allowing it', async () => {
+    mockAllowed.mockResolvedValue(false);
+    mockServer.mockResolvedValue([{ contour: rect(4, 4, 31, 41) }]);
+    expect(await sharpenOnServer(input(null, true))).toBeNull();
+    expect(mockServer).not.toHaveBeenCalled();
+  });
+});
+
+describe('traceAll on the device', () => {
+  it('never asks the service', async () => {
     mockTrace.mockReturnValue(ok(scene([box(5, 5, 30, 40)])));
     mockTraceSegmented.mockReturnValue(ok(scene([box(6, 6, 29, 39)])));
 
     const traced = await traceAll(CANVAS, IMAGE, {});
 
-    expect(mockServer).toHaveBeenCalledTimes(1);
+    expect(mockServer).not.toHaveBeenCalled();
     expect(mockSegment).toHaveBeenCalledTimes(1);
     expect(traced.ok && traced.value.canRefine).toBe(true);
-  });
-
-  it('asks the service with no hints when the colour pass finds nothing', async () => {
-    mockFlag.mockReturnValue(true);
-    const settled: SceneReference = { kind: 'card', card: card(0) };
-    mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
-    mockServer.mockResolvedValue(served);
-
-    const traced = await traceAll(CANVAS, IMAGE, {}, settled);
-
-    expect(mockServer).toHaveBeenCalledWith(CANVAS, [], settled, {});
-    expect(traced.ok && traced.value.scene.shapes).toHaveLength(2);
   });
 });
 

@@ -258,12 +258,17 @@ describe('outlinesFromServer', () => {
       () => streams([done([tool(400, 300, 1200, 600)], 1000, 2000)]),
     ],
     ['a reply it cannot read', () => streams([done([{}])])],
-    ['no tool found', () => streams([done([])])],
     ['a stream that ends early', () => streams([{ type: 'started' }])],
   ])('gives up on %s from the service', async (_, reply) => {
     mocks.fetch.mockResolvedValueOnce(granted());
     reply();
     expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
+  });
+
+  it('gives no outline, but no failure, when the service found no tool', async () => {
+    mocks.fetch.mockResolvedValueOnce(granted());
+    streams([done([])]);
+    expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toEqual([]);
   });
 
   it('gives up when the token request fails or runs out of time', async () => {
@@ -272,7 +277,7 @@ describe('outlinesFromServer', () => {
     expect((mocks.fetch.mock.calls[0][1] as RequestInit).signal).toBeInstanceOf(AbortSignal);
   });
 
-  it('gives the photo 30 s from the token on, and passes the caller abort through', async () => {
+  it('gives the photo 90 s from the token on, and passes the caller abort through', async () => {
     mocks.fetch.mockResolvedValueOnce(granted());
     streams([done([])]);
     const signal = new AbortController().signal;
@@ -281,8 +286,8 @@ describe('outlinesFromServer', () => {
 
     const { options } = posted();
     expect(options.signal).toBe(signal);
-    expect(options.timeoutMs).toBeGreaterThan(29_000);
-    expect(options.timeoutMs).toBeLessThanOrEqual(30_000);
+    expect(options.timeoutMs).toBeGreaterThan(89_000);
+    expect(options.timeoutMs).toBeLessThanOrEqual(90_000);
   });
 
   it('sends a photo the network lost once more, on the same unspent token', async () => {

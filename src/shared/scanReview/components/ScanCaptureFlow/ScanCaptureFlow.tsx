@@ -2,7 +2,8 @@
  * The phone's scan flow: photograph one or more tools, find every one
  * in-browser (the colour segmenter, each outline then redrawn by the
  * tap-prompted model), let the user remove or retap, then hand the outlines on
- * as one SVG through `onUse`. The photo never leaves the device.
+ * as one SVG through `onUse`. The photo leaves the device only for the GPU
+ * trace, when the reader allows it (`useServerSharpen`).
  *
  * When a size reference is in frame (the printed calibration sheet, or a
  * wallet card) the outline is rectified to true millimetres; otherwise it is a
@@ -19,14 +20,13 @@ import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import {
   decodeImageToCanvas,
+  detectReference,
   imageDataFromCanvas,
   preloadSegmenter,
   cardPerspectiveSkew,
   withCardSize,
   STEEP_CARD_SKEW,
-  type ImageDataLike,
   type Point,
-  type SceneTrace,
 } from '@/shared/scanTrace';
 import {
   cardOptions,
@@ -34,7 +34,6 @@ import {
   PaperSizeSwitch,
   loadCardSize,
   saveCardSize,
-  ScanOverlay,
   ScanToolList,
   shownPaperChoice,
   shownShapes,
@@ -44,15 +43,28 @@ import {
   visibleShapes,
   withoutShape,
   withPaperChoice,
-  withPaperChosen,
   type CardSizeMm,
   type PaperChoice,
   TraceExportMenu,
   toolsFromShapes,
 } from '../..';
-import { ProgressSteps, CaptureGuide, SentIcon, TapIcon } from './ScanCaptureGuide';
+import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceAsk, useServerTraceUpload } from '../ServerTraceAsk';
+import { comparedTrace } from '../../useServerSharpen';
+import { serverTraceAllowed } from '../../serverTraceConsent';
+import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
+import {
+  busy,
+  idle,
+  reviewOf,
+  runAfterUndo,
+  snapshotOf,
+  undone,
+  withSheetResized,
+  type Status,
+} from './scanStatus';
+import { useScanSharpen } from './useScanSharpen';
 import type { Step } from './ScanCaptureGuide';
 
 /**
@@ -71,35 +83,10 @@ interface ScanCaptureFlowProps {
   readonly layout: 'page' | 'embedded';
 }
 
-interface ReviewState {
-  readonly canvas: HTMLCanvasElement;
-  readonly image: ImageDataLike;
-  readonly scene: SceneTrace;
-  /** The scene before the last tap or removal, so a model that grabbed too much can be undone. */
-  readonly previous: { readonly scene: SceneTrace; readonly paper: PaperChoice | null } | null;
-  readonly photoUrl: string;
-  /** False when the model could not run, so tapping the photo does nothing. */
-  readonly canRefine: boolean;
-  readonly resegmenting: boolean;
-  readonly sending: boolean;
-}
-
-type Status =
-  | { readonly kind: 'capture' }
-  | { readonly kind: 'processing' }
-  | ({ readonly kind: 'review' } & ReviewState)
-  | { readonly kind: 'sent'; readonly count: number }
-  | { readonly kind: 'finished' }
-  | { readonly kind: 'error'; readonly messageKey: string };
-
-/** A redraw or an upload is under way, so the outlines must hold still. */
-const busy = (review: ReviewState): boolean => review.resegmenting || review.sending;
-
 export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const t = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
-  const imageBoxRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<Status>({ kind: 'capture' });
   const [cardSize, setCardSize] = useState<CardSizeMm>(loadCardSize);
   const [keepHoles, setKeepHoles] = useState(false);
@@ -107,6 +94,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [paper, setPaper] = useState<PaperChoice | null>(null);
   const { ask, prompt } = useServerTraceAsk();
   const serverUpload = useServerTraceUpload();
+  const {
+    state: sharpenState,
+    start: startSharpen,
+    reset: resetSharpen,
+    setSheet,
+  } = useScanSharpen(setStatus);
 
   // Warm the model while the user reads the guidance and frames the shot, so
   // the first segmentation isn't gated on the download.
@@ -115,7 +108,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   }, []);
 
   // Revoke the object URL when it changes or the page unmounts.
-  const photoUrl = status.kind === 'review' ? status.photoUrl : null;
+  const photoUrl =
+    status.kind === 'review' || status.kind === 'serverOnly' ? status.photoUrl : null;
   useEffect(() => {
     if (!photoUrl) return;
     return () => URL.revokeObjectURL(photoUrl);
@@ -123,6 +117,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
   const handleFile = useCallback(
     async (file: File) => {
+      resetSharpen();
       setStatus({ kind: 'processing' });
       let canvas: HTMLCanvasElement;
       try {
@@ -133,39 +128,33 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       }
       const image = imageDataFromCanvas(canvas);
       setPaper(null);
+      setSheet(null);
       await ask();
-      const traced = await traceAll(canvas, image, cardOptions(cardSize));
+      const options = cardOptions(cardSize);
+      const traced = await traceAll(canvas, image, options);
+      const input = { canvas, image, foundByItself: true, options };
       if (!isOk(traced)) {
-        setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
+        if (!(await serverTraceAllowed())) {
+          setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
+          return;
+        }
+        setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(file) });
+        startSharpen({ ...input, hints: [], reference: detectReference(image, options) });
         return;
       }
-      setStatus({
-        kind: 'review',
-        canvas,
-        image,
-        scene: traced.value.scene,
-        previous: null,
-        photoUrl: URL.createObjectURL(file),
-        canRefine: traced.value.canRefine,
-        resegmenting: false,
-        sending: false,
-      });
+      const { scene } = traced.value;
+      const photo = { canvas, image, photoUrl: URL.createObjectURL(file) };
+      setStatus(reviewOf(photo, scene, traced.value.canRefine));
+      startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },
-    [cardSize, ask]
+    [cardSize, ask, startSharpen, resetSharpen, setSheet]
   );
 
   // Redraw (or add) the tool the user tapped on the photo.
   const handleTap = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      const box = imageBoxRef.current;
+    (seed: Point) => {
       setStatus((prev) => {
-        if (prev.kind !== 'review' || !box || !prev.canRefine || busy(prev)) return prev;
-        const rect = box.getBoundingClientRect();
-        if (rect.width === 0 || rect.height === 0) return prev;
-        const seed: Point = {
-          x: (e.clientX - rect.left) / rect.width,
-          y: (e.clientY - rect.top) / rect.height,
-        };
+        if (prev.kind !== 'review' || !prev.canRefine || busy(prev)) return prev;
         const { canvas, image, scene: current } = prev;
         void (async () => {
           const next = await traceTap(
@@ -183,10 +172,10 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 ? {
                     ...s,
                     scene: next.value,
-                    previous: { scene: s.scene, paper },
+                    previous: snapshotOf(s, paper),
                     resegmenting: false,
                   }
-                : { ...s, resegmenting: false }
+                : idle(s)
           );
         })();
         return { ...prev, resegmenting: true };
@@ -201,29 +190,44 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       const was = shownPaperChoice(status.scene.reference, paper);
       setPaper(choice);
       const options = withPaperChoice(cardOptions(cardSize), choice);
-      const resized = withPaperChosen(status.scene, status.image, options);
-      const previous = { scene: status.scene, paper };
+      setSheet(choice === 'off' ? null : options);
+      const sized = withSheetResized(status, options);
       if (choice !== 'off' && was !== 'off') {
-        setStatus({ ...status, scene: resized, previous });
+        setStatus({ ...sized, previous: snapshotOf(status, paper, 'sheet') });
         return;
       }
+      const previous = snapshotOf(status, paper, 'search');
       // The sheet bounds the search, so ruling it out or back in finds the tools again.
       setStatus({ ...status, resegmenting: true });
-      void traceAll(status.canvas, status.image, options).then((traced) =>
+      const { canvas, image } = status;
+      void traceAll(canvas, image, options).then((traced) => {
+        const scene = isOk(traced) ? traced.value.scene : sized.scene;
         setStatus((s) =>
           s.kind !== 'review'
             ? s
             : {
                 ...s,
-                scene: isOk(traced) ? traced.value.scene : resized,
+                scene,
+                device: scene,
+                served: null,
+                fromServer: false,
                 canRefine: isOk(traced) ? traced.value.canRefine : s.canRefine,
                 previous,
                 resegmenting: false,
               }
-        )
-      );
+        );
+        // A new search area is a new trace, for the server too.
+        startSharpen({
+          canvas,
+          image,
+          hints: scene.shapes,
+          reference: scene.reference,
+          foundByItself: choice !== 'off',
+          options,
+        });
+      });
     },
-    [status, cardSize, paper]
+    [status, cardSize, paper, startSharpen, setSheet]
   );
 
   // `index` counts the tools on screen, judged as the list judges them.
@@ -239,7 +243,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         return {
           ...prev,
           scene: { ...prev.scene, shapes: withoutShape(prev.scene.shapes, gone) },
-          previous: { scene: prev.scene, paper },
+          previous: snapshotOf(prev, paper),
         };
       });
     },
@@ -249,9 +253,16 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   // A change of the paper choice is undone with the outlines it replaced.
   const handleUndo = useCallback(() => {
     if (status.kind !== 'review' || !status.previous || busy(status)) return;
-    setPaper(status.previous.paper);
-    setStatus({ ...status, scene: status.previous.scene, previous: null });
-  }, [status]);
+    const { previous } = status;
+    const options = withPaperChoice(cardOptions(cardSize), previous.paper);
+    setPaper(previous.paper);
+    setSheet(previous.paper && previous.paper !== 'off' ? options : null);
+    const back = undone(status, previous, options);
+    setStatus(back);
+    const run = runAfterUndo(previous, back, options);
+    if (run === 'drop') resetSharpen();
+    else if (run !== 'keep') startSharpen(run);
+  }, [status, cardSize, setSheet, resetSharpen, startSharpen]);
 
   const handleCardSize = useCallback((next: CardSizeMm) => {
     setCardSize(next);
@@ -282,13 +293,17 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     const count = sending.length;
     setStatus({ ...status, sending: true });
     const outcome = await onUse(svg, count).catch(() => null);
-    if (outcome === null) setStatus(status);
+    // Not sent: a server trace that came meanwhile still counts.
+    if (outcome === null) setStatus((s) => (s.kind === 'review' ? idle(s) : s));
     else if (outcome.kind === 'sent') setStatus({ kind: 'sent', count });
     else if (outcome.kind === 'error') setStatus({ kind: 'error', messageKey: outcome.messageKey });
     else setStatus({ kind: 'capture' });
   }, [status, onUse, cardSize, keepHoles]);
 
-  const reset = useCallback(() => setStatus({ kind: 'capture' }), []);
+  const reset = useCallback(() => {
+    resetSharpen();
+    setStatus({ kind: 'capture' });
+  }, [resetSharpen]);
   // window.close() only works on script-opened tabs, so fall through to a
   // terminal "you can close this tab" screen when the browser ignores it.
   const finish = useCallback(() => {
@@ -307,6 +322,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     () => visibleShapes(scene?.shapes ?? [], keepHoles, scene?.units ?? 'px'),
     [scene, keepHoles]
   );
+  const other = status.kind === 'review' ? comparedTrace(status) : null;
+  const otherShapes = useMemo(() => {
+    if (!other) return null;
+    const sized = withCardSize(other, cardSize.longMm, cardSize.shortMm);
+    return visibleShapes(sized.shapes, keepHoles, sized.units);
+  }, [other, cardSize, keepHoles]);
   const toolCount = shown.length;
   const holesFound = scene?.shapes.some((s) => (s.holes?.length ?? 0) > 0 || s.inHole) ?? false;
 
@@ -345,36 +366,33 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
             </div>
           )}
 
+          {status.kind === 'serverOnly' && (
+            <div className="flex w-full max-w-md flex-col items-center gap-3">
+              <ScanPhoto
+                photoUrl={status.photoUrl}
+                image={status.image}
+                sharpen={sharpenState}
+                trace={null}
+              />
+            </div>
+          )}
+
           {status.kind === 'review' && scene && (
             <div className="flex w-full max-w-md flex-col items-center gap-3">
-              <div
-                ref={imageBoxRef}
-                onPointerDown={status.canRefine ? handleTap : undefined}
-                className={`relative w-full overflow-hidden rounded-xl border border-stroke ${
-                  status.canRefine ? 'cursor-pointer' : ''
-                }`}
-              >
-                <img
-                  src={status.photoUrl}
-                  alt={t('scan.photoAlt')}
-                  className="block h-auto w-full select-none"
-                  draggable={false}
-                />
-                <ScanOverlay
-                  image={status.image}
-                  scene={scene}
-                  shapes={shown}
-                  keepHoles={keepHoles}
-                  sheet={
-                    scene.reference?.kind === 'paper' ? scene.reference.paper.corners : undefined
-                  }
-                />
-                {status.resegmenting && (
-                  <div className="absolute inset-0 flex items-center justify-center bg-surface/40">
-                    <Spinner size="sm" />
-                  </div>
-                )}
-              </div>
+              <ScanPhoto
+                photoUrl={status.photoUrl}
+                image={status.image}
+                sharpen={sharpenState}
+                trace={{
+                  scene,
+                  shapes: shown,
+                  other: otherShapes,
+                  keepHoles,
+                  onServer: status.fromServer,
+                  redrawing: status.resegmenting,
+                }}
+                onTap={status.canRefine ? handleTap : undefined}
+              />
 
               {status.previous && (
                 <Button
@@ -417,39 +435,11 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 />
               )}
 
-              {status.canRefine ? (
-                <div className="flex w-full items-start gap-2.5 rounded-lg border border-accent/40 bg-accent/10 px-3 py-2.5 text-left">
-                  <TapIcon />
-                  <div className="flex flex-col gap-0.5">
-                    <p className="text-sm font-semibold text-content">
-                      {t(
-                        toolCount > 1 ? 'scan.review.confirmTitleMany' : 'scan.review.confirmTitle'
-                      )}
-                    </p>
-                    <p className="text-xs text-content-secondary">
-                      {t(toolCount > 1 ? 'scan.review.tapHintMany' : 'scan.review.tapHint')}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-center text-xs text-content-tertiary">
-                  {t('scan.review.retakeHint')}
-                </p>
-              )}
+              <ReviewHint t={t} canRefine={status.canRefine} many={toolCount > 1} />
             </div>
           )}
 
-          {status.kind === 'sent' && (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
-              <SentIcon />
-              <p className="text-lg font-medium">
-                {t(status.count > 1 ? 'scan.sent.titleMany' : 'scan.sent.title')}
-              </p>
-              <p className="max-w-xs text-sm text-content-secondary">
-                {t(status.count > 1 ? 'scan.sent.bodyMany' : 'scan.sent.body')}
-              </p>
-            </div>
-          )}
+          {status.kind === 'sent' && <SentScreen t={t} count={status.count} />}
 
           {status.kind === 'finished' && (
             <div className="flex flex-col items-center gap-3 py-16 text-center">
@@ -541,6 +531,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 {t('scan.sent.done')}
               </Button>
             </div>
+          )}
+
+          {status.kind === 'serverOnly' && (
+            <Button type="button" variant="secondary" size="lg" fullWidth onClick={reset}>
+              {t('scan.retake')}
+            </Button>
           )}
 
           {status.kind === 'error' && (

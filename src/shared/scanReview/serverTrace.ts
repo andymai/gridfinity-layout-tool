@@ -13,8 +13,11 @@ import {
 import { TRACE_TOKEN_ENDPOINT, serverTraceAllowed } from './serverTraceConsent';
 import { postAndStream } from './traceStream';
 
-/** Longest wait for the outlines, from the token on; the scan waits on it. */
-const SERVER_TRACE_TIMEOUT_MS = 30_000;
+/**
+ * Longest wait for the outlines, from the token on. The device trace shows
+ * meanwhile, so the server can take its time: a cold GPU can take a minute.
+ */
+const SERVER_TRACE_TIMEOUT_MS = 90_000;
 
 /** A kept token goes with the photo only while it has this long left. */
 const ACCESS_MARGIN_MS = 60_000;
@@ -243,10 +246,10 @@ function stepFrom(event: Record<string, unknown>, down: Point): ServerStep | nul
  * hears each step as the server takes it.
  *
  * The photo goes upright, without the metadata that can tell where and when
- * it was taken. Null on any failure, and the device's trace stands: no
- * original kept for the canvas, a reference the service is not used for, a
- * photo the browser cannot redraw, a refused token, an error, an abort or the
- * timeout, no tool found, or a reply for a photo of another size.
+ * it was taken. Empty when the service found no tool. Null on any failure, and
+ * the device's trace stands: no original kept for the canvas, a reference the
+ * service is not used for, a photo the browser cannot redraw, a refused token,
+ * an error, an abort or the timeout, or a reply for a photo of another size.
  *
  * `hints` are the device trace's tools; `reference` sets the region searched.
  */
@@ -320,7 +323,7 @@ export async function outlinesFromServer(
     const result = reply as Reply | null;
     if (end !== 'done' || !result || result.width !== sent.width) return null;
     if (result.height !== sent.height) return null;
-    return result.outlines.length > 0 ? result.outlines : null;
+    return result.outlines;
   } catch {
     return null;
   }

@@ -1,0 +1,151 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button, Spinner, cn } from '@/design-system';
+import { useTranslation } from '@/i18n';
+import type { SharpenState } from '../../useServerSharpen';
+
+interface ServerTraceStatusProps {
+  readonly state: SharpenState;
+  /** True while the reader holds Compare, to show the other trace. */
+  readonly comparing: boolean;
+  readonly onCompare: (holding: boolean) => void;
+  /** There is another trace to show: false when the server's is the only one. */
+  readonly canCompare?: boolean;
+  /** The trace on the photo is the server's, edited or not, rather than the device's. */
+  readonly onServer: boolean;
+  readonly className?: string;
+}
+
+const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
+
+/** Whole seconds since `since`, ticking while it is set; 0 until the first tick. */
+function useSecondsSince(since: number | null): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (since === null) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [since]);
+  return since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
+}
+
+/**
+ * The server trace's step, in a line over the photo: real progress from the
+ * server's own events, then whose trace shows, with a Compare button to hold
+ * for the other one.
+ */
+export function ServerTraceStatus({
+  state,
+  comparing,
+  onCompare,
+  canCompare = true,
+  onServer,
+  className,
+}: ServerTraceStatusProps) {
+  const t = useTranslation();
+  const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
+  // The click that ends a pointer hold must not turn Compare on again.
+  const held = useRef(false);
+  const count = state.boxes.length;
+
+  const text = ((): string | null => {
+    switch (state.stage) {
+      case 'sending':
+        return t('scan.serverTrace.status.sending', { percent: state.percent });
+      case 'starting':
+        return t('scan.serverTrace.status.starting', { seconds });
+      case 'finding':
+        return t('scan.serverTrace.status.finding');
+      case 'found':
+        return t('scan.serverTrace.status.found', { count });
+      case 'tracing':
+        // Past the last box, the count holds until the result comes.
+        return t('scan.serverTrace.status.tracing', {
+          index: Math.min(state.tracing + 1, count),
+          count,
+        });
+      case 'done':
+        return t(onServer ? 'scan.serverTrace.status.done' : 'scan.serverTrace.status.device');
+      case 'device':
+        return t('scan.serverTrace.status.device');
+      case 'busy':
+        return t('scan.serverTrace.status.busy');
+      case 'off':
+        return null;
+    }
+  })();
+
+  // A screen reader hears each step once, not every tick of the counters.
+  const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (text === null) return null;
+  // No click follows a pointer that left the button, so the hold ends here.
+  const letGo = () => {
+    held.current = false;
+    onCompare(false);
+  };
+
+  return (
+    <div
+      className={cn(
+        'pointer-events-auto flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-2xl',
+        'border border-stroke-subtle',
+        'bg-surface/90 px-3 py-1.5 text-xs text-content shadow-sm backdrop-blur',
+        'motion-safe:animate-fade-in',
+        className
+      )}
+      data-stage={state.stage}
+      // It sits on the photo, where a press would otherwise redraw a tool.
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      {WORKING.has(state.stage) && <Spinner size="sm" label="" aria-hidden />}
+      {state.stage === 'done' && onServer && <CheckIcon />}
+      <span aria-hidden className="tabular-nums">
+        {text}
+      </span>
+      <span className="sr-only" aria-live="polite">
+        {announced}
+      </span>
+      {state.stage === 'done' && canCompare && (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          aria-pressed={comparing}
+          // A pointer holds it down to look; a click, from a key or an
+          // assistive device, turns it on and off.
+          onPointerDown={() => {
+            held.current = true;
+            onCompare(true);
+          }}
+          onPointerUp={() => onCompare(false)}
+          onPointerLeave={letGo}
+          onPointerCancel={letGo}
+          onClick={() => {
+            if (held.current) held.current = false;
+            else onCompare(!comparing);
+          }}
+          onBlur={() => onCompare(false)}
+        >
+          {t('scan.serverTrace.compare')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden
+      className="h-3.5 w-3.5 text-success"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M5 12l5 5L20 7" />
+    </svg>
+  );
+}
