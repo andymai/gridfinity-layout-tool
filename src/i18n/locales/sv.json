@@ -4661,7 +4661,7 @@
   "settings.groups.defaults": "Standardvärden",
   "settings.groups.preferences": "Inställningar",
   "settings.helpImprove": "Hjälp till att förbättra förslag",
-  "settings.helpImproveHint": "Dela fackstorlekar och placeringsmönster (inga personuppgifter)",
+  "settings.helpImproveHint": "Dela appanvändning, fel och Ask AI-chattar med PostHog. En chatt innehåller det du skriver, och det kan omfatta personuppgifter.",
   "settings.highContrast": "Hög kontrast",
   "settings.highContrastHint": "Förstärk kanter, fokusringar och textkontrast",
   "settings.infillPercent": "Fyllnad",

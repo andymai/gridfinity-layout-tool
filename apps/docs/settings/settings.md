@@ -102,7 +102,7 @@ See [Estimates](../printing/estimates).
 | Tab                              | What it holds                                                                                                                                                                |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | <Ui k="settings.tabs.account" /> | Sign-in, sync state, sign-out and account deletion. See [Accounts and sync](../sharing/accounts-and-sync).                                                                   |
-| <Ui k="settings.tabs.privacy" /> | <Ui k="settings.helpImprove" />: <Ui k="settings.helpImproveHint" />. If your browser sends a privacy signal, it starts off.                                                 |
+| <Ui k="settings.tabs.privacy" /> | <Ui k="settings.helpImprove" />: <Ui k="settings.helpImproveHint" /> If your browser sends a privacy signal, the switch starts off.                                          |
 | <Ui k="settings.tabs.storage" /> | The storage state, the number of layouts and the database size. <Ui k="settings.storage.clearAllData" /> is here too.                                                        |
 | <Ui k="settings.tabs.exports" /> | <Ui k="exportDestination.folder.title" /> puts exports in a folder, not in Downloads. <Ui k="exportDestination.url.title" /> also sends a copy of each export to an address. |
 

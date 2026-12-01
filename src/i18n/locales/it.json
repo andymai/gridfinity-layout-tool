@@ -4661,7 +4661,7 @@
   "settings.groups.defaults": "Predefiniti",
   "settings.groups.preferences": "Preferenze",
   "settings.helpImprove": "Aiuta a migliorare i suggerimenti",
-  "settings.helpImproveHint": "Condividi dimensioni e schemi di posizionamento dei bin (nessun dato personale)",
+  "settings.helpImproveHint": "Condividi con PostHog l'uso dell'app, gli errori e le chat di Ask AI. Una chat contiene ciò che scrivi e può includere dati personali.",
   "settings.highContrast": "Contrasto elevato",
   "settings.highContrastHint": "Rafforza bordi, anelli di focus e contrasto del testo",
   "settings.infillPercent": "Riempimento",

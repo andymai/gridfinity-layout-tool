@@ -4559,7 +4559,7 @@
   "settings.groups.defaults": "默认值",
   "settings.groups.preferences": "偏好",
   "settings.helpImprove": "帮助改进建议",
-  "settings.helpImproveHint": "分享收纳盒尺寸和摆放模式（不含个人数据）",
+  "settings.helpImproveHint": "与 PostHog 分享应用使用情况、错误和 Ask AI 对话。对话包含你输入的内容，其中可能有个人数据。",
   "settings.highContrast": "高对比度",
   "settings.highContrastHint": "增强边框、焦点框和文字对比度",
   "settings.infillPercent": "填充率",

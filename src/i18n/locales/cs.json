@@ -4764,7 +4764,7 @@
   "settings.groups.defaults": "Výchozí",
   "settings.groups.preferences": "Předvolby",
   "settings.helpImprove": "Pomoz vylepšit návrhy",
-  "settings.helpImproveHint": "Sdílej velikosti binů a vzory rozmístění (žádná osobní data)",
+  "settings.helpImproveHint": "Sdílej s PostHogem používání aplikace, chyby a chaty s Ask AI. Chat obsahuje to, co napíšeš, a to může zahrnovat osobní údaje.",
   "settings.highContrast": "Vysoký kontrast",
   "settings.highContrastHint": "Posílit ohraničení, fokusové rámečky a kontrast textu",
   "settings.infillPercent": "Výplň",
