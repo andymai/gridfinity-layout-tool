@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { answerSegments, docsPath, plainAnswer } from './render';
+import { answerReplies, answerSegments, docsPath, plainAnswer, replyQuestion } from './render';
 import type { ShowMe } from './render';
+import { timeLimitMs } from '@/test/timeLimit';
 
 const isCapture = (id: string): boolean => id.startsWith('shot');
 const html = (text: string, streaming = false): string =>
@@ -78,6 +79,82 @@ it('copies an answer as plain text', () => {
   expect(plainAnswer('Click [[ui:Fit grid]].\n\n[[capture:shot-a]]\n\n\nDone.')).toBe(
     'Click Fit grid.\n\nDone.'
   );
+});
+
+describe('quick replies', () => {
+  const text = [
+    'Which pens go in it?',
+    '',
+    '[[reply:Pencils, laid flat]]',
+    '[[reply:Markers, standing up]]',
+    '[[reply: Markers, standing up ]]',
+    '[[reply:/new]]',
+  ].join('\n');
+
+  it('takes the replies off their lines, trimmed, without duplicates or a command', () => {
+    expect(answerReplies(text)).toEqual(['Pencils, laid flat', 'Markers, standing up', 'new']);
+  });
+
+  it('shows the reader no reply marker, on a line or inside one', () => {
+    const out = html(`${text}\nOr [[reply:Both]] here.`);
+    expect(out).not.toContain('[[reply');
+    expect(out).toContain('Or here.');
+    expect(plainAnswer(`${text}\nDone.`)).toBe('Which pens go in it?\n\nDone.');
+  });
+
+  it('offers a choice only with 2 to 4 short replies', () => {
+    expect(answerReplies('Which?\n[[reply:Only one]]')).toEqual([]);
+    const five = ['A', 'B', 'C', 'D', 'E'].map((r) => `[[reply:${r}]]`).join('\n');
+    expect(answerReplies(`Which?\n${five}`)).toEqual(['A', 'B', 'C', 'D']);
+    const long = `[[reply:${'x'.repeat(81)}]]`;
+    expect(answerReplies(`Which?\n${long}\n[[reply:A]]\n[[reply:B]]`)).toEqual(['A', 'B']);
+    expect(answerReplies('Which?\nPick [[reply:A]] or [[reply:B]].')).toEqual([]);
+  });
+
+  it('takes replies from a list, and keeps a bracket inside one', () => {
+    const listed = 'Which pens go in it?\n- [[reply:Pencils]]\n- [[reply:Markers]]';
+    expect(answerReplies(listed)).toEqual(['Pencils', 'Markers']);
+    expect(html(listed)).toBe('<p>Which pens go in it?</p>\n');
+    expect(answerReplies('Size?\n1. [[reply:Small [S]]]\n2) [[reply:Large [L]]]')).toEqual([
+      'Small [S]',
+      'Large [L]',
+    ]);
+    expect(answerReplies('Size?\n[[reply:A]] or [[reply:B]]\n[[reply:C]]')).toEqual([]);
+    expect(html('Or [[reply:Small [S]]] or [[reply:B]] here.')).toBe('<p>Or or here.</p>\n');
+    expect(plainAnswer('Or [[reply:Small [S]]] here.')).toBe('Or here.');
+  });
+
+  it('reads a long run of spaces in a line at once', () => {
+    const start = performance.now();
+    expect(answerReplies(`${' '.repeat(100_000)}x`)).toEqual([]);
+    expect(performance.now() - start).toBeLessThan(timeLimitMs(200));
+  });
+
+  it('hides a reply line while it streams, in a list or with a bracket', () => {
+    const streamed = (text: string) => html(text, true);
+    expect(streamed('Which pens go in it?\n- [[reply:Pencils]]\n- [[reply:Mark')).toBe(
+      '<p>Which pens go in it?</p>\n'
+    );
+    expect(streamed('Which pens?\n\n1. [[reply:Pencils]]\n2. [[reply:Mark')).toBe(
+      '<p>Which pens?</p>\n'
+    );
+    expect(streamed('Size?\n[[reply:Small [S] or')).toBe('<p>Size?</p>\n');
+  });
+
+  it('names the question that the replies answer', () => {
+    expect(replyQuestion(text)).toBe('Which pens go in it?');
+    expect(replyQuestion('A pen bin.\n\nDo you want it **tall** or flat?\n[[reply:Tall]]')).toBe(
+      'Do you want it tall or flat?'
+    );
+    expect(replyQuestion('Pick one.\n[[reply:A]]\n[[reply:B]]')).toBeNull();
+    expect(replyQuestion('どのサイズにしますか？\n[[reply:小]]\n[[reply:大]]')).toBe(
+      'どのサイズにしますか？'
+    );
+    expect(
+      replyQuestion('Tall or flat?\nSee [the docs](https://gridfinitylayouttool.com/docs?x=1).')
+    ).toBe('Tall or flat?');
+    expect(replyQuestion('Is it [a pen](/docs/pens) bin?')).toBe('Is it a pen bin?');
+  });
 });
 
 describe('plans in an answer', () => {

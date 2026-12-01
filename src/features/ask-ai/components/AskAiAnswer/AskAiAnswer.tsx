@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { answerSegments, plainAnswer } from '@/agent/client/render';
+import { answerReplies, answerSegments, plainAnswer, replyQuestion } from '@/agent/client/render';
 import type { ShowMe } from '@/agent/client/render';
 import { isLive } from '@/agent/client/session';
 import type { Exchange, RequestAnswer } from '@/agent/client/session';
@@ -11,6 +11,7 @@ import type { AskAiMode } from '../../utils/askAiMode';
 import { stepSentence, stepText } from '../../utils/stepText';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
 import { AskAiPlanCard } from '../AskAiPlanCard';
+import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
 
 export interface AskAiAnswerProps {
@@ -28,6 +29,9 @@ export interface AskAiAnswerProps {
   readonly showMode?: boolean;
   /** The tool on screen now, where a change card can apply. */
   readonly toolMode?: AskAiMode;
+  /** Sends a tapped reply as the reader's next question; left out while the composer is in use. */
+  readonly onReply?: (reply: string) => void;
+  readonly replyDisabled?: boolean;
 }
 
 const TOOL_NAMES: Record<AskAiMode, string> = {
@@ -64,6 +68,8 @@ export function AskAiAnswer({
   onOpenPlan,
   showMode = false,
   toolMode = 'layout',
+  onReply,
+  replyDisabled = false,
 }: AskAiAnswerProps) {
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
@@ -84,6 +90,8 @@ export function AskAiAnswer({
     showMe,
     copyLabel: t('askAi.copy'),
   });
+  // Only the newest answer takes a reply: an older one asked about a chat that went on.
+  const replies = last && exchange.status === 'done' ? answerReplies(exchange.text) : [];
   const { locale } = useLocale();
   const summary = stepSentence(exchange.steps, t, locale);
   const failedOnly = exchange.steps.every((step) => step.state === 'error');
@@ -253,6 +261,15 @@ export function AskAiAnswer({
           ) : null
         )}
       </div>
+
+      {onReply && replies.length > 0 && (
+        <AskAiReplies
+          replies={replies}
+          question={replyQuestion(exchange.text)}
+          onReply={onReply}
+          disabled={replyDisabled}
+        />
+      )}
 
       {exchange.status === 'stopped' && (
         <p className="text-xs text-content-secondary">{t('askAi.notice.stopped')}</p>

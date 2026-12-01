@@ -14,6 +14,15 @@ const PLAN_LINE = /^\s*\[\[plan:([^\]\s]*)\]\]\s*$/;
 // A plan draws only on a line of its own, so a marker inside a line is dropped.
 const PLAN_INLINE = / ?\[\[plan:[^\]]*\]\]/g;
 const CHIP = /\[\[ui:([^\]]+)\]\]/g;
+// A model may still list the replies, as bullets or numbers.
+const REPLY_LINE = /^\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:(.*)\]\]\s*$/;
+// A reply line that still streams: a bracket inside it would end OPEN_MARKER early.
+const OPEN_REPLY_LINE = /(^|\n)\s*(?:(?:[-*+]|\d+[.)])\s*)?\[\[reply:[^\n]*$/;
+// A reply taps only from a line of its own, so a marker inside a line is dropped.
+const REPLY_INLINE = / ?\[\[reply:[^\n]*?\]\](?!\])/g;
+const MAX_REPLIES = 4;
+const MAX_REPLY_CHARS = 80;
+const MAX_QUESTION_CHARS = 120;
 const OPEN_MARKER = /\[\[[^\]]*\]?$/;
 
 function escapeHtml(text: string): string {
@@ -151,7 +160,9 @@ export function answerSegments(
     options.showMe ?? null,
     options.copyLabel ?? 'Copy'
   );
-  const source = options.streaming ? text.replace(OPEN_MARKER, '') : text;
+  const source = options.streaming
+    ? text.replace(OPEN_REPLY_LINE, '$1').replace(OPEN_MARKER, '')
+    : text;
   const segments: Segment[] = [];
   let lines: string[] = [];
   let captures = 0;
@@ -163,6 +174,7 @@ export function answerSegments(
     lines = [];
   };
   for (const line of source.split('\n')) {
+    if (REPLY_LINE.test(line)) continue;
     const handle = PLAN_LINE.exec(line)?.[1];
     if (handle !== undefined) {
       if (!options.isPlan(handle)) continue;
@@ -172,7 +184,7 @@ export function answerSegments(
     }
     const id = CAPTURE_LINE.exec(line)?.[1];
     if (id === undefined) {
-      lines.push(line.replace(PLAN_INLINE, ''));
+      lines.push(line.replace(PLAN_INLINE, '').replace(REPLY_INLINE, ''));
       continue;
     }
     if (!options.isCapture(id) || captures >= MAX_CAPTURES) continue;
@@ -187,10 +199,44 @@ export function answerSegments(
 export function plainAnswer(text: string): string {
   return text
     .split('\n')
-    .filter((line) => !CAPTURE_LINE.test(line) && !PLAN_LINE.test(line))
+    .filter((line) => !CAPTURE_LINE.test(line) && !PLAN_LINE.test(line) && !REPLY_LINE.test(line))
     .join('\n')
     .replace(PLAN_INLINE, '')
+    .replace(REPLY_INLINE, '')
     .replace(CHIP, '$1')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+}
+
+/**
+ * The answers that the reader can tap, from the answer's reply lines. A tap
+ * sends one as the reader's next question, so none may start a command, and
+ * fewer than two is no choice.
+ */
+export function answerReplies(text: string): string[] {
+  const replies: string[] = [];
+  for (const line of text.split('\n')) {
+    const reply = REPLY_LINE.exec(line)?.[1]?.trim().replace(/^\/+/, '').trim();
+    if (!reply || reply.length > MAX_REPLY_CHARS || replies.includes(reply)) continue;
+    // Two markers on one line are not one reply.
+    if (reply.includes('[[') || reply.includes(']]')) continue;
+    replies.push(reply);
+  }
+  return replies.length < 2 ? [] : replies.slice(0, MAX_REPLIES);
+}
+
+/** The answer's last line that ends in a question mark, as plain text: the question that its replies answer. */
+export function replyQuestion(text: string): string | null {
+  const lines = plainAnswer(text)
+    .split('\n')
+    .map((line) =>
+      line
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[*_`#>]/g, '')
+        .trim()
+    );
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/[?？]$/.test(lines[i])) return lines[i].slice(0, MAX_QUESTION_CHARS);
+  }
+  return null;
 }

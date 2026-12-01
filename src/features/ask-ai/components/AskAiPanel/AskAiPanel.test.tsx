@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '' });
+  useAskAiStore.setState({ draft: '', resting: false });
   localStorage.removeItem('gridfinity:ask-ai-photos');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
@@ -120,6 +120,61 @@ describe('AskAiPanel', () => {
     fetchMock.mockResolvedValueOnce(reply('Q5?', 'Again:\n[[plan:0a1b2c3d]]'));
     await act(() => chatSession().ask('Q5?', 'app/layout'));
     expect(await screen.findAllByText(/2 × 1 units/)).not.toHaveLength(0);
+  });
+
+  it('sends a tapped reply as the next question, and holds the replies while the composer has text', async () => {
+    const asked = 'Tall or flat?\n\n[[reply:Tall]]\n[[reply:Flat]]';
+    const reply = (text: string, question: string) =>
+      sse([
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          {
+            turn: { question, page: 'app/layout', locale: 'en', signature: 'b'.repeat(64) },
+          },
+        ],
+      ]);
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    fetchMock.mockResolvedValueOnce(reply(asked, 'A pen bin'));
+    await act(() => chatSession().ask('A pen bin', 'app/layout'));
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'My own words' } });
+    expect(screen.queryByRole('group', { name: 'Answers to “Tall or flat?”' })).toBeNull();
+    fireEvent.change(field, { target: { value: '' } });
+    fetchMock.mockResolvedValueOnce(reply('A flat bin.', 'Flat'));
+    const chip = await screen.findByRole('button', { name: 'Flat' });
+    chip.focus();
+    fireEvent.click(chip);
+    await screen.findByText('A flat bin.');
+    expect(bodyOf(1)).toMatchObject({ op: 'ask', question: 'Flat' });
+    expect(screen.queryByRole('group', { name: /Answers to/ })).toBeNull();
+    expect(field).toHaveFocus();
+  });
+
+  it('holds the replies while a photo waits in the composer or the panel rests', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        [
+          'message',
+          { content: [{ type: 'text', text: 'Tall or flat?\n[[reply:Tall]]\n[[reply:Flat]]' }] },
+        ],
+        [
+          'done',
+          { turn: { question: 'Q?', page: 'app/layout', locale: 'en', signature: 'c'.repeat(64) } },
+        ],
+      ])
+    );
+    await act(() => chatSession().ask('Q?', 'app/layout'));
+    const group = () => screen.queryByRole('group', { name: 'Answers to “Tall or flat?”' });
+    expect(group()).not.toBeNull();
+    act(() => useAskAiPhoto.setState({ photo: { data: '/9j/AAAA', width: 64, height: 48 } }));
+    expect(group()).toBeNull();
+    act(() => useAskAiPhoto.setState({ photo: null, preparing: true }));
+    expect(group()).toBeNull();
+    act(() => useAskAiPhoto.setState({ preparing: false }));
+    act(() => useAskAiStore.setState({ resting: true }));
+    expect(group()).toBeNull();
   });
 
   it('offers starter questions in an empty chat', () => {
