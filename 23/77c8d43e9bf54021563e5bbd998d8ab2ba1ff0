@@ -1,0 +1,28 @@
+scripts/ci-generator-routing.test.ts
+  s_cbdce95362cca9::t_6793088d5ceee2 53
+  s_cbdce95362cca9::t_d4cd8fcddd5f69 65
+  s_cbdce95362cca9::t_1d7e8a6632eefd 138-146
+  s_cbdce95362cca9::t_b5725532c31df2 147-149
+  s_cbdce95362cca9::t_8caa746ca6fd5b 150
+services/trace/trace_service/cli.py
+  s_cbdce95362cca9::t_4081a5f83f1a5d 38-39
+  s_cbdce95362cca9::t_15b0f2314aafc5 16-30
+services/trace/tests/test_cli.py
+  s_cbdce95362cca9::t_fa36f61b6136ea 20,29-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2377c8d43e9bf54021563e5bbd998d8ab2ba1ff0",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
