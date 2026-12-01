@@ -17,6 +17,8 @@ BIREFNET_REPO = 'ZhengPeng7/BiRefNet_HR'
 BIREFNET_REVISION = 'a7a562f6fd16021180f2f4348f4de003a2d3d1e1'
 BIREFNET_SIZE = 2048
 SAM3_REPO = 'facebook/sam3'
+# Pinned too, so the detector cannot change between deployments unseen.
+SAM3_REVISION = '3c879f39826c281e95690f02c7821c4de09afae7'
 DETECT_PHRASE = 'tool'
 DETECT_THRESHOLD = 0.3
 
@@ -35,8 +37,8 @@ def detector():
     from transformers import Sam3Model, Sam3Processor
 
     return (
-        Sam3Model.from_pretrained(SAM3_REPO).to(device()).eval(),
-        Sam3Processor.from_pretrained(SAM3_REPO),
+        Sam3Model.from_pretrained(SAM3_REPO, revision=SAM3_REVISION).to(device()).eval(),
+        Sam3Processor.from_pretrained(SAM3_REPO, revision=SAM3_REVISION),
     )
 
 

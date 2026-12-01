@@ -42,7 +42,8 @@ class TraceInputError(ValueError):
 
 def open_photo(data: bytes) -> Image.Image:
     """Decodes as the browser does: EXIF orientation applied, so pixel
-    coordinates mean the same on both sides."""
+    coordinates mean the same on both sides. The size is checked from the
+    header, before the pixels are decoded."""
     image = Image.open(io.BytesIO(data))
     if image.width * image.height > MAX_PIXELS:
         raise TraceInputError('photo too large')
@@ -52,6 +53,9 @@ def open_photo(data: bytes) -> Image.Image:
 def check_inputs(
     width: int, height: int, region: list[tuple[float, float]] | None, hints: list[geometry.Box]
 ) -> Polygon | None:
+    # Here as well as in open_photo, for a caller that decodes the photo itself.
+    if width * height > MAX_PIXELS:
+        raise TraceInputError('photo too large')
     if len(hints) > MAX_HINTS:
         raise TraceInputError('too many hints')
     for x0, y0, x1, y1 in hints:

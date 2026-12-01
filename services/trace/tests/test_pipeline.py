@@ -59,3 +59,9 @@ def test_traces_a_real_photo():
     result = pipeline.trace(image)
     assert result.tools, 'no tool traced'
     assert all(len(t.outline) >= 3 for t in result.tools)
+
+
+def test_check_inputs_refuses_an_oversized_photo_from_any_caller(monkeypatch):
+    monkeypatch.setattr(pipeline, 'MAX_PIXELS', 100)
+    with pytest.raises(pipeline.TraceInputError):
+        pipeline.check_inputs(40, 20, None, [])
