@@ -686,6 +686,48 @@ describe('AskAiPanel', () => {
       expect(screen.getByRole('button', { name: 'Hide' })).toHaveAttribute('aria-expanded', 'true');
     });
 
+    it('keeps Allow for this chat through /compact and a switch to each tool', async () => {
+      useAskAiPrefs.getState().allowReadsForChat();
+      const { rerender } = render(
+        <AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />
+      );
+      await chatOf(5);
+      fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
+      const field = screen.getByRole('textbox', { name: 'Your question' });
+      fireEvent.change(field, { target: { value: '/compact ' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+      await screen.findByText('Earlier messages condensed');
+      expect(bodyOf(5)).toMatchObject({ op: 'compact' });
+
+      let sent = 6;
+      for (const [mode, question] of [
+        ['designer', 'Rd?'],
+        ['baseplate', 'Rb?'],
+        ['layout', 'Rl?'],
+      ] as const) {
+        rerender(<AskAiPanel variant="docked" mode={mode} onClose={() => undefined} />);
+        const id = `toolu_${mode}`;
+        const read = { type: 'tool_use', id, name: 'read_my_settings', input: {} };
+        fetchMock.mockResolvedValueOnce(
+          sse([
+            ['message', { content: [read] }],
+            ['step', { id, kind: 'yours', state: 'waiting', label: 'Reading your settings' }],
+            ['pending', { calls: [{ id, name: 'read_my_settings', input: {} }], pending: {} }],
+          ])
+        );
+        fetchMock.mockResolvedValueOnce(answered(question, 'Fine.'));
+        await act(() => chatSession().ask(question, `app/${mode}`));
+        sent += 2;
+        await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(sent));
+        expect(bodyOf(sent - 1)).toMatchObject({
+          op: 'resume',
+          results: [{ callId: id, status: 'shared' }],
+        });
+        expect(screen.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
+      }
+      expect(useAskAiPrefs.getState().readsChat).toBe(true);
+    });
+
     it('condenses with /compact and its focus, and says when there is nothing to condense', async () => {
       render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
       const field = screen.getByRole('textbox', { name: 'Your question' });
