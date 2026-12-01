@@ -37,6 +37,14 @@ export { ScanOverlay } from './components/ScanOverlay';
 export { ScanToolList } from './components/ScanToolList';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
 export { useServerTraceAsk, useServerTraceUpload } from './components/ServerTraceAsk';
+export { ServerTraceLayer } from './components/ServerTraceLayer';
+export { ServerTraceStatus } from './components/ServerTraceStatus';
+export {
+  comparedTrace,
+  useServerSharpen,
+  type SharpenInput,
+  type SharpenState,
+} from './useServerSharpen';
 export {
   DEFAULT_TRACE_THICKNESS_MM,
   SCAN_CLEARANCE_MM,
