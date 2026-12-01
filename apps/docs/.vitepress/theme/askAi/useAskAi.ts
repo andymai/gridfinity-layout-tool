@@ -9,6 +9,7 @@ import type {
   SessionState,
 } from '@/agent/client/session';
 import { readerSettings } from './consent';
+import { forgetReadsForChat } from './readsConsent';
 import { ASK_AI_PUBLIC, DOCKED_CLASS, DOCK_QUERY, OFF_KEY, PREVIEW_KEY } from './flags';
 
 export { isLive } from '@/agent/client/session';
@@ -195,7 +196,10 @@ export const answerRequest = (target: Exchange, answer: RequestAnswer): Promise<
   chat.answerRequest(target, answer);
 export const stop = (): void => chat.stop();
 export const retry = (page: string): Promise<void> => chat.retry(page);
-export const newChat = (): void => chat.newChat();
+export const newChat = (): void => {
+  forgetReadsForChat();
+  chat.newChat();
+};
 export const compact = (focus?: string): Promise<boolean> => chat.compact(focus);
 export const canCompact = (): boolean => chat.canCompact();
 export const sendFeedback = (target: Exchange, value: 1 | -1): void =>

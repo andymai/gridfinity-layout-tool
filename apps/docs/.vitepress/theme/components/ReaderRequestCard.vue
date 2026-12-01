@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, watchEffect } from 'vue';
 import type { RequestAnswer } from '@/agent/client/session';
 import type { ChangeLink } from '../askAi/reads';
+import { allowReadsForChat, readsAllowedForChat, readsGoWithoutCard } from '../askAi/readsConsent';
 import type { ReaderRequest } from '../askAi/useAskAi';
 
 const props = defineProps<{ request: ReaderRequest }>();
@@ -20,10 +21,28 @@ const change = computed(
 const link = computed(() => (change.value?.data as ChangeLink | null)?.link ?? null);
 const busy = computed(() => props.request.state !== 'asking');
 // Reads and changes each take their own yes: the reads come first, so opening
-// the changes never shares data that the reader did not allow.
-const readsAnswer = ref<boolean | null>(null);
+// the changes never shares data that the reader did not allow. Reads that the
+// reader allowed for this chat go without asking; the choice as the card first
+// showed holds while it waits.
+const allowedBefore = readsAllowedForChat();
+const readsAnswer = ref<boolean | null>(allowedBefore ? true : null);
+const silent = computed(() =>
+  readsGoWithoutCard({
+    allowed: allowedBefore,
+    loading: props.request.state === 'loading',
+    readable: readable.value,
+    opensChanges: link.value !== null,
+  })
+);
+let answered = false;
+watchEffect(() => {
+  if (!silent.value || props.request.state !== 'asking' || answered) return;
+  answered = true;
+  emit('answer', { reads: true });
+});
 
 function answerReads(allow: boolean): void {
+  if (allow) allowReadsForChat();
   if (link.value) readsAnswer.value = allow;
   else emit('answer', { reads: allow });
 }
@@ -51,7 +70,7 @@ function answerChanges(open: boolean): void {
 </script>
 
 <template>
-  <section class="reader-request" role="group" :aria-labelledby="headingId">
+  <section v-if="!silent" class="reader-request" role="group" :aria-labelledby="headingId">
     <h3 :id="headingId">
       {{
         changes.length > 0
@@ -87,7 +106,8 @@ function answerChanges(open: boolean): void {
         </ul>
         <p v-if="readable" class="note">
           If you allow it, this goes to Anthropic, which runs the AI model. Later answers in this
-          chat use it too, until you start a new chat.
+          chat use it too, and later reads in this chat go without asking, until you start a new
+          chat.
           <a href="/docs/introduction/your-data#ask-ai">Your data and privacy</a>
         </p>
         <p v-if="readable && readsAnswer === false" class="note">Not shared.</p>
@@ -95,10 +115,10 @@ function answerChanges(open: boolean): void {
       <div class="buttons">
         <template v-if="readable && readsAnswer === null">
           <button type="button" class="allow" :disabled="busy" @click="answerReads(true)">
-            Allow
+            Allow for this chat
           </button>
           <button type="button" class="deny" :disabled="busy" @click="answerReads(false)">
-            Don't allow
+            Not now
           </button>
         </template>
         <template v-else-if="link">
