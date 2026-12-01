@@ -1,0 +1,116 @@
+src/shared/scanReview/components/ServerTraceAsk/ServerTraceAsk.test.tsx
+  s_cbdce95362cca9::t_9fd4621191764c 1-134
+src/shared/scanReview/serverTraceConsent.test.ts
+  s_cbdce95362cca9::t_e235d233b1f2fe 1-97
+  s_cbdce95362cca9::t_7ec2e8c8fa40c1 98-100
+src/shared/scanReview/components/ServerTraceAsk/index.ts
+  s_cbdce95362cca9::t_c11bacf23f02a2 1-2
+src/shared/scanReview/components/ServerTraceAsk/ServerTraceAsk.tsx
+  s_cbdce95362cca9::t_6f81e32a4f2f1b 1-33
+src/shared/scanReview/components/ServerTraceAsk/useServerTraceAsk.tsx
+  s_cbdce95362cca9::t_cf64017c0a3650 1-51
+  s_cbdce95362cca9::t_f37ba7c3b1bec0 52-57
+src/shared/scanReview/serverTrace.ts
+  s_cbdce95362cca9::t_ed44297b6a540d 1
+  s_cbdce95362cca9::t_de8571b524509c 2
+src/shared/scanReview/serverTraceConsent.ts
+  s_cbdce95362cca9::t_bc0f249b0e9989 1-90
+api/README.md
+  s_cbdce95362cca9::t_73d9cc8697c4af 108
+api/trace-token.test.ts
+  s_cbdce95362cca9::t_4f307518537a2e 78-89
+api/trace-token.ts
+  s_cbdce95362cca9::t_26e2fc2322ab95 31-33,42-46
+src/core/labs/features.test.ts
+  s_cbdce95362cca9::t_6c9ca657db9b98 29
+src/core/labs/features.ts
+  s_cbdce95362cca9::t_c61fdb8a9dcd63 44,46-48
+src/core/labs/types.ts
+  s_cbdce95362cca9::t_1d66ee15f76a07 14,18
+src/features/bin-designer/components/TraceView/TraceView.test.tsx
+  s_cbdce95362cca9::t_7f28e008f4f140 4,30-40,86-87,91-117
+src/features/bin-designer/components/TraceView/TraceView.tsx
+  s_cbdce95362cca9::t_6687e3d5f9e981 11,25-32,61-63,76-77,90,99-100,177,311
+src/features/labs/README.md
+  s_cbdce95362cca9::t_098502d358f4cb 36
+src/features/labs/components/FeatureCard/FeatureCard.test.tsx
+  s_cbdce95362cca9::t_d86729df5d8cd6 94-106
+src/features/labs/components/FeatureCard/FeatureCard.tsx
+  s_cbdce95362cca9::t_f79c7a56bd5f2d 16,27,34
+src/features/labs/components/FeatureCard/featureText.ts
+  s_cbdce95362cca9::t_9429431d9c2930 6-11
+src/features/scan-capture/README.md
+  s_cbdce95362cca9::t_28bbfe4ab5966d 214-217
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_1d42e8428fdbd4 4183-4185,4639-4643
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_fc79eb0b4be830 4110-4112,4536-4540
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_0612713bfd8578 1782-1788,5506-5510
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_18285a9c3dc50a 4110-4112,4536-4540
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_3b87482ca399fd 4110-4112,4536-4540
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_a011e550f32afb 4110-4112,4536-4540
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_12a712fcbe4b10 4037-4039,4434-4438
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_a50685e2df1234 1431-1435,4404-4406
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_42fbdc5c0c101d 4037-4039,4434-4438
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_b1aa486884c86c 4110-4112,4536-4540
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_82529199abc61a 4110-4112,4536-4540
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_f7333ba6b139c4 4256-4258,4740-4744
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_ba2e9a0804d260 4110-4112,4536-4540
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_e452486f40fbf2 4110-4112,4536-4540
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_2495a9e17f3d20 4256-4258,4740-4744
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_25400402b9a8c4 4037-4039,4434-4438
+src/shared/photo/downscalePhoto.test.ts
+  s_cbdce95362cca9::t_82807b110be609 186-197
+src/shared/photo/downscalePhoto.ts
+  s_cbdce95362cca9::t_fdb4ff166c6740 29-37,121-122,139,150,242,244-248
+src/shared/photo/index.ts
+  s_cbdce95362cca9::t_82f330b04e3dd6 6
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_cbdce95362cca9::t_12093f72ee67b7 48-57,78-79,84-111
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_cbdce95362cca9::t_a56e68decd25ac 54,108-109,136,154,339,577
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureGuide.tsx
+  s_cbdce95362cca9::t_d785525c12a6d1 72-79,91
+src/shared/scanReview/index.ts
+  s_cbdce95362cca9::t_7fdbc14d48b796 39
+src/shared/scanReview/scanFlow.test.ts
+  s_cbdce95362cca9::t_73b1e218e687f9 26-27,96
+src/shared/scanReview/scanFlow.ts
+  s_cbdce95362cca9::t_8c666aa03494aa 6,67-69,79
+src/shared/scanReview/serverTrace.test.ts
+  s_cbdce95362cca9::t_5f0a53cdc6a346 2,7-9,56-59,63,92-126
+src/shell/Modals/SettingsModal/tabs/LabsTab/LabsTab.test.tsx
+  s_cbdce95362cca9::t_37143e2b5f72b5 29-41,102-105,147-185
+src/shell/Modals/SettingsModal/tabs/LabsTab/LabsTab.tsx
+  s_cbdce95362cca9::t_fbae1d3c922bc1 4,6-10,40-45,50,53-57,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "700cf732ba0b0c686f0ee09a4aee57a1554b13c8",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
