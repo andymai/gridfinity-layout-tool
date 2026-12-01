@@ -1,0 +1,30 @@
+src/shared/scanReview/scanFlow.ts
+  s_cbdce95362cca9::t_f6dac37552464d 135
+  s_cbdce95362cca9::t_bfbe2b48551af3 13
+src/shared/scanTrace/index.ts
+  s_cbdce95362cca9::t_928135b1e7bf91 8
+src/shared/scanReview/scanFlow.test.ts
+  s_cbdce95362cca9::t_78db90551cbef8 137-177
+  s_cbdce95362cca9::t_dcea6ff288f273 178-179
+src/shared/scanTrace/traceScene.ts
+  s_cbdce95362cca9::t_f8c8cdec26876b 473-497
+  s_cbdce95362cca9::t_caf86af42bf2f0 472
+src/features/scan-capture/README.md
+  s_cbdce95362cca9::t_ea92b7b0586abc 133-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1744881be0ba2728ea4c4f91fcf4981e1a77855",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
