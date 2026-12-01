@@ -106,6 +106,45 @@ describe('traceAll', () => {
     expect(inside.ok && inside.value.scene.shapes).toHaveLength(1);
   });
 
+  it('keeps a thin shaft that the model left out of a handle it redrew', async () => {
+    // The colour pass finds a screwdriver: a handle and a long thin shaft.
+    const screwdriver = [
+      { x: 10, y: 25 },
+      { x: 45, y: 25 },
+      { x: 45, y: 38 },
+      { x: 95, y: 38 },
+      { x: 95, y: 42 },
+      { x: 45, y: 42 },
+      { x: 45, y: 55 },
+      { x: 10, y: 55 },
+    ];
+    mockTrace.mockReturnValue(ok(scene([{ imagePoints: screwdriver, outputPoints: screwdriver }])));
+    // Seeded in the handle, the model draws the handle alone, a little inside.
+    mockTraceSegmented.mockReturnValue(ok(scene([box(11, 26, 44, 54)])));
+
+    const traced = await traceAll(CANVAS, IMAGE, {});
+
+    expect(traced.ok).toBe(true);
+    if (!traced.ok) return;
+    const [tool] = traced.value.scene.shapes;
+    const xs = tool.imagePoints.map((p) => p.x);
+    // The shaft stays, and the handle keeps the model's edge.
+    expect(Math.max(...xs)).toBeCloseTo(95, 0);
+    expect(Math.min(...xs)).toBeCloseTo(11, 0);
+    expect(traced.value.scene.shapes).toHaveLength(1);
+  });
+
+  it('joins nothing onto a redraw that grabbed a neighbour, which it still leaves out', async () => {
+    // A long thin tool, and a redraw that crosses only its top.
+    const found = scene([box(10, 10, 20, 75)]);
+    mockTrace.mockReturnValue(ok(found));
+    mockTraceSegmented.mockReturnValue(ok(scene([box(15, 10, 40, 30)])));
+
+    const traced = await traceAll(CANVAS, IMAGE, {});
+
+    expect(traced).toEqual(ok({ scene: found, canRefine: true }));
+  });
+
   it('sizes the photo by a settled reference instead of looking for one', async () => {
     const ruler: SceneReference = {
       kind: 'ruler',

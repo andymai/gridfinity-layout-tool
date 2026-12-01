@@ -8,10 +8,12 @@ import {
   pointInPolygon,
   pointsToSvgPath,
   sameReference,
+  seededAgrees,
   segmentAt,
   traceScene,
   traceSceneSegmented,
   wideHoles,
+  withLostReach,
   withReference,
   withRefinedShape,
   type ImageDataLike,
@@ -106,10 +108,35 @@ export async function traceAll(
     }
     const refined = traceSceneSegmented(image, soft, options, scene.reference);
     if (isOk(refined)) {
-      scene = withRefinedShape(scene, refined.value.shapes[0], { kind: 'seeded', index });
+      scene = withRefinedShape(scene, withReach(shape, refined.value, options), {
+        kind: 'seeded',
+        index,
+      });
     }
   }
   return ok({ scene, canRefine: true });
+}
+
+/**
+ * The model's redraw of `colour`, with any long thin part it left out, such as
+ * a shaft, joined back on and sized like the rest of the scene. Only a redraw
+ * that agrees on its own gets the parts: joined, a wrong one could pass.
+ */
+function withReach(
+  colour: SceneShape,
+  redrawn: SceneTrace,
+  options: SceneTraceOptions
+): SceneShape {
+  const [shape] = redrawn.shapes;
+  if (!seededAgrees(colour, shape)) return shape;
+  const joined = withLostReach(colour.imagePoints, shape.imagePoints);
+  if (!joined) return shape;
+  const sized = withReference(
+    { ...redrawn, shapes: [{ ...shape, imagePoints: joined, outputPoints: joined }] },
+    redrawn.reference,
+    options
+  );
+  return sized.shapes[0] ?? shape;
 }
 
 /**
