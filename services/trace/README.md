@@ -36,11 +36,16 @@ closed. The gate runs before FastAPI reads the body, so an unauthenticated clien
 uploads nothing: no `Content-Length`: 411; over 30 MB declared or streamed: 413;
 missing, bad, expired or spent token: 401. Then bad input or not an image: 422.
 
-With `Accept: application/x-ndjson`, `POST /trace` streams one JSON line per
-step as `trace_steps` runs: `started`, `found` (the boxes to trace), one
-`traced` for each box (its tool, or null), then `done` with the whole result.
-Input is checked before the stream begins; a failure after it ends the stream
-with an `error` line. Without that header, the reply is the result as one JSON.
+With `Accept: text/event-stream`, `POST /trace` streams one server-sent event
+per step as `trace_steps` runs, each a JSON step: `started`, `found` (the boxes
+to trace), one `traced` for each box (its tool, or null), then `done` with the
+whole result. Input is checked before the stream begins; a failure after it
+ends the stream with an `error` step. Without that header, the reply is the
+result as one JSON.
+
+`create_app` takes the store that keeps each token to one trace. By default it
+is per process; `modal_app.py` passes a Modal Dict that every container shares.
+If the store fails, the gate answers 503 rather than let a token trace twice.
 
 `GET /warm` with the same token returns 204 and wakes a container, so the app
 can send it when a scan opens. It checks the token without spending it, so the

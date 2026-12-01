@@ -63,6 +63,18 @@ image = (
 app = modal.App(APP_NAME, image=image)
 
 
+class SharedNonces:
+    """Spent token nonces in a Modal Dict that every container shares, so a
+    token starts one trace across all of them. An entry outlives its 5-minute
+    token; Modal drops it after 7 days unused."""
+
+    def __init__(self) -> None:
+        self.store = modal.Dict.from_name(f'{APP_NAME}-spent-tokens', create_if_missing=True)
+
+    async def spend(self, nonce: str, exp: float, now: float) -> bool:
+        return await self.store.put.aio(nonce, exp, skip_if_exists=True)
+
+
 @app.cls(
     # L4 first, as the bench ran; when none is free, Modal takes the next type
     # rather than leave the scan waiting minutes for an L4.
@@ -94,8 +106,7 @@ class Trace:
 
     @modal.asgi_app()
     def web(self):
-        # Built after the restore, so each container reads the secret and keeps
-        # its own spent tokens.
-        from trace_service.server import app as trace_app
+        # Built after the restore, so each container reads the secret then.
+        from trace_service.server import app_from_env
 
-        return trace_app
+        return app_from_env(SharedNonces())

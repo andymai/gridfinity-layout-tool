@@ -10,6 +10,7 @@ Run locally: uvicorn trace_service.server:app --port 8077
 
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import os
@@ -65,7 +66,16 @@ class TokenGate:
         except tokens.TokenError as error:
             await _refuse(send, 401, str(error))
             return
-        if not self.spent.spend(nonce, exp, now):
+        try:
+            spent = self.spent.spend(nonce, exp, now)
+            fresh = await spent if inspect.isawaitable(spent) else spent
+        except Exception:
+            # The store that keeps tokens to one trace is down: refuse rather
+            # than let a token start a second trace.
+            logging.exception('nonce store failed')
+            await _refuse(send, 503, 'try again later')
+            return
+        if not fresh:
             await _refuse(send, 401, 'token already used')
             return
 
@@ -104,7 +114,9 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
-def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
+def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
+    """`spent` keeps each token to one trace: by default per process; a host with
+    several containers passes one they all share."""
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
@@ -137,12 +149,17 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
             check_inputs(image.width, image.height, area, boxes)
         except TraceInputError as error:
             raise HTTPException(status_code=422, detail=str(error)) from error
-        if 'application/x-ndjson' in (accept or ''):
-            return StreamingResponse(_lines(image, area, boxes), media_type='application/x-ndjson')
+        if 'text/event-stream' in (accept or ''):
+            # Server-sent events: proxies pass them through as they come.
+            return StreamingResponse(
+                _events(image, area, boxes),
+                media_type='text/event-stream',
+                headers={'Cache-Control': 'no-cache', 'X-Accel-Buffering': 'no'},
+            )
         return finished(trace_steps(image, area, boxes)).to_json()
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
-    app.add_middleware(TokenGate, secret=secret, spent=tokens.SpentNonces())
+    app.add_middleware(TokenGate, secret=secret, spent=spent or tokens.SpentNonces())
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
@@ -152,11 +169,12 @@ def create_app(secret: str, allowed_origins: list[str]) -> FastAPI:
     return app
 
 
-def _lines(image, area, boxes) -> Iterator[str]:
-    """The trace's steps as JSON lines, for a client that shows them as they
-    come. The input was checked before the stream began, so a failure here is
-    the server's: it ends the stream with an `error` line."""
-    yield _line({'type': 'started'})
+def _events(image, area, boxes) -> Iterator[str]:
+    """The trace's steps as server-sent events, one JSON step in each, for a
+    client that shows them as they come. The input was checked before the
+    stream began, so a failure here is the server's: it ends the stream with an
+    `error` step."""
+    yield _event({'type': 'started'})
     try:
         for step in trace_steps(image, area, boxes):
             if step['type'] == 'traced':
@@ -164,27 +182,27 @@ def _lines(image, area, boxes) -> Iterator[str]:
                 step = {**step, 'tool': tool and {'outline': tool.outline, 'holes': tool.holes, 'source': tool.source}}
             elif step['type'] == 'done':
                 step = {'type': 'done', **step['result'].to_json()}
-            yield _line(step)
+            yield _event(step)
     except Exception:
         logging.exception('trace failed')
-        yield _line({'type': 'error'})
+        yield _event({'type': 'error'})
 
 
-def _line(step: dict) -> str:
-    return json.dumps(step, separators=(',', ':')) + '\n'
+def _event(step: dict) -> str:
+    return f"data: {json.dumps(step, separators=(',', ':'))}\n\n"
 
 
-def _app_from_env() -> FastAPI:
+def app_from_env(spent=None) -> FastAPI:
     secret = os.environ.get('TRACE_TOKEN_SECRET', '')
     if not secret:
         raise RuntimeError('TRACE_TOKEN_SECRET is not set')
     origins = [o.strip() for o in os.environ.get('TRACE_ALLOWED_ORIGINS', '').split(',') if o.strip()]
-    return create_app(secret, origins)
+    return create_app(secret, origins, spent)
 
 
 def __getattr__(name: str):
     # `uvicorn trace_service.server:app` builds the app from the environment
     # only when it is asked for, so tests import this module without a secret.
     if name == 'app':
-        return _app_from_env()
+        return app_from_env()
     raise AttributeError(name)

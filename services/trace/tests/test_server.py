@@ -262,17 +262,21 @@ def test_warm_refuses_a_missing_bad_or_expired_token(client, auth):
     assert client.get('/warm', headers=headers).status_code == 401
 
 
+def events(res):
+    return [json.loads(block.removeprefix('data: ')) for block in res.text.split('\n\n') if block]
+
+
 def stream(client, auth, **fields):
     files = {'photo': ('p.jpg', jpeg(), 'image/jpeg')}
-    headers = {'Authorization': f'Bearer {auth}', 'Accept': 'application/x-ndjson'}
+    headers = {'Authorization': f'Bearer {auth}', 'Accept': 'text/event-stream'}
     return client.post('/trace', headers=headers, files=files, data=fields)
 
 
 def test_streams_each_step_as_it_happens(client):
     res = stream(client, token())
     assert res.status_code == 200
-    assert res.headers['content-type'].startswith('application/x-ndjson')
-    steps = [json.loads(line) for line in res.text.splitlines()]
+    assert res.headers['content-type'].startswith('text/event-stream')
+    steps = events(res)
     assert [s['type'] for s in steps] == ['started', 'found', 'traced', 'traced', 'done']
     assert steps[1]['boxes'] == [[1.0, 1.0, 9.0, 9.0], [20.0, 1.0, 30.0, 9.0]]
     assert steps[2]['tool']['source'] == 'detected' and steps[2]['count'] == 2
@@ -287,10 +291,41 @@ def test_ends_the_stream_with_an_error_when_the_trace_fails(monkeypatch):
 
     monkeypatch.setattr(server, 'trace_steps', broken)
     res = stream(TestClient(server.create_app(SECRET, [ORIGIN])), token())
-    assert [json.loads(line)['type'] for line in res.text.splitlines()] == ['started', 'found', 'error']
+    assert [step['type'] for step in events(res)] == ['started', 'found', 'error']
 
 
 def test_refuses_bad_input_before_the_stream_begins(client):
     res = stream(client, token(), region='[[0, 0], [1, 1]]')
     assert res.status_code == 422
     assert client.calls == []
+
+
+def test_a_token_shared_store_keeps_it_to_one_trace_across_containers(client):
+    # `client` patches the trace, so both apps below trace without the models.
+    # Two apps stand for two containers; the store is the one they share.
+    class Shared:
+        def __init__(self):
+            self.seen = set()
+
+        async def spend(self, nonce, exp, now):
+            fresh = nonce not in self.seen
+            self.seen.add(nonce)
+            return fresh
+
+    shared = Shared()
+    one = TestClient(server.create_app(SECRET, [ORIGIN], shared))
+    two = TestClient(server.create_app(SECRET, [ORIGIN], shared))
+    t = token()
+    assert post(one, t).status_code == 200
+    second = post(two, t)
+    assert second.status_code == 401
+    assert 'already used' in second.json()['detail']
+
+
+def test_refuses_when_the_shared_store_is_down():
+    class Down:
+        def spend(self, nonce, exp, now):
+            raise ConnectionError('store unreachable')
+
+    res = post(TestClient(server.create_app(SECRET, [ORIGIN], Down())), token())
+    assert res.status_code == 503
