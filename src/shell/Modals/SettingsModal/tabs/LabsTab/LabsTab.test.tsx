@@ -26,6 +26,19 @@ vi.mock('@/features/ask-ai/store/askAiStore', () => ({
   },
 }));
 
+const trace = vi.hoisted(() => ({ door: false, checks: 0, forgets: 0 }));
+vi.mock('@/shared/scanReview/serverTraceConsent', () => ({
+  useServerTrace: (selector: (state: { door: boolean | null }) => unknown) =>
+    selector({ door: trace.door }),
+  checkServerTraceDoor: () => {
+    trace.checks += 1;
+    return Promise.resolve(trace.door);
+  },
+  forgetServerTraceAnswer: () => {
+    trace.forgets += 1;
+  },
+}));
+
 vi.mock('zustand/shallow', () => ({
   useShallow: (fn: unknown) => fn,
 }));
@@ -86,6 +99,10 @@ const BIN_DESIGNER_CARD = {
 afterEach(() => {
   mockFeatures.toggleable = [BIN_DESIGNER_CARD];
   askAi.door = false;
+  trace.door = false;
+  trace.forgets = 0;
+  delete mockEnabledFeatures.server_trace;
+  mockToggleFeature.mockClear();
 });
 
 describe('LabsTab', () => {
@@ -125,6 +142,59 @@ describe('LabsTab', () => {
     askAi.door = true;
     rerender(<LabsTab />);
     expect(screen.getByText('labs.askAi.name')).toBeInTheDocument();
+  });
+
+  it('lists the server trace card only while the trace server is on', () => {
+    mockFeatures.toggleable = [
+      BIN_DESIGNER_CARD,
+      {
+        id: 'server_trace',
+        titleKey: 'labs.serverTrace.name',
+        descriptionKey: 'labs.serverTrace.description',
+      },
+    ];
+    const checksBefore = trace.checks;
+    const { rerender } = render(<LabsTab />);
+    expect(trace.checks).toBe(checksBefore + 1);
+    expect(screen.queryByText('labs.serverTrace.name')).not.toBeInTheDocument();
+    trace.door = true;
+    rerender(<LabsTab />);
+    expect(screen.getByText('labs.serverTrace.name')).toBeInTheDocument();
+  });
+
+  it('keeps the server trace card while its switch is on, so it can be turned off', () => {
+    trace.door = false;
+    mockFeatures.toggleable = [
+      {
+        id: 'server_trace',
+        titleKey: 'labs.serverTrace.name',
+        descriptionKey: 'labs.serverTrace.description',
+      },
+    ];
+    mockEnabledFeatures.server_trace = true;
+    render(<LabsTab />);
+    expect(screen.getByText('labs.serverTrace.name')).toHaveAttribute('data-enabled', 'true');
+  });
+
+  it('forgets the upload answer when the server trace switch goes off, not on', () => {
+    trace.door = true;
+    mockFeatures.toggleable = [
+      {
+        id: 'server_trace',
+        titleKey: 'labs.serverTrace.name',
+        descriptionKey: 'labs.serverTrace.description',
+      },
+    ];
+    mockEnabledFeatures.server_trace = false;
+    const { rerender } = render(<LabsTab />);
+    screen.getByText('labs.serverTrace.name').click();
+    expect(trace.forgets).toBe(0);
+    expect(mockToggleFeature).toHaveBeenLastCalledWith('server_trace');
+
+    mockEnabledFeatures.server_trace = true;
+    rerender(<LabsTab />);
+    screen.getByText('labs.serverTrace.name').click();
+    expect(trace.forgets).toBe(1);
   });
 
   it('renders the EngineSelector', () => {

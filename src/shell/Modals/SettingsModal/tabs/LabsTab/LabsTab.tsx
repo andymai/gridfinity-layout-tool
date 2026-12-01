@@ -1,8 +1,13 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useLabsStore } from '@/core/store';
-import { FEATURE_FLAGS } from '@/core/labs';
+import { FEATURE_FLAGS, type FeatureId } from '@/core/labs';
 import { checkAskAiAvailability, useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import {
+  checkServerTraceDoor,
+  forgetServerTraceAnswer,
+  useServerTrace,
+} from '@/shared/scanReview/serverTraceConsent';
 import {
   EngineSelector,
   FeatureCard,
@@ -32,13 +37,24 @@ export function LabsTab() {
     void checkAskAiAvailability();
   }, []);
 
-  // TODO: show `server_trace` once the scan dialog asks before it uploads a photo.
+  // The server trace card shows while the trace server is on, and while the
+  // switch is on, so it can always be turned off.
+  const serverTraceDoor = useServerTrace((s) => s.door);
+  useEffect(() => {
+    void checkServerTraceDoor();
+  }, []);
+
   const toggleableFeatures = FEATURE_FLAGS.filter(
     (f) =>
       !KERNEL_FEATURE_IDS.some((id) => id === f.id) &&
       (f.id !== 'ask_ai' || askAiDoor) &&
-      f.id !== 'server_trace'
+      (f.id !== 'server_trace' || serverTraceDoor === true || enabledFeatures.server_trace)
   );
+
+  const toggle = (id: FeatureId) => {
+    if (id === 'server_trace' && enabledFeatures[id]) forgetServerTraceAnswer();
+    toggleFeature(id);
+  };
 
   return (
     <div className="space-y-8">
@@ -61,7 +77,7 @@ export function LabsTab() {
                   key={feature.id}
                   feature={feature}
                   isEnabled={isEnabled}
-                  onToggle={() => toggleFeature(feature.id)}
+                  onToggle={() => toggle(feature.id)}
                 />
               );
             })}

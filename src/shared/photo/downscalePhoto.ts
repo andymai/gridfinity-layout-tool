@@ -1,8 +1,9 @@
 /**
  * A photo made ready to send: turned upright by its EXIF orientation, scaled
- * to at most 1568 px on the long edge, and encoded as a JPEG under 1.5 MB
- * with no metadata left in it, so where and when it was taken never leaves
- * the device. The browser decodes and encodes; everything else is plain code.
+ * to fit its `PhotoLimits` (by default 1568 px on the long edge and under
+ * 1.5 MB), and encoded as a JPEG with no metadata left in it, so where and
+ * when it was taken never leaves the device. The browser decodes and encodes;
+ * everything else is plain code.
  */
 
 import { err, ok, type Result } from '@/core/result';
@@ -25,6 +26,15 @@ const QUALITIES = [0.9, 0.8, 0.7, 0.6, 0.5] as const;
 const SHRINK = 0.75;
 /** Shortest long edge, in pixels, worth sending. */
 const MIN_EDGE_PX = 320;
+
+export interface PhotoLimits {
+  /** Longest edge, in pixels. */
+  readonly maxEdge: number;
+  /** The encoded photo stays under this many bytes. */
+  readonly maxBytes: number;
+}
+
+const MODEL_LIMITS: PhotoLimits = { maxEdge: PHOTO_MAX_EDGE_PX, maxBytes: PHOTO_MAX_BYTES };
 
 export interface DownscaledPhoto {
   /** The JPEG, with no EXIF, XMP, IPTC or comment segment. */
@@ -109,7 +119,8 @@ export interface PhotoPlatform<B extends PhotoBitmap> {
 /** {@link downscalePhoto} on a given platform. */
 export async function downscalePhotoWith<B extends PhotoBitmap>(
   photo: Blob,
-  platform: PhotoPlatform<B>
+  platform: PhotoPlatform<B>,
+  limits: PhotoLimits = MODEL_LIMITS
 ): Promise<Result<DownscaledPhoto, PhotoError>> {
   let stored: ExifOrientation;
   try {
@@ -126,7 +137,7 @@ export async function downscalePhotoWith<B extends PhotoBitmap>(
     const smallest = Math.min(MIN_EDGE_PX, long);
     // Each try a quarter shorter, and the smallest size last of all.
     for (
-      let edge = Math.min(PHOTO_MAX_EDGE_PX, long);
+      let edge = Math.min(limits.maxEdge, long);
       edge > 0;
       edge = edge > smallest ? Math.max(smallest, Math.floor(edge * SHRINK)) : 0
     ) {
@@ -137,7 +148,7 @@ export async function downscalePhotoWith<B extends PhotoBitmap>(
         const encoded = await canvas.encode(quality);
         const bytes = encoded && withoutJpegMetadata(encoded);
         if (!bytes) return err({ code: 'UNREADABLE' });
-        if (bytes.length < PHOTO_MAX_BYTES) {
+        if (bytes.length < limits.maxBytes) {
           return ok({
             bytes,
             size: bytes.length,
@@ -229,8 +240,11 @@ const browserPlatform: PhotoPlatform<ImageBitmap> = {
 /**
  * `photo` ready to send: upright, at most {@link PHOTO_MAX_EDGE_PX} on its
  * long edge, a JPEG under {@link PHOTO_MAX_BYTES} with its metadata dropped,
- * and its SHA-256. Browser only.
+ * and its SHA-256, unless `limits` sets other bounds. Browser only.
  */
-export function downscalePhoto(photo: Blob): Promise<Result<DownscaledPhoto, PhotoError>> {
-  return downscalePhotoWith(photo, browserPlatform);
+export function downscalePhoto(
+  photo: Blob,
+  limits: PhotoLimits = MODEL_LIMITS
+): Promise<Result<DownscaledPhoto, PhotoError>> {
+  return downscalePhotoWith(photo, browserPlatform, limits);
 }

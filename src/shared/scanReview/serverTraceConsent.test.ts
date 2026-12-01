@@ -1,0 +1,127 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const flags = vi.hoisted(() => ({ on: true }));
+vi.mock('@/shared/hooks/useFeatureFlag', () => ({ isFeatureEnabled: () => flags.on }));
+
+const KEY = 'gridfinity:server-trace';
+
+function memoryStorage(seed: Record<string, string> = {}): Storage {
+  const data = new Map(Object.entries(seed));
+  return {
+    get length() {
+      return data.size;
+    },
+    clear: () => data.clear(),
+    getItem: (key) => data.get(key) ?? null,
+    key: (index) => [...data.keys()][index] ?? null,
+    removeItem: (key) => {
+      data.delete(key);
+    },
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+  };
+}
+
+/** A fresh module over `seed`: it reads the answer, and asks the server, once a page. */
+async function load(seed?: Record<string, string>) {
+  vi.resetModules();
+  vi.stubGlobal('localStorage', memoryStorage(seed));
+  return import('./serverTraceConsent');
+}
+
+const door = (enabled: boolean) =>
+  new Response(JSON.stringify({ enabled }), {
+    status: 200,
+    headers: { 'content-type': 'application/json' },
+  });
+
+const fetchMock = vi.fn();
+
+beforeEach(() => {
+  flags.on = true;
+  fetchMock.mockReset();
+  vi.stubGlobal('fetch', fetchMock);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('server trace consent', () => {
+  it('keeps the answer in this browser', async () => {
+    const consent = await load();
+    expect(consent.useServerTrace.getState().answer).toBeNull();
+    consent.useServerTrace.getState().setAnswer('allowed');
+    expect(globalThis.localStorage.getItem(KEY)).toBe('allowed');
+
+    const later = await load({ [KEY]: 'declined' });
+    expect(later.useServerTrace.getState().answer).toBe('declined');
+  });
+
+  it('sends a scan to the server only with the switch on, a yes and the server on', async () => {
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load({ [KEY]: 'allowed' });
+    expect(await consent.serverTraceAllowed()).toBe(true);
+    flags.on = false;
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    flags.on = true;
+    consent.forgetServerTraceAnswer();
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    expect(globalThis.localStorage.getItem(KEY)).toBeNull();
+
+    fetchMock.mockResolvedValue(door(false));
+    const closed = await load({ [KEY]: 'allowed' });
+    expect(await closed.serverTraceAllowed()).toBe(false);
+  });
+
+  it('asks while the server is up and no answer is kept', async () => {
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load();
+    expect(await consent.serverTraceUnasked()).toBe(true);
+    consent.useServerTrace.getState().setAnswer('declined');
+    expect(await consent.serverTraceUnasked()).toBe(false);
+  });
+
+  it('does not ask while the switch is off, nor the server', async () => {
+    flags.on = false;
+    const consent = await load();
+    expect(await consent.serverTraceUnasked()).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('asks the server once a page, and reads a closed door or no answer as off', async () => {
+    fetchMock.mockResolvedValue(door(false));
+    const consent = await load();
+    expect(await consent.checkServerTraceDoor()).toBe(false);
+    expect(await consent.checkServerTraceDoor()).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/trace-token');
+    expect(await consent.serverTraceUnasked()).toBe(false);
+
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ signal: expect.any(AbortSignal) });
+
+    fetchMock.mockRejectedValue(new TypeError('offline'));
+    const offline = await load();
+    expect(await offline.checkServerTraceDoor()).toBe(false);
+    expect(offline.useServerTrace.getState().door).toBe(false);
+  });
+});
+
+it('reads a server that never answers as off, so no scan waits on it', async () => {
+  vi.useFakeTimers();
+  try {
+    fetchMock.mockImplementation(
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('timed out', 'TimeoutError'))
+          );
+        })
+    );
+    const consent = await load();
+    const open = consent.checkServerTraceDoor();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(await open).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});

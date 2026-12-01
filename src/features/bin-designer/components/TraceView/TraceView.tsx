@@ -8,7 +8,7 @@ import { ScalePanel } from './ScalePanel';
 import { ToolsPanel } from './ToolsPanel';
 import { OutlineCleanupControls } from '../OutlineCleanup/OutlineCleanupControls';
 import { NO_CLEANUP } from '@/shared/outlineCleanup';
-import { TraceExportMenu } from '@/shared/scanReview';
+import { TraceExportMenu, useServerTraceAsk, useServerTraceUpload } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
 export interface TraceViewProps {
@@ -22,7 +22,14 @@ export interface TraceViewProps {
 
 const isImage = (file: File): boolean => file.type.startsWith('image/');
 
-function DropZone({ onChoose }: { readonly onChoose: () => void }) {
+function DropZone({
+  onChoose,
+  serverUpload,
+}: {
+  readonly onChoose: () => void;
+  /** The photo goes to the trace server, so the line says so. */
+  readonly serverUpload: boolean;
+}) {
   const t = useTranslation();
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
@@ -51,7 +58,9 @@ function DropZone({ onChoose }: { readonly onChoose: () => void }) {
         <li>{t('binDesigner.cutouts.traceView.drop.tipReference')}</li>
         <li>{t('binDesigner.cutouts.traceView.drop.tipManual')}</li>
       </ul>
-      <p className="text-xs text-content-tertiary">{t('binDesigner.cutouts.traceView.privacy')}</p>
+      <p className="text-xs text-content-tertiary">
+        {t(serverUpload ? 'scan.capture.privacyServer' : 'binDesigner.cutouts.traceView.privacy')}
+      </p>
     </div>
   );
 }
@@ -64,6 +73,8 @@ function DropZone({ onChoose }: { readonly onChoose: () => void }) {
 export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewProps) {
   const t = useTranslation();
   const session = useTraceSession();
+  const { ask, prompt } = useServerTraceAsk();
+  const serverUpload = useServerTraceUpload();
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
@@ -76,7 +87,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const choose = (file: File | undefined) => {
     if (!file || !isImage(file)) return;
     leaveMode();
-    void session.load(file);
+    void ask().then(() => session.load(file));
   };
   const pick = () => fileInput.current?.click();
 
@@ -85,8 +96,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   useEffect(() => {
     if (!open || !initialPhoto || loadedInitial.current === initialPhoto) return;
     loadedInitial.current = initialPhoto;
-    void load(initialPhoto);
-  }, [open, initialPhoto, load]);
+    void ask().then(() => load(initialPhoto));
+  }, [open, initialPhoto, load, ask]);
 
   // Escape leaves a marking mode before it can reach the dialog. Captured on
   // the window, since the dialog stops every key that bubbles out of it.
@@ -163,7 +174,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onMarks={setMarks}
             />
           ) : (
-            <DropZone onChoose={pick} />
+            <DropZone onChoose={pick} serverUpload={serverUpload} />
           )}
           {session.failed && (
             <p
@@ -297,6 +308,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
           e.target.value = '';
         }}
       />
+      {prompt}
     </Dialog.Root>
   );
 }

@@ -11,10 +11,12 @@ interface EnglishFeatureFlag extends FeatureFlagBase {
   description: string;
 }
 
-/** A card in every language: its name and description are en.ts keys. */
+/** A card in every language: its name, description and any warning are en.ts keys. */
 interface TranslatedFeatureFlag extends FeatureFlagBase {
   nameKey: string;
   descriptionKey: string;
+  warningKey?: string;
+  warning?: never;
 }
 
 export type FeatureFlag = EnglishFeatureFlag | TranslatedFeatureFlag;

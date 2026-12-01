@@ -23,8 +23,8 @@ vi.mock('./serverTrace', () => ({
   outlinesFromServer: (...args: unknown[]) => mockServer(...args),
 }));
 
-vi.mock('@/shared/hooks/useFeatureFlag', () => ({
-  isFeatureEnabled: (...args: unknown[]) => mockFlag(...args),
+vi.mock('./serverTraceConsent', () => ({
+  serverTraceAllowed: () => mockFlag(),
 }));
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({
@@ -93,7 +93,7 @@ describe('traceAll with the server trace', () => {
 
     await traceAll(CANVAS, IMAGE, {});
 
-    expect(mockFlag).toHaveBeenCalledWith('server_trace');
+    expect(mockFlag).toHaveBeenCalled();
     expect(mockServer).not.toHaveBeenCalled();
   });
 

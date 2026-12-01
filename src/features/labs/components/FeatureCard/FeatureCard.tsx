@@ -13,7 +13,7 @@ interface FeatureCardProps {
 
 export function FeatureCard({ feature, isEnabled, onToggle }: FeatureCardProps) {
   const t = useTranslation();
-  const { name, description } = featureText(feature, t);
+  const { name, description, warning } = featureText(feature, t);
 
   return (
     <article className="rounded-lg border border-stroke-subtle bg-surface p-4">
@@ -24,14 +24,14 @@ export function FeatureCard({ feature, isEnabled, onToggle }: FeatureCardProps) 
 
       <p className="text-body text-content-secondary leading-relaxed mb-3">{description}</p>
 
-      {feature.warning && (feature.risk === 'medium' || feature.risk === 'high') && (
+      {warning && (feature.risk === 'medium' || feature.risk === 'high') && (
         <div
           className={`flex items-start gap-2 text-xs p-2.5 rounded mb-3 ${
             feature.risk === 'high' ? 'bg-warning-muted text-warning' : 'bg-info-muted text-info'
           }`}
         >
           <InfoIcon className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
-          <span className="leading-relaxed">{feature.warning}</span>
+          <span className="leading-relaxed">{warning}</span>
         </div>
       )}
 

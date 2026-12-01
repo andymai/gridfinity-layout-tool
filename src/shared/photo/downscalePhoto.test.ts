@@ -183,6 +183,18 @@ describe('downscalePhotoWith', () => {
     expect(bitmaps.every((b) => b.closed)).toBe(true);
   });
 
+  it('keeps a full-size photo within limits given for it, with its metadata dropped', async () => {
+    const { stand, plans } = platform({ turnsUpright: false, bytesAt: small });
+    const result = await downscalePhotoWith(phonePhoto(6), stand, {
+      maxEdge: 4096,
+      maxBytes: 25_000_000,
+    });
+    if (!isOk(result)) throw new Error(result.error.code);
+    expect(plans[0]).toEqual(photoDrawPlan(4032, 3024, 6, 4096));
+    expect(result.value).toMatchObject({ width: 3024, height: 4032 });
+    expect(hasJpegMetadata(result.value.bytes)).toBe(false);
+  });
+
   it('leaves the turn to a browser that already made it', async () => {
     const { stand, plans } = platform({ turnsUpright: true, bytesAt: small });
     const result = await downscalePhotoWith(phonePhoto(6), stand);

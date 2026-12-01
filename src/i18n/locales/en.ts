@@ -1779,6 +1779,13 @@ const en: Record<string, string> = {
   'scan.capture.label.card': 'Card for scale',
   'scan.capture.label.topDown': 'Straight down',
   'scan.capture.privacy': 'Your photo stays on your phone — only the outline is sent.',
+  'scan.capture.privacyServer':
+    'Your photo goes to our server for a sharper trace. The server keeps no copy.',
+  'scan.serverTrace.ask.title': 'Trace this photo on our server?',
+  'scan.serverTrace.ask.body':
+    'For a sharper outline, the Layout Tool sends this photo to our GPU server, without its location and time data. The server traces it and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
+  'scan.serverTrace.ask.allow': 'Use the server',
+  'scan.serverTrace.ask.deny': 'Stay on this device',
   'scan.cardMeasured': 'Measured to scale from your card.',
   'scan.gridMeasured': 'Measured to scale from the calibration sheet.',
   'scan.paperMeasured': 'Measured to scale from the sheet of paper.',
@@ -5496,6 +5503,11 @@ const en: Record<string, string> = {
   'labs.askAi.name': 'Ask AI in the app',
   'labs.askAi.description':
     "Ask AI helps in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes that you preview before you apply them. It sends your questions to Anthropic's AI model. When you allow it, it also sends a layout or a design, for example the open one, and each photo that you add.",
+  'labs.serverTrace.name': 'Sharper tool outlines',
+  'labs.serverTrace.description':
+    'Trace tool photos at full size on our GPU server. Thin tips and shiny steel come out sharper than on this device.',
+  'labs.serverTrace.warning':
+    'Sends each tool photo to our server, which traces it and keeps no copy. When the server is busy or you are offline, the trace runs on this device.',
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',
