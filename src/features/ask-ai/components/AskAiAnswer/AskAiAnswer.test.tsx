@@ -157,9 +157,9 @@ describe('AskAiAnswer', () => {
 
     rerender(<AskAiAnswer {...props} last={false} exchange={asked} onReply={onReply} />);
     expect(screen.queryByRole('group', { name: /Answers to/ })).not.toBeInTheDocument();
-    rerender(
-      <AskAiAnswer {...props} exchange={{ ...asked, status: 'streaming' }} onReply={onReply} />
-    );
-    expect(screen.queryByRole('button', { name: 'Pencils, laid flat' })).not.toBeInTheDocument();
+    for (const status of ['streaming', 'stopped', 'error', 'asking'] as const) {
+      rerender(<AskAiAnswer {...props} exchange={{ ...asked, status }} onReply={onReply} />);
+      expect(screen.queryByRole('button', { name: 'Pencils, laid flat' })).not.toBeInTheDocument();
+    }
   });
 });

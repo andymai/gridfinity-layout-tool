@@ -14,7 +14,8 @@ const PLAN_LINE = /^\s*\[\[plan:([^\]\s]*)\]\]\s*$/;
 // A plan draws only on a line of its own, so a marker inside a line is dropped.
 const PLAN_INLINE = / ?\[\[plan:[^\]]*\]\]/g;
 const CHIP = /\[\[ui:([^\]]+)\]\]/g;
-const REPLY_LINE = /^\s*\[\[reply:([^\]\n]*)\]\]\s*$/;
+// A model may still list the replies, as bullets or numbers.
+const REPLY_LINE = /^\s*(?:[-*+]|\d+[.)])?\s*\[\[reply:(.*)\]\]\s*$/;
 // A reply taps only from a line of its own, so a marker inside a line is dropped.
 const REPLY_INLINE = / ?\[\[reply:[^\]]*\]\]/g;
 const MAX_REPLIES = 4;
@@ -213,16 +214,25 @@ export function answerReplies(text: string): string[] {
   for (const line of text.split('\n')) {
     const reply = REPLY_LINE.exec(line)?.[1]?.trim().replace(/^\/+/, '').trim();
     if (!reply || reply.length > MAX_REPLY_CHARS || replies.includes(reply)) continue;
+    // Two markers on one line are not one reply.
+    if (reply.includes('[[') || reply.includes(']]')) continue;
     replies.push(reply);
   }
   return replies.length < 2 ? [] : replies.slice(0, MAX_REPLIES);
 }
 
-/** The answer's last line with a question mark, as plain text: the question that its replies answer. */
+/** The answer's last line that ends in a question mark, as plain text: the question that its replies answer. */
 export function replyQuestion(text: string): string | null {
-  const line = plainAnswer(text)
+  const lines = plainAnswer(text)
     .split('\n')
-    .findLast((candidate) => candidate.includes('?'));
-  const question = line?.replace(/[*_`#>]/g, '').trim();
-  return question ? question.slice(0, MAX_QUESTION_CHARS) : null;
+    .map((line) =>
+      line
+        .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+        .replace(/[*_`#>]/g, '')
+        .trim()
+    );
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (/[?？]$/.test(lines[i])) return lines[i].slice(0, MAX_QUESTION_CHARS);
+  }
+  return null;
 }

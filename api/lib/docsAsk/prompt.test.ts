@@ -178,6 +178,8 @@ describe('contextMessage on the app door', () => {
     expect(app).toContain('the size, the count or which kind');
     expect(app).toContain("a short request such as 'do it' points two ways");
     expect(app).toContain('End no other answer with them.');
+    expect(app).toContain('alone on its own line, with no bullet or number');
+    expect(app).toContain('The reply lines do not count toward the three lines.');
     expect(contextMessage(corpus, 'docs/x', 'en', 'docs')).not.toContain('[[reply:');
   });
 

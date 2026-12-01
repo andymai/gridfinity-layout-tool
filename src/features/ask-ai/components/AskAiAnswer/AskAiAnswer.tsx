@@ -29,8 +29,9 @@ export interface AskAiAnswerProps {
   readonly showMode?: boolean;
   /** The tool on screen now, where a change card can apply. */
   readonly toolMode?: AskAiMode;
-  /** Sends a tapped reply as the reader's next question. */
+  /** Sends a tapped reply as the reader's next question; left out while the composer is in use. */
   readonly onReply?: (reply: string) => void;
+  readonly replyDisabled?: boolean;
 }
 
 const TOOL_NAMES: Record<AskAiMode, string> = {
@@ -68,6 +69,7 @@ export function AskAiAnswer({
   showMode = false,
   toolMode = 'layout',
   onReply,
+  replyDisabled = false,
 }: AskAiAnswerProps) {
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
@@ -261,7 +263,12 @@ export function AskAiAnswer({
       </div>
 
       {onReply && replies.length > 0 && (
-        <AskAiReplies replies={replies} question={replyQuestion(exchange.text)} onReply={onReply} />
+        <AskAiReplies
+          replies={replies}
+          question={replyQuestion(exchange.text)}
+          onReply={onReply}
+          disabled={replyDisabled}
+        />
       )}
 
       {exchange.status === 'stopped' && (

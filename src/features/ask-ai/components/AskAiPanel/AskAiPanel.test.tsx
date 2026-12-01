@@ -121,6 +121,33 @@ describe('AskAiPanel', () => {
     expect(await screen.findAllByText(/2 × 1 units/)).not.toHaveLength(0);
   });
 
+  it('sends a tapped reply as the next question, and holds the replies while the composer has text', async () => {
+    const asked = 'Tall or flat?\n\n[[reply:Tall]]\n[[reply:Flat]]';
+    const reply = (text: string, question: string) =>
+      sse([
+        ['message', { content: [{ type: 'text', text }] }],
+        [
+          'done',
+          {
+            turn: { question, page: 'app/layout', locale: 'en', signature: 'b'.repeat(64) },
+          },
+        ],
+      ]);
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    fetchMock.mockResolvedValueOnce(reply(asked, 'A pen bin'));
+    await act(() => chatSession().ask('A pen bin', 'app/layout'));
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.change(field, { target: { value: 'My own words' } });
+    expect(screen.queryByRole('group', { name: 'Answers to “Tall or flat?”' })).toBeNull();
+    fireEvent.change(field, { target: { value: '' } });
+    fetchMock.mockResolvedValueOnce(reply('A flat bin.', 'Flat'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Flat' }));
+    await screen.findByText('A flat bin.');
+    expect(bodyOf(1)).toMatchObject({ op: 'ask', question: 'Flat' });
+    expect(screen.queryByRole('group', { name: /Answers to/ })).toBeNull();
+    expect(field).toHaveFocus();
+  });
+
   it('offers starter questions in an empty chat', () => {
     render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
     expect(screen.getByText('Add a 1 × 1 bin for M3 screws to this layout.')).toBeInTheDocument();

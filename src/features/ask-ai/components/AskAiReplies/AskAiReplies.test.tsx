@@ -18,6 +18,14 @@ describe('AskAiReplies', () => {
     expect(onReply.mock.calls).toEqual([['Tall'], ['Flat']]);
   });
 
+  it('names the hint as the group description, and turns off while the panel cannot send', () => {
+    const onReply = vi.fn();
+    render(<AskAiReplies replies={['A', 'B']} question="Which?" onReply={onReply} disabled />);
+    const group = screen.getByRole('group', { name: 'Answers to “Which?”' });
+    expect(group).toHaveAccessibleDescription('Or type your own answer.');
+    expect(screen.getByRole('button', { name: 'A' })).toBeDisabled();
+  });
+
   it('names the group plainly when the answer asks no question', () => {
     render(<AskAiReplies replies={['A', 'B']} question={null} onReply={vi.fn()} />);
     expect(screen.getByRole('group', { name: 'Quick answers' })).toBeInTheDocument();

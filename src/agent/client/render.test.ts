@@ -110,12 +110,30 @@ describe('quick replies', () => {
     expect(answerReplies('Which?\nPick [[reply:A]] or [[reply:B]].')).toEqual([]);
   });
 
+  it('takes replies from a list, and keeps a bracket inside one', () => {
+    const listed = 'Which pens go in it?\n- [[reply:Pencils]]\n- [[reply:Markers]]';
+    expect(answerReplies(listed)).toEqual(['Pencils', 'Markers']);
+    expect(html(listed)).toBe('<p>Which pens go in it?</p>\n');
+    expect(answerReplies('Size?\n1. [[reply:Small [S]]]\n2) [[reply:Large [L]]]')).toEqual([
+      'Small [S]',
+      'Large [L]',
+    ]);
+    expect(answerReplies('Size?\n[[reply:A]] or [[reply:B]]\n[[reply:C]]')).toEqual([]);
+  });
+
   it('names the question that the replies answer', () => {
     expect(replyQuestion(text)).toBe('Which pens go in it?');
     expect(replyQuestion('A pen bin.\n\nDo you want it **tall** or flat?\n[[reply:Tall]]')).toBe(
       'Do you want it tall or flat?'
     );
     expect(replyQuestion('Pick one.\n[[reply:A]]\n[[reply:B]]')).toBeNull();
+    expect(replyQuestion('どのサイズにしますか？\n[[reply:小]]\n[[reply:大]]')).toBe(
+      'どのサイズにしますか？'
+    );
+    expect(
+      replyQuestion('Tall or flat?\nSee [the docs](https://gridfinitylayouttool.com/docs?x=1).')
+    ).toBe('Tall or flat?');
+    expect(replyQuestion('Is it [a pen](/docs/pens) bin?')).toBe('Is it a pen bin?');
   });
 });
 

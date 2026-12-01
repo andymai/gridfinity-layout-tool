@@ -185,6 +185,14 @@ export function AskAiPanel({
     chatSession().newChat();
   }
 
+  // A tap owns no part of the composer, so the replies wait while it holds the reader's own words or photo.
+  const composerFree =
+    draft.trim() === '' && attached.photo === null && !attached.preparing && held === null;
+  function reply(text: string): void {
+    ask(text);
+    if (variant !== 'sheet') input.current?.focus();
+  }
+
   function ask(question: string, command?: AskCommand): void {
     // A newer question passes a /check that still waits for its findings.
     checkToken.current++;
@@ -415,7 +423,8 @@ export function AskAiPanel({
               showMode={mixedModes}
               toolMode={mode}
               last={i === chat.exchanges.length - 1}
-              onReply={ask}
+              onReply={composerFree ? reply : undefined}
+              replyDisabled={working || resting}
               plans={plans}
               showMe={showMe}
               onShowMe={showControl}
