@@ -111,11 +111,14 @@ overrides:
   'eslint-plugin-jsx-a11y>minimatch': '^11.0.8'
   '@ts-morph/common>minimatch': '^11.0.8'
   'filelist>minimatch': '^11.0.8'
+  # glob 14 already takes minimatch 11; this floor only keeps it past the advisories.
+  'glob>minimatch': '^11.0.8'
   '@vercel/static-config>ajv': '^8.18.0'
-  # GHSA-3g3m-2fjr-6pw4 covers glob 9.0.0 through 14.0.1. Both consumers call
-  # glob() or globSync() with options 14 keeps.
-  'workbox-build>glob': '^14.0.3'
-  '@vercel/nft>glob': '^14.0.3'
+  # GHSA-3g3m-2fjr-6pw4 covers glob 9.0.0 through 14.0.1, and GHSA-qxr8-q827-836c
+  # 13.0.5 through 14.0.5. Both consumers call glob() or globSync() with options
+  # 14 keeps.
+  'workbox-build>glob': '^14.0.6'
+  '@vercel/nft>glob': '^14.0.6'
   'flatted@>=3.0.0 <3.4.2': '^3.4.2'
   # posthog-js (^3.3.2) and @cesium/engine (^3.3.0) both sit on 3.x.
   # 3.4.16 fixes GHSA-p98j-92pf-mc4p.
