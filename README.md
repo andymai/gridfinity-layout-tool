@@ -79,13 +79,7 @@ The image serves the full planner, the designer, and every exporter from your ow
 
 ## Supporters
 
-Thank you to everyone who has supported this tool on [Ko-fi](https://ko-fi.com/andyaragon). You keep it free and ad-free.
-
-**Members at The Baseplate tier and above:** Ann · CJ Futurenaught 1846 · Craig · Kevin Hilderbrand · S. Mack
-
-**Everyone else who has chipped in:** 3DPrintedAtty · ab · adb · Airland · Ajrarn-El · Alex · Alexander Pfister · Allen · Allison Lee · Andrei · Andrew B · Angela Milanovic · Axel B · Axiom · Bandit 6 · Beate Streif · Beverly Sullivan · Borys Olegovych Bardysh · Brad · Bram · Brendan · Brent · Brian · Bryan · Buggydee · C · CAD Engineering Inc - John Short · Carl · Chad C · Chelsea · Chi-Dad · Chris · ChrisV · Chuck Labow · cinipod · Colin L · Corey R · creeker · Crowbahr · Dan Deibert · Daniel Martinez Olivas · DanZ · Dave · Davvi · Dawid · DCPDad · dgh · diedrichg · Diegacho · Diego Silva · Digga · DoogieWall · Dulph · Eknkc · Enno · Equinox · ErnieVee · ethrin · FilmCan · FountainPenKarl · Francis · Fruitbat · g3eraldk · Gary42 · Gas Daddy · Glenn Dahl · Graïme · Grant · Greg L. · gsf · Guitar Geek · Gus@3DW · Gustavo Barrera · Haakon Hestness · Haempy · haliphax · Hard-Yakka · Havvoc · hburn7 · HDC · Heiko Andreas · HK · HMB · Jakub · James Russo · Jaymer · Jerome Istin · JFM · Joe · Joe M · John · JP · JSGtheBFG · juliana · Julien · jumpol damrongpong · Jürgen · Justin · K3MRK · Kalle · Kane Charles · karel.works · KB · Kemit · knockdough · Kocer · KT · Lance · Larry Clark · Layerguru · Manne · Mario · Markus Rath · Martin · Martyn · Mason Barney · Mawi · Max · Max P. · mc1brew · McYoda · Megan · MelvinMASV · MG · MidnightW · MJ · MythosN64 · NancyM · Nick42 · Noah · Norman · Oliver G · Oxo · PaKarate · Paul · PDP · PO · Psi · R Ring · Rad · Raimis · Rebecca Fryer · reed · resch.cloud · Rich B · Rich Waswrick · RickMN66 · Rob · Robert · Roger · Roger Huston · rsid · Ryan · Ryan G · Scott · Seb · Serhii · Shep Casey · Sivert · SpAdam · Spob · Stanislav Brúder · Stefan Werner · Striker_oh · Stu · Takao · Taus · TB · TC · TeeKay · Thiru Siva · Thomas · Thoriana · Tigo · Tim · Timo · Tobias Loeser · tobsn · Toko · Tom Morel · Tom Schaefer · Tomazpog · Tony H · Torsten Stascheit · Trey · Tropisch · Ulrich · Uncle Dave · unpossible · user1 · vallequalle · Vic · Visionary · WrenchYeeter · YRJ · Zapan · 顾赫
-
-The full credits roll at [gridfinitylayouttool.com/supporters](https://gridfinitylayouttool.com/supporters). This list is updated by hand, so a new supporter can take a few days to show up here. Names match the credits page, so anyone who is anonymous there is left off here too.
+Thank you to everyone who has supported this tool on [Ko-fi](https://ko-fi.com/andyaragon). You keep it free and ad-free. Every supporter rolls in the credits at [gridfinitylayouttool.com/supporters](https://gridfinitylayouttool.com/supporters).
 
 ## Contributing
 
