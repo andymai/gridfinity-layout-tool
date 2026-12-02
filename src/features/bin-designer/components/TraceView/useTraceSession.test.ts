@@ -430,6 +430,8 @@ describe('useTraceSession with the server trace', () => {
     act(() => result.current.switchSide());
     expect(result.current.scene?.shapes).toEqual(TOOLS);
     act(() => result.current.switchSide());
+    expect(result.current.fromServer).toBe(true);
+    expect(result.current.scene?.shapes).toEqual(SERVED.shapes);
     // The status line shows that trace again, with the switch.
     expect(result.current.sharpen.stage).toBe('done');
   });
