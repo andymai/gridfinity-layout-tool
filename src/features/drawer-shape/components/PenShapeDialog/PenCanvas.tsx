@@ -70,7 +70,7 @@ export function PenCanvas({
   onWheel,
 }: PenCanvasProps) {
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- oxlint's jsx-a11y counts role="application" as non-interactive; ESLint's counts it as interactive
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drawing surface: role="application" sends the keys to its own handlers
     <svg
       ref={svgRef}
       viewBox={viewBox}
@@ -87,7 +87,7 @@ export function PenCanvas({
       // Role before tabIndex: it declares what the element is before how it is
       // reached, which is also the order the a11y check reads the pair in.
       role="application"
-      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- see the role="application" note above
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the canvas takes keys, so it must take focus
       tabIndex={0}
       aria-label={ariaLabel}
     >
