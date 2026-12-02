@@ -46,9 +46,8 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  // The press under way: when it began, what it began from, and whether the
-  // pointer is up. The click that ends it must not switch Compare again.
-  const press = useRef<{ at: number; wasOn: boolean; up: boolean } | null>(null);
+  // The press under way: when it began and what it began from.
+  const press = useRef<{ at: number; wasOn: boolean } | null>(null);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -82,11 +81,10 @@ export function ServerTraceStatus({
   const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (text === null) return null;
-  // A pointer that slides off the button cancels its press. A touch leaves
-  // after it lifts too, which ends nothing.
+  // A pointer that slides off the button cancels its press.
   const letGo = () => {
     const p = press.current;
-    if (!p || p.up) return;
+    if (!p) return;
     press.current = null;
     onCompare(p.wasOn);
   };
@@ -118,24 +116,29 @@ export function ServerTraceStatus({
           size="sm"
           variant="ghost"
           aria-pressed={comparing}
-          // A tap or a click switches to the other trace and back; a longer
+          // A press shows the other trace at once. A tap keeps it; a longer
           // press only looks. iOS would end a long press with its callout.
           className="select-none touch-none [-webkit-touch-callout:none]"
-          onPointerDown={() => {
-            press.current = { at: Date.now(), wasOn: comparing, up: false };
-            if (!comparing) onCompare(true);
+          onPointerDown={(e) => {
+            // A touch captures its pointer, so a finger that slid off the
+            // button would never leave it.
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+            press.current = { at: Date.now(), wasOn: comparing };
+            onCompare(!comparing);
           }}
           onPointerUp={() => {
             const p = press.current;
-            if (!p) return;
-            press.current = { ...p, up: true };
-            onCompare(Date.now() - p.at < HOLD_MS ? !p.wasOn : false);
+            press.current = null;
+            if (p && Date.now() - p.at >= HOLD_MS) onCompare(p.wasOn);
           }}
           onPointerLeave={letGo}
           onPointerCancel={letGo}
-          onClick={() => {
-            if (press.current) press.current = null;
-            else onCompare(!comparing);
+          onClick={(e) => {
+            // The pointer handlers above took a pointer's click. One with no
+            // pointer behind it comes from a key or an assistive device.
+            if (e.detail === 0) onCompare(!comparing);
           }}
           onBlur={() => onCompare(false)}
         >

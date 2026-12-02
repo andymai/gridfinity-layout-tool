@@ -72,6 +72,8 @@ describe('ServerTraceStatus', () => {
     afterEach(() => vi.restoreAllMocks());
 
     const button = () => screen.getByRole('button', { name: 'Compare' });
+    // A pointer's own click carries a count; one from a key or an assistive device does not.
+    const pointerClick = () => fireEvent.click(button(), { detail: 1 });
 
     it('switches to the other trace on a tap, and stays there', () => {
       const { onCompare } = show({ stage: 'done' }, { onServer: true });
@@ -80,8 +82,8 @@ describe('ServerTraceStatus', () => {
       fireEvent.pointerUp(button());
       // A touch leaves the button after it lifts, then clicks.
       fireEvent.pointerLeave(button());
-      fireEvent.click(button());
-      expect(onCompare.mock.calls).toEqual([[true], [true]]);
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[true]]);
     });
 
     it('switches back on the next tap', () => {
@@ -89,31 +91,45 @@ describe('ServerTraceStatus', () => {
       fireEvent.pointerDown(button());
       now += 120;
       fireEvent.pointerUp(button());
-      fireEvent.click(button());
+      pointerClick();
       expect(onCompare.mock.calls).toEqual([[false]]);
     });
 
-    it('only looks while a longer press holds it', () => {
-      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+    it.each([
+      ['off', false],
+      ['on', true],
+    ])('only looks while a longer press holds it, from %s', (_, comparing) => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true, comparing });
       fireEvent.pointerDown(button());
       now += 600;
       fireEvent.pointerUp(button());
-      fireEvent.click(button());
-      expect(onCompare.mock.calls).toEqual([[true], [false]]);
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[!comparing], [comparing]]);
     });
 
-    it('cancels a press whose pointer slides off, back to where it was', () => {
+    it('cancels a press whose pointer slides off, and switches nothing after', () => {
       const { onCompare } = show({ stage: 'done' }, { onServer: true });
       fireEvent.pointerDown(button());
       fireEvent.pointerLeave(button());
-      fireEvent.click(button());
-      expect(onCompare.mock.calls).toEqual([[true], [false], [true]]);
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[true], [false]]);
     });
 
-    it('switches on a click from a key or an assistive device', () => {
+    it('lets a touch that slides off the button leave it', () => {
+      show({ stage: 'done' }, { onServer: true });
+      const release = vi.spyOn(Element.prototype, 'releasePointerCapture');
+      vi.spyOn(Element.prototype, 'hasPointerCapture').mockReturnValue(true);
+      fireEvent.pointerDown(button(), { pointerId: 7 });
+      expect(release).toHaveBeenCalledWith(7);
+    });
+
+    it('switches on a click from a key or an assistive device, even after a press', () => {
       const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      now += 120;
+      fireEvent.pointerUp(button());
       fireEvent.click(button());
-      expect(onCompare.mock.calls).toEqual([[true]]);
+      expect(onCompare.mock.calls).toEqual([[true], [true]]);
     });
 
     it('keeps iOS from ending a long press with its callout or a text selection', () => {

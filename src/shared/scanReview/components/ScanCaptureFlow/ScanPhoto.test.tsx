@@ -64,13 +64,13 @@ describe('ScanPhoto', () => {
     expect(outlines()).toBe(shown + 1);
     now += 600;
     fireEvent.pointerUp(compare());
-    fireEvent.click(compare());
+    fireEvent.click(compare(), { detail: 1 });
     expect(outlines()).toBe(shown);
 
     fireEvent.pointerDown(compare());
     now += 100;
     fireEvent.pointerUp(compare());
-    fireEvent.click(compare());
+    fireEvent.click(compare(), { detail: 1 });
     expect(outlines()).toBe(shown + 1);
     vi.restoreAllMocks();
   });
