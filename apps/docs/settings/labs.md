@@ -1,6 +1,6 @@
 ---
 title: Labs
-description: 'Try early features in Settings > Labs: bin contents search, Ask AI in the app, a sliding tray, a second 3D engine and a speed overlay.'
+description: 'Try early features in Settings > Labs: bin contents search, Ask AI in the app, sharper tool outlines, a sliding tray, a second 3D engine and a speed overlay.'
 questions:
   - 'Can I search all 30 of my drawers for the one with my hex keys?'
   - 'My wall pattern export runs out of memory. Try the second 3D engine?'
@@ -11,6 +11,11 @@ sources:
   - src/features/labs/components/
   - src/features/places/
   - src/features/ask-ai/store/askAiStore.ts
+  - src/shared/scanReview/useServerSharpen.ts
+  - src/shared/scanReview/serverTrace.ts
+  - src/shared/scanReview/serverTraceConsent.ts
+  - src/features/bin-designer/components/TraceView/
+  - src/shared/scanReview/components/ServerTraceStatus/
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
   - src/features/bin-designer/components/PerfOverlay/PerfOverlay.tsx
@@ -65,6 +70,14 @@ When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>C
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.
 
 Ask AI in these docs can open changes in the app. If the feature is off, the changes show with a <Ui k="askAi.labsOffer.turnOn" /> button. Ask AI has one daily limit for all its users. When it gets to the limit, it tells you, and it takes questions again the next day.
+
+## Sharper tool outlines
+
+This feature traces tool photos on our GPU server, at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
+
+When the feature is on, a scan asks you once in each browser before it sends a photo. This device's trace shows at once. A line above the photo shows each step on the server, and the server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
+
+The <Ui k="labs.serverTrace.name" /> card shows when the server is on, and while the feature is on, so that you can always turn it off. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 
 ## Sliding tray
 

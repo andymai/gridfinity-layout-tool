@@ -13,6 +13,10 @@ sources:
   - src/shared/analytics/posthog/
   - src/shared/analytics/VercelAnalytics.tsx
   - apps/docs/.vitepress/theme/index.ts
+  - src/shared/scanReview/serverTrace.ts
+  - src/shared/scanReview/serverTraceConsent.ts
+  - api/trace-token.ts
+  - api/lib/rateLimit.ts
   - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shell/Modals/SettingsModal/tabs/AccountTab/
   - src/core/api/share.ts
@@ -140,6 +144,16 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these logs, because the 
 The server counts its sync requests and its AI assistant requests, and it records the time that each request takes. It sends these counts and times to PostHog. A count holds the type of request, the result and the type of data, such as a layout or a design. It doesn't hold an ID, your name or your email address.
 
 The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because the server can't see the switch. The self-hosted Docker image has no server, so it sends no counts.
+
+## Tool photos
+
+Unless you turn on <Ui k="labs.serverTrace.name" />, this browser traces your tool photos, and the photos stay on your device.
+
+**<Ui k="labs.serverTrace.name" />** in [Labs](../settings/labs#sharper-tool-outlines) also sends each tool photo to our GPU server. The server runs on Modal, a GPU cloud company based in the United States. The feature stays off until you turn it on, and the scan asks you before the first photo in this browser. After you allow it, a scan also wakes the server when it opens, without a photo, so that the server is ready.
+
+Before this browser sends a photo, it saves the photo again as a JPEG, at up to 4096 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The server traces the photo in memory and sends back the outlines. It doesn't save the photo, and its logs hold no part of it. As with any server, it gets your network address with each request.
+
+To limit cost, our API keeps a code made from your network address for about an hour after your last request. With it, the API counts how often that address asks to use the server, a wake-up included. When the server doesn't answer, the trace from this browser stays. To stop, turn off <Ui k="labs.serverTrace.name" />. That also forgets your answer, so the scan asks again if you turn it back on.
 
 ## Ask AI
 
