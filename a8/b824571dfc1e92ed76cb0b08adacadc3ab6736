@@ -1,0 +1,277 @@
+scripts/docs-ask-eval/run.ts
+  s_d8555195425701::t_28946f9d39937c 38
+  s_d8555195425701::t_96222182c34f2b 156
+scripts/compare-kernel-parity.ts
+  s_d8555195425701::t_f66135a54bee5e 35-36
+scripts/feature-tips/tipsUi.ts
+  s_d8555195425701::t_4c9b1a39baaf14 296-297
+  s_d8555195425701::t_a90911df881e50 146,150
+scripts/gen-supporters-meshes.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 32
+scripts/community-admin/lib/banner.ts
+  s_d8555195425701::t_83e0eed829c707 18
+scripts/sync-admin/lib/reverify.ts
+  s_d8555195425701::t_83e0eed829c707 201
+apps/docs/.vitepress/theme/askAi/reads.ts
+  s_d8555195425701::t_d6e1c9926ca05a 34
+  s_d8555195425701::t_a3c0b21e1a0322 35-36
+scripts/gen-example-thumbnails.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 20
+scripts/docs-capture/shots/concepts.ts
+  s_d8555195425701::t_cc075318f40637 182
+  s_d8555195425701::t_a90911df881e50 175,261,1384
+scripts/feature-tips/ui.ts
+  s_d8555195425701::t_62a0b14a38fc34 103-106
+  s_d8555195425701::t_a59bfe45952e12 394
+  s_d8555195425701::t_83e0eed829c707 347,352
+  s_d8555195425701::t_e2cb2ed8b637c2 340
+  s_d8555195425701::t_a90911df881e50 374,391
+apps/docs/.vitepress/config.ts
+  s_d8555195425701::t_7adf8d0e114366 51,98,100-101,103,112-113,130
+scripts/check-toolchain-advisories.core.ts
+  s_d8555195425701::t_fec8272dce8f18 63,95,141,174,181,219,238,292
+scripts/docs-capture/shots/sharingSettings.ts
+  s_d8555195425701::t_9b610e58695af3 1669
+  s_d8555195425701::t_83e0eed829c707 254-256,376-378,733-735,1503-1505
+  s_d8555195425701::t_e4291fd7e85b5b 1246
+  s_d8555195425701::t_a90911df881e50 175,748,1241,1624
+  s_d8555195425701::t_beb9f17f0c1bdb 59-62
+  s_d8555195425701::t_a9f9ee742e620f 750-751,758
+  s_d8555195425701::t_6db0e4ced54416 451-452,454
+scripts/docs-capture/shots/layouts.ts
+  s_d8555195425701::t_8746312ef3da8b 210
+  s_d8555195425701::t_99943e4e5cdeee 1090,1094
+  s_d8555195425701::t_30bf06b0a89dcf 2093
+  s_d8555195425701::t_a90911df881e50 209,2092
+scripts/check-user-docs.ts
+  s_d8555195425701::t_2816ffee56064f 262-264,270
+  s_d8555195425701::t_29f90f9f972c5d 246-248
+  s_d8555195425701::t_94f7f7197b5371 617
+scripts/schema/genSchemaDocs.ts
+  s_d8555195425701::t_f66135a54bee5e 129
+scripts/community-admin/commands/hide.ts
+  s_d8555195425701::t_092f69ba28e262 20
+scripts/community-admin/index.ts
+  s_d8555195425701::t_092f69ba28e262 84
+scripts/route-generators.core.ts
+  s_d8555195425701::t_f66135a54bee5e 47-48,70
+scripts/vendor-label-fonts.ts
+  s_d8555195425701::t_9cc5a8b8c7751e 107-109,111-112,115-116,118
+  s_d8555195425701::t_d4078c62c2fd9e 52
+  s_d8555195425701::t_e8ba4742d7af5e 39-41
+e2e/bin-designer/lip-color-grid.spec.ts
+  s_d8555195425701::t_a59bfe45952e12 122,125,143,148
+  s_d8555195425701::t_da65aaa8c757df 15,36,116
+scripts/community-admin/commands/restore.ts
+  s_d8555195425701::t_092f69ba28e262 23
+scripts/gen-your-2026-sample.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 34,281-282,284
+scripts/docs-ask-eval/checks.ts
+  s_d8555195425701::t_a59bfe45952e12 39,55,72,76,112,143
+  s_d8555195425701::t_96222182c34f2b 4,34,61
+  s_d8555195425701::t_83e0eed829c707 43
+scripts/build-en-locale.ts
+  s_d8555195425701::t_f66135a54bee5e 20-22
+playwright-ct.config.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 23-24
+scripts/sync-admin/__tests__/suggest.test.ts
+  s_d8555195425701::t_a59bfe45952e12 139,144
+scripts/setup-posthog-dashboards.ts
+  s_d8555195425701::t_7cb4c6fe23ddf3 81,573
+scripts/schema/examples.test.ts
+  s_d8555195425701::t_a59bfe45952e12 29,59,110
+scripts/docs-capture/shots/recipes.ts
+  s_d8555195425701::t_f1e274b5e53757 1807-1808
+  s_d8555195425701::t_47d1ead62593f8 1934,1937,1940-1942,1945
+  s_d8555195425701::t_2033d12e9975b9 201-204
+  s_d8555195425701::t_dfb5bc979947a7 1784,1788
+  s_d8555195425701::t_83e0eed829c707 108-110,1214-1216
+  s_d8555195425701::t_a90911df881e50 167,199,1780,1783,1838,1922,1933,1936,1939,1944
+  s_d8555195425701::t_7a5d7645159ff5 564
+scripts/docs-capture/fixtures.ts
+  s_d8555195425701::t_e1c39ed265c2da 83
+scripts/docs-capture/labels.ts
+  s_d8555195425701::t_9b42144ca8f83a 8
+scripts/docs-capture/shots/apps.ts
+  s_d8555195425701::t_2bbf188c29d330 204
+  s_d8555195425701::t_a90911df881e50 33,44,82,202,212
+scripts/community-admin/commands/inspect.ts
+  s_d8555195425701::t_092f69ba28e262 15
+scripts/serpTitle.ts
+  s_d8555195425701::t_c606ab0faae437 31
+scripts/community-admin/lib/dispatch.ts
+  s_d8555195425701::t_055623370c08bf 3
+scripts/vite-plugin-version.ts
+  s_d8555195425701::t_b9f06ac300792d 38
+  s_d8555195425701::t_0e222086b91eaf 25
+scripts/contentFrontmatter.ts
+  s_d8555195425701::t_564176260d9b7b 13
+scripts/community-admin/lib/args.ts
+  s_d8555195425701::t_092f69ba28e262 28
+scripts/batch-consolidate-i18n.ts
+  s_d8555195425701::t_79414df7a5467e 287
+  s_d8555195425701::t_4a656c52cd1e2c 327,331-333,339,352-355,363
+  s_d8555195425701::t_83e0eed829c707 170-172
+  s_d8555195425701::t_cd7fd25ce32e1b 397,401,405-409
+  s_d8555195425701::t_b5c2b79932b16c 176-179
+  s_d8555195425701::t_d2c3c8d64e5dd3 165,168
+  s_d8555195425701::t_451635cf5eaffe 252
+src/test/setup.ts
+  s_d8555195425701::t_157cb96e74dde6 40,44,47,63,67
+scripts/feature-tips/stage.ts
+  s_d8555195425701::t_08a8739cc81215 402,404
+  s_d8555195425701::t_3704f9c74a71e9 442
+  s_d8555195425701::t_40dd887de629d8 293,296
+  s_d8555195425701::t_6aa3668444f84c 285-286
+  s_d8555195425701::t_a59bfe45952e12 305,503,564,600
+  s_d8555195425701::t_2bfba2ed35cd2f 307
+  s_d8555195425701::t_a90911df881e50 172,175,339,397
+scripts/check-doc-drift.ts
+  s_d8555195425701::t_1433a368dfe62a 32
+  s_d8555195425701::t_d2db27959b13fd 169,171
+apps/docs/.vitepress/agentImports.test.ts
+  s_d8555195425701::t_bb96d2a0d15f5d 5-6
+e2e/bin-designer/label-tabs-tuck-under-visual.spec.ts
+  s_d8555195425701::t_778d1d5bbc0dd4 157
+apps/docs/.vitepress/theme/askAi/flags.ts
+  s_d8555195425701::t_d6e1c9926ca05a 4
+scripts/schema/loadSchemas.ts
+  s_d8555195425701::t_a59bfe45952e12 35
+scripts/calculator-script.test.ts
+  s_d8555195425701::t_73c76b0362f15f 4,19
+scripts/docs-capture/capture.ts
+  s_d8555195425701::t_e20bf68232e378 27
+apps/docs/.vitepress/theme/askAi/useAskAi.test.ts
+  s_d8555195425701::t_d6e1c9926ca05a 47,68
+scripts/check-design-system-usage.ts
+  s_d8555195425701::t_49df3653c5e0b0 60
+scripts/gltf-pipeline.d.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 1-9
+scripts/community-admin/commands/purge.ts
+  s_d8555195425701::t_092f69ba28e262 18
+scripts/docs-capture/probe.ts
+  s_d8555195425701::t_2e90d1afbe409f 36
+scripts/community-admin/commands/feature.ts
+  s_d8555195425701::t_092f69ba28e262 28
+scripts/build-content.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 946
+scripts/gen-seo-images.ts
+  s_d8555195425701::t_815ebf8f3f8d3a 372,375
+  s_d8555195425701::t_a90911df881e50 373,376,549,552,565
+  s_d8555195425701::t_52022da8f20b5c 374,377
+  s_d8555195425701::t_a43edce8e6d98e 21-22
+  s_d8555195425701::t_8ca77e3aacbb2f 380
+scripts/posthog-query.ts
+  s_d8555195425701::t_e134e4e1947ab9 383-385
+  s_d8555195425701::t_7cb4c6fe23ddf3 99,382,386-387,392,401,409,416,418,518,523
+e2e/bin-designer/cutout-engraved-label-visual.spec.ts
+  s_d8555195425701::t_778d1d5bbc0dd4 105
+scripts/feature-tips/tips3d.ts
+  s_d8555195425701::t_0258feac2b27f8 563-565
+  s_d8555195425701::t_16e00a0d189ce1 134
+  s_d8555195425701::t_dfe15a36df8382 159-160
+  s_d8555195425701::t_e742d98207ebcb 149
+  s_d8555195425701::t_6947119130fac9 588-589
+scripts/docs-capture/shots/overview.ts
+  s_d8555195425701::t_a90911df881e50 55
+scripts/docs-capture/session.ts
+  s_d8555195425701::t_83e0eed829c707 249-251
+  s_d8555195425701::t_68e6e9c133e64c 244
+apps/docs/.vitepress/theme/askAi/useAskAi.ts
+  s_d8555195425701::t_a59bfe45952e12 82
+scripts/consolidate-i18n-key.ts
+  s_d8555195425701::t_f66135a54bee5e 73,76
+scripts/docs-capture/shots/designerDetails.ts
+  s_d8555195425701::t_a90911df881e50 417,425,428,485,589,1295,1298,1309,1312
+  s_d8555195425701::t_83e0eed829c707 74,80
+  s_d8555195425701::t_b2c6476476d8d3 426,1310
+e2e/bin-designer/multi-color-preview.spec.ts
+  s_d8555195425701::t_a59bfe45952e12 99,102,122
+  s_d8555195425701::t_e13a3debab94ca 14,88
+scripts/profile-tests.ts
+  s_d8555195425701::t_f66135a54bee5e 26-29,31-36
+scripts/docs-ask-eval/appFixtures.ts
+  s_d8555195425701::t_6a27ebb7471efe 167-170
+  s_d8555195425701::t_96222182c34f2b 77,156
+scripts/check-toolchain-advisories.ts
+  s_d8555195425701::t_de35e9df822e11 293
+scripts/docs-ask-eval/judge.ts
+  s_d8555195425701::t_96222182c34f2b 4,51
+scripts/build-docs-llms.ts
+  s_d8555195425701::t_67eccc310eaf5c 48,54
+scripts/docs-capture/shots/designerBody.ts
+  s_d8555195425701::t_a90911df881e50 462,661,1089
+  s_d8555195425701::t_47a914258559a6 691
+scripts/schema/planLayout.test.ts
+  s_d8555195425701::t_a59bfe45952e12 29
+e2e/smart-snap.spec.ts
+  s_d8555195425701::t_bf1c827a9c1ae0 318
+scripts/docs-capture/shots/baseplatesPrinting.ts
+  s_d8555195425701::t_83e0eed829c707 49-51,71-73
+  s_d8555195425701::t_f4263fe75cc953 1271
+  s_d8555195425701::t_a90911df881e50 55,58
+  s_d8555195425701::t_1d7c676f617d56 138
+scripts/feature-tips/capture.ts
+  s_d8555195425701::t_12e8ed04541440 43
+scripts/docs-capture/shots/cutouts.ts
+  s_d8555195425701::t_d896f46dc3aa5a 100
+  s_d8555195425701::t_a90911df881e50 50,60,72,145,148,515,536,2260,2362
+  s_d8555195425701::t_cdd99907e7669e 149
+  s_d8555195425701::t_5e6b432583d0f3 62,69
+  s_d8555195425701::t_abb577b0246ee3 74
+  s_d8555195425701::t_072f5d371c4476 120-121
+e2e/bin-designer/compartment-label-grid.spec.ts
+  s_d8555195425701::t_eba3d6cde67c64 13,25
+e2e/bin-designer/multi-color-export.spec.ts
+  s_d8555195425701::t_29df4f035a33a4 15,133
+scripts/community-admin/__tests__/assets.test.ts
+  s_d8555195425701::t_ad477642ab756f 3-4,12,17
+scripts/community-admin/__tests__/denylist.test.ts
+  s_d8555195425701::t_5dd2c56a776f0d 57
+scripts/community-admin/__tests__/feature.test.ts
+  s_d8555195425701::t_d56932b4e6cb39 3,13
+scripts/community-admin/__tests__/hide.test.ts
+  s_d8555195425701::t_48cf9aade4211e 3,14
+scripts/community-admin/__tests__/inspect.test.ts
+  s_d8555195425701::t_730d32b03806e8 3,13
+scripts/community-admin/__tests__/list.test.ts
+  s_d8555195425701::t_90938d58c0e30a 3,13
+scripts/community-admin/__tests__/output.test.ts
+  s_d8555195425701::t_fa8b21ee6fa505 23-25
+scripts/community-admin/__tests__/purge.test.ts
+  s_d8555195425701::t_e71a9d4355bc3a 3,19
+scripts/community-admin/__tests__/restore.test.ts
+  s_d8555195425701::t_9ea6b83ec1846b 3,13
+scripts/community-admin/lib/env.ts
+  s_d8555195425701::t_13708e5761cbc9 15-17
+scripts/sync-admin/index.ts
+  s_d8555195425701::t_636519afbb4259 11,81
+scripts/sync-admin/lib/concurrency.ts
+  s_d8555195425701::t_9c3584926dcf25 6,9
+scripts/sync-admin/lib/env.ts
+  s_d8555195425701::t_9aff46f8b87002 13-15
+scripts/sync-admin/lib/findings.ts
+  s_d8555195425701::t_1dc664d19517d9 32-34,36,208
+scripts/sync-admin/lib/output.ts
+  s_d8555195425701::t_50014884a16651 29-30,32
+scripts/sync-admin/lib/redis.ts
+  s_d8555195425701::t_9aa92fc7cf797e 36
+scripts/vendor-label-fonts.test.ts
+  s_d8555195425701::t_03e02c3a2f3c2c 5,30-31,39,47,64,70,76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8b824571dfc1e92ed76cb0b08adacadc3ab6736",
+  "prompts": {},
+  "sessions": {
+    "s_d8555195425701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a39a88b5-7500-4ffb-97d5-1e8c9b049ef9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
