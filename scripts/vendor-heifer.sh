@@ -27,7 +27,7 @@ built="$crate/target/wasm32-unknown-unknown/release/heifer_wasm.wasm"
 rm -rf "$crate/pkg"
 wasm-bindgen --target web --no-typescript --out-dir "$crate/pkg" "$built"
 mkdir -p "$out"
-wasm-opt -Oz --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
+wasm-opt -Os --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext \
   --enable-mutable-globals -o "$out/heifer_wasm_bg.wasm" "$crate/pkg/heifer_wasm_bg.wasm"
 cp "$crate/pkg/heifer_wasm.js" "$out/heifer_wasm.js"
 
