@@ -90,7 +90,8 @@ export function ScanOverlay({
           key={i}
           d={ring(step.points)}
           opacity={step.opacity}
-          className="fill-accent/15 stroke-accent"
+          // Unfilled while it moves: a ring carries no hole, so a fill would cover a kept one.
+          className="fill-none stroke-accent"
           strokeWidth={3}
           vectorEffect="non-scaling-stroke"
         />

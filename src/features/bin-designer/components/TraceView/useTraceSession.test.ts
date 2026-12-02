@@ -427,6 +427,9 @@ describe('useTraceSession with the server trace', () => {
     expect(result.current.fromServer).toBe(true);
     expect(result.current.scene?.shapes).toHaveLength(1);
     expect(result.current.canSwitch).toBe(true);
+    act(() => result.current.switchSide());
+    expect(result.current.scene?.shapes).toEqual(TOOLS);
+    act(() => result.current.switchSide());
     // The status line shows that trace again, with the switch.
     expect(result.current.sharpen.stage).toBe('done');
   });

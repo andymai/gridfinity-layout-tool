@@ -23,6 +23,7 @@ export interface ReviewSnapshot {
   readonly device: SceneTrace;
   readonly served: SceneTrace | null;
   readonly parked: SceneTrace | null;
+  readonly chosen: boolean;
 }
 
 export interface ReviewState {
@@ -86,6 +87,7 @@ export const snapshotOf = (
   device: review.device,
   served: review.served,
   parked: review.parked,
+  chosen: review.chosen,
 });
 
 /** The other side on screen, and the one on screen parked with its edits. */
@@ -147,7 +149,7 @@ export function undone(
         device: previous.device,
         served: previous.served,
         parked: previous.parked,
-        chosen: false,
+        chosen: previous.chosen,
         previous: null,
       };
   }
@@ -179,6 +181,25 @@ export function runAfterUndo(
     input: { canvas, image, hints, reference: device.reference, foundByItself, options },
   };
 }
+
+/** The review with a new search's trace on screen: the server has none of it yet, and no side is picked. */
+export const withSearch = (
+  review: Review,
+  scene: SceneTrace,
+  canRefine: boolean,
+  previous: ReviewSnapshot
+): Review => ({
+  ...review,
+  scene,
+  device: scene,
+  served: null,
+  parked: null,
+  chosen: false,
+  fromServer: false,
+  canRefine,
+  previous,
+  resegmenting: false,
+});
 
 /** A new search's trace, to review while the server traces the same photo. */
 export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boolean): Review => ({

@@ -308,6 +308,8 @@ describe('ScanCaptureFlow', () => {
       removeFirst(); // the device's 2 tools become 1
       expect(screen.getByRole('button', { name: 'scan.use' })).toBeInTheDocument();
       side('server');
+      // Back on the server's side, with its own edit: the device's side has 1 tool.
+      expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
 
       fireEvent.click(screen.getByRole('button', { name: 'scan.useMany' }));
       await waitFor(() => expect(onUse).toHaveBeenCalledWith(expect.stringContaining('<svg'), 2));

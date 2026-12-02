@@ -26,25 +26,44 @@ describe('resampleRing', () => {
   });
 });
 
+/** Whether `p` lies on the outline of the box from (x0, y0) to (x1, y1). */
+const onBox = (p: Point, x0: number, y0: number, x1: number, y1: number) => {
+  const inside = p.x >= x0 - 1e-9 && p.x <= x1 + 1e-9 && p.y >= y0 - 1e-9 && p.y <= y1 + 1e-9;
+  const edge = [p.x - x0, x1 - p.x, p.y - y0, y1 - p.y].some((d) => Math.abs(d) < 1e-9);
+  return inside && edge;
+};
+
 describe('planMorph', () => {
   it('pairs each tool with the one it overlaps most, and fades the rest', () => {
-    const from = [box(0, 0, 10, 10), box(100, 100, 110, 110)];
-    const to = [box(1, 1, 11, 11), box(50, 50, 60, 60)];
+    // The new tool overlaps both old ones, the second more.
+    const from = [box(0, 0, 10, 10), box(6, 0, 16, 10), box(100, 100, 110, 110)];
+    const to = [box(7, 0, 17, 10), box(50, 50, 60, 60)];
     const steps = planMorph(from, to);
-    expect(steps.map((s) => s.fade)).toEqual([null, 'in', 'out']);
+
+    expect(steps.map((s) => s.fade)).toEqual([null, 'in', 'out', 'out']);
+    expect(steps[0].from.every((p) => onBox(p, 6, 0, 16, 10))).toBe(true);
+    expect(steps[0].to.every((p) => onBox(p, 7, 0, 17, 10))).toBe(true);
   });
 
-  it('starts at the old outlines and ends on the new ones', () => {
-    const from = [box(0, 0, 10, 10)];
-    const to = [box(2, 2, 14, 14)];
-    const [step] = planMorph(from, to);
+  it('starts on the old outline and ends on the new one', () => {
+    const [step] = planMorph([box(0, 0, 10, 10)], [box(2, 2, 14, 14)]);
     const start = morphAt([step], 0)[0];
     const end = morphAt([step], 1)[0];
-    start.points.forEach((p, i) => expect(near(p, step.from[i])).toBe(true));
-    end.points.forEach((p, i) => expect(near(p, step.to[i])).toBe(true));
+    expect(start.points).toHaveLength(96);
+    expect(start.points.every((p) => onBox(p, 0, 0, 10, 10))).toBe(true);
+    expect(end.points.every((p) => onBox(p, 2, 2, 14, 14))).toBe(true);
+    const half = morphAt([step], 0.5)[0];
+    half.points.forEach((p, i) =>
+      expect(
+        near(p, {
+          x: (start.points[i].x + end.points[i].x) / 2,
+          y: (start.points[i].y + end.points[i].y) / 2,
+        })
+      ).toBe(true)
+    );
     // Each point lands on the new ring near where it set off, so no outline spins.
     const travel = Math.max(
-      ...step.from.map((p, i) => Math.hypot(p.x - step.to[i].x, p.y - step.to[i].y))
+      ...start.points.map((p, i) => Math.hypot(p.x - end.points[i].x, p.y - end.points[i].y))
     );
     expect(travel).toBeLessThan(6);
   });

@@ -62,6 +62,7 @@ import {
   runAfterUndo,
   snapshotOf,
   undone,
+  withSearch,
   withSheetResized,
   type Status,
 } from './scanStatus';
@@ -210,16 +211,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         setStatus((s) =>
           s.kind !== 'review'
             ? s
-            : {
-                ...s,
-                scene,
-                device: scene,
-                served: null,
-                fromServer: false,
-                canRefine: isOk(traced) ? traced.value.canRefine : s.canRefine,
-                previous,
-                resegmenting: false,
-              }
+            : withSearch(s, scene, isOk(traced) ? traced.value.canRefine : s.canRefine, previous)
         );
         // A new search area is a new trace, for the server too.
         startSharpen({

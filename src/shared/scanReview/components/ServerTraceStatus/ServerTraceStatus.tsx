@@ -101,11 +101,11 @@ export function ServerTraceStatus({
         )
       : null;
 
-  // A screen reader hears each step once, and the wait turning slow, not every tick of the counters.
+  // A screen reader hears each step once, the wait turning slow and the tool count, not every tick of the counters.
   const announced = useMemo(
     () => (hint ? `${text} · ${hint}` : text),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the note above
-    [state.stage, onServer, hint, t]
+    [state.stage, onServer, hint, gained, t]
   );
 
   if (text === null) return null;
