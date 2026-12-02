@@ -1,0 +1,110 @@
+src/shared/scanReview/components/ScanToolList/ScanToolList.tsx
+  s_cbdce95362cca9::t_46669502a25b9e 1-2,6-7,14-18,21-29,32,36,39-64,66-122
+  s_cbdce95362cca9::t_9c5700e2353e54 123-124
+apps/docs/cutouts/phone-scan.md
+  s_cbdce95362cca9::t_f31de2946bdd16 132,139-140,191
+apps/docs/cutouts/photo-trace.md
+  s_cbdce95362cca9::t_976ca8c763da9d 58,62,74,162
+src/features/bin-designer/components/TraceView/ScalePanel.test.tsx
+  s_cbdce95362cca9::t_d5698c0a9f0356 204-213
+src/features/bin-designer/components/TraceView/ScalePanel.tsx
+  s_cbdce95362cca9::t_ba949d392d76d5 89-91
+src/features/bin-designer/components/TraceView/ToolsPanel.test.tsx
+  s_cbdce95362cca9::t_4604e5c1723f9e 26-28
+src/features/bin-designer/components/TraceView/ToolsPanel.tsx
+  s_cbdce95362cca9::t_b5d694181de955 26-28,53-55,138-146
+src/features/bin-designer/components/TraceView/TraceCanvas.tsx
+  s_cbdce95362cca9::t_158f120257662f 30-31,74,241
+src/features/bin-designer/components/TraceView/TraceView.test.tsx
+  s_cbdce95362cca9::t_2bc2c51be46a0a 200-223
+src/features/bin-designer/components/TraceView/TraceView.tsx
+  s_cbdce95362cca9::t_9466c6b99016e9 4,87-88,184,280-283,285-293
+src/features/whats-new/entries.ts
+  s_cbdce95362cca9::t_583f6092a70343 16-26
+src/features/whats-new/latest.ts
+  s_cbdce95362cca9::t_e56bd3e16dbb63 17
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_3984db381d8665 4700,4718-4722
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_cb34a24c6035b7 4594,4612-4616
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_68908f2ddb7a14 1823,1875-1879
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_9eb09b7a44e87b 4594,4612-4616
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_0784f56fad0e58 4594,4612-4616
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_287d6fd19d4e1a 4594,4612-4616
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_6c9e35a574665a 4489,4507-4511
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_0a3d36676ac3b7 1461,1508-1512
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_f710900eb06e88 4489,4507-4511
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_767ada5e7b87d7 4594,4612-4616
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_a4140cea09baf2 4594,4612-4616
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_c883d579d7d36f 4804,4822-4826
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_72d712a554ef08 4594,4612-4616
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_22af1400b5e061 4594,4612-4616
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_5cca050e79fa9c 4804,4822-4826
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_34b3a9c4343291 4489,4507-4511
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_cbdce95362cca9::t_d38635723275bf 182-212
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_cbdce95362cca9::t_cdc931eb228931 29,65,99-100,237,248-265,295,308,347-351,412,436,462-464
+src/shared/scanReview/components/ScanCaptureFlow/ScanPhoto.tsx
+  s_cbdce95362cca9::t_b7947f234fd082 20-21,95
+src/shared/scanReview/components/ScanCaptureFlow/ScanScaleStatus.test.tsx
+  s_cbdce95362cca9::t_f630d10c40dae5 87-125
+src/shared/scanReview/components/ScanCaptureFlow/ScanScaleStatus.tsx
+  s_cbdce95362cca9::t_48757ff8f718aa 1,6-7,26-27,31-37,40-71,83,88-89,93-97,117-118,126-127
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.test.ts
+  s_cbdce95362cca9::t_0defcd719010d2 9,20-23,205-226,293-299
+src/shared/scanReview/components/ScanCaptureFlow/scanStatus.ts
+  s_cbdce95362cca9::t_5ad5fdb274adf3 2,6,10,16-17,19,32,55-60,106,160-161,172,219,238,295-305
+src/shared/scanReview/components/ScanOverlay/ScanOverlay.test.tsx
+  s_cbdce95362cca9::t_bc1fe5378fb53d 173-192
+src/shared/scanReview/components/ScanOverlay/ScanOverlay.tsx
+  s_cbdce95362cca9::t_6fddc0e53ffc7a 2,4,12,29-30,67,70,91-92,149-152,157,161,165-177,198-211,215,221,227-229,239,247
+src/shared/scanReview/components/ScanToolList/ScanToolList.test.tsx
+  s_cbdce95362cca9::t_2ed4224a3a839f 3,70-157
+src/shared/scanReview/components/ToolLengthField/ToolLengthField.test.tsx
+  s_cbdce95362cca9::t_e42fd93d08ca4f 1-43
+src/shared/scanReview/components/ToolLengthField/ToolLengthField.tsx
+  s_cbdce95362cca9::t_9b784bbd9ba08c 1-67
+src/shared/scanReview/components/ToolLengthField/index.ts
+  s_cbdce95362cca9::t_37062829f71201 1
+src/shared/scanReview/scanFlow.ts
+  s_cbdce95362cca9::t_bb7b571cf1a3e7 10,217-222
+src/shared/scanTrace/index.ts
+  s_cbdce95362cca9::t_4976903cb476e3 41,50
+src/shared/scanTrace/manualReference.test.ts
+  s_cbdce95362cca9::t_b6a6dd428feb8e 3-10,257-306
+src/shared/scanTrace/manualReference.ts
+  s_cbdce95362cca9::t_d71bb23ba20358 11,125-146
+src/shared/scanTrace/traceScene.ts
+  s_cbdce95362cca9::t_090aa24d90f8e3 73-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a2586fd24db920dc419ac34f6e21d58e1d39a8b",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
