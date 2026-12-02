@@ -1,0 +1,44 @@
+src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
+  s_1656c38c3f3630::t_82a99ee53c3d65 191-202
+src/features/design-linking/hooks/useQuickExport.ts
+  s_1656c38c3f3630::t_1d7efad05632cd 82
+  s_1656c38c3f3630::t_1e9db281ebe7dc 17
+  s_1656c38c3f3630::t_9bedf1bae95be8 81,83
+src/shared/utils/binSplitFit.ts
+  s_1656c38c3f3630::t_9bedf1bae95be8 28,216-225,230,232,234
+  s_1656c38c3f3630::t_1d7efad05632cd 226-228,231,233
+  s_1656c38c3f3630::t_1e9db281ebe7dc 229
+  s_1656c38c3f3630::t_7755a35aa293a5 235
+src/shared/utils/binSplitFit.test.ts
+  s_1656c38c3f3630::t_82a99ee53c3d65 4-10,359-363,365-367,369,371-376,378-380,382
+  s_1656c38c3f3630::t_1d7efad05632cd 364,368,370,377,381
+  s_1656c38c3f3630::t_a62afb9a2fa51b 383
+src/shell/layoutExport/useLayoutExport.ts
+  s_1656c38c3f3630::t_26bd7007992fce 226,233-234
+  s_1656c38c3f3630::t_dee06b0b6ce0bc 227-231
+  s_1656c38c3f3630::t_1e9db281ebe7dc 21
+src/features/bin-designer/hooks/useExport.ts
+  s_1656c38c3f3630::t_dee06b0b6ce0bc 385-386,397
+  s_1656c38c3f3630::t_1d7efad05632cd 383-384
+  s_1656c38c3f3630::t_9bedf1bae95be8 30,461-462
+apps/docs/concepts/print-bed-fit.md
+  s_1656c38c3f3630::t_848425388a0a82 73
+apps/docs/designer/special-bins.md
+  s_1656c38c3f3630::t_69e26c42ea67a0 72,115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9761c5a15e736fe7e391272f61f155fd9f1b48a",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
