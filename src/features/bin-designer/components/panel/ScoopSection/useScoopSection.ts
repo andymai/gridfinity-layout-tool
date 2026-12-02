@@ -5,7 +5,10 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
 import { GRIDFINITY, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { getCompartmentBounds } from '@/features/bin-designer/utils/compartments';
+import {
+  getCompartmentBounds,
+  straightWallShifts,
+} from '@/features/bin-designer/utils/compartments';
 import {
   resolveScoopProfile,
   resolveScoopPlacement,
@@ -106,16 +109,18 @@ export function useScoopSection() {
 
         const compBounds = getCompartmentBounds(compartments, compId);
         if (!compBounds) continue;
+        const shifts = straightWallShifts(compartments, compId, compBounds);
+        if (!shifts) continue;
 
         // Every selected wall contributes, so the readout's range covers what
         // the whole scoop actually builds rather than one wall of it.
         for (const side of sides) {
-          const { span, depth, isOuter } = resolveScoopPlacement(side, compBounds, {
-            cols: compartments.cols,
-            rows: compartments.rows,
-            innerW,
-            innerD,
-          });
+          const { span, depth, isOuter } = resolveScoopPlacement(
+            side,
+            compBounds,
+            { cols: compartments.cols, rows: compartments.rows, innerW, innerD },
+            shifts
+          );
           const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, params.wallThickness);
 
           const profile = resolveScoopProfile(

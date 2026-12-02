@@ -7,9 +7,10 @@
  *
  * Only a side with ONE neighbour that spans the same rows (for width) or
  * columns (for depth) can move. The generator keeps every perpendicular wall
- * on its grid endpoints, so a moved wall that meets one at a T-junction leaves
- * a gap between pockets or a stub inside one. For the same reason, every other
- * wall at the moved wall's ends must still sit on its grid line.
+ * on its grid endpoints and adds only the jog that closes a gap
+ * (`dividerJogs`), so a moved wall that meets one at a T-junction can leave a
+ * stub inside a pocket. For the same reason, every other wall at the moved
+ * wall's ends must still sit on its grid line.
  *
  * A leaning wall's foot is not part of the cavity, so a side whose compartment
  * or neighbour has one cannot move.

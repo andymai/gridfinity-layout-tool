@@ -62,6 +62,65 @@ describe('planScoopRamps', () => {
   });
 });
 
+describe('planScoopRamps beside moved walls', () => {
+  const scoop = (sides: Array<'front' | 'back'>) => ({
+    ...DEFAULT_BIN_PARAMS.scoop,
+    enabled: true,
+    sides,
+  });
+  const moved = (offsetStart: number, offsetEnd = offsetStart, rakeDeg?: number) => ({
+    compartmentA: 0,
+    compartmentB: 1,
+    offsetStart,
+    offsetEnd,
+    ...(rakeDeg === undefined ? {} : { rakeDeg }),
+  });
+
+  it('keeps the ramps beside a wall moved straight, on the wall where it now stands', () => {
+    const p = params({
+      compartments: { ...TWO_ROWS, dividerOverrides: [moved(6)] },
+      scoop: scoop(['front']),
+    });
+    const plans = planFor(p);
+    const cellD = deriveDimensions(p, false).innerD / 2;
+
+    expect(plans.map((plan) => plan.compId)).toEqual([0, 1]);
+    const [front, back] = plans;
+    expect(front.placement.depth).toBeCloseTo(cellD + 6);
+    // The back compartment's front wall is the divider, 6 mm behind its grid line.
+    expect(back.placement.edge).toBeCloseTo(6);
+    expect(back.placement.depth).toBeCloseTo(cellD - 6);
+  });
+
+  it('still skips a compartment whose wall tilts or leans', () => {
+    const scoopFront = scoop(['front']);
+    const tilted = params({
+      compartments: { ...TWO_ROWS, dividerOverrides: [moved(0, 6)] },
+      scoop: scoopFront,
+    });
+    const leaning = params({
+      compartments: { ...TWO_ROWS, dividerOverrides: [moved(6, 6, 8)] },
+      scoop: scoopFront,
+    });
+    expect(planFor(tilted)).toEqual([]);
+    expect(planFor(leaning)).toEqual([]);
+  });
+
+  it('skips a compartment whose side jogs between pieces moved by different amounts', () => {
+    const p = params({
+      compartments: {
+        cols: 2,
+        rows: 2,
+        cells: [0, 1, 2, 2],
+        thickness: 1.2,
+        dividerOverrides: [{ compartmentA: 0, compartmentB: 2, offsetStart: 5, offsetEnd: 5 }],
+      },
+      scoop: scoop(['front']),
+    });
+    expect(planFor(p).map((plan) => plan.compId)).toEqual([0, 1]);
+  });
+});
+
 describe('rampMeetsCutout', () => {
   const PEN = 0.5;
   const MARGIN = 1;

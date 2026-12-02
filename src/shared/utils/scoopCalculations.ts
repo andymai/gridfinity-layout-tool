@@ -24,6 +24,16 @@ export interface ScoopCompartmentBounds {
   readonly maxRow: number;
 }
 
+/** How far each side's wall stands off its grid line, in mm, positive toward +X or +Y. */
+export interface ScoopWallShifts {
+  readonly left: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly top: number;
+}
+
+const NO_SHIFT: ScoopWallShifts = { left: 0, right: 0, bottom: 0, top: 0 };
+
 /** Interior grid metrics a scoop is placed against. */
 export interface ScoopGridMetrics {
   readonly cols: number;
@@ -110,18 +120,20 @@ export function resolveScoopSides(scoop: ScoopConfig): readonly ScoopSide[] {
 export function resolveScoopPlacement(
   side: ScoopSide,
   bounds: ScoopCompartmentBounds,
-  grid: ScoopGridMetrics
+  grid: ScoopGridMetrics,
+  shifts: ScoopWallShifts = NO_SHIFT
 ): ScoopPlacement {
   const { minCol, maxCol, minRow, maxRow } = bounds;
   const { cols, rows, innerW, innerD } = grid;
+  const { left, right, bottom, top } = shifts;
 
   const cellW = innerW / cols;
   const cellD = innerD / rows;
-  const compW = (maxCol - minCol + 1) * cellW;
-  const compD = (maxRow - minRow + 1) * cellD;
+  const compW = (maxCol - minCol + 1) * cellW + (right - left);
+  const compD = (maxRow - minRow + 1) * cellD + (top - bottom);
 
-  const centerX = -innerW / 2 + (minCol + (maxCol - minCol + 1) / 2) * cellW;
-  const centerY = -innerD / 2 + (minRow + (maxRow - minRow + 1) / 2) * cellD;
+  const centerX = -innerW / 2 + (minCol + (maxCol - minCol + 1) / 2) * cellW + (left + right) / 2;
+  const centerY = -innerD / 2 + (minRow + (maxRow - minRow + 1) / 2) * cellD + (bottom + top) / 2;
 
   switch (side) {
     case 'front':
@@ -130,7 +142,7 @@ export function resolveScoopPlacement(
         depth: compD,
         isOuter: minRow === 0,
         alongCenter: centerX,
-        edge: -innerD / 2 + minRow * cellD,
+        edge: -innerD / 2 + minRow * cellD + bottom,
         rotationDeg: 0,
         runsAlongY: true,
         runSign: 1,
@@ -141,7 +153,7 @@ export function resolveScoopPlacement(
         depth: compD,
         isOuter: maxRow === rows - 1,
         alongCenter: centerX,
-        edge: -innerD / 2 + (maxRow + 1) * cellD,
+        edge: -innerD / 2 + (maxRow + 1) * cellD + top,
         rotationDeg: 180,
         runsAlongY: true,
         runSign: -1,
@@ -152,7 +164,7 @@ export function resolveScoopPlacement(
         depth: compW,
         isOuter: minCol === 0,
         alongCenter: centerY,
-        edge: -innerW / 2 + minCol * cellW,
+        edge: -innerW / 2 + minCol * cellW + left,
         rotationDeg: -90,
         runsAlongY: false,
         runSign: 1,
@@ -163,7 +175,7 @@ export function resolveScoopPlacement(
         depth: compW,
         isOuter: maxCol === cols - 1,
         alongCenter: centerY,
-        edge: -innerW / 2 + (maxCol + 1) * cellW,
+        edge: -innerW / 2 + (maxCol + 1) * cellW + right,
         rotationDeg: 90,
         runsAlongY: false,
         runSign: -1,

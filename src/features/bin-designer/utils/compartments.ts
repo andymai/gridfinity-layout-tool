@@ -537,6 +537,7 @@ export {
   compartmentTabEligible,
   compartmentTabXSpan,
   dividerShift,
+  straightWallShifts,
   rowHasFullWidthWall,
   spanRegionDepth,
   spanningTabEligible,
