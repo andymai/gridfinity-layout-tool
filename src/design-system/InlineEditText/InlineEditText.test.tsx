@@ -205,7 +205,7 @@ describe('InlineEditText', () => {
     it('keeps a click from reaching a clickable ancestor', () => {
       const onCardClick = vi.fn();
       render(
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
         <div onClick={onCardClick}>
           <InlineEditText value="Design 1" onCommit={vi.fn()} stopPropagation aria-label="Rename" />
         </div>
@@ -220,7 +220,7 @@ describe('InlineEditText', () => {
     it('keeps typing from reaching an ancestor key handler', () => {
       const onCardKeyDown = vi.fn();
       render(
-        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
+        // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
         <div onKeyDown={onCardKeyDown}>
           <InlineEditText value="Design 1" onCommit={vi.fn()} stopPropagation aria-label="Rename" />
         </div>
@@ -235,7 +235,7 @@ describe('InlineEditText', () => {
     it('bubbles by default, so existing callers are unaffected', () => {
       const onCardClick = vi.fn();
       render(
-        // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- simulates the clickable card these fields sit inside
         <div onClick={onCardClick}>
           <InlineEditText value="Design 1" onCommit={vi.fn()} aria-label="Rename" />
         </div>

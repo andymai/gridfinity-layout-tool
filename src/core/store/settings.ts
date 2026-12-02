@@ -29,7 +29,7 @@ export { normalizeSortOrder } from './settings.normalize';
  * DEFAULT_SETTINGS arrays are never aliased into live state. Generic over a
  * single key K so the assignment type-checks (a union key would widen to never).
  */
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- K links target/key/value so the assignment type-checks; a union key would widen to never.
+// oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- K links target/key/value so the assignment type-checks; a union key would widen to never.
 function restoreDefault<K extends keyof UserSettings>(target: UserSettings, key: K): void {
   const value = DEFAULT_SETTINGS[key];
   target[key] = Array.isArray(value) ? (value.slice() as UserSettings[K]) : value;

@@ -12,7 +12,7 @@ vi.mock('@/shared/analytics/purposeInference', () => ({
   initLabelSizesCache: vi.fn().mockResolvedValue(undefined),
 }));
 
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports -- dynamic import bound late via vi.resetModules() to reset module-level state per test
+// oxlint-disable-next-line @typescript-eslint/consistent-type-imports -- dynamic import bound late via vi.resetModules() to reset module-level state per test
 let storage: typeof import('@/core/storage');
 
 // Reset module state between tests

@@ -160,7 +160,7 @@ export function isCommunityFeatureReason(value: string): value is CommunityFeatu
  * too — this keeps newly-stored data clean at the door.
  */
 function stripControlChars(value: string): string {
-  // eslint-disable-next-line no-control-regex -- the point is to match control bytes
+  // oxlint-disable-next-line no-control-regex -- the point is to match control bytes
   return value.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
 }
 

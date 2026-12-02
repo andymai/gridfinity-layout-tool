@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components -- ICON_PATHS is a const map shared with sibling components in this folder; co-locating it with the SvgIcon consumer keeps the icon set discoverable */
+/* oxlint-disable react-refresh/only-export-components -- ICON_PATHS is a const map shared with sibling components in this folder; co-locating it with the SvgIcon consumer keeps the icon set discoverable */
 
 /**
  * Stateless presentational pieces shared by the mobile layouts panel:
@@ -63,7 +63,7 @@ export function ActionSheet({ onClose, children }: ActionSheetProps) {
       onClick={onClose}
       role="presentation"
     >
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
       <div
         className="bg-surface-elevated w-full rounded-t-2xl p-4 pb-8 animate-slide-up"
         onClick={(e) => e.stopPropagation()}

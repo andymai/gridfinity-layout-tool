@@ -290,11 +290,11 @@ export function generateBinDirect(
   onProgress?.('base', 0);
   abortIfCancelled(signal);
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- legacy designs may lack gridUnitMm/heightUnitMm
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- legacy designs may lack gridUnitMm/heightUnitMm
   const gridUnit = params.gridUnitMm ?? SIZE;
   // Y pitch for non-square grids; equals X for a standard square grid.
   const gridUnitY = params.gridUnitMmY ?? gridUnit;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- legacy designs may lack heightUnitMm
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- legacy designs may lack heightUnitMm
   const heightUnit = params.heightUnitMm ?? HEIGHT_UNIT;
   const totalHeight = height * heightUnit;
   const socketHeight = socketHeightMm(params.base.lowProfile);

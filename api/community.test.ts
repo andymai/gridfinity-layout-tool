@@ -967,6 +967,7 @@ describe('POST /api/community — hardening guards', () => {
   });
 
   it('rejects a verbatim re-upload of a built-in example (B3)', async () => {
+    // oxlint-disable-next-line no-restricted-imports -- a test runs under Vitest, which resolves the `@/` alias
     const { EXAMPLE_DESIGNS } = await import('@/features/bin-designer/data/examples');
     // importActual bypasses the top-level designerValidation mock so the params
     // fingerprint matches the committed example-hash set (built from

@@ -16,7 +16,7 @@ import { generateUUID } from '@/shared/utils/uuid';
  * Filters out "just trying it out" data.
  */
 export function assessLayoutQuality(layout: Layout): LayoutQualityTier {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive guard against malformed layout data at runtime
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive guard against malformed layout data at runtime
   const bins = getGridBins(layout.bins ?? []);
 
   // Skip if too few bins (probably just testing)
@@ -69,7 +69,7 @@ export function isSubstantialLayout(layout: Layout): boolean {
  * Uses bin composition, not positions (order-independent).
  */
 export function computeLayoutHash(layout: Layout): string {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive guard against malformed layout data at runtime
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- defensive guard against malformed layout data at runtime
   const bins = getGridBins(layout.bins ?? []);
 
   // Create a deterministic representation of bin composition
@@ -142,7 +142,7 @@ export function computeDomainDistribution(
 ): Record<string, number> {
   const distribution: Record<string, number> = {};
   for (const bin of getGridBins(bins)) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     if (!bin.label?.trim()) continue;
 
     const labelData = processLabel(bin.label);
@@ -163,7 +163,7 @@ export function computeTopLabelHashes(
   const hashCounts: Record<string, number> = {};
 
   for (const bin of getGridBins(bins)) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     if (!bin.label?.trim()) continue;
 
     const labelData = processLabel(bin.label);
@@ -188,7 +188,7 @@ export function computeLabelSizePairs(
 ): Array<{ hash: string; size: string }> {
   const pairs: Array<{ hash: string; size: string }> = [];
   for (const bin of getGridBins(bins)) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     if (!bin.label?.trim()) continue;
     if (pairs.length >= 500) break;
     pairs.push({

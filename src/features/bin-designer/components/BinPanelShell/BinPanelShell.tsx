@@ -88,7 +88,7 @@ export function BinPanelShell({
   useLayoutEffect(() => {
     const saved = loadLastCategory();
     if (saved) setActiveCategory(saved);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only hydration
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- mount-only hydration
   }, []);
 
   const handleChange = useCallback(

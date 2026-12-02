@@ -68,7 +68,7 @@ export function MobileCategoriesPanel() {
                     onKeyDown={(e) => e.key === 'Enter' && setEditingId(null)}
                     fullWidth
                     placeholder={t('categories.categoryNamePlaceholder')}
-                    // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+                    // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                     autoFocus
                   />
 

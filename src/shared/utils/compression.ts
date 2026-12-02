@@ -19,7 +19,7 @@ export function compressString(input: string): string {
  */
 export function decompressString(compressed: string): string {
   const result = LZString.decompressFromUTF16(compressed);
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- LZString can return null for invalid input
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- LZString can return null for invalid input
   return result ?? '';
 }
 

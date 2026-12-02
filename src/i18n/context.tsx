@@ -20,7 +20,7 @@
  * ```
  */
 
-/* eslint-disable react-refresh/only-export-components */
+/* oxlint-disable react-refresh/only-export-components -- the hooks stay with LocaleProvider */
 // Hooks are intentionally co-located with LocaleProvider for cohesion.
 // Fast Refresh still works; this just skips component-level HMR for hooks.
 

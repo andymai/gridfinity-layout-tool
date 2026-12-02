@@ -28,9 +28,9 @@ NC='\033[0m' # No Color
 ALLOWED_CROSS_FEATURE=(
   "design-linking:bin-designer" # Integration layer; imports must use @/features/bin-designer barrel only
   # The next two are dynamic imports today (invisible to this static grep) but
-  # are sanctioned in eslint.config.js — listed here so a future conversion to
+  # are sanctioned in .oxlintrc.json — listed here so a future conversion to
   # a static BARREL import (the only form this allowlist accepts) doesn't
-  # create a bash-vs-eslint verdict split. Deep static imports stay violations.
+  # create a bash-vs-oxlint verdict split. Deep static imports stay violations.
   "bin-inspector:design-linking" # Lazy-loaded linked design section
   "bin-inspector:bin-recommender" # Lazy-loaded size suggestion
   "layers:design-linking" # Lazy-loaded Make Bento dialog on the active layer

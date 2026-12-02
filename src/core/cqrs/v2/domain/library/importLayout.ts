@@ -50,7 +50,7 @@ export const importLayout = defineCommand({
   apply: (event, draft) => {
     // Same fallback as createEntry.apply(): persisted events that
     // predate the `entry` field carry only {layoutId, name}.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- entry is optional for back-compat with persisted events
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- entry is optional for back-compat with persisted events
     const entry: LayoutEntry = event.payload.entry ?? {
       id: event.payload.layoutId,
       name: event.payload.name,

@@ -37,7 +37,7 @@ Clip widths differ by what is being cleared. Cutout and handle clips use `CUTOUT
 - Scenario "snapshots" record ONLY `triangleCount` (`__kernel-tests__/scenarioRunner.ts`). A change can pass snapshots with visually wrong geometry, and nearly any real change legitimately shifts counts. For positional claims use `customAssert` with `boundingBox`/`countWallVerticesInZone` from `__kernel-tests__/meshAssertions.ts`.
 - `__kernel-tests__/` is excluded from every normal vitest project — `pnpm run test:run __kernel-tests__/foo` fails with "No test files found". Run them only via `pnpm exec vitest run --config vitest.profile.config.ts __kernel-tests__/<name>`.
 - `BREPJS_KERNEL=manifold|brepkit|occt-wasm` switches the test kernel (`__kernel-tests__/wasmInit.ts`); one kernel per process.
-- `brep-parts/` is a standalone prototyping sandbox (eslint-ignored, never imported by the app). Do not wire app code to it or delete it as dead code.
+- `brep-parts/` is a standalone prototyping sandbox (lint-ignored, never imported by the app). Do not wire app code to it or delete it as dead code.
 
 ## Recipes
 

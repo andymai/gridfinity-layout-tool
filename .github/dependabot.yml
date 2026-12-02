@@ -51,6 +51,8 @@ updates:
         patterns:
           - 'eslint'
           - 'eslint-*'
+          - 'oxlint'
+          - 'oxlint-tsgolint'
           - 'typescript-eslint'
           - 'oxfmt'
       # @liveblocks/* packages share an internal [kInternal] type brand that

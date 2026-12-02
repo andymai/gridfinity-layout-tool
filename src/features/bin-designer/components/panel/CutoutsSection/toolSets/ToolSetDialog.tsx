@@ -45,6 +45,11 @@ function defaultSpec(): ToolSetSpec {
 
 const PREVIEW_NAMES: ToolSetNames = { pocket: (size) => size, channel: '' };
 
+function previewIdSequence(): () => string {
+  let n = 0;
+  return () => `preview-${n++}`;
+}
+
 function blockerOf(
   failure: ToolSetFailure | null,
   locked: boolean,
@@ -76,10 +81,9 @@ export function ToolSetDialog({ setId, onClose }: ToolSetDialogProps) {
   const family = TOOL_FAMILIES[spec.family];
   const entries = family.table[spec.units];
   const preview = useMemo(() => {
-    let n = 0;
     return generateToolSet(spec, TOOL_FAMILIES[spec.family], {
       setId: 'preview',
-      idFor: () => `preview-${n++}`,
+      idFor: previewIdSequence(),
       names: PREVIEW_NAMES,
       maxWidthMm: setLimitOnBed(printBedSize),
     });

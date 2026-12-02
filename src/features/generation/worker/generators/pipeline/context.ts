@@ -87,7 +87,7 @@ export function deriveDimensions(
   _forExport: boolean,
   omitLipSolid = false
 ): BinDimensions {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- fallback for legacy BinParams without heightUnitMm
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- fallback for legacy BinParams without heightUnitMm
   const heightUnit = params.heightUnitMm ?? HEIGHT_UNIT;
   const totalHeight = params.height * heightUnit;
   const isFlat = params.base.style === 'flat';

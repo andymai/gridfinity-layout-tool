@@ -165,6 +165,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(
         <input
           ref={inputRef}
           type="checkbox"
+          // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- a native checkbox exposes its own checked state
           role="switch"
           id={id}
           name={name}

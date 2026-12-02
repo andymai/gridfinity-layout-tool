@@ -52,7 +52,7 @@ export function ShapeEditorDialog({ open, onClose }: ShapeEditorDialogProps) {
     return layout.drawer.outline !== undefined
       ? outlineToDrawerMask(layout.drawer.outline, layout.drawer, layout.gridUnitMm, gridUnitMmY)
       : buildFullDrawerMask(layout.drawer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reseed only on open
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- reseed only on open
   }, [open]);
   const active = grid ?? seeded;
 
@@ -67,7 +67,7 @@ export function ShapeEditorDialog({ open, onClose }: ShapeEditorDialogProps) {
       layout.gridUnitMm,
       gridUnitMmY
     );
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- evaluate only on open
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- evaluate only on open
   }, [open]);
 
   const cellFromEvent = useCallback((e: PointerEvent<HTMLDivElement>): number | null => {

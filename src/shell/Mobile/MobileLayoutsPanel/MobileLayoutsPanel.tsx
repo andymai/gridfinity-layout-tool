@@ -571,7 +571,7 @@ export function MobileLayoutsPanel() {
             className="text-base"
             placeholder={t('layouts.layoutNamePlaceholder')}
             maxLength={64}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
             autoFocus
           />
           <div className="flex gap-2 mt-4">
@@ -618,7 +618,7 @@ export function MobileLayoutsPanel() {
               newFolderIsPlace ? 'places.namePlaceholder' : 'layouts.folders.namePlaceholder'
             )}
             maxLength={32}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
             autoFocus
           />
           <div className="flex gap-2 mt-4">
@@ -705,7 +705,7 @@ export function MobileLayoutsPanel() {
             placeholder={t('layouts.folders.namePlaceholder')}
             aria-label={t('layouts.folders.namePlaceholder')}
             maxLength={32}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
             autoFocus
           />
           <div className="flex gap-2 mt-4">

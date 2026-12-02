@@ -49,7 +49,7 @@ vi.mock('manifold-3d', () => ({ default: (...args: unknown[]) => mockManifoldMod
 vi.mock('manifold-3d/manifold.wasm?url', () => ({ default: '/mocked/manifold.wasm' }));
 
 vi.mock('brepkit-wasm', () => ({
-  // eslint-disable-next-line @typescript-eslint/no-extraneous-class -- Mock class for BrepKernel constructor
+  // oxlint-disable-next-line @typescript-eslint/no-extraneous-class -- Mock class for BrepKernel constructor
   BrepKernel: class MockBrepKernel {},
   // Panic-hook surface used by loadBrepkit / recoverBrepkitKernel. Vitest throws
   // on access of any named export the factory omits, so these must be present

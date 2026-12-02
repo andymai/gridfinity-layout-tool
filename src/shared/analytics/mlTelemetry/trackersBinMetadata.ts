@@ -65,7 +65,7 @@ export function trackCategoryChange(bin: Bin, categoryName: string, batchSize: n
 
   let labelHash: string | null = null;
   let labelDomain: string | null = null;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
   if (bin.label?.trim()) {
     const labelData = processLabel(bin.label);
     labelHash = labelData.hash;

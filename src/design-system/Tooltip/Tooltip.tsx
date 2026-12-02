@@ -127,7 +127,7 @@ export function Tooltip({
     : children;
 
   return (
-    // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- listeners only toggle tooltip visibility; the interactive child keeps its own semantics
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- listeners only toggle tooltip visibility; the interactive child keeps its own semantics
     <span
       className="relative inline-flex"
       aria-describedby={canAnnotateChild ? undefined : id}

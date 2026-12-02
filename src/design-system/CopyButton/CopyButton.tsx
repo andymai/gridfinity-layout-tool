@@ -13,7 +13,7 @@ function copyViaSelection(text: string): boolean {
   document.body.appendChild(textarea);
   textarea.select();
   try {
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- intentional fallback when the Clipboard API is unavailable (non-secure contexts)
+    // oxlint-disable-next-line @typescript-eslint/no-deprecated -- intentional fallback when the Clipboard API is unavailable (non-secure contexts)
     return document.execCommand('copy');
   } catch {
     return false;

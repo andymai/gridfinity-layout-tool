@@ -331,7 +331,7 @@ export function LayersTab() {
             }}
             role="presentation"
           >
-            {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+            {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
             <div
               className="bg-surface-elevated w-full rounded-t-2xl p-4 pb-8 animate-slide-up"
               onClick={(e) => e.stopPropagation()}
@@ -358,7 +358,6 @@ export function LayersTab() {
                 className="text-base"
                 placeholder={t('layers.layerNamePlaceholder')}
                 maxLength={CONSTRAINTS.LABEL_MAX_LENGTH}
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                 autoFocus
               />
               <div className="flex gap-2 mt-4">

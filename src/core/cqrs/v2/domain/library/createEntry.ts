@@ -97,7 +97,7 @@ export const createEntry = defineCommand({
     // Persisted events that predate the `entry` field carry only
     // {layoutId, name}; reconstruct a best-effort entry from defaults
     // so replay produces *something* rather than silently dropping the event.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- entry is optional for back-compat with persisted events
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- entry is optional for back-compat with persisted events
     const fallback: LayoutEntry = event.payload.entry ?? {
       id: event.payload.layoutId,
       name: event.payload.name,

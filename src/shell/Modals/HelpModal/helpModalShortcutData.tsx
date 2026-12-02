@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components -- this file co-locates the SHORTCUT_CATEGORIES catalog with the HelpCategoryIcon used inside it; splitting them adds nothing for fast-refresh since the catalog is module-scope data */
+/* oxlint-disable react-refresh/only-export-components -- this file co-locates the SHORTCUT_CATEGORIES catalog with the HelpCategoryIcon used inside it; splitting them adds nothing for fast-refresh since the catalog is module-scope data */
 
 /**
  * The shortcut category catalog rendered in the Help modal's

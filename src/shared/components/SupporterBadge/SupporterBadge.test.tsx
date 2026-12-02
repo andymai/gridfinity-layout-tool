@@ -45,7 +45,7 @@ describe('SupporterBadge', () => {
   it('does not let the click reach the card it sits inside', async () => {
     const onCardClick = vi.fn();
     render(
-      // eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stand-in for the clickable card wrapper
+      // oxlint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- stand-in for the clickable card wrapper
       <div onClick={onCardClick}>
         <SupporterBadge source="community_card" />
       </div>

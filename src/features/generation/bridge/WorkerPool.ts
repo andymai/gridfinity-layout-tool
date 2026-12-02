@@ -27,7 +27,7 @@ const MAX_POOL_SIZE = 4;
 
 /** Compute the default pool size based on hardware concurrency */
 function defaultPoolSize(): number {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator may be undefined in SSR/test contexts
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator may be undefined in SSR/test contexts
   const cores = typeof navigator !== 'undefined' ? (navigator.hardwareConcurrency ?? 2) : 2;
   return Math.max(1, Math.min(cores, MAX_POOL_SIZE));
 }

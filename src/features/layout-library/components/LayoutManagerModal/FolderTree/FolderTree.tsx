@@ -387,7 +387,7 @@ export function FolderTree({
             aria-label={t(
               draftPlace ? 'places.namePlaceholder' : 'layouts.folders.namePlaceholder'
             )}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- the row exists only to be typed into
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- the row exists only to be typed into
             autoFocus
           />
           <Button variant="primary" size="sm" onClick={commitDraft} disabled={draft.trim() === ''}>

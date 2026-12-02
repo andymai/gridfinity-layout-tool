@@ -76,7 +76,7 @@ export function useLayerFillActions(options?: { onAfterAction?: () => void }): L
   const riseKey = useLinkedRiseKey();
   const emptyCells = useMemo(
     () => (activeLayerId ? countFillableCells(layout, activeLayerId, halfGridMode) : 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- riseKey only invalidates
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- riseKey only invalidates
     [layout, activeLayerId, halfGridMode, riseKey]
   );
 

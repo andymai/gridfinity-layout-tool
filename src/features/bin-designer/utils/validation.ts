@@ -191,13 +191,13 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
 
   // Label tab validation
   if (params.label.enabled) {
-    /* eslint-disable @typescript-eslint/no-unnecessary-condition -- runtime guard for external data */
+    /* oxlint-disable @typescript-eslint/no-unnecessary-condition -- runtime guard for external data */
     if (
       params.label.support !== 'bracket' &&
       params.label.support !== 'solid' &&
       params.label.support !== 'fillet'
     ) {
-      /* eslint-enable @typescript-eslint/no-unnecessary-condition */
+      /* oxlint-enable @typescript-eslint/no-unnecessary-condition */
       return err({
         code: 'LABEL_TAB_SUPPORT_INVALID',
         message: 'Label tab support must be "bracket", "solid", or "fillet"',
@@ -227,7 +227,7 @@ export function validateBinParams(params: BinParams): Result<BinParams, Designer
     if (
       params.label.alignment !== 'left' &&
       params.label.alignment !== 'center' &&
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for external data
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for external data
       params.label.alignment !== 'right'
     ) {
       return err({

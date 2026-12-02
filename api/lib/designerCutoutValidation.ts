@@ -303,7 +303,7 @@ export function validateCutouts(value: unknown): string | null {
 
 const BASE64_REGEX = /^[A-Za-z0-9+/]+={0,2}$/;
 
-// eslint-disable-next-line no-control-regex -- reject control chars in user-supplied asset names/ids
+// oxlint-disable-next-line no-control-regex -- reject control chars in user-supplied asset names/ids
 const CONTROL_CHARS_REGEX = /[\u0000-\u001f\u007f]/;
 
 const ALLOWED_MESH_ASSET_KEYS = new Set(['name', 'data', 'triangleCount', 'sizeMm', 'outlines']);

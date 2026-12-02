@@ -36,7 +36,7 @@ const MAX_MESSAGES_PER_TURN = 8;
 const MAX_BLOCK_CHARS = 200_000;
 
 // Control bytes have no meaning in a question; a newline or a tab can.
-// eslint-disable-next-line no-control-regex -- stripping control bytes is the point
+// oxlint-disable-next-line no-control-regex -- stripping control bytes is the point
 const CONTROL = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g;
 const clean = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (typeof value === 'string' ? value.replace(CONTROL, '') : value), schema);

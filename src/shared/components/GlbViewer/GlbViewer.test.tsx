@@ -92,7 +92,7 @@ describe('GlbViewer', () => {
 
   it('shows the poster at full opacity with loading progress before the model resolves', () => {
     gltfState.impl = () => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- suspend forever, the React Suspense protocol
+      // oxlint-disable-next-line @typescript-eslint/only-throw-error -- suspend forever, the React Suspense protocol
       throw new Promise(() => {
         /* never resolves */
       });
@@ -136,7 +136,7 @@ describe('GlbViewer', () => {
 
   it('notifies onModelReady when the model resolves, not before', () => {
     gltfState.impl = () => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- suspend forever, the React Suspense protocol
+      // oxlint-disable-next-line @typescript-eslint/only-throw-error -- suspend forever, the React Suspense protocol
       throw new Promise(() => {
         /* never resolves */
       });

@@ -98,7 +98,7 @@ export function resolveCutoutTextAnchor(
   cutout: Pick<Cutout, 'textAnchor' | 'textSide'>
 ): CutoutTextAnchor {
   if (cutout.textAnchor) return cutout.textAnchor;
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- reading the legacy field is the migration path it exists for
+  // oxlint-disable-next-line @typescript-eslint/no-deprecated -- reading the legacy field is the migration path it exists for
   switch (cutout.textSide) {
     case 'bottom':
       return 'bottom';
@@ -217,7 +217,7 @@ export function withCenteredTextPlacement<
 >(cutout: T): T {
   if (cutout.shape !== 'text') return cutout;
   // An ABSENT anchor is not clean: the legacy resolution defaults it to 'top'.
-  // eslint-disable-next-line @typescript-eslint/no-deprecated -- clearing the legacy field is the point
+  // oxlint-disable-next-line @typescript-eslint/no-deprecated -- clearing the legacy field is the point
   if (cutout.textAnchor === 'center' && cutout.textOffset === undefined && !cutout.textSide) {
     return cutout;
   }

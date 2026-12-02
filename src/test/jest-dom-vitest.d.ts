@@ -5,6 +5,6 @@
 import type { TestingLibraryMatchers } from '@testing-library/jest-dom/matchers';
 
 declare module 'vitest' {
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
+  // oxlint-disable-next-line @typescript-eslint/no-empty-object-type -- the empty interface merges the jest-dom matchers into Vitest's
   interface Matchers<R, T> extends TestingLibraryMatchers<unknown, R> {}
 }

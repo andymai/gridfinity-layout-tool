@@ -29,7 +29,7 @@ export function getAdjacentBinContext(
 
   for (const other of sameLevelBins) {
     if (areBinsAdjacent(bin, other)) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
       if (other.label?.trim()) {
         const labelData = processLabel(other.label);
         adjacentLabelHashes.push(labelData.hash);

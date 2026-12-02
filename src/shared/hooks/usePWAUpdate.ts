@@ -644,7 +644,7 @@ export function usePWAUpdate(): void {
 
       // Phase 1 — apply silently if the user goes idle within the short window.
       const wentIdle = await waitForSafeReload(SILENT_WINDOW_MS, signal);
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- signal can flip between awaits
+      // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- signal can flip between awaits
       if (signal.aborted) return;
       if (wentIdle) {
         performReload();

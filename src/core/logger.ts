@@ -39,10 +39,10 @@ export function createLogger(tag: string): Logger {
     },
     debug(message: string, context?: LogContext): void {
       if (context) {
-        // eslint-disable-next-line no-console -- Structured logger internals
+        // oxlint-disable-next-line no-console -- Structured logger internals
         console.debug(formatMessage(tag, message), context);
       } else {
-        // eslint-disable-next-line no-console -- Structured logger internals
+        // oxlint-disable-next-line no-console -- Structured logger internals
         console.debug(formatMessage(tag, message));
       }
     },

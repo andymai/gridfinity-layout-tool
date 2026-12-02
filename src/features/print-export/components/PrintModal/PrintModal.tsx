@@ -220,7 +220,7 @@ export function PrintModal({ isOpen, onClose }: PrintModalProps) {
         role="presentation"
         onClick={onClose}
       >
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
         <div
           className="max-w-5xl w-full mx-4 max-h-[90vh] flex flex-col animate-scale-in"
           style={STYLES.modal}

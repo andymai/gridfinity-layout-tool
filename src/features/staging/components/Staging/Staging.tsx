@@ -458,6 +458,7 @@ export function Staging() {
       }`}
     >
       {/* Resize handle at top */}
+      {/* oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- pointer-only: with no keyboard handler, a tab stop would do nothing */}
       <div
         ref={resizeHandleRef}
         data-testid="stash-resize-handle"

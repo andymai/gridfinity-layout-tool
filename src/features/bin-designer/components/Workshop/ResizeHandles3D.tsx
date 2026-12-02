@@ -264,7 +264,7 @@ export function ResizeHandles3D({
               <Html position={labelPos} center style={{ pointerEvents: 'auto' }}>
                 {editingKey === def.key ? (
                   <input
-                    // eslint-disable-next-line jsx-a11y/no-autofocus -- the user just clicked this label to type into it
+                    // oxlint-disable-next-line jsx-a11y/no-autofocus -- the user just clicked this label to type into it
                     autoFocus
                     defaultValue={fmt(def.read(node))}
                     inputMode="decimal"

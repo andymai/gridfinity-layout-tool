@@ -127,7 +127,7 @@ export function useSharedWithMe(): SharedWithMeState & SharedWithMeActions {
         } catch (e) {
           console.error('Failed to restore shared bin designs:', e);
         }
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TS keeps the check above across this await, but an unmount can clear the ref
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TS keeps the check above across this await, but an unmount can clear the ref
         if (!mountedRef.current) return false;
       }
 

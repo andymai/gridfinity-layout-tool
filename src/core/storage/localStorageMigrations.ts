@@ -136,12 +136,12 @@ function migrateAnalyticsToConsolidatedKey(): void {
       userId: (parsed['userId'] as string) || userId,
       firstSeen: (parsed['firstSeen'] as string) || firstSeen,
       featureFlags: {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parsed value may be undefined at runtime
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parsed value may be undefined at runtime
         ...((parsed['featureFlags'] as Record<string, boolean>) ?? {}),
         ...featureFlags,
       },
       milestones: {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parsed value may be undefined at runtime
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- parsed value may be undefined at runtime
         ...((parsed['milestones'] as Record<string, string>) ?? {}),
         ...milestones,
       },

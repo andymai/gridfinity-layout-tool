@@ -155,7 +155,7 @@ export function saveSyncGeneric(key: string, data: unknown): Result<void, Storag
 /**
  * Load arbitrary data synchronously from localStorage.
  */
-// eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T provides caller-side type safety
+// oxlint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters -- T provides caller-side type safety
 export function loadSyncGeneric<T>(key: string): T | null {
   const result = localStorage.loadFromLocalStorage<T>(key);
   return isOk(result) ? result.value : null;

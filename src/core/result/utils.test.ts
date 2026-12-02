@@ -601,7 +601,7 @@ describe('tryCatch()', () => {
 
   it('handles non-Error thrown values (strings)', () => {
     const result = tryCatch(() => {
-      // eslint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
+      // oxlint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
       throw 'string error';
     });
     expect(isErr(result)).toBe(true);
@@ -614,7 +614,7 @@ describe('tryCatch()', () => {
     const obj = { code: 42 };
     const result = tryCatch(
       () => {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
+        // oxlint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
         throw obj;
       },
       (e) => e
@@ -707,7 +707,7 @@ describe('tryCatchAsync()', () => {
   it('handles non-Error thrown values (strings)', async () => {
     const result = await tryCatchAsync(
       async () => {
-        // eslint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
+        // oxlint-disable-next-line @typescript-eslint/only-throw-error -- testing non-Error thrown values
         throw 'string rejection';
       },
       (e) => e

@@ -209,7 +209,7 @@ export function CustomPropertiesEditor({
             error={error !== null}
             placeholder={t('inspector.customProps.keyPlaceholder')}
             aria-label={t('inspector.newPropertyName')}
-            // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+            // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
             autoFocus
           />
           <Input

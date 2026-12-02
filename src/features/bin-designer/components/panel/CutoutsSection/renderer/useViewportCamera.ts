@@ -161,11 +161,11 @@ export function useViewportCameraStandalone({
   const invalidateRef = useRef<(() => void) | null>(null);
 
   // Auto-center on bin size changes
-  /* eslint-disable react-hooks/set-state-in-effect -- syncing camera position to external bin dimension changes */
+  /* oxlint-disable react-hooks/set-state-in-effect -- syncing camera position to external bin dimension changes */
   useEffect(() => {
     setCameraPos({ x: binWidth / 2, y: binDepth / 2 });
   }, [binWidth, binDepth]);
-  /* eslint-enable react-hooks/set-state-in-effect */
+  /* oxlint-enable react-hooks/set-state-in-effect */
 
   const fitToView = useCallback(() => {
     if (binWidth <= 0 || binDepth <= 0) return;

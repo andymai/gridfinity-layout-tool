@@ -231,7 +231,7 @@ function ResultRow({
           <SubHeader>{result.categoryLabel}</SubHeader>
         </div>
       )}
-      {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard is handled on the combobox input (Arrow/Enter), options aren't individually focusable */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard is handled on the combobox input (Arrow/Enter), options aren't individually focusable */}
       <div
         id={`${listboxId}-opt-${index}`}
         role="option"

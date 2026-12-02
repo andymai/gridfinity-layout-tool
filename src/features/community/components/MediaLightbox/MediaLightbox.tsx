@@ -19,7 +19,7 @@ import { PRINT_VERDICT_LABEL_KEYS, PRINT_VERDICT_TONES } from '../../utils/print
 const SWIPE_THRESHOLD_PX = 48;
 
 function firstTouchX(touches: ReactTouchList): number | null {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TouchList's index signature is typed non-nullable, but an empty list is reachable at runtime
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- TouchList's index signature is typed non-nullable, but an empty list is reachable at runtime
   return touches[0]?.clientX ?? null;
 }
 

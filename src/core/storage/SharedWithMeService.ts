@@ -72,7 +72,7 @@ export function loadSharedWithMe(): Result<SharedWithMeEntry[], StorageError> {
 
     const data = JSON.parse(raw) as SharedWithMeIndex;
 
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validate structure from localStorage
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validate structure from localStorage
     if (!data.entries || !Array.isArray(data.entries)) {
       return err(
         storageCorrupted(SHARED_WITH_ME_KEY, ['Invalid data structure: missing entries array'])

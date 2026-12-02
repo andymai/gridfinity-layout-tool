@@ -5,8 +5,9 @@
 #
 # Requires suppressions to include a justification:
 #   // @ts-expect-error TECH-DEBT: description or #123
-#   // eslint-disable-next-line rule -- TECH-DEBT: reason
-#   /* eslint-disable rule */ // TECH-DEBT: temporary for migration
+#   // oxlint-disable-next-line rule -- TECH-DEBT: reason
+#   /* oxlint-disable rule */ // TECH-DEBT: temporary for migration
+#   (eslint-disable takes the same form, for the one rule ESLint runs)
 
 # Read JSON input from stdin
 INPUT=$(cat)
@@ -59,12 +60,12 @@ for file in "${TS_FILES[@]}"; do
     ISSUES+="    Add: // @ts-expect-error TECH-DEBT: reason or #issue\n"
   fi
 
-  # Check for eslint-disable without justification
-  ESLINT_DISABLE=$(echo "$ADDED_LINES" | grep -E 'eslint-disable|eslint-disable-next-line|eslint-disable-line' | grep -viE "$VALID_JUSTIFICATION" || true)
-  if [[ -n "$ESLINT_DISABLE" ]]; then
-    ISSUES+="  $file: eslint-disable without justification\n"
-    ISSUES+="    Offending lines:\n$(echo "$ESLINT_DISABLE" | sed 's/^/      /')\n"
-    ISSUES+="    Add: // eslint-disable-next-line rule -- TECH-DEBT: reason\n"
+  # Check for oxlint-disable / eslint-disable without justification
+  LINT_DISABLE=$(echo "$ADDED_LINES" | grep -E '(ox|es)lint-disable' | grep -viE "$VALID_JUSTIFICATION" || true)
+  if [[ -n "$LINT_DISABLE" ]]; then
+    ISSUES+="  $file: lint disable comment without justification\n"
+    ISSUES+="    Offending lines:\n$(echo "$LINT_DISABLE" | sed 's/^/      /')\n"
+    ISSUES+="    Add a reason after the rule list: -- TECH-DEBT: reason\n"
   fi
 
   # Check for @ts-nocheck (almost never acceptable)
@@ -84,8 +85,8 @@ if [[ -n "$ISSUES" ]]; then
   echo "Valid formats:" >&2
   echo "  // @ts-expect-error TECH-DEBT: description" >&2
   echo "  // @ts-expect-error #123" >&2
-  echo "  // eslint-disable-next-line rule -- explanation" >&2
-  echo "  // eslint-disable-next-line rule -- TECH-DEBT: reason" >&2
+  echo "  // oxlint-disable-next-line rule -- explanation" >&2
+  echo "  // oxlint-disable-next-line rule -- TECH-DEBT: reason" >&2
   echo "" >&2
   echo "Use --no-verify to skip (not recommended)" >&2
   exit 2  # Block the commit
