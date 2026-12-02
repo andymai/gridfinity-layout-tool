@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_UI_STATE } from '@/features/bin-designer/constants/defaults';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
@@ -19,7 +19,7 @@ function grid(cols: number, rows: number): void {
 /** The middle of a compartment's opening, in the cavity frame. */
 function middleOf(id: number) {
   const { params } = useDesignerStore.getState();
-  const { innerW, innerD } = binDimensions(params);
+  const { innerW, innerD } = cutoutInterior(params);
   const c = compartmentCavityExact(params.compartments, id, innerW, innerD);
   return { x: ((c?.xMin ?? 0) + (c?.xMax ?? 0)) / 2, y: ((c?.yMin ?? 0) + (c?.yMax ?? 0)) / 2 };
 }
@@ -34,12 +34,26 @@ describe('useCompartmentPicker', () => {
 
   it('lays its plane over the openings, and none for a one-compartment bin', () => {
     const { result } = renderHook(() => useCompartmentPicker());
-    const { innerW, innerD } = binDimensions(useDesignerStore.getState().params);
+    const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     expect(result.current.plane).toMatchObject({ width: innerW, depth: innerD });
 
     grid(1, 1);
     const one = renderHook(() => useCompartmentPicker());
     expect(one.result.current.plane).toBeNull();
+  });
+
+  it('lays its plane over the interior as built, which an overhang widens and moves', () => {
+    useDesignerStore.setState((st) => ({
+      params: { ...st.params, overhang: { ...st.params.overhang, right: 10 } },
+    }));
+    const { result } = renderHook(() => useCompartmentPicker());
+    const interior = cutoutInterior(useDesignerStore.getState().params);
+    expect(result.current.plane).toMatchObject({
+      width: interior.innerW,
+      depth: interior.innerD,
+      x: interior.offsetX,
+      y: interior.offsetY,
+    });
   });
 
   it('shows the compartment under the pointer, and nothing once it leaves', () => {
