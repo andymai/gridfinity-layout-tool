@@ -1,0 +1,352 @@
+src/shell/Modals/HelpModal/helpModalShortcutData.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1
+src/shared/analytics/purposeInference.ts
+  s_d8555195425701::t_2bdb10c7c70504 85,340,406,414
+.github/workflows/ci.yml
+  s_d8555195425701::t_6f04585e81131c 516-517,522,524
+scripts/restricted-syntax.test.ts
+  s_d8555195425701::t_7cf2d338538780 1-37
+  s_d8555195425701::t_3b90fa78aae66a 38
+src/features/generation/worker/wasmInstantiator.ts
+  s_d8555195425701::t_2bdb10c7c70504 188,216
+src/liveblocks.config.ts
+  s_d8555195425701::t_2bdb10c7c70504 147
+pnpm-workspace.yaml
+  s_d8555195425701::t_20713f1f87b8d6 103-104
+src/features/design-linking/components/Dialogs/LinkDesignDialog/LinkDesignDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 137
+.claude/skills/quality-gates/SKILL.md
+  s_d8555195425701::t_6f04585e81131c 3,12,29,33,38,43,49,51,98,106
+package.json
+  s_d8555195425701::t_8f07d94bf7751a 226-227
+  s_d8555195425701::t_20713f1f87b8d6 37-38,180-181
+src/shell/Collab/PresenceDropdown/PresenceDropdown.tsx
+  s_d8555195425701::t_2bdb10c7c70504 83
+src/shell/Mobile/MobileLayersPanel/LayersTab/LayersTab.tsx
+  s_d8555195425701::t_2bdb10c7c70504 334,361
+src/features/layout-library/components/LayoutManagerModal/LayoutManagerModal.tsx
+  s_d8555195425701::t_2bdb10c7c70504 335
+src/features/generation/worker/generators/pipeline/context.ts
+  s_d8555195425701::t_2bdb10c7c70504 90
+src/features/bin-inspector/components/Inspector/BinItemsEditor/BinItemsEditor.tsx
+  s_d8555195425701::t_2bdb10c7c70504 49
+src/design-system/Combobox/Combobox.tsx
+  s_d8555195425701::t_2bdb10c7c70504 169,285
+scripts/check-module-boundaries.sh
+  s_d8555195425701::t_6f04585e81131c 31,33
+.oxlintrc.json
+  s_d8555195425701::t_199ab428a4e0a2 154-156,166-167,179-193,234-239
+  s_d8555195425701::t_29df5b8c5fdbb8 157-165,206-214,240-247
+  s_d8555195425701::t_8c9bb9ec5f7049 23-29,33-38,46,50-51,53-55,57-59,61,63-64,66-68,70-72,74-76,78-80,82-84,87-89,91-93,95-97,99-100,131-134,138-151,168-176,199-203,218-223,225-227,230-232,248-253,255-271,276-278,280-281,309-314,316-320,328,338,342-369,375-381,418,446-447,450,453,456-457,461-466,1225-1226,1228,1230-1233,1240,1242-1267,1269-1286,1309-1314,1317-1367,1369,1412-1417,1419,1421-1427,1429,1458-1463,1465,1467-1473,1475,1514-1519,1521-1527,1531,1533-1539,1541-1545,1547-1553,1555,1557-1563,1565-1571,1573,1576-1578,1605,1612,1665
+  s_d8555195425701::t_c19cc67d24b9d6 2-8,11-14,30-32,39-45,47-49,52,56,60,62,65,69,73,77,81,85-86,90,94,98,107,112,120,125-127,129-130,136,152-153,177-178,194-198,204-205,215-217,224,228-229,233,254,279,304-308,315,460,469-481,483,490,507,527,550,573,596,658-660,726-727,863-864,1040-1041,1176-1177,1227,1229,1234-1239,1241,1268,1288-1291,1293,1301,1307,1315-1316,1368,1376-1378,1394,1410,1418,1420,1428,1436,1438,1446,1464,1466,1474,1482,1484,1492,1510,1512,1520,1528-1530,1532,1540,1546,1554,1556,1564,1572,1574-1575,1580,1582-1583,1593,1602-1603,1607,1609,1614-1615,1618-1620,1625-1638,1644-1647,1652,1660,1662,1667,1669,1675
+  s_d8555195425701::t_7ddb9ff1d534f6 1402,1404,1406-1408,1454,1500
+  s_d8555195425701::t_cf5fb3a5d083a7 1600
+  s_d8555195425701::t_880675ed6a9c8d 1601,1604
+  s_d8555195425701::t_6854fae4ca75f9 1,9-10,15-22,101-106,108-111,113-119,121-124,128,135,137,272-275,282-303,321-327,329-337,339-341,370-374,382-417,419-445,448-449,451-452,454-455,458-459,467-468,482,484-489,491-506,508-526,528-549,551-572,574-595,597-657,661-725,728-862,865-1039,1042-1175,1178-1224,1287,1292,1294-1300,1302-1306,1308,1370-1375,1379-1393,1395-1401,1403,1405,1409,1411,1430-1435,1437,1439-1445,1447-1453,1455-1457,1476-1481,1483,1485-1491,1493-1499,1501-1509,1511,1513,1579,1581,1584-1592,1594-1599,1606,1608,1610-1611,1613,1616-1617,1621-1624,1639-1643,1648-1651,1653-1659,1661,1663-1664,1666,1668,1670-1674
+src/shared/hooks/useInterpolatedPresence.ts
+  s_d8555195425701::t_2bdb10c7c70504 207,218
+src/features/bin-designer/utils/tags.ts
+  s_d8555195425701::t_2bdb10c7c70504 27
+src/shared/analytics/mlTelemetry/trackersHelpers.ts
+  s_d8555195425701::t_2bdb10c7c70504 32
+src/shared/components/SupporterBadge/SupporterBadge.test.tsx
+  s_d8555195425701::t_2bdb10c7c70504 48
+src/shared/utils/cutoutLabel.ts
+  s_d8555195425701::t_2bdb10c7c70504 101,220
+src/shell/AppShell.scenario.accessibility.test.tsx
+  s_d8555195425701::t_2bdb10c7c70504 9
+src/features/baseplate/utils/fileNaming.ts
+  s_d8555195425701::t_2bdb10c7c70504 15
+api/lib/sanitize.ts
+  s_d8555195425701::t_2bdb10c7c70504 5
+src/shared/webgl/configureTroikaText.ts
+  s_d8555195425701::t_2bdb10c7c70504 46,50
+src/features/command-palette/store/recentStore.ts
+  s_d8555195425701::t_2bdb10c7c70504 184
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_d8555195425701::t_186400fd9ba0fb 184
+src/features/baseplate/components/BaseplateLibraryModal/BaseplateLibraryModal.tsx
+  s_d8555195425701::t_2bdb10c7c70504 169
+src/design-system/CopyButton/CopyButton.tsx
+  s_d8555195425701::t_2bdb10c7c70504 16
+src/features/generation/bridge/BridgeManager.ts
+  s_d8555195425701::t_2bdb10c7c70504 69,128
+eslint-rules/restricted-syntax.js
+  s_d8555195425701::t_77385924ad92ba 1-32
+src/shared/analytics/mlTelemetry/computations.ts
+  s_d8555195425701::t_2bdb10c7c70504 19,72,145,166,191
+src/shared/utils/uuid.ts
+  s_d8555195425701::t_2bdb10c7c70504 16
+src/core/cqrs/v2/domain/library/importLayout.ts
+  s_d8555195425701::t_2bdb10c7c70504 53
+SECURITY.md
+  s_d8555195425701::t_20713f1f87b8d6 78-83
+src/core/storage/backend.ts
+  s_d8555195425701::t_2bdb10c7c70504 158
+src/shared/utils/translationDomGuard.ts
+  s_d8555195425701::t_2bdb10c7c70504 32,41
+api/lib/logger.ts
+  s_d8555195425701::t_186400fd9ba0fb 23
+src/features/baseplate/components/DeleteBaseplateWarningDialog/DeleteBaseplateWarningDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 66
+src/design-system/Switch/Switch.tsx
+  s_d8555195425701::t_d83c93684de031 168
+src/shared/utils/compression.ts
+  s_d8555195425701::t_2bdb10c7c70504 22
+src/features/bin-designer/constants/paramMigrationToolSets.ts
+  s_d8555195425701::t_2bdb10c7c70504 18
+.claude/skills/state-and-cqrs/SKILL.md
+  s_d8555195425701::t_6f04585e81131c 61
+src/features/generation/worker/generators/__kernel-tests__/dualKernelInit.ts
+  s_d8555195425701::t_2bdb10c7c70504 52
+src/core/cqrs/handlers/index.ts
+  s_d8555195425701::t_2bdb10c7c70504 33
+src/features/layers/hooks/useLayerFillActions.ts
+  s_d8555195425701::t_2bdb10c7c70504 79
+src/features/baseplate/components/BaseplatePreview/BaseplatePreviewControls.tsx
+  s_d8555195425701::t_2bdb10c7c70504 362
+src/core/storage/SharedWithMeService.ts
+  s_d8555195425701::t_2bdb10c7c70504 75
+src/features/bin-designer/components/BinPanelShell/BinPanelShell.tsx
+  s_d8555195425701::t_2bdb10c7c70504 91
+src/features/community/components/MediaLightbox/MediaLightbox.tsx
+  s_d8555195425701::t_2bdb10c7c70504 22
+src/shared/hooks/useSnapshotAutoSave.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 14
+src/design-system/Dialog/DialogRoot.tsx
+  s_d8555195425701::t_186400fd9ba0fb 364
+src/features/bin-designer/utils/validation.ts
+  s_d8555195425701::t_2bdb10c7c70504 194,200,230
+src/shell/Modals/SettingsModal/SettingsModalContext.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1
+.github/labeler.yml
+  s_d8555195425701::t_6f04585e81131c 119
+src/shared/analytics/mlTelemetry/trackersBinPlacement.ts
+  s_d8555195425701::t_2bdb10c7c70504 25,55,68
+src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx
+  s_d8555195425701::t_2bdb10c7c70504 216
+src/shared/utils/bins.ts
+  s_d8555195425701::t_2bdb10c7c70504 133
+src/features/inspiration-gallery/components/InspirationGallery/InspirationGallery.tsx
+  s_d8555195425701::t_2bdb10c7c70504 273
+src/features/drawer-shape/components/PenShapeDialog/PenCanvas.tsx
+  s_d8555195425701::t_4c94c8936e0919 73,90
+src/shell/Mobile/MobileLayoutsPanel/MobileCloudSharePanel.tsx
+  s_d8555195425701::t_2bdb10c7c70504 114
+.claude/skills/geometry-generation/SKILL.md
+  s_d8555195425701::t_6f04585e81131c 40
+src/design-system/SidePanel/SidePanel.tsx
+  s_d8555195425701::t_2bdb10c7c70504 245,262
+src/features/bin-designer/components/ParameterPanel/DesignerSearchBar/DesignerSearchBar.tsx
+  s_d8555195425701::t_2bdb10c7c70504 234
+.github/dependabot.yml
+  s_d8555195425701::t_6f04585e81131c 54-55
+src/features/staging/components/Staging/Staging.tsx
+  s_d8555195425701::t_4c94c8936e0919 461
+src/shared/utils/validationProperties.ts
+  s_d8555195425701::t_2bdb10c7c70504 24
+src/core/result/utils.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 604,617,710
+src/features/baseplate/hooks/useBaseplateGeneration.ts
+  s_d8555195425701::t_2bdb10c7c70504 379,414
+src/core/store/settings.ts
+  s_d8555195425701::t_2bdb10c7c70504 32
+api/sync/designs/[id].test.ts
+  s_d8555195425701::t_2bdb10c7c70504 349
+src/core/store/sharedWithMe.ts
+  s_d8555195425701::t_2bdb10c7c70504 101,130
+src/features/inspiration-gallery/components/LayoutPreviewOverlay/LayoutPreviewOverlay.tsx
+  s_d8555195425701::t_2bdb10c7c70504 81
+src/features/generation/bridge/WorkerPoolManager.ts
+  s_d8555195425701::t_2bdb10c7c70504 49
+src/features/bin-designer/components/Workshop/ResizeHandles3D.tsx
+  s_d8555195425701::t_2bdb10c7c70504 267
+src/shell/Modals/SettingsModal/components/SettingsSearch/SettingsSearch.tsx
+  s_d8555195425701::t_2bdb10c7c70504 117
+src/shell/Mobile/MobileLayoutsPanel/MobileLayoutsListItem.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1
+src/shared/generation/sha256.ts
+  s_d8555195425701::t_2bdb10c7c70504 87
+benchmarks/compare.ts
+  s_d8555195425701::t_3131b808f51c72 143
+api/community.test.ts
+  s_d8555195425701::t_500687e6787537 970
+src/features/generation/worker/generators/__kernel-tests__/exportIntegrityRunner.ts
+  s_d8555195425701::t_2bdb10c7c70504 94
+src/features/design-linking/components/Dialogs/CreateDesignDialog/CreateDesignDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 103,134
+src/features/bin-designer/components/Workshop/PartProxyMesh.tsx
+  s_d8555195425701::t_2bdb10c7c70504 72
+src/features/bin-designer/utils/fileNaming.ts
+  s_d8555195425701::t_2bdb10c7c70504 18
+src/features/generation/worker/generators/wallPatternBuilder.ts
+  s_d8555195425701::t_2bdb10c7c70504 285
+src/shell/Mobile/MobileLayoutsPanel/MobileLayoutsPanel.tsx
+  s_d8555195425701::t_2bdb10c7c70504 574,621,708
+src/features/print-export/components/PrintModal/PrintModal.tsx
+  s_d8555195425701::t_2bdb10c7c70504 223
+api/lib/communityValidation.ts
+  s_d8555195425701::t_2bdb10c7c70504 163
+src/shared/analytics/mlTelemetry/trackersBinTransform.ts
+  s_d8555195425701::t_2bdb10c7c70504 92,118,140
+src/features/drawer-shape/components/PenShapeDialog/PenShapeDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 129
+src/features/generation/bridge/bridgeTypes.ts
+  s_d8555195425701::t_2bdb10c7c70504 149
+src/test/jest-dom-vitest.d.ts
+  s_d8555195425701::t_186400fd9ba0fb 8
+src/features/command-palette/components/CommandPalette/CommandPalette.tsx
+  s_d8555195425701::t_2bdb10c7c70504 182
+src/features/drawer-shape/components/ShapeEditorDialog/ShapeEditorDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 55,70
+src/features/generation/worker/generators/kumikoWrapBuilder.ts
+  s_d8555195425701::t_2bdb10c7c70504 111
+src/features/layout-library/components/LayoutManagerModal/FolderTree/FolderTree.tsx
+  s_d8555195425701::t_2bdb10c7c70504 390
+src/shared/contexts/MutationsContext.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1,123
+src/shared/utils/throttle.ts
+  s_d8555195425701::t_2bdb10c7c70504 15,47,117,130
+src/core/cqrs/v2/domain/bin/moveBinFromStaging.ts
+  s_d8555195425701::t_2bdb10c7c70504 100
+.claude/skills/feature-slices/SKILL.md
+  s_d8555195425701::t_6f04585e81131c 3,17,69-79
+src/features/bin-inspector/components/Inspector/MultiBinInspector/MultiBinInspector.tsx
+  s_d8555195425701::t_4c94c8936e0919 17
+  s_d8555195425701::t_2bdb10c7c70504 267
+src/shell/Mobile/MobileCategoriesPanel/MobileCategoriesPanel.tsx
+  s_d8555195425701::t_2bdb10c7c70504 71
+src/core/cqrs/v2/domain/library/createEntry.ts
+  s_d8555195425701::t_2bdb10c7c70504 100
+eslint.config.js
+  s_d8555195425701::t_b67474d29b1378 5-9,39,43,45
+  s_d8555195425701::t_479cb47aeae391 40-42
+  s_d8555195425701::t_84402e72e94382 4
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgParser.ts
+  s_d8555195425701::t_2bdb10c7c70504 58
+src/features/cloud-share/components/ShareButton/usePopoverPosition.ts
+  s_d8555195425701::t_2bdb10c7c70504 61
+src/shared/hooks/useSharedWithMe.ts
+  s_d8555195425701::t_2bdb10c7c70504 130
+scripts/community-admin/lib/output.ts
+  s_d8555195425701::t_2bdb10c7c70504 27
+src/core/storage/LayoutService.ts
+  s_d8555195425701::t_2bdb10c7c70504 256
+src/features/bin-designer/components/PreviewCanvas/previewCanvasCamera.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1
+src/design-system/InlineEditText/InlineEditText.test.tsx
+  s_d8555195425701::t_2bdb10c7c70504 208,223,238
+src/i18n/context.tsx
+  s_d8555195425701::t_186400fd9ba0fb 23
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.tsx
+  s_d8555195425701::t_186400fd9ba0fb 87
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.tsx
+  s_d8555195425701::t_186400fd9ba0fb 263
+src/shell/Mobile/BottomSheet/BottomSheet.tsx
+  s_d8555195425701::t_2bdb10c7c70504 111
+src/features/cloud-share/components/ShareModal/ShareModal.tsx
+  s_d8555195425701::t_2bdb10c7c70504 157
+src/shared/components/GlbViewer/GlbViewer.test.tsx
+  s_d8555195425701::t_2bdb10c7c70504 95,139
+api/lib/designerCutoutValidation.ts
+  s_d8555195425701::t_2bdb10c7c70504 306
+src/core/storage/localStorageMigrations.ts
+  s_d8555195425701::t_2bdb10c7c70504 139,144
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_d8555195425701::t_2bdb10c7c70504 527
+src/shared/constraints/engine.ts
+  s_d8555195425701::t_2bdb10c7c70504 31
+src/shell/Modals/SettingsModal/hooks/useSettingsTab.ts
+  s_d8555195425701::t_2bdb10c7c70504 55
+src/design-system/Tooltip/Tooltip.tsx
+  s_d8555195425701::t_2bdb10c7c70504 130
+.claude/hooks/suppression-guard.sh
+  s_d8555195425701::t_6f04585e81131c 8-10,63-68,88-89
+src/shared/hooks/usePWAUpdate.ts
+  s_d8555195425701::t_2bdb10c7c70504 647
+.claude/skills/bin-designer/SKILL.md
+  s_d8555195425701::t_6f04585e81131c 283
+src/features/bin-designer/components/panel/CutoutsSection/renderer/useViewportCamera.ts
+  s_d8555195425701::t_2bdb10c7c70504 164,168
+src/shared/hooks/useLocalStorageCleanup.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 12
+src/features/generation/worker/generators/meshImport.ts
+  s_d8555195425701::t_2bdb10c7c70504 83
+src/i18n/detection.ts
+  s_d8555195425701::t_2bdb10c7c70504 102
+src/shared/analytics/mlTelemetry/trackersBinMetadata.ts
+  s_d8555195425701::t_2bdb10c7c70504 68
+src/core/cqrs/middleware/middlewareConfig.ts
+  s_d8555195425701::t_2bdb10c7c70504 82
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/ToolSetDialog.tsx
+  s_d8555195425701::t_0d19ab208fe34d 48-52
+  s_d8555195425701::t_4c94c8936e0919 86
+eslint-rules/local-plugin.js
+  s_d8555195425701::t_9b2a59fe117606 1-10
+src/features/generation/worker/generators/__kernel-tests__/kernelInit.ts
+  s_d8555195425701::t_2bdb10c7c70504 31
+src/features/grid-editor/components/Grid/Grid.tsx
+  s_d8555195425701::t_2bdb10c7c70504 153
+src/shared/hooks/useStorageMigration.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 15
+src/shared/utils/lazyWithRetry.ts
+  s_d8555195425701::t_2bdb10c7c70504 1,44,97,103
+src/core/logger.ts
+  s_d8555195425701::t_2bdb10c7c70504 42,45
+src/shell/Mobile/MobileLayoutsPanel/MobileLayoutsPanelParts.tsx
+  s_d8555195425701::t_2bdb10c7c70504 1,66
+api/lib/docsAsk/history.ts
+  s_d8555195425701::t_2bdb10c7c70504 39
+src/features/bin-inspector/components/Inspector/SingleBinInspector/SingleBinInspector.tsx
+  s_d8555195425701::t_4c94c8936e0919 39
+src/features/generation/worker/generators/binDirectMesh.ts
+  s_d8555195425701::t_2bdb10c7c70504 293,297
+src/shared/hooks/useIndexedDBRecovery.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 38,40,42
+src/shared/components/ConfirmDialog/ConfirmDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 98
+src/features/generation/bridge/WorkerPool.ts
+  s_d8555195425701::t_2bdb10c7c70504 30
+src/features/generation/worker/wasmInstantiator.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 52
+api/lib/logger.test.ts
+  s_d8555195425701::t_2bdb10c7c70504 1
+api/lib/toolSetValidation.ts
+  s_d8555195425701::t_2bdb10c7c70504 8
+src/features/design-linking/components/Dialogs/SyncDimensionsDialog/SyncDimensionsDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 78
+src/features/design-linking/components/Dialogs/DeleteDesignWarningDialog/DeleteDesignWarningDialog.tsx
+  s_d8555195425701::t_2bdb10c7c70504 72
+src/shared/webgl/detectWebGL.ts
+  s_d8555195425701::t_2bdb10c7c70504 55,77
+src/shell/Collab/CollabProvider/CollabProvider.tsx
+  s_d8555195425701::t_2bdb10c7c70504 190
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_d8555195425701::t_2bdb10c7c70504 9
+src/features/generation/worker/generators/wallPatterns.ts
+  s_d8555195425701::t_2bdb10c7c70504 378
+src/core/cqrs/middleware/logging.ts
+  s_d8555195425701::t_2bdb10c7c70504 27,33
+src/features/categories/components/CategoriesPanel/CategoriesPanel.tsx
+  s_d8555195425701::t_2bdb10c7c70504 199,227
+src/features/bin-inspector/components/Inspector/CustomPropertiesEditor/CustomPropertiesEditor.tsx
+  s_d8555195425701::t_2bdb10c7c70504 212
+pnpm-lock.yaml
+  s_d8555195425701::t_67a4babf0cd4be 316-321,2091-2242,5561-5577,8595-8669,11920-11951
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0250f7a3ba8eb9596565399c3cc11b44ee0a61c7",
+  "prompts": {},
+  "sessions": {
+    "s_d8555195425701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a39a88b5-7500-4ffb-97d5-1e8c9b049ef9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
