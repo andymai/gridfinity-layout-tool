@@ -1,0 +1,32 @@
+apps/docs/introduction/your-data.md
+  s_1656c38c3f3630::t_2913f39e6335da 182
+api/lib/docsAsk/agent.test.ts
+  s_1656c38c3f3630::t_2062e3f92eba47 265-271
+  s_1656c38c3f3630::t_9b9ff454a4c4c4 174-177,198
+api/lib/docsAsk/traces.test.ts
+  s_1656c38c3f3630::t_2062e3f92eba47 2,107-181
+  s_1656c38c3f3630::t_b45eacbb0a7674 182
+api/README.md
+  s_1656c38c3f3630::t_2913f39e6335da 92
+api/lib/docsAsk/agent.ts
+  s_1656c38c3f3630::t_0ad25552ec30dd 10
+  s_1656c38c3f3630::t_9b9ff454a4c4c4 396,409,426,429
+api/lib/docsAsk/traces.ts
+  s_1656c38c3f3630::t_9b9ff454a4c4c4 6-7,79-102,109,117-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "45cd9e9c228bfbe9ce935b2a3012efd139dfd334",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
