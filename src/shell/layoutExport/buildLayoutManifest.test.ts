@@ -77,21 +77,20 @@ describe('buildLayoutManifest', () => {
     expect(without).not.toContain('printed connectors');
   });
 
-  it('warns that a split bin ships its companions at full size', () => {
-    // Only the body is cut, so a big design's lid can still overrun the bed.
+  it('warns that a split bin ships a companion that stays whole at full size', () => {
     const text = buildLayoutManifest(
       base({
         bins: [
           {
             ...base().bins[0],
             splitPieces: 4,
-            companions: ['lid'],
-            oversizedCompanions: ['lid'],
+            companions: ['lid', 'slide-tray'],
+            oversizedCompanions: ['slide-tray'],
           },
         ],
       })
     );
-    expect(text).toContain('lid ship at full size');
+    expect(text).toContain('slide-tray ship at full size');
   });
 
   it('says a bin its design keeps in one piece is larger than the bed', () => {

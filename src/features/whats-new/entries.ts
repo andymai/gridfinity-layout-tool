@@ -14,6 +14,16 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'lid-split-for-bed',
+    date: '2026-12-02',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'A large lid now splits to fit your print bed' },
+    body: {
+      en: 'Export a bin that is too large for your bed, and its lid now comes in parts that fit too. Small tongues on the cut edges line up the parts for glue.',
+    },
+  },
+  {
     id: 'scan-tool-length',
     date: '2026-12-02',
     kind: 'improved',

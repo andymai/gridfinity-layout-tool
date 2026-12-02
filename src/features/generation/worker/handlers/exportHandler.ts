@@ -32,7 +32,12 @@ import { exportLabelPlates } from '../generators/labelPlateBuilder';
 import { exportLabelFitSample } from '../generators/labelFitSample';
 import { exportDividers, exportDividerPiecesSeparately } from '../generators/dividerExport';
 import { buildUniqueDividerPieces } from '../generators/dividerBuilder';
-import { exportLid, exportStackPlate } from '../generators/lidOrchestrator';
+import {
+  exportLid,
+  exportLidParts,
+  exportStackPlate,
+  exportStackPlateParts,
+} from '../generators/lidOrchestrator';
 import { slideLidPlanForParams } from '@/shared/types/bin';
 import {
   buildAssembledFeetSolids,
@@ -359,13 +364,23 @@ async function exportCompanion(
       };
     case 'lid': {
       if (!shouldGenerateLid(params)) return { pieces: [] };
-      const lid = await exportLid(params, format, tolerance, angularTolerance);
+      const lidParts = bedFit
+        ? await exportLidParts(params, format, bedFit, tolerance, angularTolerance)
+        : null;
+      const lid = lidParts ? null : await exportLid(params, format, tolerance, angularTolerance);
       // The lid comes out grid-less when separateStackPlate is on, because
       // buildLid skips the fuse; the grid then ships as its own piece.
-      const plate = await exportStackPlate(params, format, tolerance, angularTolerance);
+      const plateParts = bedFit
+        ? await exportStackPlateParts(params, format, bedFit, tolerance, angularTolerance)
+        : null;
+      const plate = plateParts
+        ? null
+        : await exportStackPlate(params, format, tolerance, angularTolerance);
       return {
         pieces: [
+          ...(lidParts ?? []),
           ...(lid ? [{ data: lid.data, label: 'lid' }] : []),
+          ...(plateParts ?? []),
           ...(plate ? [{ data: plate.data, label: 'lid-baseplate' }] : []),
         ],
         lidFaceGroups: lid?.faceGroups,

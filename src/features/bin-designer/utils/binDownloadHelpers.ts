@@ -123,10 +123,12 @@ export function buildSinglePiece3MFObject(
 /** A divider, whole or one of the `-part-N` pieces a long divider is cut into for the bed. */
 const DIVIDER_LABEL = /^divider-(horizontal|vertical)(-part-\d+)?$/;
 
+const LID_LABEL = /^lid(-baseplate)?(-part-\d+)?$/;
+
 /** Map ancillary piece label → the ColorZone whose color paints the piece. */
 function pieceZone(label: string): ColorZone | null {
   // The glue-on baseplate is part of the lid assembly, so it takes the lid color.
-  if (label === 'lid' || label === 'lid-baseplate') return 'lid';
+  if (LID_LABEL.test(label)) return 'lid';
   if (DIVIDER_LABEL.test(label)) return 'dividers';
   // The feet are the bin's base, printed separately, so they take the Base
   // colour rather than falling through to the default material. The knife
@@ -144,8 +146,7 @@ function isSideLaidOutPiece(label: string): boolean {
   // own origin, would sit inside the bin's floor band; the handle rest is
   // exported centred on itself, so it would land inside the block.
   return (
-    label === 'lid' ||
-    label === 'lid-baseplate' ||
+    LID_LABEL.test(label) ||
     label === 'slide-tray' ||
     label === 'feet' ||
     label === 'knife-rest' ||
