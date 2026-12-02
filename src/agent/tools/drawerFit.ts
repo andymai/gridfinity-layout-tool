@@ -20,10 +20,17 @@ function noWholeGrid(size: DrawerSize): string {
   return `No whole-unit grid fits: one grid unit is ${MIN_WHOLE_DRAWER_MM} mm, more than ${under} of the drawer.`;
 }
 
+// A reader who has a plate already sizes parts from one side's margin, and the
+// plate's grid is the one that the baseplate generator took, not the one that
+// an answer prefers.
+export const MARGIN_NOTE =
+  'The spare room is the total for a direction. The margin on one side depends on which grid the plate has and on where the grid sits on the plate. When the reader has a plate already and did not name its grid, ask which it has, or give the margin for each grid. Before the reader prints a part that they size from a margin, such as an overhang, tell them to read the padding of that side in the baseplate generator, or to measure the gap.';
+
 function describeFit(name: string, fit: GridFit): string {
   return (
     `${name}: ${fit.width} x ${fit.depth} units (${formatMm(fit.gridWidthMm)} x ${formatMm(fit.gridDepthMm)} mm), ` +
-    `spare room ${formatMm(fit.freeWidthMm)} mm in width and ${formatMm(fit.freeDepthMm)} mm in depth.`
+    `spare room ${formatMm(fit.freeWidthMm)} mm in width and ${formatMm(fit.freeDepthMm)} mm in depth: ` +
+    `${formatMm(fit.freeWidthMm / 2)} mm on each side and ${formatMm(fit.freeDepthMm / 2)} mm at the front and the back when the grid is centered.`
   );
 }
 
@@ -80,6 +87,10 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
         : `No bin of 2 units or more fits under ${formatMm(size.heightMm)} mm.`
     );
   }
+  lines.push(
+    `With 42 mm grid units, the baseplate generator fits a plate typed at this size to the ${plan.half ? 'half-unit' : 'whole-unit'} grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.`,
+    MARGIN_NOTE
+  );
   return {
     isError: false,
     content: lines.join('\n'),

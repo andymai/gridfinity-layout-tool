@@ -33,7 +33,7 @@ describe('drawer_fit and the Fit grid card', () => {
     expect(fit.isError).toBe(false);
     expect(fit.content).toContain(
       `Half-unit grid: ${card.width} x ${card.depth} units (${card.width * 42} x ${card.depth * 42} mm), ` +
-        `spare room ${card.slackWidthMm} mm in width and ${card.slackDepthMm} mm in depth. It needs Half-grid mode.`
+        `spare room ${card.slackWidthMm} mm in width and ${card.slackDepthMm} mm in depth: `
     );
   });
 

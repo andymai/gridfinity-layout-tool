@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MARGIN_NOTE } from '../agent/index.js';
 import type { AskCorpus, AskLabels } from './corpus.js';
 import { OPEN_DRAWER_HINT, createToolRunner, toolDefinitions } from './tools.js';
 
@@ -107,9 +108,11 @@ describe('drawer_fit', () => {
     expect(result.content).toBe(
       [
         'Drawer: 400 x 300 x 80 mm.',
-        'Whole-unit grid: 9 x 7 units (378 x 294 mm), spare room 22 mm in width and 6 mm in depth.',
-        'Half-unit grid: 9.5 x 7 units (399 x 294 mm), spare room 1 mm in width and 6 mm in depth. It needs Half-grid mode.',
+        'Whole-unit grid: 9 x 7 units (378 x 294 mm), spare room 22 mm in width and 6 mm in depth: 11 mm on each side and 3 mm at the front and the back when the grid is centered.',
+        'Half-unit grid: 9.5 x 7 units (399 x 294 mm), spare room 1 mm in width and 6 mm in depth: 0.5 mm on each side and 3 mm at the front and the back when the grid is centered. It needs Half-grid mode.',
         'Tallest bins under 80 mm with the default baseplate: one bin: 10 units (74.4 mm); stacks of 2: 5 units each (74.1 mm in all); stacks of 3: 3 units each (66.7 mm in all).',
+        'With 42 mm grid units, the baseplate generator fits a plate typed at this size to the half-unit grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.',
+        MARGIN_NOTE,
         OPEN_DRAWER_HINT,
       ].join('\n')
     );
@@ -127,7 +130,7 @@ describe('drawer_fit', () => {
     const result = run('drawer_fit', { widthMm: 38, depthMm: 38 }, 'en');
     expect(result.isError).toBe(false);
     expect(result.content).toContain(
-      'Half-unit grid: 0.5 x 0.5 units (21 x 21 mm), spare room 17 mm in width and 17 mm in depth.'
+      'Half-unit grid: 0.5 x 0.5 units (21 x 21 mm), spare room 17 mm in width and 17 mm in depth: 8.5 mm on each side'
     );
     expect(result.content.endsWith(`\n${OPEN_DRAWER_HINT}`)).toBe(true);
   });
