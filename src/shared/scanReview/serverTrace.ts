@@ -15,9 +15,10 @@ import { postAndStream } from './traceStream';
 
 /**
  * Longest wait for the outlines, from the token on. The device trace shows
- * meanwhile, so the server can take its time: a cold GPU can take a minute.
+ * meanwhile, so the server can take its time: the first start after a deploy
+ * takes over a minute, and a busy GPU pool can add more.
  */
-const SERVER_TRACE_TIMEOUT_MS = 90_000;
+const SERVER_TRACE_TIMEOUT_MS = 150_000;
 
 /** A kept token goes with the photo only while it has this long left. */
 const ACCESS_MARGIN_MS = 60_000;

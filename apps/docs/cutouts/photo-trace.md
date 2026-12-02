@@ -9,6 +9,7 @@ sources:
   - src/features/bin-designer/components/TraceView/
   - src/features/bin-designer/components/OutlineCleanup/
   - src/shared/scanReview/
+  - src/shell/Modals/SettingsModal/tabs/PrivacyTab/
   - src/shared/scanTrace/heic.ts
   - src/shared/scanTrace/decodeImage.ts
   - src/features/bin-designer/components/panel/CutoutsSection/scanImport/photoFile.ts
@@ -22,7 +23,7 @@ sources:
 
 # Trace a photo
 
-Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo never leaves your device.
+Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each tool in it and turns each one into a cutout that fits. Use this page when the photo is already on your computer. To take a new photo with your phone, see [Scan with your phone](./phone-scan). Either way, the photo stays on your device, unless you let [our GPU server](#sharper-outlines-from-our-gpu-server) trace it.
 
 ## Open Trace a photo
 
@@ -120,6 +121,14 @@ For a precise fix, move the points yourself:
 3. Click <Ui k="binDesigner.cutouts.points.done" />, or press <kbd>Esc</kbd>, when you finish.
 
 The points of the islands are editable too. One selection holds the points of one ring: the outline or one island. While you drag a point, a magnifier in the corner shows it close up, so it lands right on the edge.
+
+## Sharper outlines from our GPU server
+
+When our GPU server is on, the first scan in this browser asks whether it can send the photo there. The server traces at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
+
+This device's trace shows at once. A line above the photo shows each step on the server, and the server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
+
+To change your answer, turn <Ui k="settings.serverTrace" /> on or off in Settings, <Ui k="settings.tabs.privacy" />. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 
 ## Save traced tools as a file
 

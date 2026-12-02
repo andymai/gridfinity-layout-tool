@@ -18,7 +18,7 @@ sources:
 
 # Scan with your phone
 
-Take a photo of a tool with your phone, and a cutout that fits it appears in the bin designer on your computer. The phone traces the outline, and a size reference in the photo lets it measure the outline too. The photo stays on your phone, and only the outline goes to the computer.
+Take a photo of a tool with your phone, and a cutout that fits it appears in the bin designer on your computer. The phone traces the outline, and a size reference in the photo lets it measure the outline too. The photo stays on your phone, and only the outline goes to the computer, unless you let [our GPU server](./photo-trace#sharper-outlines-from-our-gpu-server) trace it.
 
 A good scan comes down to three things: a size reference, a plain background, and a photo from straight above. Get those three right, and your first scan should come out well.
 
@@ -175,7 +175,7 @@ The outline goes from the phone to the computer through the server of the Layout
 
 Connect the phone to the internet again. Then tap <Ui k="scan.retake" /> and take the photo again.
 
-The phone keeps the photo and makes the outline by itself. Only the outline goes over the connection, so a lost connection stops it at the last step.
+The phone makes the outline by itself, and with our GPU server when you allow it. Only the outline goes over the connection to the computer, so a lost connection stops it at the last step.
 
 ### The cutout is the wrong size
 

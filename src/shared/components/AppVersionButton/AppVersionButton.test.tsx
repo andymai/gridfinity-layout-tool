@@ -5,6 +5,7 @@ import { AppVersionButton, AppVersionRailButton } from './AppVersionButton';
 import { usePWAUpdateStore } from '@/core/store/pwaUpdate';
 import { useViewStore } from '@/core/store/view';
 import { markAllSeen, reloadSeenState } from '@/features/whats-new';
+import { LATEST_ENTRIES } from '@/features/whats-new/latest';
 import { resetAllStores } from '@/test/testUtils';
 
 vi.mock('@/i18n', () => ({
@@ -40,21 +41,28 @@ describe('AppVersionButton', () => {
     expect(button()).not.toHaveTextContent('whatsNew.badge');
   });
 
-  it("lights up at midnight when a scheduled entry's day comes, with no reload", async () => {
-    vi.useFakeTimers({ now: new Date(2026, 10, 30, 23, 59) });
-    try {
-      markAllSeen();
-      render(<AppVersionButton />);
-      expect(button()).not.toHaveTextContent('whatsNew.badge');
+  // Only a scheduled entry in the latest window can light the button on its day.
+  const scheduled = LATEST_ENTRIES.find((entry) => entry.showFrom !== undefined)?.showFrom;
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
-      });
-      expect(button()).toHaveTextContent('whatsNew.badge');
-    } finally {
-      vi.useRealTimers();
+  it.runIf(scheduled !== undefined)(
+    "lights up at midnight when a scheduled entry's day comes, with no reload",
+    async () => {
+      const [year, month, day] = (scheduled ?? '').split('-').map(Number);
+      vi.useFakeTimers({ now: new Date(year, month - 1, day - 1, 23, 59) });
+      try {
+        markAllSeen();
+        render(<AppVersionButton />);
+        expect(button()).not.toHaveTextContent('whatsNew.badge');
+
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+        });
+        expect(button()).toHaveTextContent('whatsNew.badge');
+      } finally {
+        vi.useRealTimers();
+      }
     }
-  });
+  );
 
   it('badges unseen highlights and opens the digest', async () => {
     const user = userEvent.setup();
