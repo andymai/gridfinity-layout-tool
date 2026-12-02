@@ -84,7 +84,7 @@ export function ServerTraceStatus({
   })();
 
   // A screen reader hears each step once, not every tick of the counters.
-  const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const announced = useMemo(() => text, [state.stage, onServer, t]); // oxlint-disable-line react-hooks/exhaustive-deps -- see the note above
 
   const pressable = state.stage === 'done' && canCompare;
   // A button that goes away mid-press never sees its pointer lift.

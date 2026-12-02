@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components -- findEntry is a tiny lookup helper co-located with its primary consumer; splitting it into a separate file would scatter the row's API across three files */
+/* oxlint-disable react-refresh/only-export-components -- findEntry is a tiny lookup helper co-located with its primary consumer; splitting it into a separate file would scatter the row's API across three files */
 
 /**
  * Single row of the mobile layouts list. Renders the swipe-action overlay,

@@ -55,7 +55,7 @@ export function parseSvgString(svgString: string): Result<ParsedCutoutSpec[], Sv
 
   const parseError = doc.querySelector('parsererror');
   if (parseError) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- textContent is `string | null`; err detail accepts `string | undefined`, so coalesce null → undefined
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- textContent is `string | null`; err detail accepts `string | undefined`, so coalesce null → undefined
     return err({ code: 'SVG_PARSE_FAILED', detail: parseError.textContent ?? undefined });
   }
 

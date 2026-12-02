@@ -29,7 +29,7 @@ export function installTranslationDomGuard(): void {
     configurable: true,
   });
 
-  // eslint-disable-next-line @typescript-eslint/unbound-method -- intentional: invoked via .call(this, …) below
+  // oxlint-disable-next-line @typescript-eslint/unbound-method -- intentional: invoked via .call(this, …) below
   const originalRemoveChild = Node.prototype.removeChild;
   Node.prototype.removeChild = function removeChild<T extends Node>(this: Node, child: T): T {
     if (child.parentNode !== this) {
@@ -38,7 +38,7 @@ export function installTranslationDomGuard(): void {
     return originalRemoveChild.call(this, child) as T;
   };
 
-  // eslint-disable-next-line @typescript-eslint/unbound-method -- intentional: invoked via .call(this, …) below
+  // oxlint-disable-next-line @typescript-eslint/unbound-method -- intentional: invoked via .call(this, …) below
   const originalInsertBefore = Node.prototype.insertBefore;
   Node.prototype.insertBefore = function insertBefore<T extends Node>(
     this: Node,

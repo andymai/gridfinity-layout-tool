@@ -260,7 +260,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           >
             {commands.map((command) => (
               // The field keeps the focus and takes the keys; a click picks too.
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- see the note above
               <li
                 key={command.name}
                 id={`${menuId}-${command.name}`}

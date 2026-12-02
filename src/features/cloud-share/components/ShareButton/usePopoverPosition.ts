@@ -58,7 +58,7 @@ export function usePopoverPosition(
   useEffect(() => {
     const initial = calculate();
     if (initial) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement after mount; ref isn't available during render
+      // oxlint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement after mount; ref isn't available during render
       setPosition(initial);
     }
 

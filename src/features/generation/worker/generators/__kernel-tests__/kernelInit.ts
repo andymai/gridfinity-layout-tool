@@ -28,7 +28,7 @@ export async function initBrepkitKernel(): Promise<void> {
     await (wasmInit as (bytes: Uint8Array) => Promise<void>)(wasmBytes);
   }
   const kernel = new brepkitWasm.BrepKernel();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
   const adapter = new BrepkitAdapter(kernel as any);
   registerKernel('brepkit', adapter);
 }

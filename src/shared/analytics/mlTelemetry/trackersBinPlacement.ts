@@ -22,7 +22,7 @@ export function trackBinPlacement(bin: Bin, layout: Layout, method: PlacementMet
   // Apply sampling for high-volume sessions
   const shouldSample =
     sessionState.sessionIndex >= SAMPLING_THRESHOLD &&
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     !bin.label?.trim() &&
     Math.random() > SAMPLING_RATE;
 
@@ -52,7 +52,7 @@ export function trackBinPlacement(bin: Bin, layout: Layout, method: PlacementMet
   let labelDomain: string | null = null;
   let labelEmbeddingBucket: string | null = null;
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
   if (bin.label?.trim()) {
     const labelData = processLabel(bin.label);
     labelHash = labelData.hash;
@@ -65,7 +65,7 @@ export function trackBinPlacement(bin: Bin, layout: Layout, method: PlacementMet
 
   const now = Date.now();
   const lastPlacement = layoutSession.recentPlacements[layoutSession.recentPlacements.length - 1];
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- recentPlacements can be empty at runtime
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- recentPlacements can be empty at runtime
   const timeSinceLastMs = lastPlacement ? now - lastPlacement.timestamp : null;
 
   const isFirstOfLabel =

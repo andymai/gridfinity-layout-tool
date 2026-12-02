@@ -43,11 +43,11 @@ function mainThreadSdfIsSupported(): boolean {
   }
   if (!gl) return false;
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for mocked contexts that omit the method
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for mocked contexts that omit the method
   const supported = Boolean(gl.getExtension?.('ANGLE_instanced_arrays'));
   // Release the probe context immediately; browsers cap live WebGL contexts and
   // the real `<Canvas>` needs the slot.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for mocked contexts that omit the method
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for mocked contexts that omit the method
   gl.getExtension?.('WEBGL_lose_context')?.loseContext();
   return supported;
 }

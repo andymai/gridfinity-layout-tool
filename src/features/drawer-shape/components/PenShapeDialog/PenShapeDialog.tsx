@@ -126,7 +126,7 @@ export function PenShapeDialog({ open, onClose }: PenShapeDialogProps) {
     }
     const verts = rectangleSketch(widthMm, depthMm);
     return { verts, radii: verts.map(() => 0) };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reseed only on open
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- reseed only on open
   }, [open]);
 
   const [snap, setSnap] = useState<SnapFraction>(0.5);

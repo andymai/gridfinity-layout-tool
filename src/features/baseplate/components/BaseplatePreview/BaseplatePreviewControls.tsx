@@ -359,7 +359,7 @@ export function BaseplatePreviewControls({
       {/* Mobile color picker -- bottom sheet style overlay */}
       {colorPickerOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
-          {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- decorative backdrop, keyboard users dismiss via Escape */}
+          {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- decorative backdrop, keyboard users dismiss via Escape */}
           <div className="absolute inset-0 bg-black/40" onClick={() => setColorPickerOpen(false)} />
           <div className="absolute inset-x-0 bottom-0 rounded-t-2xl bg-surface-elevated p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-xl">
             <div className="mx-auto mb-3 h-1 w-8 rounded-full bg-stroke-subtle/50" />

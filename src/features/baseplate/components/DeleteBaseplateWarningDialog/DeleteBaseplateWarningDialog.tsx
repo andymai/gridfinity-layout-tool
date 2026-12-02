@@ -63,7 +63,7 @@ export function DeleteBaseplateWarningDialog({
       onClick={onCancel}
       role="presentation"
     >
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
       <div
         role="alertdialog"
         aria-modal="true"

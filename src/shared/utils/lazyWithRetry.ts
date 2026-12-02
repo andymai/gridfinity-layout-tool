@@ -1,4 +1,4 @@
-// eslint-disable-next-line no-restricted-imports -- this util is the one legitimate caller of React.lazy.
+// oxlint-disable-next-line no-restricted-imports -- this util is the one legitimate caller of React.lazy.
 import { lazy, type ComponentType } from 'react';
 import { RELOAD_GRACE_MS, recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 
@@ -41,7 +41,7 @@ function awaitReload(error: unknown): Promise<never> {
  *
  * @typeParam T - The component type, inferred from the import function
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- Generic constraint for React.lazy component type inference
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any -- Generic constraint for React.lazy component type inference
 export function lazyWithRetry<T extends ComponentType<any>>(
   importFn: () => Promise<{ default: T }>,
   retries = 2,
@@ -94,10 +94,10 @@ export function lazyWithRetry<T extends ComponentType<any>>(
  *
  * @typeParam T - The component type to extract from the module
  */
-/* eslint-disable @typescript-eslint/no-explicit-any -- ComponentType requires any for generic props */
+/* oxlint-disable @typescript-eslint/no-explicit-any -- ComponentType requires any for generic props */
 export function namedExport(name: string) {
   return (module: Record<string, unknown>): { default: ComponentType<any> } => ({
     default: module[name] as ComponentType<any>,
   });
 }
-/* eslint-enable @typescript-eslint/no-explicit-any */
+/* oxlint-enable @typescript-eslint/no-explicit-any */

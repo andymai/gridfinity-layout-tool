@@ -15,7 +15,7 @@ import { toolSetOf, withoutPart } from '../utils/toolSetMembership';
 export const MAX_CUTOUT_TOOL_SETS = MAX_CUTOUT_GROUP_NAMES;
 /** Mirrors the server's group-id bound. */
 const MAX_SET_ID_LENGTH = 64;
-// eslint-disable-next-line no-control-regex -- the server refuses control characters in keys
+// oxlint-disable-next-line no-control-regex -- the server refuses control characters in keys
 const CONTROL_CHARS = /[\u0000-\u001F\u007F]/;
 
 function clamp(n: unknown, min: number, max: number): number | null {

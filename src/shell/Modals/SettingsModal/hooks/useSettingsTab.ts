@@ -52,7 +52,7 @@ export function useSettingsTab(initialTab?: SettingsTabId) {
     } catch {
       // best-effort
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only sync of initial value to sessionStorage
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- mount-only sync of initial value to sessionStorage
   }, []);
 
   return { activeTab, setActiveTab };

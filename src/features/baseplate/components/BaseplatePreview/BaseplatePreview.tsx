@@ -213,7 +213,7 @@ export function BaseplatePreview({
     []
   );
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing opacity gate to stackEnabled toggle; stale bounds cause a dark-flash on re-entry
+    // oxlint-disable-next-line react-hooks/set-state-in-effect -- syncing opacity gate to stackEnabled toggle; stale bounds cause a dark-flash on re-entry
     if (!stackEnabled) setStackBounds(null);
   }, [stackEnabled]);
   const targetZ = stackEnabled && stackBounds ? stackBounds.heightMm / 2 : totalH / 2;

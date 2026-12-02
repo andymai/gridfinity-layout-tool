@@ -196,7 +196,7 @@ export function CategoriesPanel() {
               const isHovered = hoveredCategoryId === category.id;
 
               return (
-                // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keyboard users interact with inner buttons
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- keyboard users interact with inner buttons
                 <div
                   key={category.id}
                   className={`group relative flex items-center gap-2 p-2 rounded-md cursor-pointer min-w-0 transition-colors duration-150 ${isActive ? 'bg-[var(--bg-active)]' : 'hover:bg-surface-hover'}`}
@@ -224,7 +224,7 @@ export function CategoriesPanel() {
                         onChange={(e) => updateCategoryField(category.id, 'name', e.target.value)}
                         onKeyDown={(e) => e.key === 'Enter' && setEditingId(null)}
                         fullWidth
-                        // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+                        // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                         autoFocus
                         placeholder={t('categories.categoryNamePlaceholder')}
                       />

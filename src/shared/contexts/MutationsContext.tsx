@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components -- Context exports multiple hooks by design */
+/* oxlint-disable react-refresh/only-export-components -- Context exports multiple hooks by design */
 /**
  * Mutations Context - Provides a unified interface for layout mutations.
  *
@@ -120,7 +120,7 @@ const MutationsContext = createContext<Mutations | null>(null);
 // stale chunk it can transiently resolve to `undefined`; surfacing that as an
 // actionable error beats the cryptic native `TypeError`.
 function requireCommandBus(): CommandBus {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see above: `commandBus` can be undefined at runtime despite its type; the guard is the whole point of this shim
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see above: `commandBus` can be undefined at runtime despite its type; the guard is the whole point of this shim
   if (!commandBus) {
     throw new Error(
       'Command bus unavailable — the app likely loaded a stale build. Reload the page to continue.'

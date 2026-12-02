@@ -150,7 +150,7 @@ export function Grid({
   const [hasEverShownPreview, setHasEverShownPreview] = useState(showIsometricPreview);
   useEffect(() => {
     if (showIsometricPreview && !hasEverShownPreview) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- One-time state sync, only triggers once
+      // oxlint-disable-next-line react-hooks/set-state-in-effect -- One-time state sync, only triggers once
       setHasEverShownPreview(true);
     }
   }, [showIsometricPreview, hasEverShownPreview]);

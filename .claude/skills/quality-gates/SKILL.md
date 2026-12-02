@@ -1,6 +1,6 @@
 ---
 name: quality-gates
-description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom ESLint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("switch on X missing cases", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
+description: Every commit gate and its legitimate unblock — .husky/pre-commit scripts, .claude/hooks PreToolUse blockers, custom lint rules (no-init-time-imported-call, React.lazy ban, GRID_SIZE arithmetic ban), pnpm quality, size-limit budgets. Load when a `git commit` is blocked ("switch on X missing cases", "without justification", "VIOLATION features/A → features/B", "must be in a named folder"), when pnpm run size fails, or before pushing.
 ---
 
 # Quality Gates
@@ -9,7 +9,7 @@ description: Every commit gate and its legitimate unblock — .husky/pre-commit 
 
 - A `git commit` was just blocked and you need the legitimate fix (never `--no-verify`).
 - You are about to push and want to know what pre-commit did NOT check.
-- ESLint rejects code with a project-specific rule (`local/no-init-time-imported-call`, React.lazy ban, GRIDFINITY arithmetic ban).
+- oxlint rejects code with a project-specific rule (`local/no-init-time-imported-call`, React.lazy ban, GRIDFINITY arithmetic ban).
 - `pnpm run size` / CI `size:check` fails a bundle budget.
 
 ## Mental model
@@ -18,7 +18,7 @@ Four independent gate layers; each catches things the others miss:
 
 | Layer                      | Trigger                    | Source of truth                                                                                                                                                                                                                                            |
 | -------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. lint-staged             | any `git commit`           | `package.json` `lint-staged` block (eslint --fix + oxfmt on staged files)                                                                                                                                                                                  |
+| 1. lint-staged             | any `git commit`           | `package.json` `lint-staged` block (oxlint --fix, eslint for the i18n rule, oxfmt on staged files)                                                                                                                                                      |
 | 2. Husky scripts           | any `git commit`           | `.husky/pre-commit` — boundaries:staged, design-system:staged, 3× i18n (+ i18n:unused only if `src/i18n/` staged), exhaustiveness (staged), component-structure; warn-only: missing-tests, readme-reminders                                                |
 | 3. Claude PreToolUse hooks | Claude typing `git commit` | `.claude/settings.json` — blockers (exit 2): `a11y-check.sh`, `suppression-guard.sh`, `dangerous-patterns.sh`, `result-exhaustion-check.sh`, `union-exhaustiveness-check.sh`; warn-only: `coverage-check.sh`, `pre-pr-review.sh` (fires on `gh pr create`) |
 | 4. CI                      | push/PR                    | `.github/workflows/ci.yml` — see the release-and-ci skill                                                                                                                                                                                                  |
@@ -26,29 +26,29 @@ Four independent gate layers; each catches things the others miss:
 Facts that drive everything else:
 
 - **Pre-commit runs neither tsc nor vitest** (`test:affected` is commented out in `.husky/pre-commit`). **knip runs nowhere in CI.** So "hooks passed" ≠ "CI will pass". Before pushing, always run `pnpm run quality` (typecheck + lint + knip) and `pnpm run test:run`.
-- All grep-based gates read `git diff --cached` only. An unstaged fix does not count — `git add` before retrying the commit. One exception: the component-structure sibling-test check looks for the test file on disk, not in the index. Test files (`*.test.*`) are skipped by the hooks and get relaxed ESLint rules.
+- All grep-based gates read `git diff --cached` only. An unstaged fix does not count — `git add` before retrying the commit. One exception: the component-structure sibling-test check looks for the test file on disk, not in the index. Test files (`*.test.*`) are skipped by the hooks and get relaxed lint rules.
 - There is no pre-push hook. Main is protected; everything lands via PR.
 - PostToolUse hooks (`use-shallow-check`, `effect-cleanup-check`, `auto-format`, `geometry-sanity-check`) are informational — they never block, and `post-edit-test.sh` is on disk but not wired, so tests do not auto-run after edits.
 
-## Custom ESLint rules (eslint.config.js)
+## Custom lint rules (.oxlintrc.json)
 
 | Rule                                                                                        | Intent                                                                                                            | Unblock                                                                                                                                                    |
 | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `local/no-init-time-imported-call` (`eslint-rules/no-init-time-imported-call.js`)           | Top-level `const x = fn(importedY)` can capture `undefined` under chunk-level static-import cycles (#1466, #1558) | Lazy singleton: `let cached; export function getX() { return (cached ??= fn(importedY)); }`                                                                |
-| React.lazy ban (`no-restricted-syntax` + `no-restricted-imports`)                           | Raw `lazy()` leaks chunk-load failures to PostHog as unhandled rejections                                         | Use `lazyWithRetry()` from `src/shared/utils/lazyWithRetry.ts`                                                                                             |
+| React.lazy ban (`local/restricted-syntax` + `no-restricted-imports`)                        | Raw `lazy()` leaks chunk-load failures to PostHog as unhandled rejections                                         | Use `lazyWithRetry()` from `src/shared/utils/lazyWithRetry.ts`                                                                                             |
 | `GRIDFINITY.GRID_SIZE` / `GRIDFINITY_SPEC.GRID_SIZE` arithmetic ban                         | Direct math locks to 42mm, ignoring user-configured `gridUnitMm`                                                  | Thread params through `src/features/bin-designer/utils/binDimensions.ts`                                                                                   |
 | `i18next/no-literal-string` (jsx-only, also `title`/`aria-label`/`placeholder`/`alt` attrs) | User-facing strings must go through `t()`                                                                         | Add a key (see i18n-changes skill); legit literals (units, brand names, shortcuts) go in the `words.exclude` list in `eslint.config.js`, not a suppression |
 | `boundaries/dependencies`                                                                   | Feature slices must not import each other                                                                         | See boundary trap below; details in the feature-slices skill                                                                                               |
 
-ESLint flat config **replaces** per-rule values instead of merging: the React.lazy guard is deliberately duplicated into every override block that redefines `no-restricted-syntax`/`no-restricted-imports`. If you edit one copy, edit them all.
+An oxlint override **replaces** a rule's options instead of merging them: the React.lazy guard is deliberately duplicated into every override that redefines `local/restricted-syntax`/`no-restricted-imports`. ESLint runs only `i18next/no-literal-string` (`eslint.config.js`), because that rule needs TypeScript types. If you edit one copy, edit them all.
 
 ## Unblock playbook (symptom → fix)
 
 **"switch on `<Type>` missing cases: ..."** — `scripts/check-union-exhaustiveness.sh` (husky) or `.claude/hooks/union-exhaustiveness-check.sh` tracks hardcoded members of `ValidationReason`, `ToastType`, `LayerViewMode`, `DropTarget`, `EditSource`, `MobileLayersTab`. Add the missing `case`s, or a `default`, or an exhaustive check (the grep accepts `assertNever`, `exhaustive`, or `: never` in the switch body). Adding a new union member? Follow the recipe below — the member lists live in TWO files.
 
-**"Use @ts-expect-error instead of @ts-ignore" / "without justification"** — `.claude/hooks/suppression-guard.sh`. `@ts-ignore` and `@ts-nocheck` are banned outright. Every `@ts-expect-error` / `eslint-disable*` needs a justification matching `TECH-DEBT:`, `#123`, `GH-123`, `TODO(name):`, or `-- reason`. Prefer fixing the error; otherwise: `// @ts-expect-error TECH-DEBT: reason` or `// eslint-disable-next-line rule -- TECH-DEBT: reason`.
+**"Use @ts-expect-error instead of @ts-ignore" / "without justification"** — `.claude/hooks/suppression-guard.sh`. `@ts-ignore` and `@ts-nocheck` are banned outright. Every `@ts-expect-error` / `oxlint-disable*` / `eslint-disable*` needs a justification matching `TECH-DEBT:`, `#123`, `GH-123`, `TODO(name):`, or `-- reason`. Prefer fixing the error; otherwise: `// @ts-expect-error TECH-DEBT: reason` or `// oxlint-disable-next-line rule -- TECH-DEBT: reason`. Only `i18next/no-literal-string` takes `eslint-disable*`: ESLint reports a disable comment that names a rule it does not load.
 
-**"VIOLATION features/A → features/B"** — `scripts/check-module-boundaries.sh --staged`. Move the shared code to `@/shared`, invert the dependency via props, or load the target lazily. The bash script and ESLint disagree: bash allowlists only `design-linking:bin-designer` (barrel import only), while ESLint additionally allows `bin-inspector → design-linking` — that edge works today only because it is a dynamic import, invisible to the bash grep. A static import there passes lint but blocks at commit. A genuinely new integration edge needs BOTH `ALLOWED_CROSS_FEATURE` in `scripts/check-module-boundaries.sh` and the matching rule in `eslint.config.js`.
+**"VIOLATION features/A → features/B"** — `scripts/check-module-boundaries.sh --staged`. Move the shared code to `@/shared`, invert the dependency via props, or load the target lazily. The bash script and oxlint disagree: bash allowlists only `design-linking:bin-designer` (barrel import only), while oxlint additionally allows `bin-inspector → design-linking` — that edge works today only because it is a dynamic import, invisible to the bash grep. A static import there passes lint but blocks at commit. A genuinely new integration edge needs BOTH `ALLOWED_CROSS_FEATURE` in `scripts/check-module-boundaries.sh` and the matching policy in `.oxlintrc.json`.
 
 **"must be in a named folder" / missing sibling test** — `scripts/check-component-structure.sh` (blocking, exit 1): any staged uppercase-named `.tsx`/`.ts` under `src/**/components/` must live at `components/<Name>/<Name>.tsx` with a sibling `components/<Name>/<Name>.test.ts(x)` existing on disk when you commit (create it alongside the component — conventionally in the same commit). Lowercase basenames, `index`/`types`/`constants`, and `__tests__/` are exempt.
 
@@ -95,7 +95,7 @@ None of the four gate layers assert these; they recur as user-reported bugs beca
 ## Verification
 
 ```bash
-pnpm run quality                              # tsc -b --noEmit + eslint + knip (the only place knip runs)
+pnpm run quality                              # tsc -b --noEmit + oxlint + eslint + knip (the only place knip runs)
 pnpm run test:run                             # pre-commit never runs tests; see the testing skill
 pnpm run check:exhaustiveness --all           # what CI's Quality job runs
 pnpm run check:boundaries                     # full scan (pre-commit uses --staged)
@@ -103,7 +103,7 @@ pnpm run check:component-structure
 pnpm run build && pnpm run size               # bundle budgets
 ```
 
-Run `pnpm run lint`, never raw `eslint` — the script bakes in `NODE_OPTIONS=--max-old-space-size=8192` and caching; raw invocations can OOM. Note `lint-staged` runs `eslint --fix` per staged file first; anything it cannot autofix aborts the commit before the other gates even run.
+Run `pnpm run lint`, never raw `eslint`: the script runs oxlint, then ESLint with `NODE_OPTIONS=--max-old-space-size=8192` and its cache. Note `lint-staged` runs `oxlint --fix` per staged file first; anything it cannot autofix aborts the commit before the other gates even run.
 
 ## Traps
 

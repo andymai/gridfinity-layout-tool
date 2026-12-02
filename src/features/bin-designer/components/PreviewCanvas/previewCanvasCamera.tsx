@@ -1,4 +1,4 @@
-/* eslint-disable react-refresh/only-export-components -- usePresetTransition (hook) is co-located with the camera components it's paired with */
+/* oxlint-disable react-refresh/only-export-components -- usePresetTransition (hook) is co-located with the camera components it's paired with */
 
 /**
  * Auto-frame and preset transitions branch on the active camera type:

@@ -82,7 +82,7 @@ function getDomainDistribution(bins: Bin[]): Map<LabelDomain | 'unknown', number
   const distribution = new Map<LabelDomain | 'unknown', number>();
 
   for (const bin of getGridBins(bins)) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     if (!bin.label?.trim()) continue;
 
     const labelData = processLabel(bin.label);
@@ -337,7 +337,7 @@ export function clearLabelSizesCache(): void {
  * and capping at MAX_SIZES_PER_LABEL.
  */
 function addSizeToLabel(data: Record<string, string[]>, labelHash: string, size: string): void {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- labelHash may not exist in data from storage
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- labelHash may not exist in data from storage
   if (!data[labelHash]) {
     data[labelHash] = [];
   }
@@ -403,7 +403,7 @@ export function getLabelSizeConsistency(
   const gridBins = getGridBins(layout.bins);
 
   for (const bin of gridBins) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     if (!bin.label?.trim()) continue;
 
     const labelData = processLabel(bin.label);
@@ -411,7 +411,7 @@ export function getLabelSizeConsistency(
     processedHashes.add(labelData.hash);
 
     const currentSize = `${bin.width}x${bin.depth}x${bin.height}`;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stored[hash] can be undefined for new labels
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stored[hash] can be undefined for new labels
     const historicalSizes = stored[labelData.hash] || [];
 
     // Combine current with historical (deduplicated)

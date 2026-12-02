@@ -185,7 +185,7 @@ export async function loadBrepkit(): Promise<WasmLoadResult> {
   brepkitModule = bkw;
   const kernel = new bkw.BrepKernel();
   // BrepkitAdapter accepts KernelInstance (typed as `any` in brepjs)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
   const adapter = new BrepkitAdapter(kernel as any);
   registerKernel('brepkit', adapter);
   bkw.clearLastPanicMessage?.();
@@ -213,7 +213,7 @@ export async function loadBrepkit(): Promise<WasmLoadResult> {
 export function recoverBrepkitKernel(): boolean {
   if (!brepkitModule) return false;
   const kernel = new brepkitModule.BrepKernel();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
   registerKernel('brepkit', new BrepkitAdapter(kernel as any));
   brepkitModule.clearLastPanicMessage?.();
   return true;

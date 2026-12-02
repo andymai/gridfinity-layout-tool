@@ -375,7 +375,7 @@ export function getPatternDescriptors(
   const wallPattern = params.wallPattern as typeof params.wallPattern | undefined;
 
   // No pattern config, disabled, or no pattern type = solid walls (no pattern)
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for old data
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for old data
   if (!wallPattern?.enabled || wallPattern.pattern === undefined) {
     return null;
   }

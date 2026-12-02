@@ -346,7 +346,7 @@ describe('PUT', () => {
     // Control chars stripped, trimmed, truncated to MAX_NAME_LENGTH (100).
     expect(body.envelope.design.name.length).toBe(100);
     expect(body.envelope.design.name.startsWith('helloworld')).toBe(true);
-    // eslint-disable-next-line no-control-regex
+    // oxlint-disable-next-line no-control-regex
     expect(body.envelope.design.name).not.toMatch(/[\x00-\x1F\x7F]/);
   });
 

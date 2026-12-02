@@ -79,6 +79,6 @@ const COMMAND_PROFILES: Readonly<Record<CommandType, MiddlewareProfile>> = {
 
 /** Look up middleware flags for a command type. Defaults to domain profile. */
 export function getMiddlewareFlags(type: CommandType): MiddlewareFlags {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Records are typed exhaustively but tests exercise the runtime fallback with unregistered command types
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- Records are typed exhaustively but tests exercise the runtime fallback with unregistered command types
   return PROFILES[COMMAND_PROFILES[type]] ?? PROFILES.domain;
 }

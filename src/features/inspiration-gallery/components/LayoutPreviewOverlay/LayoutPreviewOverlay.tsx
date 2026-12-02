@@ -78,7 +78,7 @@ export function LayoutPreviewOverlay({
       <div className="absolute inset-0 bg-black/70" aria-hidden="true" />
 
       {/* Preview panel */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
       <div
         className={`
           relative bg-surface-elevated rounded-xl shadow-2xl

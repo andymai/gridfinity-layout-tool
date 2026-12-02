@@ -181,7 +181,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
         <TabletPanelOverlay isOpen={open} onClose={close} side="right">
           {open && (
             // Keys in the dialog stay out of the editor shortcuts, as in a design-system dialog.
-            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
+            // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- see the key note above
             <div
               ref={overlayRef}
               role="dialog"

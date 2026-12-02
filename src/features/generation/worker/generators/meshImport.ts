@@ -80,7 +80,7 @@ function sanitizeName(fileName: string): string {
   return (
     fileName
       .replace(/\.(stl)$/i, '')
-      // eslint-disable-next-line no-control-regex -- strip control chars from user file names
+      // oxlint-disable-next-line no-control-regex -- strip control chars from user file names
       .replace(/[\x00-\x1f\x7f]/g, '')
       .trim()
       .slice(0, 64) || 'imported-mesh'

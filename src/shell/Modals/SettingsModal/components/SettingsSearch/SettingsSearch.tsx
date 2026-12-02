@@ -114,7 +114,7 @@ export function SettingsSearch({ query, onQueryChange }: SettingsSearchProps) {
             className="absolute inset-x-0 top-full z-10 mt-1 max-h-72 overflow-y-auto rounded-lg border border-stroke bg-surface-secondary py-1 shadow-xl scrollbar-thin"
           >
             {results.map((result, index) => (
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard is handled on the combobox input (Arrow/Enter), options aren't individually focusable
+              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard is handled on the combobox input (Arrow/Enter), options aren't individually focusable
               <div
                 key={`${result.tabId}:${result.id}`}
                 id={`${listboxId}-opt-${index}`}

@@ -52,7 +52,7 @@ function probe(): WebGLDetectionResult {
   try {
     // A working context returns a (truthy) precision descriptor; a broken one
     // returns null, and a non-conforming/mocked context omits the method.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for non-browser/mocked contexts
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for non-browser/mocked contexts
     precisionOk = Boolean(gl.getShaderPrecisionFormat?.(gl.VERTEX_SHADER, gl.HIGH_FLOAT));
   } catch {
     precisionOk = false;
@@ -74,7 +74,7 @@ function probe(): WebGLDetectionResult {
  * mock (and any non-conforming context) may omit it — guard at runtime.
  */
 function releaseProbeContext(gl: WebGLRenderingContext | WebGL2RenderingContext): void {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for non-browser/mocked contexts
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for non-browser/mocked contexts
   gl.getExtension?.('WEBGL_lose_context')?.loseContext();
 }
 

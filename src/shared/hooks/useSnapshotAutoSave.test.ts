@@ -11,7 +11,7 @@ import type { Snapshot } from '@/core/types';
 
 // Mock scheduleIdleCallback to execute immediately
 vi.mock('@/shared/utils', async (importOriginal) => {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-imports -- dynamic import required in mock factory
+  // oxlint-disable-next-line @typescript-eslint/consistent-type-imports -- dynamic import required in mock factory
   const actual = await importOriginal<typeof import('@/shared/utils')>();
   return {
     ...actual,

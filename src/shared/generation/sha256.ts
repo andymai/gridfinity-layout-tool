@@ -84,7 +84,7 @@ export function sha256(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
 /** Lowercase hex SHA-256 of `bytes`. */
 export async function sha256Hex(bytes: Uint8Array<ArrayBuffer>): Promise<string> {
   const subtle = globalThis.crypto.subtle;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing outside a secure context
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- missing outside a secure context
   const digest = subtle ? new Uint8Array(await subtle.digest('SHA-256', bytes)) : sha256(bytes);
   return Array.from(digest, (b) => b.toString(16).padStart(2, '0')).join('');
 }

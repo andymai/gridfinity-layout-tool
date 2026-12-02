@@ -242,7 +242,7 @@ function SidePanelRoot({
       >
         {/* ARIA window-splitter pattern: a focusable separator IS the
             interactive element here, which jsx-a11y's heuristics don't model. */}
-        {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- ARIA window-splitter: the focusable separator IS the interactive element, which these heuristics cannot model */}
+        {/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex -- ARIA window-splitter: the focusable separator IS the interactive element, which these heuristics cannot model */}
         <div
           className={cn(
             'group absolute inset-y-0 z-10 w-2 cursor-col-resize select-none',
@@ -259,7 +259,7 @@ function SidePanelRoot({
           aria-valuemin={minWidth}
           aria-valuemax={maxWidth}
         >
-          {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
+          {/* oxlint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
           <div
             className={cn(
               'absolute inset-y-0 w-px bg-transparent transition-colors group-hover:bg-accent/60 group-focus-visible:bg-accent',

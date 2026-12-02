@@ -187,7 +187,7 @@ function LiveblocksCollabProvider({ shareId, children }: CollabProviderProps) {
       },
     };
     return { copySave: save, initialStorage: storage };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Intentional: the layout as the room is entered, not on every change
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Intentional: the layout as the room is entered, not on every change
   }, [roomId]);
 
   return (

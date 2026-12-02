@@ -179,7 +179,7 @@ export function CommandPalette({
               onValueChange={setSearchValue}
               placeholder={t('commandPalette.placeholder')}
               className="flex-1 py-3.5 text-lg bg-transparent text-content placeholder:text-content-tertiary outline-none"
-              // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+              // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
               autoFocus
             />
             <Kbd variant="keycap" className="hidden sm:inline-flex">

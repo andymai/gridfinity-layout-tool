@@ -376,7 +376,7 @@ export function useBaseplateGeneration(): void {
             uniqueResults = [];
             for (let i = 0; i < uniqueParams.length; i++) {
               setSplitProgress({ current: i + 1, total: uniqueCount });
-              // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- re-check between async iterations
+              // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- re-check between async iterations
               if (bridge.isDestroyed || generationEpochRef.current !== epoch) return;
 
               const result = await bridge.generateBaseplate(uniqueParams[i], NO_OP_PROGRESS);
@@ -411,7 +411,7 @@ export function useBaseplateGeneration(): void {
         if (tiling.margins.length > 0) {
           const railEntries: MarginMeshEntry[] = [];
           for (const margin of tiling.margins) {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- re-check between async iterations
+            // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- re-check between async iterations
             if (bridge.isDestroyed || generationEpochRef.current !== epoch) return;
             const railResult = await bridge.generateMargin(fullParams, margin);
             if (generationEpochRef.current !== epoch) return;

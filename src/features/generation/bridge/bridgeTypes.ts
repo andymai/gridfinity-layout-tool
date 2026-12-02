@@ -146,7 +146,7 @@ export interface PendingExport<T> {
  * Each slot resolves a different result type, so the stored `PendingExport<T>`
  * is heterogeneous; per-slot type safety is enforced at each call site.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous T per slot; type safety enforced at each call site
+// oxlint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous T per slot; type safety enforced at each call site
 export type PendingExportMap = Map<ExportSlot, PendingExport<any>>;
 
 /**

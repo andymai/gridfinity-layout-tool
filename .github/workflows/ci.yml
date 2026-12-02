@@ -513,16 +513,15 @@ jobs:
       # script is load-bearing too: a fresh checkout rewrites every mtime, so the
       # default metadata strategy would discard a restored cache.
       #
-      # eslint-rules/ is in the key because ESLint caches results, not the rules
-      # that produced them, so a rule edited against a warm cache reports a stale
-      # pass.
+      # ESLint runs only the i18n rule, which lives in a package, so the lockfile
+      # covers it. oxlint keeps no cache and lints the whole tree in seconds.
       - name: Restore ESLint cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: node_modules/.cache/eslint
-          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'eslint-rules/**', 'pnpm-lock.yaml') }}-${{ github.sha }}
+          key: eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'pnpm-lock.yaml') }}-${{ github.sha }}
           restore-keys: |
-            eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'eslint-rules/**', 'pnpm-lock.yaml') }}-
+            eslint-${{ runner.os }}-${{ hashFiles('eslint.config.js', 'pnpm-lock.yaml') }}-
 
       - name: Generate the agent server bundle
         # api/lib/agent imports it, and type-aware lint rules read its types.

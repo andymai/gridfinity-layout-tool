@@ -100,7 +100,7 @@ export function CreateDesignDialog() {
       onClick={handleCancel}
       role="presentation"
     >
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- stopPropagation prevents backdrop dismiss */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -131,7 +131,7 @@ export function CreateDesignDialog() {
                 placeholder={t('designLinking.createDialog.namePlaceholder')}
                 wrapperClassName="flex-1"
                 maxLength={64}
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                 autoFocus
               />
               {binLabel && (

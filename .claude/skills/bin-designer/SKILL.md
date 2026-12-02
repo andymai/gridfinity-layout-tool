@@ -280,7 +280,7 @@ over the live one, under a `DisplayedDesignProvider`. Four rules hold it:
 
 1. The canvas folders and their hooks read the design through
    `useDisplayedDesigner` or `useGetDisplayed` (`store/displayedDesign.ts`).
-   ESLint refuses `useDesignerStore` there, because a direct read draws the
+   oxlint refuses `useDesignerStore` there, because a direct read draws the
    live design in the preview.
 2. A preview writes nothing to the designer store. Its build result goes to
    `store/designPreview.ts`, never through `setGenerationResult`.

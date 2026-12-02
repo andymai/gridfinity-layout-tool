@@ -253,7 +253,7 @@ export async function saveLibrary(library: LayoutLibrary): Promise<Result<void, 
  * Returns null if the library is structurally invalid or has no entries.
  */
 function validateLibraryStructure(parsed: LayoutLibrary): LayoutLibrary | null {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validate structure from storage
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- validate structure from storage
   if (!parsed.version || !parsed.activeLayoutId || !Array.isArray(parsed.entries)) {
     console.warn('Invalid library format');
     return null;

@@ -91,7 +91,7 @@ async function recoverBrepkitKernel(): Promise<void> {
   const { registerKernel, BrepkitAdapter } = await import('brepjs');
   const brepkitWasm = await import('brepkit-wasm');
   const kernel = new brepkitWasm.BrepKernel();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
+  // oxlint-disable-next-line @typescript-eslint/no-explicit-any -- KernelInstance is typed as any in brepjs
   registerKernel('brepkit', new BrepkitAdapter(kernel as any));
   clearLastPanicMessage?.();
   poisoned = false;

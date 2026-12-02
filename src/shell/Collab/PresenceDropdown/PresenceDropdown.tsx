@@ -80,7 +80,7 @@ export function PresenceDropdown({
   useLayoutEffect(() => {
     const newPosition = calculatePosition();
     if (newPosition) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement requires setState in useLayoutEffect
+      // oxlint-disable-next-line react-hooks/set-state-in-effect -- DOM measurement requires setState in useLayoutEffect
       setPosition(newPosition);
     }
   }, [calculatePosition]);

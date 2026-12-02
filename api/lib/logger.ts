@@ -20,8 +20,7 @@ function log(level: LogLevel, message: string, context?: Record<string, unknown>
   } else if (level === 'warn') {
     console.warn(output);
   } else {
-    // console.log is not in the ESLint allow-list (warn/error are); disable for logger internals only
-    // eslint-disable-next-line no-console
+    // oxlint-disable-next-line no-console -- the logger writes info lines to stdout; the lint allow-list has only warn and error
     console.log(output);
   }
   try {

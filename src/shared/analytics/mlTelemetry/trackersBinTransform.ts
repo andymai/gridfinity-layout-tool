@@ -89,7 +89,7 @@ export function trackBinDeletion(
   const layerIndex = layout.layers.findIndex((l) => l.id === bin.layerId);
 
   let labelDomain: string | null = null;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
   if (bin.label?.trim()) {
     const labelData = processLabel(bin.label);
     labelDomain = labelData.domain;
@@ -115,7 +115,7 @@ export function trackBinDeletion(
     creationRecord &&
     ageMs !== null &&
     ageMs < ABANDONED_THRESHOLD_MS &&
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     !bin.label?.trim() &&
     batchSize === 1
   ) {
@@ -137,7 +137,7 @@ export function trackBinDeletion(
     bin_size: `${bin.width}x${bin.depth}x${bin.height}`,
     position: `${bin.x},${bin.y}`,
     layer_index: layerIndex >= 0 ? layerIndex : 0,
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- label can be undefined at runtime despite types
     had_label: Boolean(bin.label?.trim()),
     label_domain: labelDomain,
     age_ms: ageMs,

@@ -5,7 +5,7 @@
  */
 import { inRange, isNumber, isObject, isString } from './validationUtils.js';
 
-// eslint-disable-next-line no-control-regex -- reject control chars in user-supplied keys and sizes
+// oxlint-disable-next-line no-control-regex -- reject control chars in user-supplied keys and sizes
 const CONTROL_CHARS_REGEX = /[\u0000-\u001F\u007F]/;
 
 /** MIRROR: `TOOL_FAMILY_IDS`, `TOOL_UNITS`, `TOOL_SET_STYLES` and `TOOL_SET_LIMITS` in `src/shared/types/toolSet.ts`. */

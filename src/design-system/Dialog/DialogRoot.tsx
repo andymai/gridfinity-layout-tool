@@ -361,7 +361,7 @@ export function DialogRoot({
       />
 
       {/* Content */}
-      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keys in the dialog stay out of the editor shortcuts */}
       <div
         ref={contentRef}
         role="dialog"

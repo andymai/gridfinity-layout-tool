@@ -46,7 +46,7 @@ function onEnter(commit: () => void) {
   return (e: KeyboardEvent<HTMLInputElement>) => {
     // The Enter that confirms an IME candidate is not a commit. Safari reports
     // it with keyCode 229 and isComposing already false.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- no standard replacement for the 229 signal
+    // oxlint-disable-next-line @typescript-eslint/no-deprecated -- no standard replacement for the 229 signal
     const composing = e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229;
     if (e.key !== 'Enter' || composing) return;
     e.preventDefault();

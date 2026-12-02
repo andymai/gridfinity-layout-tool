@@ -204,7 +204,7 @@ export function useInterpolatedPresence(
   return useMemo(() => {
     const result = new Map<number, InterpolatedPosition>();
 
-    // eslint-disable-next-line react-hooks/refs -- See note above: read is gated by updateTrigger and runs in the same render the RAF loop scheduled.
+    // oxlint-disable-next-line react-hooks/refs -- See note above: read is gated by updateTrigger and runs in the same render the RAF loop scheduled.
     for (const [id, state] of stateRef.current.entries()) {
       result.set(id, {
         x: state.current.x,
@@ -215,6 +215,6 @@ export function useInterpolatedPresence(
     }
 
     return result;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- Re-run only when forceUpdate triggers via updateTrigger counter
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- Re-run only when forceUpdate triggers via updateTrigger counter
   }, [updateTrigger]);
 }

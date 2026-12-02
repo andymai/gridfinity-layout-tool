@@ -97,7 +97,7 @@ export const moveBinFromStaging = defineCommand({
     // Defensive: height is always populated by the v2 handler, but the
     // event-payload type marks it optional for v1-replay back-compat.
     // Don't assume the field is present on a future replay path.
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see comment
+    // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see comment
     if (event.payload.height !== undefined) {
       bin.height = event.payload.height;
     }

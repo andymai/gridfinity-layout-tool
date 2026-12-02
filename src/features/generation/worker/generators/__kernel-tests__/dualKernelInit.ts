@@ -49,7 +49,7 @@ export interface RawBrepkitKernel {
 
 /** Get the raw brepkit kernel, typed for direct BREP queries. */
 export function getRawBrepkitKernel(): RawBrepkitKernel {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-return -- KernelInstance is typed as any in brepjs
+  // oxlint-disable-next-line @typescript-eslint/no-unsafe-return -- KernelInstance is typed as any in brepjs
   return getKernel('brepkit').oc;
 }
 

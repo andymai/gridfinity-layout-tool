@@ -12,7 +12,7 @@ import type {
 } from '@/shared/types/bin';
 
 /** Characters not allowed in filenames (replaced with underscore) */
-// eslint-disable-next-line no-control-regex -- Intentionally matching control chars for filename sanitization
+// oxlint-disable-next-line no-control-regex -- Intentionally matching control chars for filename sanitization
 const UNSAFE_CHARS = /[<>:"/\\|?*\x00-\x1f]/g;
 
 function sanitizeFileName(name: string): string {

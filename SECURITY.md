@@ -75,12 +75,12 @@ backport below 5.0.8) and the blocking scan stayed red. Rather than carry a red
 `main` until the upstream range correction (github/advisory-database#8877) lands
 — or suppress the finding, which this policy forbids — this change retires the
 last `minimatch@3` consumers so the tree moves to the advisory's own
-declared-fixed version. The two holdouts, `eslint-plugin-jsx-a11y` and
-`@ts-morph/common` (pinned in by `@vercel/node` → `@vercel/static-config` →
-`ts-morph@12`, so not upgradable), called minimatch's default export, which
-`minimatch@10`'s CJS build does not define. Both are [patched](patches/) to
-import the named `minimatch` export (the same change upstream would make; both
-target versions are frozen, so the patches won't rot), then routed to
+declared-fixed version. The holdout, `@ts-morph/common` (pinned in by
+`@vercel/node` → `@vercel/static-config` → `ts-morph@12`, so not upgradable),
+called minimatch's default export, which `minimatch@10`'s CJS build does not
+define. It is [patched](patches/) to import the named `minimatch` export (the
+same change upstream would make; the target version is frozen, so the patch
+won't rot), then routed to
 `minimatch@10` via `overrides`. That pulls `brace-expansion@5.0.8` and drops
 `minimatch@3` and `brace-expansion@1.x` from the tree entirely, so the scan goes
 green on the version the advisory itself names as fixed.

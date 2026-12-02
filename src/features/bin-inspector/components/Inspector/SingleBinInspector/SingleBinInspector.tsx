@@ -36,6 +36,7 @@ const BinSizeSuggestion = lazyWithRetry(() =>
 );
 
 const LinkedDesignSection = lazyWithRetry(() =>
+  // oxlint-disable-next-line no-restricted-imports -- the barrel would put all of design-linking in this lazy chunk
   import('@/features/design-linking/components/LinkedDesignSection').then(
     namedExport('LinkedDesignSection')
   )

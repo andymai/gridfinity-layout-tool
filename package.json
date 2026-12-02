@@ -34,8 +34,8 @@
     "build:en-locale": "tsx scripts/build-en-locale.ts",
     "build:agent-server": "tsx scripts/build-agent-server.ts",
     "build:agent-skill": "pnpm run build:agent-server && tsx scripts/build-agent-skill.ts",
-    "lint": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
-    "lint:fix": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --fix --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
+    "lint": "oxlint && NODE_OPTIONS=--max-old-space-size=8192 eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
+    "lint:fix": "oxlint --fix && NODE_OPTIONS=--max-old-space-size=8192 eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "format": "oxfmt \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{json,md}\"",
     "format:check": "oxfmt --check \"src/**/*.{ts,tsx,css}\" \"e2e/**/*.ts\" \"*.{json,md}\"",
     "preview": "vite preview",
@@ -177,7 +177,8 @@
   },
   "lint-staged": {
     "*.{ts,tsx}": [
-      "eslint --fix",
+      "oxlint --fix --no-error-on-unmatched-pattern",
+      "eslint --no-warn-ignored",
       "oxfmt --no-error-on-unmatched-pattern"
     ],
     "*.{json,md,yml,yaml}": [
@@ -186,8 +187,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@eslint/compat": "^2.1.1",
-    "@eslint/js": "^10.0.1",
     "@playwright/experimental-ct-react": "^1.61.0",
     "@playwright/test": "^1.61.0",
     "@posthog/cli": "~0.20.1",
@@ -216,11 +215,7 @@
     "eslint-import-resolver-typescript": "^4.4.5",
     "eslint-plugin-boundaries": "^7.2.0",
     "eslint-plugin-i18next": "^6.1.5",
-    "eslint-plugin-jsx-a11y": "^6.10.2",
-    "eslint-plugin-react-hooks": "~7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.8",
     "fake-indexeddb": "^6.2.8",
-    "globals": "^17.14.0",
     "gltf-pipeline": "^4.3.1",
     "husky": "^9.1.7",
     "js-yaml": "^5.5.0",
@@ -228,6 +223,8 @@
     "knip": "^6.48.0",
     "lint-staged": "^17.6.2",
     "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2008",
     "path-to-regexp": "6.3.0",
     "postcss": "^8.5.33",
     "rolldown": "1.3.3",

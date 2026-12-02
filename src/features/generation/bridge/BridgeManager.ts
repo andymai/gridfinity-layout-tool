@@ -66,7 +66,7 @@ export class BridgeManager {
         // `refresh()` or the idle timer retired the awaited bridge mid-init.
         // Whatever holds the slot now is another caller's live worker, so
         // join it rather than tear it down.
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the narrowing from before the await does not survive refresh()/release()
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the narrowing from before the await does not survive refresh()/release()
         if (this.bridge) return this.acquire();
         throw error;
       }
@@ -125,7 +125,7 @@ export class BridgeManager {
       // null so callers silently fall back to exact-only (matches the contract).
       this.previewRefCount = Math.max(0, this.previewRefCount - 1);
       if (this.previewBridge !== bridge) {
-        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the narrowing from before the await does not survive releasePreview()
+        // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the narrowing from before the await does not survive releasePreview()
         return this.previewBridge ? this.acquirePreview() : null;
       }
       bridge.destroy();

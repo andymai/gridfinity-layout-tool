@@ -58,7 +58,7 @@ description: 'Zustand stores (src/core/store/) and the CQRS v2 pipeline (src/cor
 
 ## Recipe: add a Zustand store
 
-1. Create `src/core/store/<name>.ts`. Initial state MUST be a pure literal with zero imported function calls — Zustand creators run at module init and chunk-level static-import cycles leave imported bindings undefined (#1466; enforced partially by eslint `local/no-init-time-imported-call`). Cast branded literals directly; hydrate real data from `src/main.tsx` like `initLibrary`/`importLayout`. Model: `PLACEHOLDER_LAYOUT` in `src/core/store/layout/index.ts`.
+1. Create `src/core/store/<name>.ts`. Initial state MUST be a pure literal with zero imported function calls — Zustand creators run at module init and chunk-level static-import cycles leave imported bindings undefined (#1466; enforced partially by oxlint `local/no-init-time-imported-call`). Cast branded literals directly; hydrate real data from `src/main.tsx` like `initLibrary`/`importLayout`. Model: `PLACEHOLDER_LAYOUT` in `src/core/store/layout/index.ts`.
 2. Export `use<Name>Store` plus an `INITIAL_<NAME>_STATE` constant for test resets (see `src/core/store/selection.ts`); re-export from `src/core/store/index.ts`. There is no `zustand/persist` anywhere — persist manually (localStorage like `settings.ts`, or IndexedDB via storage facade).
 3. Wrap object-returning selectors in `useShallow`; put shared derived hooks in `src/core/store/selectors.ts` only when used 3+ times (guidelines in its header).
 

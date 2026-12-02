@@ -24,13 +24,13 @@ export function loggingMiddleware(
 
   if (isOk(result)) {
     const eventTypes = result.value.events.map((e) => e.type);
-    // eslint-disable-next-line no-console -- Dev-only debug logging for CQRS pipeline
+    // oxlint-disable-next-line no-console -- Dev-only debug logging for CQRS pipeline
     console.debug(
       `[CQRS] ${command.type} → ${eventTypes.length} event(s) [${duration.toFixed(1)}ms]`,
       { command: command.payload, events: eventTypes }
     );
   } else {
-    // eslint-disable-next-line no-console -- Dev-only debug logging for CQRS pipeline
+    // oxlint-disable-next-line no-console -- Dev-only debug logging for CQRS pipeline
     console.debug(`[CQRS] ${command.type} FAILED [${duration.toFixed(1)}ms]`, {
       error: result.error,
     });

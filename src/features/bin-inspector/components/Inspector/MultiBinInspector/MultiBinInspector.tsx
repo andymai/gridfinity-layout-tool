@@ -14,6 +14,7 @@ import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 // Lazy, matching SingleBinInspector's linked-design section: the dialog pulls
 // in the whole merge planner and most selections never open it.
 const MakeBentoDialog = lazyWithRetry(() =>
+  // oxlint-disable-next-line no-restricted-imports -- the barrel would put all of design-linking in this lazy chunk
   import('@/features/design-linking/components/Dialogs/MakeBentoDialog').then(
     namedExport('MakeBentoDialog')
   )
@@ -263,7 +264,7 @@ export function MultiBinInspector({ inspector, variant, onClose }: MultiBinInspe
                 placeholder={t('inspector.customProps.multiKeyPlaceholder')}
                 aria-label={t('inspector.customProps.multiKeyPlaceholder')}
                 list="property-key-suggestions"
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
+                // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                 autoFocus
               />
               <datalist id="property-key-suggestions">

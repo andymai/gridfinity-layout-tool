@@ -166,7 +166,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     // already false. The Escape that cancels a composition stops here, so a
     // window listener (a bottom sheet closes on Escape) never sees it, but it is
     // not prevented: the IME needs it.
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- no standard replacement for the 229 signal
+    // oxlint-disable-next-line @typescript-eslint/no-deprecated -- no standard replacement for the 229 signal
     if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) {
       if (e.key === 'Escape') e.stopPropagation();
       return;
@@ -282,7 +282,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             {options.map((option, index) => {
               const active = index === activeIndex;
               return (
-                // eslint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard handled on the combobox input (Arrow/Enter), options aren't individually focusable
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- listbox option; keyboard handled on the combobox input (Arrow/Enter), options aren't individually focusable
                 <div
                   key={`${option.value}-${index}`}
                   id={`${listboxId}-opt-${index}`}

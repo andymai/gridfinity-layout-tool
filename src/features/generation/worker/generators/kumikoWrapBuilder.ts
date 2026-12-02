@@ -108,7 +108,7 @@ function clipDescriptorFor(
 /** Resolve the wrapped-lattice calculator for the current params, if any. */
 export function resolveKumikoCalculator(params: BinParams): WrappedLatticeCalculator | null {
   const wallPattern = params.wallPattern as typeof params.wallPattern | undefined;
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for old saved data
+  // oxlint-disable-next-line @typescript-eslint/no-unnecessary-condition -- runtime guard for old saved data
   if (!wallPattern?.enabled || wallPattern.pattern === undefined) return null;
   if (!(wallPattern.pattern in PATTERN_REGISTRY)) return null;
   const scale = wallPattern.scale ?? DEFAULT_PATTERN_SCALE;
