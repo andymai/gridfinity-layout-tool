@@ -45,8 +45,7 @@ vi.mock('../generators/binGenerator', () => ({
 
 vi.mock('../generators/lidOrchestrator', async (importOriginal) => ({
   ...(await importOriginal<typeof LidOrchestrator>()),
-  exportLid: vi.fn(),
-  exportStackPlate: vi.fn(async () => null),
+  exportLidPieces: vi.fn(),
 }));
 
 vi.mock('../generators/detachableFeetOrchestrator', async (importOriginal) => ({
@@ -55,7 +54,7 @@ vi.mock('../generators/detachableFeetOrchestrator', async (importOriginal) => ({
 }));
 
 import { exportBin } from '../generators/binGenerator';
-import { exportLid } from '../generators/lidOrchestrator';
+import { exportLidPieces } from '../generators/lidOrchestrator';
 import { exportDetachableFeet } from '../generators/detachableFeetOrchestrator';
 import { handleExportCombined } from './exportHandler';
 
@@ -83,10 +82,9 @@ describe('handleExportCombined on a kernel that runs out of memory', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     outcome.current = null;
-    vi.mocked(exportLid).mockResolvedValue({
-      data: new ArrayBuffer(4),
-      fileName: 'lid.stl',
-      faceGroups: lidFaceGroups,
+    vi.mocked(exportLidPieces).mockResolvedValue({
+      pieces: [{ data: new ArrayBuffer(4), label: 'lid' }],
+      lidFaceGroups,
     });
     vi.mocked(exportDetachableFeet).mockResolvedValue({
       data: new ArrayBuffer(4),
@@ -100,7 +98,7 @@ describe('handleExportCombined on a kernel that runs out of memory', () => {
   });
 
   it('sends back the bin and the parts left when a part runs out of memory', async () => {
-    vi.mocked(exportLid).mockRejectedValue(OUT_OF_MEMORY);
+    vi.mocked(exportLidPieces).mockRejectedValue(OUT_OF_MEMORY);
 
     await combined();
 
@@ -114,7 +112,7 @@ describe('handleExportCombined on a kernel that runs out of memory', () => {
 
   it('reports any other failure on a part as an error', async () => {
     const failure = new Error('BRep boolean operation failed');
-    vi.mocked(exportLid).mockRejectedValue(failure);
+    vi.mocked(exportLidPieces).mockRejectedValue(failure);
 
     await combined();
 

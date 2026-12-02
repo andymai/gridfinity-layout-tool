@@ -42,21 +42,18 @@ async function exportLabeledParts(
 export type FlatPartJointRules = Pick<FlatSplitPlan, 'plateZ' | 'edgeInsetMm'>;
 
 /**
- * Cut `solid` for `fit`'s bed and export its parts. Consumes `solid`. Null
- * when it fits whole or the cut failed, so the caller exports the whole part
- * from a new solid.
+ * Cut `solid` for `fit`'s bed and export its parts, which consumes it. Null
+ * when it fits whole or the cut failed: the solid then stays with the caller,
+ * which exports it whole.
  */
-export async function exportFlatPartForBed(
+async function cutForBed(
   solid: Shape3D,
   fit: DividerBedFit,
   rules: FlatPartJointRules,
   options: FlatPartExportOptions
 ): Promise<CombinedExportPiece[] | null> {
   const seams = planSeamsForSolid(solid, fit);
-  if (seams.x.length === 0 && seams.y.length === 0) {
-    solid.delete();
-    return null;
-  }
+  if (seams.x.length === 0 && seams.y.length === 0) return null;
   const split = splitFlatPart(solid, {
     ...rules,
     seamsX: seams.x,
@@ -64,8 +61,7 @@ export async function exportFlatPartForBed(
     nozzleSizeMm: fit.nozzleSizeMm,
   });
   if (!isOk(split)) {
-    solid.delete();
-    logger.warn('[exportFlatPartForBed] part left whole', {
+    logger.warn('[cutForBed] part left whole', {
       label: options.label,
       error: split.error.message,
     });
@@ -81,5 +77,48 @@ export async function exportFlatPartForBed(
     return await exportLabeledParts(parts, options);
   } finally {
     for (const shape of [...parts, ...pending]) shape.delete();
+  }
+}
+
+export type BedExport<T> = { readonly parts: CombinedExportPiece[] } | { readonly whole: T };
+
+/**
+ * Export `solid` as jointed parts for `fit`'s bed, or through `whole` when
+ * there is no bed, it fits, or the cut failed. One build serves both, and
+ * `solid` is consumed either way: `whole` takes it over.
+ */
+export async function exportForBed<T>(
+  solid: Shape3D,
+  fit: DividerBedFit | undefined,
+  rules: FlatPartJointRules,
+  options: FlatPartExportOptions,
+  whole: (solid: Shape3D) => Promise<T>
+): Promise<BedExport<T>> {
+  let parts: CombinedExportPiece[] | null;
+  try {
+    parts = fit ? await cutForBed(solid, fit, rules, options) : null;
+  } catch (e) {
+    solid.delete();
+    throw e;
+  }
+  return parts ? { parts } : { whole: await whole(solid) };
+}
+
+/** Write `solid` as the one piece `label`, which consumes it. */
+export async function writeWholePart(
+  solid: Shape3D,
+  label: string,
+  format: ExportFormat,
+  tolerance: number,
+  angularTolerance: number
+): Promise<CombinedExportPiece> {
+  try {
+    const data =
+      format === 'step'
+        ? await unwrapExportBlob(exportSTEP(solid), 'STEP').arrayBuffer()
+        : await exportSolidToStl(solid, label, tolerance, angularTolerance);
+    return { data, label };
+  } finally {
+    solid.delete();
   }
 }

@@ -190,8 +190,8 @@ const PRINT_LAYOUT_GAP_MM = 5;
 
 /**
  * Lay out an ancillary piece (lid, glue-on baseplate) in a row to the right of
- * the bin. Each piece arrives already in print orientation — `exportLid` /
- * `exportStackPlate` orient (or leave) it print-ready — so this only does the
+ * the bin. Each piece arrives already in print orientation — `exportLidPieces`
+ * orients (or leaves) it print-ready — so this only does the
  * layout: align floors, center the piece's Y on the bin's, and slide it
  * `PRINT_LAYOUT_GAP_MM` right of `cursorX` so the unified centering in
  * `build3MFMultiObjectBuffer` doesn't land pieces stacked at the same XY

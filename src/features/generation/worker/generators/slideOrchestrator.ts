@@ -10,7 +10,7 @@
  * orientation (walls up, no overhangs, nothing to bridge).
  */
 
-import { exportSTEP, mesh, meshEdges, getKernelCapabilities, translate } from 'brepjs';
+import { mesh, meshEdges, getKernelCapabilities, translate } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { CombinedExportPiece, ExportFormat, SlideTrayMeshData } from '../../bridge/types';
@@ -22,10 +22,8 @@ import { toIndexedMeshData, creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { checkCancelled } from './meshUtils';
-import { unwrapExportBlob } from './utils/exportUnwrap';
-import { exportSolidToStl } from './utils/stlMeshFallback';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
-import { exportFlatPartForBed } from './flatPartExport';
+import { exportForBed, writeWholePart } from './flatPartExport';
 
 /** How much of the floor, from the bed, a tray joint needs solid. */
 const JOINT_FLOOR_CHECK_MM = 0.6;
@@ -80,12 +78,7 @@ export function buildSeatedSlideTray(params: BinParams): Shape3D | null {
   }
 }
 
-/**
- * Export the companion tray, or null when the config produces none — which
- * covers every rejection the resolver can return (a solid bin, a slotted bin,
- * a custom shape, a rail with no bearing), so the caller never has to repeat
- * those checks.
- */
+/** The whole tray as one file, or null when the config makes none. */
 export async function exportSlideTray(
   params: BinParams,
   format: ExportFormat,
@@ -94,62 +87,39 @@ export async function exportSlideTray(
 ): Promise<SlideTrayExportResult | null> {
   const solid = buildSlideTray(slideInputForParams(params));
   if (!solid) return null;
-
   const name = `gridfinity-${params.width}x${params.depth}-slide-tray`;
-  try {
-    if (format === 'step') {
-      const blob = unwrapExportBlob(exportSTEP(solid), 'STEP');
-      return { data: await blob.arrayBuffer(), fileName: `${name}.step` };
-    }
-    const data = await exportSolidToStl(solid, name, tolerance, angularTolerance);
-    return { data, fileName: `${name}.stl` };
-  } finally {
-    solid.delete();
-  }
+  const { data } = await writeWholePart(solid, name, format, tolerance, angularTolerance);
+  return { data, fileName: `${name}.${format === 'step' ? 'step' : 'stl'}` };
 }
 
 /**
- * The tray as jointed parts for `fit`'s bed, labeled `slide-tray-part-1` and
- * so on. Null when the tray fits whole, the design makes none, or the cut
- * failed, so the caller exports the whole tray.
+ * The tray for a combined export, or nothing when the config makes none. With
+ * `fit`, a tray too large for that bed comes as jointed parts, labeled
+ * `slide-tray-part-1` and so on.
  */
-export async function exportSlideTrayParts(
+export async function exportSlideTrayPieces(
   params: BinParams,
   format: ExportFormat,
-  fit: DividerBedFit,
   tolerance = 0.01,
-  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
-): Promise<CombinedExportPiece[] | null> {
+  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD,
+  fit?: DividerBedFit
+): Promise<CombinedExportPiece[]> {
   const input = slideInputForParams(params);
   const { tray } = resolveSlideGeometry(input);
-  if (!tray) return null;
-  const solid = buildSlideTray(input);
-  if (!solid) return null;
-  return exportFlatPartForBed(
-    solid,
+  const built = tray ? buildSlideTray(input) : null;
+  if (!tray || !built) return [];
+  const label = 'slide-tray';
+  const result = await exportForBed(
+    built,
     fit,
     {
       plateZ: [0, Math.min(tray.wallMm, JOINT_FLOOR_CHECK_MM)],
       edgeInsetMm: tray.wallMm + JOINT_WALL_MARGIN_MM,
     },
-    { label: 'slide-tray', format, tolerance, angularTolerance }
+    { label, format, tolerance, angularTolerance },
+    (solid) => writeWholePart(solid, label, format, tolerance, angularTolerance)
   );
-}
-
-/** The tray for a combined export: jointed parts for `fit`'s bed, else the whole tray. */
-export async function exportSlideTrayPieces(
-  params: BinParams,
-  format: ExportFormat,
-  tolerance?: number,
-  angularTolerance?: number,
-  fit?: DividerBedFit
-): Promise<CombinedExportPiece[]> {
-  const parts = fit
-    ? await exportSlideTrayParts(params, format, fit, tolerance, angularTolerance)
-    : null;
-  if (parts) return parts;
-  const whole = await exportSlideTray(params, format, tolerance, angularTolerance);
-  return whole ? [{ data: whole.data, label: 'slide-tray' }] : [];
+  return 'parts' in result ? result.parts : [result.whole];
 }
 
 /**

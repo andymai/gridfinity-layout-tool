@@ -58,8 +58,11 @@ vi.mock('../generators/dividerExport', async (importOriginal) => ({
 
 vi.mock('../generators/lidOrchestrator', async (importOriginal) => ({
   ...(await importOriginal<typeof LidOrchestrator>()),
-  exportLid: vi.fn(async () => ({ ...piece('lid'), faceGroups: [] })),
-  exportStackPlate: vi.fn(async () => null),
+  exportLidPieces: vi.fn(async (params: BinParams) =>
+    shouldGenerateLid(params)
+      ? { pieces: [{ ...piece('lid'), label: 'lid' }], lidFaceGroups: [] }
+      : { pieces: [] }
+  ),
 }));
 
 vi.mock('../generators/detachableFeetOrchestrator', async (importOriginal) => ({
