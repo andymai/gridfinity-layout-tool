@@ -1,0 +1,31 @@
+src/shared/scanReview/components/ScanCaptureFlow/ScanPhoto.test.tsx
+  s_cbdce95362cca9::t_f92e31565cfecd 55-57,60,63,65-67,69-75
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.test.tsx
+  s_cbdce95362cca9::t_09fc0281102f03 2,10,16,66-123
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.tsx
+  s_e620ea7d6bc444::t_8df7200d7ad42e 20-22,49-51,85-86,88-91,121-123,125-132,137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c474215c3459a2dacad3f54921c03e9cc90d426f",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e620ea7d6bc444": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4740ffaf-dcda-42c9-a44c-2b540ee637d4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
