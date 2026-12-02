@@ -79,7 +79,8 @@ interface DesignRulesCode {
 }
 
 type PreparedBaseplate =
-  { kind: 'preview'; params: unknown } | { kind: 'refused'; data: ProposeBaseplateChangesData };
+  | { kind: 'preview'; params: unknown }
+  | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
   prepareBaseplateChanges(stored: unknown, input: unknown, drawer?: unknown): PreparedBaseplate;

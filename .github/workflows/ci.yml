@@ -514,7 +514,7 @@ jobs:
       # default metadata strategy would discard a restored cache.
       #
       # ESLint runs only the i18n rule, which lives in a package, so the lockfile
-      # covers it. oxlint keeps no cache and lints the whole tree in seconds.
+      # covers it. oxlint keeps no cache.
       - name: Restore ESLint cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -530,7 +530,12 @@ jobs:
       - name: Lint
         id: lint
         continue-on-error: true
-        run: pnpm run lint
+        run: pnpm exec oxlint
+
+      - name: Lint i18n strings
+        id: lint_i18n
+        continue-on-error: true
+        run: pnpm run lint:i18n
 
       - name: Check formatting
         id: format
@@ -607,6 +612,7 @@ jobs:
             fi
           }
           check_step "lint"                "${{ steps.lint.outcome }}"
+          check_step "i18n lint"           "${{ steps.lint_i18n.outcome }}"
           check_step "formatting"          "${{ steps.format.outcome }}"
           check_step "i18n keys"           "${{ steps.i18n_keys.outcome }}"
           check_step "i18n values"         "${{ steps.i18n_values.outcome }}"

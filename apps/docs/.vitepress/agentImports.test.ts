@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// ESLint ignores apps/docs, so this test keeps the tool handlers, which only
+// oxlint ignores apps/docs, so this test keeps the tool handlers, which only
 // the server bundle may hold, out of the docs site.
 const FORBIDDEN = /from ['"]@\/agent\/(tools|server)(\/|['"])/;
 

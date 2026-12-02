@@ -3,20 +3,19 @@
   // types, which oxlint does not give to JS plugins, so it stays in eslint.config.js.
   // An override replaces a rule's options (it does not merge them), and a later
   // override wins. So each override that sets no-restricted-imports or
-  // local/restricted-syntax repeats the React.lazy guard of the first override, and
-  // a reset override after a scoped rule gives back the plain rule to the files that
-  // the scoped rule excludes.
+  // local/restricted-syntax repeats the React.lazy guard of the first override.
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": [],
-  // `local` holds this repo's rules (eslint-rules/). oxlint runs both plugins
-  // through its ESLint-compatible plugin API.
   "jsPlugins": ["./eslint-rules/local-plugin.js", "eslint-plugin-boundaries"],
   // Each rule is listed by name in the overrides, so no default category adds rules.
   "categories": {
     "correctness": "off"
   },
   "options": {
-    "typeAware": true
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "warn",
+    // eslint-disable comments belong to ESLint's i18n rule, which oxlint does not run.
+    "respectEslintDisableDirectives": false
   },
   "env": {
     "builtin": true
@@ -122,9 +121,9 @@
     ".claude/worktrees"
   ],
   "overrides": [
-    // The rules that ESLint ran: js recommended, typescript-eslint strict-type-checked,
-    // react-hooks recommended, react-refresh vite and jsx-a11y recommended, with this
-    // repo's changes. A rule that is not listed is off.
+    // js recommended, typescript-eslint strict-type-checked, react-hooks recommended,
+    // react-refresh vite and jsx-a11y recommended, with this repo's changes. A rule
+    // that is not listed is off.
     {
       "files": ["**/*.{ts,tsx}"],
       "plugins": ["typescript", "react", "jsx-a11y"],
@@ -481,13 +480,13 @@
     // override closes it, except for the files that predate it.
     {
       "files": ["src/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
       "rules": {
         "boundaries/dependencies": [
           "error",
           {
             "default": "allow",
             "policies": [
-              // A feature does not import another feature.
               {
                 "from": {
                   "element": {
@@ -504,7 +503,6 @@
                   }
                 ]
               },
-              // The same feature is OK.
               {
                 "from": {
                   "element": {
@@ -1224,21 +1222,22 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
-      "rules": {
-        "boundaries/dependencies": "off"
-      }
-    },
     // Bin-dimension discipline: code that needs outer, inner or total bin dimensions
     // derives them through binDimensions(params), which reads params.gridUnitMm and
     // params.heightUnitMm. Arithmetic on the spec constants locks the math to
-    // 42mm/7mm when the user sets a custom unit (#1809). The reset after this
-    // override lists the allowed files: the helper, the constant definitions,
-    // scenario fixtures (on the spec by design) and test code.
+    // 42mm/7mm when the user sets a custom unit (#1809). excludeFiles lists the
+    // allowed files: the helper, the constant definitions, scenario fixtures (on
+    // the spec by design) and test code.
     {
       "files": ["src/**/*.{ts,tsx}"],
+      "excludeFiles": [
+        "**/*.test.{ts,tsx}",
+        "**/test/**/*.{ts,tsx}",
+        "**/scenarios/**/*.{ts,tsx}",
+        "**/__kernel-tests__/**/*.{ts,tsx}",
+        "src/features/bin-designer/utils/binDimensions.ts",
+        "src/shared/printSettings/gridfinityGeometry.ts"
+      ],
       "rules": {
         "local/restricted-syntax": [
           "error",
@@ -1265,57 +1264,15 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": [
-        "**/*.test.{ts,tsx}",
-        "**/test/**/*.{ts,tsx}",
-        "**/scenarios/**/*.{ts,tsx}",
-        "**/__kernel-tests__/**/*.{ts,tsx}",
-        "src/features/bin-designer/utils/binDimensions.ts",
-        "src/shared/printSettings/gridfinityGeometry.ts"
-      ],
-      "rules": {
-        "local/restricted-syntax": [
-          "error",
-          {
-            "selector": "CallExpression[callee.type=\"MemberExpression\"][callee.property.name=\"lazy\"][callee.object.name=\"React\"]",
-            "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
-          }
-        ]
-      }
-    },
     // Shared code never imports a feature (src/shared/.greptile/rules.md): feature
     // state reaches it through a seam the shell registers (src/shell/registrations/)
     // or through props. The boundaries policy leaves shared -> feature open, so this
     // override holds the line.
     {
       "files": ["src/shared/**/*.{ts,tsx}"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "react",
-                "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy()."
-              }
-            ],
-            "patterns": [
-              {
-                "group": ["@/features/*", "@/features/*/**", "@/features/**"],
-                "message": "Shared code must not import a feature. Register the feature state through a seam in src/shell/registrations/, pass it in as props, or move the code into the feature."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    // Reset for tests, and for shared files that imported a feature before the rule
-    // above. The list only shrinks: remove a file once it stops importing a feature.
-    {
-      "files": [
+      // Tests, and the shared files that imported a feature before this rule. The
+      // list only shrinks: remove a file once it stops importing a feature.
+      "excludeFiles": [
         "**/*.test.{ts,tsx}",
         "**/test/**/*.{ts,tsx}",
         "src/shared/components/AppVersionButton/AppVersionButton.tsx",
@@ -1366,7 +1323,13 @@
               {
                 "name": "react",
                 "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
+                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy()."
+              }
+            ],
+            "patterns": [
+              {
+                "group": ["@/features/*", "@/features/*/**", "@/features/**"],
+                "message": "Shared code must not import a feature. Register the feature state through a seam in src/shell/registrations/, pass it in as props, or move the code into the feature."
               }
             ]
           }
@@ -1384,6 +1347,7 @@
         "src/features/bin-designer/hooks/useAssembledHeight.ts",
         "src/features/bin-designer/hooks/useActiveColorZones.ts"
       ],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -1415,27 +1379,10 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": ["**/*.test.{ts,tsx}"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "react",
-                "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
-              }
-            ]
-          }
-        ]
-      }
-    },
     // design-linking imports bin-designer only through its barrel.
     {
       "files": ["src/features/design-linking/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -1461,27 +1408,10 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": ["**/*.test.{ts,tsx}"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "react",
-                "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
-              }
-            ]
-          }
-        ]
-      }
-    },
     // bin-inspector imports design-linking only through its barrel.
     {
       "files": ["src/features/bin-inspector/**/*.{ts,tsx}"],
+      "excludeFiles": ["**/*.test.{ts,tsx}"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -1507,29 +1437,12 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": ["**/*.test.{ts,tsx}"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "react",
-                "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
-              }
-            ]
-          }
-        ]
-      }
-    },
     // api/ cannot resolve the app's `@/` alias at runtime. App code reaches the
     // functions only through the agent bundle (api/lib/agent). The cross-boundary
     // tests import both sides on purpose, to compare them.
     {
       "files": ["api/**/*.ts"],
+      "excludeFiles": ["api/**/*.crossBoundary.test.ts"],
       "rules": {
         "no-restricted-imports": [
           "error",
@@ -1551,24 +1464,6 @@
         ]
       }
     },
-    // Reset for the files that the override above excludes.
-    {
-      "files": ["api/**/*.crossBoundary.test.ts"],
-      "rules": {
-        "no-restricted-imports": [
-          "error",
-          {
-            "paths": [
-              {
-                "name": "react",
-                "importNames": ["lazy"],
-                "message": "Use lazyWithRetry() from @/shared/utils/lazyWithRetry instead of React.lazy() — raw lazy() leaks chunk-load failures to PostHog as unhandled rejections."
-              }
-            ]
-          }
-        ]
-      }
-    },
     // Design system: compound components are valid exports.
     {
       "files": ["src/design-system/**/*.{ts,tsx}"],
@@ -1577,7 +1472,6 @@
         "react/only-export-components": "off"
       }
     },
-    // Test files: relaxed TypeScript strictness.
     {
       "files": ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
       "plugins": ["typescript"],
@@ -1597,10 +1491,9 @@
         "typescript/unbound-method": "off",
         "typescript/no-deprecated": "off",
         "typescript/restrict-template-expressions": "off",
-        "typescript/no-confusing-void-expression": "off",
         "typescript/no-unnecessary-condition": "off",
-        // A TypeError in a test fails the test. oxlint also reads through an `as`
-        // assertion, so it flags `(a?.b as T).c`, which ESLint did not.
+        // oxlint reads through `as` and flags `(a?.b as T).c`. In a test, the TypeError
+        // fails the test.
         "no-unsafe-optional-chaining": "off"
       }
     },
@@ -1611,32 +1504,23 @@
         "max-lines": "off"
       }
     },
-    // Large files where splitting would hurt readability. Some paths are for
-    // file-split PRs that move a module to the paired path.
+    // Large files where splitting would hurt readability.
     {
       "files": [
-        "src/shared/analytics/labelVocabulary.ts", // pre-split (1670 LOC, pure data)
-        "src/shared/analytics/labelVocabulary/vocabulary.ts", // post-split equivalent
+        "src/shared/analytics/labelVocabulary/vocabulary.ts", // pure data
         "src/shared/analytics/labelVocabulary/catalogDisplay.ts", // pure per-locale display data
-        "src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts",
         "src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx",
         "src/shell/Mobile/MobileLayoutsPanel/MobileLayoutsPanel.tsx",
-        "src/shared/analytics/mlTelemetry/trackers.ts",
-        "api/ml-telemetry.ts", // pre-split (2268 LOC)
-        "api/lib/mlTelemetry/aggregators.ts", // post-split equivalent
+        "api/lib/mlTelemetry/aggregators.ts",
         // Cohesive single-concern modules:
         "api/lib/assemblyValidation.ts", // one hand-written mirror of the client assembly schema; its bounds, validators and sanitizer must move together
-        "src/shared/utils/validation.ts", // type guards + import/salvage validation pipeline (728 LOC); concerns are interleaved by design
         "src/features/generation/bridge/GenerationBridge.ts", // single GenerationBridge class with the full worker-message protocol
         "src/features/generation/worker/generators/baseplateGenerator.ts", // single linear generation pipeline
-        "src/features/generation/worker/generators/baseplateDirectMesh.ts", // single direct-mesh generator pipeline
         "src/features/generation/worker/generators/wallPatternBuilder.ts", // single per-wall pattern builder
-        "src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgParser.ts", // SVG element-conversion pipeline; helpers separated where useful
         "src/features/inspiration-gallery/data/themes/workshop.ts", // pure theme data, large by nature
         "src/features/whats-new/entries.ts", // release-notes data, one entry per release
         // Component files dense with conditional rendering and inline handlers;
         // sub-components exist where useful, but the orchestration stays in the main file:
-        "src/features/bin-designer/components/CompartmentEditor/CompartmentEditor.tsx",
         "src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx",
         "src/features/bin-designer/components/CutoutWorkspace/WorkspaceHeader.tsx",
         "src/features/bin-designer/components/DesignListDialog/DesignListDialog.tsx",
@@ -1645,23 +1529,13 @@
         "src/features/bin-designer/components/panel/LidSection/useLidSection.ts", // single coordinating hook: one state/handlers pair for the whole lid section
         "src/features/bin-designer/components/panel/LabelTabsSection/useLabelTabsSection.ts", // single coordinating hook: label plan, warnings and every setter in one closure
         "src/features/bin-designer/components/Workshop/useWorkshopInteraction.ts", // single coordinating hook: drag, rotate and hover share one pointer state machine
-        "src/features/cloud-share/components/ShareButton/ShareButton.tsx",
-        "src/features/command-palette/components/CommandPalette/CommandPalette.tsx",
         "src/features/grid-editor/components/Grid/Overlay/Overlay.tsx",
         "src/features/staging/components/Staging/Staging.tsx",
-        "src/shell/Modals/HelpModal/HelpModal.tsx", // tabbed help content kept inline by design
         "src/shell/RightPanel/RightPanel.tsx",
         "src/shell/Sidebar/Sidebar.tsx"
       ],
       "rules": {
         "max-lines": "off"
-      }
-    },
-    // Scripts: stdout is a CLI's output channel, not debug logging.
-    {
-      "files": ["scripts/**/*.{ts,tsx}"],
-      "rules": {
-        "no-console": "off"
       }
     },
     // Diagnostic harnesses print their reports to the console by design.

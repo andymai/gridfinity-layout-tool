@@ -123,7 +123,8 @@ function sanitizeBaseplateParams(value: unknown): Record<string, unknown> | unde
 }
 
 export type ValidationResult =
-  { valid: true; layout: LayoutShape } | { valid: false; error: ValidationError };
+  | { valid: true; layout: LayoutShape }
+  | { valid: false; error: ValidationError };
 
 /**
  * Type guard for validation failure.

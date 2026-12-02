@@ -30,7 +30,7 @@ PROJECT_ROOT=$(pwd)
 
 # Run oxfmt silently
 cd "$PROJECT_ROOT"
-OUTPUT=$(pnpm exec oxfmt "$FILE" 2>&1)
+OUTPUT=$(pnpm exec oxfmt --no-error-on-unmatched-pattern "$FILE" 2>&1)
 EXIT_CODE=$?
 
 # Only report errors
