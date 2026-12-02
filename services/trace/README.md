@@ -70,7 +70,8 @@ TRACE_GPU_PHOTO=photo.jpg .venv/bin/python -m pytest -q    # and the models
 or an A10 or L40S when no L4 is free, scaled to zero after 120 s idle. A
 Server's requests pass through Modal without being written to disk, which the
 privacy docs rely on; a web Function's inputs are kept for up to 7 days. Its
-image pins the versions the bench measured and holds both models. A GPU memory
+image pins the versions the bench measured and holds both models at their
+pinned revisions. A GPU memory
 snapshot taken after a warm-up pass brings a cold start to about 10 s once
 Modal has snapshots for the GPU type. With no container up, Modal's proxy
 answers 503 without CORS headers, so the browser sees a network error, and the

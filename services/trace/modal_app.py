@@ -86,9 +86,10 @@ class SharedNonces:
     # Tokens gate the service, not Modal.
     unauthenticated=True,
     # A scan's wake-up and its photo share one container, as do scans that
-    # come together: past four requests in flight, a second GPU comes up.
-    # `models.GPU` keeps the traces in one container to one at a time.
+    # come together: past four requests in flight, a second GPU comes up, and
+    # a container takes no fifth. `models.GPU` keeps its traces to one at a time.
     target_concurrency=4,
+    max_concurrency=4,
     # At most two GPUs, however many scans come at once.
     max_containers=2,
     # Long enough to outlast a scan from opening it to sending the photo, which

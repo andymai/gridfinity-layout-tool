@@ -42,6 +42,7 @@ const warmUrl = (traceUrl: string): string => traceUrl.replace(/\/trace$/, '/war
 
 const pause = (ms: number, signal?: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
+    if (signal?.aborted) return resolve();
     const timer = setTimeout(resolve, ms);
     signal?.addEventListener(
       'abort',
@@ -53,10 +54,35 @@ const pause = (ms: number, signal?: AbortSignal): Promise<void> =>
     );
   });
 
+/** Whether the service answers this once; a caller's abort ends the request at once. */
+async function answers(access: Access, signal?: AbortSignal): Promise<boolean> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  const timer = setTimeout(stop, READY_TIMEOUT_MS);
+  signal?.addEventListener('abort', stop, { once: true });
+  try {
+    const reply = await fetch(warmUrl(access.url), {
+      headers: { Authorization: `Bearer ${access.token}` },
+      signal: controller.signal,
+    });
+    return reply.status !== 503;
+  } catch {
+    // No container yet.
+    return false;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', stop);
+  }
+}
+
+/** A resend needs this long before the trace's timeout, and before its token runs out. */
+const timeLeft = (access: Access, deadline: number): number =>
+  Math.min(deadline, access.expiresAt) - Date.now();
+
 /**
- * Whether the service answers before `deadline`. A cold service has no
- * container yet: Modal's proxy answers 503 without CORS headers, which the
- * browser reports as a network error, and the request starts a container.
+ * Whether the service answers in time to send the photo again. A cold service
+ * has no container yet: Modal's proxy answers 503 without CORS headers, which
+ * the browser reports as a network error, and the request starts a container.
  * Any answer from the service itself, a refusal too, means one is up.
  */
 async function untilReady(
@@ -64,16 +90,8 @@ async function untilReady(
   deadline: number,
   signal?: AbortSignal
 ): Promise<boolean> {
-  while (deadline - Date.now() > RETRY_FLOOR_MS && !signal?.aborted) {
-    try {
-      const reply = await fetch(warmUrl(access.url), {
-        headers: { Authorization: `Bearer ${access.token}` },
-        signal: timeoutSignal(READY_TIMEOUT_MS),
-      });
-      if (reply.status !== 503) return true;
-    } catch {
-      // No container yet.
-    }
+  while (timeLeft(access, deadline) > RETRY_FLOOR_MS && !signal?.aborted) {
+    if (await answers(access, signal)) return true;
     await pause(READY_POLL_MS, signal);
   }
   return false;
@@ -369,7 +387,7 @@ export async function outlinesFromServer(
     // unspent, so it goes again once the service answers: a cold service had
     // no container to take it, and a GPU taking its snapshot can drop one.
     for (let resends = 0; resends < MAX_RESENDS; resends += 1) {
-      if (end !== 'lost' || seen.started || deadline - Date.now() <= RETRY_FLOOR_MS) break;
+      if (end !== 'lost' || seen.started || timeLeft(access, deadline) <= RETRY_FLOOR_MS) break;
       onStep({ kind: 'starting' });
       if (!(await untilReady(access, deadline, signal))) break;
       end = await send();

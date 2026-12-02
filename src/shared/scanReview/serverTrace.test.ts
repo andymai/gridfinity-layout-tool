@@ -357,6 +357,64 @@ describe('outlinesFromServer', () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
+  it('stops waiting when the token would run out before a resend', async () => {
+    vi.useFakeTimers();
+    try {
+      // A minute of token left: the wait gives up with 15 s of it still to go.
+      mocks.fetch.mockResolvedValueOnce(granted(60));
+      mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+      streams([], 'lost');
+
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
+      await vi.advanceTimersByTimeAsync(50_000);
+
+      expect(await outlines).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+      const polls = mocks.fetch.mock.calls.length - 1;
+      expect(polls).toBeGreaterThan(10);
+      expect(polls).toBeLessThan(25);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops at once when the caller aborts while it waits', async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      mocks.fetch.mockResolvedValueOnce(granted());
+      // A cold start that never ends, until the abort.
+      mocks.fetch.mockImplementation(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_, reject) =>
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('', 'AbortError'))
+            )
+          )
+      );
+      streams([], 'lost');
+
+      const outlines = client.outlinesFromServer(
+        CANVAS,
+        [],
+        paper,
+        {},
+        () => {},
+        controller.signal
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(await outlines).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
   it('sends a lost photo again at most three times', async () => {
     const answers = () => new Response(null, { status: 204 });
     mocks.fetch
