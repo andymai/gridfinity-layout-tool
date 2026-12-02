@@ -42,7 +42,7 @@ describe('useCompartmentPicker', () => {
     expect(one.result.current.plane).toBeNull();
   });
 
-  it('lays its plane over the interior as built, which a pull tab or an overhang moves', () => {
+  it('lays its plane over the interior as built, which an overhang widens and moves', () => {
     useDesignerStore.setState((st) => ({
       params: { ...st.params, overhang: { ...st.params.overhang, right: 10 } },
     }));
