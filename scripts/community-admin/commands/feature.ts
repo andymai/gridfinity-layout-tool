@@ -25,7 +25,7 @@ async function setFeatured(args: Args, featured: boolean): Promise<number> {
     return 2;
   }
   if (!isValidShareId(id)) {
-    console.error(`not a valid community design id: ${id}`);
+    console.error(`not a valid community design id: ${args.positional[0]}`);
     return 2;
   }
 

@@ -154,6 +154,7 @@ test.describe('Label tabs — tuck-under ledges (#1898)', () => {
       fullPage: false,
     });
 
+    // oxlint-disable-next-line no-console -- this manual spec tells the reviewer where it saved the screenshots
     console.log('screenshots saved to /tmp/label-tabs-*.png');
   });
 });

@@ -3,10 +3,10 @@ export async function pMap<T, R>(
   fn: (item: T, index: number) => Promise<R>,
   concurrency = 16
 ): Promise<R[]> {
-  const results: R[] = new Array(items.length);
+  const results: R[] = new Array<R>(items.length);
   let next = 0;
   async function worker(): Promise<void> {
-    while (true) {
+    for (;;) {
       const i = next++;
       if (i >= items.length) return;
       results[i] = await fn(items[i], i);

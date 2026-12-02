@@ -46,14 +46,16 @@ async function openPlate(
 async function nameActivePlate(s: DocsSession, name: string): Promise<void> {
   await s.page.evaluate(async (n) => {
     type Res = { ok: boolean; value?: { id: string; name: string; updatedAt: string } };
-    const { useLayoutStore } = (await import('/src/core/store/layout/index.ts' as string)) as {
+    const { useLayoutStore } = (await import(
+      '/src/core/store/layout/index.ts' satisfies string
+    )) as {
       useLayoutStore: { getState(): { layout: { activeBaseplateId?: string | null } } };
     };
     const storage = (await import(
-      '/src/features/baseplate/storage/BaseplateStorage.ts' as string
+      '/src/features/baseplate/storage/BaseplateStorage.ts' satisfies string
     )) as { updateDesignName(id: string, name: string): Promise<Res> };
     const registry = (await import(
-      '/src/features/baseplate/store/baseplateRegistry.ts' as string
+      '/src/features/baseplate/store/baseplateRegistry.ts' satisfies string
     )) as { upsertRegistryEntry(ref: { id: string; name: string; updatedAt: string }): void };
     const id = useLayoutStore.getState().layout.activeBaseplateId;
     if (!id) throw new Error('the layout has no plate design');
@@ -66,7 +68,9 @@ async function nameActivePlate(s: DocsSession, name: string): Promise<void> {
 
 async function setPlate(s: DocsSession, patch: Params): Promise<void> {
   await s.page.evaluate(async (p) => {
-    const { useLayoutStore } = (await import('/src/core/store/layout/index.ts' as string)) as {
+    const { useLayoutStore } = (await import(
+      '/src/core/store/layout/index.ts' satisfies string
+    )) as {
       useLayoutStore: {
         getState(): { layout: { baseplateParams?: Params }; setBaseplateParams(p: Params): void };
       };
@@ -131,7 +135,7 @@ interface BeforeAfter {
   /** Put it on nothing that shows a hover state. */
   rest: [number, number];
   plate?: Rect;
-  act(): Promise<void>;
+  act: () => Promise<void>;
 }
 
 async function beforeAfter(
@@ -1264,7 +1268,7 @@ async function openLinked(
       {
         ...file,
         bins: file.bins.map((b, i) => {
-          const fixture = bins[i];
+          const fixture = bins.at(i);
           const key = fixture ? linkOf(fixture) : undefined;
           return key ? { ...b, linkedDesignId: ids[key] } : b;
         }),

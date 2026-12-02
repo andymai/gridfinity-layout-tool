@@ -52,7 +52,7 @@ const BIN_STATES: readonly Params[] = [
 async function applyDesign(s: DocsSession, params: Params): Promise<void> {
   await s.page.evaluate(async (p) => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as {
       useDesignerStore: { getState(): { params: Params; setParams(params: Params): void } };
     };

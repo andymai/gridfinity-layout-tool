@@ -95,7 +95,6 @@ export function CustomPropertiesEditor({
   };
 
   const handleDelete = (key: string) => {
-    // Use object destructuring to avoid dynamic delete (ESLint rule)
     const updated = Object.fromEntries(Object.entries(customProperties).filter(([k]) => k !== key));
     onChange(updated);
   };

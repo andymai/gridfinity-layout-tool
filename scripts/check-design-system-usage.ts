@@ -11,7 +11,7 @@
  *
  * Parses the JSX rather than grepping it. The previous shell implementation
  * matched line by line, so it required `<input` and `type="checkbox"` to land
- * on the SAME line — and Prettier routinely splits an element across lines. A
+ * on the SAME line — and the formatter routinely splits an element across lines. A
  * genuine raw checkbox cleared pre-commit and CI that way, and was only caught
  * by looking at the rendered UI. Walking the AST also stops `<button>` inside a
  * comment or a string from reading as a violation.
@@ -57,7 +57,7 @@ export interface Violation {
 }
 
 /** Raw elements with a design-system replacement, keyed by intrinsic tag name. */
-const SIMPLE_REPLACEMENTS: Readonly<Record<string, string>> = {
+const SIMPLE_REPLACEMENTS: Readonly<Partial<Record<string, string>>> = {
   button: '<Button>',
   select: '<Select>',
 };

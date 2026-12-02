@@ -18,6 +18,8 @@ import { chromium } from '@playwright/test';
 import type { Browser, BrowserContextOptions, Page } from '@playwright/test';
 import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type * as ToastModule from '../src/core/store/toast';
+import type * as BaseplatePageStoreModule from '../src/features/baseplate/store/baseplatePageStore';
 
 const BASE = process.env.BASE_URL ?? 'http://localhost:5173';
 const LANDING_OUT = resolve(process.cwd(), 'public/images/landing');
@@ -367,12 +369,15 @@ async function captureSerpThumbnail(browser: Browser, spec: SerpSpec): Promise<v
  */
 async function baseplateFailure(page: Page): Promise<string | null> {
   return page.evaluate(async () => {
-    const { useBaseplatePageStore } =
-      await import('/src/features/baseplate/store/baseplatePageStore.ts');
-    const { useToastStore } = await import('/src/core/store/toast.ts');
+    const { useBaseplatePageStore } = (await import(
+      '/src/features/baseplate/store/baseplatePageStore.ts' satisfies string
+    )) as typeof BaseplatePageStoreModule;
+    const { useToastStore } = (await import(
+      '/src/core/store/toast.ts' satisfies string
+    )) as typeof ToastModule;
     const state = useBaseplatePageStore.getState();
     const meshErrors = [state.generation.mesh, ...state.pieceMeshes.map((p) => p.mesh)]
-      .map((mesh) => mesh.error)
+      .map((mesh) => mesh?.error ?? null)
       .filter((error): error is string => error !== null);
     const errorToasts = useToastStore
       .getState()
@@ -541,10 +546,10 @@ async function captureManifestDesigner(
     await page.waitForSelector('canvas', { timeout: 60000 });
     await page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as DesignerStoreModule;
       const { HERO_EXAMPLES } = (await import(
-        '/src/features/bin-designer/data/examples/heroes.ts' as string
+        '/src/features/bin-designer/data/examples/heroes.ts' satisfies string
       )) as { HERO_EXAMPLES: Array<{ id: string; params: unknown }> };
       const hero = HERO_EXAMPLES.find((e) => e.id === 'hero-multicolor-organizer');
       if (!hero) throw new Error('hero-multicolor-organizer example is missing');
@@ -557,7 +562,7 @@ async function captureManifestDesigner(
     for (let i = 0; ; i++) {
       const status = await page.evaluate(async () => {
         const { useDesignerStore } = (await import(
-          '/src/features/bin-designer/store/designer.ts' as string
+          '/src/features/bin-designer/store/designer.ts' satisfies string
         )) as DesignerStoreModule;
         const g = useDesignerStore.getState().generation;
         return g.status === 'complete' && !g.isDraft ? 'built' : g.status;

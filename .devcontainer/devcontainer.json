@@ -21,17 +21,18 @@
     "vscode": {
       "extensions": [
         "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
+        "oxc.oxc-vscode",
         "bradlc.vscode-tailwindcss",
         "anthropic.claude-code"
       ],
       "settings": {
-        "editor.defaultFormatter": "esbenp.prettier-vscode",
+        "editor.defaultFormatter": "oxc.oxc-vscode",
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
+          "source.fixAll.oxc": "explicit",
           "source.fixAll.eslint": "explicit"
         },
-        "eslint.validate": ["typescript", "typescriptreact"],
+        "eslint.validate": ["typescriptreact"],
         "tailwindCSS.experimental.classRegex": [["cn\\(([^)]*)\\)", "'([^']*)'"]]
       }
     }

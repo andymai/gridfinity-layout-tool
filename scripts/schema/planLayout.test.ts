@@ -26,7 +26,7 @@ describe('planned layouts', () => {
     );
     if (!isOk(built)) throw new Error('plan failed');
     const { layout } = createValidators();
-    const valid = layout(built.value.layout) as boolean;
+    const valid = layout(built.value.layout);
     expect(valid ? [] : formatErrors(layout.errors ?? [])).toEqual([]);
   });
 });

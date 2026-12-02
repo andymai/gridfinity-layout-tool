@@ -37,7 +37,8 @@ export const PART_TYPES = new Set([
 ]);
 
 export type AssemblyValidationResult =
-  { valid: true } | { valid: false; error: { code: 'INVALID_PARAMS'; message: string } };
+  | { valid: true }
+  | { valid: false; error: { code: 'INVALID_PARAMS'; message: string } };
 
 const fail = (message: string): AssemblyValidationResult =>
   validationError('INVALID_PARAMS', message);

@@ -126,7 +126,7 @@ function renderConstraint(s: Record<string, unknown>): string {
  * as a stray backslash and an unescaped cell break.
  */
 function cell(text: unknown): string {
-  return String(text ?? '')
+  return (typeof text === 'string' ? text : '')
     .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/\s+/g, ' ')
@@ -301,9 +301,8 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 }
 
 /**
- * Without this the generator and the pre-commit formatter fight: the formatter
- * realigns table pipes, so the committed file would never equal fresh
- * generator output and the freshness check could never pass.
+ * The pre-commit formatter realigns table pipes, so unformatted generator output
+ * would never equal the committed file and the freshness check could never pass.
  */
 export async function formatMarkdown(source: string): Promise<string> {
   return formatWithRepoConfig(join(DOCS_DIR, 'layout.md'), source);

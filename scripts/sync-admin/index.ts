@@ -8,7 +8,7 @@ import { ALL_KINDS } from './lib/kinds.js';
 import { printBanner } from './lib/banner.js';
 import { loadEnv, requireEnv } from './lib/env.js';
 
-const COMMANDS: Record<string, (a: Args) => Promise<number>> = {
+const COMMANDS: Partial<Record<string, (a: Args) => Promise<number>>> = {
   audit,
   user,
   users,
@@ -78,7 +78,7 @@ async function main(): Promise<number> {
 
 main()
   .then((code) => process.exit(code))
-  .catch((err) => {
+  .catch((err: unknown) => {
     console.error(err);
     process.exit(2);
   });

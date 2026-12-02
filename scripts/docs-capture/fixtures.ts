@@ -80,7 +80,7 @@ export function layoutFile(f: FixtureLayout): object {
     notes: '',
   });
   const placed = (f.bins ?? []).map((b, i) => {
-    const layer = layers[b.layer ?? 0];
+    const layer = layers[b.layer ?? 0] as (typeof layers)[number] | undefined;
     if (!layer) throw new Error(`no layer ${b.layer ?? 0} in ${f.name}`);
     return bin(b, i, layer.id);
   });

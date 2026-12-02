@@ -35,6 +35,7 @@ import { clientRun, clientToolsFor } from '../../api/lib/docsAsk/clientTools.js'
 import type { ClientResult } from '../../api/lib/docsAsk/clientTools.js';
 import { KEEP_TURNS, withoutThinking } from '../../api/lib/docsAsk/compact.js';
 import { signedCopy } from '../../api/lib/docsAsk/copies.js';
+import { pageAt } from '../../api/lib/docsAsk/corpus.js';
 import {
   TURN_VERSION,
   pendingMessages,
@@ -152,7 +153,7 @@ const cases = (args.suggestions ? suggestionCases() : GOLDEN).filter(
 // An app door case's page is its place in the app, not a docs page.
 const missing = cases
   .flatMap((c) => [...(c.door === 'app' ? [] : [c.page]), ...c.sources])
-  .filter((link) => !corpus.pages[link]);
+  .filter((link) => !pageAt(corpus, link));
 if (missing.length > 0)
   throw new Error(`Golden set names pages the corpus lacks: ${missing.join(', ')}`);
 

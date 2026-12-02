@@ -29,8 +29,11 @@ export interface AnalyzeResult {
 
 const DEFAULT_FETCH_TIMEOUT_MS = 15_000;
 
+// The lib type omits that JSON.stringify returns undefined for undefined.
+const stringify = (value: unknown): string | undefined => JSON.stringify(value);
+
 /** A parsed JSON value for a detail line. `String()` throws on `{"toString":1}`. */
-const shown = (value: unknown): string => JSON.stringify(value) ?? 'undefined';
+const shown = (value: unknown): string => stringify(value) ?? 'undefined';
 
 export async function analyzeWithReverify(
   inv: Inventory,
@@ -202,7 +205,7 @@ async function validateBlob(
 ): Promise<Finding[]> {
   const out: Finding[] = [];
   let body: unknown;
-  let fetchedBytes = 0;
+  let fetchedBytes: number;
   try {
     const r = await fetch(blob.url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!r.ok) {

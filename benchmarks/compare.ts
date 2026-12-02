@@ -140,7 +140,6 @@ for (const key of [...allKeys].sort()) {
 
 const totalChange = totalBase > 0 && totalNew > 0 ? formatChange(totalBase, totalNew) : 'N/A';
 
-// oxlint-disable-next-line no-console -- the report is this CLI's output
 console.log(
   [
     '',

@@ -943,7 +943,7 @@ function processFile(
     process.exit(1);
   }
   const { data, content } = parsed;
-  const frontmatter = data as Frontmatter;
+  const frontmatter = data as unknown as Frontmatter;
 
   if (!frontmatter.title || !frontmatter.description) {
     console.error(`Missing required frontmatter in ${filePath}`);

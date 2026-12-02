@@ -59,7 +59,8 @@ export interface SharedDesignShape {
 }
 
 export type SharedDesignsResult =
-  { valid: true; designs: SharedDesignShape[] } | { valid: false; error: ValidationError };
+  | { valid: true; designs: SharedDesignShape[] }
+  | { valid: false; error: ValidationError };
 
 /**
  * Validate the `linkedDesigns` payload accompanying a shared layout.

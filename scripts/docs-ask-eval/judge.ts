@@ -1,6 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import * as z from 'zod';
+import { pageAt } from '../../api/lib/docsAsk/corpus.js';
 import type { AskCorpus } from '../../api/lib/docsAsk/corpus.js';
 import { costUsd } from '../../api/lib/docsAsk/spend.js';
 import { GROUP_RULES } from './golden';
@@ -47,7 +48,7 @@ export async function judge(
   model = JUDGE_MODEL
 ): Promise<{ verdict: Verdict; costUsd: number }> {
   const sources = pages
-    .map((link) => corpus.pages[link])
+    .map((link) => pageAt(corpus, link))
     .filter((page) => page !== undefined)
     .map((page) => `<page url="${page.url}">\n${page.markdown}\n</page>`)
     .join('\n\n');

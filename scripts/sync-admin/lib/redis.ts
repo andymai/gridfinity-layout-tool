@@ -33,7 +33,7 @@ export async function hgetallMany(
     if (results === null) throw new Error('sync-admin: redis pipeline failed (connection lost)');
     results.forEach(([err, value], j) => {
       if (err) throw err;
-      out.set(chunk[j], (value as Record<string, string>) ?? {});
+      out.set(chunk[j], (value as Record<string, string> | null) ?? {});
     });
     onChunk?.(Math.min(i + chunkSize, keys.length));
   }

@@ -25,7 +25,7 @@ export function parseArgs(argv: readonly string[]): Args {
     else if (arg === '--yes' || arg === '-y') a.yes = true;
     else if (arg === '--help' || arg === '-h') a.help = true;
     else if (arg === '--reason') {
-      const value = argv[i + 1];
+      const value = argv.at(i + 1);
       if (value === undefined || value.startsWith('--')) {
         throw new Error('--reason requires a value');
       }

@@ -20,7 +20,12 @@
     "api/**/*.test.ts",
     "scripts/**/*.test.ts",
     "apps/docs/.vitepress/**/*.test.ts",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "e2e/**/*.ts",
+    "playwright/**/*.tsx",
+    "playwright*.config.ts",
+    "benchmarks/**/*.ts",
+    "scripts/**/*.ts"
   ],
-  "exclude": []
+  "exclude": ["scripts/feature-tips/**", "scripts/docs-capture/**"]
 }

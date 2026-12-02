@@ -44,7 +44,8 @@ export function workflowFile(workflowRef: string | undefined): string {
 }
 
 function arrayField(body: unknown, key: string, url: string): unknown[] {
-  const value = typeof body === 'object' && body !== null ? Reflect.get(body, key) : undefined;
+  const value: unknown =
+    typeof body === 'object' && body !== null ? Reflect.get(body, key) : undefined;
   if (!Array.isArray(value)) throw new Error(`${url}: the response has no "${key}" array`);
   return value;
 }
@@ -66,7 +67,7 @@ async function listAll(
 }
 
 function runId(run: unknown): number {
-  const id = typeof run === 'object' && run !== null ? Reflect.get(run, 'id') : undefined;
+  const id: unknown = typeof run === 'object' && run !== null ? Reflect.get(run, 'id') : undefined;
   if (typeof id !== 'number') throw new Error('a workflow run has no numeric id');
   return id;
 }

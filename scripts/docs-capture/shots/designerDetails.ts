@@ -71,13 +71,13 @@ async function scrollBy(s: DocsSession, inside: Locator, dy: number, frames = 10
       n = n.parentElement;
     return n ?? document.scrollingElement ?? document.body;
   });
-  const start = await scroller.evaluate((el) => (el as Element).scrollTop);
+  const start = await scroller.evaluate((el) => el.scrollTop);
   for (let i = 1; i <= frames; i++) {
     const t = i / frames;
     const eased = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2;
     await scroller.evaluate(
       (el, top) => {
-        (el as Element).scrollTop = top;
+        el.scrollTop = top;
       },
       start + dy * eased
     );
@@ -414,7 +414,7 @@ async function seedLibrary(s: DocsSession, designs: readonly LibraryDesign[]): P
       type Saved = { id: string; params?: Params };
       type Res<T> = { ok: boolean; value?: T; error?: unknown };
       const storage = (await import(
-        '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+        '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
       )) as {
         saveDesign(d: object): Promise<Res<Saved>>;
         listDesigns(): Promise<Res<Saved[]>>;
@@ -422,10 +422,10 @@ async function seedLibrary(s: DocsSession, designs: readonly LibraryDesign[]): P
         updateDesignThumbnail(id: string, thumbnail: string): Promise<Res<Saved>>;
       };
       const { regenerateThumbnail } = (await import(
-        '/src/features/bin-designer/utils/thumbnailRegenerator.ts' as string
-      )) as { regenerateThumbnail(params: Params): Promise<string | null> };
+        '/src/features/bin-designer/utils/thumbnailRegenerator.ts' satisfies string
+      )) as { regenerateThumbnail: (params: Params) => Promise<string | null> };
       const { DEFAULT_BIN_PARAMS } = (await import(
-        '/src/features/bin-designer/constants/defaults.ts' as string
+        '/src/features/bin-designer/constants/defaults.ts' satisfies string
       )) as { DEFAULT_BIN_PARAMS: Params };
       const isRecord = (x: unknown): x is Params =>
         typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -482,7 +482,7 @@ async function seedLibrary(s: DocsSession, designs: readonly LibraryDesign[]): P
 async function openDesign(s: DocsSession, id: string): Promise<void> {
   await s.page.evaluate(async (active) => {
     const storage = (await import(
-      '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+      '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
     )) as { setActiveDesignId(id: string): void };
     storage.setActiveDesignId(active);
   }, id);
@@ -586,7 +586,7 @@ const variant: Shot = {
     if (!parent) throw new Error('no parent design');
     const child = await s.page.evaluate(async (parentId) => {
       const storage = (await import(
-        '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+        '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
       )) as {
         createVariant(
           id: string,
@@ -1292,10 +1292,10 @@ async function seedVersions(s: DocsSession, versions: readonly SeededVersion[]):
     const run = async (): Promise<string[]> => {
       type Res<T> = { ok: boolean; value?: T; error?: unknown };
       const storage = (await import(
-        '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+        '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
       )) as { getActiveDesignId(): string | null };
       const service = (await import(
-        '/src/features/bin-designer/storage/DesignVersionService.ts' as string
+        '/src/features/bin-designer/storage/DesignVersionService.ts' satisfies string
       )) as {
         createDesignVersion(
           id: string,
@@ -1306,10 +1306,10 @@ async function seedVersions(s: DocsSession, versions: readonly SeededVersion[]):
         setDesignVersionPinned(id: string, pinned: boolean): Promise<Res<unknown>>;
       };
       const { regenerateThumbnail } = (await import(
-        '/src/features/bin-designer/utils/thumbnailRegenerator.ts' as string
-      )) as { regenerateThumbnail(params: Params): Promise<string | null> };
+        '/src/features/bin-designer/utils/thumbnailRegenerator.ts' satisfies string
+      )) as { regenerateThumbnail: (params: Params) => Promise<string | null> };
       const { DEFAULT_BIN_PARAMS } = (await import(
-        '/src/features/bin-designer/constants/defaults.ts' as string
+        '/src/features/bin-designer/constants/defaults.ts' satisfies string
       )) as { DEFAULT_BIN_PARAMS: Params };
       const isRecord = (x: unknown): x is Params =>
         typeof x === 'object' && x !== null && !Array.isArray(x);

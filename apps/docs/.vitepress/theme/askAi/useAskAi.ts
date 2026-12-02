@@ -6,7 +6,6 @@ import type {
   NoticeCode,
   PreparedCall,
   RequestAnswer,
-  SessionState,
 } from '@/agent/client/session';
 import { readerSettings } from './consent';
 import { forgetReadsForChat } from './readsConsent';
@@ -80,7 +79,7 @@ async function prepareCalls(calls: readonly BrowserCall[]): Promise<PreparedCall
 
 // Vue tracks the writes to the reactive state, so the session needs no hook.
 const chat = createSession({
-  state: askAi as SessionState,
+  state: askAi,
   changed: () => undefined,
   endpoint: ENDPOINT,
   storageKey: CHAT_KEY,

@@ -4,19 +4,13 @@ import { format, type FormatConfig, type Oxfmtrc } from 'oxfmt';
 
 const CONFIG_PATH = path.resolve(import.meta.dirname, '../../.oxfmtrc.json');
 
-let cachedOptions: FormatConfig | null = null;
-
-// oxfmt's API does not discover config files, so a generator must read the
-// repo's own config or its output would never match what the pre-commit
-// formatter writes, and freshness checks would never pass.
+// oxfmt's API does not discover config files.
 function repoOptions(): FormatConfig {
-  if (cachedOptions !== null) return cachedOptions;
   const {
     $schema: _schema,
     ignorePatterns: _ignore,
     ...options
-  } = JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) as Oxfmtrc & { $schema?: string };
-  cachedOptions = options;
+  } = JSON.parse(readFileSync(CONFIG_PATH, 'utf8')) as Oxfmtrc;
   return options;
 }
 

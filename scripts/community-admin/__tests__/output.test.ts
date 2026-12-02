@@ -20,7 +20,9 @@ describe('sanitizeForTerminal', () => {
   });
 
   it('neutralizes an OSC 52 clipboard write', () => {
-    expect(sanitizeForTerminal('\x1b]52;c;ZXZpbA==\x07')).not.toMatch(/[\x1b\x07]/);
+    const out = sanitizeForTerminal('\x1b]52;c;ZXZpbA==\x07');
+    expect(out).not.toContain('\x1b');
+    expect(out).not.toContain('\x07');
   });
 
   it('neutralizes C1 control bytes, not just C0', () => {

@@ -105,7 +105,9 @@ async function binId(s: DocsSession, text: string | RegExp): Promise<string> {
 async function linkBin(s: DocsSession, id: string, design: string): Promise<void> {
   await s.page.evaluate(
     async ([bin, linked]) => {
-      const { useLayoutStore } = (await import('/src/core/store/layout/index.ts' as string)) as {
+      const { useLayoutStore } = (await import(
+        '/src/core/store/layout/index.ts' satisfies string
+      )) as {
         useLayoutStore: {
           getState(): { updateBin(id: string, u: object): { ok: boolean; error?: unknown } };
         };
@@ -162,7 +164,7 @@ async function openLinkedLayout(
 async function openDesign(s: DocsSession, id: string): Promise<void> {
   await s.page.evaluate(async (active) => {
     const storage = (await import(
-      '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+      '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
     )) as { setActiveDesignId(id: string): void };
     storage.setActiveDesignId(active);
   }, id);
@@ -194,9 +196,12 @@ async function waitThumbnails(s: DocsSession, ids: readonly string[]): Promise<v
   for (let i = 0; ; i++) {
     const missing = await s.page.evaluate(async (want) => {
       const { listDesigns } = (await import(
-        '/src/features/bin-designer/storage/DesignerStorage.ts' as string
+        '/src/features/bin-designer/storage/DesignerStorage.ts' satisfies string
       )) as {
-        listDesigns(): Promise<{ ok: boolean; value?: { id: string; thumbnail: string | null }[] }>;
+        listDesigns: () => Promise<{
+          ok: boolean;
+          value?: { id: string; thumbnail: string | null }[];
+        }>;
       };
       const res = await listDesigns();
       const drawn = new Set((res.value ?? []).filter((d) => d.thumbnail).map((d) => d.id));
@@ -556,7 +561,7 @@ const screwBlankCaption: Shot = {
   kind: 'still',
   async take(s) {
     const ids = await openLinkedLayout(s, SCREW_STEP_2, { screw: SCREW_DESIGNS.screw });
-    await openDesign(s, ids.screw ?? '');
+    await openDesign(s, ids.screw);
     const tabs = s.page.getByText(label('binDesigner.labelTabs'), { exact: true }).first();
     // Below the Interior group's sticky header.
     await scrollPanel(s, tabs, 150);
@@ -1206,7 +1211,9 @@ const kitchenPlateSplit: Shot = {
     await s.ui.warm(10);
     await waitBaseplate(s);
     const padding = await s.page.evaluate(async () => {
-      const { useLayoutStore } = (await import('/src/core/store/layout/index.ts' as string)) as {
+      const { useLayoutStore } = (await import(
+        '/src/core/store/layout/index.ts' satisfies string
+      )) as {
         useLayoutStore: { getState(): { layout: { baseplateParams?: Record<string, unknown> } } };
       };
       const p = useLayoutStore.getState().layout.baseplateParams ?? {};
@@ -1770,17 +1777,15 @@ const thicknessPrompt = (s: DocsSession): Locator =>
 async function boardBox(s: DocsSession): Promise<Rect> {
   return s.page.evaluate(async () => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' as string
-    )) as { cutoutInterior(p: object): { innerW: number; innerD: number } };
+      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+    )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     const rulers = [...document.querySelectorAll('svg')].filter((svg) => {
       const r = svg.getBoundingClientRect();
-      const labels = [...svg.querySelectorAll('text')].filter((t) =>
-        /^\d+$/.test(t.textContent ?? '')
-      );
+      const labels = [...svg.querySelectorAll('text')].filter((t) => /^\d+$/.test(t.textContent));
       return Math.min(r.width, r.height) === 24 && labels.length >= 2;
     });
     const wide = (svg: SVGSVGElement): boolean =>
@@ -1799,8 +1804,8 @@ async function boardBox(s: DocsSession): Promise<Rect> {
             : r.top + Number(t.getAttribute('y')) + 2,
         ])
         .sort((a, b) => a[0] - b[0]);
-      const first = ticks[0];
-      const last = ticks[ticks.length - 1];
+      const first = ticks.at(0);
+      const last = ticks.at(-1);
       if (!first || !last || first[0] === last[0]) throw new Error('a ruler shows one label');
       const perMm = (last[1] - first[1]) / (last[0] - first[0]);
       return (mm) => first[1] + (mm - first[0]) * perMm;
@@ -1830,7 +1835,7 @@ async function scanTools(s: DocsSession): Promise<void> {
   if (!(await done.isVisible())) {
     await s.page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as { useDesignerStore: { getState(): { setCutoutEditorOpen(open: boolean): void } } };
       useDesignerStore.getState().setCutoutEditorOpen(true);
     });
@@ -1914,7 +1919,7 @@ async function pocketTools(s: DocsSession, fingers = true): Promise<void> {
         finger?: unknown;
       };
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as {
         useDesignerStore: {
           getState(): {
@@ -1925,17 +1930,19 @@ async function pocketTools(s: DocsSession, fingers = true): Promise<void> {
         };
       };
       const { translateCutout } = (await import(
-        '/src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts' as string
-      )) as { translateCutout(c: Cut, dx: number, dy: number): Cut };
+        '/src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts' satisfies string
+      )) as { translateCutout: (c: Cut, dx: number, dy: number) => Cut };
       const { binBoard } = (await import(
-        '/src/features/bin-designer/components/panel/CutoutsSection/packIntoBin.ts' as string
-      )) as { binBoard(params: unknown): { width: number; depth: number } };
+        '/src/features/bin-designer/components/panel/CutoutsSection/packIntoBin.ts' satisfies string
+      )) as { binBoard: (params: unknown) => { width: number; depth: number } };
       const { planFingerAccess } = (await import(
-        '/src/features/bin-designer/components/panel/CutoutsSection/fingerAccessPlan.ts' as string
-      )) as { planFingerAccess(pocket: Cut, board: unknown, maxCutDepth: number): object | null };
+        '/src/features/bin-designer/components/panel/CutoutsSection/fingerAccessPlan.ts' satisfies string
+      )) as {
+        planFingerAccess: (pocket: Cut, board: unknown, maxCutDepth: number) => object | null;
+      };
       const { binDimensions } = (await import(
-        '/src/features/bin-designer/utils/binDimensions.ts' as string
-      )) as { binDimensions(params: unknown): { wallHeight: number } };
+        '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+      )) as { binDimensions: (params: unknown) => { wallHeight: number } };
       const store = useDesignerStore;
       const tools = store.getState().params.cutouts;
       const board = binBoard(store.getState().params);

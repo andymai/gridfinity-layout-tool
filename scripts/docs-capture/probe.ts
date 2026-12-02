@@ -33,7 +33,7 @@ async function main(): Promise<void> {
           .filter((e) => (e as HTMLElement).offsetParent !== null)
           .map((e) => {
             const r = e.getBoundingClientRect();
-            const name = e.getAttribute('aria-label') ?? (e.textContent ?? '').trim().slice(0, 50);
+            const name = e.getAttribute('aria-label') ?? e.textContent.trim().slice(0, 50);
             return `${e.tagName.toLowerCase()}${e.getAttribute('role') ? `[${e.getAttribute('role')}]` : ''} "${name}" @${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}x${Math.round(r.height)}`;
           })
       );

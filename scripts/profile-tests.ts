@@ -23,15 +23,17 @@ interface TestFileResult {
   numTests: number;
 }
 
+interface VitestJsonReport {
+  testResults?: { name: string; duration?: number; assertionResults?: unknown[] }[];
+}
+
 const raw = readFileSync(tmpFile, 'utf-8');
-const json = JSON.parse(raw);
-const results: TestFileResult[] = (json.testResults ?? []).map(
-  (r: { name: string; duration?: number; assertionResults?: unknown[] }) => ({
-    name: path.relative(process.cwd(), r.name),
-    duration: r.duration ?? 0,
-    numTests: r.assertionResults?.length ?? 0,
-  })
-);
+const json = JSON.parse(raw) as VitestJsonReport;
+const results: TestFileResult[] = (json.testResults ?? []).map((r) => ({
+  name: path.relative(process.cwd(), r.name),
+  duration: r.duration ?? 0,
+  numTests: r.assertionResults?.length ?? 0,
+}));
 
 // Sort by duration descending
 results.sort((a, b) => (b.duration ?? 0) - (a.duration ?? 0));

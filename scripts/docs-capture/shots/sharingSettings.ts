@@ -56,9 +56,10 @@ async function servePublicOrigin(s: DocsSession): Promise<void> {
     async (route) => {
       const req = route.request();
       const url = new URL(req.url());
-      const headers = { ...req.headers() };
-      for (const h of ['host', 'origin', 'referer', 'if-none-match', 'if-modified-since'])
-        delete headers[h];
+      const dropped = new Set(['host', 'origin', 'referer', 'if-none-match', 'if-modified-since']);
+      const headers = Object.fromEntries(
+        Object.entries(req.headers()).filter(([name]) => !dropped.has(name))
+      );
       const response = await context.request.fetch(`${DEV}${url.pathname}${url.search}`, {
         method: req.method(),
         headers,
@@ -171,7 +172,7 @@ const spaceMouse: Shot = {
     const connect = (): Promise<string> =>
       s.page.evaluate(async () => {
         const { useSpaceMouseStore } = (await import(
-          '/src/shared/spacemouse/settingsStore.ts' as string
+          '/src/shared/spacemouse/settingsStore.ts' satisfies string
         )) as {
           useSpaceMouseStore: {
             getState(): {
@@ -250,7 +251,9 @@ const palette: Shot = {
       )
     );
     await s.page.evaluate(async (binIds) => {
-      const { useSelectionStore } = (await import('/src/core/store/selection.ts' as string)) as {
+      const { useSelectionStore } = (await import(
+        '/src/core/store/selection.ts' satisfies string
+      )) as {
         useSelectionStore: { getState(): { setSelectedBins(ids: unknown[]): void } };
       };
       useSelectionStore.getState().setSelectedBins(binIds);
@@ -370,7 +373,9 @@ const reloadButton: Shot = {
     await openEditor(s, WORKBENCH);
     // What usePWAUpdate announces when a new service worker waits.
     await s.page.evaluate(async () => {
-      const { usePWAUpdateStore } = (await import('/src/core/store/pwaUpdate.ts' as string)) as {
+      const { usePWAUpdateStore } = (await import(
+        '/src/core/store/pwaUpdate.ts' satisfies string
+      )) as {
         usePWAUpdateStore: { getState(): { announceUpdate(apply: () => void): void } };
       };
       usePWAUpdateStore.getState().announceUpdate(() => undefined);
@@ -443,8 +448,10 @@ const shareBanner: Shot = {
   },
 };
 
+type Example = { techniques: string[]; size: number[]; workshop?: true };
+
 /** Each entry must match the techniques and size of its built-in example. */
-const EXAMPLES: Record<string, { techniques: string[]; size: number[]; workshop?: true }> = {
+const EXAMPLES: Partial<Record<string, Example>> = {
   'hero-multicolor-organizer': {
     techniques: ['compartments', 'labelTab', 'scoop'],
     size: [3, 2, 4],
@@ -723,7 +730,9 @@ async function openRoom(s: DocsSession): Promise<Room> {
   await s.open(`/l/${ROOM_SHARE_ID}/workbench`, grid);
   // Without a public key the app never opens a room, so nothing here is used.
   const configured = await s.page.evaluate(async () => {
-    const { isLiveblocksConfigured } = (await import('/src/liveblocks.config.ts' as string)) as {
+    const { isLiveblocksConfigured } = (await import(
+      '/src/liveblocks.config.ts' satisfies string
+    )) as {
       isLiveblocksConfigured: boolean;
     };
     return isLiveblocksConfigured;
@@ -736,17 +745,17 @@ async function openRoom(s: DocsSession): Promise<Room> {
   const people = await s.page.evaluate(
     async (ids) => {
       const { generateGuestName, generateGuestColor } = (await import(
-        '/src/shared/utils/guestNames.ts' as string
+        '/src/shared/utils/guestNames.ts' satisfies string
       )) as {
-        generateGuestName(id: string): string;
-        generateGuestColor(id: string): string;
+        generateGuestName: (id: string) => string;
+        generateGuestColor: (id: string) => string;
       };
       return ids.map((id) => ({ name: generateGuestName(id), color: generateGuestColor(id) }));
     },
     [OWNER_UID, GUEST_UID]
   );
   [OWNER_ACTOR, GUEST_ACTOR].forEach((actor, i) => {
-    const who = people[i];
+    const who = people.at(i);
     if (!who) return;
     room.presence(actor, {
       ...who,
@@ -1229,12 +1238,12 @@ const SORTER_EXAMPLE = 'hero-multicolor-organizer';
 async function sorterDetail(s: DocsSession): Promise<object> {
   const params = await s.page.evaluate(async (id) => {
     const { HERO_EXAMPLES } = (await import(
-      '/src/features/bin-designer/data/examples/heroes.ts' as string
+      '/src/features/bin-designer/data/examples/heroes.ts' satisfies string
     )) as { HERO_EXAMPLES: { id: string; params: unknown }[] };
     return HERO_EXAMPLES.find((e) => e.id === id)?.params;
   }, SORTER_EXAMPLE);
   if (!params) throw new Error(`no example ${SORTER_EXAMPLE}`);
-  const card = CARDS[0];
+  const card = CARDS.at(0);
   if (!card) throw new Error('no gallery cards');
   const created = CLOCK - card[7] * 24 * HOUR;
   return {
@@ -1491,7 +1500,9 @@ async function selectBins(s: DocsSession, ...names: string[]): Promise<void> {
     )
   );
   await s.page.evaluate(async (binIds) => {
-    const { useSelectionStore } = (await import('/src/core/store/selection.ts' as string)) as {
+    const { useSelectionStore } = (await import(
+      '/src/core/store/selection.ts' satisfies string
+    )) as {
       useSelectionStore: { getState(): { setSelectedBins(ids: unknown[]): void } };
     };
     useSelectionStore.getState().setSelectedBins(binIds);
@@ -1610,7 +1621,7 @@ const spaceMouseDriver: Shot = {
     const connect = (): Promise<string> =>
       s.page.evaluate(async () => {
         const { useSpaceMouseStore } = (await import(
-          '/src/shared/spacemouse/settingsStore.ts' as string
+          '/src/shared/spacemouse/settingsStore.ts' satisfies string
         )) as {
           useSpaceMouseStore: {
             getState(): {
@@ -1655,7 +1666,7 @@ const LABS_ON = {
   }),
 };
 
-type Contents = Record<string, [string, number][]>;
+type Contents = Partial<Record<string, [string, number][]>>;
 
 const WORKBENCH_CONTENTS: Contents = {
   'Hex keys': [

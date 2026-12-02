@@ -37,14 +37,14 @@ if (typeof globalThis !== 'undefined') {
     proto.getItem = function (this: object, key: string) {
       return has(this, key) ? (this as Record<string, string>)[key] : null;
     };
-    proto.setItem = function (this: object, key: string, value: string) {
+    proto.setItem = function (this: object, key: string, value: unknown) {
       (this as Record<string, string>)[key] = String(value);
     };
     proto.removeItem = function (this: object, key: string) {
-      delete (this as Record<string, string>)[key];
+      Reflect.deleteProperty(this, key);
     };
     proto.clear = function (this: object) {
-      for (const key of Object.keys(this)) delete (this as Record<string, string>)[key];
+      for (const key of Object.keys(this)) Reflect.deleteProperty(this, key);
     };
     proto.key = function (this: object, index: number) {
       return Object.keys(this)[index] ?? null;
@@ -60,11 +60,11 @@ if (typeof globalThis !== 'undefined') {
     let store: Record<string, string> = {};
     localStorageValue = {
       getItem: (key: string) => store[key] ?? null,
-      setItem: (key: string, value: string) => {
+      setItem: (key: string, value: unknown) => {
         store[key] = String(value);
       },
       removeItem: (key: string) => {
-        delete store[key];
+        Reflect.deleteProperty(store, key);
       },
       clear: () => {
         store = {};

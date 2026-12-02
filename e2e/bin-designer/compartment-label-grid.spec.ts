@@ -10,6 +10,7 @@
  *     inline prompt.
  */
 
+import type { Page } from '@playwright/test';
 import { test, expect, clearAllStorage } from '../fixtures';
 
 test.describe('Bin Designer — compartment label grid', () => {
@@ -21,7 +22,7 @@ test.describe('Bin Designer — compartment label grid', () => {
     await page.getByRole('spinbutton', { name: 'Columns', exact: true }).first().waitFor();
   });
 
-  async function setGrid(page: import('@playwright/test').Page, cols: number, rows: number) {
+  async function setGrid(page: Page, cols: number, rows: number) {
     const colsInput = page.getByRole('spinbutton', { name: 'Columns', exact: true }).first();
     const rowsInput = page.getByRole('spinbutton', { name: 'Rows', exact: true }).first();
     await colsInput.fill(String(cols));

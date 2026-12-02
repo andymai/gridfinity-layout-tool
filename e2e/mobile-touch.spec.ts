@@ -94,7 +94,6 @@ test.describe('Mobile Touch Interactions', () => {
     // Get bin's initial position
     const binBox = await bin.boundingBox();
     if (!binBox) throw new Error('Bin not found');
-    const bounds = await getGridBounds(page);
 
     const centerX = binBox.x + binBox.width / 2;
     const centerY = binBox.y + binBox.height / 2;

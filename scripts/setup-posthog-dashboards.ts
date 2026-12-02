@@ -78,7 +78,7 @@ async function apiRequest<T>(
       return { ok: false, error: `${response.status}: ${errorText}` };
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as T;
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: String(error) };
@@ -570,7 +570,7 @@ async function main() {
   console.log(`\n🔗 View your dashboards at: ${POSTHOG_HOST}/project/${PROJECT_ID}/dashboard`);
 }
 
-main().catch((error) => {
+main().catch((error: unknown) => {
   console.error('Fatal error:', error);
   process.exit(1);
 });

@@ -243,8 +243,9 @@ export function checkMedia(
     const json = `${MEDIA_DIR}/${id}.json`;
     owned.add(`${id}.json`);
     if (!used.has(id)) problems.push(`${json}: fills no <Screenshot> on any page`);
-    if (entry.kind !== 'still' && entry.kind !== 'clip')
-      problems.push(`${json}: kind "${String(entry.kind)}" is not still or clip`);
+    const kind: string = entry.kind;
+    if (kind !== 'still' && kind !== 'clip')
+      problems.push(`${json}: kind "${kind}" is not still or clip`);
     if (!(entry.width > 0 && entry.height > 0))
       problems.push(`${json}: needs a positive width and height`);
     for (const file of mediaFiles(id, entry)) {
@@ -258,12 +259,15 @@ export function checkMedia(
   return problems;
 }
 
+// oxlint-disable-next-line no-control-regex -- VitePress's slugify strips control characters, and the anchors must match its build
+const CONTROL_CHARS = /[\u0000-\u001f]/g;
+
 // VitePress's own slugify (vitepress/dist/node, `slugify`), so anchors match the build.
 function slugify(text: string): string {
   return text
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[\u0000-\u001f]/g, '')
+    .replace(CONTROL_CHARS, '')
     .replace(/[\s~`!@#$%^&*()\-_+=[\]{}|\\;:"'“”‘’<>,.?/]+/g, '-')
     .replace(/-{2,}/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -610,7 +614,7 @@ function main(): void {
     if (rows.length === 0) console.warn('No docs page is older than its sources.');
     for (const row of rows)
       console.warn(`${row.behindDays.toFixed(1).padStart(6)} days  ${row.file}`);
-    const manifest = readManifest();
+    const manifest: Partial<Record<string, MediaEntry>> = readManifest();
     const shots = pages.flatMap((page) =>
       [...page.body.matchAll(SCREENSHOT_TAG)].map(([, id]) => ({ page, id }))
     );

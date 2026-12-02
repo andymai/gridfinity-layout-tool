@@ -206,8 +206,8 @@ async function serveCommunity(
       await s.page.evaluate(
         async (frame) => {
           const { captureThumbnailAtPreset } = (await import(
-            '/src/features/bin-designer/utils/thumbnail.ts' as string
-          )) as { captureThumbnailAtPreset(frame: object): string | null };
+            '/src/features/bin-designer/utils/thumbnail.ts' satisfies string
+          )) as { captureThumbnailAtPreset: (frame: object) => string | null };
           const url = captureThumbnailAtPreset({ ...frame, gridUnitMm: 42, heightUnitMm: 7 });
           if (!url) throw new Error('no thumbnail from the designer preview');
           return url;
@@ -1087,11 +1087,11 @@ async function heldNudgeFrames(
 }
 
 async function pathDrag(s: DocsSession, points: [number, number][], frames: number): Promise<void> {
-  const [start, ...rest] = points;
+  const start = points.at(0);
   if (!start) return;
   let from = start;
   await heldMove(s, from, from, 1);
-  for (const to of rest) {
+  for (const to of points.slice(1)) {
     await heldNudgeFrames(s, from, to, frames);
     from = to;
   }
@@ -2089,8 +2089,8 @@ const categoriesPatterns: Shot = {
           useLayoutStore: { getState(): { layout: { categories: { id: string }[] } } };
         };
         const { getCategoryPatternIndex } = (await import(
-          '/src/features/grid-editor/components/Grid/Bin/categoryPatterns.ts' as string
-        )) as { getCategoryPatternIndex(id: string): number };
+          '/src/features/grid-editor/components/Grid/Bin/categoryPatterns.ts' satisfies string
+        )) as { getCategoryPatternIndex: (id: string) => number };
         const ids = useLayoutStore.getState().layout.categories.map((c) => c.id);
         return new Set(ids.map(getCategoryPatternIndex)).size === ids.length;
       });

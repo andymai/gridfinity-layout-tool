@@ -74,12 +74,13 @@ interface DesignChangeCode {
 interface DesignRulesCode {
   designRules(options: {
     defaults: () => Settings;
-    t: (key: string, vars?: Record<string, unknown>) => string;
+    t: (key: string, vars?: Readonly<Record<string, string | number>>) => string;
   }): DesignRules;
 }
 
 type PreparedBaseplate =
-  { kind: 'preview'; params: unknown } | { kind: 'refused'; data: ProposeBaseplateChangesData };
+  | { kind: 'preview'; params: unknown }
+  | { kind: 'refused'; data: ProposeBaseplateChangesData };
 
 interface BaseplateCode {
   prepareBaseplateChanges(stored: unknown, input: unknown, drawer?: unknown): PreparedBaseplate;
@@ -152,7 +153,7 @@ export function appCode(): Promise<AppCode> {
     )) as [
       Pick<AppCode, 'buildPlanLayout'>,
       Pick<AppCode, 'summarizeLayout'>,
-      AppCode,
+      Pick<AppCode, 'prepareChanges' | 'appliedChanges'>,
       DesignCode,
       { DEFAULT_BIN_PARAMS: Record<string, unknown> },
       { migrateParams(params: unknown): unknown },
@@ -163,7 +164,10 @@ export function appCode(): Promise<AppCode> {
       { default: Readonly<Record<string, string>> },
     ];
     // The designer's checks word their errors for the reader; the model reads them in English.
-    const english = (key: string, vars?: Record<string, unknown>): string =>
+    const english = (
+      key: string,
+      vars?: Readonly<Partial<Record<string, string | number>>>
+    ): string =>
       (en.default[key] ?? key).replace(/\{(\w+)\}/g, (_, name: string) =>
         String(vars?.[name] ?? '')
       );

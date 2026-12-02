@@ -131,7 +131,7 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, zoned = false }: Fad
     id,
     color,
     async capture({ stage }) {
-      const last = states[states.length - 1];
+      const last = states.at(-1);
       if (!last || states.length < 2) throw new Error(`${id} needs two states`);
       stage.setTint(zoned ? null : color);
       await stage.setParams(last);
@@ -146,7 +146,7 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, zoned = false }: Fad
       const frames: ThemeFrames[] = [];
       let poster = 0;
       for (const [i, shot] of shots.entries()) {
-        const prev = shots[i - 1];
+        const prev = shots[i - 1] as ThemeFrames | undefined;
         if (prev) {
           for (let k = 1; k <= fade; k++) {
             frames.push(await stage.blend(prev, shot, easeInOut(k / fade)));
@@ -156,8 +156,8 @@ function fadeTip({ id, color, states, camera = CLIP_CAMERA, zoned = false }: Fad
         if (i === shots.length - 1) poster = frames.length + Math.floor(held / 2);
         frames.push(...hold(held, shot));
       }
-      const end = shots[shots.length - 1];
-      const start = shots[0];
+      const end = shots.at(-1);
+      const start = shots.at(0);
       if (!end || !start) throw new Error(`${id} rendered nothing`);
       // Stops one step short: the loop's next frame is the first state itself.
       for (let k = 1; k < fade; k++)
@@ -560,9 +560,9 @@ const lids: Tip = {
     const closedOwn: ThemeFrames[] = [];
     const closedFromPrev: ThemeFrames[] = [];
     for (const [s, attachment] of LID_TIP_SEGMENTS.entries()) {
-      const view = views[s];
-      const prevView = views[(s + n - 1) % n];
-      const open = opens[s];
+      const view = views.at(s);
+      const prevView = views.at((s + n - 1) % n);
+      const open = opens.at(s);
       if (!view || !prevView || open === undefined) throw new Error('missing lid framing');
       await stage.setParams(design(attachment));
       await stage.setLidOffset(0);
@@ -585,8 +585,8 @@ const lids: Tip = {
 
     const frames: ThemeFrames[] = [];
     for (let s = 0; s < n; s++) {
-      const from = closedOwn[(s + n - 1) % n];
-      const to = closedFromPrev[s];
+      const from = closedOwn.at((s + n - 1) % n);
+      const to = closedFromPrev.at(s);
       if (!from || !to) throw new Error('missing closed lid frame');
       for (let i = 0; i < FADE; i++) frames.push(await stage.blend(from, to, easeInOut(i / FADE)));
       frames.push(...(segments[s] ?? []));

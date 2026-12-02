@@ -119,10 +119,6 @@ export async function listServerTools(): Promise<Tool[]> {
   return tools;
 }
 
-export async function formatMarkdown(text: string, file: string): Promise<string> {
-  return formatWithRepoConfig(file, text);
-}
-
 /** Each file of the Skill folder by its path inside the zip, such as `gridfinity-layout-tool/SKILL.md`. */
 export function skillFiles(): Map<string, Uint8Array> {
   const files = new Map<string, Uint8Array>();
@@ -148,9 +144,9 @@ export function zipSkill(files: ReadonlyMap<string, Uint8Array>): Uint8Array {
 }
 
 async function main(): Promise<void> {
-  const reference = await formatMarkdown(
-    renderToolReference(await listServerTools()),
-    REFERENCE_FILE
+  const reference = await formatWithRepoConfig(
+    REFERENCE_FILE,
+    renderToolReference(await listServerTools())
   );
   mkdirSync(path.dirname(REFERENCE_FILE), { recursive: true });
   writeFileSync(REFERENCE_FILE, reference);

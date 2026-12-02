@@ -18,7 +18,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { chromium } from '@playwright/test';
-// gltf-pipeline ships no types; processGlb takes a glb Buffer and resolves { glb }.
 import gltfPipeline from 'gltf-pipeline';
 import { EXAMPLE_DESIGNS } from '../src/features/bin-designer/data/examples';
 import { initOcctWasmKernel } from '../src/features/generation/worker/generators/__kernel-tests__/kernelInit';
@@ -32,14 +31,7 @@ import { knifeRestMatedOffset, planKnifeRest } from '../src/shared/utils/knifeRe
 import { TEXT_FONT_FILES, loadTestFonts } from '../src/test/loadTestFonts';
 import { bounds, pad4, simplifyEdgeLines } from './lib/meshBake';
 
-interface GltfPipeline {
-  processGlb: (
-    glb: Buffer,
-    options: { dracoOptions: { compressionLevel: number } }
-  ) => Promise<{ glb: Buffer }>;
-}
-
-const { processGlb } = gltfPipeline as unknown as GltfPipeline;
+const { processGlb } = gltfPipeline;
 
 const OUT = resolve(process.cwd(), 'src/features/supporters/year/data/sample');
 const THUMBNAILS = resolve(process.cwd(), 'src/features/bin-designer/data/examples/thumbnails');
@@ -286,9 +278,10 @@ async function main(): Promise<void> {
     // The worker builds a companion knife rest apart from the block; the demo
     // has one mesh per design, so it carries the rest at its mated offset.
     const plan = planKnifeRest(params);
-    if (plan) {
+    const rest = plan ? generateKnifeRest(params, undefined, false) : null;
+    if (plan && rest) {
       const offset = knifeRestMatedOffset(params, plan);
-      mesh = withRest(mesh, generateKnifeRest(params, undefined, false), offset.x, offset.y);
+      mesh = withRest(mesh, rest, offset.x, offset.y);
     }
     return {
       id,

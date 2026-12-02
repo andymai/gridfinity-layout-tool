@@ -32,8 +32,8 @@ if (!refPath || !cmpPath) {
   console.error('usage: compare-kernel-parity.ts <reference.json> <candidate.json>');
   process.exit(2);
 }
-const ref: File = JSON.parse(readFileSync(refPath, 'utf8'));
-const cmp: File = JSON.parse(readFileSync(cmpPath, 'utf8'));
+const ref = JSON.parse(readFileSync(refPath, 'utf8')) as File;
+const cmp = JSON.parse(readFileSync(cmpPath, 'utf8')) as File;
 
 const VOLUME_TOL = 0.005;
 const BBOX_TOL = 0.05;

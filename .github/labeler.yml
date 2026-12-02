@@ -117,6 +117,8 @@
           - tailwind.config.*
           - eslint.config.*
           - .oxlintrc.json
+          - .oxfmtrc.json
+          - eslint-rules/**
           - package.json
           - pnpm-lock.yaml
 

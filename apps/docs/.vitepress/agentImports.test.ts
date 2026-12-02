@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// ESLint ignores apps/docs, so this test keeps the tool handlers, which only
-// the server bundle may hold, out of the docs site.
+// The import-boundary rules in .oxlintrc.json cover src/ only, so this test keeps
+// the tool handlers, which only the server bundle may hold, out of the docs site.
 const FORBIDDEN = /from ['"]@\/agent\/(tools|server)(\/|['"])/;
 
 function sourceFiles(dir: string): string[] {

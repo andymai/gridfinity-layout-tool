@@ -248,7 +248,8 @@ export function deriveCommunityTechniques(params: Record<string, unknown>): Comm
 }
 
 export type CommunityLineageParseResult =
-  { ok: true; lineage: CommunityLineage | null } | { ok: false; message: string };
+  | { ok: true; lineage: CommunityLineage | null }
+  | { ok: false; message: string };
 
 function lineageName(value: unknown, maxLength: number): string | null {
   if (!isString(value)) return null;

@@ -29,7 +29,7 @@ const SELF = new Set(['scripts/doc-budget.json']);
 export interface Baseline {
   readonly tolerance: string;
   readonly allowedMissingRefs: readonly string[];
-  readonly words: Record<string, number>;
+  readonly words: Partial<Record<string, number>>;
 }
 
 const args = new Set(process.argv.slice(2));
@@ -164,14 +164,11 @@ function main(): void {
   }
 
   if (UPDATE) {
-    const merged = { ...baseline.words };
-    for (const [f, w] of Object.entries(nextWords)) merged[f] = w;
-    for (const f of Object.keys(merged)) if (!(f in nextWords)) delete merged[f];
     writeFileSync(
       BASELINE_PATH,
-      `${JSON.stringify({ ...baseline, words: Object.fromEntries(Object.entries(merged).sort()) }, null, 2)}\n`
+      `${JSON.stringify({ ...baseline, words: Object.fromEntries(Object.entries(nextWords).sort()) }, null, 2)}\n`
     );
-    console.log(`✅ Baseline updated for ${Object.keys(merged).length} docs.`);
+    console.log(`✅ Baseline updated for ${Object.keys(nextWords).length} docs.`);
     return;
   }
 

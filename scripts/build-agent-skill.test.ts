@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
-  formatMarkdown,
   listServerTools,
   REFERENCE_FILE,
   renderToolReference,
@@ -11,14 +10,15 @@ import {
   skillFiles,
   ZIP_FILE,
 } from './build-agent-skill';
+import { formatWithRepoConfig } from './lib/formatWithRepoConfig';
 
 const STALE = 'stale: run `pnpm run build:agent-skill` and commit the result';
 
 describe('the published Agent Skill', () => {
   it('has a tool reference that matches the MCP server', async () => {
-    const expected = await formatMarkdown(
-      renderToolReference(await listServerTools()),
-      REFERENCE_FILE
+    const expected = await formatWithRepoConfig(
+      REFERENCE_FILE,
+      renderToolReference(await listServerTools())
     );
     expect(readFileSync(REFERENCE_FILE, 'utf8'), STALE).toBe(expected);
   });

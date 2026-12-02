@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import type { CommunityCardRecord, CommunityDesignRecord } from '../../../api/lib/communityStore';
+import type * as CommunityStoreModule from '../../../api/lib/communityStore.js';
 import type { Args } from '../lib/args';
 
 const mocks = vi.hoisted(() => ({
@@ -15,7 +16,7 @@ vi.mock('../../../api/lib/blobStore.js', () => ({
 }));
 
 vi.mock('../../../api/lib/communityStore.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../api/lib/communityStore.js')>();
+  const actual = await importOriginal<typeof CommunityStoreModule>();
   return {
     ...actual,
     readCommunityDesignBlob: mocks.readCommunityDesignBlob,

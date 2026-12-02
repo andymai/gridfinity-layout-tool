@@ -45,13 +45,13 @@ export type DocsFlavor = 'llms' | 'ask';
 
 export interface DocsContext {
   readonly pages: ReadonlyMap<string, DocPage>;
-  readonly media: Readonly<Record<string, MediaEntry>>;
+  readonly media: Readonly<Partial<Record<string, MediaEntry>>>;
   readonly flavor: DocsFlavor;
 }
 
 export function docsContext(
   pages: readonly DocPage[],
-  media: Readonly<Record<string, MediaEntry>>,
+  media: Readonly<Partial<Record<string, MediaEntry>>>,
   flavor: DocsFlavor = 'llms'
 ): DocsContext {
   return { pages: new Map(pages.map((page) => [pageLink(page.file), page])), media, flavor };

@@ -9,7 +9,7 @@ function find(source: string): Violation[] {
 describe('findViolations', () => {
   describe('the multi-line blind spot this checker was rewritten for', () => {
     it('catches a checkbox whose tag and type land on different lines', () => {
-      // Exactly how Prettier formats a checkbox with a few props, and exactly
+      // Exactly how oxfmt formats a checkbox with a few props, and exactly
       // what the previous line-by-line grep could never see.
       const found = find(`
         export function X() {

@@ -12,6 +12,7 @@
  * four filaments.
  */
 
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { unzipSync, strFromU8 } from 'fflate';
 import fs from 'node:fs';
@@ -129,11 +130,7 @@ test.describe('Bin Designer — multi-color 3MF export', () => {
   });
 });
 
-async function setZoneColor(
-  page: import('@playwright/test').Page,
-  namePattern: RegExp,
-  hex: string
-): Promise<void> {
+async function setZoneColor(page: Page, namePattern: RegExp, hex: string): Promise<void> {
   const trigger = page.getByRole('button', { name: namePattern });
   await expect(trigger).toBeVisible({ timeout: 5000 });
   await trigger.click();
