@@ -88,7 +88,7 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
     );
   }
   lines.push(
-    `A plate that the baseplate generator sizes from this typed size has the ${plan.half ? 'half-unit' : 'whole-unit'} grid, centered.`,
+    `With 42 mm grid units, the baseplate generator fits a plate typed at this size to the ${plan.half ? 'half-unit' : 'whole-unit'} grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.`,
     MARGIN_NOTE
   );
   return {

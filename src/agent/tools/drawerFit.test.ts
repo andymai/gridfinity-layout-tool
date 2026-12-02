@@ -25,7 +25,7 @@ describe('runDrawerFit', () => {
         'Drawer: 30 x 30 mm.',
         'No whole-unit grid fits: one grid unit is 42 mm, more than the width and the depth of the drawer.',
         'Half-unit grid: 0.5 x 0.5 units (21 x 21 mm), spare room 9 mm in width and 9 mm in depth: 4.5 mm on each side and 4.5 mm at the front and the back when the grid is centered. It needs Half-grid mode.',
-        'A plate that the baseplate generator sizes from this typed size has the half-unit grid, centered.',
+        'With 42 mm grid units, the baseplate generator fits a plate typed at this size to the half-unit grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.',
         MARGIN_NOTE,
       ].join('\n')
     );
@@ -42,7 +42,7 @@ describe('runDrawerFit', () => {
       'Half-unit grid: 9 x 7.5 units (378 x 315 mm), spare room 11 mm in width and 4 mm in depth: 5.5 mm on each side and 2 mm at the front and the back when the grid is centered. It needs Half-grid mode.'
     );
     expect(content).toContain(
-      'A plate that the baseplate generator sizes from this typed size has the half-unit grid, centered.'
+      'With 42 mm grid units, the baseplate generator fits a plate typed at this size to the half-unit grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.'
     );
     expect(content.endsWith(MARGIN_NOTE)).toBe(true);
   });
@@ -51,7 +51,7 @@ describe('runDrawerFit', () => {
     const { content } = runDrawerFit({ widthMm: 380, depthMm: 300 }, context);
     expect(content).toContain('A half-unit grid fits no tighter.');
     expect(content).toContain(
-      'A plate that the baseplate generator sizes from this typed size has the whole-unit grid, centered.'
+      'With 42 mm grid units, the baseplate generator fits a plate typed at this size to the whole-unit grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.'
     );
   });
 
@@ -68,7 +68,7 @@ describe('runDrawerFit', () => {
       halfUnitUpgrade(w, 42, widthFit.units) !== null ||
       halfUnitUpgrade(d, 42, depthFit.units) !== null;
     expect(runDrawerFit({ widthMm: w, depthMm: d }, context).content).toContain(
-      `has the ${takesHalf ? 'half-unit' : 'whole-unit'} grid, centered.`
+      `fits a plate typed at this size to the ${takesHalf ? 'half-unit' : 'whole-unit'} grid, centered.`
     );
   });
 
