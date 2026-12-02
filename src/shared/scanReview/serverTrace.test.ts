@@ -290,15 +290,61 @@ describe('outlinesFromServer', () => {
     expect(options.timeoutMs).toBeLessThanOrEqual(90_000);
   });
 
-  it('sends a photo the network lost once more, on the same unspent token', async () => {
-    mocks.fetch.mockResolvedValueOnce(granted());
+  it('sends a lost photo again once the service answers, on the same unspent token', async () => {
+    mocks.fetch
+      .mockResolvedValueOnce(granted())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     streams([], 'lost');
     streams([done([tool(400, 300, 1200, 600)])]);
 
     expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toHaveLength(1);
     expect(mocks.post).toHaveBeenCalledTimes(2);
     expect(mocks.post.mock.calls[1][1]).toBe('tok');
-    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(mocks.fetch).toHaveBeenCalledTimes(2);
+    expect(mocks.fetch.mock.calls[1][0]).toMatch(/\/warm$/);
+  });
+
+  it('waits out a cold start, asking every two seconds until the service answers', async () => {
+    vi.useFakeTimers();
+    try {
+      const steps: unknown[] = [];
+      mocks.fetch
+        .mockResolvedValueOnce(granted())
+        // Modal's proxy answers a cold service without CORS headers: a network error.
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+      streams([], 'lost');
+      streams([done([tool(400, 300, 1200, 600)])]);
+
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {}, (step) => steps.push(step));
+      await vi.advanceTimersByTimeAsync(4_000);
+
+      expect(await outlines).toHaveLength(1);
+      expect(mocks.fetch).toHaveBeenCalledTimes(4);
+      expect(mocks.post).toHaveBeenCalledTimes(2);
+      expect(steps).toContainEqual({ kind: 'starting' });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the device trace when no service answers before the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      mocks.fetch.mockResolvedValueOnce(granted());
+      mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+      streams([], 'lost');
+
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
+      await vi.advanceTimersByTimeAsync(90_000);
+
+      expect(await outlines).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
   });
 
   it.each([
@@ -311,12 +357,75 @@ describe('outlinesFromServer', () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
-  it('sends a lost photo again only once', async () => {
-    mocks.fetch.mockResolvedValueOnce(granted());
-    streams([], 'lost');
-    streams([], 'lost');
+  it('stops waiting when the token would run out before a resend', async () => {
+    vi.useFakeTimers();
+    try {
+      // A minute of token left: the wait gives up with 15 s of it still to go.
+      mocks.fetch.mockResolvedValueOnce(granted(60));
+      mocks.fetch.mockRejectedValue(new TypeError('Failed to fetch'));
+      streams([], 'lost');
+
+      const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
+      await vi.advanceTimersByTimeAsync(50_000);
+
+      expect(await outlines).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+      const polls = mocks.fetch.mock.calls.length - 1;
+      expect(polls).toBeGreaterThan(10);
+      expect(polls).toBeLessThan(25);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('stops at once when the caller aborts while it waits', async () => {
+    vi.useFakeTimers();
+    try {
+      const controller = new AbortController();
+      mocks.fetch.mockResolvedValueOnce(granted());
+      // A cold start that never ends, until the abort.
+      mocks.fetch.mockImplementation(
+        (_url: string, init?: RequestInit) =>
+          new Promise((_, reject) =>
+            init?.signal?.addEventListener('abort', () =>
+              reject(new DOMException('', 'AbortError'))
+            )
+          )
+      );
+      streams([], 'lost');
+
+      const outlines = client.outlinesFromServer(
+        CANVAS,
+        [],
+        paper,
+        {},
+        () => {},
+        controller.signal
+      );
+      await vi.advanceTimersByTimeAsync(1_000);
+      controller.abort();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(await outlines).toBeNull();
+      expect(mocks.post).toHaveBeenCalledTimes(1);
+    } finally {
+      mocks.fetch.mockReset();
+      vi.useRealTimers();
+    }
+  });
+
+  it('sends a lost photo again at most three times', async () => {
+    const answers = () => new Response(null, { status: 204 });
+    mocks.fetch
+      .mockResolvedValueOnce(granted())
+      .mockResolvedValueOnce(answers())
+      .mockResolvedValueOnce(answers())
+      .mockResolvedValueOnce(answers());
+    // The first photo and three more.
+    for (let i = 0; i < 4; i += 1) streams([], 'lost');
     expect(await client.outlinesFromServer(CANVAS, [], paper, {})).toBeNull();
-    expect(mocks.post).toHaveBeenCalledTimes(2);
+    expect(mocks.post).toHaveBeenCalledTimes(4);
   });
 
   it('keeps an unspent token for the next photo when the caller aborts', async () => {
