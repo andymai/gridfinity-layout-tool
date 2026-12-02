@@ -1783,7 +1783,7 @@ const en: Record<string, string> = {
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
   'scan.serverTrace.ask.title': 'Trace this photo on our server?',
   'scan.serverTrace.ask.body':
-    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
+    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, a cloud company based in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
   'scan.serverTrace.ask.allow': 'Use the server',
   'scan.serverTrace.ask.deny': 'Stay on this device',
   'scan.serverTrace.status.sending': 'Sending the photo · {percent}%',
@@ -5517,7 +5517,7 @@ const en: Record<string, string> = {
   'labs.serverTrace.description':
     'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
   'labs.serverTrace.warning':
-    "Sends each tool photo to our GPU server, which runs on Modal in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
+    "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',
