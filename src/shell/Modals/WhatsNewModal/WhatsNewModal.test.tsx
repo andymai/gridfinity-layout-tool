@@ -3,6 +3,7 @@ import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WhatsNewModal } from './WhatsNewModal';
 import { WHATS_NEW_ENTRIES } from '@/features/whats-new/entries';
+import { LATEST_ENTRIES } from '@/features/whats-new/latest';
 import { DIGEST_MAX } from '@/features/whats-new/digest';
 import {
   hasUnseen,
@@ -31,7 +32,10 @@ const TODAY = new Date(2026, 11, 2, 10);
 /** What a user sees on `TODAY`: an entry scheduled after it does not exist yet. */
 let shown: WhatsNewEntry[] | undefined;
 const entries = (): WhatsNewEntry[] => (shown ??= shownEntries(WHATS_NEW_ENTRIES));
-const SCHEDULED = WHATS_NEW_ENTRIES.find((entry) => entry.showFrom !== undefined);
+// Only a scheduled entry in the latest window can lead the digest on its day,
+// as `seenState.test.ts` also reads it.
+const SCHEDULED_ID = LATEST_ENTRIES.find((entry) => entry.showFrom !== undefined)?.id;
+const SCHEDULED = WHATS_NEW_ENTRIES.find((entry) => entry.id === SCHEDULED_ID);
 
 function onDay(iso: string, dayOffset = 0): Date {
   const [year, month, day] = iso.split('-').map(Number);
