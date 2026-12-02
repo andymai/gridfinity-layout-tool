@@ -5,6 +5,12 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
+import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import {
+  compartmentCavityExact,
+  formatCompactMm,
+} from '@/features/bin-designer/utils/compartmentDimensions';
+import type { DividerOverride } from '@/features/bin-designer/types';
 import { CompartmentDimensions } from './CompartmentDimensions';
 
 vi.mock('@react-three/fiber', () => ({
@@ -19,14 +25,19 @@ vi.mock('@react-three/drei', () => ({
 }));
 
 vi.mock('@/shared/hooks/useThemeEffect', () => ({
-  useThreeColors: () => ({ lineColor: '#888888' }),
+  useThreeColors: () => ({ lineColor: '#888888', gradientBottom: '#111111' }),
 }));
 
-function setStore(hoveredCompartmentId: number | null, cols: number, rows: number): void {
+function setStore(
+  hoveredCompartmentId: number | null,
+  cols: number,
+  rows: number,
+  dividerOverrides?: DividerOverride[]
+): void {
   useDesignerStore.setState({
     params: {
       ...DEFAULT_BIN_PARAMS,
-      compartments: createUniformGrid(cols, rows, 1.2),
+      compartments: { ...createUniformGrid(cols, rows, 1.2), dividerOverrides },
     },
     ui: { ...DEFAULT_UI_STATE, hoveredCompartmentId },
   });
@@ -57,6 +68,22 @@ describe('CompartmentDimensions', () => {
     expect(screen.getAllByTestId('line').length).toBe(9);
     // width, depth, height labels
     expect(screen.getAllByTestId('r3f-text').length).toBe(3);
+  });
+
+  it('follows a divider moved with Shift, as the 2D readout does', () => {
+    const width = () => screen.getAllByTestId('r3f-text')[0].textContent;
+    setStore(0, 2, 2);
+    const { rerender } = render(<CompartmentDimensions />);
+    const straight = width();
+
+    setStore(0, 2, 2, [{ compartmentA: 0, compartmentB: 1, offsetStart: 5, offsetEnd: 5 }]);
+    rerender(<CompartmentDimensions />);
+
+    const { params } = useDesignerStore.getState();
+    const { innerW, innerD } = binDimensions(params);
+    const exact = compartmentCavityExact(params.compartments, 0, innerW, innerD);
+    expect(width()).not.toBe(straight);
+    expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)}mm`);
   });
 
   it('renders nothing when the hovered id is absent from the grid', () => {

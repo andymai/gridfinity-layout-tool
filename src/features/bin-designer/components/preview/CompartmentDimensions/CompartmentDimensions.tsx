@@ -9,7 +9,8 @@
  *
  * Lines sit at the top of the compartment's dividers (the opening plane) so
  * they read clearly from the default top-down-ish camera. Labels report the
- * usable cavity size (divider walls subtracted), matching the 2D readout.
+ * usable cavity size (divider walls subtracted), and follow a divider moved
+ * with Shift, matching the 2D readout.
  *
  * The bin mesh is centered at origin in XY; the cavity floor is at `floorZ`.
  * All coordinates are millimeters (scene unit = mm).
@@ -21,7 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import {
-  compartmentCavity,
+  compartmentCavityExact,
   formatCompactMm,
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
@@ -35,6 +36,8 @@ const LABEL_GAP = 2.5;
 const LINE_OPACITY = 0.65;
 const TEXT_OPACITY = 0.85;
 const FONT_SIZE = 3.5;
+/** The height label sits one line behind the width label. */
+const LINE_STEP = FONT_SIZE * 1.4;
 
 type Vec3 = [number, number, number];
 
@@ -60,7 +63,7 @@ export function CompartmentDimensions() {
     if (getCompartmentCount(compartments) <= 1) return null;
     if (innerW <= 0 || innerD <= 0) return null;
 
-    const cavity = compartmentCavity(compartments, hoveredCompartmentId, innerW, innerD);
+    const cavity = compartmentCavityExact(compartments, hoveredCompartmentId, innerW, innerD);
     if (!cavity) return null;
 
     // Exact cavity extents (centered coords) from the generator model — edge
@@ -126,7 +129,10 @@ export function CompartmentDimensions() {
           [xLeft, yFront, topZ],
           [xLeft + END_CAP, yFront, topZ],
         ] as [Vec3, Vec3],
-        labelPos: [xLeft + LABEL_GAP, yFront + LABEL_GAP, floorZ + dividerH / 2] as Vec3,
+        // Centred one line behind the width label: seen from above, the height
+        // line is a point at the corner, and a label beside it ran into the
+        // width label in a narrow compartment.
+        labelPos: [cx, yFront + LABEL_GAP + LINE_STEP, floorZ + dividerH / 2] as Vec3,
         label: formatMm(dividerH),
       },
     };
@@ -144,6 +150,8 @@ export function CompartmentDimensions() {
     fontSize: FONT_SIZE,
     color: colors.lineColor,
     fillOpacity: TEXT_OPACITY,
+    outlineWidth: 0.3,
+    outlineColor: colors.gradientBottom,
   };
 
   return (
@@ -171,7 +179,7 @@ export function CompartmentDimensions() {
       <Line points={geometry.height.line} {...lineProps} />
       <Line points={geometry.height.capBottom} {...lineProps} />
       <Line points={geometry.height.capTop} {...lineProps} />
-      <Text position={geometry.height.labelPos} anchorX="left" anchorY="middle" {...textProps}>
+      <Text position={geometry.height.labelPos} anchorX="center" anchorY="middle" {...textProps}>
         {geometry.height.label}
       </Text>
     </group>
