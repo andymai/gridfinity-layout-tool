@@ -1,0 +1,29 @@
+docker/nginx.conf
+  s_cbdce95362cca9::t_a10782bafd23b2 124
+services/trace/README.md
+  s_cbdce95362cca9::t_e052818f54f647 69-78
+services/trace/modal_app.py
+  s_cbdce95362cca9::t_6b9e7252965df4 1-2,79,84-91,97-98,117-122,126-135
+src/shared/scanReview/serverTrace.test.ts
+  s_cbdce95362cca9::t_c5db91d7465098 293-296,303-347,360-368,370
+src/shared/scanReview/serverTrace.ts
+  s_cbdce95362cca9::t_12c29a24dd5cd3 33-81,185,369-374,376
+vercel.json
+  s_cbdce95362cca9::t_93c7ccfb0902b1 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "11744d420e53a9f0d835bb133dba6addd3d7c4c4",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
