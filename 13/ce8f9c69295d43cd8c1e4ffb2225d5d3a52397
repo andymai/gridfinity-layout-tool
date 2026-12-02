@@ -1,0 +1,126 @@
+src/shared/spacemouse/settingsStore.ts
+  s_d8555195425701::t_5e70b9eadaee4c 87-88
+src/shared/utils/communityPrintCost.ts
+  s_d8555195425701::t_5e70b9eadaee4c 47-48
+src/shared/utils/lipNotchPlan.ts
+  s_d8555195425701::t_5e70b9eadaee4c 13-19
+scripts/build-agent-skill.ts
+  s_d8555195425701::t_8671287444c837 123
+  s_d8555195425701::t_f3a23523f80015 17
+src/shared/spacemouse/types.ts
+  s_d8555195425701::t_5e70b9eadaee4c 66-70,80-87
+scripts/schema/genSchemaDocs.ts
+  s_d8555195425701::t_f3a23523f80015 304,309
+  s_d8555195425701::t_3788190810742d 16
+src/features/design-linking/hooks/importedFootprint.ts
+  s_d8555195425701::t_5e70b9eadaee4c 40-41
+src/features/design-linking/types/index.ts
+  s_d8555195425701::t_5e70b9eadaee4c 78-83
+src/shared/components/DrawerDimensionsSummary/DrawerDimensionsSummary.tsx
+  s_d8555195425701::t_8bf87224df9da9 189,196
+src/features/community/store/publishStore.ts
+  s_d8555195425701::t_5e70b9eadaee4c 18-23
+.claude/hooks/auto-format.sh
+  s_d8555195425701::t_7cedab8be52b53 2,31,33,39
+src/shared/analytics/structureHash.ts
+  s_d8555195425701::t_5e70b9eadaee4c 106-108,152-154
+src/shared/webgl/detectWebGL.ts
+  s_d8555195425701::t_5e70b9eadaee4c 2-6
+src/core/cqrs/events/index.ts
+  s_d8555195425701::t_5e70b9eadaee4c 75-81
+scripts/lib/formatWithRepoConfig.ts
+  s_d8555195425701::t_dc8edf69bc2bb9 1-27
+  s_d8555195425701::t_125a4c23fafc0b 28-30
+src/shared/generation/generationMetrics.ts
+  s_d8555195425701::t_5e70b9eadaee4c 18-24
+src/features/bin-inspector/hooks/binInspectorTypes.ts
+  s_d8555195425701::t_5e70b9eadaee4c 15-21
+src/features/community/components/CommunityDetail/CommunityDetailContent.tsx
+  s_d8555195425701::t_5e70b9eadaee4c 29-31
+src/features/generation/worker/generators/patterns/types.ts
+  s_d8555195425701::t_5e70b9eadaee4c 163-165
+.github/workflows/ci.yml
+  s_d8555195425701::t_7cedab8be52b53 539
+src/features/bin-inspector/labelSuggest/types.ts
+  s_d8555195425701::t_5e70b9eadaee4c 11-15
+src/features/generation/bridge/WorkerPool.ts
+  s_d8555195425701::t_5e70b9eadaee4c 173-174
+package.json
+  s_d8555195425701::t_55a4b45141b955 230
+  s_d8555195425701::t_1b4b9c6106681d 39-40,181,184
+src/features/bin-designer/README.md
+  s_d8555195425701::t_5e70b9eadaee4c 308
+src/features/generation/bridge/messages.ts
+  s_d8555195425701::t_5e70b9eadaee4c 430-435
+src/features/command-palette/types.ts
+  s_d8555195425701::t_5e70b9eadaee4c 7-14
+src/shared/utils/cutoutOpenSides.ts
+  s_d8555195425701::t_5e70b9eadaee4c 51-57
+.claude/skills/quality-gates/SKILL.md
+  s_d8555195425701::t_0bd926684230a3 21
+src/core/cqrs/store/eventStore.ts
+  s_d8555195425701::t_5e70b9eadaee4c 102-103
+src/shared/utils/cellMask.ts
+  s_d8555195425701::t_5e70b9eadaee4c 49-53
+src/shared/analytics/labelVocabulary/vocabulary.ts
+  s_d8555195425701::t_5e70b9eadaee4c 1359-1366
+.github/dependabot.yml
+  s_d8555195425701::t_7cedab8be52b53 55
+src/shared/analytics/mlTelemetry/types.ts
+  s_d8555195425701::t_5e70b9eadaee4c 687-694
+src/features/bin-designer/components/panel/CutoutsSection/handlers/pointEditStats.ts
+  s_d8555195425701::t_5e70b9eadaee4c 10-18
+src/shared/printSettings/assembledHeight.ts
+  s_d8555195425701::t_5e70b9eadaee4c 62-67
+src/core/sync/deleteAccount.ts
+  s_d8555195425701::t_5e70b9eadaee4c 21-23
+src/features/bin-designer/constants/paramMigrationWalls.ts
+  s_d8555195425701::t_5e70b9eadaee4c 143-144
+src/shared/types/item.ts
+  s_d8555195425701::t_5e70b9eadaee4c 50-54,109-112
+src/shared/analytics/mlTelemetry/init.ts
+  s_d8555195425701::t_5e70b9eadaee4c 25-26
+src/shared/hooks/usePWAUpdate.test.ts
+  s_d8555195425701::t_5e70b9eadaee4c 25-26
+src/agent/reader/designs.ts
+  s_d8555195425701::t_5e70b9eadaee4c 224-227
+.oxfmtrc.json
+  s_d8555195425701::t_5e70b9eadaee4c 13
+  s_d8555195425701::t_e7a782a640f73d 1-12,14
+src/core/cqrs/events/layerEvents.ts
+  s_d8555195425701::t_5e70b9eadaee4c 38-41
+src/core/store/mobile.ts
+  s_d8555195425701::t_5e70b9eadaee4c 14-21
+src/core/cqrs/commands/layerCommands.ts
+  s_d8555195425701::t_5e70b9eadaee4c 23-26
+src/features/bin-designer/types/base.ts
+  s_d8555195425701::t_5e70b9eadaee4c 27-33
+src/features/bin-designer/utils/thumbnail.ts
+  s_d8555195425701::t_5e70b9eadaee4c 216-217
+src/core/types/validation.ts
+  s_d8555195425701::t_5e70b9eadaee4c 24-25
+src/shared/scanReview/useServerSharpen.ts
+  s_d8555195425701::t_5e70b9eadaee4c 20-28
+src/liveblocks.config.ts
+  s_d8555195425701::t_5e70b9eadaee4c 249-250
+src/features/bin-designer/utils/assemblyChecker.ts
+  s_d8555195425701::t_5e70b9eadaee4c 12-16
+pnpm-lock.yaml
+  s_d8555195425701::t_582052b980ff50 335-337,2008-2129,5507-5522,6289-6292,8507-8563,11896-11919,12758-12759
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "13ce8f9c69295d43cd8c1e4ffb2225d5d3a52397",
+  "prompts": {},
+  "sessions": {
+    "s_d8555195425701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a39a88b5-7500-4ffb-97d5-1e8c9b049ef9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
