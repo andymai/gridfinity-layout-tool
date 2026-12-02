@@ -5,7 +5,7 @@ import { resetAllStores } from '@/test/testUtils';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
 import { createUniformGrid } from '@/features/bin-designer/utils/compartments';
-import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import {
   compartmentCavityExact,
   formatCompactMm,
@@ -99,6 +99,24 @@ describe('CompartmentDimensions', () => {
     expect(labels).toHaveLength(3);
     expect(Number(labels[0].getAttribute('data-x'))).toBeCloseTo(
       ((pinned?.xMin ?? 0) + (pinned?.xMax ?? 0)) / 2
+    );
+  });
+
+  it('lies over the interior as built, which an overhang on one side widens and moves', () => {
+    setStore(0, 2, 2);
+    useDesignerStore.setState((st) => ({
+      params: { ...st.params, overhang: { ...st.params.overhang, right: 10 } },
+    }));
+    const { container } = render(<CompartmentDimensions />);
+    const { params } = useDesignerStore.getState();
+    const interior = cutoutInterior(params);
+    expect(interior.offsetX).not.toBe(0);
+    expect(container.querySelector('group')?.getAttribute('position')).toBe(
+      `${interior.offsetX},${interior.offsetY},0`
+    );
+    const exact = compartmentCavityExact(params.compartments, 0, interior.innerW, interior.innerD);
+    expect(screen.getAllByTestId('r3f-text')[0].textContent).toBe(
+      `${formatCompactMm(exact?.width ?? 0)}mm`
     );
   });
 

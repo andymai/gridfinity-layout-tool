@@ -15,7 +15,7 @@ export function CompartmentPicker() {
   };
   return (
     <mesh
-      position={[0, 0, plane.z]}
+      position={[plane.x, plane.y, plane.z]}
       onPointerMove={(e) => move(point(e))}
       onPointerOut={leave}
       onClick={(e) => click(point(e))}
