@@ -1,0 +1,41 @@
+src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
+  s_1656c38c3f3630::t_c1f20e4cbfd400 61-65
+src/features/generation/worker/handlers/exportHandler.ts
+  s_1656c38c3f3630::t_e7287204486f14 360-361
+  s_1656c38c3f3630::t_aa8cb2c791e02d 35
+src/features/generation/worker/generators/knifeRestBuilder.ts
+  s_1656c38c3f3630::t_e7287204486f14 42,224-226,228,232-234,236,238-239,246-247,249
+src/features/bin-designer/utils/binDownloadHelpers.ts
+  s_1656c38c3f3630::t_716d8e99955687 193-194
+src/features/generation/worker/generators/flatPartExport.ts
+  s_1656c38c3f3630::t_e7287204486f14 45-47,49,56,64,82,84-124
+  s_1656c38c3f3630::t_aa8cb2c791e02d 83
+src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
+  s_1656c38c3f3630::t_55aa56c1e7bc3f 18-22,108-151,210,212-215,219-226,237-247,250,254,258-260,294-298
+src/features/generation/worker/handlers/exportHandler.combined.test.ts
+  s_1656c38c3f3630::t_716d8e99955687 48,57,85-87,101,115
+src/features/generation/worker/generators/slideOrchestrator.ts
+  s_1656c38c3f3630::t_716d8e99955687 13,81,91-92
+  s_1656c38c3f3630::t_e7287204486f14 26,96-98,100,104-106,109-113,119-120,122
+apps/docs/designer/special-bins.md
+  s_1656c38c3f3630::t_d2ff6cc0f817a8 72,115
+src/features/generation/worker/generators/lidOrchestrator.ts
+  s_1656c38c3f3630::t_161fc0a5995fa2 196-198,200
+  s_1656c38c3f3630::t_e7287204486f14 22,201-207,252,254,256-258,281-286,288-290,292,296-299,301-303,310,318-319,321-343
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ea74ba1f41ec9555e77f63b72a29bf49499174d0",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
