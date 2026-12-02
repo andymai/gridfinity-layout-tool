@@ -12,7 +12,7 @@ import {
   ServerTraceLayer,
   ServerTraceStatus,
   TraceExportMenu,
-  useServerTraceAsk,
+  useServerTraceWake,
   useServerTraceUpload,
 } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
@@ -79,7 +79,7 @@ function DropZone({
 export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewProps) {
   const t = useTranslation();
   const session = useTraceSession();
-  const { ask, prompt } = useServerTraceAsk();
+  useServerTraceWake();
   const serverUpload = useServerTraceUpload();
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
@@ -95,7 +95,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const choose = (file: File | undefined) => {
     if (!file || !isImage(file)) return;
     leaveMode();
-    void ask().then(() => session.load(file));
+    void session.load(file);
   };
   const pick = () => fileInput.current?.click();
 
@@ -104,8 +104,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   useEffect(() => {
     if (!open || !initialPhoto || loadedInitial.current === initialPhoto) return;
     loadedInitial.current = initialPhoto;
-    void ask().then(() => load(initialPhoto));
-  }, [open, initialPhoto, load, ask]);
+    void load(initialPhoto);
+  }, [open, initialPhoto, load]);
 
   // Escape leaves a marking mode before it can reach the dialog. Captured on
   // the window, since the dialog stops every key that bubbles out of it.
@@ -199,6 +199,9 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onCompare={(holding) => setComparedPhoto(holding ? photo.url : null)}
               canCompare={session.other !== null}
               onServer={session.fromServer}
+              onOffer={session.answerOffer}
+              onKeep={session.keepDevice}
+              onRetry={session.retrySharpen}
               className="absolute left-3 top-3"
             />
           )}
@@ -334,7 +337,6 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
           e.target.value = '';
         }}
       />
-      {prompt}
     </Dialog.Root>
   );
 }

@@ -8,7 +8,11 @@ const ANSWER_KEY = 'gridfinity:server-trace';
 /** A scan waits on this check, so a server that never answers counts as off after this long. */
 const DOOR_TIMEOUT_MS = 5_000;
 
-/** The reader's answer to the question a scan asks before its first upload. */
+/**
+ * The reader's standing answer: `allowed` (Always) sends every scan, and
+ * `declined` (Never) sends none and stops the offer. No answer means each scan
+ * offers, after the device's trace shows.
+ */
 export type ServerTraceAnswer = 'allowed' | 'declined';
 
 function readAnswer(): ServerTraceAnswer | null {
@@ -77,16 +81,30 @@ export function checkServerTraceDoor(): Promise<boolean> {
   return checked;
 }
 
+/** 'Just this one': the reader allowed the photo on screen, and nothing after it. */
+let thisPhoto = false;
+
+/** Lets the photo on screen go to the server, its searches too, until {@link endThisPhoto}. */
+export function allowThisPhoto(): void {
+  thisPhoto = true;
+}
+
+/** A new photo, or the reader keeping the device's trace, ends a one-photo yes. */
+export function endThisPhoto(): void {
+  thisPhoto = false;
+}
+
 /**
- * The next scan goes to the server: the reader said yes, and the server is
- * on. The same door decides the line that says so.
+ * The next upload goes to the server: the reader said Always, or yes to the
+ * photo on screen, and the server is on.
  */
 export async function serverTraceAllowed(): Promise<boolean> {
-  if (useServerTrace.getState().answer !== 'allowed') return false;
+  const { answer } = useServerTrace.getState();
+  if (answer !== 'allowed' && !(thisPhoto && answer === null)) return false;
   return checkServerTraceDoor();
 }
 
-/** A scan must ask before it uploads: the server is on, and no answer is kept. */
+/** A scan may offer the server: the server is on, and the reader kept no answer. */
 export async function serverTraceUnasked(): Promise<boolean> {
   if (useServerTrace.getState().answer !== null) return false;
   return checkServerTraceDoor();

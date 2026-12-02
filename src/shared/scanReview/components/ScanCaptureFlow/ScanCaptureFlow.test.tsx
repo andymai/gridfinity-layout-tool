@@ -49,22 +49,35 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
 }));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
-// The question before a server upload: answered at once unless a test holds it.
-const serverAsk = vi.hoisted(() => ({
-  ask: vi.fn(() => Promise.resolve()),
-  upload: false,
-}));
-vi.mock('../ServerTraceAsk', () => ({
-  useServerTraceAsk: () => ({ ask: serverAsk.ask, prompt: null }),
+// Whether the line under the camera says the photo goes to the server.
+const serverAsk = vi.hoisted(() => ({ upload: false }));
+vi.mock('../../useServerTraceWake', () => ({
+  useServerTraceWake: () => {},
   useServerTraceUpload: () => serverAsk.upload,
 }));
 
-const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn() }));
+const server = vi.hoisted(() => ({
+  sharpen: vi.fn(),
+  allowed: vi.fn(),
+  unasked: vi.fn(),
+  once: false,
+  setAnswer: vi.fn(),
+}));
 vi.mock('../../scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: server.sharpen,
 }));
-vi.mock('../../serverTraceConsent', () => ({ serverTraceAllowed: server.allowed }));
+vi.mock('../../serverTraceConsent', () => ({
+  serverTraceAllowed: () => (server.once ? Promise.resolve(true) : server.allowed()),
+  serverTraceUnasked: server.unasked,
+  allowThisPhoto: () => {
+    server.once = true;
+  },
+  endThisPhoto: () => {
+    server.once = false;
+  },
+  useServerTrace: { getState: () => ({ setAnswer: server.setAnswer }) },
+}));
 
 const points = [
   { x: 10, y: 10 },
@@ -86,30 +99,63 @@ describe('ScanCaptureFlow', () => {
   beforeEach(() => {
     mockTrace.mockReturnValue(ok(SCENE));
     mockDetect.mockReturnValue(null);
-    serverAsk.ask.mockImplementation(() => Promise.resolve());
+    mockSegmented.mockReset();
     serverAsk.upload = false;
     server.allowed.mockResolvedValue(false);
+    server.unasked.mockResolvedValue(false);
+    server.once = false;
     server.sharpen.mockResolvedValue(null);
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();
   });
 
-  it('traces only once the reader has answered the server question', async () => {
-    let answer: () => void = () => {};
-    serverAsk.ask.mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          answer = resolve;
-        })
-    );
-    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    mockTrace.mockClear();
-    selectPhoto();
-    await waitFor(() => expect(serverAsk.ask).toHaveBeenCalledTimes(1));
-    expect(mockTrace).not.toHaveBeenCalled();
+  describe('for a reader with no answer', () => {
+    beforeEach(() => {
+      server.unasked.mockResolvedValue(true);
+      server.sharpen.mockResolvedValue(null);
+    });
 
-    answer();
-    await waitFor(() => expect(mockTrace).toHaveBeenCalled());
+    it("shows the device's trace, then offers the server", async () => {
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await screen.findByRole('button', { name: 'scan.serverTrace.ask.always' });
+      expect(mockTrace).toHaveBeenCalled();
+      expect(server.sharpen).not.toHaveBeenCalled();
+    });
+
+    it('sends this photo on Just this one, and keeps no answer', async () => {
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.once' }));
+
+      await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
+      expect(server.setAnswer).not.toHaveBeenCalled();
+    });
+
+    it("keeps the device's trace on Not now, and sends nothing", async () => {
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
+
+      expect(screen.queryByRole('button', { name: 'scan.serverTrace.ask.always' })).toBeNull();
+      expect(server.sharpen).not.toHaveBeenCalled();
+    });
+
+    it('offers to look again when the device found no tool, and says so on Not now', async () => {
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+
+      await screen.findByRole('group', { name: 'scan.serverTrace.ask.titleNoTool' });
+      fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
+
+      await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
+      expect(server.sharpen).not.toHaveBeenCalled();
+    });
   });
 
   it('says where the photo goes', () => {

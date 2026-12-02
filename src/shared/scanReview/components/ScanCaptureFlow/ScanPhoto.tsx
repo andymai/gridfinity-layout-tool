@@ -5,7 +5,7 @@ import type { ImageDataLike, Point, SceneShape, SceneTrace } from '@/shared/scan
 import { ScanOverlay } from '../ScanOverlay';
 import { ServerTraceLayer } from '../ServerTraceLayer';
 import { ServerTraceStatus } from '../ServerTraceStatus';
-import type { SharpenState } from '../../useServerSharpen';
+import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
 export interface ScanPhotoTrace {
   readonly scene: SceneTrace;
@@ -25,10 +25,22 @@ interface ScanPhotoProps {
   readonly trace: ScanPhotoTrace | null;
   /** Where the reader tapped, as a share of the photo's width and height. A tap does nothing without it. */
   readonly onTap?: (seed: Point) => void;
+  readonly onOffer?: (answer: OfferAnswer) => void;
+  readonly onKeep?: () => void;
+  readonly onRetry?: () => void;
 }
 
 /** The scan's photo with its outlines and the server's live trace, under the server's status line. */
-export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoProps) {
+export function ScanPhoto({
+  photoUrl,
+  image,
+  sharpen,
+  trace,
+  onTap,
+  onOffer,
+  onKeep,
+  onRetry,
+}: ScanPhotoProps) {
   const t = useTranslation();
   const box = useRef<HTMLDivElement | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -49,6 +61,9 @@ export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoP
         onCompare={setComparing}
         canCompare={(trace?.other ?? null) !== null}
         onServer={trace?.onServer ?? false}
+        onOffer={onOffer}
+        onKeep={onKeep}
+        onRetry={onRetry}
       />
       <div
         ref={box}

@@ -1,4 +1,4 @@
-import { useCallback, useRef, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useMemo, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { SceneTraceOptions } from '@/shared/scanTrace';
 import { useServerSharpen, type SharpenInput } from '../../useServerSharpen';
 import { servedOnSheet, withServed, type Status } from './scanStatus';
@@ -9,7 +9,7 @@ import { servedOnSheet, withServed, type Status } from './scanStatus';
  * the sheet the reader sized last, which a run already under way may have missed.
  */
 export function useScanSharpen(setStatus: Dispatch<SetStateAction<Status>>) {
-  const { state, start, reset, restore } = useServerSharpen();
+  const { state, start, reset, restore, answerOffer, keep, retry } = useServerSharpen();
   const sheet = useRef<SceneTraceOptions | null>(null);
   const startRun = useCallback(
     (input: SharpenInput) =>
@@ -21,5 +21,10 @@ export function useScanSharpen(setStatus: Dispatch<SetStateAction<Status>>) {
   const setSheet = useCallback((options: SceneTraceOptions | null) => {
     sheet.current = options;
   }, []);
-  return { state, start: startRun, reset, restore, setSheet };
+  // What the status line's buttons do, for the photo to pass on.
+  const actions = useMemo(
+    () => ({ onOffer: answerOffer, onKeep: keep, onRetry: retry }),
+    [answerOffer, keep, retry]
+  );
+  return { state, start: startRun, reset, restore, setSheet, actions };
 }

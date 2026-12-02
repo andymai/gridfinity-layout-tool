@@ -66,6 +66,22 @@ describe('server trace consent', () => {
     expect(await closed.serverTraceAllowed()).toBe(false);
   });
 
+  it('lets the photo on screen through after Just this one, until it ends', async () => {
+    fetchMock.mockResolvedValue(door(true));
+    const consent = await load();
+    expect(await consent.serverTraceAllowed()).toBe(false);
+
+    consent.allowThisPhoto();
+    expect(await consent.serverTraceAllowed()).toBe(true);
+    // Never, picked in Settings while the photo shows, wins over it.
+    consent.useServerTrace.getState().setAnswer('declined');
+    expect(await consent.serverTraceAllowed()).toBe(false);
+    consent.useServerTrace.getState().setAnswer(null);
+
+    consent.endThisPhoto();
+    expect(await consent.serverTraceAllowed()).toBe(false);
+  });
+
   it('asks while the server is up and no answer is kept', async () => {
     fetchMock.mockResolvedValue(door(true));
     const consent = await load();

@@ -10,6 +10,9 @@ const show = (
   props: { onServer?: boolean; canCompare?: boolean; comparing?: boolean } = {}
 ) => {
   const onCompare = vi.fn();
+  const onOffer = vi.fn();
+  const onKeep = vi.fn();
+  const onRetry = vi.fn();
   const view = render(
     <ServerTraceStatus
       state={{ ...SHARPEN_OFF, ...state }}
@@ -17,9 +20,12 @@ const show = (
       onCompare={onCompare}
       onServer={props.onServer ?? false}
       canCompare={props.canCompare}
+      onOffer={onOffer}
+      onKeep={onKeep}
+      onRetry={onRetry}
     />
   );
-  return { ...view, onCompare };
+  return { ...view, onCompare, onOffer, onKeep, onRetry };
 };
 
 afterEach(() => vi.useRealTimers());
@@ -40,6 +46,7 @@ describe('ServerTraceStatus', () => {
     [{ stage: 'tracing', boxes: [BOX, BOX, BOX], tracing: 3 }, 'Tracing edges · tool 3 of 3'],
     [{ stage: 'device' }, 'Traced on this device'],
     [{ stage: 'busy' }, "Our GPU server didn't answer. Keeping this device's trace."],
+    [{ stage: 'busy', noTool: true }, "Our GPU server didn't answer."],
   ] as const)('says what the server does: %o', (state, text) => {
     show(state);
     expect(screen.getAllByText(text)).not.toHaveLength(0);
@@ -51,6 +58,54 @@ describe('ServerTraceStatus', () => {
     expect(screen.getAllByText('Starting our GPU server… 0 s')).not.toHaveLength(0);
     act(() => vi.advanceTimersByTime(3000));
     expect(screen.getAllByText('Starting our GPU server… 3 s')).not.toHaveLength(0);
+  });
+
+  it('says how long a GPU usually takes to start, then that this one is slow', () => {
+    vi.useFakeTimers();
+    show({ stage: 'starting', waitingSince: Date.now() });
+    expect(screen.getByText('· usually under 30 s')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(screen.getByText('· taking longer than usual')).toBeInTheDocument();
+    expect(
+      screen.getByText(/taking longer than usual/, { selector: '.sr-only' })
+    ).toBeInTheDocument();
+  });
+
+  it('offers the server with Always, Just this one and Not now', () => {
+    const { onOffer } = show({ stage: 'offer' });
+    expect(
+      screen.getByRole('group', { name: 'Sharpen this trace on our GPU server?' })
+    ).toBeInTheDocument();
+    expect(screen.getByText(/keeps no copy/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Always' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Just this one' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }));
+    expect(onOffer.mock.calls).toEqual([['always'], ['once'], ['no']]);
+  });
+
+  it('offers to look again for a photo the device found no tool in', () => {
+    show({ stage: 'offer', noTool: true });
+    expect(
+      screen.getByRole('group', { name: 'No tool found. Look again on our GPU server?' })
+    ).toBeInTheDocument();
+  });
+
+  it("lets the reader keep this device's trace while the server works", () => {
+    const { onKeep } = show({ stage: 'finding' });
+    fireEvent.click(screen.getByRole('button', { name: "Keep this device's trace" }));
+    expect(onKeep).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no device trace to keep when the device found no tool', () => {
+    show({ stage: 'finding', noTool: true });
+    expect(screen.queryByRole('button', { name: "Keep this device's trace" })).toBeNull();
+  });
+
+  it('tries again after the server failed', () => {
+    const { onRetry } = show({ stage: 'busy' });
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it("says the trace is the server's only while it is", () => {

@@ -30,18 +30,15 @@ vi.mock('@/shared/scanTrace', async (importOriginal) => ({
 }));
 
 // The question before a server upload: answered at once unless a test holds it.
-const serverAsk = vi.hoisted(() => ({
-  ask: vi.fn((): Promise<void> => Promise.resolve()),
-  upload: false,
-}));
+const serverAsk = vi.hoisted(() => ({ upload: false }));
 vi.mock('@/shared/scanReview', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanReview>()),
-  useServerTraceAsk: () => ({ ask: serverAsk.ask, prompt: null }),
+  useServerTraceWake: () => {},
   useServerTraceUpload: () => serverAsk.upload,
 }));
 
 // The GPU server's trace, when a test lets one come.
-const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn() }));
+const server = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn(), unasked: vi.fn() }));
 vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   ...(await importOriginal<typeof ScanFlow>()),
   sharpenOnServer: server.sharpen,
@@ -49,6 +46,7 @@ vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
 vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
   ...(await importOriginal<typeof Consent>()),
   serverTraceAllowed: server.allowed,
+  serverTraceUnasked: server.unasked,
 }));
 
 const box = (x0: number, y0: number, x1: number, y1: number): SceneShape => {
@@ -96,28 +94,26 @@ describe('TraceView', () => {
     URL.revokeObjectURL = vi.fn();
     mockDecode.mockResolvedValue({});
     mockTrace.mockReturnValue(ok(SCENE));
-    serverAsk.ask.mockImplementation(() => Promise.resolve());
     serverAsk.upload = false;
     server.allowed.mockResolvedValue(false);
+    server.unasked.mockResolvedValue(false);
     server.sharpen.mockResolvedValue(null);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('loads a photo only once the reader has answered the server question', async () => {
-    let answer: () => void = () => {};
-    serverAsk.ask.mockImplementation(
-      () =>
-        new Promise<void>((resolve) => {
-          answer = resolve;
-        })
-    );
+  it('traces a photo at once, then offers the server to a reader with no answer', async () => {
+    server.unasked.mockResolvedValue(true);
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     choosePhoto();
-    await waitFor(() => expect(serverAsk.ask).toHaveBeenCalledTimes(1));
-    expect(mockDecode).not.toHaveBeenCalled();
 
-    answer();
-    await waitFor(() => expect(mockDecode).toHaveBeenCalledTimes(1));
+    const always = await screen.findByRole('button', { name: 'scan.serverTrace.ask.always' });
+    expect(mockTrace).toHaveBeenCalled();
+    expect(server.sharpen).not.toHaveBeenCalled();
+
+    // Always keeps the answer, so the gate lets this photo through.
+    server.allowed.mockResolvedValue(true);
+    fireEvent.click(always);
+    await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
   });
 
   it('starts each new photo with Compare off', async () => {

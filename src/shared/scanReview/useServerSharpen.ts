@@ -9,15 +9,23 @@ import type {
 } from '@/shared/scanTrace';
 import { sharpenOnServer } from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
-import { serverTraceAllowed } from './serverTraceConsent';
+import {
+  allowThisPhoto,
+  endThisPhoto,
+  serverTraceAllowed,
+  serverTraceUnasked,
+  useServerTrace,
+} from './serverTraceConsent';
 
 /**
  * Where the server trace is, for the status line and the photo's live layer.
- * `off`: no server in play, nothing to show. `device`: the server found no
- * tool, so the device's trace stands. `busy`: the server failed.
+ * `off`: no server in play, nothing to show. `offer`: the reader has no
+ * standing answer, so the status line offers the server. `device`: the server
+ * found no tool, so the device's trace stands. `busy`: the server failed.
  */
 export type SharpenStage =
   | 'off'
+  | 'offer'
   | 'sending'
   | 'starting'
   | 'finding'
@@ -41,7 +49,12 @@ export interface SharpenState {
   readonly outlines: readonly (readonly Point[] | null)[];
   /** The scene the server traced, once it is done. */
   readonly scene: SceneTrace | null;
+  /** The device found no tool in the photo, so there is no trace of its own to keep. */
+  readonly noTool: boolean;
 }
+
+/** The reader's answer to the offer: Always, Just this one, or Not now. */
+export type OfferAnswer = 'always' | 'once' | 'no';
 
 export interface SharpenInput {
   readonly canvas: HTMLCanvasElement;
@@ -62,6 +75,7 @@ export const SHARPEN_OFF: SharpenState = {
   tracing: 0,
   outlines: [],
   scene: null,
+  noTool: false,
 };
 
 /**
@@ -99,25 +113,42 @@ function next(state: SharpenState, step: ServerStep): SharpenState {
   }
 }
 
+type Settle = (scene: SceneTrace | null) => void;
+
 /**
  * The server's sharper trace of a photo the device already traced, run beside
  * it so the reader never waits: `start` it once the device's scene shows, and
- * read `state` as the server works. `onSettled` hears the server's scene, or
- * null when it has none. A new `start`, `reset` or `restore` drops the run
- * before it, which then settles never.
+ * read `state` as the server works. Without a standing answer, `start` offers
+ * the server instead, and `answerOffer` runs it or lets it go. `keep` stops
+ * a run for the device's trace, which for a reader without a standing answer
+ * is a Not now. `onSettled` hears the server's scene, or null when it has none
+ * or the reader let it go. A new `start`, `reset` or `restore` drops the run
+ * before it, which then settles never. `reset` also ends a one-photo yes, as a
+ * new photo comes.
  */
 export function useServerSharpen(): {
   readonly state: SharpenState;
-  readonly start: (input: SharpenInput, onSettled?: (scene: SceneTrace | null) => void) => void;
+  readonly start: (input: SharpenInput, onSettled?: Settle) => void;
   readonly reset: () => void;
   readonly restore: (scene: SceneTrace) => void;
+  readonly answerOffer: (answer: OfferAnswer) => void;
+  readonly keep: () => void;
+  readonly retry: () => void;
 } {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
+  // The input that the offer waits to send, and the last one sent, for Try again.
+  const offered = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
+  const last = useRef<{ input: SharpenInput; onSettled?: Settle } | null>(null);
+  // Not now holds for the photo's later searches too.
+  const notNow = useRef(false);
 
   const reset = useCallback(() => {
     run.current?.abort();
     run.current = null;
+    offered.current = null;
+    notNow.current = false;
+    endThisPhoto();
     setState(SHARPEN_OFF);
   }, []);
 
@@ -126,38 +157,88 @@ export function useServerSharpen(): {
   const restore = useCallback((scene: SceneTrace) => {
     run.current?.abort();
     run.current = null;
+    offered.current = null;
     setState({ ...SHARPEN_OFF, stage: 'done', scene });
   }, []);
 
-  const start = useCallback(
-    (input: SharpenInput, onSettled?: (scene: SceneTrace | null) => void) => {
-      run.current?.abort();
-      const controller = new AbortController();
-      run.current = controller;
-      const stopped = () => controller.signal.aborted;
-      setState(SHARPEN_OFF);
-      void (async () => {
-        if (!(await serverTraceAllowed()) || stopped()) return;
-        const onStep = (step: ServerStep) => {
-          if (!stopped()) setState((s) => next(s, step));
-        };
-        setState({ ...SHARPEN_OFF, stage: 'sending' });
-        const result = await sharpenOnServer(input, onStep, controller.signal);
+  const start = useCallback((input: SharpenInput, onSettled?: Settle) => {
+    run.current?.abort();
+    const controller = new AbortController();
+    run.current = controller;
+    offered.current = null;
+    last.current = { input, onSettled };
+    const stopped = () => controller.signal.aborted;
+    setState(SHARPEN_OFF);
+    void (async () => {
+      if (!(await serverTraceAllowed())) {
         if (stopped()) return;
-        setState((s) =>
-          result === 'none'
-            ? { ...s, stage: 'device' }
-            : result
-              ? { ...s, stage: 'done', scene: result }
-              : { ...s, stage: 'busy' }
-        );
-        onSettled?.(result === 'none' ? null : result);
-      })();
+        if (!notNow.current && (await serverTraceUnasked())) {
+          if (stopped()) return;
+          offered.current = { input, onSettled };
+          setState({ ...SHARPEN_OFF, stage: 'offer', noTool: input.hints.length === 0 });
+        } else if (!stopped()) {
+          onSettled?.(null);
+        }
+        return;
+      }
+      if (stopped()) return;
+      const onStep = (step: ServerStep) => {
+        if (!stopped()) setState((s) => next(s, step));
+      };
+      setState({ ...SHARPEN_OFF, stage: 'sending', noTool: input.hints.length === 0 });
+      const result = await sharpenOnServer(input, onStep, controller.signal);
+      if (stopped()) return;
+      setState((s) =>
+        result === 'none'
+          ? { ...s, stage: 'device' }
+          : result
+            ? { ...s, stage: 'done', scene: result }
+            : { ...s, stage: 'busy' }
+      );
+      onSettled?.(result === 'none' ? null : result);
+    })();
+  }, []);
+
+  const answerOffer = useCallback(
+    (answer: OfferAnswer) => {
+      const offer = offered.current;
+      offered.current = null;
+      if (!offer) return;
+      if (answer === 'no') {
+        notNow.current = true;
+        setState(SHARPEN_OFF);
+        offer.onSettled?.(null);
+        return;
+      }
+      if (answer === 'always') useServerTrace.getState().setAnswer('allowed');
+      else allowThisPhoto();
+      start(offer.input, offer.onSettled);
+    },
+    [start]
+  );
+
+  const keep = useCallback(() => {
+    const kept = last.current;
+    run.current?.abort();
+    run.current = null;
+    offered.current = null;
+    notNow.current = true;
+    endThisPhoto();
+    setState(SHARPEN_OFF);
+    kept?.onSettled?.(null);
+  }, []);
+
+  const retry = useCallback(() => {
+    if (last.current) start(last.current.input, last.current.onSettled);
+  }, [start]);
+
+  useEffect(
+    () => () => {
+      run.current?.abort();
+      endThisPhoto();
     },
     []
   );
 
-  useEffect(() => () => run.current?.abort(), []);
-
-  return { state, start, reset, restore };
+  return { state, start, reset, restore, answerOffer, keep, retry };
 }

@@ -50,9 +50,9 @@ import {
   toolsFromShapes,
 } from '../..';
 import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptureGuide';
-import { useServerTraceAsk, useServerTraceUpload } from '../ServerTraceAsk';
+import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { comparedTrace } from '../../useServerSharpen';
-import { serverTraceAllowed } from '../../serverTraceConsent';
+import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
 import {
@@ -93,7 +93,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [keepHoles, setKeepHoles] = useState(false);
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
-  const { ask, prompt } = useServerTraceAsk();
+  useServerTraceWake();
   const serverUpload = useServerTraceUpload();
   const {
     state: sharpenState,
@@ -101,6 +101,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     reset: resetSharpen,
     restore: restoreSharpen,
     setSheet,
+    actions: serverActions,
   } = useScanSharpen(setStatus);
 
   // Warm the model while the user reads the guidance and frames the shot, so
@@ -133,12 +134,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       const shown = decodedPhoto(canvas)?.blob ?? file;
       setPaper(null);
       setSheet(null);
-      await ask();
       const options = cardOptions(cardSize);
       const traced = await traceAll(canvas, image, options);
       const input = { canvas, image, foundByItself: true, options };
       if (!isOk(traced)) {
-        if (!(await serverTraceAllowed())) {
+        // The server can still look, when the reader allows it or may be offered it.
+        if (!(await serverTraceAllowed()) && !(await serverTraceUnasked())) {
           setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
           return;
         }
@@ -151,7 +152,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       setStatus(reviewOf(photo, scene, traced.value.canRefine));
       startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },
-    [cardSize, ask, startSharpen, resetSharpen, setSheet]
+    [cardSize, startSharpen, resetSharpen, setSheet]
   );
 
   // Redraw (or add) the tool the user tapped on the photo.
@@ -377,6 +378,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 image={status.image}
                 sharpen={sharpenState}
                 trace={null}
+                {...serverActions}
               />
             </div>
           )}
@@ -396,6 +398,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                   redrawing: status.resegmenting,
                 }}
                 onTap={status.canRefine ? handleTap : undefined}
+                {...serverActions}
               />
 
               {status.previous && (
@@ -574,7 +577,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           e.target.value = '';
         }}
       />
-      {prompt}
     </div>
   );
 }

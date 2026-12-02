@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Button, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { SharpenState } from '../../useServerSharpen';
+import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
 interface ServerTraceStatusProps {
   readonly state: SharpenState;
@@ -18,10 +18,19 @@ interface ServerTraceStatusProps {
   readonly canCompare?: boolean;
   /** The trace on the photo is the server's, edited or not, rather than the device's. */
   readonly onServer: boolean;
+  /** The reader's answer to the offer. */
+  readonly onOffer?: (answer: OfferAnswer) => void;
+  /** Stops the server run and keeps the device's trace. */
+  readonly onKeep?: () => void;
+  /** Sends the photo again after the server failed. */
+  readonly onRetry?: () => void;
   readonly className?: string;
 }
 
 const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
+
+/** A GPU that starts from its snapshot answers well within this; past it, the line says so. */
+const USUAL_START_S = 30;
 
 /** A press longer than this only looks at the other trace; a shorter one switches to it. */
 const HOLD_MS = 300;
@@ -48,6 +57,9 @@ export function ServerTraceStatus({
   onCompare,
   canCompare = true,
   onServer,
+  onOffer,
+  onKeep,
+  onRetry,
   className,
 }: ServerTraceStatusProps) {
   const t = useTranslation();
@@ -58,6 +70,8 @@ export function ServerTraceStatus({
 
   const text = ((): string | null => {
     switch (state.stage) {
+      case 'offer':
+        return t(state.noTool ? 'scan.serverTrace.ask.titleNoTool' : 'scan.serverTrace.ask.title');
       case 'sending':
         return t('scan.serverTrace.status.sending', { percent: state.percent });
       case 'starting':
@@ -77,14 +91,27 @@ export function ServerTraceStatus({
       case 'device':
         return t('scan.serverTrace.status.device');
       case 'busy':
-        return t('scan.serverTrace.status.busy');
+        return t(
+          state.noTool ? 'scan.serverTrace.status.busyNoTool' : 'scan.serverTrace.status.busy'
+        );
       case 'off':
         return null;
     }
   })();
 
-  // A screen reader hears each step once, not every tick of the counters.
-  const announced = useMemo(() => text, [state.stage, onServer, t]); // oxlint-disable-line react-hooks/exhaustive-deps -- see the note above
+  const hint =
+    state.stage === 'starting'
+      ? t(
+          seconds < USUAL_START_S ? 'scan.serverTrace.status.usual' : 'scan.serverTrace.status.slow'
+        )
+      : null;
+
+  // A screen reader hears each step once, and the wait turning slow, not every tick of the counters.
+  const announced = useMemo(
+    () => (hint ? `${text} · ${hint}` : text),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the note above
+    [state.stage, onServer, hint, t]
+  );
 
   const pressable = state.stage === 'done' && canCompare;
   // A button that goes away mid-press never sees its pointer lift.
@@ -93,6 +120,41 @@ export function ServerTraceStatus({
   }, [pressable]);
 
   if (text === null) return null;
+
+  if (state.stage === 'offer') {
+    return (
+      <div
+        role="group"
+        aria-label={text}
+        className={cn(
+          'pointer-events-auto flex max-w-[min(28rem,calc(100%-1rem))] flex-col gap-2 rounded-2xl',
+          'border border-stroke-subtle bg-surface/95 px-3 py-2.5 text-xs text-content shadow-sm backdrop-blur',
+          'motion-safe:animate-fade-in',
+          className
+        )}
+        data-stage="offer"
+        onPointerDown={(e) => e.stopPropagation()}
+      >
+        <span className="flex items-center gap-1.5 text-sm font-medium">
+          <SparkIcon />
+          {text}
+        </span>
+        <p className="text-content-secondary">{t('scan.serverTrace.ask.body')}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="button" size="sm" variant="primary" onClick={() => onOffer?.('always')}>
+            {t('scan.serverTrace.ask.always')}
+          </Button>
+          <Button type="button" size="sm" variant="secondary" onClick={() => onOffer?.('once')}>
+            {t('scan.serverTrace.ask.once')}
+          </Button>
+          <Button type="button" size="sm" variant="ghost" onClick={() => onOffer?.('no')}>
+            {t('scan.serverTrace.ask.notNow')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   // A pointer that slides off the button cancels its press.
   const letGo = (e: ReactPointerEvent) => {
     const p = press.current;
@@ -119,9 +181,24 @@ export function ServerTraceStatus({
       <span aria-hidden className="tabular-nums">
         {text}
       </span>
+      {hint && (
+        <span aria-hidden className="-ml-1 text-content-secondary">
+          · {hint}
+        </span>
+      )}
       <span className="sr-only" aria-live="polite">
         {announced}
       </span>
+      {WORKING.has(state.stage) && !state.noTool && onKeep && (
+        <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
+          {t('scan.serverTrace.keep')}
+        </Button>
+      )}
+      {state.stage === 'busy' && onRetry && (
+        <Button type="button" size="sm" variant="ghost" onClick={onRetry}>
+          {t('error.tryAgain')}
+        </Button>
+      )}
       {pressable && (
         <Button
           type="button"
@@ -160,6 +237,23 @@ export function ServerTraceStatus({
         </Button>
       )}
     </div>
+  );
+}
+
+function SparkIcon() {
+  return (
+    <svg
+      aria-hidden
+      className="h-3.5 w-3.5 text-accent"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
+    </svg>
   );
 }
 

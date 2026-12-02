@@ -78,35 +78,38 @@ describe('PrivacyTab', () => {
   });
 
   describe('server trace', () => {
-    const serverSwitch = () => screen.queryByRole('switch', { name: 'settings.serverTrace' });
+    const choices = () => screen.queryByRole('radiogroup', { name: 'settings.serverTrace' });
+    const choice = (name: string) => screen.getByRole('radio', { name });
 
-    it('shows no switch while the trace server is off and no yes is kept', async () => {
+    it('shows no choice while the trace server is off and no answer is kept', async () => {
       render(<PrivacyTab />);
       await act(async () => {});
       expect(useServerTrace.getState().door).toBe(false);
-      expect(serverSwitch()).not.toBeInTheDocument();
+      expect(choices()).not.toBeInTheDocument();
     });
 
-    it('shows the switch once the server answers, and keeps the answer it sets', async () => {
+    it('asks each scan until the reader picks, and keeps the answer picked', async () => {
       trace.door = true;
       render(<PrivacyTab />);
-      const toggle = await screen.findByRole('switch', { name: 'settings.serverTrace' });
-      expect(toggle).not.toBeChecked();
+      await screen.findByRole('radiogroup', { name: 'settings.serverTrace' });
+      expect(choice('settings.serverTraceAsk')).toBeChecked();
 
-      fireEvent.click(toggle);
+      fireEvent.click(choice('settings.serverTraceAlways'));
       expect(useServerTrace.getState().answer).toBe('allowed');
-      expect(serverSwitch()).toBeChecked();
+      expect(choice('settings.serverTraceAlways')).toBeChecked();
 
-      fireEvent.click(toggle);
+      fireEvent.click(choice('settings.serverTraceNever'));
       expect(useServerTrace.getState().answer).toBe('declined');
-      expect(serverSwitch()).not.toBeChecked();
+
+      fireEvent.click(choice('settings.serverTraceAsk'));
+      expect(useServerTrace.getState().answer).toBeNull();
     });
 
-    it('keeps the switch while a yes is kept, so it can always be turned off', async () => {
-      useServerTrace.setState({ answer: 'allowed' });
+    it('keeps the choice while an answer is kept, so it can always be changed', async () => {
+      useServerTrace.setState({ answer: 'declined' });
       render(<PrivacyTab />);
       await act(async () => {});
-      expect(serverSwitch()).toBeChecked();
+      expect(choice('settings.serverTraceNever')).toBeChecked();
     });
   });
 

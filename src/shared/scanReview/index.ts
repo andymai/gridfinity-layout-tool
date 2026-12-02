@@ -36,13 +36,14 @@ export { PaperSizeSwitch, type PaperSizeSwitchProps } from './components/PaperSi
 export { ScanOverlay } from './components/ScanOverlay';
 export { ScanToolList } from './components/ScanToolList';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
-export { useServerTraceAsk, useServerTraceUpload } from './components/ServerTraceAsk';
+export { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 export { ServerTraceLayer } from './components/ServerTraceLayer';
 export { ServerTraceStatus } from './components/ServerTraceStatus';
 export {
   comparedTrace,
   useServerSharpen,
   type SharpenInput,
+  type OfferAnswer,
   type SharpenState,
 } from './useServerSharpen';
 export {
