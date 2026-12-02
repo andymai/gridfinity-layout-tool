@@ -12,8 +12,8 @@ desktop then drops it in as a cutout.
 
 The photo never leaves the device — segmentation runs locally and only the traced outline
 SVG is uploaded. The segmentation **model asset** is fetched from our own origin (see
-"Segmentation" below). The one exception is the `server_trace` Labs flag, which sends the
-photo to the GPU trace service (see "Dependencies").
+"Segmentation" below). The one exception is the GPU trace service, which gets the photo
+after the reader allows it (see "Dependencies").
 
 ## Perspective + scale (the size reference)
 
@@ -211,11 +211,10 @@ scan bundle.
 
 - Segmentation: `@/shared/scanTrace` (`decodeImageToCanvas` + `traceScene` +
   `segmentAt` + `traceSceneSegmented` + `withRefinedShape`).
-- Server trace: with the `server_trace` Labs flag on and the reader's yes, the device's trace
-  shows first while `useServerSharpen` sends the photo, upright without its metadata, to the GPU
-  service (`services/trace/`); its trace replaces an unedited one (`withServed`). A photo sized
-  by a baseplate or a measuring strip stays on the device (`outlinesFromServer`).
-  `useServerTraceAsk` asks before the first upload in a browser; the answer stays in
-  `gridfinity:server-trace` until the Labs switch goes off.
+- Server trace: the device's trace shows first, then `useServerSharpen` sends the photo, upright
+  without its metadata, to the GPU service (`services/trace/`); its trace replaces an unedited
+  one (`withServed`). A photo sized by a baseplate or a measuring strip stays on the device
+  (`outlinesFromServer`). With no answer in `gridfinity:server-trace`, the run's `offer` stage
+  asks first; Just this one lasts until the next photo (`allowThisPhoto`).
 - Handoff endpoint: `POST /api/scan-session/:token` (see `api/scan-session/[token].ts`).
 - A Vercel rewrite maps `/scan/:token` → `/` (`vercel.json`).

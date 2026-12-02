@@ -4,12 +4,28 @@ import type { SceneTrace } from '@/shared/scanTrace';
 import type { ServerStep } from './serverTrace';
 import { comparedTrace, useServerSharpen, type SharpenInput } from './useServerSharpen';
 
-const mocks = vi.hoisted(() => ({ sharpen: vi.fn(), allowed: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  sharpen: vi.fn(),
+  allowed: vi.fn(),
+  unasked: vi.fn(),
+  once: false,
+  setAnswer: vi.fn(),
+}));
 
 vi.mock('./scanFlow', () => ({ sharpenOnServer: mocks.sharpen }));
-vi.mock('./serverTraceConsent', () => ({ serverTraceAllowed: mocks.allowed }));
+vi.mock('./serverTraceConsent', () => ({
+  serverTraceAllowed: () => (mocks.once ? Promise.resolve(true) : mocks.allowed()),
+  serverTraceUnasked: mocks.unasked,
+  allowThisPhoto: () => {
+    mocks.once = true;
+  },
+  endThisPhoto: () => {
+    mocks.once = false;
+  },
+  useServerTrace: { getState: () => ({ setAnswer: mocks.setAnswer }) },
+}));
 
-const INPUT = {} as SharpenInput;
+const INPUT = { hints: [{}] } as unknown as SharpenInput;
 
 const trace = (): SceneTrace => ({
   shapes: [],
@@ -39,10 +55,26 @@ function scripted() {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.allowed.mockResolvedValue(true);
+  mocks.unasked.mockResolvedValue(false);
+  mocks.once = false;
+  mocks.setAnswer.mockImplementation((answer: 'allowed' | 'declined') => {
+    mocks.allowed.mockResolvedValue(answer === 'allowed');
+    mocks.unasked.mockResolvedValue(false);
+  });
 });
 
+/** A reader with no standing answer, offered the server for a photo. */
+async function offered() {
+  mocks.allowed.mockResolvedValue(false);
+  mocks.unasked.mockResolvedValue(true);
+  const view = renderHook(() => useServerSharpen());
+  const settled = vi.fn();
+  await act(async () => view.result.current.start(INPUT, settled));
+  return { ...view, settled };
+}
+
 describe('useServerSharpen', () => {
-  it('stays off, and asks no server, unless the reader allowed it', async () => {
+  it('stays off, and asks no server, when the reader said Never', async () => {
     mocks.allowed.mockResolvedValue(false);
     const { result } = renderHook(() => useServerSharpen());
     const settled = vi.fn();
@@ -51,7 +83,96 @@ describe('useServerSharpen', () => {
 
     expect(result.current.state.stage).toBe('off');
     expect(mocks.sharpen).not.toHaveBeenCalled();
+    expect(settled).toHaveBeenCalledWith(null);
+  });
+
+  it('offers the server, and sends nothing, to a reader with no answer', async () => {
+    const { result, settled } = await offered();
+
+    expect(result.current.state.stage).toBe('offer');
+    expect(result.current.state.noTool).toBe(false);
+    expect(mocks.sharpen).not.toHaveBeenCalled();
     expect(settled).not.toHaveBeenCalled();
+  });
+
+  it('says when the offer is for a photo the device found no tool in', async () => {
+    mocks.allowed.mockResolvedValue(false);
+    mocks.unasked.mockResolvedValue(true);
+    const { result } = renderHook(() => useServerSharpen());
+    await act(async () => result.current.start({ hints: [] } as unknown as SharpenInput));
+    expect(result.current.state.noTool).toBe(true);
+  });
+
+  it('sends the photo on Just this one, and its searches, but not the next photo', async () => {
+    const { result } = await offered();
+    scripted();
+    await act(async () => result.current.answerOffer('once'));
+    expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+    expect(mocks.setAnswer).not.toHaveBeenCalled();
+
+    scripted();
+    await act(async () => result.current.start(INPUT));
+    expect(mocks.sharpen).toHaveBeenCalledTimes(2);
+
+    act(() => result.current.reset());
+    await act(async () => result.current.start(INPUT));
+    expect(mocks.sharpen).toHaveBeenCalledTimes(2);
+    expect(result.current.state.stage).toBe('offer');
+  });
+
+  it('keeps Always as the answer, and sends the photo', async () => {
+    const { result } = await offered();
+    scripted();
+    await act(async () => result.current.answerOffer('always'));
+    expect(mocks.setAnswer).toHaveBeenCalledWith('allowed');
+    expect(mocks.sharpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the photo go on Not now, for its later searches too', async () => {
+    const { result, settled } = await offered();
+    act(() => result.current.answerOffer('no'));
+    expect(result.current.state.stage).toBe('off');
+    expect(settled).toHaveBeenCalledWith(null);
+
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state.stage).toBe('off');
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+    expect(mocks.setAnswer).not.toHaveBeenCalled();
+
+    act(() => result.current.reset());
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state.stage).toBe('offer');
+  });
+
+  it("stops the run on keep, and settles with the device's trace", async () => {
+    scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    const settled = vi.fn();
+    act(() => result.current.start(INPUT, settled));
+    await waitFor(() => expect(result.current.state.stage).toBe('sending'));
+    const signal = (mocks.sharpen.mock.calls[0] as [unknown, unknown, AbortSignal])[2];
+
+    act(() => result.current.keep());
+
+    expect(signal.aborted).toBe(true);
+    expect(result.current.state.stage).toBe('off');
+    expect(settled).toHaveBeenCalledWith(null);
+  });
+
+  it('sends the photo again on Try again after the server failed', async () => {
+    const run = scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    const settled = vi.fn();
+    act(() => result.current.start(INPUT, settled));
+    await waitFor(() => expect(result.current.state.stage).toBe('sending'));
+    await run.end(null);
+    expect(result.current.state.stage).toBe('busy');
+
+    const again = scripted();
+    act(() => result.current.retry());
+    await waitFor(() => expect(mocks.sharpen).toHaveBeenCalledTimes(2));
+    await again.end(trace());
+    expect(result.current.state.stage).toBe('done');
   });
 
   it('follows the server step by step, then settles with its scene', async () => {

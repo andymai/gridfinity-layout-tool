@@ -1155,6 +1155,9 @@ const en: Record<string, string> = {
     'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
   'settings.serverTraceData':
     "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
+  'settings.serverTraceAsk': 'Ask each scan',
+  'settings.serverTraceAlways': 'Always',
+  'settings.serverTraceNever': 'Never',
   'settings.browserPrivacySignal':
     'Analytics disabled based on your browser privacy setting. You can override this below.',
   'settings.toggleUsageData': 'Toggle usage data collection',
@@ -1787,11 +1790,13 @@ const en: Record<string, string> = {
   'scan.capture.privacy': 'Your photo stays on your phone — only the outline is sent.',
   'scan.capture.privacyServer':
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
-  'scan.serverTrace.ask.title': 'Trace this photo on our server?',
+  'scan.serverTrace.ask.title': 'Sharpen this trace on our GPU server?',
+  'scan.serverTrace.ask.titleNoTool': 'No tool found. Look again on our GPU server?',
   'scan.serverTrace.ask.body':
-    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, a cloud company based in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Privacy.',
-  'scan.serverTrace.ask.allow': 'Use the server',
-  'scan.serverTrace.ask.deny': 'Stay on this device',
+    'This photo goes to our GPU server on Modal, a cloud company based in the United States, with no location or time data. The server keeps no copy. You can change your answer in Settings, Privacy.',
+  'scan.serverTrace.ask.always': 'Always',
+  'scan.serverTrace.ask.once': 'Just this one',
+  'scan.serverTrace.ask.notNow': 'Not now',
   'scan.serverTrace.status.sending': 'Sending the photo · {percent}%',
   'scan.serverTrace.status.starting': 'Starting our GPU server… {seconds} s',
   'scan.serverTrace.status.finding': 'Finding tools…',
@@ -1801,6 +1806,10 @@ const en: Record<string, string> = {
   'scan.serverTrace.status.done': 'Sharpened on our GPU server',
   'scan.serverTrace.status.device': 'Traced on this device',
   'scan.serverTrace.status.busy': "Our GPU server didn't answer. Keeping this device's trace.",
+  'scan.serverTrace.status.busyNoTool': "Our GPU server didn't answer.",
+  'scan.serverTrace.status.usual': 'usually under 30 s',
+  'scan.serverTrace.status.slow': 'taking longer than usual',
+  'scan.serverTrace.keep': "Keep this device's trace",
   'scan.serverTrace.compare': 'Compare',
   'scan.cardMeasured': 'Measured to scale from your card.',
   'scan.gridMeasured': 'Measured to scale from the calibration sheet.',

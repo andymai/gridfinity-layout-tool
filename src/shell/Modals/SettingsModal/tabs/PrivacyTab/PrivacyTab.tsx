@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useSettingsStore } from '@/core/store';
-import { Switch } from '@/design-system';
+import { SegmentedControl, Switch } from '@/design-system';
 import {
   clearEmailContact,
   optInAnalytics,
@@ -10,8 +10,26 @@ import {
   isTrackingOptOut,
 } from '@/shared/analytics/posthog';
 import { useTranslation } from '@/i18n';
-import { checkServerTraceDoor, useServerTrace } from '@/shared/scanReview/serverTraceConsent';
+import {
+  checkServerTraceDoor,
+  useServerTrace,
+  type ServerTraceAnswer,
+} from '@/shared/scanReview/serverTraceConsent';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
+
+type TraceChoice = 'ask' | 'always' | 'never';
+
+const ANSWER_OF: Record<TraceChoice, ServerTraceAnswer | null> = {
+  ask: null,
+  always: 'allowed',
+  never: 'declined',
+};
+
+const TRACE_CHOICE_OF: Record<ServerTraceAnswer | 'ask', TraceChoice> = {
+  ask: 'ask',
+  allowed: 'always',
+  declined: 'never',
+};
 
 export function PrivacyTab() {
   const t = useTranslation();
@@ -33,7 +51,8 @@ export function PrivacyTab() {
   }, []);
   // Shows while the trace server is on, and while the reader's yes is kept, so
   // it can always be turned off. A self-hosted copy has no server.
-  const showServerTrace = traceDoor === true || traceAnswer === 'allowed';
+  const showServerTrace = traceDoor === true || traceAnswer !== null;
+  const traceChoice = TRACE_CHOICE_OF[traceAnswer ?? 'ask'];
 
   const setAnalytics = (enabled: boolean) => {
     updateSetting('analyticsEnabled', enabled);
@@ -69,7 +88,7 @@ export function PrivacyTab() {
             />
           </div>
           {showServerTrace && (
-            <div className="flex items-start justify-between gap-3">
+            <div className="space-y-2">
               <div>
                 <span className="text-sm text-content">{t('settings.serverTrace')}</span>
                 <p className="mt-0.5 text-xs text-content-disabled">
@@ -79,9 +98,15 @@ export function PrivacyTab() {
                   {t('settings.serverTraceData')}
                 </p>
               </div>
-              <Switch
-                checked={traceAnswer === 'allowed'}
-                onChange={(on) => setTraceAnswer(on ? 'allowed' : 'declined')}
+              <SegmentedControl
+                size="sm"
+                value={traceChoice}
+                onChange={(choice) => setTraceAnswer(ANSWER_OF[choice])}
+                options={[
+                  { value: 'ask', label: t('settings.serverTraceAsk') },
+                  { value: 'always', label: t('settings.serverTraceAlways') },
+                  { value: 'never', label: t('settings.serverTraceNever') },
+                ]}
                 aria-label={t('settings.serverTrace')}
               />
             </div>

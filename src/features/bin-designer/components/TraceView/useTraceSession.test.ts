@@ -1,3 +1,4 @@
+import type * as Consent from '@/shared/scanReview/serverTraceConsent';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { err, isOk, ok } from '@/core/result';
@@ -31,8 +32,10 @@ vi.mock('@/shared/scanReview/scanFlow', async (importOriginal) => ({
   sharpenOnServer: (...args: unknown[]) => mockSharpen(...args),
 }));
 
-vi.mock('@/shared/scanReview/serverTraceConsent', () => ({
+vi.mock('@/shared/scanReview/serverTraceConsent', async (importOriginal) => ({
+  ...(await importOriginal<typeof Consent>()),
   serverTraceAllowed: () => mockAllowed(),
+  serverTraceUnasked: () => Promise.resolve(false),
 }));
 
 vi.mock('@/shared/scanTrace', async (importOriginal) => ({

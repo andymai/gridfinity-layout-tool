@@ -124,11 +124,21 @@ The points of the islands are editable too. One selection holds the points of on
 
 ## Sharper outlines from our GPU server
 
-When our GPU server is on, the first scan in this browser asks whether it can send the photo there. The server traces at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
+When our GPU server is on, it can trace the photo again at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
 
-This device's trace shows at once. A line above the photo shows each step on the server, and the server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
+This device's trace shows at once. Unless you picked <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> in Settings, a card on the photo then offers the server. Nothing goes to the server before you pick:
 
-To change your answer, turn <Ui k="settings.serverTrace" /> on or off in Settings, <Ui k="settings.tabs.privacy" />. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
+- <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans.
+- <Ui k="scan.serverTrace.ask.once" /> sends only this photo.
+- <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace, and the next photo offers the server again.
+
+A photo sized by a baseplate or a measuring strip stays on this device with each answer.
+
+A line above the photo shows each step on the server. A GPU that must start first usually needs less than 30 seconds. To stop the server and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If the server doesn't answer, click <Ui k="error.tryAgain" />.
+
+The server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
+
+To change your answer, go to Settings, <Ui k="settings.tabs.privacy" />, and pick <Ui k="settings.serverTraceAsk" />, <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> under <Ui k="settings.serverTrace" />. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 
 ## Save traced tools as a file
 

@@ -34,6 +34,7 @@ import {
   type CleanedTool,
   type PaperChoice,
   type SharpenInput,
+  type OfferAnswer,
   type SharpenState,
 } from '@/shared/scanReview';
 import { useTraceCleanup, type TraceCleanup } from './traceCleanup';
@@ -198,6 +199,10 @@ export interface TraceSession {
   readonly cleanup: TraceCleanup;
   /** The server trace's progress, for the status line and the live layer. */
   readonly sharpen: SharpenState;
+  readonly answerOffer: (answer: OfferAnswer) => void;
+  /** Stops the server run and keeps the device's trace. */
+  readonly keepDevice: () => void;
+  readonly retrySharpen: () => void;
   /** The scene shown starts from the server's trace. */
   readonly fromServer: boolean;
   /** The other trace for Compare, the device's or the server's; null when there is none. */
@@ -217,7 +222,15 @@ export function useTraceSession(): TraceSession {
   const ticket = useRef(0);
   // Where the slider sits mid-drag; the session keeps the value last traced with.
   const [dragging, setDragging] = useState<number | null>(null);
-  const { state: sharpen, start, reset: resetSharpen, restore } = useServerSharpen();
+  const {
+    state: sharpen,
+    start,
+    reset: resetSharpen,
+    restore,
+    answerOffer,
+    keep: keepDevice,
+    retry: retrySharpen,
+  } = useServerSharpen();
 
   useEffect(() => {
     preloadSegmenter();
@@ -556,6 +569,9 @@ export function useTraceSession(): TraceSession {
     traced,
     exportTools,
     sharpen,
+    answerOffer,
+    keepDevice,
+    retrySharpen,
     fromServer: session.fromServer,
     other,
   };
