@@ -10,7 +10,9 @@ export function loadEnv(): void {
         const m = line.match(/^([A-Z_]+)="?([^"\n]*)"?$/);
         if (m && !process.env[m[1]]) process.env[m[1]] = m[2];
       }
-    } catch {}
+    } catch {
+      // A missing file is normal: the other file or the shell can supply the vars.
+    }
   }
 }
 

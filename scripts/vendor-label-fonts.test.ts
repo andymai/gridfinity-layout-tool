@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LABEL_DEFAULT_FONT_FILE } from '../src/shared/webgl/labelFontData';
-import { VENDORED_DIR, fallbackFontFile, readFontMeta } from './vendor-label-fonts';
+import { fallbackFontFile, readFontMeta, vendoredDir } from './vendor-label-fonts';
 
 describe('fallbackFontFile', () => {
   it('asks for the sans-serif, normal, 400 face when the font has it', () => {
@@ -27,7 +27,8 @@ describe('fallbackFontFile', () => {
 // The client fetches the index block of each character, the meta of each font
 // that block names, and that font's file. All three must be here for any text.
 describe('vendored label font data', () => {
-  const metaDir = join(VENDORED_DIR, 'font-meta');
+  const vendored = vendoredDir();
+  const metaDir = join(vendored, 'font-meta');
 
   it('has the index block for every code point', () => {
     const missing: string[] = [];
@@ -35,7 +36,7 @@ describe('vendored label font data', () => {
       for (let block = 0; block < 256; block++) {
         const start = plane * 0x10000 + block * 0x100;
         const name = `codepoint-index/plane${plane}/${start.toString(16)}-${(start + 0xff).toString(16)}.json`;
-        if (!existsSync(join(VENDORED_DIR, name))) missing.push(name);
+        if (!existsSync(join(vendored, name))) missing.push(name);
       }
     }
     expect(missing).toEqual([]);
@@ -43,7 +44,7 @@ describe('vendored label font data', () => {
 
   it('has the meta for every font an index block names', () => {
     const named = new Set<string>();
-    const indexDir = join(VENDORED_DIR, 'codepoint-index');
+    const indexDir = join(vendored, 'codepoint-index');
     for (const plane of readdirSync(indexDir)) {
       for (const file of readdirSync(join(indexDir, plane))) {
         const [, langs] = JSON.parse(readFileSync(join(indexDir, plane, file), 'utf8')) as [
@@ -60,19 +61,19 @@ describe('vendored label font data', () => {
   });
 
   it('carries the fonts’ license with them', () => {
-    expect(readFileSync(join(VENDORED_DIR, 'font-files/LICENSE'), 'utf8')).toContain(
+    expect(readFileSync(join(vendored, 'font-files/LICENSE'), 'utf8')).toContain(
       'SIL Open Font License'
     );
   });
 
   it('has the default font that answers Latin text', () => {
-    expect(existsSync(join(VENDORED_DIR, LABEL_DEFAULT_FONT_FILE))).toBe(true);
+    expect(existsSync(join(vendored, LABEL_DEFAULT_FONT_FILE))).toBe(true);
   });
 
   it('has the file the client asks for, for every font', () => {
     const missing = readdirSync(metaDir)
       .map((name) => fallbackFontFile(readFontMeta(join(metaDir, name))))
-      .filter((file) => !existsSync(join(VENDORED_DIR, file)));
+      .filter((file) => !existsSync(join(vendored, file)));
     expect(missing).toEqual([]);
   });
 });

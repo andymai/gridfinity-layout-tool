@@ -459,7 +459,7 @@ const COLOR_BIN: Params = {
 /** A one-time banner, which a maker who has used multi-color before already closed. */
 async function dismissColorHint(s: DocsSession): Promise<void> {
   await s.page.evaluate(async () => {
-    const { useSettingsStore } = (await import('/src/core/store/settings.ts' as string)) as {
+    const { useSettingsStore } = (await import('/src/core/store/settings.ts' satisfies string)) as {
       useSettingsStore: {
         getState(): {
           settings: { dismissedHints: string[] };
@@ -658,7 +658,7 @@ async function drawBento(s: DocsSession, d: BentoDrawing): Promise<void> {
   await s.page.evaluate(async (d) => {
     type Rect = { col: number; row: number; w: number; h: number };
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as {
       useDesignerStore: {
         getState(): {
@@ -688,7 +688,7 @@ async function drawBento(s: DocsSession, d: BentoDrawing): Promise<void> {
     for (const r of d.compartments) must(st().drawBentoCompartment(r));
     const at = (col: number, row: number): number => {
       const c = st().params.compartments;
-      const id = c.cells[row * c.cols + col];
+      const id = c.cells[row * c.cols + col] as number | undefined;
       if (id === undefined) throw new Error(`no cell at ${col}, ${row}`);
       return id;
     };
@@ -1086,7 +1086,7 @@ const DIAGONAL_BIN: Params = {
 
 async function setDiagonalEditing(s: DocsSession, on: boolean): Promise<void> {
   await s.page.evaluate(async (v) => {
-    const { useSettingsStore } = (await import('/src/core/store/settings.ts' as string)) as {
+    const { useSettingsStore } = (await import('/src/core/store/settings.ts' satisfies string)) as {
       useSettingsStore: {
         getState(): { updateSetting(key: 'angledDividersEnabled', value: boolean): void };
       };

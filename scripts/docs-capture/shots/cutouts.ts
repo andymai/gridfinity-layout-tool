@@ -47,7 +47,7 @@ async function openCutEditor(
   });
   await s.page.evaluate(async (specs) => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as {
       useDesignerStore: {
         getState(): {
@@ -57,21 +57,21 @@ async function openCutEditor(
       };
     };
     const { createDefaultCutout } = (await import(
-      '/src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts' as string
+      '/src/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers.ts' satisfies string
     )) as {
-      createDefaultCutout(
+      createDefaultCutout: (
         id: string,
         shape: string,
         x: number,
         y: number,
         w: number,
         d: number
-      ): object;
+      ) => object;
     };
     const { polygonBoxFromAcrossFlats } = (await import(
-      '/src/shared/utils/cutoutPolygon.ts' as string
+      '/src/shared/utils/cutoutPolygon.ts' satisfies string
     )) as {
-      polygonBoxFromAcrossFlats(sides: number, af: number): { width: number; depth: number };
+      polygonBoxFromAcrossFlats: (sides: number, af: number) => { width: number; depth: number };
     };
     const store = useDesignerStore.getState();
     store.setParams({
@@ -97,9 +97,7 @@ async function boardToScreen(page: Page): Promise<(mm: [number, number]) => [num
   const m = await page.evaluate(() => {
     const rulers = [...document.querySelectorAll('svg')].filter((svg) => {
       const r = svg.getBoundingClientRect();
-      const labels = [...svg.querySelectorAll('text')].filter((t) =>
-        /^\d+$/.test(t.textContent ?? '')
-      );
+      const labels = [...svg.querySelectorAll('text')].filter((t) => /^\d+$/.test(t.textContent));
       return Math.min(r.width, r.height) === 24 && labels.length >= 2;
     });
     const wide = (svg: SVGSVGElement): boolean =>
@@ -119,8 +117,8 @@ async function boardToScreen(page: Page): Promise<(mm: [number, number]) => [num
     };
     const span = (pairs: [number, number][]): { mm0: number; px0: number; perMm: number } => {
       const sorted = [...pairs].sort((a, b) => a[0] - b[0]);
-      const first = sorted[0];
-      const last = sorted[sorted.length - 1];
+      const first = sorted.at(0);
+      const last = sorted.at(-1);
       if (!first || !last || first[0] === last[0]) throw new Error('a ruler shows one label');
       return { mm0: first[0], px0: first[1], perMm: (last[1] - first[1]) / (last[0] - first[0]) };
     };
@@ -144,11 +142,11 @@ function boardRect(
 async function interior(s: DocsSession): Promise<{ innerW: number; innerD: number }> {
   return s.page.evaluate(async () => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { params: object } } };
     const { cutoutInterior } = (await import(
-      '/src/features/bin-designer/utils/binDimensions.ts' as string
-    )) as { cutoutInterior(p: object): { innerW: number; innerD: number } };
+      '/src/features/bin-designer/utils/binDimensions.ts' satisfies string
+    )) as { cutoutInterior: (p: object) => { innerW: number; innerD: number } };
     const { innerW, innerD } = cutoutInterior(useDesignerStore.getState().params);
     return { innerW, innerD };
   });
@@ -514,7 +512,7 @@ const workshopBuild: Shot = {
     await s.open('/designer', designerReady);
     await s.page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as {
         useDesignerStore: {
           getState(): {
@@ -535,7 +533,7 @@ const workshopBuild: Shot = {
     );
     await s.page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as {
         useDesignerStore: {
           getState(): {
@@ -1209,7 +1207,6 @@ const arrangingAutoArrange: Shot = {
       await s.ui.hold(0.3);
       await s.ui.click(auto);
       await s.ui.hold(0.9);
-      if (!go) return;
       await s.ui.click(go);
     });
     await s.ui.hideCursor();
@@ -2260,7 +2257,7 @@ const workshopShadowBoard: Shot = {
 async function renameDesign(s: DocsSession, name: string): Promise<void> {
   const current = await s.page.evaluate(async () => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as { useDesignerStore: { getState(): { designName: string } } };
     return useDesignerStore.getState().designName;
   });
@@ -2362,7 +2359,7 @@ const workshopPlace: Shot = {
     await s.open('/designer', designerReady);
     await s.page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as {
         useDesignerStore: {
           getState(): {

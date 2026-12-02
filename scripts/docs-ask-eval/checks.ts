@@ -1,6 +1,7 @@
 import { inflateRawSync } from 'node:zlib';
 import { PLAN_LINK_VERSION, planLayoutInput, runPlanLayout } from '../../api/lib/agent/index.js';
 import type { PlanLayoutInput, PlanView } from '../../api/lib/agent/index.js';
+import { pageAt } from '../../api/lib/docsAsk/corpus.js';
 import type { AskCorpus, AskLabels } from '../../api/lib/docsAsk/corpus.js';
 import { DISCUSSIONS_URL } from '../../api/lib/docsAsk/prompt.js';
 
@@ -30,16 +31,16 @@ export function docsPage(href: string): { page: string; anchor: string | null } 
   }
   const match = /^\/docs(\/.*)?$/.exec(url.pathname);
   if (url.origin !== DOCS_ORIGIN || !match) return null;
-  const path = (match[1] ?? '').replace(/\.(md|html)$/, '').replace(/\/$/, '');
+  const path = (match.at(1) ?? '').replace(/\.(md|html)$/, '').replace(/\/$/, '');
   return { page: path === '' ? '/index' : path, anchor: url.hash.slice(1) || null };
 }
 
 export function anchorsOf(markdown: string): Set<string> {
-  return new Set([...markdown.matchAll(ANCHOR)].map((m) => m[1] as string));
+  return new Set([...markdown.matchAll(ANCHOR)].map((m) => m[1]));
 }
 
 export function chipLabels(answer: string): string[] {
-  return [...answer.matchAll(CHIP)].map((m) => (m[1] as string).trim());
+  return [...answer.matchAll(CHIP)].map((m) => m[1].trim());
 }
 
 export function checkAnswer(
@@ -51,13 +52,13 @@ export function checkAnswer(
   const brokenLinks: string[] = [];
   const citedPages = new Set<string>();
   const hrefs = new Set([
-    ...[...answer.matchAll(LINK)].map((m) => m[1] as string),
+    ...[...answer.matchAll(LINK)].map((m) => m[1]),
     ...[...answer.matchAll(BARE_DOCS_URL)].map((m) => m[0].replace(/[.,;:!?]+$/, '')),
   ]);
   for (const href of hrefs) {
     const target = docsPage(href);
     if (!target) continue;
-    const page = corpus.pages[target.page];
+    const page = pageAt(corpus, target.page);
     if (!page || (target.anchor !== null && !anchorsOf(page.markdown).has(target.anchor))) {
       brokenLinks.push(href);
       continue;
@@ -68,11 +69,11 @@ export function checkAnswer(
   const unknownLabels = chipLabels(answer).filter((label) => !known.has(label));
   const captures = new Set(
     Object.values(corpus.pages).flatMap((page) =>
-      [...page.markdown.matchAll(CAPTURE)].map((m) => m[1] as string)
+      [...page.markdown.matchAll(CAPTURE)].map((m) => m[1])
     )
   );
   const unknownCaptures = [...answer.matchAll(CAPTURE)]
-    .map((m) => m[1] as string)
+    .map((m) => m[1])
     .filter((id) => !captures.has(id));
   return {
     brokenLinks,
@@ -108,7 +109,7 @@ export function decodePlanUrl(url: string): PlanLayoutInput | string {
   }
   let json: unknown;
   try {
-    json = JSON.parse(inflateRawSync(Buffer.from(match[2] as string, 'base64url')).toString());
+    json = JSON.parse(inflateRawSync(Buffer.from(match[2], 'base64url')).toString());
   } catch {
     return 'the plan link does not inflate to JSON';
   }
@@ -139,7 +140,7 @@ export function checkPlans(
   expected?: OpenDrawer | null
 ): string[] {
   const problems: string[] = [];
-  const handles = [...answer.matchAll(PLAN)].map((m) => m[1] as string);
+  const handles = [...answer.matchAll(PLAN)].map((m) => m[1]);
   for (const line of answer.split('\n')) {
     if (line.includes('[[plan:') && !PLAN_LINE.test(line)) {
       problems.push(`a plan marker is not alone on its line: ${line.trim()}`);

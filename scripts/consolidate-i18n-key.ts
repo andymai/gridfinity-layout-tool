@@ -70,10 +70,10 @@ function getLocaleFiles(): string[] {
     .sort();
 }
 
-function getJsonTranslations(filename: string): Record<string, string> {
+function getJsonTranslations(filename: string): Partial<Record<string, string>> {
   const content = readFileSync(join(LOCALES_DIR, filename), 'utf-8');
   try {
-    return JSON.parse(content) as Record<string, string>;
+    return JSON.parse(content) as Partial<Record<string, string>>;
   } catch {
     console.error(`❌ Failed to parse ${filename}`);
     process.exit(1);

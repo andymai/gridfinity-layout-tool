@@ -162,16 +162,21 @@ function getLocaleFiles(): string[] {
     .sort();
 }
 
-function getJsonTranslations(filename: string): Record<string, string> {
+function getJsonTranslations(filename: string): Partial<Record<string, string>> {
   const content = readFileSync(join(LOCALES_DIR, filename), 'utf-8');
   try {
-    return JSON.parse(content) as Record<string, string>;
+    return JSON.parse(content) as Partial<Record<string, string>>;
   } catch (e) {
-    throw new Error(`Failed to parse ${filename}: ${e instanceof Error ? e.message : String(e)}`);
+    throw new Error(`Failed to parse ${filename}: ${e instanceof Error ? e.message : String(e)}`, {
+      cause: e,
+    });
   }
 }
 
-function writeJsonTranslations(filename: string, translations: Record<string, string>): void {
+function writeJsonTranslations(
+  filename: string,
+  translations: Partial<Record<string, string>>
+): void {
   const sortedKeys = Object.keys(translations).sort();
   writeFileSync(join(LOCALES_DIR, filename), JSON.stringify(translations, sortedKeys, 2) + '\n');
 }
@@ -244,10 +249,7 @@ function replaceKeyInSourceFiles(fromKey: string, toKey: string): number {
 const localeFiles = getLocaleFiles();
 
 let enTranslations = getEnglishTranslations();
-const localeData: Map<string, Record<string, string>> = new Map();
-for (const file of localeFiles) {
-  localeData.set(file, getJsonTranslations(file));
-}
+const localeData = new Map(localeFiles.map((file) => [file, getJsonTranslations(file)]));
 
 // ---------------------------------------------------------------------------
 // Phase 0: Fix Priority 3 value bugs
@@ -282,8 +284,7 @@ for (const [key, wrongValue, correctValue] of VALUE_FIXES) {
     }
 
     // Fix in JSON locale files too (only if locale has the wrong value)
-    for (const file of localeFiles) {
-      const data = localeData.get(file)!;
+    for (const [file, data] of localeData) {
       if (data[key] === wrongValue) {
         data[key] = correctValue;
         writeJsonTranslations(file, data);
@@ -323,31 +324,19 @@ type PairResult =
   | { status: 'skip_json_mismatch'; mismatches: string[] }
   | { status: 'skip_missing_to_in_json'; missing: string[] };
 
-const pairResults: Map<string, PairResult> = new Map();
-
-for (const [from, to] of uniquePairs) {
+function analyzePair(from: string, to: string): PairResult {
   const fromVal = enTranslations.get(from);
   const toVal = enTranslations.get(to);
 
-  if (fromVal === undefined) {
-    pairResults.set(`${from}→${to}`, { status: 'skip_no_from_in_en' });
-    continue;
-  }
-  if (toVal === undefined) {
-    pairResults.set(`${from}→${to}`, { status: 'skip_no_to_in_en' });
-    continue;
-  }
-  if (fromVal !== toVal) {
-    pairResults.set(`${from}→${to}`, { status: 'skip_value_mismatch_en', fromVal, toVal });
-    continue;
-  }
+  if (fromVal === undefined) return { status: 'skip_no_from_in_en' };
+  if (toVal === undefined) return { status: 'skip_no_to_in_en' };
+  if (fromVal !== toVal) return { status: 'skip_value_mismatch_en', fromVal, toVal };
 
   const mismatches: string[] = [];
   const missingTo: string[] = [];
   let fromExistsInAnyJson = false;
 
-  for (const file of localeFiles) {
-    const data = localeData.get(file)!;
+  for (const [file, data] of localeData) {
     const fromJsonVal = data[from];
     const toJsonVal = data[to];
 
@@ -360,15 +349,10 @@ for (const [from, to] of uniquePairs) {
     }
   }
 
-  if (mismatches.length > 0) {
-    pairResults.set(`${from}→${to}`, { status: 'skip_json_mismatch', mismatches });
-  } else if (missingTo.length > 0) {
-    pairResults.set(`${from}→${to}`, { status: 'skip_missing_to_in_json', missing: missingTo });
-  } else if (!fromExistsInAnyJson) {
-    pairResults.set(`${from}→${to}`, { status: 'en_only_remove', enValue: fromVal });
-  } else {
-    pairResults.set(`${from}→${to}`, { status: 'full_consolidate', enValue: fromVal });
-  }
+  if (mismatches.length > 0) return { status: 'skip_json_mismatch', mismatches };
+  if (missingTo.length > 0) return { status: 'skip_missing_to_in_json', missing: missingTo };
+  if (!fromExistsInAnyJson) return { status: 'en_only_remove', enValue: fromVal };
+  return { status: 'full_consolidate', enValue: fromVal };
 }
 
 const fullConsolidate: [string, string][] = [];
@@ -376,7 +360,7 @@ const enOnlyRemove: [string, string][] = [];
 const skippedPairs: [string, string, PairResult][] = [];
 
 for (const [from, to] of uniquePairs) {
-  const result = pairResults.get(`${from}→${to}`)!;
+  const result = analyzePair(from, to);
   if (result.status === 'full_consolidate') fullConsolidate.push([from, to]);
   else if (result.status === 'en_only_remove') enOnlyRemove.push([from, to]);
   else skippedPairs.push([from, to, result]);
@@ -410,19 +394,19 @@ if (DRY_RUN) {
 // ---------------------------------------------------------------------------
 console.log('\n\n🚀 Phase 2: Executing consolidations\n');
 
+const consolidatedKeys = new Set<string>();
 for (const [from] of fullConsolidate) {
   const removed = removeFromEnTs(from);
   console.log(`  ${removed ? '✅' : '⚠️ '} en.ts: removed '${from}'`);
-
-  for (const file of localeFiles) {
-    const data = localeData.get(file)!;
-    delete data[from];
-  }
+  consolidatedKeys.add(from);
 }
 
 // Write each locale file once after all deletions
-for (const file of localeFiles) {
-  writeJsonTranslations(file, localeData.get(file)!);
+for (const [file, data] of localeData) {
+  writeJsonTranslations(
+    file,
+    Object.fromEntries(Object.entries(data).filter(([key]) => !consolidatedKeys.has(key)))
+  );
 }
 
 for (const [from] of enOnlyRemove) {

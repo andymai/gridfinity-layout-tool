@@ -172,13 +172,14 @@ const multiColorZones: Shot = {
 const exactShown = (s: DocsSession): Promise<boolean> =>
   s.page.evaluate(async () => {
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as DesignerStoreModule;
     const g = useDesignerStore.getState().generation;
     return g.status === 'complete' && !g.isDraft;
   });
 
 function slowWorkers(): void {
+  // oxlint-disable-next-line @typescript-eslint/unbound-method -- the original is called with apply(this, args) below
   const post = Worker.prototype.postMessage;
   Worker.prototype.postMessage = function (this: Worker, ...args: unknown[]): void {
     const delay = (window as unknown as { __docsWorkerDelay?: number }).__docsWorkerDelay ?? 0;
@@ -257,7 +258,7 @@ async function waitPieces(s: DocsSession): Promise<void> {
   for (let i = 0; ; i++) {
     const pieces = await s.page.evaluate(async () => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as { useDesignerStore: { getState(): { ui: { splitPieceMeshes: unknown[] } } } };
       return useDesignerStore.getState().ui.splitPieceMeshes.length;
     });
@@ -1380,7 +1381,7 @@ async function measureTargets(s: DocsSession): Promise<MeasureTargets> {
     const camera = w.__docsCamera;
     if (!camera) throw new Error('the preview never rendered');
     const { useDesignerStore } = (await import(
-      '/src/features/bin-designer/store/designer.ts' as string
+      '/src/features/bin-designer/store/designer.ts' satisfies string
     )) as {
       useDesignerStore: { getState(): { generation: { mesh: { vertices: Float32Array } | null } } };
     };

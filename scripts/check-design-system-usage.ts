@@ -57,7 +57,7 @@ export interface Violation {
 }
 
 /** Raw elements with a design-system replacement, keyed by intrinsic tag name. */
-const SIMPLE_REPLACEMENTS: Readonly<Record<string, string>> = {
+const SIMPLE_REPLACEMENTS: Readonly<Partial<Record<string, string>>> = {
   button: '<Button>',
   select: '<Select>',
 };

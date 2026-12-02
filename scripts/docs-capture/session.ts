@@ -241,12 +241,14 @@ export async function openDocsSession(
     async importLayouts(layouts, ready) {
       await page.evaluate(async (files) => {
         type Res = { ok: boolean; value?: { library: unknown }; error?: unknown };
-        const storage = (await import('/src/core/storage/index.ts' as string)) as {
+        const storage = (await import('/src/core/storage/index.ts' satisfies string)) as {
           importLayoutJSON(json: string): { layout: unknown; errors: string[] };
           createLayoutEntry(layout: unknown, library: unknown, o: object): Promise<Res>;
           deleteLayoutWithEntry(id: string, library: unknown): Promise<Res>;
         };
-        const { useLibraryStore } = (await import('/src/core/store/library.ts' as string)) as {
+        const { useLibraryStore } = (await import(
+          '/src/core/store/library.ts' satisfies string
+        )) as {
           useLibraryStore: {
             getState(): {
               library: { entries: { id: string }[] };

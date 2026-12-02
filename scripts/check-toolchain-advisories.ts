@@ -38,7 +38,6 @@ import {
 } from './check-toolchain-advisories.core.ts';
 
 const ROOT = join(import.meta.dirname, '..');
-const execFileAsync = promisify(execFile);
 const OSV = 'https://api.osv.dev/v1';
 const REGISTRY = 'https://registry-1.docker.io/v2';
 const NODE_CORE_INDEX =
@@ -291,6 +290,7 @@ async function checkImage(
 async function resolveActions(
   actions: PinnedAction[]
 ): Promise<{ packages: PinnedPackage[]; findings: Finding[] }> {
+  const execFileAsync = promisify(execFile);
   const resolved = await Promise.all(
     actions.map(async (action) => {
       const { stdout } = await execFileAsync('git', [

@@ -1,6 +1,6 @@
 import type { Args } from './args.js';
 
-export type CommandTable = Record<string, (a: Args) => Promise<number>>;
+export type CommandTable = Partial<Record<string, (a: Args) => Promise<number>>>;
 
 export interface DispatchOutcome {
   code: number;

@@ -26,11 +26,10 @@ export function formatTable(
   headers: readonly string[],
   rows: readonly (readonly (string | number)[])[]
 ): string {
-  const widths = headers.map((h, i) =>
-    Math.max(String(h).length, ...rows.map((r) => String(r[i] ?? '').length))
-  );
+  const cell = (v: string | number | undefined): string => String(v ?? '');
+  const widths = headers.map((h, i) => Math.max(h.length, ...rows.map((r) => cell(r[i]).length)));
   const fmtRow = (r: readonly (string | number)[]): string =>
-    r.map((v, i) => String(v ?? '').padEnd(widths[i])).join('  ');
+    r.map((v, i) => cell(v).padEnd(widths[i])).join('  ');
   const lines = [c.bold(fmtRow(headers))];
   for (const r of rows) lines.push(fmtRow(r));
   return lines.join('\n');

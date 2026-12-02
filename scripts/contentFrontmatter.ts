@@ -10,7 +10,7 @@ export function parseFrontmatter(raw: string): { data: Record<string, unknown>; 
   // which resolvePageLastmod rejects, so the schema is pinned rather than left
   // to the library default.
   const parsed = loadYaml(match[1], { schema: CORE_SCHEMA });
-  if (parsed == null) return { data: {}, content };
+  if (parsed === null || parsed === undefined) return { data: {}, content };
   if (typeof parsed !== 'object' || Array.isArray(parsed)) {
     throw new Error('frontmatter must be a YAML mapping');
   }

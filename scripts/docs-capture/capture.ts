@@ -24,7 +24,7 @@ async function main(): Promise<void> {
   if (args.length > 1 || args.some((a) => a.startsWith('-'))) {
     throw new Error('usage: capture:docs [id,id,...]');
   }
-  const ids = args[0]?.split(',');
+  const ids = args.at(0)?.split(',');
   const shots = ids ? SHOTS.filter((s) => ids.includes(s.id)) : SHOTS;
   if (ids && shots.length !== ids.length) {
     const known = new Set(SHOTS.map((s) => s.id));

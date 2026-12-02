@@ -15,7 +15,7 @@ export async function purge(args: Args): Promise<number> {
     return 2;
   }
   if (!isValidShareId(id)) {
-    console.error(`not a valid community design id: ${id}`);
+    console.error(`not a valid community design id: ${args.positional[0]}`);
     return 2;
   }
   if (!args.yes) {

@@ -11,6 +11,7 @@
  * the lip pixels stop matching the lip hex and this test fails.
  */
 
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 
 const BODY_HEX = '#00aaff';
@@ -84,7 +85,7 @@ interface PixelSample {
  * body and lip colors plus boolean gates the caller polls against.
  */
 async function sampleCanvas(
-  page: import('@playwright/test').Page,
+  page: Page,
   bodyHex: string,
   lipHex: string,
   perChannelTol: number,
@@ -95,10 +96,10 @@ async function sampleCanvas(
       const hexToRgb = (hex: string): [number, number, number] => {
         const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
         if (!m) throw new Error(`bad hex: ${hex}`);
-        return [parseInt(m[1]!, 16), parseInt(m[2]!, 16), parseInt(m[3]!, 16)];
+        return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
       };
       const distSq = (a: number[], b: number[]): number =>
-        (a[0]! - b[0]!) ** 2 + (a[1]! - b[1]!) ** 2 + (a[2]! - b[2]!) ** 2;
+        (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
       const src = document.querySelector('canvas');
       if (!src) throw new Error('canvas not found');
@@ -118,7 +119,7 @@ async function sampleCanvas(
       let bodyHits = 0;
       let lipHits = 0;
       for (let i = 0; i < data.length; i += 4) {
-        const px = [data[i]!, data[i + 1]!, data[i + 2]!];
+        const px = [data[i], data[i + 1], data[i + 2]];
         if (distSq(px, bodyRgb) < threshSq) bodyHits++;
         else if (distSq(px, lipRgb) < threshSq) lipHits++;
       }

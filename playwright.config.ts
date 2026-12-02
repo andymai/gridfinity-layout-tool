@@ -10,9 +10,6 @@ export default defineConfig({
   use: {
     baseURL: process.env.CI ? 'http://localhost:4173' : 'http://localhost:5173',
     trace: 'retain-on-failure',
-    contextOptions: {
-      clearCookies: true,
-    },
     screenshot: 'only-on-failure',
   },
   projects: [

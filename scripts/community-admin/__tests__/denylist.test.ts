@@ -54,7 +54,7 @@ function createFakeRedis(): FakeRedis {
     },
     async hset(key, fields) {
       const hash = hashes.get(key) ?? new Map<string, string>();
-      for (const [field, value] of Object.entries(fields)) hash.set(field, String(value));
+      for (const [field, value] of Object.entries(fields)) hash.set(field, value);
       hashes.set(key, hash);
       return Object.keys(fields).length;
     },

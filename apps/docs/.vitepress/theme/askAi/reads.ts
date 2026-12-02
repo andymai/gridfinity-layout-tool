@@ -31,7 +31,9 @@ async function savedOpenLayout(): Promise<OpenLayout | null> {
   const library = await readLibraryIndex();
   if (!isOk(library) || library.value === null) return null;
   const { entries, activeLayoutId } = library.value;
-  const id = entries.some((entry) => entry.id === activeLayoutId) ? activeLayoutId : entries[0]?.id;
+  const id = entries.some((entry) => entry.id === activeLayoutId)
+    ? activeLayoutId
+    : entries.at(0)?.id;
   if (id === undefined) return null;
   const layout = await readLayout(id);
   return isOk(layout) && layout.value !== null ? { id, layout: layout.value } : null;

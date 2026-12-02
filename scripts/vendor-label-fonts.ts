@@ -36,7 +36,9 @@ const COPIED_WHOLE = [
   'schema-version.json',
 ];
 
-export const VENDORED_DIR = join('public', LABEL_FONT_DATA_PATH);
+export function vendoredDir(): string {
+  return join('public', LABEL_FONT_DATA_PATH);
+}
 
 type Typeforms = Record<string, Record<string, number[]>>;
 
@@ -47,7 +49,7 @@ export interface FontMeta {
 
 function pick<T>(options: Record<string, T>, wanted: string): string {
   if (wanted in options) return wanted;
-  const [first] = Object.keys(options);
+  const first = Object.keys(options).at(0);
   if (first === undefined) throw new Error('font meta lists no typeforms');
   return first;
 }
@@ -102,17 +104,18 @@ function main(): void {
     );
     git(work, 'sparse-checkout', 'add', ...files.map((file) => `/${DATA}/${file}`));
 
-    rmSync(VENDORED_DIR, { recursive: true, force: true });
-    mkdirSync(VENDORED_DIR, { recursive: true });
+    const vendored = vendoredDir();
+    rmSync(vendored, { recursive: true, force: true });
+    mkdirSync(vendored, { recursive: true });
     for (const entry of COPIED_WHOLE) {
-      mkdirSync(dirname(join(VENDORED_DIR, entry)), { recursive: true });
-      cpSync(join(work, DATA, entry), join(VENDORED_DIR, entry), { recursive: true });
+      mkdirSync(dirname(join(vendored, entry)), { recursive: true });
+      cpSync(join(work, DATA, entry), join(vendored, entry), { recursive: true });
     }
     for (const file of files) {
-      mkdirSync(dirname(join(VENDORED_DIR, file)), { recursive: true });
-      copyFileSync(join(work, DATA, file), join(VENDORED_DIR, file));
+      mkdirSync(dirname(join(vendored, file)), { recursive: true });
+      copyFileSync(join(work, DATA, file), join(vendored, file));
     }
-    console.info(`Vendored ${files.length} fonts into ${VENDORED_DIR}`);
+    console.info(`Vendored ${files.length} fonts into ${vendored}`);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }

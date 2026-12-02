@@ -126,7 +126,7 @@ function renderConstraint(s: Record<string, unknown>): string {
  * as a stray backslash and an unescaped cell break.
  */
 function cell(text: unknown): string {
-  return String(text ?? '')
+  return (typeof text === 'string' ? text : '')
     .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .replace(/\s+/g, ' ')

@@ -28,7 +28,7 @@ const ADVANCE_GROUPS: ReadonlyArray<readonly [number, string]> = [
 ];
 
 const ADVANCE = new Map<string, number>(
-  ADVANCE_GROUPS.flatMap(([width, chars]) => [...chars].map((c) => [c, width] as const))
+  ADVANCE_GROUPS.flatMap(([width, chars]) => Array.from(chars, (c) => [c, width] as const))
 );
 
 /** Latin lowercase, digits, and anything else unlisted. */

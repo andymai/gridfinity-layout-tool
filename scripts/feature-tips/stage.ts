@@ -169,10 +169,10 @@ async function setUpStage(
     async setParams(overrides) {
       await page.evaluate(async (o) => {
         const { useDesignerStore } = (await import(
-          '/src/features/bin-designer/store/designer.ts' as string
+          '/src/features/bin-designer/store/designer.ts' satisfies string
         )) as DesignerStoreModule;
         const { DEFAULT_BIN_PARAMS } = (await import(
-          '/src/features/bin-designer/constants/defaults.ts' as string
+          '/src/features/bin-designer/constants/defaults.ts' satisfies string
         )) as DefaultsModule;
         const before = useDesignerStore.getState().generation.mesh;
         // Overrides name only what a clip changes (one wall's cutout, say), so
@@ -282,16 +282,18 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
     typeof o === 'object' && o !== null && (o as Record<string, unknown>)[key] === true;
   const isMesh = (o: Object3D): o is Mesh => flag(o, 'isMesh');
   const isLines = (o: Object3D): o is LineSegments => flag(o, 'isLineSegments');
+  const isHemisphere = (o: Object3D): o is HemisphereLight => flag(o, 'isHemisphereLight');
+  const isPerspective = (c: ThreeCamera): c is PerspectiveCamera => flag(c, 'isPerspectiveCamera');
   const materialsOf = (o: Mesh | LineSegments): Material[] =>
     Array.isArray(o.material) ? o.material : [o.material];
 
   const renderer = w.__observed.filter((o): o is WebGLRenderer => flag(o, 'isWebGLRenderer')).pop();
   if (!renderer) throw new Error('no renderer reported by the devtools hook');
   // Read the camera off a render call: the canvas only exposes the renderer.
-  const seen: { camera: PerspectiveCamera | null } = { camera: null };
+  const seen: { camera: ThreeCamera | null } = { camera: null };
   const original = renderer.render.bind(renderer);
   renderer.render = (s: Object3D, c: ThreeCamera) => {
-    seen.camera = c as PerspectiveCamera;
+    seen.camera = c;
     original(s, c);
   };
   // The canvas renders on demand, so nudge it until one render reveals the camera.
@@ -300,8 +302,9 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
     await new Promise((r) => requestAnimationFrame(r));
   }
   renderer.render = original;
-  const camera = seen.camera as PerspectiveCamera | null;
+  const camera = seen.camera;
   if (!camera) throw new Error('preview never rendered');
+  if (!isPerspective(camera)) throw new Error('the preview camera is not a perspective camera');
   const vec = (x = 0, y = 0, z = 0): Vector3 => camera.position.clone().set(x, y, z);
 
   const scene = (): Scene => {
@@ -333,7 +336,7 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
   // seated at the pose the worker reports, and again in a reference row beside
   // the bin. Only the seated draw sits on its seat.
   const { useDesignerStore } = (await import(
-    '/src/features/bin-designer/store/designer.ts' as string
+    '/src/features/bin-designer/store/designer.ts' satisfies string
   )) as DesignerStoreModule;
   const seatedPlates = (s: Scene): Set<Object3D> => {
     const seats = useDesignerStore.getState().generation.mesh?.labelPlates?.plates ?? [];
@@ -391,14 +394,14 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
   // the part's shading, so each theme's frame is lit the way that theme's
   // preview lights it.
   const { THREE_COLORS } = (await import(
-    '/src/shared/hooks/useThemeEffect.ts' as string
+    '/src/shared/hooks/useThemeEffect.ts' satisfies string
   )) as ThemeColorsModule;
   const hemisphere = (): HemisphereLight => {
     const found: HemisphereLight[] = [];
     scene().traverse((o) => {
-      if (flag(o, 'isHemisphereLight')) found.push(o as HemisphereLight);
+      if (isHemisphere(o)) found.push(o);
     });
-    const light = found[0];
+    const light = found.at(0);
     if (!light) throw new Error('no hemisphere light in the preview scene');
     return light;
   };
@@ -436,8 +439,7 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
       }),
     setLidOffset(value: number): number {
       const input = lidInput();
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-      setter?.call(input, String(value));
+      Reflect.set(HTMLInputElement.prototype, 'value', String(value), input);
       input.dispatchEvent(new Event('input', { bubbles: true }));
       return Number(input.value);
     },
@@ -498,7 +500,7 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
           .addScaledVector(right, ((x0 + x1) / 2) * dist)
           .addScaledVector(up, ((y0 + y1) / 2) * dist);
       }
-      return { camera: cam, center: center.toArray() as [number, number, number], dist };
+      return { camera: cam, center: center.toArray(), dist };
     },
     render(view: View, tint: string | null, plateLift: number | null): Record<Theme, string> {
       const s = scene();
@@ -559,7 +561,7 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
           renderer.render(s, camera);
           frames[theme] = onSurface(canvas, color);
         }
-        return frames as Record<Theme, string>;
+        return frames;
       });
       hemi.groundColor.copy(ground);
       for (const [material, hex, glow] of tinted) {
@@ -595,7 +597,7 @@ async function installBridge(surfaces: Record<Theme, string>): Promise<void> {
         g.drawImage(ib, 0, 0, c.width, c.height);
         out[theme] = c.toDataURL('image/png');
       }
-      return out as Record<Theme, string>;
+      return out;
     },
   };
 }

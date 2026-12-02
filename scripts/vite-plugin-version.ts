@@ -22,7 +22,7 @@ function readVersionInfo(): VersionInfo {
   // git may be unavailable in tarball builds or detached environments — fall back gracefully.
   // execFileSync (not execSync) bypasses the shell, so no injection surface despite fixed args.
   // A container build has no .git at all; the Dockerfile passes what it knows as env.
-  let gitSha = 'unknown';
+  let gitSha: string;
   try {
     gitSha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf-8' }).trim();
   } catch {
@@ -35,7 +35,7 @@ function readVersionInfo(): VersionInfo {
   // which churned ~24% of the bundle between byte-identical builds. Users then
   // re-download unchanged code on every deploy. Same commit now means the same
   // output. The value still identifies the deployed build for the smoke gate.
-  let buildTime: string | null = null;
+  let buildTime: string | null;
   try {
     buildTime = new Date(
       execFileSync('git', ['log', '-1', '--format=%cI'], { encoding: 'utf-8' }).trim()

@@ -198,9 +198,7 @@ async function payloadStillInconsistent(
     // It fetched cleanly this time; only a still-broken envelope is real.
     try {
       const body = JSON.parse(text) as Record<string, unknown>;
-      return (
-        !isSchemaVersionOf(kind, body.schemaVersion) || !Number.isFinite(body.modifiedAt as number)
-      );
+      return !isSchemaVersionOf(kind, body.schemaVersion) || !Number.isFinite(body.modifiedAt);
     } catch {
       return true;
     }

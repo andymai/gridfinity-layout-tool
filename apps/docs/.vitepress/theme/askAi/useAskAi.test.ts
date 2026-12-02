@@ -44,7 +44,7 @@ const answer = (results: unknown): Response =>
 
 const fetchMock = vi.fn<typeof fetch>();
 const bodyOf = (n: number): Record<string, unknown> =>
-  JSON.parse(String(fetchMock.mock.calls[n]?.[1]?.body)) as Record<string, unknown>;
+  JSON.parse(fetchMock.mock.calls[n]?.[1]?.body as string) as Record<string, unknown>;
 
 async function settled(): Promise<void> {
   await vi.waitFor(() => expect(askAi.exchanges.at(-1)?.request?.state).toBe('asking'));
@@ -65,7 +65,7 @@ describe('reads of the reader data', () => {
     const current = askAi.exchanges[0];
     expect(current?.status).toBe('asking');
     fetchMock.mockImplementationOnce((_url, init) =>
-      Promise.resolve(answer((JSON.parse(String(init?.body)) as { results: unknown }).results))
+      Promise.resolve(answer((JSON.parse(init?.body as string) as { results: unknown }).results))
     );
     if (current) await answerRequest(current, { reads: true });
     expect(bodyOf(1)).toMatchObject({

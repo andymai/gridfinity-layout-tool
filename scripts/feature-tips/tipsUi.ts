@@ -143,11 +143,11 @@ async function openDesigner(
   await page.evaluate(
     async ([t, f, p]) => {
       const { useSettingsStore } = (await import(
-        '/src/core/store/settings.ts' as string
+        '/src/core/store/settings.ts' satisfies string
       )) as SettingsStoreModule;
       useSettingsStore.getState().updateSetting('theme', t);
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as DesignerStoreModule;
       const s = useDesignerStore.getState();
       if (f) s.newDesign('bin');
@@ -293,8 +293,8 @@ async function withResult(
   editor: ThemeFrames[],
   params: ParamOverrides
 ): Promise<Clip> {
-  const first = editor[0];
-  const last = editor[editor.length - 1];
+  const first = editor.at(0);
+  const last = editor.at(-1);
   if (!first || !last) throw new Error('empty take');
   await stage.setParams(params);
   const result = await stage.render(await stage.fit(CLIP_CAMERA, await stage.bounds()));

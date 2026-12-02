@@ -30,7 +30,7 @@ export async function setDesign(s: DocsSession, name: string, params: Params): P
   await s.page.evaluate(
     async ([n, p]) => {
       const { useDesignerStore } = (await import(
-        '/src/features/bin-designer/store/designer.ts' as string
+        '/src/features/bin-designer/store/designer.ts' satisfies string
       )) as {
         useDesignerStore: {
           getState(): {
@@ -41,7 +41,7 @@ export async function setDesign(s: DocsSession, name: string, params: Params): P
         };
       };
       const { DEFAULT_BIN_PARAMS } = (await import(
-        '/src/features/bin-designer/constants/defaults.ts' as string
+        '/src/features/bin-designer/constants/defaults.ts' satisfies string
       )) as { DEFAULT_BIN_PARAMS: Params };
       const isRecord = (x: unknown): x is Params =>
         typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -79,7 +79,7 @@ export async function waitBaseplate(s: DocsSession): Promise<void> {
   for (let i = 0; ; i++) {
     const status = await s.page.evaluate(async () => {
       const { useBaseplatePageStore } = (await import(
-        '/src/features/baseplate/store/baseplatePageStore.ts' as string
+        '/src/features/baseplate/store/baseplatePageStore.ts' satisfies string
       )) as {
         useBaseplatePageStore: {
           getState(): { generation: { status: string }; splitProgress: unknown };
@@ -199,9 +199,9 @@ export async function saveLibraryDesign(
     async ([n, p]) => {
       type Saved = { ok: boolean; value?: { id: string; name: string; updatedAt: string } };
       const { getDesignStorePort } = (await import(
-        '/src/core/storage/designStorePort.ts' as string
+        '/src/core/storage/designStorePort.ts' satisfies string
       )) as {
-        getDesignStorePort(): {
+        getDesignStorePort: () => {
           saveDesign(input: object): Promise<Saved>;
           registryEdgeFields(params: unknown): Promise<object>;
           registryPlacementFields(params: unknown): Promise<object>;
@@ -209,7 +209,7 @@ export async function saveLibraryDesign(
         } | null;
       };
       const { DEFAULT_BIN_PARAMS } = (await import(
-        '/src/features/bin-designer/constants/defaults.ts' as string
+        '/src/features/bin-designer/constants/defaults.ts' satisfies string
       )) as { DEFAULT_BIN_PARAMS: Params };
       const isRecord = (x: unknown): x is Params =>
         typeof x === 'object' && x !== null && !Array.isArray(x);

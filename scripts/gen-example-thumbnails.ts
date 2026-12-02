@@ -14,18 +14,10 @@
 import { chromium } from '@playwright/test';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-// gltf-pipeline ships no types; processGlb takes a glb Buffer and resolves { glb }.
 import gltfPipeline from 'gltf-pipeline';
 import { EXAMPLE_DESIGNS } from '../src/features/bin-designer/data/examples';
 
-interface GltfPipeline {
-  processGlb: (
-    glb: Buffer,
-    options: { dracoOptions: { compressionLevel: number } }
-  ) => Promise<{ glb: Buffer }>;
-}
-
-const { processGlb } = gltfPipeline as unknown as GltfPipeline;
+const { processGlb } = gltfPipeline;
 
 const OUT = resolve(process.cwd(), 'src/features/bin-designer/data/examples/thumbnails');
 const MESH_OUT = resolve(process.cwd(), 'src/features/bin-designer/data/examples/meshes');

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { runInThisContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { isOk } from '@/core/result';
 import { buildDrawerLinkLayout, parseDrawerLink } from '@/shared/utils/drawerLink';
@@ -15,7 +16,7 @@ function mount(): void {
     <span id="calc-height-units"></span>
     <a id="planner" href="/?tool=layout" data-drawer-link="planner"></a>
     <a id="baseplate" href="/baseplate" data-drawer-link="baseplate"></a>`;
-  new Function(source)();
+  runInThisContext(source);
 }
 
 function enter(width: string, depth: string, height = ''): void {

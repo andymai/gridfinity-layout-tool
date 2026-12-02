@@ -40,7 +40,7 @@ async function main(): Promise<void> {
   if (args.length > 1 || args.some((a) => a.startsWith('-'))) {
     throw new Error('usage: capture:feature-tips [id,id,...]');
   }
-  const ids = args[0]?.split(',');
+  const ids = args.at(0)?.split(',');
   const tips = ids ? TIPS.filter((t) => ids.includes(t.id)) : TIPS;
   if (ids && tips.length !== ids.length) throw new Error(`unknown tip in ${ids.join(',')}`);
 

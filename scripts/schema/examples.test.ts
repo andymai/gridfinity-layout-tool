@@ -26,7 +26,7 @@ const EXAMPLES_DIR = join(process.cwd(), 'docs/schemas/examples');
  * examples only assert pass/fail, so a stub that echoes the key is enough and
  * avoids booting the locale bundle.
  */
-const t = ((key: string) => key) as unknown as Parameters<typeof validateImportedBinParams>[1];
+const t = (key: string) => key;
 
 const {
   layout: validateLayoutSchema,
@@ -56,7 +56,7 @@ function checkSchema(_file: string, parsed: unknown): { ok: boolean; errors: str
       : format === 'cutout-library'
         ? validateCutoutLibrarySchema
         : validateBinDesignSchema;
-  const ok = validate(parsed) as boolean;
+  const ok = validate(parsed);
   return { ok, errors: formatErrors(validate.errors) };
 }
 
@@ -107,7 +107,7 @@ describe('valid examples', () => {
       const { binParams } = createValidators();
       for (const entry of linked) {
         const params = (entry as { params?: unknown }).params;
-        const ok = binParams(params) as boolean;
+        const ok = binParams(params);
         expect(
           ok,
           `${file} linkedDesigns entry invalid:\n  ${formatErrors(binParams.errors).join('\n  ')}`

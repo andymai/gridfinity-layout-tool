@@ -20,6 +20,8 @@ export default defineConfig({
       // nothing, which is how this suite screenshotted unstyled components and
       // still passed. The companion half is the explicit `@source` in ct.css —
       // both are required, and removing either returns the components to bare text.
+      // @ts-expect-error -- this package types ctViteConfig with its own Vite 6, and the
+      // plugin is typed against the app's Vite 8.
       plugins: [tailwindcss()],
       resolve: {
         alias: {

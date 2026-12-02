@@ -48,6 +48,7 @@ const SITE_TITLE = 'Gridfinity Layout Tool Docs';
 const siteUrl = `${APP_URL}/docs`;
 
 const gitDates = hasFullGitHistory();
+// oxlint-disable-next-line no-console -- the build log states whether the deploy has full git history
 console.info(`[docs] page dates from git: ${gitDates ? 'on' : 'off (shallow clone or no git)'}`);
 const defaultDescription =
   'How to plan Gridfinity drawers, design custom bins and baseplates, and print them with the free Gridfinity Layout Tool.';
@@ -94,11 +95,12 @@ export default defineConfig({
       : [['script', {}, DOCK_SCRIPT] satisfies HeadConfig]),
   ],
   transformPageData(pageData) {
+    // VitePress copies a frontmatter `description:` with no value through as null.
     const description =
-      (pageData.frontmatter.description as string | undefined) ??
-      pageData.description ??
+      (pageData.frontmatter.description as string | null | undefined) ??
+      (pageData.description as string | null) ??
       defaultDescription;
-    const title = (pageData.frontmatter.title as string | undefined) ?? pageData.title ?? 'Docs';
+    const title = (pageData.frontmatter.title as string | undefined) ?? pageData.title;
     const fullTitle = title === SITE_TITLE ? SITE_TITLE : composeSerpTitle(title, SITE_TITLE);
     // VitePress appends the site title to <title> itself, so it must be told
     // to leave it off wherever composeSerpTitle did.
@@ -107,7 +109,8 @@ export default defineConfig({
     const url = path ? `${siteUrl}/${path}` : siteUrl;
 
     pageData.frontmatter.head ??= [];
-    pageData.frontmatter.head.push(
+    const head = pageData.frontmatter.head as HeadConfig[];
+    head.push(
       ['link', { rel: 'canonical', href: url }],
       ['meta', { property: 'og:url', content: url }],
       ['meta', { property: 'og:title', content: fullTitle }],
@@ -124,7 +127,7 @@ export default defineConfig({
     if (pageData.relativePath !== 'index.md') {
       const trail = breadcrumbTrail(path) ?? [{ name: title, url }];
       const crumbs = [{ name: 'Docs', url: siteUrl }, ...trail];
-      pageData.frontmatter.head.push([
+      head.push([
         'script',
         { type: 'application/ld+json' },
         JSON.stringify({

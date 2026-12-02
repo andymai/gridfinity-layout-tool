@@ -315,7 +315,7 @@ test.describe('Smart Snap Placement', () => {
   test.describe('Draw Snapping', () => {
     test('drawing a bin on empty grid creates bin successfully', async ({ page }) => {
       // Draw a bin on the empty grid
-      const bin = await drawBinOnGrid(page, 50, 50, 120, 120);
+      await drawBinOnGrid(page, 50, 50, 120, 120);
       await waitForBinCount(page, 1);
 
       // Verify bin was created

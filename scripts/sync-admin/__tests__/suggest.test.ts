@@ -136,12 +136,12 @@ describe('categoryOf', () => {
     ['stale_tombstone', 'stale-tombstones'],
     ['malformed_index_entry', 'malformed'],
   ] as const)('%s -> %s', (kind, expected) => {
-    expect(categoryOf({ kind, uid: '', severity: 'warn', detail: '' } as Finding)).toBe(expected);
+    expect(categoryOf({ kind, uid: '', severity: 'warn', detail: '' })).toBe(expected);
   });
 
   it('returns undefined for findings with no fix category', () => {
     expect(
-      categoryOf({ kind: 'envelope_invalid', uid: '', severity: 'error', detail: '' } as Finding)
+      categoryOf({ kind: 'envelope_invalid', uid: '', severity: 'error', detail: '' })
     ).toBeUndefined();
   });
 

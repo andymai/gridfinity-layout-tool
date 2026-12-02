@@ -96,7 +96,7 @@ async function apiRequest<T>(
       return { ok: false, error: `${response.status}: ${errorText}` };
     }
 
-    const data = await response.json();
+    const data = (await response.json()) as T;
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: String(error) };
@@ -379,11 +379,17 @@ Examples:
 `);
 }
 
+function cellText(cell: unknown): string {
+  if (typeof cell === 'string') return cell;
+  if (typeof cell === 'number' || typeof cell === 'boolean') return String(cell);
+  return cell === null || cell === undefined ? '' : JSON.stringify(cell);
+}
+
 function formatResults(data: unknown): string {
   if (!data) return 'No data';
 
   // Handle HogQL query results
-  if (typeof data === 'object' && data !== null && 'results' in data && 'columns' in data) {
+  if (typeof data === 'object' && 'results' in data && 'columns' in data) {
     const { results, columns } = data as { results: unknown[][]; columns: string[] };
 
     if (results.length === 0) {
@@ -392,7 +398,7 @@ function formatResults(data: unknown): string {
 
     // Calculate column widths
     const widths = columns.map((col, i) => {
-      const maxDataWidth = Math.max(...results.map((row) => String(row[i] ?? '').length));
+      const maxDataWidth = Math.max(...results.map((row) => cellText(row[i]).length));
       return Math.max(col.length, maxDataWidth, 4);
     });
 
@@ -400,16 +406,16 @@ function formatResults(data: unknown): string {
     const header = columns.map((col, i) => col.padEnd(widths[i])).join(' | ');
     const separator = widths.map((w) => '-'.repeat(w)).join('-+-');
     const rows = results.map((row) =>
-      row.map((cell, i) => String(cell ?? '').padEnd(widths[i])).join(' | ')
+      row.map((cell, i) => cellText(cell).padEnd(widths[i])).join(' | ')
     );
 
     return [header, separator, ...rows].join('\n');
   }
 
   // Handle list results (dashboards, insights, etc.)
-  if (typeof data === 'object' && data !== null && 'results' in data) {
+  if (typeof data === 'object' && 'results' in data) {
     const { results } = data as {
-      results: Array<{ id: number; name: string; [key: string]: unknown }>;
+      results: Array<{ id: number; name: string; description?: string | null }>;
     };
 
     if (results.length === 0) {
@@ -509,9 +515,9 @@ async function main() {
       console.log(formatResults(result));
     }
   } catch (error) {
-    console.error(`❌ Error: ${error}`);
+    console.error(`❌ Error: ${String(error)}`);
     process.exit(1);
   }
 }
 
-main();
+void main();

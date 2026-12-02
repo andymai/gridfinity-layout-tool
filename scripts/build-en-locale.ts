@@ -17,7 +17,9 @@ async function main() {
   // Dynamic import to get the default export from the TS module. A bare
   // absolute path is not a valid ESM specifier on Windows ('c:' reads as a
   // URL scheme), so the path has to go through file://.
-  const en = (await import(pathToFileURL(join(LOCALES_DIR, 'en.ts')).href)).default;
+  const { default: en } = (await import(pathToFileURL(join(LOCALES_DIR, 'en.ts')).href)) as {
+    default: Record<string, string>;
+  };
   const json = JSON.stringify(en, null, 2) + '\n';
   writeFileSync(join(LOCALES_DIR, 'en.json'), json);
   console.log(`✓ Generated en.json (${Object.keys(en).length} keys)`);

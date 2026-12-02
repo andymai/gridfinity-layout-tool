@@ -100,9 +100,10 @@ function clockInit(fixedEpoch: number | null): void {
   ring.style.cssText =
     'position:fixed;left:-100px;top:-100px;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid rgba(245,158,11,.95);pointer-events:none;z-index:2147483646;opacity:0;transform:scale(.4);';
   const mount = (): void => {
-    if (document.body && !cursor.isConnected) {
-      document.body.appendChild(ring);
-      document.body.appendChild(cursor);
+    const body = document.body as HTMLElement | null;
+    if (body && !cursor.isConnected) {
+      body.appendChild(ring);
+      body.appendChild(cursor);
     }
   };
   document.addEventListener('DOMContentLoaded', mount);
@@ -336,19 +337,19 @@ export async function openUi(
           n = n.parentElement;
         return n ?? document.scrollingElement ?? document.body;
       });
-      const box = await scroller.asElement()?.boundingBox();
+      const box = await scroller.asElement().boundingBox();
       if (!box) return;
       const top = Math.max(box.y + 30, 0);
       const bottom = Math.min(box.y + box.height - 20, viewport.height - 20);
       if (b.y > top && b.y + b.height < bottom) return;
       const dy = b.y - (box.y + box.height * 0.5);
       await session.moveTo(box.x + box.width * 0.5, box.y + box.height * 0.5);
-      const start = await scroller.evaluate((el) => (el as Element).scrollTop);
+      const start = await scroller.evaluate((el) => el.scrollTop);
       const n = Math.min(18, Math.max(8, Math.round(Math.abs(dy) / 30)));
       for (let i = 1; i <= n; i++) {
         await scroller.evaluate(
           (el, v) => {
-            (el as Element).scrollTop = v;
+            el.scrollTop = v;
           },
           start + dy * easeInOut(i / n)
         );
@@ -370,7 +371,7 @@ export async function openUi(
       for (let i = 0; ; i++) {
         const status = await page.evaluate(async () => {
           const { useDesignerStore } = (await import(
-            '/src/features/bin-designer/store/designer.ts' as string
+            '/src/features/bin-designer/store/designer.ts' satisfies string
           )) as DesignerStoreModule;
           const g = useDesignerStore.getState().generation;
           return g.status === 'complete' && !g.isDraft ? 'built' : g.status;
@@ -387,10 +388,10 @@ export async function openUi(
     designerParams: () =>
       page.evaluate(async () => {
         const { useDesignerStore } = (await import(
-          '/src/features/bin-designer/store/designer.ts' as string
+          '/src/features/bin-designer/store/designer.ts' satisfies string
         )) as DesignerStoreModule;
         // Playwright serialises the returned object, which also detaches it from the store.
-        return useDesignerStore.getState().params as unknown;
+        return useDesignerStore.getState().params;
       }),
     hideCursor: () => page.evaluate(() => (window as unknown as PageHooks).__cursor.at(-100, -100)),
     close: () => browser.close(),

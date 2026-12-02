@@ -12,6 +12,7 @@
  *     distinctly-labeled cell rows.
  */
 
+import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 
 const BODY_HEX = '#00aaff';
@@ -32,11 +33,7 @@ const MIN_UPPER_PX = 2000;
 const MIN_LOWER_PX = 90;
 
 test.describe('Bin Designer — lip color grid', () => {
-  async function setZoneColor(
-    page: import('@playwright/test').Page,
-    namePattern: RegExp,
-    hex: string
-  ): Promise<void> {
+  async function setZoneColor(page: Page, namePattern: RegExp, hex: string): Promise<void> {
     const trigger = page.getByRole('button', { name: namePattern });
     await expect(trigger).toBeVisible({ timeout: 5000 });
     await trigger.click();
@@ -116,20 +113,16 @@ test.describe('Bin Designer — lip color grid', () => {
  * for each target hex, the count of pixels whose nearest target (within the
  * per-channel tolerance) is that color.
  */
-async function sampleCanvas(
-  page: import('@playwright/test').Page,
-  hexes: string[],
-  perChannelTol: number
-): Promise<number[]> {
+async function sampleCanvas(page: Page, hexes: string[], perChannelTol: number): Promise<number[]> {
   return page.evaluate(
     (args: { hexes: string[]; perChannelTol: number }) => {
       const hexToRgb = (hex: string): [number, number, number] => {
         const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
         if (!m) throw new Error(`bad hex: ${hex}`);
-        return [parseInt(m[1]!, 16), parseInt(m[2]!, 16), parseInt(m[3]!, 16)];
+        return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
       };
       const distSq = (a: number[], b: number[]): number =>
-        (a[0]! - b[0]!) ** 2 + (a[1]! - b[1]!) ** 2 + (a[2]! - b[2]!) ** 2;
+        (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
       const src = document.querySelector('canvas');
       if (!src) throw new Error('canvas not found');
@@ -147,12 +140,12 @@ async function sampleCanvas(
       const threshSq = 3 * args.perChannelTol * args.perChannelTol;
       const hits = new Array(targets.length).fill(0);
       for (let i = 0; i < data.length; i += 4) {
-        const px = [data[i]!, data[i + 1]!, data[i + 2]!];
+        const px = [data[i], data[i + 1], data[i + 2]];
         // Nearest target within threshold counts as a hit for that color.
         let best = -1;
         let bestD = threshSq;
         for (let t = 0; t < targets.length; t++) {
-          const d = distSq(px, targets[t]!);
+          const d = distSq(px, targets[t]);
           if (d < bestD) {
             bestD = d;
             best = t;

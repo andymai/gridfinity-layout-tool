@@ -21,7 +21,6 @@
 
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-// gltf-pipeline ships no types; processGlb takes a glb Buffer and resolves { glb }.
 import gltfPipeline from 'gltf-pipeline';
 import { initOcctWasmKernel } from '../src/features/generation/worker/generators/__kernel-tests__/kernelInit';
 import { FeatureTag } from '../src/features/generation/worker/generators/featureTags';
@@ -30,14 +29,7 @@ import type { MeshData } from '../src/features/generation/bridge/types';
 import type { ResolvedBaseplateParams } from '../src/shared/types/bin';
 import { bounds, pad4, simplifyEdgeLines } from './lib/meshBake';
 
-interface GltfPipeline {
-  processGlb: (
-    glb: Buffer,
-    options: { dracoOptions: { compressionLevel: number } }
-  ) => Promise<{ glb: Buffer }>;
-}
-
-const { processGlb } = gltfPipeline as unknown as GltfPipeline;
+const { processGlb } = gltfPipeline;
 
 const OUT = resolve(process.cwd(), 'src/features/supporters/data/meshes');
 const GRID_UNIT_MM = 42;

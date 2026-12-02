@@ -102,6 +102,7 @@ test.describe('Cutout editor — engraved labels', () => {
     // The canvas must change once the label is engraved on the editor surface.
     expect(Buffer.compare(beforeLabel, afterLabel)).not.toBe(0);
 
+    // oxlint-disable-next-line no-console -- this manual spec tells the reviewer where it saved the screenshots
     console.log('screenshot saved to /tmp/cutout-engraved-label.png');
   });
 });

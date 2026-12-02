@@ -32,7 +32,7 @@ export function readSchema(file: string): SchemaDocument {
   try {
     return JSON.parse(readFileSync(path, 'utf8')) as SchemaDocument;
   } catch (error) {
-    throw new Error(`Could not read schema ${path}: ${(error as Error).message}`);
+    throw new Error(`Could not read schema ${path}: ${(error as Error).message}`, { cause: error });
   }
 }
 

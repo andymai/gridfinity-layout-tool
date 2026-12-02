@@ -60,7 +60,7 @@ export function dockerHubRepository(image: string): string {
 export function publishedPlatforms(dockerWorkflow: string): string[] {
   const platforms = new Set<string>();
   for (const match of dockerWorkflow.matchAll(/^\s*platforms:\s*(\S+)\s*$/gm)) {
-    for (const p of (match[1] ?? '').split(',')) if (p) platforms.add(p);
+    for (const p of match[1].split(',')) if (p) platforms.add(p);
   }
   return platforms.size > 0 ? [...platforms].sort() : [CI_BUILD_PLATFORM];
 }
@@ -92,7 +92,7 @@ export function readToolchainPins(files: ToolchainFiles): ToolchainPins {
     if (from?.[2] && from[3] && from[4]) {
       // A $BUILDPLATFORM stage runs on the CI runner whatever the target, so
       // only the stages that ship need every published platform.
-      const buildOnly = from[1]?.includes('BUILDPLATFORM') ?? false;
+      const buildOnly = from.at(1)?.includes('BUILDPLATFORM') ?? false;
       images.push({
         repository: dockerHubRepository(from[2]),
         tag: from[3],
@@ -138,7 +138,7 @@ export function versionForCommit(lsRemoteTags: string, sha: string): string | un
     .split('\n')
     .map((line) => line.split('\t'))
     .filter(([commit]) => commit === sha)
-    .map(([, ref]) => (ref ?? '').replace(/^refs\/tags\//, '').replace(/\^\{\}$/, ''))
+    .map((fields) => (fields.at(1) ?? '').replace(/^refs\/tags\//, '').replace(/\^\{\}$/, ''))
     .map((tag) => /^v?(\d+(?:\.\d+){0,2})$/.exec(tag)?.[1])
     .filter((v): v is string => v !== undefined)
     .map((v) => v.split('.').map(Number));
@@ -171,14 +171,14 @@ export function parseDpkgStatus(text: string): OsPackage[] {
     const fields = new Map<string, string>();
     for (const line of paragraph.split('\n')) {
       const field = /^([A-Za-z-]+):\s?(.*)$/.exec(line);
-      if (field?.[1] && field[2] !== undefined) fields.set(field[1], field[2]);
+      if (field?.[1]) fields.set(field[1], field[2]);
     }
     const name = fields.get('Package');
     const version = fields.get('Version');
     if (!name || !version || !fields.get('Status')?.endsWith(' installed')) continue;
     const source = /^(\S+)(?:\s+\((.+)\))?$/.exec(fields.get('Source') ?? '');
     packages.push(
-      source?.[1] ? { name: source[1], version: source[2] ?? version } : { name, version }
+      source?.[1] ? { name: source[1], version: source.at(2) ?? version } : { name, version }
     );
   }
   return uniquePackages(packages);
@@ -216,7 +216,7 @@ function cString(bytes: Uint8Array): string {
 }
 
 function tarSize(field: Uint8Array): number {
-  if ((field[0] ?? 0) & 0x80) {
+  if (field[0] & 0x80) {
     return field.subarray(1).reduce((n, b) => n * 256 + b, 0);
   }
   return parseInt(cString(field).trim() || '0', 8);
@@ -235,7 +235,7 @@ export function readTarFiles(tar: Uint8Array, wanted: ReadonlySet<string>): Map<
     const header = tar.subarray(offset, offset + 512);
     if (header.every((b) => b === 0)) break;
     const size = tarSize(header.subarray(124, 136));
-    const type = String.fromCharCode(header[156] ?? 0);
+    const type = String.fromCharCode(header[156]);
     const data = tar.subarray(offset + 512, offset + 512 + size);
     offset += 512 + Math.ceil(size / 512) * 512;
 
@@ -289,7 +289,7 @@ export function fixedVersions(vuln: OsvVulnerability, ecosystem: string, name: s
 function parseVersion(version: string): number[] {
   const parts = /^v?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(version.trim());
   if (!parts) throw new Error(`Unparseable version: ${version}`);
-  return parts.slice(1).flatMap((p) => (p === undefined ? [] : [Number(p)]));
+  return parts.slice(1).flatMap((p: string | undefined) => (p === undefined ? [] : [Number(p)]));
 }
 
 // Compares only as many components as `bound` names, so `<= 11` covers 11.x.x.

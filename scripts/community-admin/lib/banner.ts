@@ -15,7 +15,7 @@ export function printBanner(): void {
   // Unlike sync-admin, every mutating command below writes to production
   // immediately (README.md, "Deviation from sync-admin").
   const warning = 'DIRECT WRITE: mutations apply immediately, no dry-run';
-  const color = stream.isTTY === true && process.env.NO_COLOR === undefined;
+  const color = stream.isTTY && process.env.NO_COLOR === undefined;
   stream.write(color ? `  \x1b[33m${warning}\x1b[0m\n` : `  ${warning}\n`);
   stream.write('────────────────────────────────────────────────\n');
 }
