@@ -34,9 +34,8 @@ export interface ManifestBinEntry {
    */
   readonly keptWhole?: true;
   /**
-   * Companion parts (lid, dividers) that ship at full size even though the body
-   * was cut — they are not split, so an oversized design's lid may not fit the
-   * bed. Absent when there is nothing to warn about.
+   * Companion parts that ship at full size even though the body was cut, so
+   * they may not fit the bed. Absent when there is nothing to warn about.
    */
   readonly oversizedCompanions?: readonly string[];
   /**
