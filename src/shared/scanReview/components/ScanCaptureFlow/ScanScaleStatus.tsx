@@ -25,6 +25,8 @@ interface ScanScaleStatusProps {
   readonly onNotCard?: () => void;
   /** Sizes the scan from the length the reader knows for its one tool, in millimetres. */
   readonly onSetLength?: (lengthMm: number) => void;
+  /** A redraw or an upload is under way, so the scale cannot change yet. */
+  readonly disabled?: boolean;
 }
 
 /** What sized the scan and how far to trust it, or how to give it a size. */
@@ -34,6 +36,7 @@ export function ScanScaleStatus({
   cardSteep,
   onNotCard,
   onSetLength,
+  disabled = false,
 }: ScanScaleStatusProps) {
   const t = useTranslation();
   const { readoutValue, symbol, mmTitle } = useMeasureUnit();
@@ -50,7 +53,7 @@ export function ScanScaleStatus({
         </Button>
       )}
       {lengthOf && (
-        <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+        <Button variant="secondary" size="sm" disabled={disabled} onClick={() => setEditing(true)}>
           {t('scan.review.setLength')}
         </Button>
       )}
@@ -61,6 +64,7 @@ export function ScanScaleStatus({
       <ToolLengthField
         index={1}
         currentMm={measured?.long ?? null}
+        disabled={disabled}
         onCancel={() => setEditing(false)}
         onSet={(mm) => {
           setEditing(false);

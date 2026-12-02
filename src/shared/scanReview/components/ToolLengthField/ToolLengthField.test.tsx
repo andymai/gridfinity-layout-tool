@@ -25,6 +25,14 @@ describe('ToolLengthField', () => {
     expect(onSet).toHaveBeenLastCalledWith(150);
   });
 
+  it('says why a length is refused, where a screen reader finds it', () => {
+    render(<ToolLengthField index={1} currentMm={null} onSet={vi.fn()} onCancel={vi.fn()} />);
+    expect(screen.queryByText('scan.review.lengthInvalid')).toBeNull();
+    fireEvent.change(field(), { target: { value: '0' } });
+    const message = screen.getByText('scan.review.lengthInvalid');
+    expect(field().getAttribute('aria-describedby')?.split(' ')).toContain(message.id);
+  });
+
   it.each(['', 'abc', '0', '-20'])('holds back a length of %j', (text) => {
     const onSet = vi.fn();
     render(<ToolLengthField index={1} currentMm={null} onSet={onSet} onCancel={vi.fn()} />);

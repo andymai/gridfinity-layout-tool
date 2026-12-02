@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import type { SceneShape } from '@/shared/scanTrace';
+import type { Point, SceneShape } from '@/shared/scanTrace';
 import { toolSize } from '../../scanFlow';
 import { ToolLengthField } from '../ToolLengthField';
 
@@ -29,12 +29,14 @@ export function ScanToolList({
 }: ScanToolListProps) {
   const t = useTranslation();
   const { readoutValue, symbol, mmTitle } = useMeasureUnit();
-  const [editing, setEditing] = useState<number | null>(null);
+  // Held by the tool's outline, so a removal or a new scale cannot move the field to another tool.
+  const [editing, setEditing] = useState<readonly Point[] | null>(null);
   return (
     <ol className="flex w-full flex-col divide-y divide-stroke-subtle rounded-lg border border-stroke">
       {shapes.map((shape, i) => {
         const size = units === 'mm' ? toolSize(shape.outputPoints) : null;
         const index = i + 1;
+        const open = editing === shape.imagePoints;
         return (
           <li
             key={i}
@@ -91,8 +93,8 @@ export function ScanToolList({
                   size="md"
                   className="px-2"
                   disabled={disabled}
-                  aria-expanded={editing === i}
-                  onClick={() => setEditing(editing === i ? null : i)}
+                  aria-expanded={open}
+                  onClick={() => setEditing(open ? null : shape.imagePoints)}
                   aria-label={t('scan.review.setLengthTool', { index })}
                 >
                   {t('scan.review.setLength')}
@@ -110,11 +112,12 @@ export function ScanToolList({
                 {t('scan.review.remove')}
               </Button>
             </div>
-            {onSetLength && editing === i && (
+            {onSetLength && open && (
               <div className="px-3 pb-2">
                 <ToolLengthField
                   index={index}
                   currentMm={size?.long ?? null}
+                  disabled={disabled}
                   onCancel={() => setEditing(null)}
                   onSet={(mm) => {
                     setEditing(null);

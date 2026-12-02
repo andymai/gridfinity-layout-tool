@@ -4509,6 +4509,7 @@
   "scan.review.lengthLabel": "工具 {index} 的长度（毫米）",
   "scan.review.lengthApply": "设置",
   "scan.review.lengthHint": "量出它最长的一边。照片中所有工具都以此为准测量。",
+  "scan.review.lengthInvalid": "请输入大于 0 的长度。",
   "scan.review.undo": "撤销",
   "scan.review.keepHoles": "保留孔洞",
   "scan.review.keepHolesHint": "在透过工具能看到底面的地方保留塑料，比如环的内部。反光可能看起来像孔洞。",

@@ -4614,6 +4614,7 @@
   "scan.review.lengthLabel": "Lengden på verktøy {index} (mm)",
   "scan.review.lengthApply": "Angi",
   "scan.review.lengthHint": "Mål den lengste siden. Alle verktøyene i bildet måles ut fra den.",
+  "scan.review.lengthInvalid": "Skriv inn en lengde over 0.",
   "scan.review.undo": "Angre",
   "scan.review.keepHoles": "Behold hull",
   "scan.review.keepHolesHint": "Lar plast stå der underlaget synes gjennom et verktøy, som inni en ring. En refleks kan se ut som et hull.",

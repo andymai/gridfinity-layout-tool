@@ -1510,6 +1510,7 @@
   "scan.review.lengthLabel": "ხელსაწყო {index}-ის სიგრძე (მმ)",
   "scan.review.lengthApply": "დაყენება",
   "scan.review.lengthHint": "გაზომეთ მისი ყველაზე გრძელი მხარე. ფოტოზე ყველა ხელსაწყო ამის მიხედვით გაიზომება.",
+  "scan.review.lengthInvalid": "შეიყვანეთ 0-ზე მეტი სიგრძე.",
   "scan.review.undo": "გაუქმება",
   "scan.review.keepHoles": "ხვრელების შენარჩუნება",
   "scan.review.keepHolesHint": "ტოვებს პლასტმასს იქ, სადაც ხელსაწყოში ზედაპირი ჩანს, მაგალითად რგოლის შიგნით. ანარეკლი შეიძლება ხვრელს ჰგავდეს.",

@@ -4614,6 +4614,7 @@
   "scan.review.lengthLabel": "Lunghezza dell’utensile {index} (mm)",
   "scan.review.lengthApply": "Imposta",
   "scan.review.lengthHint": "Misura il suo lato più lungo. Tutti gli utensili nella foto vengono dimensionati da qui.",
+  "scan.review.lengthInvalid": "Inserisci una lunghezza maggiore di 0.",
   "scan.review.undo": "Annulla",
   "scan.review.keepHoles": "Mantieni i fori",
   "scan.review.keepHolesHint": "Lascia plastica dove la superficie si vede attraverso l’utensile, come dentro un anello. Un riflesso può sembrare un foro.",

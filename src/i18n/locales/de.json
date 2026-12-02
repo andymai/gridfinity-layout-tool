@@ -4614,6 +4614,7 @@
   "scan.review.lengthLabel": "Länge von Werkzeug {index} (mm)",
   "scan.review.lengthApply": "Festlegen",
   "scan.review.lengthHint": "Miss seine längste Seite. Alle Werkzeuge im Foto werden danach bemessen.",
+  "scan.review.lengthInvalid": "Gib eine Länge über 0 ein.",
   "scan.review.undo": "Rückgängig",
   "scan.review.keepHoles": "Löcher behalten",
   "scan.review.keepHolesHint": "Lässt Kunststoff stehen, wo die Unterlage durch ein Werkzeug scheint, etwa in einem Ring. Eine Spiegelung kann wie ein Loch aussehen.",

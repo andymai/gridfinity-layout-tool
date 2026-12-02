@@ -71,7 +71,7 @@ The <Ui k="binDesigner.cutouts.traceView.tools.heading" /> section lists each to
 
 - Click a tool in the photo to draw its outline again, or to add a tool that it missed.
 - Remove a tool that you don't want.
-- Point at a tool in the list to mark it on the photo, with its size under it. Each size is the smallest box around the tool, the size that it lands at.
+- Point at a tool in the list to mark it on the photo. Once the photo has a scale, its size shows under it. Each size is the smallest box around the tool, the size that it lands at, in the unit that you measure in. Point at a size in the list to see it in millimeters.
 - Click <Ui k="binDesigner.cutouts.traceView.region.draw" /> and drag a box around the tools to look only in that area.
 - Move <Ui k="binDesigner.cutouts.traceView.sensitivity" /> up to find faint tools, or down to drop shadows and specks. <Ui k="binDesigner.cutouts.traceView.sensitivityAuto" /> lets the Layout Tool choose.
 

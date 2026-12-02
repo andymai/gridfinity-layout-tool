@@ -14,6 +14,7 @@ import {
   TraceExportMenu,
   useServerTraceWake,
   useServerTraceUpload,
+  usePointedTool,
 } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
@@ -79,13 +80,13 @@ function DropZone({
 export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewProps) {
   const t = useTranslation();
   const session = useTraceSession();
+  // The listed tool the reader points at, which the photo draws with its size.
+  const { pointed, onPoint } = usePointedTool(session.shapes);
   useServerTraceWake();
   const serverUpload = useServerTraceUpload();
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
-  // The listed tool the reader points at, which the photo draws with its size.
-  const [pointed, setPointed] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const leaveMode = () => {
@@ -277,18 +278,13 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onSensitivity={session.setSensitivity}
               onCommitSensitivity={session.commitSensitivity}
               onKeepHoles={session.setKeepHoles}
-              onRemove={(index) => {
-                setPointed(null);
-                session.remove(index);
-              }}
+              onRemove={session.remove}
               onUndo={session.undo}
               pointed={pointed}
-              onPoint={setPointed}
+              onPoint={onPoint}
               onSetLength={(index, lengthMm) => {
                 const tool = session.shapes.at(index);
                 const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
-                // A new scale can reorder the list, so the pointed row would name another tool.
-                setPointed(null);
                 if (scale) session.setScale(scale);
               }}
             />

@@ -4614,6 +4614,7 @@
   "scan.review.lengthLabel": "Längden på verktyg {index} (mm)",
   "scan.review.lengthApply": "Ange",
   "scan.review.lengthHint": "Mät den längsta sidan. Alla verktyg i bilden mäts utifrån den.",
+  "scan.review.lengthInvalid": "Ange en längd över 0.",
   "scan.review.undo": "Ångra",
   "scan.review.keepHoles": "Behåll hål",
   "scan.review.keepHolesHint": "Lämnar plast där underlaget syns genom ett verktyg, som inuti en ring. En reflex kan se ut som ett hål.",

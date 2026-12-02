@@ -35,6 +35,7 @@ export { CardSizeEditor, type CardSizeEditorProps } from './components/CardSizeE
 export { PaperSizeSwitch, type PaperSizeSwitchProps } from './components/PaperSizeSwitch';
 export { ScanOverlay } from './components/ScanOverlay';
 export { ScanToolList } from './components/ScanToolList';
+export { usePointedTool } from './usePointedTool';
 export { TraceExportMenu, type TraceExportMenuProps } from './components/TraceExportMenu';
 export { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 export { ServerTraceLayer } from './components/ServerTraceLayer';

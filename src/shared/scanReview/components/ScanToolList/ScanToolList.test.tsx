@@ -155,4 +155,50 @@ describe('ScanToolList', () => {
     );
     expect(screen.getAllByRole('listitem')[1]).toHaveClass('bg-surface-hover');
   });
+
+  it('keeps the open length field with its tool when the list changes', () => {
+    const [first, second] = [box(120, 30), box(40, 12)];
+    const { rerender } = render(
+      <ScanToolList shapes={[first, second]} units="mm" onRemove={vi.fn()} onSetLength={vi.fn()} />
+    );
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[1]);
+    expect(screen.getByLabelText('scan.review.lengthLabel')).toHaveValue('40');
+
+    // The first tool goes, so the second one moves up a row, and its field with it.
+    rerender(
+      <ScanToolList shapes={[second]} units="mm" onRemove={vi.fn()} onSetLength={vi.fn()} />
+    );
+    expect(screen.getByLabelText('scan.review.setLengthTool')).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
+
+    // A new search traces new outlines, so no field stays open.
+    rerender(
+      <ScanToolList shapes={[box(40, 12)]} units="mm" onRemove={vi.fn()} onSetLength={vi.fn()} />
+    );
+    expect(screen.queryByLabelText('scan.review.lengthLabel')).toBeNull();
+  });
+
+  it('holds the length back while a redraw is under way', () => {
+    const onSetLength = vi.fn();
+    const shapes = [box(120, 30), box(40, 12)];
+    const { rerender } = render(
+      <ScanToolList shapes={shapes} units="mm" onRemove={vi.fn()} onSetLength={onSetLength} />
+    );
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[0]);
+    rerender(
+      <ScanToolList
+        shapes={shapes}
+        units="mm"
+        disabled
+        onRemove={vi.fn()}
+        onSetLength={onSetLength}
+      />
+    );
+    const field = screen.getByLabelText('scan.review.lengthLabel');
+    expect(screen.getByRole('button', { name: 'scan.review.lengthApply' })).toBeDisabled();
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onSetLength).not.toHaveBeenCalled();
+  });
 });

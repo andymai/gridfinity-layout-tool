@@ -87,7 +87,7 @@ function Measured({ scene }: { readonly scene: SceneTrace }) {
     case 'ruler':
       lines.push({
         text: reference.ruler.fromTool
-          ? t('scan.toolLengthMeasured', { length: reference.ruler.lengthMm })
+          ? t('scan.toolLengthMeasured', { length: Math.round(reference.ruler.lengthMm * 10) / 10 })
           : t('binDesigner.cutouts.traceView.scale.ruler', { length: reference.ruler.lengthMm }),
         tone: 'text-success',
       });

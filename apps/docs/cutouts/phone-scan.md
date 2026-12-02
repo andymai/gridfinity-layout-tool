@@ -129,14 +129,14 @@ Every size in the photo comes from the sheet, so the wrong paper size makes ever
 
 ### A photo with no reference
 
-No reference in the photo? The scan still works. If you know how long the tool is, tap <Ui k="scan.review.setLength" /> on the review screen. Type the length of its longest side in millimeters, and tap <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length. If you skip this step, the computer asks for the length when the outline arrives.
+No reference in the photo? The scan still works. If you know how long the tool is, tap <Ui k="scan.review.setLength" /> on the review screen. Type the length of its longest side in millimeters, and tap <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length. If you skip this step, the bin designer asks for the length when the outline arrives.
 
 ## Scan several tools in one photo
 
 Lay the tools with a gap between each one. The phone traces every tool and sizes each one from the same reference. On the review screen:
 
 - Remove an outline that you don't want.
-- Tap a tool in the list to mark it on the photo, with its size under it.
+- Tap a tool in the list to mark it on the photo. Once the photo has a scale, its size shows under it.
 - Tap <Ui k="scan.review.setLength" /> on a tool that you know the length of, to size every tool from it.
 - Tap a tool to draw its outline again, or to add a tool that the phone missed.
 - Turn on <Ui k="scan.review.keepHoles" /> to keep plastic in the holes of a tool, such as the ring of a spanner. See [Trace a photo](./photo-trace#keep-holes-as-islands).

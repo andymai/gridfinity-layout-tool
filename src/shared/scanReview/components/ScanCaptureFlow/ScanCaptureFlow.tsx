@@ -37,6 +37,7 @@ import {
   loadCardSize,
   saveCardSize,
   ScanToolList,
+  usePointedTool,
   shownPaperChoice,
   shownShapes,
   svgFromShapes,
@@ -96,8 +97,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [keepHoles, setKeepHoles] = useState(false);
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
-  // The listed tool the reader points at, which the photo draws with its size.
-  const [pointed, setPointed] = useState<number | null>(null);
   useServerTraceWake();
   const serverUpload = useServerTraceUpload();
   const {
@@ -245,7 +244,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           previous: snapshotOf(prev, paper),
         };
       });
-      setPointed(null);
     },
     [keepHoles, cardSize, paper]
   );
@@ -261,8 +259,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
         return scale ? { ...prev, scale, previous: snapshotOf(prev, paper, 'scale') } : prev;
       });
-      // A new scale can reorder the list, so the pointed row would name another tool.
-      setPointed(null);
     },
     [keepHoles, cardSize, paper]
   );
@@ -342,6 +338,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     [scene, keepHoles]
   );
   const toolCount = shown.length;
+  // The listed tool the reader points at, which the photo draws with its size.
+  const { pointed, onPoint } = usePointedTool(shown);
   const holesFound = scene?.shapes.some((s) => (s.holes?.length ?? 0) > 0 || s.inHole) ?? false;
 
   // A scale set from a tool's length stands in for the sheet until it is undone.
@@ -433,7 +431,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 shown={shown}
                 cardSteep={cardSteep}
                 onNotCard={busy(status) ? undefined : handleNotCard}
-                onSetLength={busy(status) ? undefined : (mm) => handleSetLength(0, mm)}
+                onSetLength={(mm) => handleSetLength(0, mm)}
+                disabled={busy(status)}
               />
 
               {scene.card && <CardSizeEditor size={cardSize} onChange={handleCardSize} />}
@@ -460,7 +459,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                   disabled={busy(status)}
                   onRemove={handleRemove}
                   pointed={pointed}
-                  onPoint={setPointed}
+                  onPoint={onPoint}
                   onSetLength={handleSetLength}
                 />
               )}

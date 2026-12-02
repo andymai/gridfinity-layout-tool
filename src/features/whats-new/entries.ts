@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: false,
     title: { en: 'Size a scan from a tool you know' },
     body: {
-      en: 'No card in the photo? Tap Set length on a tool and type how long it is, and every size in the photo comes from it. The photo now names the card or the sheet that sized the scan, and That’s not a card fixes a wrong one. Point at a tool in the list to see its size on the photo.',
+      en: 'No card in the photo? Tap Set length on a tool and type how long it is, and every size in the photo comes from it. The photo now names a card or a sheet of paper that sized the scan. If a card is wrong, That’s not a card stops it from setting the size. Point at a tool in the list to see its size on the photo.',
     },
     action: { kind: 'scanTool' },
   },
