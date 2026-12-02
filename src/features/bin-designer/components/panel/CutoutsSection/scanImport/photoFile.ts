@@ -7,6 +7,8 @@ export function firstPhoto(files: ArrayLike<File> | null | undefined): File | nu
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') return file;
+    // Some systems give a HEIC photo no type, so its name counts too.
+    if (/\.hei[cf]$/i.test(file.name)) return file;
   }
   return null;
 }

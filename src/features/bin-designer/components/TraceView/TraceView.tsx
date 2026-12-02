@@ -26,7 +26,9 @@ export interface TraceViewProps {
   readonly initialPhoto?: File | null;
 }
 
-const isImage = (file: File): boolean => file.type.startsWith('image/');
+// Some systems give a HEIC photo no type, so its name counts too.
+const isImage = (file: File): boolean =>
+  file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name);
 
 function DropZone({
   onChoose,
@@ -327,7 +329,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
       <input
         ref={fileInput}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         hidden
         onChange={(e) => {
           choose(e.target.files?.[0]);

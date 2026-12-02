@@ -11,6 +11,11 @@ describe('firstPhoto', () => {
     expect(firstPhoto([svg, jpg, png])).toBe(jpg);
   });
 
+  it('takes an iPhone photo that the system gave no type', () => {
+    const heic = file('IMG_4890.HEIC', '');
+    expect(firstPhoto([file('notes.txt', 'text/plain'), heic])).toBe(heic);
+  });
+
   it('finds nothing in text or an empty list', () => {
     expect(firstPhoto([file('notes.txt', 'text/plain')])).toBeNull();
     expect(firstPhoto(undefined)).toBeNull();
