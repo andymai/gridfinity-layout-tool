@@ -1,0 +1,97 @@
+apps/docs/designer/compartments.md
+  s_cbdce95362cca9::t_c38d8853eb6f85 53-56
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.test.tsx
+  s_cbdce95362cca9::t_08016883d3bedb 60-78
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.tsx
+  s_cbdce95362cca9::t_bed8114064f810 154,175-176,190-195,199,219,222,225,228,231
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_cbdce95362cca9::t_0d8330a12fb07e 44,718-719,825-827
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.test.tsx
+  s_cbdce95362cca9::t_1d2a4c093c03c3 85-107
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_cbdce95362cca9::t_99db0ced4b3d0a 5-8,27,29,54-149,151-159,164-168,170-178,180-186,188,204-231,254-268
+src/features/bin-designer/components/preview/CompartmentPicker/CompartmentPicker.test.tsx
+  s_cbdce95362cca9::t_6e5b61d24975b1 1-29
+src/features/bin-designer/components/preview/CompartmentPicker/CompartmentPicker.tsx
+  s_cbdce95362cca9::t_55be3a2f07d51d 1-27
+src/features/bin-designer/components/preview/CompartmentPicker/index.ts
+  s_cbdce95362cca9::t_017d69ca186c2d 1
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.test.ts
+  s_cbdce95362cca9::t_e0a99f5f080467 1-77
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.ts
+  s_cbdce95362cca9::t_6d36e42a1eb6ff 1-84
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_cbdce95362cca9::t_0831c75756f31d 29,62-63,103,279-280,474-475
+src/features/bin-designer/components/preview/PreviewControls/SizesToggle.test.tsx
+  s_cbdce95362cca9::t_0e0240d9e95d28 1-46
+src/features/bin-designer/components/preview/PreviewControls/SizesToggle.tsx
+  s_cbdce95362cca9::t_8fc4dcc9eeb6bd 1-55
+src/features/bin-designer/components/preview/index.ts
+  s_cbdce95362cca9::t_ea383c019b611f 21
+src/features/bin-designer/constants/defaults.ts
+  s_cbdce95362cca9::t_fa7a3118db8591 319-320
+src/features/bin-designer/store/displayedDesign.ts
+  s_cbdce95362cca9::t_16cb8a07a404da 87-88
+src/features/bin-designer/store/slices/uiSlice.ts
+  s_cbdce95362cca9::t_8ca71d3215e93e 339-350
+src/features/bin-designer/types/designerState.ts
+  s_cbdce95362cca9::t_d96077470ec8a5 513-514
+src/features/bin-designer/types/uiState.ts
+  s_cbdce95362cca9::t_065d3c097e804b 246-249
+src/features/bin-designer/utils/compartmentDimensions.test.ts
+  s_cbdce95362cca9::t_1e85fd2d6142f8 6-7,96-142
+src/features/bin-designer/utils/compartmentDimensions.ts
+  s_cbdce95362cca9::t_f6b8946e3a8656 22,166-218
+src/features/whats-new/entries.ts
+  s_cbdce95362cca9::t_4c7dfb7a57b739 27-36
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_d437307f95b6e6 2378-2380
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_af9d19c675c932 2346-2348
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_730ec55fe0f597 5042-5045
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_0b117ae89789b4 2346-2348
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_85b0e23be699dc 2346-2348
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_0e4d39b81fc81b 2346-2348
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_26f8690e74d95d 2314-2316
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_20d19c0842ef44 4040-4042
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_754bb816467e0c 2314-2316
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_d459fd655cfcd0 2346-2348
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_7bd7a1d2cbff33 2346-2348
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_d80d315e841ae5 2410-2412
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_7d3a401772c4a7 2346-2348
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_f66a8b4c29f0cd 2346-2348
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_00d70af9f259a3 2410-2412
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_3f8b39f6d5cfc6 2314-2316
+src/shared/components/preview/previewIcons.tsx
+  s_cbdce95362cca9::t_186354ba9c1a9e 142-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d002f20b8634d7841d43564a399994ba73aca825",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
