@@ -1,0 +1,23 @@
+apps/docs/introduction/your-data.md
+  s_1656c38c3f3630::t_768e3b83026705 182
+api/lib/docsAsk/traces.test.ts
+  s_1656c38c3f3630::t_768e3b83026705 142-165
+api/lib/docsAsk/traces.ts
+  s_1656c38c3f3630::t_768e3b83026705 134-135,140-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa488e094e354c2c16868e70c26e9e3a10c4f0dd",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
