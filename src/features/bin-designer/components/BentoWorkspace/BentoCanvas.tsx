@@ -110,7 +110,7 @@ export function BentoCanvas({
   onResizeHandlePointerDown,
 }: BentoCanvasProps) {
   const t = useTranslation();
-  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
+  const { readoutValue, symbol } = useMeasureUnit();
   const { cols, rows } = config;
   const { zoom, cameraCenter, canvasWidth, canvasHeight } = camera;
 
@@ -418,10 +418,7 @@ export function BentoCanvas({
                   </span>
                 ) : null}
                 {!region && cavity && h > 34 && (
-                  <span
-                    className="text-micro tabular-nums text-content-tertiary"
-                    title={mmTitle(cavity.width, cavity.depth)}
-                  >
+                  <span className="text-micro tabular-nums text-content-tertiary">
                     {t('binDesigner.bento.compartmentSize', {
                       width: readoutValue(cavity.width),
                       depth: readoutValue(cavity.depth),

@@ -88,7 +88,7 @@ export function BinDimensions({
   stackPitchLabel,
 }: BinDimensionsProps) {
   const colors = useThreeColors();
-  const { readoutValue, symbol } = useMeasureUnit();
+  const { readout } = useMeasureUnit();
   // Y axis uses gridUnitMmY when set (non-square grid); otherwise equals X.
   const gridUnitMmYEff = gridUnitMmY ?? gridUnitMm;
   // Bin extents in mm (mesh is centered at origin)
@@ -119,7 +119,7 @@ export function BinDimensions({
         start: [-halfW, -halfD - OFFSET, 0] as [number, number, number],
         end: [halfW, -halfD - OFFSET, 0] as [number, number, number],
         labelPos: [0, -halfD - OFFSET - LABEL_GAP, 0] as [number, number, number],
-        label: `${readoutValue(widthMm)} ${symbol}`,
+        label: readout(widthMm),
         endCaps: {
           left: [
             [-halfW, -halfD - OFFSET - END_CAP, 0],
@@ -136,7 +136,7 @@ export function BinDimensions({
         start: [-halfW - OFFSET, -halfD, 0] as [number, number, number],
         end: [-halfW - OFFSET, halfD, 0] as [number, number, number],
         labelPos: [-halfW - OFFSET - LABEL_GAP, 0, 0] as [number, number, number],
-        label: `${readoutValue(depthMm)} ${symbol}`,
+        label: readout(depthMm),
         endCaps: {
           left: [
             [-halfW - OFFSET - END_CAP, -halfD, 0],
@@ -161,7 +161,7 @@ export function BinDimensions({
           halfD + OFFSET,
           expanded ? topZ + FONT_SIZE * 2.2 : (bottomZ + topZ) / 2,
         ] as [number, number, number],
-        label: `${readoutValue(totalMm)} ${symbol}`,
+        label: readout(totalMm),
         endCaps: {
           bottom: [
             [-halfW - OFFSET - END_CAP, halfD + OFFSET, bottomZ],
@@ -174,7 +174,7 @@ export function BinDimensions({
         },
       },
     };
-  }, [outerW, outerD, bottomZ, topZ, widthMm, depthMm, totalMm, expanded, readoutValue, symbol]);
+  }, [outerW, outerD, bottomZ, topZ, widthMm, depthMm, totalMm, expanded, readout]);
 
   /**
    * Interior boundary marks plus a label per band.

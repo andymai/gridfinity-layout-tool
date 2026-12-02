@@ -25,8 +25,10 @@ import { BentoDock } from './BentoDock';
 import { BentoStashShelf } from './BentoStashShelf';
 import { BentoQuickstartOverlay } from './BentoQuickstartOverlay';
 import { useBentoWorkspace } from './useBentoWorkspace';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 
 export function BentoWorkspace() {
+  const { readoutValue, symbol } = useMeasureUnit();
   const {
     t,
     compartments,
@@ -225,8 +227,9 @@ export function BentoWorkspace() {
               {t('binDesigner.bento.backgroundNote')}
               {' · '}
               {t('binDesigner.bento.interiorReadout', {
-                width: Math.round(interiorW),
-                depth: Math.round(interiorD),
+                width: readoutValue(Math.round(interiorW)),
+                depth: readoutValue(Math.round(interiorD)),
+                unit: symbol,
               })}
             </p>
           </footer>

@@ -93,11 +93,15 @@ export function MeasureOverlay() {
         )}
 
         {span && mode === 'points' && (
-          <span className="hidden tabular-nums text-content-tertiary select-text sm:inline">
+          <span
+            className="hidden tabular-nums text-content-tertiary select-text sm:inline"
+            title={mmTitle(span.dx, span.dy, span.dz)}
+          >
             {t('binDesigner.measure.deltas', {
               dx: format(span.dx),
               dy: format(span.dy),
               dz: format(span.dz),
+              unit: symbol,
             })}
           </span>
         )}

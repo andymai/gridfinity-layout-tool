@@ -1165,7 +1165,7 @@ const en: Record<string, string> = {
   'settings.languageHint': 'Choose your preferred language',
   'settings.measureUnit': 'Measure in',
   'settings.measureUnitHint':
-    'The unit for drawer and baseplate sizes that you type, and for the sizes the bin designer shows. Grid sizes stay in grid units.',
+    'The unit for drawer and baseplate sizes that you type, and for bin and compartment sizes in the bin designer. Grid sizes stay in grid units.',
   'settings.measureUnit.mm': 'Millimeters',
   'settings.measureUnit.cm': 'Centimeters',
   'settings.measureUnit.in': 'Inches',
@@ -4647,7 +4647,7 @@ const en: Record<string, string> = {
     'Compartments snap to this grid, and every empty cell prints as its own pocket.',
   'binDesigner.bento.gridSetupCellSize': '{w} × {d} mm cells',
   'binDesigner.bento.gridSetupCustomHint': 'Need something else? Set columns and rows above.',
-  'binDesigner.bento.interiorReadout': 'Interior {width} × {depth} mm',
+  'binDesigner.bento.interiorReadout': 'Interior {width} × {depth} {unit}',
   'binDesigner.bento.quickstart.title': 'Building a bento',
   'binDesigner.bento.quickstart.draw': 'Drag on the grid to draw a compartment.',
   'binDesigner.bento.quickstart.moveResize':
@@ -5053,7 +5053,7 @@ const en: Record<string, string> = {
   'binDesigner.measure.hintThickness': 'Click a face to measure through to the far side.',
   'binDesigner.measure.distanceValue': '{value} {unit}',
   'binDesigner.measure.thicknessValue': '{value} {unit} thick',
-  'binDesigner.measure.deltas': 'X {dx}  Y {dy}  Z {dz}',
+  'binDesigner.measure.deltas': 'X {dx}  Y {dy}  Z {dz} {unit}',
   'binDesigner.measure.clear': 'Clear',
   'binDesigner.measure.exit': 'Exit the measuring tool',
   'binDesigner.toggleXrayKeyboardShortcut': 'Toggle X-ray mode, keyboard shortcut X',

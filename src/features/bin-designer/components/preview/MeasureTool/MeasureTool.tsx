@@ -357,6 +357,7 @@ export function MeasureTool() {
           dx: format(span.dx),
           dy: format(span.dy),
           dz: format(span.dz),
+          unit: symbol,
         })
       : null;
 

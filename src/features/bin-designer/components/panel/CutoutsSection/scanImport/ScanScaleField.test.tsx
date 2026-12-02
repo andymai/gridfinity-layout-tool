@@ -1,3 +1,4 @@
+import { useSettingsStore } from '@/core/store';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ScanScaleField } from './ScanScaleField';
@@ -42,6 +43,19 @@ describe('ScanScaleField', () => {
       target: { value: '150' },
     });
     expect(onChange).toHaveBeenCalledWith('150');
+  });
+
+  it('reads the size in the unit the user measures in, with the millimetres on hover', () => {
+    useSettingsStore.getState().updateSetting('measureUnit', 'cm');
+    try {
+      render(<ScanScaleField svg="<svg/>" parsed={parsed} targetText="200" onChange={vi.fn()} />);
+      const size = screen.getByText(
+        'binDesigner.cutouts.scanImport.resultSize 20x10xunits.symbol.cm'
+      );
+      expect(size).toHaveAttribute('title', '200 × 100 units.symbol.mm');
+    } finally {
+      useSettingsStore.getState().updateSetting('measureUnit', 'mm');
+    }
   });
 
   it('reads only a positive number as a size', () => {
