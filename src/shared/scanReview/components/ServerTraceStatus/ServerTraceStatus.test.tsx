@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SHARPEN_OFF, type SharpenState } from '../../useServerSharpen';
 import { ServerTraceStatus } from './ServerTraceStatus';
 
@@ -7,13 +7,13 @@ const BOX = { x0: 0, y0: 0, x1: 1, y1: 1 };
 
 const show = (
   state: Partial<SharpenState>,
-  props: { onServer?: boolean; canCompare?: boolean } = {}
+  props: { onServer?: boolean; canCompare?: boolean; comparing?: boolean } = {}
 ) => {
   const onCompare = vi.fn();
   const view = render(
     <ServerTraceStatus
       state={{ ...SHARPEN_OFF, ...state }}
-      comparing={false}
+      comparing={props.comparing ?? false}
       onCompare={onCompare}
       onServer={props.onServer ?? false}
       canCompare={props.canCompare}
@@ -63,33 +63,118 @@ describe('ServerTraceStatus', () => {
     expect(screen.getAllByText('Traced on this device')).not.toHaveLength(0);
   });
 
-  it('shows the other trace while a pointer holds Compare, and not after', () => {
-    const { onCompare } = show({ stage: 'done' }, { onServer: true });
-    const compare = screen.getByRole('button', { name: 'Compare' });
+  describe('Compare', () => {
+    let now = 0;
+    beforeEach(() => {
+      now = 1_000;
+      vi.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+    afterEach(() => vi.restoreAllMocks());
 
-    fireEvent.pointerDown(compare);
-    fireEvent.pointerUp(compare);
-    // The click that ends the hold turns nothing on again.
-    fireEvent.click(compare);
+    const button = () => screen.getByRole('button', { name: 'Compare' });
+    // A pointer's own click carries a count; one from a key or an assistive device does not.
+    const pointerClick = () => fireEvent.click(button(), { detail: 1 });
 
-    expect(onCompare.mock.calls).toEqual([[true], [false]]);
-  });
+    it('switches to the other trace on a tap, and stays there', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      now += 120;
+      fireEvent.pointerUp(button());
+      // A touch leaves the button after it lifts, then clicks.
+      fireEvent.pointerLeave(button());
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[true]]);
+    });
 
-  it('turns Compare on with a click from a key or an assistive device', () => {
-    const { onCompare } = show({ stage: 'done' }, { onServer: true });
-    fireEvent.click(screen.getByRole('button', { name: 'Compare' }));
-    expect(onCompare.mock.calls).toEqual([[true]]);
-  });
+    it('switches back on the next tap', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true, comparing: true });
+      fireEvent.pointerDown(button());
+      now += 120;
+      fireEvent.pointerUp(button());
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[false]]);
+    });
 
-  it('ends a hold whose pointer left the button, and still takes a click after', () => {
-    const { onCompare } = show({ stage: 'done' }, { onServer: true });
-    const compare = screen.getByRole('button', { name: 'Compare' });
+    it.each([
+      ['off', false],
+      ['on', true],
+    ])('only looks while a longer press holds it, from %s', (_, comparing) => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true, comparing });
+      fireEvent.pointerDown(button());
+      now += 600;
+      fireEvent.pointerUp(button());
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[!comparing], [comparing]]);
+    });
 
-    fireEvent.pointerDown(compare);
-    fireEvent.pointerLeave(compare);
-    fireEvent.click(compare);
+    it('cancels a press whose pointer slides off, and switches nothing after', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      fireEvent.pointerLeave(button());
+      pointerClick();
+      expect(onCompare.mock.calls).toEqual([[true], [false]]);
+    });
 
-    expect(onCompare.mock.calls).toEqual([[true], [false], [true]]);
+    it('takes no press from a button other than the main one', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button(), { button: 2 });
+      fireEvent.pointerUp(button(), { button: 2 });
+      expect(onCompare).not.toHaveBeenCalled();
+    });
+
+    it('keeps the first finger in charge of the press while a second one comes and goes', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button(), { pointerId: 1 });
+      now += 600;
+      fireEvent.pointerDown(button(), { pointerId: 2 });
+      fireEvent.pointerUp(button(), { pointerId: 2 });
+      fireEvent.pointerLeave(button(), { pointerId: 2 });
+      expect(onCompare.mock.calls).toEqual([[true]]);
+
+      fireEvent.pointerUp(button(), { pointerId: 1 });
+      expect(onCompare.mock.calls).toEqual([[true], [false]]);
+    });
+
+    it('takes a new press after the button went away in the middle of one', () => {
+      const status = (canCompare: boolean, onCompare: () => void) => (
+        <ServerTraceStatus
+          state={{ ...SHARPEN_OFF, stage: 'done' }}
+          comparing={false}
+          onCompare={onCompare}
+          onServer
+          canCompare={canCompare}
+        />
+      );
+      const { onCompare, rerender } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      rerender(status(false, onCompare));
+      rerender(status(true, onCompare));
+      fireEvent.pointerDown(button());
+      expect(onCompare.mock.calls).toEqual([[true], [true]]);
+    });
+
+    it('lets a touch that slides off the button leave it', () => {
+      show({ stage: 'done' }, { onServer: true });
+      const release = vi.spyOn(Element.prototype, 'releasePointerCapture');
+      vi.spyOn(Element.prototype, 'hasPointerCapture').mockReturnValue(true);
+      fireEvent.pointerDown(button(), { pointerId: 7 });
+      expect(release).toHaveBeenCalledWith(7);
+    });
+
+    it('switches on a click from a key or an assistive device, even after a press', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      now += 120;
+      fireEvent.pointerUp(button());
+      fireEvent.click(button());
+      expect(onCompare.mock.calls).toEqual([[true], [true]]);
+    });
+
+    it('keeps iOS from ending a long press with its callout or a text selection', () => {
+      show({ stage: 'done' }, { onServer: true });
+      expect(button().className).toContain('[-webkit-touch-callout:none]');
+      expect(button().className).toContain('select-none');
+    });
   });
 
   it('offers no Compare without another trace, or before the server is done', () => {

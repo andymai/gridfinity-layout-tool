@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Button, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { SharpenState } from '../../useServerSharpen';
@@ -16,6 +22,9 @@ interface ServerTraceStatusProps {
 }
 
 const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
+
+/** A press longer than this only looks at the other trace; a shorter one switches to it. */
+const HOLD_MS = 300;
 
 /** Whole seconds since `since`, ticking while it is set; 0 until the first tick. */
 function useSecondsSince(since: number | null): number {
@@ -43,8 +52,8 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  // The click that ends a pointer hold must not turn Compare on again.
-  const held = useRef(false);
+  // The press under way: its pointer, when it began and what it began from.
+  const press = useRef<{ id: number; at: number; wasOn: boolean } | null>(null);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -77,11 +86,19 @@ export function ServerTraceStatus({
   // A screen reader hears each step once, not every tick of the counters.
   const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pressable = state.stage === 'done' && canCompare;
+  // A button that goes away mid-press never sees its pointer lift.
+  useEffect(() => {
+    if (!pressable) press.current = null;
+  }, [pressable]);
+
   if (text === null) return null;
-  // No click follows a pointer that left the button, so the hold ends here.
-  const letGo = () => {
-    held.current = false;
-    onCompare(false);
+  // A pointer that slides off the button cancels its press.
+  const letGo = (e: ReactPointerEvent) => {
+    const p = press.current;
+    if (p?.id !== e.pointerId) return;
+    press.current = null;
+    onCompare(p.wasOn);
   };
 
   return (
@@ -105,24 +122,37 @@ export function ServerTraceStatus({
       <span className="sr-only" aria-live="polite">
         {announced}
       </span>
-      {state.stage === 'done' && canCompare && (
+      {pressable && (
         <Button
           type="button"
           size="sm"
           variant="ghost"
           aria-pressed={comparing}
-          // A pointer holds it down to look; a click, from a key or an
-          // assistive device, turns it on and off.
-          onPointerDown={() => {
-            held.current = true;
-            onCompare(true);
+          // A press shows the other trace at once. A tap keeps it; a longer
+          // press only looks. iOS would end a long press with its callout.
+          className="select-none touch-none [-webkit-touch-callout:none]"
+          onPointerDown={(e) => {
+            if (e.button !== 0 || press.current) return;
+            // A touch captures its pointer, so a finger that slid off the
+            // button would never leave it.
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+              e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+            press.current = { id: e.pointerId, at: Date.now(), wasOn: comparing };
+            onCompare(!comparing);
           }}
-          onPointerUp={() => onCompare(false)}
+          onPointerUp={(e) => {
+            const p = press.current;
+            if (p?.id !== e.pointerId) return;
+            press.current = null;
+            if (Date.now() - p.at >= HOLD_MS) onCompare(p.wasOn);
+          }}
           onPointerLeave={letGo}
           onPointerCancel={letGo}
-          onClick={() => {
-            if (held.current) held.current = false;
-            else onCompare(!comparing);
+          onClick={(e) => {
+            // The pointer handlers above took a pointer's click. One with no
+            // pointer behind it comes from a key or an assistive device.
+            if (e.detail === 0) onCompare(!comparing);
           }}
           onBlur={() => onCompare(false)}
         >
