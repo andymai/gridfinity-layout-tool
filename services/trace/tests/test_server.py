@@ -295,6 +295,23 @@ def test_marks_every_reply_private(client, request_reply):
     assert res.headers['x-content-type-options'] == 'nosniff'
 
 
+def test_marks_a_preflight_and_a_server_error_private(monkeypatch):
+    def broken(image, region, hints):
+        raise RuntimeError('CUDA out of memory')
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(server, 'trace_steps', broken)
+    c = TestClient(server.create_app(SECRET, [ORIGIN]), raise_server_exceptions=False)
+    preflight = c.options(
+        '/trace', headers={'Origin': ORIGIN, 'Access-Control-Request-Method': 'POST'}
+    )
+    failed = post(c, token())
+    assert failed.status_code == 500
+    for res in (preflight, failed):
+        assert res.headers['cache-control'] == 'no-store'
+        assert res.headers['x-content-type-options'] == 'nosniff'
+
+
 @pytest.mark.parametrize('auth', [None, 'nonsense', token(secret='other'), token(exp=time.time() - 1)])
 def test_warm_refuses_a_missing_bad_or_expired_token(client, auth):
     headers = {'Authorization': f'Bearer {auth}'} if auth is not None else {}

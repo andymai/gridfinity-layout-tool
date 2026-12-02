@@ -19,6 +19,7 @@ from collections.abc import Iterator
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp
 from fastapi.responses import StreamingResponse
 
 from . import tokens
@@ -143,14 +144,12 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
-def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
+def create_app(secret: str, allowed_origins: list[str], spent=None) -> ASGIApp:
     """`spent` keeps each token to one trace: by default per process; a host with
     several containers passes one they all share."""
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
     store = spent or tokens.SpentNonces()
 
-    # A plain def: FastAPI runs it in its thread pool, so the GPU work does
-    # not block the event loop. The gate has already checked the token.
     # Wakes a container when a scan opens, so it is ready when the photo comes.
     # The token stays good for the photo, but wakes only once: a token that
     # could call this again and again would keep a paid GPU up for its life.
@@ -171,6 +170,8 @@ def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
             raise HTTPException(status_code=401, detail='token already woke the server')
         return Response(status_code=204)
 
+    # A plain def: FastAPI runs it in its thread pool, so the GPU work does
+    # not block the event loop. The gate has already checked the token.
     @app.post('/trace', dependencies=[Depends(require_gate)])
     def post_trace(
         photo: UploadFile = File(...),
@@ -199,14 +200,14 @@ def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
     app.add_middleware(TokenGate, secret=secret, spent=store)
-    app.add_middleware(PrivateReplies)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_methods=['GET', 'POST'],
         allow_headers=['Authorization'],
     )
-    return app
+    # Outside FastAPI's own layers, so a CORS preflight and a 500 are marked too.
+    return PrivateReplies(app)
 
 
 def _events(image, area, boxes) -> Iterator[str]:
@@ -232,7 +233,7 @@ def _event(step: dict) -> str:
     return f"data: {json.dumps(step, separators=(',', ':'))}\n\n"
 
 
-def app_from_env(spent=None) -> FastAPI:
+def app_from_env(spent=None) -> ASGIApp:
     secret = os.environ.get('TRACE_TOKEN_SECRET', '')
     if not secret:
         raise RuntimeError('TRACE_TOKEN_SECRET is not set')
