@@ -84,7 +84,8 @@ export const useSpaceMouseStore = create<SpaceMouseState>()(
       partialize: (s) => ({ enabled: s.enabled, settings: s.settings }),
       merge: (persisted, current) => {
         const p = persisted as
-          { enabled?: unknown; settings?: Partial<SpaceMouseSettings> } | undefined;
+          | { enabled?: unknown; settings?: Partial<SpaceMouseSettings> }
+          | undefined;
         return {
           ...current,
           enabled: typeof p?.enabled === 'boolean' ? p.enabled : hadLabsOptIn(),

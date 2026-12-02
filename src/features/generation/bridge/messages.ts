@@ -427,7 +427,12 @@ export interface ExportCombinedPayload {
 
 /** The parts a combined export builds after the bin. */
 export type CombinedCompanion =
-  'dividers' | 'lid' | 'feet' | 'slide-tray' | 'knife-rest' | 'slant-support';
+  | 'dividers'
+  | 'lid'
+  | 'feet'
+  | 'slide-tray'
+  | 'knife-rest'
+  | 'slant-support';
 
 export interface GenerateSplitPreviewMessage {
   readonly type: 'GENERATE_SPLIT_PREVIEW';

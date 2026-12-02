@@ -246,7 +246,8 @@ export const useSelf = createSafeHook(
 
 export const useStorage = createSafeHook(
   context?.useStorage as
-    (<T>(selector: (root: LiveblocksStorageRoot) => T) => T | null) | undefined,
+    | (<T>(selector: (root: LiveblocksStorageRoot) => T) => T | null)
+    | undefined,
   safeStubHooks.useStorage
 ) as <T>(selector: (root: LiveblocksStorageRoot) => T) => T | null;
 export const useMutation = context?.useMutation ?? createUnconfiguredHook('useMutation');

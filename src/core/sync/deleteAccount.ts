@@ -18,7 +18,9 @@ interface DeleteAccountContext {
 }
 
 export type DeleteAccountResult =
-  { status: 'deleted' } | { status: 'cancelled' } | { status: 'error'; message: string };
+  | { status: 'deleted' }
+  | { status: 'cancelled' }
+  | { status: 'error'; message: string };
 
 /**
  * Permanently delete the signed-in account. Cloud data (sessions,

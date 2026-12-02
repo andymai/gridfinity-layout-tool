@@ -305,7 +305,7 @@ with `pnpm run validate:json`.
   Front"). The 2D editor preview mirrors the same semantics via
   `polygon-clipping` in `panel/CutoutsSection/booleanGeometry.ts`, so the
   live editor matches the exported mesh. **Exclude is computed as `union −
-intersection`, not XOR** — they coincide for 2 members but diverge for
+  intersection`, not XOR** — they coincide for 2 members but diverge for
   3+ (a region in 2 of 3 members survives `union − intersection` but is
   stripped by symmetric-difference). Scoop fillets are restricted to union
   groups; the other ops can produce holes or disjoint topologies the

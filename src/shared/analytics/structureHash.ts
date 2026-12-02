@@ -103,12 +103,9 @@ function computeSizeFingerprint(bins: Bin[]): number {
     const area = bin.width * bin.depth;
     totalArea += area;
 
-    if (area <= 2)
-      sizeCounts[0]++; // 1x1, 1x2, 2x1
-    else if (area <= 6)
-      sizeCounts[1]++; // 2x2, 2x3, 3x2, 1x3-6
-    else if (area <= 12)
-      sizeCounts[2]++; // 3x3, 3x4, 4x3, etc
+    if (area <= 2) sizeCounts[0]++; // 1x1, 1x2, 2x1
+    else if (area <= 6) sizeCounts[1]++; // 2x2, 2x3, 3x2, 1x3-6
+    else if (area <= 12) sizeCounts[2]++; // 3x3, 3x4, 4x3, etc
     else sizeCounts[3]++; // Large bins
   }
 
@@ -152,12 +149,9 @@ function computeQuadrantOccupancy(bins: Bin[], drawer: { width: number; depth: n
 
     // Determine quadrant (grid origin is bottom-left)
     // bit 0 = top-left, bit 1 = top-right, bit 2 = bottom-left, bit 3 = bottom-right
-    if (centerX < midX && centerY >= midY)
-      occupancy |= 1; // top-left
-    else if (centerX >= midX && centerY >= midY)
-      occupancy |= 2; // top-right
-    else if (centerX < midX && centerY < midY)
-      occupancy |= 4; // bottom-left
+    if (centerX < midX && centerY >= midY) occupancy |= 1; // top-left
+    else if (centerX >= midX && centerY >= midY) occupancy |= 2; // top-right
+    else if (centerX < midX && centerY < midY) occupancy |= 4; // bottom-left
     else occupancy |= 8; // bottom-right
   }
 

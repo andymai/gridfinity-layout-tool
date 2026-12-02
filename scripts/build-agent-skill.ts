@@ -13,8 +13,8 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import type { Tool } from '@modelcontextprotocol/sdk/types.js';
 import { zipSync } from 'fflate';
 import type { Zippable } from 'fflate';
-import * as prettier from 'prettier';
 import { createMcpServer } from '../api/lib/mcp/server.js';
+import { formatWithRepoConfig } from './lib/formatWithRepoConfig.js';
 
 // fflate writes zip times from local clock fields, so the zip bytes would
 // otherwise depend on the machine's time zone.
@@ -120,8 +120,7 @@ export async function listServerTools(): Promise<Tool[]> {
 }
 
 export async function formatMarkdown(text: string, file: string): Promise<string> {
-  const config = (await prettier.resolveConfig(file)) ?? {};
-  return prettier.format(text, { ...config, filepath: file });
+  return formatWithRepoConfig(file, text);
 }
 
 /** Each file of the Skill folder by its path inside the zip, such as `gridfinity-layout-tool/SKILL.md`. */

@@ -140,9 +140,8 @@ export function migrateWalls(
     }
     return withCorners(merged);
   };
-  const asCutout = (
-    v: number | Partial<WallCutout> | undefined
-  ): Partial<WallCutout> | undefined => (typeof v === 'number' ? undefined : v);
+  const asCutout = (v: number | Partial<WallCutout> | undefined): Partial<WallCutout> | undefined =>
+    typeof v === 'number' ? undefined : v;
   const front = mergeSide(defaults.front, asCutout(raw.front));
   const back = mergeSide(defaults.back, asCutout(raw.back));
   const left = mergeSide(defaults.left, asCutout(raw.left));

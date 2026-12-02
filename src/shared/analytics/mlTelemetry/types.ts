@@ -684,4 +684,11 @@ export type LayoutQualityTier = 'high' | 'medium' | 'low' | 'skip';
 // DRAWER PURPOSE CONSTANTS
 
 export type DrawerPurpose =
-  'workshop' | 'electronics' | 'office' | 'craft' | 'kitchen' | 'bathroom' | 'garage' | 'other';
+  | 'workshop'
+  | 'electronics'
+  | 'office'
+  | 'craft'
+  | 'kitchen'
+  | 'bathroom'
+  | 'garage'
+  | 'other';

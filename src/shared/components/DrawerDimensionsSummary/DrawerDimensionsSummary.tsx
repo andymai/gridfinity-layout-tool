@@ -186,14 +186,14 @@ export function DrawerDimensionsSummary({
           </p>
         ))}
 
+      {/* An empty layout (tallestMm 0) has no stack to judge, so no fit claim. */}
       {ceiling === null ? (
         hasMeasurement && (
           <p className="text-center text-micro text-content-tertiary">
             {t('drawerCeiling.measurePrompt')}
           </p>
         )
-      ) : /* an empty layout has no stack to judge, so no fit claim */
-      ceiling.tallestMm === 0 ? null : ceiling.fits ? (
+      ) : ceiling.tallestMm === 0 ? null : ceiling.fits ? (
         <p className="text-center text-micro text-content-tertiary tabular-nums">
           {t('drawerCeiling.fits', { unit: symbol, slack: fmt(Math.max(0, ceiling.slackMm)) })}
         </p>
