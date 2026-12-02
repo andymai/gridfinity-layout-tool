@@ -1,0 +1,22 @@
+apps/docs/concepts/print-bed-fit.md
+  s_1656c38c3f3630::t_92380868d92206 70-71
+apps/docs/designer/lids.md
+  s_1656c38c3f3630::t_92380868d92206 161-166
+  s_1656c38c3f3630::t_a2c132be6aa343 21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c14c822bf5dd479670a0fdc0fa424198fb8be0e",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
