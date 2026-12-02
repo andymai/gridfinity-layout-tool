@@ -251,6 +251,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               }}
               onClear={() => session.setScale(null)}
               onCardSize={session.setCardSize}
+              onNotCard={session.rejectCard}
             />
           )}
           {scene && (

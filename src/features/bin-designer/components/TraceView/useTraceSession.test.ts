@@ -123,6 +123,44 @@ describe('useTraceSession', () => {
     expect(result.current.paper).toBeNull();
   });
 
+  it('looks again without a card the reader rules out, and undo takes the card back', async () => {
+    const corners = [
+      { x: 60, y: 10 },
+      { x: 146, y: 10 },
+      { x: 146, y: 64 },
+      { x: 60, y: 64 },
+    ] as const;
+    const card = { corners, fitness: 1 };
+    const sizedByCard = { kind: 'card', card } as const;
+    mockDetect.mockReturnValue(sizedByCard);
+    mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', card, reference: sizedByCard }));
+    const { result } = await loaded();
+    expect(mockDetect).toHaveBeenLastCalledWith(IMAGE, expect.objectContaining({ notCard: [] }));
+
+    mockDetect.mockReturnValue(null);
+    mockTrace.mockReturnValue(ok(SCENE));
+    act(() => result.current.rejectCard());
+    await waitFor(() => expect(result.current.working).toBe(false));
+    expect(mockDetect).toHaveBeenLastCalledWith(
+      IMAGE,
+      expect.objectContaining({ notCard: [corners] })
+    );
+    expect(mockTrace).toHaveBeenLastCalledWith(
+      IMAGE,
+      expect.objectContaining({ notCard: [corners] }),
+      null
+    );
+    expect(result.current.scene?.reference).toBeNull();
+
+    act(() => result.current.undo());
+    expect(result.current.scene?.reference).toEqual(sizedByCard);
+    // The undone search forgets the card it ruled out, so the next one passes over it once.
+    mockDetect.mockClear();
+    act(() => result.current.rejectCard());
+    await waitFor(() => expect(result.current.working).toBe(false));
+    expect(mockDetect).toHaveBeenCalledWith(IMAGE, expect.objectContaining({ notCard: [corners] }));
+  });
+
   it('forgets the word on the sheet when a new photo loads', async () => {
     const { result } = await loaded();
     act(() => result.current.setPaper('letter'));

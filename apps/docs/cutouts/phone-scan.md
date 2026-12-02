@@ -117,9 +117,13 @@ Before you print the whole bin, [print a fit test](./print-checks#print-a-fit-te
 
 If your card isn't the standard size, tap <Ui k="scan.cardSize.change" /> beside <Ui k="scan.cardSize.label" /> on the review screen. Type the long side and the short side. The phone remembers these values for later scans.
 
+### Check the card
+
+When a card sets the size, the review outlines the card in green and labels it <Ui k="scan.reference.card" />. If the outline isn't around a card, tap <Ui k="scan.notCard" />. The phone looks for the tools again and does not use that shape for the size. If the shape then shows as a tool, remove it. To go back, tap <Ui k="scan.review.undo" />.
+
 ### Check the paper size
 
-When a plain sheet of paper sets the size, the review outlines the sheet in green and shows three choices: <Ui k="binDesigner.cutouts.traceView.paper.a4" />, <Ui k="binDesigner.cutouts.traceView.paper.letter" /> and <Ui k="scan.paper.notPaper" />. The phone picks the paper size from the shape of the sheet. If it picked the wrong size, tap the right one. If the green outline isn't around a sheet of paper, tap <Ui k="scan.paper.notPaper" />.
+When a plain sheet of paper sets the size, the review outlines the sheet in green, labels it <Ui k="scan.reference.sheet" /> and shows three choices: <Ui k="binDesigner.cutouts.traceView.paper.a4" />, <Ui k="binDesigner.cutouts.traceView.paper.letter" /> and <Ui k="scan.paper.notPaper" />. The phone picks the paper size from the shape of the sheet. If it picked the wrong size, tap the right one. If the green outline isn't around a sheet of paper, tap <Ui k="scan.paper.notPaper" />.
 
 Every size in the photo comes from the sheet, so the wrong paper size makes every tool the wrong size.
 

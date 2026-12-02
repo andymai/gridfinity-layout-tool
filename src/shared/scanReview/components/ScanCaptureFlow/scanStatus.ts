@@ -1,6 +1,7 @@
 import {
   withReference,
   type ImageDataLike,
+  type Point,
   type SceneTrace,
   type SceneTraceOptions,
 } from '@/shared/scanTrace';
@@ -24,6 +25,7 @@ export interface ReviewSnapshot {
   readonly served: SceneTrace | null;
   readonly parked: SceneTrace | null;
   readonly chosen: boolean;
+  readonly notCard: readonly (readonly Point[])[];
 }
 
 export interface ReviewState {
@@ -44,6 +46,8 @@ export interface ReviewState {
   readonly parked: SceneTrace | null;
   /** The reader picked the side on screen, so a server trace that comes later waits on the other side. */
   readonly chosen: boolean;
+  /** The corners of each card the reader said is something else; every search of this photo passes over them. */
+  readonly notCard: readonly (readonly Point[])[];
   /** The scene before the last tap or removal, so a model that grabbed too much can be undone. */
   readonly previous: ReviewSnapshot | null;
   readonly photoUrl: string;
@@ -88,6 +92,7 @@ export const snapshotOf = (
   served: review.served,
   parked: review.parked,
   chosen: review.chosen,
+  notCard: review.notCard,
 });
 
 /** The other side on screen, and the one on screen parked with its edits. */
@@ -150,6 +155,7 @@ export function undone(
         served: previous.served,
         parked: previous.parked,
         chosen: previous.chosen,
+        notCard: previous.notCard,
         previous: null,
       };
   }
@@ -213,6 +219,7 @@ export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boo
   fromServer: false,
   parked: null,
   chosen: false,
+  notCard: [],
   previous: null,
   canRefine,
   resegmenting: false,
