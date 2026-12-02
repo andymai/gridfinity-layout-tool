@@ -7,7 +7,7 @@ import { estimateTokens, requestTokens } from './size.js';
 import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
-import type { Generation } from './traces.js';
+import type { Generation, ToolCall } from './traces.js';
 import type { AskCommand, PlanView } from '../agent/index.js';
 
 type MessageParam = Anthropic.Beta.BetaMessageParam;
@@ -393,6 +393,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     }
     answer = answerOf(message.content);
     stopReason = message.stop_reason;
+    const traced: ToolCall[] = calls.map((call) => ({ name: call.name, input: call.input }));
     generations.push({
       spanId: message.id,
       model: message.model,
@@ -405,7 +406,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
       firstTokenSeconds: result.firstTokenSeconds,
       stopReason,
       text: textOf(message.content),
-      toolCalls: calls.map((call) => ({ name: call.name, input: call.input })),
+      toolCalls: traced,
     });
     options.send({ type: 'message', content: message.content });
 
@@ -422,9 +423,10 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
 
     // Server calls run first. A resume runs them again from the signed
     // messages, so their results need not wait with the browser calls.
-    const results = calls.map((call) => {
+    const results = calls.map((call, index) => {
       if (clientTools.has(call.name)) return null;
       const run = options.run(call.name, call.input, options.locale);
+      traced[index].result = { content: run.content, isError: run.isError };
       steps.push(run.label);
       if (run.link) links.push(run.link);
       options.send({
