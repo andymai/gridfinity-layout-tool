@@ -18,7 +18,7 @@ sources:
 
 # Scan with your phone
 
-Take a photo of a tool with your phone, and a cutout that fits it appears in the bin designer on your computer. The phone traces the outline, and a size reference in the photo lets it measure the outline too. The photo stays on your phone, and only the outline goes to the computer.
+Take a photo of a tool with your phone, and a cutout that fits it appears in the bin designer on your computer. The phone traces the outline, and a size reference in the photo lets it measure the outline too. The photo stays on your phone, and only the outline goes to the computer, unless you let [our GPU server](./photo-trace#sharper-outlines-from-our-gpu-server) trace it.
 
 A good scan comes down to three things: a size reference, a plain background, and a photo from straight above. Get those three right, and your first scan should come out well.
 

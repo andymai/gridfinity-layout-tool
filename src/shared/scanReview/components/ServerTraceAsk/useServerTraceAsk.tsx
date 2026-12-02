@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import { isFeatureEnabled, useFeatureFlag } from '@/shared/hooks/useFeatureFlag';
 import {
   checkServerTraceDoor,
   serverTraceUnasked,
@@ -45,8 +44,7 @@ export function useServerTraceAsk(): {
 
   const onAnswer = useCallback((answer: ServerTraceAnswer | null) => {
     // Closed without an answer: this scan stays on the device, and the next one asks again.
-    // A switch turned off meanwhile, in another tab, forgot the question with it.
-    if (answer && isFeatureEnabled('server_trace')) {
+    if (answer) {
       useServerTrace.getState().setAnswer(answer);
       // The device traces first, so a GPU woken now gains that time.
       if (answer === 'allowed') void warmServerTrace();
@@ -61,10 +59,11 @@ export function useServerTraceAsk(): {
 
 /** Whether a photo scanned here goes to the trace server, for the line that says where it goes. */
 export function useServerTraceUpload(): boolean {
-  const flag = useFeatureFlag('server_trace');
   const { answer, door } = useServerTrace(useShallow((s) => ({ answer: s.answer, door: s.door })));
+  const allowed = answer === 'allowed';
+  // Only a reader who said yes needs the door: everyone else's line says the photo stays.
   useEffect(() => {
-    if (flag) void checkServerTraceDoor();
-  }, [flag]);
-  return flag && door === true && answer === 'allowed';
+    if (allowed) void checkServerTraceDoor();
+  }, [allowed]);
+  return allowed && door === true;
 }

@@ -40,14 +40,6 @@ export const FEATURE_FLAGS = [
     descriptionKey: 'labs.askAi.description',
     risk: 'low',
   },
-  {
-    // Shows only while the trace server is on (`checkServerTraceDoor`).
-    id: 'server_trace',
-    nameKey: 'labs.serverTrace.name',
-    descriptionKey: 'labs.serverTrace.description',
-    warningKey: 'labs.serverTrace.warning',
-    risk: 'medium',
-  },
 ] as const satisfies readonly FeatureFlag[];
 
 export type FeatureId = (typeof FEATURE_FLAGS)[number]['id'];

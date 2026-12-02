@@ -26,6 +26,17 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     action: { kind: 'yearReview' },
   },
   {
+    id: 'sharper-tool-outlines',
+    date: '2026-12-01',
+    kind: 'new',
+    featured: true,
+    title: { en: 'Sharper tool outlines from our GPU server' },
+    body: {
+      en: 'Scan a tool, and our GPU server can trace the photo at up to 4096 pixels. Thin tips and shiny steel come out sharper. The first scan asks before it sends a photo, and Settings, Privacy changes your answer. This device’s trace shows at once, and Compare shows the other one. iPhone HEIC photos now open in Chrome and Firefox too.',
+    },
+    action: { kind: 'scanTool' },
+  },
+  {
     id: 'ask-ai-labs',
     date: '2026-11-30',
     kind: 'new',

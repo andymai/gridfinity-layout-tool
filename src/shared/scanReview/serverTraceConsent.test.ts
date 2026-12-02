@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const flags = vi.hoisted(() => ({ on: true }));
-vi.mock('@/shared/hooks/useFeatureFlag', () => ({ isFeatureEnabled: () => flags.on }));
-
 const KEY = 'gridfinity:server-trace';
 
 function memoryStorage(seed: Record<string, string> = {}): Storage {
@@ -39,7 +36,6 @@ const door = (enabled: boolean) =>
 const fetchMock = vi.fn();
 
 beforeEach(() => {
-  flags.on = true;
   fetchMock.mockReset();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -57,16 +53,13 @@ describe('server trace consent', () => {
     expect(later.useServerTrace.getState().answer).toBe('declined');
   });
 
-  it('sends a scan to the server only with the switch on, a yes and the server on', async () => {
+  it('sends a scan to the server only with a yes and the server on', async () => {
     fetchMock.mockResolvedValue(door(true));
     const consent = await load({ [KEY]: 'allowed' });
     expect(await consent.serverTraceAllowed()).toBe(true);
-    flags.on = false;
+    consent.useServerTrace.getState().setAnswer('declined');
     expect(await consent.serverTraceAllowed()).toBe(false);
-    flags.on = true;
-    consent.forgetServerTraceAnswer();
-    expect(await consent.serverTraceAllowed()).toBe(false);
-    expect(globalThis.localStorage.getItem(KEY)).toBeNull();
+    expect(globalThis.localStorage.getItem(KEY)).toBe('declined');
 
     fetchMock.mockResolvedValue(door(false));
     const closed = await load({ [KEY]: 'allowed' });
@@ -81,10 +74,10 @@ describe('server trace consent', () => {
     expect(await consent.serverTraceUnasked()).toBe(false);
   });
 
-  it('does not ask while the switch is off, nor the server', async () => {
-    flags.on = false;
-    const consent = await load();
+  it('asks the server nothing for a reader who already answered', async () => {
+    const consent = await load({ [KEY]: 'declined' });
     expect(await consent.serverTraceUnasked()).toBe(false);
+    expect(await consent.serverTraceAllowed()).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

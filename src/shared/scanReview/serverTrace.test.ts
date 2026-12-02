@@ -286,8 +286,8 @@ describe('outlinesFromServer', () => {
 
     const { options } = posted();
     expect(options.signal).toBe(signal);
-    expect(options.timeoutMs).toBeGreaterThan(89_000);
-    expect(options.timeoutMs).toBeLessThanOrEqual(90_000);
+    expect(options.timeoutMs).toBeGreaterThan(149_000);
+    expect(options.timeoutMs).toBeLessThanOrEqual(150_000);
   });
 
   it('sends a lost photo again once the service answers, on the same unspent token', async () => {
@@ -337,7 +337,7 @@ describe('outlinesFromServer', () => {
       streams([], 'lost');
 
       const outlines = client.outlinesFromServer(CANVAS, [], paper, {});
-      await vi.advanceTimersByTimeAsync(90_000);
+      await vi.advanceTimersByTimeAsync(150_000);
 
       expect(await outlines).toBeNull();
       expect(mocks.post).toHaveBeenCalledTimes(1);

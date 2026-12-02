@@ -1150,6 +1150,11 @@ const en: Record<string, string> = {
   'settings.helpImprove': 'Help improve suggestions',
   'settings.helpImproveHint':
     'Share app usage, errors and Ask AI chats with PostHog. A chat holds what you type, and that can include personal data.',
+  'settings.serverTrace': 'Sharper tool outlines',
+  'settings.serverTraceHint':
+    'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
+  'settings.serverTraceData':
+    "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
   'settings.browserPrivacySignal':
     'Analytics disabled based on your browser privacy setting. You can override this below.',
   'settings.toggleUsageData': 'Toggle usage data collection',
@@ -1230,7 +1235,8 @@ const en: Record<string, string> = {
     'drawer, dimensions, grid unit, print bed, width, depth, height',
   'settings.search.keywords.print': 'filament, nozzle, infill, layer height, cost, material',
   'settings.search.keywords.account': 'sign in, sync, login, profile, delete account',
-  'settings.search.keywords.privacy': 'analytics, telemetry, tracking, data',
+  'settings.search.keywords.privacy':
+    'analytics, telemetry, tracking, data, photos, scan, trace, GPU server',
   'settings.search.keywords.storageDanger': 'clear data, reset, delete, wipe',
   'settings.search.keywords.stl': 'printables, makerworld, thangs, model search',
   'settings.search.keywords.labs': 'experimental, beta, feature flags',
@@ -1783,7 +1789,7 @@ const en: Record<string, string> = {
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
   'scan.serverTrace.ask.title': 'Trace this photo on our server?',
   'scan.serverTrace.ask.body':
-    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, a cloud company based in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
+    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, a cloud company based in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Privacy.',
   'scan.serverTrace.ask.allow': 'Use the server',
   'scan.serverTrace.ask.deny': 'Stay on this device',
   'scan.serverTrace.status.sending': 'Sending the photo · {percent}%',
@@ -5513,11 +5519,6 @@ const en: Record<string, string> = {
   'labs.askAi.name': 'Ask AI in the app',
   'labs.askAi.description':
     "Ask AI helps in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes that you preview before you apply them. It sends your questions to Anthropic's AI model. When you allow it, it also sends a layout or a design, for example the open one, and each photo that you add.",
-  'labs.serverTrace.name': 'Sharper tool outlines',
-  'labs.serverTrace.description':
-    'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
-  'labs.serverTrace.warning':
-    "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',

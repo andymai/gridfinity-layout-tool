@@ -5,7 +5,6 @@ import { useServerTraceAsk, useServerTraceUpload } from './useServerTraceAsk';
 
 const consent = vi.hoisted(() => ({
   unasked: true,
-  flag: true,
   answer: null as 'allowed' | 'declined' | null,
   door: true,
   setAnswer: vi.fn(),
@@ -22,10 +21,6 @@ vi.mock('../../serverTraceConsent', () => ({
       selector({ answer: consent.answer, door: consent.door }),
     { getState: () => ({ setAnswer: consent.setAnswer }) }
   ),
-}));
-vi.mock('@/shared/hooks/useFeatureFlag', () => ({
-  useFeatureFlag: () => consent.flag,
-  isFeatureEnabled: () => consent.flag,
 }));
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
@@ -47,7 +42,6 @@ const settle = () => act(async () => {});
 
 beforeEach(() => {
   consent.unasked = true;
-  consent.flag = true;
   consent.answer = null;
   consent.door = true;
   consent.setAnswer.mockReset();
@@ -93,18 +87,6 @@ describe('useServerTraceAsk', () => {
     await settle();
     expect(screen.queryByText('scan.serverTrace.ask.title')).not.toBeInTheDocument();
     expect(onGo).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps no answer when the switch went off while the question was open', async () => {
-    const onGo = vi.fn();
-    render(<Scan onGo={onGo} />);
-    fireEvent.click(screen.getByText('scan'));
-    await settle();
-    consent.flag = false;
-    fireEvent.click(screen.getByText('scan.serverTrace.ask.allow'));
-    await settle();
-    expect(consent.setAnswer).not.toHaveBeenCalled();
-    expect(onGo).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -167,7 +149,7 @@ describe('useServerTraceAsk', () => {
 });
 
 describe('useServerTraceUpload', () => {
-  it('says the photo goes to the server only with the switch on, the server up and a yes', async () => {
+  it('says the photo goes to the server only with the server up and a yes', async () => {
     const { rerender } = render(<Line />);
     await settle();
     expect(screen.getByText('device')).toBeInTheDocument();
@@ -182,11 +164,6 @@ describe('useServerTraceUpload', () => {
 
     consent.answer = 'allowed';
     consent.door = false;
-    rerender(<Line />);
-    expect(screen.getByText('device')).toBeInTheDocument();
-
-    consent.door = true;
-    consent.flag = false;
     rerender(<Line />);
     expect(screen.getByText('device')).toBeInTheDocument();
   });

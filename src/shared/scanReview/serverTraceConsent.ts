@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { isFeatureEnabled } from '@/shared/hooks/useFeatureFlag';
 import { timeoutSignal } from '@/shared/utils/timeoutSignal';
 
 export const TRACE_TOKEN_ENDPOINT = '/api/trace-token';
@@ -31,7 +30,7 @@ function writeAnswer(answer: ServerTraceAnswer | null): void {
 }
 
 interface ServerTraceState {
-  /** Kept in this browser until the Labs switch goes off. */
+  /** Kept in this browser; the switch in Settings, Privacy changes it. */
   readonly answer: ServerTraceAnswer | null;
   /** Whether the server traces photos at all; null until asked. */
   readonly door: boolean | null;
@@ -78,24 +77,17 @@ export function checkServerTraceDoor(): Promise<boolean> {
   return checked;
 }
 
-/** Turning the Labs switch off forgets the answer, so turning it on again asks again. */
-export function forgetServerTraceAnswer(): void {
-  useServerTrace.getState().setAnswer(null);
-}
-
 /**
- * The next scan goes to the server: the Labs switch is on, the reader said
- * yes, and the server is on. The same door decides the line that says so.
+ * The next scan goes to the server: the reader said yes, and the server is
+ * on. The same door decides the line that says so.
  */
 export async function serverTraceAllowed(): Promise<boolean> {
-  if (!isFeatureEnabled('server_trace') || useServerTrace.getState().answer !== 'allowed') {
-    return false;
-  }
+  if (useServerTrace.getState().answer !== 'allowed') return false;
   return checkServerTraceDoor();
 }
 
-/** A scan must ask before it uploads: the switch is on, the server is up and no answer is kept. */
+/** A scan must ask before it uploads: the server is on, and no answer is kept. */
 export async function serverTraceUnasked(): Promise<boolean> {
-  if (!isFeatureEnabled('server_trace') || useServerTrace.getState().answer !== null) return false;
+  if (useServerTrace.getState().answer !== null) return false;
   return checkServerTraceDoor();
 }

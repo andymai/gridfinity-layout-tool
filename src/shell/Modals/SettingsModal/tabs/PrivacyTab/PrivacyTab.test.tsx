@@ -35,6 +35,16 @@ vi.mock('@/design-system', async (importActual) => {
   };
 });
 
+const trace = vi.hoisted(() => ({
+  answer: null as 'allowed' | 'declined' | null,
+  door: false as boolean | null,
+  setAnswer: vi.fn(),
+}));
+vi.mock('@/shared/scanReview/serverTraceConsent', () => ({
+  useServerTrace: (selector: (state: typeof trace) => unknown) => selector(trace),
+  checkServerTraceDoor: () => Promise.resolve(trace.door),
+}));
+
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
   optInAnalytics: mockOptIn,
@@ -53,6 +63,38 @@ describe('PrivacyTab', () => {
     mockPruneAnalytics.mockClear();
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
+    trace.answer = null;
+    trace.door = false;
+    trace.setAnswer.mockClear();
+  });
+
+  describe('server trace', () => {
+    const serverSwitch = () => screen.queryByRole('switch', { name: 'settings.serverTrace' });
+
+    it('shows no switch while the trace server is off and no yes is kept', () => {
+      render(<PrivacyTab />);
+      expect(serverSwitch()).not.toBeInTheDocument();
+    });
+
+    it('turns server tracing on and off while the trace server is on', () => {
+      trace.door = true;
+      const { rerender } = render(<PrivacyTab />);
+      expect(serverSwitch()).not.toBeChecked();
+      fireEvent.click(serverSwitch() as HTMLElement);
+      expect(trace.setAnswer).toHaveBeenLastCalledWith('allowed');
+
+      trace.answer = 'allowed';
+      rerender(<PrivacyTab />);
+      expect(serverSwitch()).toBeChecked();
+      fireEvent.click(serverSwitch() as HTMLElement);
+      expect(trace.setAnswer).toHaveBeenLastCalledWith('declined');
+    });
+
+    it('keeps the switch while a yes is kept, so it can always be turned off', () => {
+      trace.answer = 'allowed';
+      render(<PrivacyTab />);
+      expect(serverSwitch()).toBeChecked();
+    });
   });
 
   it('renders privacy heading', () => {
