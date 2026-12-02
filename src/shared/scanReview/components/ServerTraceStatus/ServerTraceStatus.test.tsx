@@ -31,7 +31,7 @@ describe('ServerTraceStatus', () => {
   });
 
   it.each([
-    [{ stage: 'sending', percent: 42 }, 'Sending the full-size photo · 42%'],
+    [{ stage: 'sending', percent: 42 }, 'Sending the photo · 42%'],
     [{ stage: 'finding' }, 'Finding tools…'],
     [{ stage: 'found', boxes: [BOX] }, 'Found 1 tool'],
     [{ stage: 'found', boxes: [BOX, BOX, BOX] }, 'Found 3 tools'],
@@ -39,7 +39,7 @@ describe('ServerTraceStatus', () => {
     // Past the last box, until the result comes.
     [{ stage: 'tracing', boxes: [BOX, BOX, BOX], tracing: 3 }, 'Tracing edges · tool 3 of 3'],
     [{ stage: 'device' }, 'Traced on this device'],
-    [{ stage: 'busy' }, "Our GPU server is busy. Keeping this device's trace."],
+    [{ stage: 'busy' }, "Our GPU server didn't answer. Keeping this device's trace."],
   ] as const)('says what the server does: %o', (state, text) => {
     show(state);
     expect(screen.getAllByText(text)).not.toHaveLength(0);
