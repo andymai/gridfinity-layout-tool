@@ -7,3 +7,6 @@ CHANGELOG.md
 
 # Vendored by scripts/vendor-label-fonts.ts; the bytes must match upstream.
 public/fonts/unicode-font-resolver/
+
+# Built by scripts/vendor-heifer.sh from a pinned heifer release.
+public/heifer/

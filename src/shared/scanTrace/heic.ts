@@ -1,7 +1,8 @@
 /**
  * HEIC photos, as an iPhone saves them, for the browsers that cannot open
- * them (Chrome and Firefox). libheif, built to WebAssembly, turns one into a
- * JPEG that the rest of the scan reads. It loads only when such a photo comes.
+ * them (Chrome and Firefox). heifer, a HEIC decoder built to WebAssembly by
+ * scripts/vendor-heifer.sh, turns one into a JPEG that the rest of the scan
+ * reads. It loads only when such a photo comes.
  */
 
 /** The HEIF brands of a photo with HEVC in it. AVIF shares `mif1`, but a browser that reads AVIF never gets here. */
@@ -22,29 +23,30 @@ export async function looksLikeHeic(blob: Blob): Promise<boolean> {
   return false;
 }
 
-interface Pixels {
-  readonly data: Uint8ClampedArray<ArrayBuffer>;
+/** Where scripts/vendor-heifer.sh puts the decoder; its version is in the path. */
+const HEIFER = '/heifer/0.10.2/heifer_wasm.js';
+
+/** Past this, a photo is refused rather than decoded: 64 MP holds a 48 MP iPhone photo. */
+const MAX_PIXELS = 64_000_000;
+
+interface Decoded {
   readonly width: number;
   readonly height: number;
-}
-
-interface HeifImage {
-  get_width(): number;
-  get_height(): number;
-  display(target: Pixels, done: (pixels: Pixels | null) => void): void;
+  take_rgba(): Uint8Array<ArrayBuffer>;
   free(): void;
 }
 
-interface Libheif {
-  readonly HeifDecoder: new () => { decode(data: Uint8Array): HeifImage[] };
+interface Heifer {
+  default(): Promise<unknown>;
+  decode_srgb_rgba8(bytes: Uint8Array, maxPixels: number): Decoded;
 }
 
-const isLibheif = (value: unknown): value is Libheif =>
-  typeof value === 'object' && value !== null && 'HeifDecoder' in value;
+const isHeifer = (value: unknown): value is Heifer =>
+  typeof value === 'object' && value !== null && 'default' in value && 'decode_srgb_rgba8' in value;
 
-let loading: Promise<Libheif> | null = null;
+let loading: Promise<Heifer> | null = null;
 
-function libheif(): Promise<Libheif> {
+function heifer(): Promise<Heifer> {
   loading ??= load().catch((error: unknown) => {
     loading = null;
     throw error;
@@ -52,47 +54,41 @@ function libheif(): Promise<Libheif> {
   return loading;
 }
 
-async function load(): Promise<Libheif> {
-  const [{ default: factory }, { default: wasmUrl }] = await Promise.all([
-    import('libheif-js/libheif-wasm/libheif.js'),
-    import('libheif-js/libheif-wasm/libheif.wasm?url'),
-  ]);
-  // This build compiles its WebAssembly at once, so it needs the bytes in hand.
-  const response = await fetch(wasmUrl);
-  if (!response.ok) throw new Error(`libheif.wasm: ${response.status}`);
-  const wasmBinary = new Uint8Array(await response.arrayBuffer());
-  let ready = () => {};
-  const initialized = new Promise<void>((resolve) => (ready = resolve));
-  const lib: unknown = factory({ wasmBinary, onRuntimeInitialized: () => ready() });
-  await initialized;
-  if (!isLibheif(lib)) throw new Error('libheif did not load');
-  return lib;
+async function load(): Promise<Heifer> {
+  // A file in public/, not part of the bundle. A full URL, because Vite's dev
+  // server rewrites an import of a site path and will not serve public/ that way.
+  const module: unknown = await import(/* @vite-ignore */ new URL(HEIFER, location.href).href);
+  if (!isHeifer(module)) throw new Error('heifer did not load');
+  // Finds its .wasm next to itself.
+  await module.default();
+  return module;
 }
 
 /**
- * The first image of a HEIC photo as a JPEG at near full quality, or null
- * when libheif cannot read it. Its pixels carry no metadata, as any redraw.
+ * The primary image of a HEIC photo as a JPEG at near full quality, or null
+ * when heifer cannot read it. heifer applies the photo's crop, rotation and
+ * mirror, and converts its colours to sRGB, as a browser shows them. The
+ * pixels carry no metadata, as any redraw.
  */
 export async function heicToJpeg(blob: Blob): Promise<Blob | null> {
-  const lib = await libheif();
-  const images = new lib.HeifDecoder().decode(new Uint8Array(await blob.arrayBuffer()));
-  const image = images.at(0);
-  if (!image) return null;
+  const decoder = await heifer();
+  let decoded: Decoded;
   try {
-    const width = image.get_width();
-    const height = image.get_height();
-    const pixels = await new Promise<Pixels | null>((resolve) =>
-      image.display({ data: new Uint8ClampedArray(width * height * 4), width, height }, resolve)
-    );
-    if (!pixels) return null;
+    decoded = decoder.decode_srgb_rgba8(new Uint8Array(await blob.arrayBuffer()), MAX_PIXELS);
+  } catch {
+    return null;
+  }
+  try {
+    const { width, height } = decoded;
+    const rgba = decoded.take_rgba();
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    ctx.putImageData(new ImageData(pixels.data, width, height), 0, 0);
+    ctx.putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer), width, height), 0, 0);
     return await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
   } finally {
-    for (const each of images) each.free();
+    decoded.free();
   }
 }

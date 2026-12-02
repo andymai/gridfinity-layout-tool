@@ -48,7 +48,7 @@ describe('decodeImageToCanvas', () => {
 
   it.each([
     ['a photo that is not HEIC', false, null],
-    ['a HEIC photo that libheif cannot read either', true, null],
+    ['a HEIC photo that heifer cannot read either', true, null],
   ])('gives up on %s with the browser error', async (_, isHeic, jpeg) => {
     const failure = new DOMException('bad', 'InvalidStateError');
     createImageBitmap.mockRejectedValue(failure);

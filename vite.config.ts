@@ -255,6 +255,8 @@ export default defineConfig({
           // Draco decoder, fetched by GlbViewer only when a GLB preview mounts.
           // Same reasoning as the MediaPipe segmenter above.
           'draco/**',
+          // heifer's HEIC decoder, fetched only when a browser cannot read a HEIC photo.
+          'heifer/**',
         ],
         // Hold the boot graph and PRECACHED_LAZY_MODULES, drop the rest. globPatterns cannot express "only
         // the chunks the entry statically imports" because the hashed names are
