@@ -18,15 +18,15 @@ https://github.com/user-attachments/assets/eb7a7b68-07f0-45b3-9273-ecf1dfcf6a7c
 
 The video plans an IKEA Alex drawer, from its measured size to the 3MF export of its baseplate. [Watch it on YouTube](https://www.youtube.com/watch?v=X85QnDIGCJc).
 
-<img width="1436" height="847" alt="image" src="https://github.com/user-attachments/assets/17dba424-3a01-4064-b3e9-7742687fc2d5" />
+<img width="1436" height="847" alt="The Layout tab: a 7 by 12 drawer grid filled with 23 color-coded bins for electronics parts, a 3D preview of the drawer, and the inspector for the selected 2x3 bin." src="https://github.com/user-attachments/assets/17dba424-3a01-4064-b3e9-7742687fc2d5" />
 
 ---
 
-<img width="1436" height="844" alt="image" src="https://github.com/user-attachments/assets/30230ac3-bdac-4dcc-83ab-c13b0f40739d" />
+<img width="1436" height="844" alt="The Bins tab: a 3x3x5u storage bin with honeycomb walls and a funnel cutout on the front, with its lid lifted off in the 3D preview." src="https://github.com/user-attachments/assets/30230ac3-bdac-4dcc-83ab-c13b0f40739d" />
 
 ---
 
-<img width="1232" height="848" alt="image" src="https://github.com/user-attachments/assets/51db8aaa-8598-4b82-94ce-04f5289a9106" />
+<img width="1232" height="848" alt="The Baseplate tab: a 15 by 11 baseplate split into nine pieces that each fit a 256 mm print bed, shown exploded from the top." src="https://github.com/user-attachments/assets/51db8aaa-8598-4b82-94ce-04f5289a9106" />
 
 ## Features
 
