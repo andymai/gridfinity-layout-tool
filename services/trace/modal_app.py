@@ -1,4 +1,5 @@
-"""The trace service on Modal: one L4 per container, scaled to zero when idle.
+"""The trace service on Modal: a Server with one L4 per container, scaled to
+zero when idle.
 
 Deploy from the repo root: `modal deploy services/trace/modal_app.py`. Set
 `TRACE_MODAL_APP` to deploy another copy under a different name.
@@ -75,26 +76,31 @@ class SharedNonces:
         return await self.store.put.aio(nonce, exp, skip_if_exists=True)
 
 
-@app.cls(
+@app.server(
     # L4 first, as the bench ran; when none is free, Modal takes the next type
     # rather than leave the scan waiting minutes for an L4.
     gpu=['L4', 'A10', 'L40S'],
     secrets=[modal.Secret.from_name(SERVICE_SECRET)],
+    # A Server, not a web Function: Modal keeps a Function's inputs for up to
+    # 7 days, and a Server's requests only pass through, never written to disk.
+    # Tokens gate the service, not Modal.
+    unauthenticated=True,
+    # A scan's wake-up and its photo share one container, as do scans that
+    # come together: past four requests in flight, a second GPU comes up.
+    # `models.GPU` keeps the traces in one container to one at a time.
+    target_concurrency=4,
     # At most two GPUs, however many scans come at once.
     max_containers=2,
     # Long enough to outlast a scan from opening it to sending the photo, which
     # wakes the container (GET /warm).
     scaledown_window=120,
-    timeout=300,
+    # The first boot, with no snapshot yet, loads both models from disk.
+    startup_timeout=600,
     # A cold start restores the GPU with both models loaded and warm, in place
     # of importing torch and loading them again.
     enable_memory_snapshot=True,
     experimental_options={'enable_gpu_snapshot': True},
 )
-# A scan's wake-up and its photo share one container, as do scans that come
-# together: without this, a cold scan starts two GPUs. `models.GPU` keeps the
-# traces in one container to one at a time.
-@modal.concurrent(max_inputs=4)
 class Trace:
     @modal.enter(snap=True)
     def load(self) -> None:
@@ -108,9 +114,22 @@ class Trace:
         models.detect(Image.new('RGB', (1024, 768), (200, 200, 200)))
         models.refine(Image.new('RGB', (512, 512), (200, 200, 200)))
 
-    @modal.asgi_app()
-    def web(self):
+    @modal.enter(snap=False)
+    def serve(self) -> None:
+        import threading
+
+        import uvicorn
+
         # Built after the restore, so each container reads the secret then.
         from trace_service.server import app_from_env
 
-        return app_from_env(SharedNonces())
+        # No access log: a Server's stdout is kept as container logs, and the
+        # access log would put each client's address there.
+        config = uvicorn.Config(
+            app_from_env(SharedNonces()),
+            host='0.0.0.0',
+            port=8000,
+            access_log=False,
+            log_level='warning',
+        )
+        threading.Thread(target=uvicorn.Server(config).run, daemon=True).start()
