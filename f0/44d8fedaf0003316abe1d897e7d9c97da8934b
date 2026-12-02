@@ -1,0 +1,73 @@
+apps/docs/concepts/preview-and-export.md
+  s_cbdce95362cca9::t_c4f3e0bd091ea1 99
+apps/docs/concepts/units.md
+  s_cbdce95362cca9::t_0fff9b0c474ab7 49
+apps/docs/designer/size-and-shape.md
+  s_cbdce95362cca9::t_fbc075e7942f16 46
+apps/docs/settings/settings.md
+  s_cbdce95362cca9::t_c599ea97c9afec 37-44
+src/features/bin-designer/components/BentoWorkspace/BentoCanvas.tsx
+  s_cbdce95362cca9::t_7cf9af1f5cc65b 113,421
+src/features/bin-designer/components/BentoWorkspace/BentoWorkspace.tsx
+  s_cbdce95362cca9::t_414599b641620f 28,31,230-232
+src/features/bin-designer/components/PreviewCanvas/MeasureOverlay.tsx
+  s_cbdce95362cca9::t_ef68690fd2d84a 96-99,104
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanScaleField.test.tsx
+  s_cbdce95362cca9::t_3a1b5eb3886273 1,48-60
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanScaleField.tsx
+  s_cbdce95362cca9::t_627ccdcebd74d3 20,63-66
+src/features/bin-designer/components/preview/BinDimensions/BinDimensions.tsx
+  s_cbdce95362cca9::t_5b558737858b21 91,122,139,164,177
+src/features/bin-designer/components/preview/MeasureTool/MeasureTool.tsx
+  s_cbdce95362cca9::t_30cecb9478f16a 360
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_afb26de140caa6 519,2390,5889
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_127589424531ea 511,2358,5744
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_fc378a5cbe49be 1168,4650,5056
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_1ffd9f00601410 511,2358,5744
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_a1eee0011e4525 511,2358,5744
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_278269f9d9c9ba 511,2358,5744
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_d9d164532d5c86 503,2326,5601
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_5d36f638aeab0d 3723,4052,5744
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_6be9931fa1b734 503,2326,5601
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_968a4b9e1067ff 511,2358,5744
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_078ff0cf276645 511,2358,5744
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_0edec1d8737819 527,2422,6030
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_b75fe22c580bb2 511,2358,5744
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_cbcfd9a80b8160 511,2358,5744
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_c15dc25f713276 527,2422,6030
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_c559617409c815 503,2326,5601
+src/shared/scanReview/components/ScanCaptureFlow/ScanScaleStatus.tsx
+  s_cbdce95362cca9::t_b612c28e38063f 26,37-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f044d8fedaf0003316abe1d897e7d9c97da8934b",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
