@@ -9,7 +9,8 @@
  *
  * Lines sit at the top of the compartment's dividers (the opening plane) so
  * they read clearly from the default top-down-ish camera. Labels report the
- * usable cavity size (divider walls subtracted), matching the 2D readout.
+ * usable cavity size (divider walls subtracted), and follow a divider moved
+ * with Shift, matching the 2D readout.
  *
  * The bin mesh is centered at origin in XY; the cavity floor is at `floorZ`.
  * All coordinates are millimeters (scene unit = mm).
@@ -21,7 +22,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
 import {
-  compartmentCavity,
+  compartmentCavityExact,
   formatCompactMm,
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
@@ -35,6 +36,13 @@ const LABEL_GAP = 2.5;
 const LINE_OPACITY = 0.65;
 const TEXT_OPACITY = 0.85;
 const FONT_SIZE = 3.5;
+/** The height label sits one line behind the width label. */
+const LINE_STEP = FONT_SIZE * 1.4;
+/**
+ * Narrower than this, a height label set right of the depth column would run
+ * past the far wall into the next compartment, so it moves in front instead.
+ */
+const NARROW_CAVITY = 20;
 
 type Vec3 = [number, number, number];
 
@@ -60,7 +68,7 @@ export function CompartmentDimensions() {
     if (getCompartmentCount(compartments) <= 1) return null;
     if (innerW <= 0 || innerD <= 0) return null;
 
-    const cavity = compartmentCavity(compartments, hoveredCompartmentId, innerW, innerD);
+    const cavity = compartmentCavityExact(compartments, hoveredCompartmentId, innerW, innerD);
     if (!cavity) return null;
 
     // Exact cavity extents (centered coords) from the generator model — edge
@@ -68,6 +76,7 @@ export function CompartmentDimensions() {
     // rather than centering the cavity inside the pitch footprint.
     const { xMin: xLeft, xMax: xRight, yMin: yFront, yMax: yBack } = cavity;
     const cx = (xLeft + xRight) / 2;
+    const narrow = cavity.width < NARROW_CAVITY;
     const cy = (yFront + yBack) / 2;
 
     // Height annotation tracks the resolved divider height (the wall that
@@ -75,6 +84,14 @@ export function CompartmentDimensions() {
     const autoHeight = calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip);
     const dividerH = resolveCompartmentDividerHeight(compartments.dividerHeight, autoHeight);
     const topZ = floorZ + dividerH;
+    const midZ = floorZ + dividerH / 2;
+    // Seen from above, the height line is a point at the corner. The label
+    // takes the row behind the width label, right of the depth label's
+    // column; a narrow cavity has no room there, so it sits in front of
+    // the opening, clear of both labels inside.
+    const heightLabelPos: Vec3 = narrow
+      ? [cx, yFront - LABEL_GAP, midZ]
+      : [xLeft + LABEL_GAP + FONT_SIZE, yFront + LABEL_GAP + LINE_STEP, midZ];
 
     // All three measurement lines meet at the compartment's front-left-top
     // corner (the near corner from the default camera). Labels and end-caps sit
@@ -126,7 +143,8 @@ export function CompartmentDimensions() {
           [xLeft, yFront, topZ],
           [xLeft + END_CAP, yFront, topZ],
         ] as [Vec3, Vec3],
-        labelPos: [xLeft + LABEL_GAP, yFront + LABEL_GAP, floorZ + dividerH / 2] as Vec3,
+        labelPos: heightLabelPos,
+        anchorX: narrow ? ('center' as const) : ('left' as const),
         label: formatMm(dividerH),
       },
     };
@@ -144,6 +162,8 @@ export function CompartmentDimensions() {
     fontSize: FONT_SIZE,
     color: colors.lineColor,
     fillOpacity: TEXT_OPACITY,
+    outlineWidth: 0.3,
+    outlineColor: colors.gradientBottom,
   };
 
   return (
@@ -171,7 +191,12 @@ export function CompartmentDimensions() {
       <Line points={geometry.height.line} {...lineProps} />
       <Line points={geometry.height.capBottom} {...lineProps} />
       <Line points={geometry.height.capTop} {...lineProps} />
-      <Text position={geometry.height.labelPos} anchorX="left" anchorY="middle" {...textProps}>
+      <Text
+        position={geometry.height.labelPos}
+        anchorX={geometry.height.anchorX}
+        anchorY="middle"
+        {...textProps}
+      >
         {geometry.height.label}
       </Text>
     </group>

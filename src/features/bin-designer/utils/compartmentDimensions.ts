@@ -120,14 +120,10 @@ export function compartmentCavity(
 
 /**
  * {@link compartmentCavity} with `dividerOverrides` applied, so the extents
- * follow walls that have been moved off their grid line.
- *
- * Kept separate from `compartmentCavity` rather than folded into it: that one
- * is documented as mirroring the generator's `cavityCorners` and is consumed by
- * the 3D dimension overlay, so silently changing what it returns would move a
- * readout users already rely on. This is what the Bento workspace reads,
- * because a bento's whole premise is walls that are NOT on the grid — printing
- * a nominal size there would describe a part nobody is going to get.
+ * follow walls that have been moved off their grid line. Every size readout
+ * uses this one: the Bento workspace, the grid editor and the 3D preview.
+ * A wall moved with Shift changes the part, so a nominal size there would
+ * describe a part nobody is going to get.
  */
 export function compartmentCavityExact(
   config: CompartmentConfig,
