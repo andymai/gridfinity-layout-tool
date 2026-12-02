@@ -1,0 +1,54 @@
+api/lib/communityValidation.ts
+  s_d8555195425701::t_a10f1b86fa8d85 251-252
+.github/labeler.yml
+  s_d8555195425701::t_4c9d0350e3d553 120-121
+api/lib/validation.ts
+  s_d8555195425701::t_a10f1b86fa8d85 126-127
+.claude/skills/quality-gates/SKILL.md
+  s_d8555195425701::t_4c9d0350e3d553 55
+.claude/hooks/auto-format.sh
+  s_d8555195425701::t_4d9dc441bc98eb 33
+.devcontainer/devcontainer.json
+  s_d8555195425701::t_0de5b2e6ee3b10 24,29,32,35
+scripts/check-design-system-usage.ts
+  s_d8555195425701::t_4c9d0350e3d553 14
+.oxlintrc.json
+  s_d8555195425701::t_c4a24ce1ca4a5b 1495-1496
+  s_d8555195425701::t_1426f115920e42 15-18
+  s_d8555195425701::t_dc5b87fa2e245e 6,483,1228-1230,1233-1240,1273-1275,1326-1332,1350,1385,1414,1445
+  s_d8555195425701::t_6a62990205f96c 124-126,1507,1510,1514
+.github/workflows/ci.yml
+  s_d8555195425701::t_4e283f742a41b0 517
+  s_d8555195425701::t_4d9dc441bc98eb 533-538,615
+api/lib/assemblyValidation.ts
+  s_d8555195425701::t_a10f1b86fa8d85 40-41
+scripts/docs-ask-eval/appFixtures.ts
+  s_d8555195425701::t_a10f1b86fa8d85 82-83
+scripts/check-design-system-usage.test.ts
+  s_d8555195425701::t_4c9d0350e3d553 12
+apps/docs/.vitepress/agentImports.test.ts
+  s_d8555195425701::t_4c9d0350e3d553 5
+package.json
+  s_d8555195425701::t_4d9dc441bc98eb 37-39
+  s_d8555195425701::t_a10f1b86fa8d85 40-41
+api/lib/sharedDesignsValidation.ts
+  s_d8555195425701::t_a10f1b86fa8d85 62-63
+eslint.config.js
+  s_d8555195425701::t_c108caed2ed48e 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35cc4f99db0ee1f05b334094e9f53873f88c4691",
+  "prompts": {},
+  "sessions": {
+    "s_d8555195425701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a39a88b5-7500-4ffb-97d5-1e8c9b049ef9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
