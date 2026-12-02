@@ -57,6 +57,24 @@ describe('DividerHitTargets', () => {
     expect(targets).toHaveLength(2);
   });
 
+  it('puts the target on a moved wall, where its line and dot are', () => {
+    const left = (offsetMm: number): string => {
+      const { unmount } = render(
+        <DividerHitTargets
+          {...baseProps}
+          compartments={baseCompartments(2, 1)}
+          dividers={[verticalDivider(0, 1, offsetMm, offsetMm)]}
+        />
+      );
+      const value = screen.getByRole('button', { name: /Edit divider/i }).style.left;
+      unmount();
+      return value;
+    };
+    // The interior is 80 mm wide, so 8 mm is 10% of it.
+    expect(left(0)).toContain('calc(50% - ');
+    expect(left(8)).toContain('calc(60% - ');
+  });
+
   it('keeps each target to a quarter of a cell, so a dense grid still leaves room to point at a compartment', () => {
     const width = (cols: number) => {
       const { unmount } = render(
