@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { Button, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { SharpenState } from '../../useServerSharpen';
@@ -46,8 +52,8 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  // The press under way: when it began and what it began from.
-  const press = useRef<{ at: number; wasOn: boolean } | null>(null);
+  // The press under way: its pointer, when it began and what it began from.
+  const press = useRef<{ id: number; at: number; wasOn: boolean } | null>(null);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -82,9 +88,9 @@ export function ServerTraceStatus({
 
   if (text === null) return null;
   // A pointer that slides off the button cancels its press.
-  const letGo = () => {
+  const letGo = (e: ReactPointerEvent) => {
     const p = press.current;
-    if (!p) return;
+    if (p?.id !== e.pointerId) return;
     press.current = null;
     onCompare(p.wasOn);
   };
@@ -120,18 +126,20 @@ export function ServerTraceStatus({
           // press only looks. iOS would end a long press with its callout.
           className="select-none touch-none [-webkit-touch-callout:none]"
           onPointerDown={(e) => {
+            if (e.button !== 0 || press.current) return;
             // A touch captures its pointer, so a finger that slid off the
             // button would never leave it.
             if (e.currentTarget.hasPointerCapture(e.pointerId)) {
               e.currentTarget.releasePointerCapture(e.pointerId);
             }
-            press.current = { at: Date.now(), wasOn: comparing };
+            press.current = { id: e.pointerId, at: Date.now(), wasOn: comparing };
             onCompare(!comparing);
           }}
-          onPointerUp={() => {
+          onPointerUp={(e) => {
             const p = press.current;
+            if (p?.id !== e.pointerId) return;
             press.current = null;
-            if (p && Date.now() - p.at >= HOLD_MS) onCompare(p.wasOn);
+            if (Date.now() - p.at >= HOLD_MS) onCompare(p.wasOn);
           }}
           onPointerLeave={letGo}
           onPointerCancel={letGo}

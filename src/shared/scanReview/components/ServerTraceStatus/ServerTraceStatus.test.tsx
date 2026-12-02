@@ -115,6 +115,26 @@ describe('ServerTraceStatus', () => {
       expect(onCompare.mock.calls).toEqual([[true], [false]]);
     });
 
+    it('takes no press from a button other than the main one', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button(), { button: 2 });
+      fireEvent.pointerUp(button(), { button: 2 });
+      expect(onCompare).not.toHaveBeenCalled();
+    });
+
+    it('keeps the first finger in charge of the press while a second one comes and goes', () => {
+      const { onCompare } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button(), { pointerId: 1 });
+      now += 600;
+      fireEvent.pointerDown(button(), { pointerId: 2 });
+      fireEvent.pointerUp(button(), { pointerId: 2 });
+      fireEvent.pointerLeave(button(), { pointerId: 2 });
+      expect(onCompare.mock.calls).toEqual([[true]]);
+
+      fireEvent.pointerUp(button(), { pointerId: 1 });
+      expect(onCompare.mock.calls).toEqual([[true], [false]]);
+    });
+
     it('lets a touch that slides off the button leave it', () => {
       show({ stage: 'done' }, { onServer: true });
       const release = vi.spyOn(Element.prototype, 'releasePointerCapture');
