@@ -156,6 +156,7 @@
     "idb": "^8.0.4",
     "immer": "^11.2.10",
     "ioredis": "^6.1.0",
+    "libheif-js": "1.23.5",
     "lz-string": "^1.5.0",
     "manifold-3d": "3.5.5",
     "marked": "^18.2.1",
