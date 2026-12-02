@@ -1,4 +1,5 @@
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { bounds } from '../../scanFlow';
 import { CardStatusIcon } from './ScanCaptureGuide';
@@ -22,6 +23,7 @@ interface ScanScaleStatusProps {
 /** What sized the scan and how far to trust it, or how to give it a size. */
 export function ScanScaleStatus({ scene, shown, cardSteep }: ScanScaleStatusProps) {
   const t = useTranslation();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const measured = scene.units === 'mm' && shown[0] ? bounds(shown[0].outputPoints) : null;
   return (
     <div
@@ -32,12 +34,16 @@ export function ScanScaleStatus({ scene, shown, cardSteep }: ScanScaleStatusProp
       <CardStatusIcon ok={measured !== null} />
       {measured ? (
         <div className="flex flex-col gap-0.5 text-left">
-          <p className="text-sm font-semibold text-content">
+          <p
+            className="text-sm font-semibold text-content"
+            title={shown.length > 1 ? undefined : mmTitle(measured.w, measured.h)}
+          >
             {shown.length > 1
               ? t('scan.review.toolsFound', { count: shown.length })
               : t('binDesigner.cutouts.scanImport.resultSize', {
-                  width: round1(measured.w),
-                  depth: round1(measured.h),
+                  width: readoutValue(measured.w),
+                  depth: readoutValue(measured.h),
+                  unit: symbol,
                 })}
           </p>
           <p className="text-xs text-success">{t(measuredFromKey(scene))}</p>

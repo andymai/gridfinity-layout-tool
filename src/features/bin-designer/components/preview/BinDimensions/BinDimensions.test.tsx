@@ -63,23 +63,23 @@ describe('BinDimensions', () => {
   it('renders width, depth and height annotations', () => {
     renderDims();
     expect(screen.getAllByTestId('line').length).toBeGreaterThan(0);
-    expect(texts()).toEqual(expect.arrayContaining(['84mm', '126mm', '48.8mm']));
+    expect(texts()).toEqual(expect.arrayContaining(['84 mm', '126 mm', '48.8 mm']));
   });
 
   it('labels the height with the assembled total, not the bin body', () => {
     renderDims();
-    expect(texts()).toContain('48.8mm');
-    expect(texts()).not.toContain('42mm');
+    expect(texts()).toContain('48.8 mm');
+    expect(texts()).not.toContain('42 mm');
   });
 
   it('renders with fractional dimensions', () => {
     renderDims({ width: 2.5, depth: 3.5 });
-    expect(texts()).toEqual(expect.arrayContaining(['105mm', '147mm']));
+    expect(texts()).toEqual(expect.arrayContaining(['105 mm', '147 mm']));
   });
 
   it('uses the depth-axis pitch on a non-square grid', () => {
     renderDims({ gridUnitMmY: 21 });
-    expect(texts()).toContain('63mm');
+    expect(texts()).toContain('63 mm');
   });
 
   describe('collapsed', () => {
@@ -116,7 +116,7 @@ describe('BinDimensions', () => {
 
     it('still shows the total', () => {
       renderDims({ expanded: true });
-      expect(texts()).toContain('48.8mm');
+      expect(texts()).toContain('48.8 mm');
     });
 
     it('omits the label for a band too thin to fit one', () => {

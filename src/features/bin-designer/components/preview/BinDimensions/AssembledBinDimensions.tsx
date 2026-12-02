@@ -13,6 +13,7 @@
 
 import { useCallback } from 'react';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useAssembledHeight } from '@/features/bin-designer/hooks/useAssembledHeight';
 import {
   ASSEMBLED_SEGMENT_LABEL_KEYS,
@@ -41,15 +42,17 @@ export function AssembledBinDimensions({
   stackPitchLabel,
 }: AssembledBinDimensionsProps) {
   const t = useTranslation();
+  const { readoutValue, symbol } = useMeasureUnit();
   const { breakdown, expanded } = useAssembledHeight();
 
   const segmentLabel = useCallback(
     (segment: AssembledSegment) =>
       t('assembledHeight.segmentLabel', {
         label: t(ASSEMBLED_SEGMENT_LABEL_KEYS[segment.kind]),
-        mm: String(Math.round(segment.mm * 10) / 10),
+        value: readoutValue(segment.mm),
+        unit: symbol,
       }),
-    [t]
+    [t, readoutValue, symbol]
   );
 
   return (

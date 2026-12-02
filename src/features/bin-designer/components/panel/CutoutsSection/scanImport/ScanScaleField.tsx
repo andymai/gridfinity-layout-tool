@@ -1,9 +1,8 @@
 import { useEffect, useId, useMemo } from 'react';
 import { Input } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { scaleTargetMm, type ParsedScan } from './scanIngest';
-
-const round1 = (n: number): number => Math.round(n * 10) / 10;
 
 interface ScanScaleFieldProps {
   readonly svg: string;
@@ -18,6 +17,7 @@ interface ScanScaleFieldProps {
  */
 export function ScanScaleField({ svg, parsed, targetText, onChange }: ScanScaleFieldProps) {
   const t = useTranslation();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const fieldId = useId();
   // A Blob URL rather than a data: URL, which would re-encode a possibly
   // multi-MB SVG into a string on every render.
@@ -60,10 +60,14 @@ export function ScanScaleField({ svg, parsed, targetText, onChange }: ScanScaleF
           {t('binDesigner.cutouts.scanImport.scaleHelp')}
         </p>
         {targetMm !== null && (
-          <p className="text-xs text-content-secondary">
+          <p
+            className="text-xs text-content-secondary"
+            title={mmTitle(parsed.sized.width * factor, parsed.sized.depth * factor)}
+          >
             {t('binDesigner.cutouts.scanImport.resultSize', {
-              width: round1(parsed.sized.width * factor),
-              depth: round1(parsed.sized.depth * factor),
+              width: readoutValue(parsed.sized.width * factor),
+              depth: readoutValue(parsed.sized.depth * factor),
+              unit: symbol,
             })}
           </p>
         )}

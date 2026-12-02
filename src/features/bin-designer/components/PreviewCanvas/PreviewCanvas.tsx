@@ -75,6 +75,7 @@ import { describeBin, getStatusAnnouncement } from '../../utils/a11y';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 import { stackJunctionMm, stackPitchMm } from '@/shared/utils/heightUnits';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { hasDetachableFeet } from '@/features/bin-designer/types/base';
 import { planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
@@ -195,11 +196,6 @@ function DesignerKeyboard({
   return null;
 }
 
-/** Body height (stack pitch) rounded like the height dimension label. */
-function formatStackPitch(pitchMm: number): string {
-  return Number.isInteger(pitchMm) ? String(pitchMm) : pitchMm.toFixed(1);
-}
-
 export function PreviewCanvas(props: PreviewCanvasProps = {}) {
   const itemKind = useDisplayedDesigner((s) => s.itemKind);
   if (itemKind === 'assembly') return <WorkshopCanvas />;
@@ -211,6 +207,7 @@ function BinPreviewCanvas({
   canvasRole: role = 'live',
 }: PreviewCanvasProps = {}) {
   const t = useTranslation();
+  const { readoutValue, symbol } = useMeasureUnit();
   const isPreview = role === 'preview';
   const controlsRef = useRef<OrbitControlsType>(null);
   const invalidateRef = useRef<(() => void) | null>(null);
@@ -702,13 +699,14 @@ function BinPreviewCanvas({
                         stackPitchLabel={
                           params.base.stackingLip
                             ? t('stackSolver.overlayPitch', {
-                                pitch: formatStackPitch(
+                                pitch: readoutValue(
                                   stackPitchMm(
                                     height,
                                     params.heightUnitMm,
                                     stackJunctionMm(params.base.lowProfile)
                                   )
                                 ),
+                                unit: symbol,
                               })
                             : undefined
                         }

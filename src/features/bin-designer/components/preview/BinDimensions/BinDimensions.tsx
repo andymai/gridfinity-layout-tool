@@ -17,6 +17,7 @@ import { Line, Text } from '@react-three/drei';
 import { useMemo } from 'react';
 import type { AssembledSegment } from '@/shared/printSettings/assembledHeight';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { DimensionLine } from '@/shared/components/preview/DimensionLine';
 
 interface BinDimensionsProps {
@@ -70,13 +71,9 @@ const BAND_FONT_SCALE = 0.62;
  */
 const MIN_LABELLED_BAND_MM = FONT_SIZE * BAND_FONT_SCALE;
 
-/** Format mm for display: nearest 0.1, no trailing zeros. */
-function fmt(mm: number): string {
-  return String(Math.round(mm * 10) / 10);
-}
-
 /**
- * Dimension lines showing bin width, depth, and assembled height in mm.
+ * Dimension lines showing bin width, depth, and assembled height, in the unit
+ * the user measures in.
  * Matches the architectural drawing style from the layout planner.
  */
 export function BinDimensions({
@@ -91,6 +88,7 @@ export function BinDimensions({
   stackPitchLabel,
 }: BinDimensionsProps) {
   const colors = useThreeColors();
+  const { readout } = useMeasureUnit();
   // Y axis uses gridUnitMmY when set (non-square grid); otherwise equals X.
   const gridUnitMmYEff = gridUnitMmY ?? gridUnitMm;
   // Bin extents in mm (mesh is centered at origin)
@@ -121,7 +119,7 @@ export function BinDimensions({
         start: [-halfW, -halfD - OFFSET, 0] as [number, number, number],
         end: [halfW, -halfD - OFFSET, 0] as [number, number, number],
         labelPos: [0, -halfD - OFFSET - LABEL_GAP, 0] as [number, number, number],
-        label: `${widthMm}mm`,
+        label: readout(widthMm),
         endCaps: {
           left: [
             [-halfW, -halfD - OFFSET - END_CAP, 0],
@@ -138,7 +136,7 @@ export function BinDimensions({
         start: [-halfW - OFFSET, -halfD, 0] as [number, number, number],
         end: [-halfW - OFFSET, halfD, 0] as [number, number, number],
         labelPos: [-halfW - OFFSET - LABEL_GAP, 0, 0] as [number, number, number],
-        label: `${depthMm}mm`,
+        label: readout(depthMm),
         endCaps: {
           left: [
             [-halfW - OFFSET - END_CAP, -halfD, 0],
@@ -163,7 +161,7 @@ export function BinDimensions({
           halfD + OFFSET,
           expanded ? topZ + FONT_SIZE * 2.2 : (bottomZ + topZ) / 2,
         ] as [number, number, number],
-        label: `${fmt(totalMm)}mm`,
+        label: readout(totalMm),
         endCaps: {
           bottom: [
             [-halfW - OFFSET - END_CAP, halfD + OFFSET, bottomZ],
@@ -176,7 +174,7 @@ export function BinDimensions({
         },
       },
     };
-  }, [outerW, outerD, bottomZ, topZ, widthMm, depthMm, totalMm, expanded]);
+  }, [outerW, outerD, bottomZ, topZ, widthMm, depthMm, totalMm, expanded, readout]);
 
   /**
    * Interior boundary marks plus a label per band.

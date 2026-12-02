@@ -96,7 +96,7 @@ To measure:
 1. Click <Ui k="binDesigner.measure.short" /> in the toolbar. A bar opens at the top of the preview.
 2. In the bar, click <Ui k="binDesigner.measure.modePoints" /> or <Ui k="binDesigner.measure.modeThickness" />.
 3. Click a point on the model. For <Ui k="binDesigner.measure.modePoints" />, click a second point. You can drag to turn the model between the two clicks.
-4. Read the result in the bar, in millimeters.
+4. Read the result in the bar, in the unit that you measure in. To see the millimeters, point at it.
 
 In <Ui k="binDesigner.measure.modePoints" />, a point that you click snaps to a nearby corner or edge of the model. <Ui k="binDesigner.measure.modeThickness" /> measures from the exact spot that you click. For two points, the preview also shows the distance along X, Y and Z. A third click starts a new measurement.
 

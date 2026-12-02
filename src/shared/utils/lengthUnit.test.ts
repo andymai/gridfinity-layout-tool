@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatLength, fromMm, isLengthUnit, toMm } from './lengthUnit';
+import { formatLength, formatReadout, fromMm, isLengthUnit, toMm } from './lengthUnit';
 import { formatMm } from './format';
 
 describe('lengthUnit', () => {
@@ -29,5 +29,12 @@ describe('lengthUnit', () => {
     expect(isLengthUnit('cm')).toBe(true);
     expect(isLengthUnit('ft')).toBe(false);
     expect(isLengthUnit(undefined)).toBe(false);
+  });
+
+  it('rounds a readout to about a tenth of a millimetre in each unit', () => {
+    expect(formatReadout(81.14, 'mm')).toBe('81.1');
+    expect(formatReadout(84, 'mm')).toBe('84');
+    expect(formatReadout(81.14, 'cm')).toBe('8.11');
+    expect(formatReadout(81.14, 'in')).toBe('3.19');
   });
 });

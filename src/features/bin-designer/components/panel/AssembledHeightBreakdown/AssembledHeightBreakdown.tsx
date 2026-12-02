@@ -11,16 +11,13 @@
 import { Button } from '@/design-system';
 import { ChevronDownIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useAssembledHeight } from '@/features/bin-designer/hooks/useAssembledHeight';
 import { ASSEMBLED_SEGMENT_LABEL_KEYS } from '@/shared/printSettings/assembledHeight';
 
-/** Nearest 0.1mm, no trailing zeros — matches the drawer summary's formatting. */
-function fmt(mm: number): string {
-  return String(Math.round(mm * 10) / 10);
-}
-
 export function AssembledHeightBreakdown() {
   const t = useTranslation();
+  const { readout, readoutValue, symbol, mmTitle } = useMeasureUnit();
   const { breakdown, expanded, toggleExpanded, clearance } = useAssembledHeight();
 
   return (
@@ -39,7 +36,9 @@ export function AssembledHeightBreakdown() {
             className={`transition-transform ${expanded ? '' : '-rotate-90'}`}
           />
         </span>
-        <span className="tabular-nums text-content-secondary">{fmt(breakdown.totalMm)}mm</span>
+        <span className="tabular-nums text-content-secondary" title={mmTitle(breakdown.totalMm)}>
+          {readout(breakdown.totalMm)}
+        </span>
       </Button>
 
       {expanded && (
@@ -48,7 +47,9 @@ export function AssembledHeightBreakdown() {
             <div key={segment.kind}>
               <div className="flex items-baseline justify-between gap-2">
                 <dt>{t(ASSEMBLED_SEGMENT_LABEL_KEYS[segment.kind])}</dt>
-                <dd className="tabular-nums">{fmt(segment.mm)}mm</dd>
+                <dd className="tabular-nums" title={mmTitle(segment.mm)}>
+                  {readout(segment.mm)}
+                </dd>
               </div>
               {/* The plate row is the counter-intuitive one: it usually reads
                   0mm because the bin's base drops into the pockets. Say so, or
@@ -56,8 +57,9 @@ export function AssembledHeightBreakdown() {
               {segment.kind === 'baseplate' && breakdown.nestedMm > 0 && (
                 <p className="text-micro text-content-tertiary/70">
                   {t('assembledHeight.nestedNote', {
-                    plate: fmt(breakdown.baseplatePrintedMm),
-                    nested: fmt(breakdown.nestedMm),
+                    plate: readoutValue(breakdown.baseplatePrintedMm),
+                    nested: readoutValue(breakdown.nestedMm),
+                    unit: symbol,
                   })}
                 </p>
               )}
@@ -71,8 +73,11 @@ export function AssembledHeightBreakdown() {
           className={`pl-1 text-label ${clearance.fits ? 'text-content-tertiary' : 'text-warning'}`}
         >
           {clearance.fits
-            ? t('assembledHeight.fits', { slack: fmt(clearance.slackMm) })
-            : t('assembledHeight.overflows', { over: fmt(-clearance.slackMm) })}
+            ? t('assembledHeight.fits', { slack: readoutValue(clearance.slackMm), unit: symbol })
+            : t('assembledHeight.overflows', {
+                over: readoutValue(-clearance.slackMm),
+                unit: symbol,
+              })}
         </p>
       )}
     </div>

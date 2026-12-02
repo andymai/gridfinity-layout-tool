@@ -12,6 +12,7 @@
 
 import { Button, IconButton, XIcon } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import type { MeasureMode } from '@/features/bin-designer/types';
@@ -22,6 +23,7 @@ const MODES: readonly MeasureMode[] = ['points', 'thickness'];
 
 export function MeasureOverlay() {
   const t = useTranslation();
+  const { format, symbol, mmTitle } = useMeasureUnit();
   const { active, mode, points } = useDisplayedDesigner(
     useShallow((s) => ({
       active: s.ui.measure.active,
@@ -69,10 +71,16 @@ export function MeasureOverlay() {
         </div>
 
         {span ? (
-          <span className="tabular-nums select-text">
+          <span className="tabular-nums select-text" title={mmTitle(span.distance)}>
             {mode === 'thickness'
-              ? t('binDesigner.measure.thicknessValue', { mm: span.distance.toFixed(2) })
-              : t('binDesigner.measure.distanceValue', { mm: span.distance.toFixed(2) })}
+              ? t('binDesigner.measure.thicknessValue', {
+                  value: format(span.distance),
+                  unit: symbol,
+                })
+              : t('binDesigner.measure.distanceValue', {
+                  value: format(span.distance),
+                  unit: symbol,
+                })}
           </span>
         ) : (
           <span className="text-content-tertiary">
@@ -85,11 +93,15 @@ export function MeasureOverlay() {
         )}
 
         {span && mode === 'points' && (
-          <span className="hidden tabular-nums text-content-tertiary select-text sm:inline">
+          <span
+            className="hidden tabular-nums text-content-tertiary select-text sm:inline"
+            title={mmTitle(span.dx, span.dy, span.dz)}
+          >
             {t('binDesigner.measure.deltas', {
-              dx: span.dx.toFixed(2),
-              dy: span.dy.toFixed(2),
-              dz: span.dz.toFixed(2),
+              dx: format(span.dx),
+              dy: format(span.dy),
+              dz: format(span.dz),
+              unit: symbol,
             })}
           </span>
         )}

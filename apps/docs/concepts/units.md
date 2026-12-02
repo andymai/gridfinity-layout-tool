@@ -46,7 +46,7 @@ To turn your own drawer into grid units, type its size here:
 
 <DrawerCalculator />
 
-The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin measures 41.5 mm. That small gap lets the bin drop into a baseplate without force. The bin designer shows the room inside the walls on its <Ui k="binDesigner.interiorDimensions" /> line, as the width, the depth and the height in millimeters. The line counts no dividers, scoops or label tabs.
+The outer walls of a bin are 0.5 mm smaller than its cells, so a 1 × 1 bin measures 41.5 mm. That small gap lets the bin drop into a baseplate without force. The bin designer shows the room inside the walls on its <Ui k="binDesigner.interiorDimensions" /> line, as the width, the depth and the height in the unit that you measure in. The line counts no dividers, scoops or label tabs.
 
 ## Where you set the units
 
@@ -74,6 +74,8 @@ Grid sizes are always in grid units and height units. The sizes that you measure
 2. Under <Ui k="settings.measureUnit" />, pick <Ui k="settings.measureUnit.cm" /> or <Ui k="settings.measureUnit.in" />.
 
 The unit applies to the drawer height and the measured drawer size in the layout editor, and to the plate size in the baseplate generator. The size lines, the warnings and the size labels in the 3D views use it too. Other millimeter fields, such as the padding, stay in millimeters.
+
+In the bin designer, the unit applies to the sizes that you read. These are the bin and inside sizes, the compartment sizes, the 3D size lines, <Ui k="binDesigner.measure.short" /> and scanned tools. The fields that you type in stay in millimeters, so a size in another unit shows the millimeters when you point at it.
 
 ## Grids that are not 42 mm
 

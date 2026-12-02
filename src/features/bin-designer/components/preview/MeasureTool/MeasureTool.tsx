@@ -22,6 +22,7 @@ import { useThree } from '@react-three/fiber';
 import { Vector2, Vector3 } from 'three';
 import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import {
   useDisplayedDesigner,
   useGetDisplayed,
@@ -61,6 +62,7 @@ function toVector3(p: Vec3): Vector3 {
 
 export function MeasureTool() {
   const t = useTranslation();
+  const { format, symbol } = useMeasureUnit();
   const { camera, gl, size, invalidate, controls, raycaster } = useThree();
 
   const { active, mode, points } = useDisplayedDesigner(
@@ -347,14 +349,15 @@ export function MeasureTool() {
   const label =
     span &&
     (mode === 'thickness'
-      ? t('binDesigner.measure.thicknessValue', { mm: span.distance.toFixed(2) })
-      : t('binDesigner.measure.distanceValue', { mm: span.distance.toFixed(2) }));
+      ? t('binDesigner.measure.thicknessValue', { value: format(span.distance), unit: symbol })
+      : t('binDesigner.measure.distanceValue', { value: format(span.distance), unit: symbol }));
   const deltas =
     span && mode === 'points'
       ? t('binDesigner.measure.deltas', {
-          dx: span.dx.toFixed(2),
-          dy: span.dy.toFixed(2),
-          dz: span.dz.toFixed(2),
+          dx: format(span.dx),
+          dy: format(span.dy),
+          dz: format(span.dz),
+          unit: symbol,
         })
       : null;
 

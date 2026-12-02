@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { DimensionsSection } from './DimensionsSection';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/constants';
+import { useSettingsStore } from '@/core/store';
 
 describe('DimensionsSection', () => {
   beforeEach(() => {
@@ -107,5 +108,17 @@ describe('DimensionsSection', () => {
     });
     render(<DimensionsSection />);
     expect(screen.queryByText('Half-unit edge position')).not.toBeInTheDocument();
+  });
+
+  it('reads the sizes in the unit the user measures in, with the millimetres on hover', () => {
+    useSettingsStore.getState().updateSetting('measureUnit', 'cm');
+    try {
+      render(<DimensionsSection />);
+      const outer = screen.getByText('8.4 × 8.4 × 2.1 cm');
+      expect(outer).toHaveAttribute('title', '84 × 84 × 21 mm');
+      expect(screen.getByText('2.1 cm')).toHaveAttribute('title', '21 mm');
+    } finally {
+      useSettingsStore.getState().updateSetting('measureUnit', 'mm');
+    }
   });
 });

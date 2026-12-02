@@ -11,14 +11,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { Button, IconButton, SidePanel, Stepper } from '@/design-system';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { SubHeader, FieldLabel } from '@/shared/components/PanelText';
 import { ICON_PATHS } from '@/shared/constants/iconPaths';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { getCompartmentReadingOrder } from '@/features/bin-designer/utils/compartments';
-import {
-  compartmentCavityExact,
-  formatCompactMm,
-} from '@/features/bin-designer/utils/compartmentDimensions';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentRect, type CellRect } from '@/features/bin-designer/utils/bentoDraw';
 import {
   ANGLE_UI_MAX_DEG,
@@ -83,6 +81,7 @@ export function BentoDock({
   onDelete,
 }: BentoDockProps) {
   const t = useTranslation();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const { labelSpan, labelEnabled } = useDesignerStore(
     useShallow((s) => ({
       labelSpan: s.params.label.span === true,
@@ -219,10 +218,14 @@ export function BentoDock({
                       {row.label ||
                         t('binDesigner.bento.compartmentFallbackName', { number: row.number })}
                     </span>
-                    <span className="flex-shrink-0 tabular-nums text-micro text-content-tertiary">
-                      {t('binDesigner.bento.sizeMm', {
-                        w: formatCompactMm(row.widthMm),
-                        d: formatCompactMm(row.depthMm),
+                    <span
+                      className="flex-shrink-0 tabular-nums text-micro text-content-tertiary"
+                      title={mmTitle(row.widthMm, row.depthMm)}
+                    >
+                      {t('binDesigner.bento.sizePair', {
+                        w: readoutValue(row.widthMm),
+                        d: readoutValue(row.depthMm),
+                        unit: symbol,
                       })}
                     </span>
                   </Button>

@@ -8,10 +8,9 @@
  */
 
 import { useMemo } from 'react';
-import {
-  compartmentCavityExact,
-  formatCompactMm,
-} from '@/features/bin-designer/utils/compartmentDimensions';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
+import { formatReadout } from '@/shared/utils/lengthUnit';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 
 export interface CompartmentSizeOverlayProps {
@@ -35,6 +34,7 @@ export function CompartmentSizeOverlay({
   boxHeightPx,
 }: CompartmentSizeOverlayProps) {
   const { cols, rows } = compartments;
+  const { unit } = useMeasureUnit();
 
   const labels = useMemo(() => {
     const seen = new Set<number>();
@@ -59,12 +59,12 @@ export function CompartmentSizeOverlay({
         left: (centreCol / cols) * 100,
         // Row 0 is the front (bottom of the UI), so top% counts down from 100.
         top: (1 - centreRow / rows) * 100,
-        text: `${formatCompactMm(cavity.width)} × ${formatCompactMm(cavity.depth)}`,
+        text: `${formatReadout(cavity.width, unit)} × ${formatReadout(cavity.depth, unit)}`,
       });
     }
 
     return out;
-  }, [compartments, interiorW, interiorD, boxWidthPx, boxHeightPx, cols, rows]);
+  }, [compartments, interiorW, interiorD, boxWidthPx, boxHeightPx, cols, rows, unit]);
 
   if (labels.length === 0) return null;
 
