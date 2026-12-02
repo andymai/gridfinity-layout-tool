@@ -1,8 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SceneTrace } from '@/shared/scanTrace';
+import type * as ScanFlow from './scanFlow';
 import type { ServerStep } from './serverTrace';
-import { comparedTrace, useServerSharpen, type SharpenInput } from './useServerSharpen';
+import { toolsGained, useServerSharpen, type SharpenInput } from './useServerSharpen';
 
 const mocks = vi.hoisted(() => ({
   sharpen: vi.fn(),
@@ -12,7 +13,10 @@ const mocks = vi.hoisted(() => ({
   setAnswer: vi.fn(),
 }));
 
-vi.mock('./scanFlow', () => ({ sharpenOnServer: mocks.sharpen }));
+vi.mock('./scanFlow', async (importOriginal) => ({
+  ...(await importOriginal<typeof ScanFlow>()),
+  sharpenOnServer: mocks.sharpen,
+}));
 vi.mock('./serverTraceConsent', () => ({
   serverTraceAllowed: () => (mocks.once ? Promise.resolve(true) : mocks.allowed()),
   serverTraceUnasked: mocks.unasked,
@@ -274,20 +278,29 @@ describe('useServerSharpen', () => {
   });
 });
 
-describe('comparedTrace', () => {
-  const device = trace();
-  const served = trace();
-
-  it("shows the device's trace beside the server's", () => {
-    expect(comparedTrace({ scene: served, device, served })).toBe(device);
+describe('toolsGained', () => {
+  const tool = (x: number) => {
+    const points = [
+      { x, y: 0 },
+      { x: x + 5, y: 0 },
+      { x: x + 5, y: 5 },
+      { x, y: 5 },
+    ];
+    return { imagePoints: points, outputPoints: points };
+  };
+  const withTools = (count: number): SceneTrace => ({
+    ...trace(),
+    shapes: Array.from({ length: count }, (_, i) => tool(i * 10)),
   });
 
-  it("shows the server's trace behind the reader's edit", () => {
-    expect(comparedTrace({ scene: trace(), device, served })).toBe(served);
+  it('counts the tools the server found beyond the device, or short of it', () => {
+    expect(toolsGained(withTools(2), withTools(5), false)).toBe(3);
+    expect(toolsGained(withTools(4), withTools(3), false)).toBe(-1);
   });
 
-  it('has nothing to show before the server comes, or when it traced the photo alone', () => {
-    expect(comparedTrace({ scene: device, device, served: null })).toBeNull();
-    expect(comparedTrace({ scene: served, device: served, served })).toBeNull();
+  it('has nothing to count before the server comes, or when it traced the photo alone', () => {
+    const served = withTools(3);
+    expect(toolsGained(withTools(2), null, false)).toBeNull();
+    expect(toolsGained(served, served, false)).toBeNull();
   });
 });

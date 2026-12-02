@@ -121,25 +121,23 @@ describe('TraceView', () => {
     await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
   });
 
-  it('starts each new photo with Compare off', async () => {
+  it("starts each new photo on the server's side, whatever side the last one kept", async () => {
     let photos = 0;
     URL.createObjectURL = vi.fn(() => `blob:photo-${++photos}`);
     server.allowed.mockResolvedValue(true);
     server.sharpen.mockResolvedValue({ ...SCENE, shapes: [box(12, 12, 48, 38)] });
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
-    // The dialog draws in a portal, outside the render container.
-    const outlines = () => document.querySelectorAll('svg path[fill-rule]').length;
+    const side = (name: 'device' | 'server') =>
+      screen.getByRole('radio', { name: `scan.serverTrace.side.${name}` });
 
     choosePhoto();
-    const compare = await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
-    const served = outlines();
-    fireEvent.click(compare);
-    expect(outlines()).not.toBe(served);
+    await waitFor(() => expect(side('server')).toBeChecked());
+    fireEvent.click(side('device'));
+    expect(side('device')).toBeChecked();
 
     choosePhoto();
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(2));
-    await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
-    expect(outlines()).toBe(served);
+    await waitFor(() => expect(side('server')).toBeChecked());
   });
 
   it('says where the photo goes', () => {

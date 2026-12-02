@@ -13,6 +13,8 @@ interface TraceCanvasProps {
   readonly scene: SceneTrace;
   readonly shapes: readonly SceneShape[];
   readonly keepHoles: boolean;
+  /** Whose trace the tools are, so a change of side moves the outlines. */
+  readonly side?: string;
   readonly mode: TraceMode;
   readonly region: readonly Point[] | null;
   /** Ruler ends or paper corners being placed, in image pixels. */
@@ -57,6 +59,7 @@ export function TraceCanvas({
   scene,
   shapes,
   keepHoles,
+  side,
   mode,
   region,
   marks,
@@ -229,6 +232,7 @@ export function TraceCanvas({
           scene={scene}
           shapes={shapes}
           keepHoles={keepHoles}
+          side={side}
           badgeRadius={BADGE_PX / view.scale}
         />
         {overlay}

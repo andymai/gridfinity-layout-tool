@@ -84,8 +84,6 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
-  // Compare belongs to one photo, so a new photo starts with it off.
-  const [comparedPhoto, setComparedPhoto] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const leaveMode = () => {
@@ -127,7 +125,6 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   }, [marking]);
 
   const { scene, photo } = session;
-  const comparing = photo !== null && comparedPhoto === photo.url;
   const busy = session.working || session.loading;
   const count = session.shapes.length;
   const svg = mode === 'tap' ? session.traced() : null;
@@ -168,7 +165,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               key={photo.url}
               photo={photo}
               scene={scene}
-              shapes={(comparing && session.other) || session.shapes}
+              shapes={session.shapes}
+              side={session.fromServer ? 'server' : 'device'}
               keepHoles={session.keepHoles}
               mode={mode}
               region={session.region}
@@ -195,10 +193,10 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
           {photo && scene && !session.loading && (
             <ServerTraceStatus
               state={session.sharpen}
-              comparing={comparing}
-              onCompare={(holding) => setComparedPhoto(holding ? photo.url : null)}
-              canCompare={session.other !== null}
               onServer={session.fromServer}
+              canSwitch={session.canSwitch}
+              onSwitch={session.switchSide}
+              gained={session.gained}
               onOffer={session.answerOffer}
               onKeep={session.keepDevice}
               onRetry={session.retrySharpen}

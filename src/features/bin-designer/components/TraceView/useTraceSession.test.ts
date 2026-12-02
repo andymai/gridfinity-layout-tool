@@ -334,10 +334,11 @@ describe('useTraceSession with the server trace', () => {
       expect.any(Function),
       expect.any(AbortSignal)
     );
-    expect(result.current.other).toHaveLength(2);
+    expect(result.current.canSwitch).toBe(true);
+    expect(result.current.gained).toBe(-1);
   });
 
-  it("keeps an edit made before the server's trace comes, with that trace behind Compare", async () => {
+  it("keeps an edit made before the server's trace comes, with that trace on the other side", async () => {
     const finish = held();
     const { result } = await loaded();
     act(() => result.current.remove(0));
@@ -347,7 +348,26 @@ describe('useTraceSession with the server trace', () => {
     expect(result.current.fromServer).toBe(false);
     expect(result.current.scene?.shapes).toHaveLength(1);
     expect(result.current.scene?.shapes[0]).toBe(TOOLS[1]);
-    expect(result.current.other).toHaveLength(1);
+    expect(result.current.canSwitch).toBe(true);
+  });
+
+  it("keeps each side's edits through a switch", async () => {
+    const finish = held();
+    const { result } = await loaded();
+    act(() => result.current.remove(0));
+    await finish(SERVED);
+
+    act(() => result.current.switchSide());
+    expect(result.current.fromServer).toBe(true);
+    expect(result.current.scene?.shapes).toEqual(SERVED.shapes);
+    act(() => result.current.remove(0));
+    expect(result.current.scene?.shapes).toHaveLength(0);
+
+    act(() => result.current.switchSide());
+    expect(result.current.fromServer).toBe(false);
+    expect(result.current.scene?.shapes).toEqual([TOOLS[1]]);
+    act(() => result.current.switchSide());
+    expect(result.current.scene?.shapes).toHaveLength(0);
   });
 
   it('takes a sensitivity change as an edit on the device, which undo takes back', async () => {
@@ -360,7 +380,7 @@ describe('useTraceSession with the server trace', () => {
 
     expect(mockSharpen).toHaveBeenCalledTimes(1);
     expect(result.current.fromServer).toBe(false);
-    expect(result.current.other).toHaveLength(1);
+    expect(result.current.canSwitch).toBe(true);
 
     act(() => result.current.undo());
     expect(result.current.fromServer).toBe(true);
@@ -406,8 +426,8 @@ describe('useTraceSession with the server trace', () => {
 
     expect(result.current.fromServer).toBe(true);
     expect(result.current.scene?.shapes).toHaveLength(1);
-    expect(result.current.other).toHaveLength(2);
-    // The status line shows that trace again, with Compare.
+    expect(result.current.canSwitch).toBe(true);
+    // The status line shows that trace again, with the switch.
     expect(result.current.sharpen.stage).toBe('done');
   });
 

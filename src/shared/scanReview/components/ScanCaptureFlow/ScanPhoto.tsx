@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { ImageDataLike, Point, SceneShape, SceneTrace } from '@/shared/scanTrace';
@@ -10,10 +10,12 @@ import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 export interface ScanPhotoTrace {
   readonly scene: SceneTrace;
   readonly shapes: readonly SceneShape[];
-  /** The other trace's tools, for Compare; null when there is none. */
-  readonly other: readonly SceneShape[] | null;
   readonly keepHoles: boolean;
   readonly onServer: boolean;
+  /** The other side's trace is there to switch to. */
+  readonly canSwitch: boolean;
+  /** How many more tools the server found than the device; null before it comes. */
+  readonly gained: number | null;
   readonly redrawing: boolean;
 }
 
@@ -28,6 +30,7 @@ interface ScanPhotoProps {
   readonly onOffer?: (answer: OfferAnswer) => void;
   readonly onKeep?: () => void;
   readonly onRetry?: () => void;
+  readonly onSwitch?: () => void;
 }
 
 /** The scan's photo with its outlines and the server's live trace, under the server's status line. */
@@ -40,10 +43,10 @@ export function ScanPhoto({
   onOffer,
   onKeep,
   onRetry,
+  onSwitch,
 }: ScanPhotoProps) {
   const t = useTranslation();
   const box = useRef<HTMLDivElement | null>(null);
-  const [comparing, setComparing] = useState(false);
 
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = box.current?.getBoundingClientRect();
@@ -57,10 +60,10 @@ export function ScanPhoto({
     <div className="flex w-full flex-col items-start gap-2">
       <ServerTraceStatus
         state={sharpen}
-        comparing={comparing}
-        onCompare={setComparing}
-        canCompare={(trace?.other ?? null) !== null}
         onServer={trace?.onServer ?? false}
+        canSwitch={trace?.canSwitch ?? false}
+        onSwitch={onSwitch}
+        gained={trace?.gained ?? null}
         onOffer={onOffer}
         onKeep={onKeep}
         onRetry={onRetry}
@@ -83,8 +86,9 @@ export function ScanPhoto({
           <ScanOverlay
             image={image}
             scene={trace.scene}
-            shapes={(comparing && trace.other) || trace.shapes}
+            shapes={trace.shapes}
             keepHoles={trace.keepHoles}
+            side={trace.onServer ? 'server' : 'device'}
             sheet={reference?.kind === 'paper' ? reference.paper.corners : undefined}
           />
         )}

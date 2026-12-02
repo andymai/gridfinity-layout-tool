@@ -7,6 +7,7 @@ import {
   runAfterUndo,
   servedOnSheet,
   snapshotOf,
+  switchSide,
   undone,
   withServed,
   withSheetResized,
@@ -50,17 +51,17 @@ describe('withServed', () => {
     expect(next).toMatchObject({ kind: 'review', scene: served, served, fromServer: true });
   });
 
-  it("keeps the reader's edit, with the server's trace behind Compare", () => {
+  it("keeps the reader's edit, with the server's trace on the other side", () => {
     const review = reviewOf(PHOTO, trace(), true);
     const edited = { ...review, scene: trace() };
     const served = trace();
 
     const next = withServed(edited, served);
 
-    expect(next).toMatchObject({ scene: edited.scene, served, fromServer: false });
+    expect(next).toMatchObject({ scene: edited.scene, served, parked: served, fromServer: false });
   });
 
-  it('waits behind Compare while a redraw is under way', () => {
+  it('waits on the other side while a redraw is under way', () => {
     const review = { ...reviewOf(PHOTO, trace(), true), resegmenting: true };
     const next = withServed(review, trace());
     expect(next).toMatchObject({ scene: review.scene, fromServer: false });
@@ -191,6 +192,60 @@ describe('undone', () => {
     expect(detected).toHaveBeenLastCalledWith({ paper: 'a4' });
     expect(back.device).toBe(back.scene);
     expect(back.served?.reference).toBe(SHEET);
+  });
+});
+
+describe('switchSide', () => {
+  const served = trace();
+  const shown = () =>
+    withServed(reviewOf(PHOTO, trace(), true), served) as ReturnType<typeof reviewOf>;
+
+  it('puts the other side on screen with its edits, and parks the side it replaces', () => {
+    const onServer = shown();
+    expect(onServer).toMatchObject({ scene: served, fromServer: true });
+
+    const onDevice = switchSide(onServer);
+    expect(onDevice).toMatchObject({
+      scene: onServer.device,
+      parked: served,
+      fromServer: false,
+      chosen: true,
+    });
+
+    const edited = { ...onDevice, scene: trace() };
+    expect(switchSide(edited)).toMatchObject({
+      scene: served,
+      parked: edited.scene,
+      fromServer: true,
+    });
+  });
+
+  it('switches nothing without another side, or while a redraw is under way', () => {
+    const alone = reviewOf(PHOTO, trace(), true);
+    expect(switchSide(alone)).toBe(alone);
+    const redrawing = { ...shown(), resegmenting: true };
+    expect(switchSide(redrawing)).toBe(redrawing);
+  });
+
+  it('keeps a picked side on screen when a redraw ends', () => {
+    const picked = { ...switchSide(shown()), resegmenting: true };
+    expect(idle(picked)).toMatchObject({ scene: picked.device, fromServer: false });
+  });
+
+  it("undoes an edit back onto its own side, keeping the other side's trace as it is now", () => {
+    const onDevice = switchSide(shown());
+    const edited = { ...onDevice, scene: trace(), previous: snapshotOf(onDevice, null) };
+    const onServer = switchSide(edited);
+
+    const back = undone(onServer, edited.previous, {});
+
+    expect(back).toMatchObject({ scene: onDevice.scene, parked: served, fromServer: false });
+  });
+
+  it('keeps an untouched side the same trace as its original through a sheet change', () => {
+    const resized = withSheetResized(switchSide(shown()), { paper: 'a4' });
+    expect(resized.parked).toBe(resized.served);
+    expect(resized.scene).toBe(resized.device);
   });
 });
 
