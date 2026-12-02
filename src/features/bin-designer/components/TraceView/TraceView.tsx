@@ -285,7 +285,10 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onSetLength={(index, lengthMm) => {
                 const tool = session.shapes.at(index);
                 const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
-                if (scale) session.setScale(scale);
+                if (!scale) return;
+                // Adding stays off while a ruler, paper or region is being marked.
+                leaveMode();
+                session.setScale(scale);
               }}
             />
           )}

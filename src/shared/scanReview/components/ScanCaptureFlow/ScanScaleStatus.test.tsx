@@ -123,4 +123,19 @@ describe('ScanScaleStatus', () => {
     );
     expect(screen.queryByRole('button', { name: 'scan.review.setLength' })).toBeNull();
   });
+
+  it('closes the length field when the one tool on screen is another tool', () => {
+    const other: SceneShape = { imagePoints: [...points], outputPoints: [...points] };
+    const { rerender } = render(
+      <ScanScaleStatus scene={scene({})} shown={[TOOL]} cardSteep={false} onSetLength={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
+    expect(screen.getByLabelText('scan.review.lengthLabel')).toBeInTheDocument();
+
+    // The other side's trace found its own tool, so a length typed for the first is not for it.
+    rerender(
+      <ScanScaleStatus scene={scene({})} shown={[other]} cardSteep={false} onSetLength={vi.fn()} />
+    );
+    expect(screen.queryByLabelText('scan.review.lengthLabel')).toBeNull();
+  });
 });

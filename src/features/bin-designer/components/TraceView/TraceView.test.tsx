@@ -221,6 +221,24 @@ describe('TraceView', () => {
     expect(svg).toContain('<path d="M0 0 L120 0 L120 90 L0 90 Z"/>');
   });
 
+  it('leaves a marking mode when a tool length sets the scale, so the tools can be added', async () => {
+    render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    choosePhoto();
+    await screen.findAllByText('scan.review.toolLabel');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
+
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[0]);
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '120' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('binDesigner.cutouts.traceView.addMany')).toBeEnabled()
+    );
+    expect(screen.queryByLabelText('binDesigner.cutouts.traceView.ruler.length')).toBeNull();
+  });
+
   it('offers to clean up the outlines once the photo has a scale', async () => {
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     choosePhoto();

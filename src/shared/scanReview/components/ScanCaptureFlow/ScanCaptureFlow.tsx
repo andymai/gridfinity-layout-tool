@@ -26,7 +26,6 @@ import {
   imageDataFromCanvas,
   preloadSegmenter,
   cardPerspectiveSkew,
-  toolLengthReference,
   STEEP_CARD_SKEW,
   type Point,
 } from '@/shared/scanTrace';
@@ -39,12 +38,10 @@ import {
   ScanToolList,
   usePointedTool,
   shownPaperChoice,
-  shownShapes,
   svgFromShapes,
   traceAll,
   traceTap,
   visibleShapes,
-  withoutShape,
   withPaperChoice,
   type CardSizeMm,
   type PaperChoice,
@@ -57,6 +54,7 @@ import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWa
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
+import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
 import {
   busy,
@@ -228,39 +226,11 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     );
   }, [status, cardSize, paper, search]);
 
-  // `index` counts the tools on screen, judged as the list judges them.
-  const handleRemove = useCallback(
-    (index: number) => {
-      setStatus((prev) => {
-        if (prev.kind !== 'review' || busy(prev)) return prev;
-        const rectified = shownScene(prev, cardSize);
-        const listed = shownShapes(rectified.shapes, keepHoles, rectified.units);
-        const at = listed.at(index);
-        const gone = at && prev.scene.shapes[at.index];
-        if (listed.length < 2 || !gone) return prev;
-        return {
-          ...prev,
-          scene: { ...prev.scene, shapes: withoutShape(prev.scene.shapes, gone) },
-          previous: snapshotOf(prev, paper),
-        };
-      });
-    },
-    [keepHoles, cardSize, paper]
-  );
-
-  // The reader knows how long one tool is: a ruler along it sizes every tool.
-  const handleSetLength = useCallback(
-    (index: number, lengthMm: number) => {
-      setStatus((prev) => {
-        if (prev.kind !== 'review' || busy(prev)) return prev;
-        const rectified = shownScene(prev, cardSize);
-        const at = shownShapes(rectified.shapes, keepHoles, rectified.units).at(index);
-        const tool = at && prev.scene.shapes[at.index];
-        const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
-        return scale ? { ...prev, scale, previous: snapshotOf(prev, paper, 'scale') } : prev;
-      });
-    },
-    [keepHoles, cardSize, paper]
+  const { remove: handleRemove, setLength: handleSetLength } = useListEdits(
+    setStatus,
+    cardSize,
+    keepHoles,
+    paper
   );
 
   // A change of the paper choice is undone with the outlines it replaced.

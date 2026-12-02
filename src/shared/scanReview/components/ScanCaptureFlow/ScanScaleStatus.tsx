@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
+import type { Point, SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { toolSize } from '../../scanFlow';
 import { ToolLengthField } from '../ToolLengthField';
 import { CardStatusIcon } from './ScanCaptureGuide';
@@ -40,7 +40,11 @@ export function ScanScaleStatus({
 }: ScanScaleStatusProps) {
   const t = useTranslation();
   const { readoutValue, symbol, mmTitle } = useMeasureUnit();
-  const [editing, setEditing] = useState(false);
+  // Held by the tool's outline: the other side's trace, or a redraw, closes the field.
+  const [editingOutline, setEditingOutline] = useState<readonly Point[] | null>(null);
+  const editing = editingOutline !== null && editingOutline === shown[0]?.imagePoints;
+  const setEditing = (open: boolean) =>
+    setEditingOutline(open ? (shown[0]?.imagePoints ?? null) : null);
   const measured = scene.units === 'mm' && shown[0] ? toolSize(shown[0].outputPoints) : null;
   // With several tools, each row of the list sets its own.
   const lengthOf = shown.length === 1 && onSetLength ? onSetLength : null;

@@ -201,4 +201,19 @@ describe('ScanToolList', () => {
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(onSetLength).not.toHaveBeenCalled();
   });
+
+  it('keeps a length being typed when a tool above it goes', () => {
+    const [first, second] = [box(120, 30), box(40, 12)];
+    const { rerender } = render(
+      <ScanToolList shapes={[first, second]} units="mm" onRemove={vi.fn()} onSetLength={vi.fn()} />
+    );
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[1]);
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '33' },
+    });
+    rerender(
+      <ScanToolList shapes={[second]} units="mm" onRemove={vi.fn()} onSetLength={vi.fn()} />
+    );
+    expect(screen.getByLabelText('scan.review.lengthLabel')).toHaveValue('33');
+  });
 });
