@@ -131,11 +131,16 @@ export function sendAskTrace(trace: AskTrace): void {
       docs_ask_tool_calls: g.toolCalls.map((call) => call.name),
     });
   }
+  // No generation of this request follows a round that waits for the browser or that ends the turn early.
+  const unread = toolMessages(trace.generations.at(-1));
   send('$ai_trace', trace.sessionId, {
     ...shared,
     $ai_span_name: 'docs-ask',
     $ai_input_state: { question: trace.question, page: trace.page, locale: trace.locale },
-    $ai_output_state: { answer: trace.answer },
+    $ai_output_state: {
+      answer: trace.answer,
+      ...(unread.length > 0 ? { toolResults: unread } : {}),
+    },
     $ai_latency: trace.latencySeconds,
     $ai_is_error: trace.error !== null,
     ...(trace.error === null ? {} : { $ai_error: trace.error }),

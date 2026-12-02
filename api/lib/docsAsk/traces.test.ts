@@ -139,6 +139,30 @@ describe('Ask AI traces', () => {
     ]);
   });
 
+  it('puts the results that no later round of the request read on the trace', () => {
+    const round = trace.generations[0];
+    const waits = {
+      ...round,
+      text: '',
+      toolCalls: [
+        {
+          name: 'drawer_fit',
+          input: {},
+          result: { content: 'Drawer: 400 x 300 mm.', isError: false },
+        },
+        { name: 'read_my_layout', input: {} },
+      ],
+    };
+    sendAskTrace({ ...trace, answer: '', generations: [waits] });
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({
+      answer: '',
+      toolResults: [{ role: 'tool', content: 'drawer_fit\nDrawer: 400 x 300 mm.' }],
+    });
+    bodies.length = 0;
+    sendAskTrace(trace);
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({ answer: 'Layers stack bins.' });
+  });
+
   it('names a page that a round read, and leaves out its text', () => {
     const round = trace.generations[0];
     const read = (result: { content: string; isError: boolean }): AskTrace['generations'] => [
