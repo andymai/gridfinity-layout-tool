@@ -147,7 +147,7 @@ export function ServerTraceStatus({
   return (
     <div
       className={cn(
-        'pointer-events-auto flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-2xl',
+        'pointer-events-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-2 rounded-2xl',
         'border border-stroke-subtle',
         'bg-surface/90 px-3 py-1.5 text-xs text-content shadow-sm backdrop-blur',
         'motion-safe:animate-fade-in',
@@ -183,6 +183,7 @@ export function ServerTraceStatus({
       {state.stage === 'done' && canSwitch && onSwitch && (
         <SegmentedControl
           size="sm"
+          className="shrink-0"
           value={onServer ? 'server' : 'device'}
           onChange={(side) => {
             if (side !== (onServer ? 'server' : 'device')) onSwitch();
