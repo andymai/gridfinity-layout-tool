@@ -18,6 +18,7 @@ sources:
   - src/shared/utils/hingeLidPlan.ts
   - src/shared/utils/lipGapPlan.ts
   - src/shared/utils/magnetDiameter.ts
+  - src/features/bin-designer/hooks/useExport.ts
 ---
 
 # Lids
@@ -156,6 +157,12 @@ The lid sweeps across the whole top of the bin, so dividers, label tabs or a sco
 Under <Ui k="binDesigner.lid.hinge.catch" />, pick <Ui k="binDesigner.lid.hinge.catch.magnets" />. Or make <Ui k="binDesigner.lid.extraHeight" /> lower.
 
 On a tall lid, the snap catch can't clear the rim as the lid opens. The bin designer then builds the lid without the catch, and the compatibility notes tell you.
+
+### The lid is too large for your print bed
+
+Make the bin small enough that its lid fits the bed, or cut the lid in your slicer.
+
+The bin designer splits a bin that is too large, but it never splits the lid. The export gives you the lid as one part, next to the bin pieces. A long, narrow lid can also fit when you turn it across the bed in your slicer. [Fitting the print bed](../concepts/print-bed-fit#when-a-bin-is-too-large) explains how a bin splits.
 
 ## Next steps
 
