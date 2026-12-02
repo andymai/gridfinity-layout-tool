@@ -4717,7 +4717,7 @@
   "settings.search.keywords.layout": "cajón, dimensiones, unidad de cuadrícula, cama de impresión, ancho, profundidad, altura",
   "settings.search.keywords.motion": "animación, transiciones, accesibilidad, vídeo, reproducción automática, clips",
   "settings.search.keywords.print": "filamento, boquilla, relleno, altura de capa, coste, material",
-  "settings.search.keywords.privacy": "analítica, telemetría, seguimiento, datos, fotos, escaneo, trazado, servidor GPU",
+  "settings.search.keywords.privacy": "analítica, telemetría, seguimiento, datos, fotos, escaneo, trazado, trazar, servidor GPU",
   "settings.search.keywords.stl": "Printables, MakerWorld, Thangs, búsqueda de modelos",
   "settings.search.keywords.storageDanger": "borrar datos, restablecer, eliminar",
   "settings.search.keywords.theme": "oscuro, claro, sistema, esquema de color",

@@ -147,7 +147,7 @@ The <Ui k="settings.helpImprove" /> switch doesn't stop these counts, because th
 
 ## Tool photos
 
-Unless you allow <Ui k="settings.serverTrace" />, this browser traces your tool photos, and the photos stay on your device.
+This browser traces your tool photos first, every time. Unless you allow <Ui k="settings.serverTrace" />, the photos stay on your device.
 
 **<Ui k="settings.serverTrace" />** sends each tool photo to our GPU server, as [Trace a photo](../cutouts/photo-trace#sharper-outlines-from-our-gpu-server) explains. The server runs on Modal, a GPU cloud company based in the United States. Nothing goes until you allow it: the first scan in this browser asks before it sends a photo. After you allow it, a scan also wakes the server when it opens, without a photo, so that the server is ready.
 

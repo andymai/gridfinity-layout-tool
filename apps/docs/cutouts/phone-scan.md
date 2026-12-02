@@ -175,7 +175,7 @@ The outline goes from the phone to the computer through the server of the Layout
 
 Connect the phone to the internet again. Then tap <Ui k="scan.retake" /> and take the photo again.
 
-The phone keeps the photo and makes the outline by itself. Only the outline goes over the connection, so a lost connection stops it at the last step.
+The phone makes the outline by itself, and with our GPU server when you allow it. Only the outline goes over the connection to the computer, so a lost connection stops it at the last step.
 
 ### The cutout is the wrong size
 

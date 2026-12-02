@@ -1,6 +1,7 @@
 import type * as DesignSystem from '@/design-system';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
 import { PrivacyTab } from './PrivacyTab';
 
 const mockUpdateSetting = vi.hoisted(() => vi.fn());
@@ -35,16 +36,25 @@ vi.mock('@/design-system', async (importActual) => {
   };
 });
 
-const trace = vi.hoisted(() => ({
-  answer: null as 'allowed' | 'declined' | null,
-  door: false as boolean | null,
-  setAnswer: vi.fn(),
-}));
-vi.mock('@/shared/scanReview/serverTraceConsent', () => ({
-  useServerTrace: (selector: (state: typeof trace) => unknown) => selector(trace),
-  checkServerTraceDoor: () => Promise.resolve(trace.door),
-}));
-
+const trace = vi.hoisted(() => ({ door: false }));
+vi.mock('@/shared/scanReview/serverTraceConsent', async () => {
+  const { create } = await import('zustand');
+  type Answer = 'allowed' | 'declined' | null;
+  const useServerTrace = create<{
+    answer: Answer;
+    door: boolean | null;
+    setAnswer: (answer: Answer) => void;
+  }>((set) => ({ answer: null, door: null, setAnswer: (answer) => set({ answer }) }));
+  return {
+    useServerTrace,
+    // As in production, the door's answer reaches the store after a round trip.
+    checkServerTraceDoor: async () => {
+      await Promise.resolve();
+      useServerTrace.setState({ door: trace.door });
+      return trace.door;
+    },
+  };
+});
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
   optInAnalytics: mockOptIn,
@@ -63,36 +73,39 @@ describe('PrivacyTab', () => {
     mockPruneAnalytics.mockClear();
     mockIsTrackingOptOut.mockReturnValue(false);
     mockState.analyticsEnabled = true;
-    trace.answer = null;
     trace.door = false;
-    trace.setAnswer.mockClear();
+    useServerTrace.setState({ answer: null, door: null });
   });
 
   describe('server trace', () => {
     const serverSwitch = () => screen.queryByRole('switch', { name: 'settings.serverTrace' });
 
-    it('shows no switch while the trace server is off and no yes is kept', () => {
+    it('shows no switch while the trace server is off and no yes is kept', async () => {
       render(<PrivacyTab />);
+      await act(async () => {});
+      expect(useServerTrace.getState().door).toBe(false);
       expect(serverSwitch()).not.toBeInTheDocument();
     });
 
-    it('turns server tracing on and off while the trace server is on', () => {
+    it('shows the switch once the server answers, and keeps the answer it sets', async () => {
       trace.door = true;
-      const { rerender } = render(<PrivacyTab />);
-      expect(serverSwitch()).not.toBeChecked();
-      fireEvent.click(serverSwitch() as HTMLElement);
-      expect(trace.setAnswer).toHaveBeenLastCalledWith('allowed');
+      render(<PrivacyTab />);
+      const toggle = await screen.findByRole('switch', { name: 'settings.serverTrace' });
+      expect(toggle).not.toBeChecked();
 
-      trace.answer = 'allowed';
-      rerender(<PrivacyTab />);
+      fireEvent.click(toggle);
+      expect(useServerTrace.getState().answer).toBe('allowed');
       expect(serverSwitch()).toBeChecked();
-      fireEvent.click(serverSwitch() as HTMLElement);
-      expect(trace.setAnswer).toHaveBeenLastCalledWith('declined');
+
+      fireEvent.click(toggle);
+      expect(useServerTrace.getState().answer).toBe('declined');
+      expect(serverSwitch()).not.toBeChecked();
     });
 
-    it('keeps the switch while a yes is kept, so it can always be turned off', () => {
-      trace.answer = 'allowed';
+    it('keeps the switch while a yes is kept, so it can always be turned off', async () => {
+      useServerTrace.setState({ answer: 'allowed' });
       render(<PrivacyTab />);
+      await act(async () => {});
       expect(serverSwitch()).toBeChecked();
     });
   });
