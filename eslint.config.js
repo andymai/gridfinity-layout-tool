@@ -5,8 +5,7 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 // oxlint (.oxlintrc.json) runs every other lint rule. This one stays in ESLint
 // because it reads TypeScript types: it accepts a literal whose contextual type
 // is a string-literal union, such as `handleAlign('left')`, and oxlint gives JS
-// plugins no type information. In `jsx-only` mode only JSX can hold a reported
-// literal, so ESLint reads only .tsx files.
+// plugins no type information.
 
 // i18next@6.1.5 anchors each words.exclude entry as a raw `^…$` regex source, so
 // literal metacharacters (+, ., $, ~) must be escaped to match the intended text
@@ -38,7 +37,7 @@ export default defineConfig([
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
-        project: ['tsconfig.app.json'],
+        project: 'tsconfig.app.json',
         tsconfigRootDir: import.meta.dirname,
       },
     },

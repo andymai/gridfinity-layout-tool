@@ -1,5 +1,5 @@
 import { RuleTester } from 'eslint';
-// @ts-expect-error -- JS rule, no .d.ts; loaded for behavior tests only.
+// @ts-expect-error -- JS rule, no .d.ts.
 import rule from '../eslint-rules/restricted-syntax.js';
 
 const tester = new RuleTester({

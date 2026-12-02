@@ -7,7 +7,6 @@
 #   // @ts-expect-error TECH-DEBT: description or #123
 #   // oxlint-disable-next-line rule -- TECH-DEBT: reason
 #   /* oxlint-disable rule */ // TECH-DEBT: temporary for migration
-#   (eslint-disable takes the same form, for the one rule ESLint runs)
 
 # Read JSON input from stdin
 INPUT=$(cat)
