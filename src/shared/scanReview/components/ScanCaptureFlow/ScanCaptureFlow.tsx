@@ -55,6 +55,7 @@ import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWa
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
+import { useScanSearch } from './useScanSearch';
 import {
   busy,
   idle,
@@ -62,7 +63,6 @@ import {
   runAfterUndo,
   snapshotOf,
   undone,
-  withSearch,
   withSheetResized,
   type Status,
 } from './scanStatus';
@@ -104,6 +104,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     setSheet,
     actions: serverActions,
   } = useScanSharpen(setStatus);
+  const search = useScanSearch(setStatus, startSharpen);
 
   // Warm the model while the user reads the guidance and frames the shot, so
   // the first segmentation isn't gated on the download.
@@ -195,37 +196,36 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       if (status.kind !== 'review' || busy(status)) return;
       const was = shownPaperChoice(status.scene.reference, paper);
       setPaper(choice);
-      const options = withPaperChoice(cardOptions(cardSize), choice);
+      const options = {
+        ...withPaperChoice(cardOptions(cardSize), choice),
+        notCard: status.notCard,
+      };
       setSheet(choice === 'off' ? null : options);
       const sized = withSheetResized(status, options);
       if (choice !== 'off' && was !== 'off') {
         setStatus({ ...sized, previous: snapshotOf(status, paper, 'sheet') });
         return;
       }
-      const previous = snapshotOf(status, paper, 'search');
       // The sheet bounds the search, so ruling it out or back in finds the tools again.
-      setStatus({ ...status, resegmenting: true });
-      const { canvas, image } = status;
-      void traceAll(canvas, image, options).then((traced) => {
-        const scene = isOk(traced) ? traced.value.scene : sized.scene;
-        setStatus((s) =>
-          s.kind !== 'review'
-            ? s
-            : withSearch(s, scene, isOk(traced) ? traced.value.canRefine : s.canRefine, previous)
-        );
-        // A new search area is a new trace, for the server too.
-        startSharpen({
-          canvas,
-          image,
-          hints: scene.shapes,
-          reference: scene.reference,
-          foundByItself: choice !== 'off',
-          options,
-        });
-      });
+      search(status, options, choice !== 'off', snapshotOf(status, paper, 'search'), sized.scene);
     },
-    [status, cardSize, paper, startSharpen, setSheet]
+    [status, cardSize, paper, search, setSheet]
   );
+
+  // The card finder took something else for a card: look again without it.
+  const handleNotCard = useCallback(() => {
+    const reference = status.kind === 'review' ? status.scene.reference : null;
+    if (status.kind !== 'review' || busy(status) || reference?.kind !== 'card') return;
+    const notCard = [...status.notCard, reference.card.corners];
+    const options = { ...withPaperChoice(cardOptions(cardSize), paper), notCard };
+    search(
+      { ...status, notCard },
+      options,
+      true,
+      snapshotOf(status, paper, 'search'),
+      status.scene
+    );
+  }, [status, cardSize, paper, search]);
 
   // `index` counts the tools on screen, judged as the list judges them.
   const handleRemove = useCallback(
@@ -251,7 +251,10 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const handleUndo = useCallback(() => {
     if (status.kind !== 'review' || !status.previous || busy(status)) return;
     const { previous } = status;
-    const options = withPaperChoice(cardOptions(cardSize), previous.paper);
+    const options = {
+      ...withPaperChoice(cardOptions(cardSize), previous.paper),
+      notCard: previous.notCard,
+    };
     setPaper(previous.paper);
     setSheet(previous.paper && previous.paper !== 'off' ? options : null);
     const back = undone(status, previous, options);
@@ -401,7 +404,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 </Button>
               )}
 
-              <ScanScaleStatus scene={scene} shown={shown} cardSteep={cardSteep} />
+              <ScanScaleStatus
+                scene={scene}
+                shown={shown}
+                cardSteep={cardSteep}
+                onNotCard={busy(status) ? undefined : handleNotCard}
+              />
 
               {scene.card && <CardSizeEditor size={cardSize} onChange={handleCardSize} />}
 

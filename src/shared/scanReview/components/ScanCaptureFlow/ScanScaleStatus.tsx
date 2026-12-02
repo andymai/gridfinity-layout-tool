@@ -1,3 +1,4 @@
+import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
@@ -18,10 +19,12 @@ interface ScanScaleStatusProps {
   /** The tools on screen, largest first. */
   readonly shown: readonly SceneShape[];
   readonly cardSteep: boolean;
+  /** The reader says the card that sized the scan is something else. */
+  readonly onNotCard?: () => void;
 }
 
 /** What sized the scan and how far to trust it, or how to give it a size. */
-export function ScanScaleStatus({ scene, shown, cardSteep }: ScanScaleStatusProps) {
+export function ScanScaleStatus({ scene, shown, cardSteep, onNotCard }: ScanScaleStatusProps) {
   const t = useTranslation();
   const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const measured = scene.units === 'mm' && shown[0] ? bounds(shown[0].outputPoints) : null;
@@ -66,6 +69,11 @@ export function ScanScaleStatus({ scene, shown, cardSteep }: ScanScaleStatusProp
             <p className="text-xs text-content-tertiary">{t('scan.baseplateAccuracyHint')}</p>
           )}
           {cardSteep && <p className="text-xs text-warning">{t('scan.cardSteepAngle')}</p>}
+          {onNotCard && scene.reference?.kind === 'card' && (
+            <Button variant="secondary" size="sm" className="mt-1.5 self-start" onClick={onNotCard}>
+              {t('scan.notCard')}
+            </Button>
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-0.5 text-left">

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { ScanScaleStatus } from './ScanScaleStatus';
 
@@ -52,6 +52,32 @@ describe('ScanScaleStatus', () => {
     const cut = { ...TOOL, offSheet: true };
     render(<ScanScaleStatus scene={scene({ shapes: [cut] })} shown={[cut]} cardSteep={false} />);
     expect(screen.getByText('scan.review.offSheet')).toBeInTheDocument();
+  });
+
+  it('lets the reader rule out a card that sized the scan, and only a card', () => {
+    const onNotCard = vi.fn();
+    const card = { kind: 'card', card: { corners, fitness: 1 } } as const;
+    const { rerender } = render(
+      <ScanScaleStatus
+        scene={scene({ reference: card })}
+        shown={[TOOL]}
+        cardSteep={false}
+        onNotCard={onNotCard}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'scan.notCard' }));
+    expect(onNotCard).toHaveBeenCalledTimes(1);
+
+    const paper = { kind: 'paper', paper: { corners, widthMm: 297, heightMm: 210 } } as const;
+    rerender(
+      <ScanScaleStatus
+        scene={scene({ reference: paper })}
+        shown={[TOOL]}
+        cardSteep={false}
+        onNotCard={onNotCard}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'scan.notCard' })).toBeNull();
   });
 
   it('warns of a steep card', () => {

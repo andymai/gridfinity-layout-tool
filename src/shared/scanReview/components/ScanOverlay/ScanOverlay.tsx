@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from '@/i18n';
 import {
   interiorSeed,
   type ImageDataLike,
@@ -25,6 +26,20 @@ interface ScanOverlayProps {
 const defaultBadgeRadius = (image: ImageDataLike): number =>
   Math.max(image.width, image.height) * 0.025;
 
+/** A label's width in ems: wide scripts take a full em a character, the rest about 0.6. */
+function labelEms(text: string): number {
+  let ems = 0;
+  for (let i = 0; i < text.length; i++) ems += text.charCodeAt(i) >= 0x2e80 ? 1 : 0.6;
+  return ems;
+}
+
+/** Above the middle of an outline's top edge, in image pixels. */
+function labelSpot(points: readonly Point[]): Point {
+  const top = Math.min(...points.map((p) => p.y));
+  const xs = points.map((p) => p.x);
+  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: top };
+}
+
 const ring = (points: readonly Point[]): string =>
   `M ${points.map((p) => `${p.x} ${p.y}`).join(' L ')} Z`;
 
@@ -37,6 +52,7 @@ export function ScanOverlay({
   badgeRadius,
   side,
 }: ScanOverlayProps) {
+  const t = useTranslation();
   const moving = useOutlineMorph(shapes, side);
   // Each badge sits where the tool is widest, so it never lands off the tool.
   const badges = useMemo(
@@ -51,6 +67,8 @@ export function ScanOverlay({
     [shapes, image, keepHoles]
   );
   const radius = badgeRadius ?? defaultBadgeRadius(image);
+  const outline = scene.card?.corners ?? sheet;
+  const labelAt = outline ? labelSpot(outline) : null;
 
   return (
     <svg
@@ -112,6 +130,13 @@ export function ScanOverlay({
             vectorEffect="non-scaling-stroke"
           />
         ))}
+      {labelAt && (
+        <ReferenceLabel
+          at={labelAt}
+          radius={radius}
+          text={t(scene.card ? 'scan.reference.card' : 'scan.reference.sheet')}
+        />
+      )}
       {!moving &&
         badges.map((at, i) => (
           <g key={i} aria-hidden="true">
@@ -129,5 +154,43 @@ export function ScanOverlay({
           </g>
         ))}
     </svg>
+  );
+}
+
+/** A pill in the reference's colour, sitting on the outline's top edge like the tools' badges. */
+function ReferenceLabel({
+  at,
+  radius,
+  text,
+}: {
+  readonly at: Point;
+  readonly radius: number;
+  readonly text: string;
+}) {
+  const size = radius * 1.1;
+  const height = size * 1.6;
+  const width = size * (labelEms(text) + 1.2);
+  const middle = at.y - height * 0.7;
+  return (
+    <g aria-hidden="true">
+      <rect
+        x={at.x - width / 2}
+        y={middle - height / 2}
+        width={width}
+        height={height}
+        rx={height / 2}
+        className="fill-success"
+      />
+      <text
+        x={at.x}
+        y={middle}
+        textAnchor="middle"
+        dominantBaseline="central"
+        fontSize={size}
+        className="fill-surface font-semibold"
+      >
+        {text}
+      </text>
+    </g>
   );
 }

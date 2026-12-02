@@ -189,6 +189,42 @@ describe('ScanCaptureFlow', () => {
     expect(await screen.findByText('scan.takePhoto')).toBeInTheDocument();
   });
 
+  it('looks again without a card the reader rules out, and undo takes the card back', async () => {
+    const corners = [
+      { x: 50, y: 10 },
+      { x: 93, y: 10 },
+      { x: 93, y: 37 },
+      { x: 50, y: 37 },
+    ] as const;
+    const card = { corners, fitness: 1 };
+    const sizedByCard = { kind: 'card', card } as const;
+    mockDetect.mockReturnValue(sizedByCard);
+    mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', card, reference: sizedByCard }));
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    selectPhoto();
+    expect(await screen.findByText('scan.cardMeasured')).toBeInTheDocument();
+
+    mockDetect.mockReturnValue(null);
+    mockTrace.mockReturnValue(ok(SCENE));
+    fireEvent.click(screen.getByRole('button', { name: 'scan.notCard' }));
+    expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
+    expect(mockDetect).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ notCard: [corners] })
+    );
+
+    fireEvent.click(screen.getByText('scan.review.undo'));
+    expect(screen.getByText('scan.cardMeasured')).toBeInTheDocument();
+    // The undone search forgets the card it ruled out, so the next one passes over it once.
+    mockDetect.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'scan.notCard' }));
+    expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
+    expect(mockDetect).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ notCard: [corners] })
+    );
+  });
+
   it('sizes from a plain sheet and lets the user correct or rule it out', async () => {
     const sheet = (longMm: number, shortMm: number) => ({
       kind: 'paper' as const,

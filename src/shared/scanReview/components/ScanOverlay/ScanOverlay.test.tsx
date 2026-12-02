@@ -38,8 +38,22 @@ describe('ScanOverlay', () => {
       <ScanOverlay image={IMAGE} scene={scene([ring])} shapes={[ring]} keepHoles sheet={sheet} />
     );
     expect(container.querySelector('polygon')?.getAttribute('points')).toBe('2,2 98,2 98,78 2,78');
+    expect(container.querySelector('text')).toHaveTextContent('Paper');
     rerender(<ScanOverlay image={IMAGE} scene={scene([ring])} shapes={[ring]} keepHoles />);
     expect(container.querySelector('polygon')).toBeNull();
+    expect(container.querySelector('text')).toBeNull();
+  });
+
+  it('names the card over its outline, centred above its top edge', () => {
+    const [a, b, c, d] = box(60, 30, 90, 50).imagePoints;
+    const withCard = { ...scene([ring]), card: { corners: [a, b, c, d] as const, fitness: 1 } };
+    const { container } = render(
+      <ScanOverlay image={IMAGE} scene={withCard} shapes={[ring]} keepHoles badgeRadius={4} />
+    );
+    const label = container.querySelector('text');
+    expect(label).toHaveTextContent('Card');
+    expect(label?.getAttribute('x')).toBe('75');
+    expect(Number(label?.getAttribute('y'))).toBeLessThan(30);
   });
 
   it('draws the outline alone while holes are off', () => {

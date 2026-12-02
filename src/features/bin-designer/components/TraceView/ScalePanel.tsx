@@ -43,6 +43,7 @@ interface ScalePanelProps {
   readonly onApply: (reference: SceneReference) => void;
   readonly onClear: () => void;
   readonly onCardSize: (size: CardSizeMm) => void;
+  readonly onNotCard: () => void;
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
@@ -134,6 +135,7 @@ export function ScalePanel({
   onApply,
   onClear,
   onCardSize,
+  onNotCard,
 }: ScalePanelProps) {
   const t = useTranslation();
   const fieldId = useId();
@@ -271,6 +273,17 @@ export function ScalePanel({
             />
           )}
           <div className="flex flex-wrap gap-2">
+            {scene.reference?.kind === 'card' && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={disabled}
+                onClick={onNotCard}
+              >
+                {t('scan.notCard')}
+              </Button>
+            )}
             <Button
               type="button"
               variant="secondary"

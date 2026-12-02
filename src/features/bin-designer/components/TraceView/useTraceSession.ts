@@ -77,6 +77,7 @@ export interface TraceSession {
   readonly setSensitivity: (value: number) => void;
   readonly commitSensitivity: (value: number) => void;
   readonly setScale: (reference: SceneReference | null) => void;
+  readonly rejectCard: () => void;
   readonly tap: (seed: Point) => void;
   readonly remove: (index: number) => void;
   readonly undo: () => void;
@@ -140,10 +141,11 @@ export function useTraceSession(): TraceSession {
     (
       region: readonly Point[] | null,
       sensitivity: number,
-      paper: PaperChoice | null
+      paper: PaperChoice | null,
+      notCard: readonly (readonly Point[])[]
     ): SceneTraceOptions =>
       withPaperChoice(
-        { ...cardOptions(cardSize), sensitivity, ...(region ? { region } : {}) },
+        { ...cardOptions(cardSize), sensitivity, notCard, ...(region ? { region } : {}) },
         paper
       ),
     [cardSize]
@@ -159,7 +161,11 @@ export function useTraceSession(): TraceSession {
           if (!s.scene) return s;
           // A scale the reader set while the server worked still sizes its tools.
           const served = s.manual
-            ? withReference(sharpened, s.scene.reference, options(s.region, s.sensitivity, s.paper))
+            ? withReference(
+                sharpened,
+                s.scene.reference,
+                options(s.region, s.sensitivity, s.paper, s.notCard)
+              )
             : sharpened;
           // Only a run for the search on screen settles, and a search starts on the device's side.
           if (s.fromServer) return { ...s, served };
@@ -184,7 +190,7 @@ export function useTraceSession(): TraceSession {
         return;
       }
       const image = imageDataFromCanvas(canvas);
-      const opts = options(null, 0, null);
+      const opts = options(null, 0, null, []);
       const auto = detectReference(image, opts);
       const traced = await traceAll(canvas, image, opts, auto);
       if (mine !== ticket.current) return;
@@ -219,14 +225,15 @@ export function useTraceSession(): TraceSession {
       reference: SceneReference | null,
       manual: boolean,
       paper: PaperChoice | null = session.paper,
-      newSearch = true
+      newSearch = true,
+      notCard = session.notCard
     ) => {
       const { photo, scene } = session;
       if (!photo || !scene) return;
       const mine = ++ticket.current;
       const before = snapshot(session, newSearch ? 'search' : 'edit');
-      setSession((s) => ({ ...s, region, sensitivity, paper, working: true }));
-      const opts = options(region, sensitivity, paper);
+      setSession((s) => ({ ...s, region, sensitivity, paper, notCard, working: true }));
+      const opts = options(region, sensitivity, paper, notCard);
       void traceAll(photo.canvas, photo.image, opts, reference).then((traced) => {
         if (mine !== ticket.current) return;
         const next = isOk(traced) ? traced.value.scene : emptyScene(reference, opts);
@@ -278,20 +285,30 @@ export function useTraceSession(): TraceSession {
   // The sheet bounds the search, so a new word on it traces the photo again.
   const setPaper = useCallback(
     (choice: PaperChoice) => {
-      const { photo, region, sensitivity, working } = session;
+      const { photo, region, sensitivity, notCard, working } = session;
       if (!photo || working) return;
-      const auto = detectReference(photo.image, options(region, sensitivity, choice));
+      const auto = detectReference(photo.image, options(region, sensitivity, choice, notCard));
       setSession((s) => ({ ...s, auto }));
       retrace(region, sensitivity, auto, false, choice);
     },
     [session, retrace, options]
   );
 
+  // The card finder took something else for a card: look again without it.
+  const rejectCard = useCallback(() => {
+    const { photo, scene, region, sensitivity, paper, working } = session;
+    if (!photo || working || scene?.reference?.kind !== 'card') return;
+    const notCard = [...session.notCard, scene.reference.card.corners];
+    const auto = detectReference(photo.image, options(region, sensitivity, paper, notCard));
+    setSession((s) => ({ ...s, auto }));
+    retrace(region, sensitivity, auto, false, paper, true, notCard);
+  }, [session, retrace, options]);
+
   // A hand-set scale re-sizes the outlines in place, keeping every edit; one
   // that moves where the tools are looked for traces them again.
   const setScale = useCallback(
     (next: SceneReference | null) => {
-      const { scene, region, sensitivity, paper } = session;
+      const { scene, region, sensitivity, paper, notCard } = session;
       if (!scene) return;
       const manual = next !== null;
       const auto = session.manual ? session.auto : scene.reference;
@@ -302,7 +319,7 @@ export function useTraceSession(): TraceSession {
         return;
       }
       ++ticket.current;
-      const opts = options(region, sensitivity, paper);
+      const opts = options(region, sensitivity, paper, notCard);
       const resized = withReference(scene, target, opts);
       // Every trace is sized with it, and an untouched one stays untouched.
       const alongside = (other: SceneTrace | null) =>
@@ -322,7 +339,8 @@ export function useTraceSession(): TraceSession {
 
   const tap = useCallback(
     (seed: Point) => {
-      const { photo, scene, region, sensitivity, paper, manual, canRefine, working } = session;
+      const { photo, scene, region, sensitivity, paper, notCard, manual, canRefine, working } =
+        session;
       if (!photo || !scene || !canRefine || working) return;
       const mine = ++ticket.current;
       const before = snapshot(session);
@@ -332,7 +350,7 @@ export function useTraceSession(): TraceSession {
         photo.image,
         scene,
         seed,
-        options(region, sensitivity, paper),
+        options(region, sensitivity, paper, notCard),
         manual
       ).then((next) => {
         if (mine !== ticket.current) return;
@@ -373,7 +391,7 @@ export function useTraceSession(): TraceSession {
   const undo = useCallback(() => {
     const { previous, working, photo } = session;
     if (!previous || working || !photo) return;
-    const opts = options(previous.region, previous.sensitivity, previous.paper);
+    const opts = options(previous.region, previous.sensitivity, previous.paper, previous.notCard);
     const back = undone(session, previous, opts);
     setSession((s) => (s.previous === previous && !s.working ? back : s));
     if (previous.step !== 'search') return;
@@ -450,6 +468,7 @@ export function useTraceSession(): TraceSession {
     setSensitivity,
     commitSensitivity,
     setScale,
+    rejectCard,
     tap,
     remove,
     undo,

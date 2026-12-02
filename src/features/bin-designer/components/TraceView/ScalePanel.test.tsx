@@ -24,6 +24,7 @@ const handlers = {
   onApply: vi.fn(),
   onClear: vi.fn(),
   onCardSize: vi.fn(),
+  onNotCard: vi.fn(),
 };
 
 function renderPanel(
@@ -192,5 +193,12 @@ describe('ScalePanel', () => {
     renderPanel({ scene: { ...UNSIZED, units: 'mm', card, reference: { kind: 'card', card } } });
     expect(screen.getByText('scan.cardMeasured')).toBeInTheDocument();
     expect(screen.getByText('scan.cardSize.label')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'scan.notCard' }));
+    expect(handlers.onNotCard).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no card to rule out when paper sized the photo', () => {
+    renderPanel({ scene: ON_PAPER });
+    expect(screen.queryByRole('button', { name: 'scan.notCard' })).toBeNull();
   });
 });

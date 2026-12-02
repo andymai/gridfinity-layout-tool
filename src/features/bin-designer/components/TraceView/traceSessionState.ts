@@ -31,6 +31,7 @@ export interface Snapshot {
   readonly region: readonly Point[] | null;
   readonly sensitivity: number;
   readonly paper: PaperChoice | null;
+  readonly notCard: readonly (readonly Point[])[];
   readonly fromServer: boolean;
   readonly device: SceneTrace | null;
   readonly served: SceneTrace | null;
@@ -56,6 +57,8 @@ export interface Session {
   readonly sensitivity: number;
   /** The user's word on the sheet under the tools; null until they give one. */
   readonly paper: PaperChoice | null;
+  /** The corners of each card the reader said is something else; every search of this photo passes over them. */
+  readonly notCard: readonly (readonly Point[])[];
   /** The device's trace of the search: the server's takes its place while it is still shown. */
   readonly device: SceneTrace | null;
   /** The server's trace of the search, once it comes. */
@@ -84,6 +87,7 @@ export const START: Session = {
   region: null,
   sensitivity: 0,
   paper: null,
+  notCard: [],
   device: null,
   served: null,
   fromServer: false,
@@ -101,6 +105,7 @@ export const snapshot = (s: Session, step: UndoStep = 'edit'): Snapshot | null =
         region: s.region,
         sensitivity: s.sensitivity,
         paper: s.paper,
+        notCard: s.notCard,
         fromServer: s.fromServer,
         device: s.device,
         served: s.served,
