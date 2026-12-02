@@ -84,13 +84,13 @@ describe('buildLayoutManifest', () => {
           {
             ...base().bins[0],
             splitPieces: 4,
-            companions: ['lid', 'slide-tray'],
-            oversizedCompanions: ['slide-tray'],
+            companions: ['lid', 'feet'],
+            oversizedCompanions: ['feet'],
           },
         ],
       })
     );
-    expect(text).toContain('slide-tray ship at full size');
+    expect(text).toContain('feet ship at full size');
   });
 
   it('says a bin its design keeps in one piece is larger than the bed', () => {

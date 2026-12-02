@@ -6,6 +6,8 @@ export function formatPieceDisplayName(
   label: string,
   params: { width: number; depth: number; height: number }
 ): string {
+  const part = /^(.+)-part-(\d+)$/.exec(label);
+  if (part) return `${formatPieceDisplayName(part[1], params)} Part ${part[2]}`;
   const dims = `${params.width}x${params.depth}x${params.height}`;
   switch (label) {
     case 'bin':

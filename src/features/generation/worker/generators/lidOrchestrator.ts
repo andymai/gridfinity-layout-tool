@@ -19,9 +19,7 @@ import type { ProgressFn } from './generatorTypes';
 import { buildLid, buildStackPlate } from './lidBuilder';
 import { keepsNaturalOrientation, resolveLidInputs } from '@/shared/utils/lidInputs';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
-import { createLogger } from '@/core/logger';
-import { isOk } from '@/core/result';
-import { planSeamsForSolid, splitFlatPart } from './flatPartSplit';
+import { exportFlatPartForBed } from './flatPartExport';
 import { toIndexedMeshData, creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
@@ -268,32 +266,11 @@ export async function exportStackPlate(
   }
 }
 
-const logger = createLogger('lidOrchestrator');
-
 /** How much of the plate, from its bed face, a lid joint needs solid. */
 const JOINT_PLATE_CHECK_MM = 0.6;
 
 /** A tongue stays this far inside the skirt's inner face. */
 const JOINT_SKIRT_MARGIN_MM = 1;
-
-async function exportParts(
-  parts: readonly Shape3D[],
-  label: string,
-  format: ExportFormat,
-  tolerance: number,
-  angularTolerance: number
-): Promise<CombinedExportPiece[]> {
-  const pieces: CombinedExportPiece[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const partLabel = `${label}-part-${i + 1}`;
-    const data =
-      format === 'step'
-        ? await unwrapExportBlob(exportSTEP(parts[i]), 'STEP').arrayBuffer()
-        : await exportSolidToStl(parts[i], partLabel, tolerance, angularTolerance);
-    pieces.push({ data, label: partLabel });
-  }
-  return pieces;
-}
 
 /**
  * The lid as jointed parts for `fit`'s bed, labeled `lid-part-1` and so on in
@@ -309,44 +286,30 @@ export async function exportLidParts(
 ): Promise<CombinedExportPiece[] | null> {
   if (!shouldGenerateLid(params)) return null;
   const inputs = resolveLidInputs(params);
-  const built = buildLid(params);
-  const seams = planSeamsForSolid(built, fit);
-  if (seams.x.length === 0 && seams.y.length === 0) {
-    built.delete();
-    return null;
-  }
-  const split = splitFlatPart(built, {
-    seamsX: seams.x,
-    seamsY: seams.y,
-    plateZ: [
-      -inputs.topThickness,
-      -inputs.topThickness + Math.min(inputs.topThickness, JOINT_PLATE_CHECK_MM),
-    ],
-    edgeInsetMm: inputs.cavityInset + JOINT_SKIRT_MARGIN_MM,
-    nozzleSizeMm: fit.nozzleSizeMm,
-  });
-  if (!isOk(split)) {
-    built.delete();
-    logger.warn('[exportLidParts] lid left whole', { error: split.error.message });
-    return null;
-  }
-  const parts: Shape3D[] = [];
-  const pending = [...split.value];
-  try {
-    const natural = keepsNaturalOrientation(params);
-    while (pending.length > 0) {
-      const part = pending.shift();
-      if (part) parts.push(natural ? part : orientForPrint(part));
+  return exportFlatPartForBed(
+    buildLid(params),
+    fit,
+    {
+      plateZ: [
+        -inputs.topThickness,
+        -inputs.topThickness + Math.min(inputs.topThickness, JOINT_PLATE_CHECK_MM),
+      ],
+      edgeInsetMm: inputs.cavityInset + JOINT_SKIRT_MARGIN_MM,
+    },
+    {
+      label: 'lid',
+      format,
+      tolerance,
+      angularTolerance,
+      orient: keepsNaturalOrientation(params) ? undefined : orientForPrint,
     }
-    return await exportParts(parts, 'lid', format, tolerance, angularTolerance);
-  } finally {
-    for (const shape of [...parts, ...pending]) shape.delete();
-  }
+  );
 }
 
 /**
- * The glue-on stack plate as parts for `fit`'s bed, labeled `lid-baseplate-part-1`
- * and so on. Null when it fits whole, the lid has none, or the cut failed.
+ * The glue-on stack plate as parts for `fit`'s bed, labeled
+ * `lid-baseplate-part-1` and so on. Null when it fits whole, the lid has none,
+ * or the cut failed.
  */
 export async function exportStackPlateParts(
   params: BinParams,
@@ -358,28 +321,11 @@ export async function exportStackPlateParts(
   if (!shouldGenerateLid(params)) return null;
   const solid = buildStackPlate(params);
   if (!solid) return null;
-  const seams = planSeamsForSolid(solid, fit);
-  if (seams.x.length === 0 && seams.y.length === 0) {
-    solid.delete();
-    return null;
-  }
-
   const inputs = resolveLidInputs(params);
-  const split = splitFlatPart(solid, {
-    seamsX: seams.x,
-    seamsY: seams.y,
-    plateZ: [0, JOINT_PLATE_CHECK_MM],
-    edgeInsetMm: inputs.cavityInset + JOINT_SKIRT_MARGIN_MM,
-    nozzleSizeMm: fit.nozzleSizeMm,
-  });
-  if (!isOk(split)) {
-    solid.delete();
-    logger.warn('[exportStackPlateParts] plate left whole', { error: split.error.message });
-    return null;
-  }
-  try {
-    return await exportParts(split.value, 'lid-baseplate', format, tolerance, angularTolerance);
-  } finally {
-    for (const shape of split.value) shape.delete();
-  }
+  return exportFlatPartForBed(
+    solid,
+    fit,
+    { plateZ: [0, JOINT_PLATE_CHECK_MM], edgeInsetMm: inputs.cavityInset + JOINT_SKIRT_MARGIN_MM },
+    { label: 'lid-baseplate', format, tolerance, angularTolerance }
+  );
 }

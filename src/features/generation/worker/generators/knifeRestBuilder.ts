@@ -29,7 +29,7 @@ import type { Shape3D, ValidSolid } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { KnifeRestPlan } from '@/shared/utils/knifeRestPlan';
 import { planKnifeRest, knifeRestGrooveRadius } from '@/shared/utils/knifeRestPlan';
-import type { ExportFormat, MeshData } from '../../bridge/types';
+import type { CombinedExportPiece, ExportFormat, MeshData } from '../../bridge/types';
 import { SOCKET_HEIGHT, socketHeightMm, toIndexedMeshData, checkCancelled } from './generatorTypes';
 import { buildRidgeReliefTool } from './ridgeReliefBuilder';
 import type { ProgressFn } from './generatorTypes';
@@ -41,6 +41,8 @@ import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { exportSolidToStl } from './utils/stlMeshFallback';
+import type { DividerBedFit } from '@/shared/utils/dividerJoint';
+import { exportFlatPartForBed } from './flatPartExport';
 
 /** Groove cylinders overshoot the body so the cut opens both end faces. */
 const GROOVE_OVERSHOOT = 10;
@@ -250,4 +252,49 @@ export async function exportKnifeRest(
   } finally {
     solid.delete();
   }
+}
+
+/** How much of the body, from the top of the feet, a rest joint needs solid. */
+const JOINT_BODY_CHECK_MM = 0.6;
+
+/**
+ * The handle rest as jointed parts for `fit`'s bed, labeled
+ * `knife-rest-part-1` and so on. Null when the rest fits whole, the design has
+ * no companion rest, or the cut failed, so the caller exports the whole rest.
+ */
+export async function exportKnifeRestParts(
+  params: BinParams,
+  format: ExportFormat,
+  fit: DividerBedFit,
+  tolerance = 0.01,
+  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
+): Promise<CombinedExportPiece[] | null> {
+  const plan = planKnifeRest(params);
+  if (!plan || plan.style !== 'companion') return null;
+  const socketHeight = socketHeightMm(params.base.lowProfile);
+  return exportFlatPartForBed(
+    buildKnifeRestSolid(params, plan, true),
+    fit,
+    {
+      plateZ: [socketHeight, socketHeight + JOINT_BODY_CHECK_MM],
+      edgeInsetMm: GRIDFINITY_SPEC.BOX_CORNER_RADIUS,
+    },
+    { label: 'knife-rest', format, tolerance, angularTolerance }
+  );
+}
+
+/** The rest for a combined export: jointed parts for `fit`'s bed, else the whole rest. */
+export async function exportKnifeRestPieces(
+  params: BinParams,
+  format: ExportFormat,
+  tolerance?: number,
+  angularTolerance?: number,
+  fit?: DividerBedFit
+): Promise<CombinedExportPiece[]> {
+  const parts = fit
+    ? await exportKnifeRestParts(params, format, fit, tolerance, angularTolerance)
+    : null;
+  if (parts) return parts;
+  const whole = await exportKnifeRest(params, format, tolerance, angularTolerance);
+  return whole ? [{ data: whole.data, label: 'knife-rest' }] : [];
 }

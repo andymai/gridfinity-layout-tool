@@ -13,7 +13,7 @@
 import { exportSTEP, mesh, meshEdges, getKernelCapabilities, translate } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
-import type { ExportFormat, SlideTrayMeshData } from '../../bridge/types';
+import type { CombinedExportPiece, ExportFormat, SlideTrayMeshData } from '../../bridge/types';
 import { buildSlideTray } from './slideRailBuilder';
 import { resolveSlideGeometry, slideInputFromDims } from '@/shared/utils/slideGeometry';
 import { deriveDimensions } from './pipeline/context';
@@ -24,6 +24,14 @@ import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './u
 import { checkCancelled } from './meshUtils';
 import { unwrapExportBlob } from './utils/exportUnwrap';
 import { exportSolidToStl } from './utils/stlMeshFallback';
+import type { DividerBedFit } from '@/shared/utils/dividerJoint';
+import { exportFlatPartForBed } from './flatPartExport';
+
+/** How much of the floor, from the bed, a tray joint needs solid. */
+const JOINT_FLOOR_CHECK_MM = 0.6;
+
+/** A tongue stays this far inside the tray's wall. */
+const JOINT_WALL_MARGIN_MM = 1;
 
 export interface SlideTrayExportResult {
   readonly data: ArrayBuffer;
@@ -98,6 +106,50 @@ export async function exportSlideTray(
   } finally {
     solid.delete();
   }
+}
+
+/**
+ * The tray as jointed parts for `fit`'s bed, labeled `slide-tray-part-1` and
+ * so on. Null when the tray fits whole, the design makes none, or the cut
+ * failed, so the caller exports the whole tray.
+ */
+export async function exportSlideTrayParts(
+  params: BinParams,
+  format: ExportFormat,
+  fit: DividerBedFit,
+  tolerance = 0.01,
+  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
+): Promise<CombinedExportPiece[] | null> {
+  const input = slideInputForParams(params);
+  const { tray } = resolveSlideGeometry(input);
+  if (!tray) return null;
+  const solid = buildSlideTray(input);
+  if (!solid) return null;
+  return exportFlatPartForBed(
+    solid,
+    fit,
+    {
+      plateZ: [0, Math.min(tray.wallMm, JOINT_FLOOR_CHECK_MM)],
+      edgeInsetMm: tray.wallMm + JOINT_WALL_MARGIN_MM,
+    },
+    { label: 'slide-tray', format, tolerance, angularTolerance }
+  );
+}
+
+/** The tray for a combined export: jointed parts for `fit`'s bed, else the whole tray. */
+export async function exportSlideTrayPieces(
+  params: BinParams,
+  format: ExportFormat,
+  tolerance?: number,
+  angularTolerance?: number,
+  fit?: DividerBedFit
+): Promise<CombinedExportPiece[]> {
+  const parts = fit
+    ? await exportSlideTrayParts(params, format, fit, tolerance, angularTolerance)
+    : null;
+  if (parts) return parts;
+  const whole = await exportSlideTray(params, format, tolerance, angularTolerance);
+  return whole ? [{ data: whole.data, label: 'slide-tray' }] : [];
 }
 
 /**

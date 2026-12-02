@@ -45,10 +45,10 @@ import {
 } from '../generators/detachableFeetOrchestrator';
 import {
   buildSeatedSlideTray,
-  exportSlideTray,
+  exportSlideTrayPieces,
   shouldGenerateSlideTray,
 } from '../generators/slideOrchestrator';
-import { buildKnifeRestSolid, exportKnifeRest } from '../generators/knifeRestBuilder';
+import { buildKnifeRestSolid, exportKnifeRestPieces } from '../generators/knifeRestBuilder';
 import { knifeRestMatedOffset, planKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { exportSlideFitSample } from '../generators/slideFitSample';
 import { exportDividerFitSample } from '../generators/dividerFitSample';
@@ -392,15 +392,13 @@ async function exportCompanion(
         await exportDetachableFeet(params, format, tolerance, angularTolerance)
       );
     case 'slide-tray':
-      return labelled(
-        'slide-tray',
-        await exportSlideTray(params, format, tolerance, angularTolerance)
-      );
+      return {
+        pieces: await exportSlideTrayPieces(params, format, tolerance, angularTolerance, bedFit),
+      };
     case 'knife-rest':
-      return labelled(
-        'knife-rest',
-        await exportKnifeRest(params, format, tolerance, angularTolerance)
-      );
+      return {
+        pieces: await exportKnifeRestPieces(params, format, tolerance, angularTolerance, bedFit),
+      };
     case 'slant-support':
       return labelled(
         'slant-support',
