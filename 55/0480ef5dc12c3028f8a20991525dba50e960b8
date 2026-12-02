@@ -1,0 +1,16 @@
+package.json
+  h_b755e1950659f4 159
+pnpm-lock.yaml
+  h_b755e1950659f4 154-156,4963-4966,11266-11267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "550480ef5dc12c3028f8a20991525dba50e960b8",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
