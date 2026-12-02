@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { hasHeicName, heiferUrl, looksLikeHeic } from './heic';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { hasHeicName, heicToJpeg, heiferUrl, looksLikeHeic } from './heic';
 
 /** An ISO BMFF file head: an ftyp box with `main` and the `compatible` brands, then `extra` bytes. */
 function ftyp(main: string, compatible: string[], extra = 16): Uint8Array<ArrayBuffer> {
@@ -62,5 +62,47 @@ describe('looksLikeHeic', () => {
     ['a few bytes', [0, 0, 0]],
   ])('takes %s for what it is', async (_, bytes) => {
     expect(await looksLikeHeic(new Blob([new Uint8Array(bytes)], { type: '' }))).toBe(false);
+  });
+});
+
+describe('heicToJpeg', () => {
+  /** A worker that takes the photo and never answers, unless a test makes it. */
+  class SilentWorker {
+    static last: SilentWorker | null = null;
+    onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: (() => void) | null = null;
+    onmessageerror: (() => void) | null = null;
+    readonly terminate = vi.fn();
+    constructor() {
+      SilentWorker.last = this;
+    }
+    postMessage(): void {}
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const start = () => {
+    SilentWorker.last = null;
+    vi.stubGlobal('Worker', SilentWorker);
+    vi.stubGlobal('location', { href: 'https://example.test/designer' });
+    return heicToJpeg(new Blob(['heic']));
+  };
+
+  it('gives up on a worker that never answers, and ends it', async () => {
+    vi.useFakeTimers();
+    const jpeg = start();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(await jpeg).toBeNull();
+    expect(SilentWorker.last?.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up on a reply the page cannot read', async () => {
+    const jpeg = start();
+    await vi.waitFor(() => expect(SilentWorker.last?.onmessageerror).toBeTypeOf('function'));
+    SilentWorker.last?.onmessageerror?.();
+    expect(await jpeg).toBeNull();
   });
 });

@@ -57,7 +57,9 @@ export async function decodeHeic(
     } finally {
       decoded.free();
     }
-  } catch {
+  } catch (error) {
+    // The scan shows only that the photo could not be read; the reason stays here.
+    console.warn('heifer could not decode a HEIC photo', error);
     return { kind: 'failed' };
   }
 }

@@ -33,6 +33,7 @@ describe('decodeHeic', () => {
   });
 
   it('fails when the decoder does not load, is not heifer, or cannot read the photo', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const unreadable = fakeHeifer(() => {
       throw new Error('container: unexpected end of data');
     });
@@ -44,5 +45,11 @@ describe('decodeHeic', () => {
     expect(await decodeHeic(request, () => Promise.resolve(unreadable))).toEqual({
       kind: 'failed',
     });
+    // The reason why stays in the console.
+    expect(warn).toHaveBeenCalledWith(
+      'heifer could not decode a HEIC photo',
+      new Error('container: unexpected end of data')
+    );
+    warn.mockRestore();
   });
 });

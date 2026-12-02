@@ -41,6 +41,12 @@ const MAX_EDGE = 4096;
 const MAX_PIXELS = 64_000_000;
 
 /**
+ * Past this, a decode has stalled. A 48 MP photo takes about 1.3 s in
+ * Chromium, and Firefox runs WebAssembly several times slower.
+ */
+const DECODE_TIMEOUT_MS = 60_000;
+
+/**
  * The decoder's URL. A full URL, because Vite's dev server rewrites an import
  * of a site path and will not serve public/ that way.
  */
@@ -55,11 +61,14 @@ function decodeInWorker(bytes: ArrayBuffer): Promise<DecodeReply> {
   return new Promise((resolve) => {
     const worker = new Worker(new URL('./heic.worker.ts', import.meta.url), { type: 'module' });
     const settle = (reply: DecodeReply) => {
+      clearTimeout(timer);
       worker.terminate();
       resolve(reply);
     };
+    const timer = setTimeout(() => settle({ kind: 'failed' }), DECODE_TIMEOUT_MS);
     worker.onmessage = (event: MessageEvent<DecodeReply>) => settle(event.data);
     worker.onerror = () => settle({ kind: 'failed' });
+    worker.onmessageerror = () => settle({ kind: 'failed' });
     const request: DecodeRequest = {
       url: heiferUrl(location.href),
       bytes,
