@@ -1,0 +1,23 @@
+src/agent/tools/drawerFit.test.ts
+  s_1656c38c3f3630::t_9399ee9fb18a7c 28,45,54,71
+src/agent/tools/drawerFit.ts
+  s_1656c38c3f3630::t_9399ee9fb18a7c 91
+api/lib/docsAsk/tools.test.ts
+  s_1656c38c3f3630::t_9399ee9fb18a7c 114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15f5cad8e6dcd7bbefd597bea5e5ceb6c91bd6b3",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
