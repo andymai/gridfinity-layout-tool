@@ -8,6 +8,7 @@ import { err, ok, type Result } from '@/core/result';
 import type { Point } from './types';
 import type { SceneReference } from './traceScene';
 import { solveHomography } from './perspective';
+import { minAreaRect } from './minAreaRect';
 
 /** Sheet sizes paper can be marked as, long side first. */
 export const PAPER_SIZES = {
@@ -119,6 +120,28 @@ export function rulerReference(a: Point, b: Point, lengthMm: number): SceneRefer
   if (!finite(a) || !finite(b) || !Number.isFinite(lengthMm) || lengthMm <= 0) return null;
   if (Math.hypot(b.x - a.x, b.y - a.y) < MIN_RULER_PX) return null;
   return { kind: 'ruler', ruler: { a, b, lengthMm } };
+}
+
+/**
+ * A ruler along a tool's long side, for a reader who knows how long the tool
+ * is: the long side of the smallest box around its outline, which is the size
+ * the tool lands at.
+ */
+export function toolLengthReference(
+  outline: readonly Point[],
+  lengthMm: number
+): SceneReference | null {
+  const box = minAreaRect(outline);
+  if (!box) return null;
+  const [tl, tr, br, bl] = box.corners;
+  const mid = (p: Point, q: Point): Point => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  const across = Math.hypot(tr.x - tl.x, tr.y - tl.y) >= Math.hypot(br.x - tr.x, br.y - tr.y);
+  const ruler = across
+    ? rulerReference(mid(tl, bl), mid(tr, br), lengthMm)
+    : rulerReference(mid(tl, tr), mid(bl, br), lengthMm);
+  return ruler?.kind === 'ruler'
+    ? { kind: 'ruler', ruler: { ...ruler.ruler, fromTool: true } }
+    : null;
 }
 
 /**

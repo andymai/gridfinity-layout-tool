@@ -179,6 +179,37 @@ describe('ScanCaptureFlow', () => {
     expect(screen.queryByRole('heading', { name: 'scan.title' })).toBeNull();
   });
 
+  it('sizes an unsized scan from the one tool’s length, sends it in millimetres, and undoes it', async () => {
+    const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
+    render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
+    selectPhoto();
+    expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '90' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+    expect(screen.getByText('scan.toolLengthMeasured')).toBeInTheDocument();
+    expect(screen.queryByText('scan.noReferenceHint')).toBeNull();
+
+    fireEvent.click(screen.getByText('scan.review.undo'));
+    expect(screen.getByText('scan.noReferenceHint')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '90' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+    fireEvent.click(screen.getByText('scan.use'));
+    // The tool is 25 × 45 px, so 90 mm along its long side makes it 50 × 90 mm.
+    await waitFor(() =>
+      expect(onUse).toHaveBeenCalledWith(expect.stringContaining('data-scan-units="mm"'), 1)
+    );
+    const [svg] = onUse.mock.calls[0] as unknown as [string];
+    expect(svg).toMatch(/viewBox="[-\d.]+ [-\d.]+ 50 90"/);
+  });
+
   it('hands the outline on and starts over once the caller has taken it', async () => {
     const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
     render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);

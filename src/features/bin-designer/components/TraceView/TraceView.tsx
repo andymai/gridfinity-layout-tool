@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { hasHeicName, type PaperSize, type Point } from '@/shared/scanTrace';
+import { hasHeicName, toolLengthReference, type PaperSize, type Point } from '@/shared/scanTrace';
 import { TraceCanvas } from './TraceCanvas';
 import type { TraceMode } from './traceMode';
 import { ScalePanel } from './ScalePanel';
@@ -84,6 +84,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
   const [mode, setMode] = useState<TraceMode>('tap');
   const [marks, setMarks] = useState<readonly Point[]>([]);
   const [paperSize, setPaperSize] = useState<PaperSize>('a4');
+  // The listed tool the reader points at, which the photo draws with its size.
+  const [pointed, setPointed] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const leaveMode = () => {
@@ -179,6 +181,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
                 session.setRegion(region);
               }}
               onMarks={setMarks}
+              pointed={pointed}
               overlay={
                 <ServerTraceLayer
                   width={photo.image.width}
@@ -274,8 +277,20 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onSensitivity={session.setSensitivity}
               onCommitSensitivity={session.commitSensitivity}
               onKeepHoles={session.setKeepHoles}
-              onRemove={session.remove}
+              onRemove={(index) => {
+                setPointed(null);
+                session.remove(index);
+              }}
               onUndo={session.undo}
+              pointed={pointed}
+              onPoint={setPointed}
+              onSetLength={(index, lengthMm) => {
+                const tool = session.shapes.at(index);
+                const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
+                // A new scale can reorder the list, so the pointed row would name another tool.
+                setPointed(null);
+                if (scale) session.setScale(scale);
+              }}
             />
           )}
           {session.cleanup.available && count > 0 && (

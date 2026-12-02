@@ -84,4 +84,43 @@ describe('ScanScaleStatus', () => {
     render(<ScanScaleStatus scene={scene({})} shown={[TOOL]} cardSteep />);
     expect(screen.getByText('scan.cardSteepAngle')).toBeInTheDocument();
   });
+
+  it('sets the one tool’s length from the status, and names it as what sized the scan', () => {
+    const onSetLength = vi.fn();
+    render(
+      <ScanScaleStatus
+        scene={scene({ units: 'px' })}
+        shown={[TOOL]}
+        cardSteep={false}
+        onSetLength={onSetLength}
+      />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
+    const field = screen.getByLabelText('scan.review.lengthLabel');
+    expect(field).toHaveValue('');
+    fireEvent.change(field, { target: { value: '150' } });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+    expect(onSetLength).toHaveBeenCalledWith(150);
+  });
+
+  it('says a tool’s length sized the scan', () => {
+    const reference = {
+      kind: 'ruler',
+      ruler: { a: points[0], b: points[1], lengthMm: 150, fromTool: true },
+    } as const;
+    render(<ScanScaleStatus scene={scene({ reference })} shown={[TOOL]} cardSteep={false} />);
+    expect(screen.getByText('scan.toolLengthMeasured')).toBeInTheDocument();
+  });
+
+  it('leaves the length to the list when there are several tools', () => {
+    render(
+      <ScanScaleStatus
+        scene={scene({})}
+        shown={[TOOL, TOOL]}
+        cardSteep={false}
+        onSetLength={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'scan.review.setLength' })).toBeNull();
+  });
 });

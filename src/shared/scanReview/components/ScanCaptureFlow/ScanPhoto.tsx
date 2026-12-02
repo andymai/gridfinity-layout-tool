@@ -17,6 +17,8 @@ export interface ScanPhotoTrace {
   /** How many more tools the server found than the device; null before it comes. */
   readonly gained: number | null;
   readonly redrawing: boolean;
+  /** The listed tool the reader points at. */
+  readonly pointed?: number | null;
 }
 
 interface ScanPhotoProps {
@@ -90,6 +92,7 @@ export function ScanPhoto({
             keepHoles={trace.keepHoles}
             side={trace.onServer ? 'server' : 'device'}
             sheet={reference?.kind === 'paper' ? reference.paper.corners : undefined}
+            pointed={trace.pointed}
           />
         )}
         <ServerTraceLayer width={image.width} height={image.height} state={sharpen} />

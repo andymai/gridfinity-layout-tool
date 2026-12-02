@@ -7,6 +7,7 @@ import { serverTraceAllowed } from './serverTraceConsent';
 import {
   detectReference,
   interiorSeed,
+  minAreaRect,
   nestShapes,
   pointInPolygon,
   pointsToSvgPath,
@@ -212,6 +213,12 @@ export async function traceTap(
 }
 
 const round1 = (n: number): number => Math.round(n * 10) / 10;
+
+/** A tool's size as it lands: the long and short sides of the smallest box around it. */
+export function toolSize(points: readonly Point[]): { long: number; short: number } | null {
+  const box = minAreaRect(points);
+  return box ? { long: box.width, short: box.height } : null;
+}
 
 export function bounds(points: readonly Point[]): {
   minX: number;

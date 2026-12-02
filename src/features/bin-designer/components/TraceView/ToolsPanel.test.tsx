@@ -23,6 +23,9 @@ const handlers = {
   onKeepHoles: vi.fn(),
   onRemove: vi.fn(),
   onUndo: vi.fn(),
+  onPoint: vi.fn(),
+  onSetLength: vi.fn(),
+  pointed: null,
 };
 
 function renderPanel(overrides: Partial<Parameters<typeof ToolsPanel>[0]> = {}) {

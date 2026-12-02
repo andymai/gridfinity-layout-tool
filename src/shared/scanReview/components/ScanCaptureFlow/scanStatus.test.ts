@@ -6,6 +6,7 @@ import {
   reviewOf,
   runAfterUndo,
   servedOnSheet,
+  shownScene,
   snapshotOf,
   switchSide,
   undone,
@@ -16,6 +17,10 @@ import {
 } from './scanStatus';
 
 const SHEET = { kind: 'paper' } as unknown as ScanTrace.SceneReference;
+const TOOL_LENGTH: ScanTrace.SceneReference = {
+  kind: 'ruler',
+  ruler: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, fromTool: true },
+};
 const mocks = vi.hoisted(() => ({ detected: vi.fn(), referenced: vi.fn() }));
 const { detected, referenced } = mocks;
 
@@ -197,6 +202,28 @@ describe('undone', () => {
     expect(back.device).toBe(back.scene);
     expect(back.served?.reference).toBe(SHEET);
   });
+
+  it('takes a scale set from a tool’s length back, and leaves the traces as they are', () => {
+    const before = reviewOf(PHOTO, trace(), true);
+    const served = trace();
+    const after = { ...before, scale: TOOL_LENGTH, served };
+
+    const back = undone(after, snapshotOf(before, null, 'scale'), {});
+
+    expect(back.scale).toBeNull();
+    expect(back).toMatchObject({ scene: after.scene, served, previous: null });
+  });
+});
+
+describe('shownScene', () => {
+  it('sizes the scene by a scale set from a tool’s length, else by the card size', () => {
+    const review = reviewOf(PHOTO, trace(), true);
+    expect(shownScene(review, { longMm: 85.6, shortMm: 53.98 })).toEqual(review.scene);
+
+    const sized = shownScene({ ...review, scale: TOOL_LENGTH }, { longMm: 85.6, shortMm: 53.98 });
+    expect(referenced).toHaveBeenLastCalledWith(review.scene, TOOL_LENGTH);
+    expect(sized).toMatchObject({ units: 'mm', reference: TOOL_LENGTH });
+  });
 });
 
 describe('switchSide', () => {
@@ -261,6 +288,13 @@ describe('switchSide', () => {
     expect(next.scene).toBe(scene);
     expect(next.device).toBe(scene);
     expect(next).toMatchObject({ served: null, parked: null, chosen: false, fromServer: false });
+  });
+
+  it('drops a scale set from a tool’s length, which a search finds its own for', () => {
+    const scaled = { ...shown(), scale: TOOL_LENGTH };
+    const next = withSearch(scaled, trace(), true, snapshotOf(scaled, null, 'search'));
+    expect(next.scale).toBeNull();
+    expect(undone(next, snapshotOf(scaled, null, 'search'), {}).scale).toBe(TOOL_LENGTH);
   });
 
   it('gives back the side the reader picked when a search is undone', () => {
