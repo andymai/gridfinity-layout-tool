@@ -1,0 +1,51 @@
+src/i18n/locales/cs.json
+  s_cbdce95362cca9::t_54a11d8466edd1 4184-4185,4641,4644,4653
+src/i18n/locales/de.json
+  s_cbdce95362cca9::t_8128dbd7c57017 4111-4112,4538,4541,4549
+src/i18n/locales/en.ts
+  s_cbdce95362cca9::t_cd6ab929fd466e 1786,1789,1797,5518,5520
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_0b2b90b5840a0b 4111-4112,4538,4541,4549
+src/i18n/locales/fr.json
+  s_cbdce95362cca9::t_7742ed98af2528 4111-4112,4538,4541,4549
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_83abfea0b31540 4111-4112,4538,4541,4549
+src/i18n/locales/ja.json
+  s_cbdce95362cca9::t_fde322f2e9f520 4038-4039,4436,4439,4446
+src/i18n/locales/ka.json
+  s_cbdce95362cca9::t_0a6a6d61d81522 1433,1436,1444,4415-4416
+src/i18n/locales/ko.json
+  s_cbdce95362cca9::t_a6c2ce87c95776 4038-4039,4436,4439,4446
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_af6dc8d3c8519a 4111-4112,4538,4541,4549
+src/i18n/locales/nl.json
+  s_cbdce95362cca9::t_ec90cbca1f014a 4111-4112,4538,4541,4549
+src/i18n/locales/pl.json
+  s_cbdce95362cca9::t_7b368a7697afd8 4257-4258,4742,4745,4755
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_c1fdc36d24d7a8 4111-4112,4538,4541,4549
+src/i18n/locales/sv.json
+  s_cbdce95362cca9::t_835d769981b5b1 4111-4112,4538,4541,4549
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_b9ade2967354f3 4257-4258,4742,4745,4755
+src/i18n/locales/zh-CN.json
+  s_cbdce95362cca9::t_9928886ab5e123 4038-4039,4436,4439,4446
+src/shared/scanReview/components/ServerTraceStatus/ServerTraceStatus.test.tsx
+  s_cbdce95362cca9::t_12883afe067df0 34,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0f61189167ec7819bd2ff60e7c16a28d2c1e38b8",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
