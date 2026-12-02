@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { sendAskFeedback, sendAskTrace, sendCompactionTrace } from './traces.js';
+import { RESULT_LIMIT, sendAskFeedback, sendAskTrace, sendCompactionTrace } from './traces.js';
 import type { AskTrace } from './traces.js';
 
 vi.mock('@vercel/functions', () => ({ waitUntil: (promise: Promise<unknown>) => promise }));
@@ -102,6 +102,106 @@ describe('Ask AI traces', () => {
     expect(bodies[1]?.properties.$ai_output_choices).toEqual([
       { role: 'assistant', content: 'Layers stack bins.' },
     ]);
+  });
+
+  it('gives each round the results of the calls before it, as the model saw them', () => {
+    const round = trace.generations[0];
+    const fit = 'Drawer: 400 x 300 mm.\nWhole-unit grid: 9 x 7 units.';
+    sendAskTrace({
+      ...trace,
+      generations: [
+        {
+          ...round,
+          text: '',
+          toolCalls: [
+            {
+              name: 'drawer_fit',
+              input: { widthMm: 400, depthMm: 300 },
+              result: { content: fit, isError: false },
+            },
+            {
+              name: 'split_plan',
+              input: {},
+              result: { content: 'grid: Required', isError: true },
+            },
+            { name: 'read_my_layout', input: {} },
+          ],
+        },
+        round,
+      ],
+    });
+    const question = { role: 'user', content: 'How do layers work?' };
+    expect(bodies[0]?.properties.$ai_input).toEqual([question]);
+    expect(bodies[1]?.properties.$ai_input).toEqual([
+      question,
+      { role: 'tool', content: `drawer_fit\n${fit}` },
+      { role: 'tool', content: 'split_plan (error)\ngrid: Required' },
+    ]);
+  });
+
+  it('puts the results that no later round of the request read on the trace', () => {
+    const round = trace.generations[0];
+    const waits = {
+      ...round,
+      text: '',
+      toolCalls: [
+        {
+          name: 'drawer_fit',
+          input: {},
+          result: { content: 'Drawer: 400 x 300 mm.', isError: false },
+        },
+        { name: 'read_my_layout', input: {} },
+      ],
+    };
+    sendAskTrace({ ...trace, answer: '', generations: [waits] });
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({
+      answer: '',
+      toolResults: [{ role: 'tool', content: 'drawer_fit\nDrawer: 400 x 300 mm.' }],
+    });
+    bodies.length = 0;
+    sendAskTrace(trace);
+    expect(bodies[1]?.properties.$ai_output_state).toEqual({ answer: 'Layers stack bins.' });
+  });
+
+  it('names a page that a round read, and leaves out its text', () => {
+    const round = trace.generations[0];
+    const read = (result: { content: string; isError: boolean }): AskTrace['generations'] => [
+      { ...round, toolCalls: [{ name: 'read_page', input: { link: '/layouts/layers' }, result }] },
+      round,
+    ];
+    sendAskTrace({ ...trace, generations: read({ content: 'PAGE TEXT', isError: false }) });
+    expect(JSON.stringify(bodies)).not.toContain('PAGE TEXT');
+    expect(bodies[1]?.properties.$ai_input).toContainEqual({
+      role: 'tool',
+      content: 'read_page\n(the text of the page)',
+    });
+    bodies.length = 0;
+    sendAskTrace({ ...trace, generations: read({ content: 'Unknown page.', isError: true }) });
+    expect(bodies[1]?.properties.$ai_input).toContainEqual({
+      role: 'tool',
+      content: 'read_page (error)\nUnknown page.',
+    });
+  });
+
+  it('cuts a long result', () => {
+    const round = trace.generations[0];
+    const long = 'x'.repeat(RESULT_LIMIT + 50);
+    sendAskTrace({
+      ...trace,
+      generations: [
+        {
+          ...round,
+          toolCalls: [
+            { name: 'search_docs', input: {}, result: { content: long, isError: false } },
+          ],
+        },
+        round,
+      ],
+    });
+    expect(bodies[1]?.properties.$ai_input).toContainEqual({
+      role: 'tool',
+      content: `search_docs\n${'x'.repeat(RESULT_LIMIT)}\n(cut: 50 more characters)`,
+    });
   });
 
   it("keeps a layout's or a design's id out of a call's input", () => {

@@ -171,6 +171,10 @@ describe('runAgent', () => {
       ['toolu_1', 'done'],
       ['toolu_b', 'waiting'],
     ]);
+    // A browser call returns the reader's data, so a trace gets no result for it.
+    const [server, browser] = result.generations[0]?.toolCalls ?? [];
+    expect(server?.result?.isError).toBe(false);
+    expect(browser).toEqual({ name: 'read_my_layout', input: {} });
   });
 
   it('answers browser calls past the read limit itself and asks the reader nothing', async () => {
@@ -191,6 +195,7 @@ describe('runAgent', () => {
       content: [{ tool_use_id: 'toolu_b', is_error: true }],
     });
     expect(events).toContainEqual(expect.objectContaining({ id: 'toolu_b', state: 'error' }));
+    expect(result.generations[0]?.toolCalls).toEqual([{ name: 'read_my_layout', input: {} }]);
   });
 
   it('counts the rounds of a turn across a resume', async () => {
@@ -257,7 +262,13 @@ describe('runAgent', () => {
       stopReason: 'end_turn',
     });
     expect(result.generations.map((g) => g.toolCalls)).toEqual([
-      [{ name: 'read_page', input: { link: '/layouts/layers' } }],
+      [
+        {
+          name: 'read_page',
+          input: { link: '/layouts/layers' },
+          result: { content: expect.stringContaining('Layers') as string, isError: false },
+        },
+      ],
       [],
     ]);
     expect(held.charge).toHaveBeenCalledTimes(2);

@@ -3,6 +3,8 @@ import { captureServerEvent } from '../serverEvents.js';
 export interface ToolCall {
   readonly name: string;
   readonly input: unknown;
+  /** What a server tool gave the model. A browser call has none: its result is the reader's data. */
+  result?: { readonly content: string; readonly isError: boolean };
 }
 
 export interface Generation {
@@ -74,13 +76,37 @@ function outputChoices(g: Generation): unknown[] {
   ];
 }
 
+export const RESULT_LIMIT = 6000;
+
+// A page's text is in the docs, and its link is in the call's input.
+function resultText(call: ToolCall, result: NonNullable<ToolCall['result']>): string {
+  if (call.name === 'read_page' && !result.isError) return '(the text of the page)';
+  const more = result.content.length - RESULT_LIMIT;
+  return more > 0
+    ? `${result.content.slice(0, RESULT_LIMIT)}\n(cut: ${more} more characters)`
+    : result.content;
+}
+
+function toolMessages(before: Generation | undefined): unknown[] {
+  return (before?.toolCalls ?? []).flatMap((call) =>
+    call.result === undefined
+      ? []
+      : [
+          {
+            role: 'tool',
+            content: `${call.name}${call.result.isError ? ' (error)' : ''}\n${resultText(call, call.result)}`,
+          },
+        ]
+  );
+}
+
 export function sendAskTrace(trace: AskTrace): void {
   const shared = {
     $ai_trace_id: trace.traceId,
     $ai_session_id: trace.sessionId,
     docs_ask_staff: trace.staff,
   };
-  for (const g of trace.generations) {
+  for (const [index, g] of trace.generations.entries()) {
     send('$ai_generation', trace.sessionId, {
       ...shared,
       $ai_span_id: g.spanId,
@@ -88,7 +114,10 @@ export function sendAskTrace(trace: AskTrace): void {
       $ai_provider: 'anthropic',
       $ai_model: g.model,
       $ai_stream: true,
-      $ai_input: [{ role: 'user', content: trace.question }],
+      $ai_input: [
+        { role: 'user', content: trace.question },
+        ...toolMessages(trace.generations[index - 1]),
+      ],
       $ai_output_choices: outputChoices(g),
       $ai_input_tokens: g.inputTokens,
       $ai_output_tokens: g.outputTokens,
@@ -102,11 +131,16 @@ export function sendAskTrace(trace: AskTrace): void {
       docs_ask_tool_calls: g.toolCalls.map((call) => call.name),
     });
   }
+  // No generation of this request follows a round that waits for the browser or that ends the turn early.
+  const unread = toolMessages(trace.generations.at(-1));
   send('$ai_trace', trace.sessionId, {
     ...shared,
     $ai_span_name: 'docs-ask',
     $ai_input_state: { question: trace.question, page: trace.page, locale: trace.locale },
-    $ai_output_state: { answer: trace.answer },
+    $ai_output_state: {
+      answer: trace.answer,
+      ...(unread.length > 0 ? { toolResults: unread } : {}),
+    },
     $ai_latency: trace.latencySeconds,
     $ai_is_error: trace.error !== null,
     ...(trace.error === null ? {} : { $ai_error: trace.error }),
