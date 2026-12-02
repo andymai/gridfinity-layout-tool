@@ -345,6 +345,24 @@ export default defineConfig({
             },
           },
           {
+            // heifer's HEIC decoder stays out of the precache, so a browser
+            // that reads HEIC itself never fetches it. One that needs it keeps
+            // it after the first photo, and the next one opens offline. Its
+            // version is in the path, so a cached copy is never stale.
+            urlPattern: /\/heifer\/[^/]+\/heifer_wasm(?:_bg\.wasm|\.js)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'heic-decoder',
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+          {
             // Cache shared layout API responses for offline viewing
             urlPattern: /\/api\/share\/[a-zA-Z0-9]+$/,
             handler: 'StaleWhileRevalidate',

@@ -10,6 +10,8 @@ sources:
   - src/features/bin-designer/components/OutlineCleanup/
   - src/shared/scanReview/
   - src/shared/scanTrace/heic.ts
+  - src/shared/scanTrace/decodeImage.ts
+  - src/features/bin-designer/components/panel/CutoutsSection/scanImport/photoFile.ts
   - src/shared/outlineCleanup/
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/pathEditHandler.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/falloffDrag.ts
@@ -32,7 +34,7 @@ Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each 
 
 Shortcut: drop a photo straight on the board, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>. <Ui k="binDesigner.cutouts.traceView.title" /> then opens with that photo.
 
-A HEIC photo from an iPhone opens in every browser. Chrome and Firefox can't read HEIC themselves, so the first time they load a reader for it, which takes a moment.
+A HEIC photo from an iPhone opens in every browser. Chrome and Firefox can't read HEIC themselves, so the first time, they download a reader for it. That needs a connection and takes a moment. After that, a HEIC photo opens offline too.
 
 ## Take a photo that traces well
 

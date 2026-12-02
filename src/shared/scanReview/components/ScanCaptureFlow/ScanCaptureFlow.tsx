@@ -130,7 +130,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       }
       const image = imageDataFromCanvas(canvas);
       // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
-      const photoUrl = URL.createObjectURL(decodedPhoto(canvas)?.blob ?? file);
+      const shown = decodedPhoto(canvas)?.blob ?? file;
       setPaper(null);
       setSheet(null);
       await ask();
@@ -142,12 +142,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
           return;
         }
-        setStatus({ kind: 'serverOnly', canvas, image, photoUrl });
+        setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(shown) });
         startSharpen({ ...input, hints: [], reference: detectReference(image, options) });
         return;
       }
       const { scene } = traced.value;
-      const photo = { canvas, image, photoUrl };
+      const photo = { canvas, image, photoUrl: URL.createObjectURL(shown) };
       setStatus(reviewOf(photo, scene, traced.value.canRefine));
       startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },

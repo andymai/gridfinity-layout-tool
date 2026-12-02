@@ -1,3 +1,5 @@
+import { hasHeicName } from '@/shared/scanTrace';
+
 /**
  * The first photo among dropped or pasted files. An SVG is an image type but
  * an outline, not a photo, so it is left for the SVG import.
@@ -7,8 +9,7 @@ export function firstPhoto(files: ArrayLike<File> | null | undefined): File | nu
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') return file;
-    // Some systems give a HEIC photo no type, so its name counts too.
-    if (/\.hei[cf]$/i.test(file.name)) return file;
+    if (hasHeicName(file.name)) return file;
   }
   return null;
 }
@@ -18,9 +19,11 @@ export function dragHasPhoto(items: DataTransferItemList | null | undefined): bo
   if (!items) return false;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    if (item.kind === 'file' && item.type.startsWith('image/') && item.type !== 'image/svg+xml') {
-      return true;
-    }
+    if (item.kind !== 'file') continue;
+    // A HEIC photo can come with no type, and a drag shows no names: the drop
+    // lets `firstPhoto` decide.
+    if (item.type === '') return true;
+    if (item.type.startsWith('image/') && item.type !== 'image/svg+xml') return true;
   }
   return false;
 }

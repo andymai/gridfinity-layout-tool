@@ -31,4 +31,11 @@ describe('dragHasPhoto', () => {
     expect(dragHasPhoto(items('image/svg+xml', 'text/plain'))).toBe(false);
     expect(dragHasPhoto(null)).toBe(false);
   });
+
+  it('lets a file with no type through, as a HEIC photo can come', () => {
+    expect(dragHasPhoto(items(''))).toBe(true);
+    expect(dragHasPhoto([{ kind: 'string', type: '' }] as unknown as DataTransferItemList)).toBe(
+      false
+    );
+  });
 });

@@ -42,15 +42,19 @@ export class Decoded {
 if (Symbol.dispose) Decoded.prototype[Symbol.dispose] = Decoded.prototype.free;
 
 /**
- * Decodes the primary image, refusing one over `max_pixels`.
+ * Decodes the primary image to fit within `max_edge` on each side. A grid
+ * photo's tiles go straight into the smaller buffer, so a 48 MP photo never
+ * takes its full size in memory. An image that is not a grid is decoded whole
+ * first, and refused over `max_pixels`.
  * @param {Uint8Array} bytes
+ * @param {number} max_edge
  * @param {number} max_pixels
  * @returns {Decoded}
  */
-export function decode_srgb_rgba8(bytes, max_pixels) {
+export function decode_preview_srgb_rgba8(bytes, max_edge, max_pixels) {
     const ptr0 = passArray8ToWasm0(bytes, wasm.__wbindgen_malloc);
     const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.decode_srgb_rgba8(ptr0, len0, max_pixels);
+    const ret = wasm.decode_preview_srgb_rgba8(ptr0, len0, max_edge, max_pixels);
     if (ret[2]) {
         throw takeFromExternrefTable0(ret[1]);
     }

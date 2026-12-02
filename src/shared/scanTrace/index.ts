@@ -68,5 +68,6 @@ export {
   calibrationSpanMm,
 } from './calibrationGrid';
 export { decodeImageToCanvas, decodedPhoto, imageDataFromCanvas } from './decodeImage';
+export { hasHeicName } from './heic';
 export { segmentAt, preloadSegmenter } from './interactiveSegment';
 export type { ImageDataLike, Mask, Point, TraceOptions, TraceError, TraceResult } from './types';

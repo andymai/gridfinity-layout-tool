@@ -14,6 +14,10 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 crate="$root/scripts/heifer-wasm"
 version="$(sed -n 's/^heifer = { version = "=\([0-9.]*\)".*/\1/p' "$crate/Cargo.toml")"
 bindgen="$(sed -n 's/^wasm-bindgen = "=\([0-9.]*\)"/\1/p' "$crate/Cargo.toml")"
+if [[ -z "$version" || -z "$bindgen" ]]; then
+  echo "could not read the heifer or wasm-bindgen pin from $crate/Cargo.toml" >&2
+  exit 1
+fi
 out="$root/public/heifer/$version"
 
 if [[ "$(wasm-bindgen --version)" != "wasm-bindgen $bindgen" ]]; then
@@ -21,7 +25,7 @@ if [[ "$(wasm-bindgen --version)" != "wasm-bindgen $bindgen" ]]; then
   exit 1
 fi
 
-cargo build --manifest-path "$crate/Cargo.toml" --release --target wasm32-unknown-unknown
+cargo build --manifest-path "$crate/Cargo.toml" --release --locked --target wasm32-unknown-unknown
 built="$crate/target/wasm32-unknown-unknown/release/heifer_wasm.wasm"
 
 rm -rf "$crate/pkg"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { PaperSize, Point } from '@/shared/scanTrace';
+import { hasHeicName, type PaperSize, type Point } from '@/shared/scanTrace';
 import { TraceCanvas } from './TraceCanvas';
 import type { TraceMode } from './traceMode';
 import { ScalePanel } from './ScalePanel';
@@ -26,9 +26,7 @@ export interface TraceViewProps {
   readonly initialPhoto?: File | null;
 }
 
-// Some systems give a HEIC photo no type, so its name counts too.
-const isImage = (file: File): boolean =>
-  file.type.startsWith('image/') || /\.hei[cf]$/i.test(file.name);
+const isImage = (file: File): boolean => file.type.startsWith('image/') || hasHeicName(file.name);
 
 function DropZone({
   onChoose,

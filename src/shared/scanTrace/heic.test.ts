@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { looksLikeHeic } from './heic';
+import { hasHeicName, heiferUrl, looksLikeHeic } from './heic';
 
 /** An ISO BMFF file head: an ftyp box with `main` and the `compatible` brands, then `extra` bytes. */
 function ftyp(main: string, compatible: string[], extra = 16): Uint8Array<ArrayBuffer> {
@@ -16,6 +16,24 @@ function ftyp(main: string, compatible: string[], extra = 16): Uint8Array<ArrayB
   put(size + 4, 'heic');
   return bytes;
 }
+
+describe('hasHeicName', () => {
+  it.each([['IMG_4890.HEIC'], ['photo.heif'], ['a.HeIc']])('knows %s', (name) => {
+    expect(hasHeicName(name)).toBe(true);
+  });
+
+  it.each([['photo.jpg'], ['heic.png'], ['photo.heic.txt']])('leaves %s', (name) => {
+    expect(hasHeicName(name)).toBe(false);
+  });
+});
+
+describe('heiferUrl', () => {
+  it('finds the decoder from the site root, wherever the page is', () => {
+    expect(heiferUrl('https://example.test/designer')).toBe(
+      'https://example.test/heifer/0.10.2/heifer_wasm.js'
+    );
+  });
+});
 
 describe('looksLikeHeic', () => {
   it.each([['image/heic'], ['image/heif'], ['image/HEIC']])(
