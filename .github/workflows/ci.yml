@@ -536,7 +536,7 @@ jobs:
       - name: Check formatting
         id: format
         continue-on-error: true
-        # Prettier runs on staged files at commit time, so anything reaching the
+        # oxfmt runs on staged files at commit time, so anything reaching the
         # branch another way (a generator, a merge resolution) drifts unseen.
         run: pnpm run format:check
 

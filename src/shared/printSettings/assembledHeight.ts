@@ -59,7 +59,12 @@ import type { CellMask } from '@/shared/utils/cellMask';
  * labels and the sidebar rows, so the two can never list different parts.
  */
 export type AssembledSegmentKind =
-  'baseplate' | 'bin' | 'stackingLip' | 'lid' | 'lidStackGrid' | 'pullTab';
+  | 'baseplate'
+  | 'bin'
+  | 'stackingLip'
+  | 'lid'
+  | 'lidStackGrid'
+  | 'pullTab';
 
 /**
  * i18n key per band. Lives beside the type so the sidebar rows and the 3D

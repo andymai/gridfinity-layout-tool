@@ -24,7 +24,13 @@ export function resolveTileFloorThickness(wallThickness: number): number {
 
 /** Base attachment style for bin-to-baseplate connection */
 export type BaseStyle =
-  'standard' | 'magnet' | 'screw' | 'magnet_and_screw' | 'weighted' | 'flat' | 'lid';
+  | 'standard'
+  | 'magnet'
+  | 'screw'
+  | 'magnet_and_screw'
+  | 'weighted'
+  | 'flat'
+  | 'lid';
 
 /** True when `style` includes magnet pockets — single source of truth so
  *  callers don't drift if a new magnet-inclusive style is added. */

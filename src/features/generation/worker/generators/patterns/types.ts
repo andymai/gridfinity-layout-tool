@@ -160,7 +160,9 @@ export interface WrappedLatticeCalculator extends BasePatternCalculator {
 
 /** A wall pattern calculator — one of the strategies. */
 export type PatternCalculator =
-  StampPatternCalculator | MotifPatternCalculator | WrappedLatticeCalculator;
+  | StampPatternCalculator
+  | MotifPatternCalculator
+  | WrappedLatticeCalculator;
 
 /** Narrow a calculator to the stamp strategy. */
 export function isStampCalculator(c: PatternCalculator): c is StampPatternCalculator {

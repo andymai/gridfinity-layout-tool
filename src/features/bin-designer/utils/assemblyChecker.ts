@@ -9,7 +9,11 @@ import type { ItemEnvelope } from '@/shared/types/item';
 import { partFootprint, resolvePlacedParts, rotate2d } from '@/shared/types/assemblyPlacement';
 
 export type AssemblyWarningKind =
-  'floating' | 'unsupported' | 'overhang' | 'socketBreach' | 'outsideBase';
+  | 'floating'
+  | 'unsupported'
+  | 'overhang'
+  | 'socketBreach'
+  | 'outsideBase';
 
 export interface AssemblyWarning {
   readonly partId: string;

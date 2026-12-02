@@ -44,7 +44,8 @@ export function estimateCommunityPrint(
  * equally trustworthy and the reader should be able to tell.
  */
 export type PrintCostSource =
-  { readonly kind: 'observed'; readonly sampleSize: number } | { readonly kind: 'estimated' };
+  | { readonly kind: 'observed'; readonly sampleSize: number }
+  | { readonly kind: 'estimated' };
 
 export interface PrintCostFigure {
   readonly minutes: number | null;

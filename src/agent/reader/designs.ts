@@ -221,7 +221,10 @@ export function summarizeBaseplate(layout: Layout): MyBaseplateData {
 }
 
 export type DesignReaderData =
-  MyDesignsData | ReadMyDesignData | ReadMyBaseplateData | ReadMyCutoutsData;
+  | MyDesignsData
+  | ReadMyDesignData
+  | ReadMyBaseplateData
+  | ReadMyCutoutsData;
 
 async function readDesign(
   source: DesignReaderSource,

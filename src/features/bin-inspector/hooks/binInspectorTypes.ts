@@ -12,7 +12,13 @@ import { emitSyncEvent } from '@/shared/events/syncEventBus';
 import { sizedByLinkedDesign } from '@/shared/utils/binPairs';
 
 export type BinField =
-  'width' | 'depth' | 'height' | 'clearanceHeight' | 'category' | 'label' | 'notes';
+  | 'width'
+  | 'depth'
+  | 'height'
+  | 'clearanceHeight'
+  | 'category'
+  | 'label'
+  | 'notes';
 
 export type MaxHeightReason = 'remaining_space' | 'drawer_height';
 

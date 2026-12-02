@@ -21,7 +21,8 @@ export interface BlockingInfo {
 }
 
 export type ValidationResult =
-  { valid: true } | { valid: false; reason: ValidationReason; blockingInfo?: BlockingInfo };
+  | { valid: true }
+  | { valid: false; reason: ValidationReason; blockingInfo?: BlockingInfo };
 
 export interface BlockedZone {
   x: GridUnits;
