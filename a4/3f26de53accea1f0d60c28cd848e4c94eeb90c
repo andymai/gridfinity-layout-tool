@@ -1,0 +1,55 @@
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.test.tsx
+  s_cbdce95362cca9::t_ca68d938fc6386 75-76
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.tsx
+  s_cbdce95362cca9::t_758ebb5123f3cc 193,195
+src/features/bin-designer/components/PreviewCanvas/PreviewCanvas.tsx
+  s_cbdce95362cca9::t_4f9cf6d8a124e7 718-720,828-832
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.test.tsx
+  s_cbdce95362cca9::t_313cf74bfe24da 87-93,112-118
+src/features/bin-designer/components/preview/CompartmentDimensions/CompartmentDimensions.tsx
+  s_cbdce95362cca9::t_2fe4c0eb3aaa8d 151-165,171
+src/features/bin-designer/components/preview/CompartmentPicker/CompartmentPicker.test.tsx
+  s_cbdce95362cca9::t_c6adc7e5684ce1 28
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.test.ts
+  s_cbdce95362cca9::t_63a60e82fa4ffb 69-81
+src/features/bin-designer/components/preview/CompartmentPicker/useCompartmentPicker.ts
+  s_cbdce95362cca9::t_2042a8ceb35c44 5,28
+src/features/bin-designer/components/preview/PreviewControls/PreviewControls.tsx
+  s_cbdce95362cca9::t_9452a00c6d297d 399-400
+src/features/bin-designer/constants/defaults.ts
+  s_cbdce95362cca9::t_69c837fccce2b1 320
+src/features/bin-designer/store/displayedDesign.ts
+  s_cbdce95362cca9::t_59956be9bff2eb 88
+src/features/bin-designer/store/slices/uiSlice.ts
+  s_cbdce95362cca9::t_c2d4614a5b95b1 342-343
+src/features/bin-designer/types/uiState.ts
+  s_cbdce95362cca9::t_ed66135943dce0 248-249
+src/features/bin-designer/utils/compartmentDimensions.test.ts
+  s_cbdce95362cca9::t_3620de08086b0a 123,126-131,136-141
+src/features/bin-designer/utils/compartmentDimensions.ts
+  s_cbdce95362cca9::t_93fc2a1547c287 22-27,172-182,191,198,218-222,232-242
+src/features/whats-new/entries.ts
+  s_cbdce95362cca9::t_439563f1141cba 34
+src/i18n/locales/it.json
+  s_cbdce95362cca9::t_b96b05b290e350 2347
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_fea29d4ed9f32a 2346
+src/shared/components/preview/previewIcons.tsx
+  s_cbdce95362cca9::t_dc66b8f7b87748 141,157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a43f26de53accea1f0d60c28cd848e4c94eeb90c",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
