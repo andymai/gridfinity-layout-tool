@@ -210,22 +210,22 @@ function DividerHitLine({
   onDragStart,
 }: DividerHitLineProps) {
   const isVertical = span.axis === 'vertical';
-  const perpPct = (span.axisCoord / span.perpDim) * 100;
   const startPct = (span.spanStart / span.parallelDim) * 100;
   const endPct = ((span.parallelDim - span.spanEnd) / span.parallelDim) * 100;
 
   // The hit target is wider than any visible affordance so touch users can hit
-  // it reliably along the divider's nominal (straight) position.
+  // it reliably. It runs through the dot, so a moved wall is picked where it
+  // shows and not where it started.
   const thickness = hitThickness(cellPct);
   const containerStyle = isVertical
     ? {
-        left: `calc(${perpPct}% - ${thickness} / 2)`,
+        left: `calc(${dotX}% - ${thickness} / 2)`,
         top: `${100 - (span.spanEnd / span.parallelDim) * 100}%`,
         bottom: `${startPct}%`,
         width: thickness,
       }
     : {
-        bottom: `calc(${perpPct}% - ${thickness} / 2)`,
+        bottom: `calc(${100 - dotY}% - ${thickness} / 2)`,
         left: `${startPct}%`,
         right: `${endPct}%`,
         height: thickness,
