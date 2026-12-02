@@ -70,7 +70,6 @@ describe('DividerHitTargets', () => {
       unmount();
       return value;
     };
-    // The interior is 80 mm wide, so 8 mm is 10% of it.
     expect(left(0)).toContain('calc(50% - ');
     expect(left(8)).toContain('calc(60% - ');
   });
