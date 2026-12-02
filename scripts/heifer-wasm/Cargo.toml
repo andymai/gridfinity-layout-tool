@@ -1,0 +1,27 @@
+# Heifer's HEIC decoder, built to WebAssembly for the browsers that cannot read
+# HEIC. scripts/vendor-heifer.sh builds it into public/heifer/<version>/.
+[package]
+name = "heifer-wasm"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+# Decoding only: no encoder, no AVIF.
+heifer = { version = "=0.10.2", default-features = false }
+# Matches the wasm-bindgen CLI that vendor-heifer.sh runs.
+wasm-bindgen = "=0.2.128"
+
+[profile.release]
+# "s", not "z": in Chromium, "z" decodes a 10 MP photo 1.5 times slower, to
+# save 7 KB of the 212 KB gzipped.
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+# Built on its own, outside any workspace.
+[workspace]

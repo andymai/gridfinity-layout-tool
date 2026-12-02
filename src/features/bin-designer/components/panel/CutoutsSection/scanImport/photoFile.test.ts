@@ -11,6 +11,11 @@ describe('firstPhoto', () => {
     expect(firstPhoto([svg, jpg, png])).toBe(jpg);
   });
 
+  it('takes an iPhone photo that the system gave no type', () => {
+    const heic = file('IMG_4890.HEIC', '');
+    expect(firstPhoto([file('notes.txt', 'text/plain'), heic])).toBe(heic);
+  });
+
   it('finds nothing in text or an empty list', () => {
     expect(firstPhoto([file('notes.txt', 'text/plain')])).toBeNull();
     expect(firstPhoto(undefined)).toBeNull();
@@ -25,5 +30,12 @@ describe('dragHasPhoto', () => {
     expect(dragHasPhoto(items('image/png'))).toBe(true);
     expect(dragHasPhoto(items('image/svg+xml', 'text/plain'))).toBe(false);
     expect(dragHasPhoto(null)).toBe(false);
+  });
+
+  it('lets a file with no type through, as a HEIC photo can come', () => {
+    expect(dragHasPhoto(items(''))).toBe(true);
+    expect(dragHasPhoto([{ kind: 'string', type: '' }] as unknown as DataTransferItemList)).toBe(
+      false
+    );
   });
 });

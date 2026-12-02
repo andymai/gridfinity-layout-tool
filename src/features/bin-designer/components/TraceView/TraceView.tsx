@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { PaperSize, Point } from '@/shared/scanTrace';
+import { hasHeicName, type PaperSize, type Point } from '@/shared/scanTrace';
 import { TraceCanvas } from './TraceCanvas';
 import type { TraceMode } from './traceMode';
 import { ScalePanel } from './ScalePanel';
@@ -26,7 +26,7 @@ export interface TraceViewProps {
   readonly initialPhoto?: File | null;
 }
 
-const isImage = (file: File): boolean => file.type.startsWith('image/');
+const isImage = (file: File): boolean => file.type.startsWith('image/') || hasHeicName(file.name);
 
 function DropZone({
   onChoose,
@@ -327,7 +327,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
       <input
         ref={fileInput}
         type="file"
-        accept="image/*"
+        accept="image/*,.heic,.heif"
         hidden
         onChange={(e) => {
           choose(e.target.files?.[0]);

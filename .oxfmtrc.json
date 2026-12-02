@@ -10,5 +10,10 @@
   "arrowParens": "always",
   "endOfLine": "lf",
   "sortPackageJson": false,
-  "ignorePatterns": ["pnpm-lock.yaml", "CHANGELOG.md", "public/fonts/unicode-font-resolver/"]
+  "ignorePatterns": [
+    "pnpm-lock.yaml",
+    "CHANGELOG.md",
+    "public/fonts/unicode-font-resolver/",
+    "public/heifer/"
+  ]
 }

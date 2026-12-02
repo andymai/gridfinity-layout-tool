@@ -9,6 +9,9 @@ sources:
   - src/features/bin-designer/components/TraceView/
   - src/features/bin-designer/components/OutlineCleanup/
   - src/shared/scanReview/
+  - src/shared/scanTrace/heic.ts
+  - src/shared/scanTrace/decodeImage.ts
+  - src/features/bin-designer/components/panel/CutoutsSection/scanImport/photoFile.ts
   - src/shared/outlineCleanup/
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/pathEditHandler.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/falloffDrag.ts
@@ -30,6 +33,8 @@ Got a photo of your tools? The Gridfinity Layout Tool finds the outline of each 
 <Screenshot id="cutouts-photo-trace-open" alt="Clicking Scan a tool in the editor header, then From a photo on this computer. Trace a photo opens, and Choose a photo loads a photo of three tools on the calibration sheet, each with a traced outline." spec="Cut editor at 1200 x 900. In close-up, click Scan a tool, then From a photo on this computer. In Trace a photo, click Choose a photo and pick a made-up photo of a wrench, a screwdriver and pliers on the calibration sheet. End on the traced window." />
 
 Shortcut: drop a photo straight on the board, or paste one with <kbd>Ctrl</kbd>+<kbd>V</kbd>. <Ui k="binDesigner.cutouts.traceView.title" /> then opens with that photo.
+
+A HEIC photo from an iPhone opens in every browser. Chrome and Firefox can't read HEIC themselves, so the first time, they download a reader for it. That needs a connection and takes a moment. After that, a HEIC photo opens offline too.
 
 ## Take a photo that traces well
 

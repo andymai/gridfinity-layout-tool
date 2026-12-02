@@ -385,6 +385,8 @@ describe('ScanCaptureFlow', () => {
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).not.toHaveBeenCalled();
+      // No photo shows, so no URL is made that nothing would revoke.
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
     });
   });
 });

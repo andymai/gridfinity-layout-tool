@@ -255,6 +255,8 @@ export default defineConfig({
           // Draco decoder, fetched by GlbViewer only when a GLB preview mounts.
           // Same reasoning as the MediaPipe segmenter above.
           'draco/**',
+          // heifer's HEIC decoder, fetched only when a browser cannot read a HEIC photo.
+          'heifer/**',
         ],
         // Hold the boot graph and PRECACHED_LAZY_MODULES, drop the rest. globPatterns cannot express "only
         // the chunks the entry statically imports" because the hashed names are
@@ -336,6 +338,24 @@ export default defineConfig({
               expiration: {
                 maxEntries: 120,
                 maxAgeSeconds: 60 * 60 * 24 * 30, // 30 days
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+          {
+            // heifer's HEIC decoder stays out of the precache, so a browser
+            // that reads HEIC itself never fetches it. One that needs it keeps
+            // it after the first photo, and the next one opens offline. Its
+            // version is in the path, so a cached copy is never stale.
+            urlPattern: /\/heifer\/[^/]+\/heifer_wasm(?:_bg\.wasm|\.js)$/,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'heic-decoder',
+              expiration: {
+                maxEntries: 4,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
               },
               cacheableResponse: {
                 statuses: [200],

@@ -8,11 +8,13 @@
  * so it is not unit-tested in node; the pure tracer is.
  */
 
+import { heicToJpeg, looksLikeHeic } from './heic';
 import type { ImageDataLike } from './types';
 
 const DEFAULT_MAX_DIM = 1280;
 
 export interface DecodedPhoto {
+  /** The photo as given, or a JPEG of it when this browser cannot open a HEIC photo. */
   readonly blob: Blob;
   /** As decoded, EXIF orientation applied, before the downscale. */
   readonly width: number;
@@ -35,10 +37,19 @@ export function decodedPhoto(canvas: HTMLCanvasElement): DecodedPhoto | undefine
  * photo is decoded and scaled exactly once per capture.
  */
 export async function decodeImageToCanvas(
-  blob: Blob,
+  photo: Blob,
   maxDim: number = DEFAULT_MAX_DIM
 ): Promise<HTMLCanvasElement> {
-  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  let blob = photo;
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(photo, { imageOrientation: 'from-image' });
+  } catch (error) {
+    const jpeg = (await looksLikeHeic(photo)) ? await heicToJpeg(photo) : null;
+    if (!jpeg) throw error;
+    blob = jpeg;
+    bitmap = await createImageBitmap(jpeg, { imageOrientation: 'from-image' });
+  }
   try {
     const scale = Math.min(1, maxDim / Math.max(bitmap.width, bitmap.height));
     const width = Math.max(1, Math.round(bitmap.width * scale));

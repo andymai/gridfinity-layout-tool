@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { isOk } from '@/core/result';
 import {
   decodeImageToCanvas,
+  decodedPhoto,
   detectReference,
   imageDataFromCanvas,
   preloadSegmenter,
@@ -287,7 +288,8 @@ export function useTraceSession(): TraceSession {
       const scene = isOk(traced) ? traced.value.scene : emptyScene(auto, opts);
       setSession({
         ...START,
-        photo: { canvas, image, url: URL.createObjectURL(file) },
+        // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
+        photo: { canvas, image, url: URL.createObjectURL(decodedPhoto(canvas)?.blob ?? file) },
         scene,
         device: scene,
         canRefine: isOk(traced) ? traced.value.canRefine : true,

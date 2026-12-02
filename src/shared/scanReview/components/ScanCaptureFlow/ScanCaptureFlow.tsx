@@ -20,6 +20,7 @@ import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import {
   decodeImageToCanvas,
+  decodedPhoto,
   detectReference,
   imageDataFromCanvas,
   preloadSegmenter,
@@ -128,6 +129,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         return;
       }
       const image = imageDataFromCanvas(canvas);
+      // A HEIC photo this browser cannot show goes on as the JPEG it was decoded from.
+      const shown = decodedPhoto(canvas)?.blob ?? file;
       setPaper(null);
       setSheet(null);
       await ask();
@@ -139,12 +142,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           setStatus({ kind: 'error', messageKey: 'scan.error.noObject' });
           return;
         }
-        setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(file) });
+        setStatus({ kind: 'serverOnly', canvas, image, photoUrl: URL.createObjectURL(shown) });
         startSharpen({ ...input, hints: [], reference: detectReference(image, options) });
         return;
       }
       const { scene } = traced.value;
-      const photo = { canvas, image, photoUrl: URL.createObjectURL(file) };
+      const photo = { canvas, image, photoUrl: URL.createObjectURL(shown) };
       setStatus(reviewOf(photo, scene, traced.value.canRefine));
       startSharpen({ ...input, hints: scene.shapes, reference: scene.reference });
     },
