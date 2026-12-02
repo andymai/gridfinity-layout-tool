@@ -46,7 +46,7 @@ export function useQuickExport(): UseQuickExportReturn {
 
       setIsExporting(true);
       // Read before any await: the export must match the settings it began under.
-      const lowProfileBase = useLayoutStore.getState().layout.lowProfileBase;
+      const { lowProfileBase, printBedSize, printBedDepth } = useLayoutStore.getState().layout;
       const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
       try {
@@ -78,7 +78,6 @@ export function useQuickExport(): UseQuickExportReturn {
               withPlacedTabCaption(withLowProfileBase(design.params, lowProfileBase), binLabel),
               nozzleSizeMm
             );
-            const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
             const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, printBedSize, printBedDepth);
             pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
             fileName = generateFileName(

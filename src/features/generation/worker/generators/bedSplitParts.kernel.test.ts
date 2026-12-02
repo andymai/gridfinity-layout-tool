@@ -132,7 +132,6 @@ function measureStl(piece: CombinedExportPiece): StlMeasure {
   return { volume: Math.abs(volume), longest: Math.max(hi[0] - lo[0], hi[1] - lo[1]) };
 }
 
-/** The exported parts fit the bed and together keep the material of the whole part. */
 function expectPartsOf(
   parts: readonly CombinedExportPiece[],
   whole: CombinedExportPiece,

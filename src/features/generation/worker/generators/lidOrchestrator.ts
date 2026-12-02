@@ -241,9 +241,7 @@ async function writeLid(
 }
 
 /**
- * Export the standalone stack-grid baseplate. Returns null unless the lid opts
- * into `separateStackPlate` (via `buildStackPlate`) and `shouldGenerateLid`
- * passes.
+ * Write a built stack-grid baseplate, which consumes it.
  *
  * Unlike {@link exportLid}, the slab is NOT reoriented: it's built glue-face
  * down (flat bottom at Z=0, pockets up), which is already its ideal print
