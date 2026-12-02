@@ -1783,10 +1783,10 @@ const en: Record<string, string> = {
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
   'scan.serverTrace.ask.title': 'Trace this photo on our server?',
   'scan.serverTrace.ask.body':
-    'For a sharper outline, the Layout Tool sends this photo to our GPU server, without its location and time data. The server traces it and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
+    'For a sharper outline, the Layout Tool sends this photo to our GPU server on Modal, a cloud company based in the United States. It sends no location or time data with it. The server traces the photo and keeps no copy. To stop, turn off Sharper tool outlines in Settings, Labs.',
   'scan.serverTrace.ask.allow': 'Use the server',
   'scan.serverTrace.ask.deny': 'Stay on this device',
-  'scan.serverTrace.status.sending': 'Sending the full-size photo · {percent}%',
+  'scan.serverTrace.status.sending': 'Sending the photo · {percent}%',
   'scan.serverTrace.status.starting': 'Starting our GPU server… {seconds} s',
   'scan.serverTrace.status.finding': 'Finding tools…',
   'scan.serverTrace.status.found_one': 'Found {count} tool',
@@ -1794,7 +1794,7 @@ const en: Record<string, string> = {
   'scan.serverTrace.status.tracing': 'Tracing edges · tool {index} of {count}',
   'scan.serverTrace.status.done': 'Sharpened on our GPU server',
   'scan.serverTrace.status.device': 'Traced on this device',
-  'scan.serverTrace.status.busy': "Our GPU server is busy. Keeping this device's trace.",
+  'scan.serverTrace.status.busy': "Our GPU server didn't answer. Keeping this device's trace.",
   'scan.serverTrace.compare': 'Compare',
   'scan.cardMeasured': 'Measured to scale from your card.',
   'scan.gridMeasured': 'Measured to scale from the calibration sheet.',
@@ -5515,9 +5515,9 @@ const en: Record<string, string> = {
     "Ask AI helps in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes that you preview before you apply them. It sends your questions to Anthropic's AI model. When you allow it, it also sends a layout or a design, for example the open one, and each photo that you add.",
   'labs.serverTrace.name': 'Sharper tool outlines',
   'labs.serverTrace.description':
-    'Trace tool photos at full size on our GPU server. Thin tips and shiny steel come out sharper than on this device.',
+    'Trace tool photos at high resolution on our GPU server. Thin tips and shiny steel usually come out sharper.',
   'labs.serverTrace.warning':
-    'Sends each tool photo to our server, which traces it and keeps no copy. When the server is busy or you are offline, the trace runs on this device.',
+    "Sends each tool photo to our GPU server on Modal, a cloud company based in the United States. The server traces it and keeps no copy. This device traces first, and its trace stays when the server doesn't answer.",
 
   // Labs — Experimental Kernel Badge
   'labs.experimentalKernel.title': 'Alternative 3D engine active',
