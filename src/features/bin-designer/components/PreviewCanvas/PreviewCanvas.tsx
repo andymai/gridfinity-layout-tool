@@ -41,6 +41,7 @@ import {
   BinAxisLabels,
   AssembledBinDimensions,
   CompartmentDimensions,
+  CompartmentPicker,
   MeasureTool,
   BinNameLabel,
   PreviewControls,
@@ -714,6 +715,8 @@ function BinPreviewCanvas({
                       />
                       {/* Active-compartment cavity dimensions (hover/select driven) */}
                       <CompartmentDimensions />
+                      {/* Measure and the colour tool take clicks on the bin. */}
+                      {!measureActive && !toolActive && <CompartmentPicker />}
                     </>
                   )}
                   <BinNameLabel
@@ -819,7 +822,9 @@ function BinPreviewCanvas({
               splitViewMode={splitViewMode}
               onSplitViewModeChange={setSplitViewMode}
               hideColorPicker={showColors || isPreview}
-              {...(isPreview ? {} : { measureActive, onMeasureToggle: toggleMeasure })}
+              {...(isPreview
+                ? {}
+                : { measureActive, onMeasureToggle: toggleMeasure, showSizesToggle: isBinKind })}
             />
           )}
 

@@ -19,7 +19,7 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { getCompartmentBounds, dividerShift } from './compartments';
+import { getCompartmentBounds, getCompartmentCount, dividerShift } from './compartments';
 
 /** Format a millimeter value compactly: nearest 0.1mm, dropping a trailing `.0`. */
 export function formatCompactMm(value: number): string {
@@ -162,4 +162,57 @@ export function compartmentCavityExact(
     yMin,
     yMax,
   };
+}
+
+/**
+ * The compartments whose sizes show: every one while Show all sizes is on,
+ * else the one pinned by a click, else the one under the pointer.
+ */
+export function shownCompartmentIds(
+  ui: {
+    readonly showAllCompartmentSizes: boolean;
+    readonly pinnedCompartmentId: number | null;
+    readonly hoveredCompartmentId: number | null;
+  },
+  compartments: CompartmentConfig
+): readonly number[] {
+  if (getCompartmentCount(compartments) <= 1) return [];
+  if (ui.showAllCompartmentSizes) return [...new Set(compartments.cells)];
+  const id = ui.pinnedCompartmentId ?? ui.hoveredCompartmentId;
+  return id === null ? [] : [id];
+}
+
+/**
+ * The compartment whose opening holds the point (x, y), in the frame of
+ * {@link compartmentCavityExact}; null over a wall or outside the cavity. The
+ * grid cell under the point is asked first, then its neighbours, since a moved
+ * wall can hand part of a cell to the compartment next to it.
+ */
+export function compartmentAt(
+  config: CompartmentConfig,
+  innerW: number,
+  innerD: number,
+  x: number,
+  y: number
+): number | null {
+  const { cols, rows, cells } = config;
+  const col = Math.floor(((x + innerW / 2) / innerW) * cols);
+  const row = Math.floor(((y + innerD / 2) / innerD) * rows);
+  for (const [dc, dr] of [
+    [0, 0],
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ]) {
+    const c = col + dc;
+    const r = row + dr;
+    if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
+    const id = cells[r * cols + c];
+    const cavity = compartmentCavityExact(config, id, innerW, innerD);
+    if (cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax) {
+      return id;
+    }
+  }
+  return null;
 }

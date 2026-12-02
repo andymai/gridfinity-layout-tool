@@ -26,6 +26,7 @@ import {
 
 import type { Projection } from '@/shared/components/preview/CameraRig';
 import { PreviewColorPicker } from '@/shared/components/preview/PreviewColorPicker';
+import { SizesToggle } from './SizesToggle';
 
 export type CameraPreset = 'front' | 'side' | 'top' | 'isometric';
 
@@ -58,6 +59,8 @@ interface PreviewControlsProps {
   /** Whether the 3D measuring tool owns pointer picks (#3696). */
   measureActive?: boolean;
   onMeasureToggle?: () => void;
+  /** The design canvas offers Show all sizes; a proposed design's preview does not. */
+  showSizesToggle?: boolean;
 }
 
 const PRESETS: Array<{ key: CameraPreset; labelKey: string; shortcut: string }> = [
@@ -97,6 +100,7 @@ export function PreviewControls({
   hideColorPicker,
   measureActive,
   onMeasureToggle,
+  showSizesToggle = false,
 }: PreviewControlsProps) {
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const desktopPickerRef = useRef<HTMLDivElement>(null);
@@ -271,6 +275,8 @@ export function PreviewControls({
             <IconXray />
             <span className={labelClass}>{t('binDesigner.xray')}</span>
           </Button>
+
+          {showSizesToggle && <SizesToggle compact={false} labelClass={labelClass} />}
 
           {/* Measure toggle */}
           {onMeasureToggle && (
@@ -464,6 +470,8 @@ export function PreviewControls({
               <IconMeasure />
             </IconButton>
           )}
+
+          {showSizesToggle && <SizesToggle compact />}
 
           {/* X-ray */}
           <IconButton

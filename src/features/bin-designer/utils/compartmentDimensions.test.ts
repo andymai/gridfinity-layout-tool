@@ -3,6 +3,8 @@ import {
   compartmentCavity,
   minUniformCavity,
   solveCountForMinCavity,
+  compartmentAt,
+  shownCompartmentIds,
 } from './compartmentDimensions';
 import { createUniformGrid, mergeCells } from './compartments';
 import type { CompartmentConfig } from '../types';
@@ -89,5 +91,52 @@ describe('compartmentCavity', () => {
     // right interior edge only: 2*38.5 - 0.6 = 76.4.
     expect(cavity?.width).toBeCloseTo(76.4, 6);
     expect(cavity?.depth).toBeCloseTo(80, 6);
+  });
+});
+
+describe('compartmentAt', () => {
+  // 2 × 2 over 80 × 80 mm: cells 40 mm, walls 1.2 mm on the grid lines.
+  const grid = createUniformGrid(2, 2, 1.2);
+
+  it('finds the compartment under a point, and none over a wall', () => {
+    expect(compartmentAt(grid, 80, 80, -20, -20)).toBe(0);
+    expect(compartmentAt(grid, 80, 80, 20, -20)).toBe(1);
+    expect(compartmentAt(grid, 80, 80, 20, 20)).toBe(3);
+    expect(compartmentAt(grid, 80, 80, 0, -20)).toBeNull();
+  });
+
+  it('follows a moved wall into the next grid cell', () => {
+    const moved: CompartmentConfig = {
+      ...grid,
+      dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 6, offsetEnd: 6 }],
+    };
+    expect(compartmentAt(moved, 80, 80, 3, -20)).toBe(0);
+    expect(compartmentAt(grid, 80, 80, 3, -20)).toBe(1);
+  });
+});
+
+describe('shownCompartmentIds', () => {
+  const grid = createUniformGrid(2, 2, 1.2);
+  const ui = {
+    showAllCompartmentSizes: false,
+    pinnedCompartmentId: null,
+    hoveredCompartmentId: null,
+  };
+
+  it('shows the pinned compartment before the hovered one, and nothing at rest', () => {
+    expect(shownCompartmentIds(ui, grid)).toEqual([]);
+    expect(shownCompartmentIds({ ...ui, hoveredCompartmentId: 2 }, grid)).toEqual([2]);
+    expect(
+      shownCompartmentIds({ ...ui, hoveredCompartmentId: 2, pinnedCompartmentId: 1 }, grid)
+    ).toEqual([1]);
+  });
+
+  it('shows every compartment while Show all sizes is on, and none in a one-compartment bin', () => {
+    expect(shownCompartmentIds({ ...ui, showAllCompartmentSizes: true }, grid)).toEqual([
+      0, 1, 2, 3,
+    ]);
+    expect(
+      shownCompartmentIds({ ...ui, showAllCompartmentSizes: true }, createUniformGrid(1, 1, 1.2))
+    ).toEqual([]);
   });
 });

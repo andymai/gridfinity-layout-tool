@@ -336,6 +336,18 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setPinnedCompartmentId: (id: number | null) => {
+      set((state) => {
+        state.ui.pinnedCompartmentId = id;
+      });
+    },
+
+    setShowAllCompartmentSizes: (on: boolean) => {
+      set((state) => {
+        state.ui.showAllCompartmentSizes = on;
+      });
+    },
+
     setCompartmentLabelMode: (on: boolean) => {
       set((state) => {
         state.ui.compartmentLabelMode = on;

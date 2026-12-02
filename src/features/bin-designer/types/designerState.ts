@@ -510,6 +510,8 @@ export interface DesignerState {
   setHoveredDividerKey: (key: string | null) => void;
   setDividerTiltPreview: (preview: DividerTiltPreview | null) => void;
   setHoveredCompartmentId: (id: number | null) => void;
+  setPinnedCompartmentId: (id: number | null) => void;
+  setShowAllCompartmentSizes: (on: boolean) => void;
   /** Switch the compartment grid between editing dividers and picking a label. */
   setCompartmentLabelMode: (on: boolean) => void;
   /** Point both the grid and the label-text list at the same compartment. */

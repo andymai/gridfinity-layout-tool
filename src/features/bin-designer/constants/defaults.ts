@@ -316,6 +316,8 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   hoveredDividerKey: null,
   dividerTiltPreview: null,
   hoveredCompartmentId: null,
+  pinnedCompartmentId: null,
+  showAllCompartmentSizes: false,
   compartmentLabelMode: false,
   labelFocusCompartmentId: null,
   selectedBentoCompartmentId: null,
