@@ -1,23 +1,18 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
-import { Button, Spinner, cn } from '@/design-system';
+import { useEffect, useMemo, useState } from 'react';
+import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
 
 interface ServerTraceStatusProps {
   readonly state: SharpenState;
-  /** True while the reader holds Compare, to show the other trace. */
-  readonly comparing: boolean;
-  readonly onCompare: (holding: boolean) => void;
-  /** There is another trace to show: false when the server's is the only one. */
-  readonly canCompare?: boolean;
   /** The trace on the photo is the server's, edited or not, rather than the device's. */
   readonly onServer: boolean;
+  /** The other side's trace is there to switch to: false when the server's is the only one. */
+  readonly canSwitch?: boolean;
+  /** Puts the other side's trace on the photo. */
+  readonly onSwitch?: () => void;
+  /** How many more tools the server found than the device; null when there is nothing to compare. */
+  readonly gained?: number | null;
   /** The reader's answer to the offer. */
   readonly onOffer?: (answer: OfferAnswer) => void;
   /** Stops the server run and keeps the device's trace. */
@@ -32,9 +27,6 @@ const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
 /** A GPU that starts from its snapshot answers well within this; past it, the line says so. */
 const USUAL_START_S = 30;
 
-/** A press longer than this only looks at the other trace; a shorter one switches to it. */
-const HOLD_MS = 300;
-
 /** Whole seconds since `since`, ticking while it is set; 0 until the first tick. */
 function useSecondsSince(since: number | null): number {
   const [now, setNow] = useState(() => Date.now());
@@ -48,15 +40,14 @@ function useSecondsSince(since: number | null): number {
 
 /**
  * The server trace's step, in a line over the photo: real progress from the
- * server's own events, then whose trace shows, with a Compare button to hold
- * for the other one.
+ * server's own events, then whose trace shows, with a switch to the other side.
  */
 export function ServerTraceStatus({
   state,
-  comparing,
-  onCompare,
-  canCompare = true,
   onServer,
+  canSwitch = false,
+  onSwitch,
+  gained = null,
   onOffer,
   onKeep,
   onRetry,
@@ -64,8 +55,6 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  // The press under way: its pointer, when it began and what it began from.
-  const press = useRef<{ id: number; at: number; wasOn: boolean } | null>(null);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -87,7 +76,13 @@ export function ServerTraceStatus({
           count,
         });
       case 'done':
-        return t(onServer ? 'scan.serverTrace.status.done' : 'scan.serverTrace.status.device');
+        if (!onServer) return t('scan.serverTrace.status.device');
+        return gained
+          ? `${t('scan.serverTrace.status.done')} · ${t(
+              gained > 0 ? 'scan.serverTrace.change.more' : 'scan.serverTrace.change.fewer',
+              { count: Math.abs(gained) }
+            )}`
+          : t('scan.serverTrace.status.done');
       case 'device':
         return t('scan.serverTrace.status.device');
       case 'busy':
@@ -106,18 +101,12 @@ export function ServerTraceStatus({
         )
       : null;
 
-  // A screen reader hears each step once, and the wait turning slow, not every tick of the counters.
+  // A screen reader hears each step once, the wait turning slow and the tool count, not every tick of the counters.
   const announced = useMemo(
     () => (hint ? `${text} · ${hint}` : text),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the note above
-    [state.stage, onServer, hint, t]
+    [state.stage, onServer, hint, gained, t]
   );
-
-  const pressable = state.stage === 'done' && canCompare;
-  // A button that goes away mid-press never sees its pointer lift.
-  useEffect(() => {
-    if (!pressable) press.current = null;
-  }, [pressable]);
 
   if (text === null) return null;
 
@@ -155,18 +144,10 @@ export function ServerTraceStatus({
     );
   }
 
-  // A pointer that slides off the button cancels its press.
-  const letGo = (e: ReactPointerEvent) => {
-    const p = press.current;
-    if (p?.id !== e.pointerId) return;
-    press.current = null;
-    onCompare(p.wasOn);
-  };
-
   return (
     <div
       className={cn(
-        'pointer-events-auto flex max-w-[calc(100%-1rem)] items-center gap-2 rounded-2xl',
+        'pointer-events-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-2 rounded-2xl',
         'border border-stroke-subtle',
         'bg-surface/90 px-3 py-1.5 text-xs text-content shadow-sm backdrop-blur',
         'motion-safe:animate-fade-in',
@@ -199,42 +180,20 @@ export function ServerTraceStatus({
           {t('error.tryAgain')}
         </Button>
       )}
-      {pressable && (
-        <Button
-          type="button"
+      {state.stage === 'done' && canSwitch && onSwitch && (
+        <SegmentedControl
           size="sm"
-          variant="ghost"
-          aria-pressed={comparing}
-          // A press shows the other trace at once. A tap keeps it; a longer
-          // press only looks. iOS would end a long press with its callout.
-          className="select-none touch-none [-webkit-touch-callout:none]"
-          onPointerDown={(e) => {
-            if (e.button !== 0 || press.current) return;
-            // A touch captures its pointer, so a finger that slid off the
-            // button would never leave it.
-            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            }
-            press.current = { id: e.pointerId, at: Date.now(), wasOn: comparing };
-            onCompare(!comparing);
+          className="shrink-0"
+          value={onServer ? 'server' : 'device'}
+          onChange={(side) => {
+            if (side !== (onServer ? 'server' : 'device')) onSwitch();
           }}
-          onPointerUp={(e) => {
-            const p = press.current;
-            if (p?.id !== e.pointerId) return;
-            press.current = null;
-            if (Date.now() - p.at >= HOLD_MS) onCompare(p.wasOn);
-          }}
-          onPointerLeave={letGo}
-          onPointerCancel={letGo}
-          onClick={(e) => {
-            // The pointer handlers above took a pointer's click. One with no
-            // pointer behind it comes from a key or an assistive device.
-            if (e.detail === 0) onCompare(!comparing);
-          }}
-          onBlur={() => onCompare(false)}
-        >
-          {t('scan.serverTrace.compare')}
-        </Button>
+          options={[
+            { value: 'device', label: t('scan.serverTrace.side.device') },
+            { value: 'server', label: t('scan.serverTrace.side.server') },
+          ]}
+          aria-label={t('scan.serverTrace.side.label')}
+        />
       )}
     </div>
   );

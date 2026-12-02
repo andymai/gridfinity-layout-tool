@@ -7,7 +7,7 @@ import type {
   SceneTrace,
   SceneTraceOptions,
 } from '@/shared/scanTrace';
-import { sharpenOnServer } from './scanFlow';
+import { sharpenOnServer, visibleShapes } from './scanFlow';
 import type { ServerStep, TraceBox } from './serverTrace';
 import {
   allowThisPhoto,
@@ -79,19 +79,18 @@ export const SHARPEN_OFF: SharpenState = {
 };
 
 /**
- * The trace Compare shows: the device's beside the server's, or the server's
- * once the reader changed the trace. Null until the server's comes, and when
- * it would show the trace already on screen.
+ * How many more tools the server's trace holds than the device's, as the tool
+ * list counts them; null before the server's comes, or when it traced the
+ * photo alone.
  */
-export function comparedTrace(trace: {
-  readonly scene: SceneTrace | null;
-  readonly device: SceneTrace | null;
-  readonly served: SceneTrace | null;
-}): SceneTrace | null {
-  const { scene, device, served } = trace;
-  if (!served) return null;
-  const other = scene === served ? device : served;
-  return other === scene ? null : other;
+export function toolsGained(
+  device: SceneTrace | null,
+  served: SceneTrace | null,
+  keepHoles: boolean
+): number | null {
+  if (!device || !served || device === served) return null;
+  const count = (trace: SceneTrace) => visibleShapes(trace.shapes, keepHoles, trace.units).length;
+  return count(served) - count(device);
 }
 
 function next(state: SharpenState, step: ServerStep): SharpenState {

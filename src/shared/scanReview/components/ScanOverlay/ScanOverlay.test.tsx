@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { render } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
 import { ScanOverlay } from './ScanOverlay';
 
@@ -73,5 +73,56 @@ describe('ScanOverlay', () => {
     expect(fixed.container.querySelector('circle')?.getAttribute('r')).toBe('3');
     const shared = render(<ScanOverlay {...props} keepHoles={false} />);
     expect(shared.container.querySelector('circle')?.getAttribute('r')).toBe('2.5');
+  });
+});
+
+describe('ScanOverlay between sides', () => {
+  const device = [box(10, 10, 30, 30)];
+  const served = [box(12, 12, 32, 32), box(60, 10, 80, 30)];
+  const draw = (shapes: SceneShape[], side: string) => (
+    <ScanOverlay
+      image={IMAGE}
+      scene={scene(shapes)}
+      shapes={shapes}
+      keepHoles={false}
+      side={side}
+    />
+  );
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete document.documentElement.dataset.reduceMotion;
+  });
+
+  it('moves the outlines to the other side, then draws that side', () => {
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance'] });
+    const view = render(draw(device, 'device'));
+    view.rerender(draw(served, 'server'));
+    const moving = () => [...view.container.querySelectorAll('path[opacity]')];
+
+    expect(moving()).toHaveLength(2);
+    // The tool only the server found grows in from nothing.
+    expect(moving().map((path) => path.getAttribute('opacity'))).toEqual(['1', '0']);
+    expect(view.container.querySelectorAll('circle')).toHaveLength(0);
+
+    act(() => vi.advanceTimersByTime(400));
+    expect(moving()).toHaveLength(0);
+    expect(view.container.querySelectorAll('path')).toHaveLength(2);
+    expect(view.container.querySelectorAll('circle')).toHaveLength(2);
+  });
+
+  it('draws an edit on the same side at once', () => {
+    const view = render(draw(served, 'server'));
+    view.rerender(draw(served.slice(0, 1), 'server'));
+    expect(view.container.querySelectorAll('path[opacity]')).toHaveLength(0);
+    expect(view.container.querySelectorAll('path')).toHaveLength(1);
+  });
+
+  it("moves nothing under the app's Reduce motion", () => {
+    document.documentElement.dataset.reduceMotion = 'true';
+    const view = render(draw(device, 'device'));
+    view.rerender(draw(served, 'server'));
+    expect(view.container.querySelectorAll('path[opacity]')).toHaveLength(0);
+    expect(view.container.querySelectorAll('path')).toHaveLength(2);
   });
 });

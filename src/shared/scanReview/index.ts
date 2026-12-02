@@ -40,7 +40,7 @@ export { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 export { ServerTraceLayer } from './components/ServerTraceLayer';
 export { ServerTraceStatus } from './components/ServerTraceStatus';
 export {
-  comparedTrace,
+  toolsGained,
   useServerSharpen,
   type SharpenInput,
   type OfferAnswer,

@@ -7,7 +7,9 @@ import {
   runAfterUndo,
   servedOnSheet,
   snapshotOf,
+  switchSide,
   undone,
+  withSearch,
   withServed,
   withSheetResized,
   type Status,
@@ -50,20 +52,23 @@ describe('withServed', () => {
     expect(next).toMatchObject({ kind: 'review', scene: served, served, fromServer: true });
   });
 
-  it("keeps the reader's edit, with the server's trace behind Compare", () => {
+  it("keeps the reader's edit, with the server's trace on the other side", () => {
     const review = reviewOf(PHOTO, trace(), true);
     const edited = { ...review, scene: trace() };
     const served = trace();
 
     const next = withServed(edited, served);
 
-    expect(next).toMatchObject({ scene: edited.scene, served, fromServer: false });
+    expect(next).toMatchObject({ scene: edited.scene, served, parked: served, fromServer: false });
   });
 
-  it('waits behind Compare while a redraw is under way', () => {
+  it('waits on the other side while a redraw is under way', () => {
     const review = { ...reviewOf(PHOTO, trace(), true), resegmenting: true };
-    const next = withServed(review, trace());
-    expect(next).toMatchObject({ scene: review.scene, fromServer: false });
+    const served = trace();
+    const next = withServed(review, served) as typeof review;
+    expect(next.scene).toBe(review.scene);
+    expect(next.parked).toBe(served);
+    expect(next.fromServer).toBe(false);
   });
 
   it("keeps the device's trace when the server has none", () => {
@@ -191,6 +196,80 @@ describe('undone', () => {
     expect(detected).toHaveBeenLastCalledWith({ paper: 'a4' });
     expect(back.device).toBe(back.scene);
     expect(back.served?.reference).toBe(SHEET);
+  });
+});
+
+describe('switchSide', () => {
+  const served = trace();
+  const shown = () =>
+    withServed(reviewOf(PHOTO, trace(), true), served) as ReturnType<typeof reviewOf>;
+
+  it('puts the other side on screen with its edits, and parks the side it replaces', () => {
+    const onServer = shown();
+    expect(onServer.scene).toBe(served);
+    expect(onServer.parked).toBe(onServer.device);
+
+    const onDevice = switchSide(onServer);
+    expect(onDevice.scene).toBe(onServer.device);
+    expect(onDevice.parked).toBe(served);
+    expect(onDevice).toMatchObject({ fromServer: false, chosen: true });
+
+    const edit = trace();
+    const back = switchSide({ ...onDevice, scene: edit });
+    expect(back.scene).toBe(served);
+    expect(back.parked).toBe(edit);
+    expect(back.fromServer).toBe(true);
+  });
+
+  it('switches nothing without another side, or while a redraw is under way', () => {
+    const alone = reviewOf(PHOTO, trace(), true);
+    expect(switchSide(alone)).toBe(alone);
+    const redrawing = { ...shown(), resegmenting: true };
+    expect(switchSide(redrawing)).toBe(redrawing);
+  });
+
+  it('keeps a picked side on screen when a redraw ends', () => {
+    const picked = { ...switchSide(shown()), resegmenting: true };
+    const done = idle(picked);
+    expect(done.scene).toBe(picked.device);
+    expect(done.fromServer).toBe(false);
+  });
+
+  it("undoes an edit back onto its own side, keeping the other side's trace as it is now", () => {
+    const onDevice = switchSide(shown());
+    const edited = { ...onDevice, scene: trace(), previous: snapshotOf(onDevice, null) };
+    const serverEdit = trace();
+    const onServer = { ...switchSide(edited), scene: serverEdit };
+
+    const back = undone(onServer, edited.previous, {});
+
+    expect(back.scene).toBe(onDevice.scene);
+    expect(back.parked).toBe(serverEdit);
+    expect(back.fromServer).toBe(false);
+  });
+
+  it('keeps an untouched side the same trace as its original through a sheet change', () => {
+    const resized = withSheetResized(switchSide(shown()), { paper: 'a4' });
+    expect(resized.parked).toBe(resized.served);
+    expect(resized.scene).toBe(resized.device);
+  });
+
+  it('starts a new search with no server trace, nothing parked and no side picked', () => {
+    const picked = switchSide(shown());
+    const scene = trace();
+    const next = withSearch(picked, scene, true, snapshotOf(picked, null, 'search'));
+    expect(next.scene).toBe(scene);
+    expect(next.device).toBe(scene);
+    expect(next).toMatchObject({ served: null, parked: null, chosen: false, fromServer: false });
+  });
+
+  it('gives back the side the reader picked when a search is undone', () => {
+    const picked = switchSide(shown());
+    const searched = withSearch(picked, trace(), true, snapshotOf(picked, null, 'search'));
+    const back = undone(searched, searched.previous ?? snapshotOf(picked, null), {});
+    expect(back.scene).toBe(picked.scene);
+    expect(back.parked).toBe(served);
+    expect(back.chosen).toBe(true);
   });
 });
 

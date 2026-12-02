@@ -6,6 +6,7 @@ import {
   type SceneShape,
   type SceneTrace,
 } from '@/shared/scanTrace';
+import { useOutlineMorph } from './useOutlineMorph';
 
 interface ScanOverlayProps {
   readonly image: ImageDataLike;
@@ -17,6 +18,8 @@ interface ScanOverlayProps {
   readonly sheet?: readonly Point[];
   /** Badge size in image pixels; by default a share of the photo, so it reads the same at any resolution. */
   readonly badgeRadius?: number;
+  /** Whose trace the tools are; a change moves the outlines from one trace to the other. */
+  readonly side?: string;
 }
 
 const defaultBadgeRadius = (image: ImageDataLike): number =>
@@ -32,7 +35,9 @@ export function ScanOverlay({
   keepHoles,
   sheet,
   badgeRadius,
+  side,
 }: ScanOverlayProps) {
+  const moving = useOutlineMorph(shapes, side);
   // Each badge sits where the tool is widest, so it never lands off the tool.
   const badges = useMemo(
     () =>
@@ -80,36 +85,49 @@ export function ScanOverlay({
           vectorEffect="non-scaling-stroke"
         />
       ))}
-      {shapes.map((shape, i) => (
+      {moving?.map((step, i) => (
         <path
           key={i}
-          d={[
-            shape.imagePoints,
-            ...(keepHoles ? (shape.holes ?? []) : []).map((h) => h.imagePoints),
-          ]
-            .map(ring)
-            .join(' ')}
-          fillRule="evenodd"
-          className="fill-accent/15 stroke-accent"
+          d={ring(step.points)}
+          opacity={step.opacity}
+          // Unfilled while it moves: a ring carries no hole, so a fill would cover a kept one.
+          className="fill-none stroke-accent"
           strokeWidth={3}
           vectorEffect="non-scaling-stroke"
         />
       ))}
-      {badges.map((at, i) => (
-        <g key={i} aria-hidden="true">
-          <circle cx={at.x} cy={at.y} r={radius} className="fill-accent" />
-          <text
-            x={at.x}
-            y={at.y}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize={radius * 1.2}
-            className="fill-on-accent font-semibold"
-          >
-            {i + 1}
-          </text>
-        </g>
-      ))}
+      {!moving &&
+        shapes.map((shape, i) => (
+          <path
+            key={i}
+            d={[
+              shape.imagePoints,
+              ...(keepHoles ? (shape.holes ?? []) : []).map((h) => h.imagePoints),
+            ]
+              .map(ring)
+              .join(' ')}
+            fillRule="evenodd"
+            className="fill-accent/15 stroke-accent"
+            strokeWidth={3}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      {!moving &&
+        badges.map((at, i) => (
+          <g key={i} aria-hidden="true">
+            <circle cx={at.x} cy={at.y} r={radius} className="fill-accent" />
+            <text
+              x={at.x}
+              y={at.y}
+              textAnchor="middle"
+              dominantBaseline="central"
+              fontSize={radius * 1.2}
+              className="fill-on-accent font-semibold"
+            >
+              {i + 1}
+            </text>
+          </g>
+        ))}
     </svg>
   );
 }

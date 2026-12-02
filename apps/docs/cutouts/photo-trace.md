@@ -136,7 +136,7 @@ A photo sized by a baseplate or a measuring strip stays on this device with each
 
 A line above the photo shows each step on the server. A GPU that must start first usually needs less than 30 seconds. To stop the server and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If the server doesn't answer, click <Ui k="error.tryAgain" />.
 
-The server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
+The server's trace takes the place of this device's when it finishes. When it found more or fewer tools, the line above the photo says how many. To go back, pick <Ui k="scan.serverTrace.side.device" /> on that line. Each side keeps your changes, and the side on screen is the one that goes in the bin. If you change the trace before the server finishes, your change stays, and the server's trace waits under <Ui k="scan.serverTrace.side.server" />.
 
 To change your answer, go to Settings, <Ui k="settings.tabs.privacy" />, and pick <Ui k="settings.serverTraceAsk" />, <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> under <Ui k="settings.serverTrace" />. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 

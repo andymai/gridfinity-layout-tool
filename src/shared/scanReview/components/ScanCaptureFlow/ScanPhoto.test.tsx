@@ -21,14 +21,19 @@ const SCENE: SceneTrace = { shapes: [], units: 'px', card: null, grid: null, ref
 const traced = (over: Partial<ScanPhotoTrace> = {}): ScanPhotoTrace => ({
   scene: SCENE,
   shapes: [square(10)],
-  other: null,
   keepHoles: false,
+  canSwitch: false,
+  gained: null,
   onServer: false,
   redrawing: false,
   ...over,
 });
 
-const photo = (trace: ScanPhotoTrace | null, onTap?: (seed: { x: number; y: number }) => void) =>
+const photo = (
+  trace: ScanPhotoTrace | null,
+  onTap?: (seed: { x: number; y: number }) => void,
+  onSwitch?: () => void
+) =>
   render(
     <ScanPhoto
       photoUrl="blob:photo"
@@ -36,6 +41,7 @@ const photo = (trace: ScanPhotoTrace | null, onTap?: (seed: { x: number; y: numb
       sharpen={{ ...SHARPEN_OFF, stage: 'done' }}
       trace={trace}
       onTap={onTap}
+      onSwitch={onSwitch}
     />
   );
 
@@ -52,27 +58,14 @@ describe('ScanPhoto', () => {
     expect(onTap).toHaveBeenCalledWith({ x: 0.25, y: 0.25 });
   });
 
-  it('shows the other trace while Compare is held, and keeps it after a tap', () => {
-    let now = 1_000;
-    vi.spyOn(Date, 'now').mockImplementation(() => now);
-    const { container } = photo(traced({ other: [square(40), square(70)], onServer: true }));
-    const outlines = () => container.querySelectorAll('svg path').length;
-    const compare = () => screen.getByRole('button', { name: 'Compare' });
-    const shown = outlines();
+  it('switches to the other side from the status line', () => {
+    const onSwitch = vi.fn();
+    photo(traced({ onServer: true, canSwitch: true, gained: 1 }), undefined, onSwitch);
+    expect(screen.getByRole('radio', { name: 'Our GPU server' })).toBeChecked();
 
-    fireEvent.pointerDown(compare());
-    expect(outlines()).toBe(shown + 1);
-    now += 600;
-    fireEvent.pointerUp(compare());
-    fireEvent.click(compare(), { detail: 1 });
-    expect(outlines()).toBe(shown);
+    fireEvent.click(screen.getByRole('radio', { name: 'This device' }));
 
-    fireEvent.pointerDown(compare());
-    now += 100;
-    fireEvent.pointerUp(compare());
-    fireEvent.click(compare(), { detail: 1 });
-    expect(outlines()).toBe(shown + 1);
-    vi.restoreAllMocks();
+    expect(onSwitch).toHaveBeenCalledTimes(1);
   });
 
   it('draws no outline while only the server traces the photo', () => {

@@ -277,7 +277,42 @@ describe('ScanCaptureFlow', () => {
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
       );
       expect(server.sharpen.mock.calls[0][0]).toMatchObject({ hints: [TOOL], foundByItself: true });
-      expect(screen.getAllByText('scan.serverTrace.status.done')).not.toHaveLength(0);
+      // The server found one tool more than the device.
+      expect(
+        screen.getByText('scan.serverTrace.status.done · scan.serverTrace.change.more_one', {
+          selector: '[aria-hidden]',
+        })
+      ).toBeInTheDocument();
+      expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
+    });
+
+    it("keeps each side's edits, and sends the side on screen", async () => {
+      const low = points.map((p) => ({ x: p.x + 50, y: p.y + 60 }));
+      const THREE: SceneTrace = {
+        ...SERVED,
+        shapes: [...SERVED.shapes, { imagePoints: low, outputPoints: low }],
+      };
+      mockTrace.mockReturnValue(ok(SERVED));
+      server.sharpen.mockResolvedValue(THREE);
+      const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
+      render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
+      selectPhoto();
+      await screen.findByRole('radio', { name: 'scan.serverTrace.side.server' });
+      const removeFirst = () =>
+        fireEvent.click(screen.getAllByRole('button', { name: /scan\.review\.removeTool/ })[0]);
+      const side = (name: 'device' | 'server') =>
+        fireEvent.click(screen.getByRole('radio', { name: `scan.serverTrace.side.${name}` }));
+
+      removeFirst(); // the server's 3 tools become 2
+      side('device');
+      removeFirst(); // the device's 2 tools become 1
+      expect(screen.getByRole('button', { name: 'scan.use' })).toBeInTheDocument();
+      side('server');
+      // Back on the server's side, with its own edit: the device's side has 1 tool.
+      expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
+
+      fireEvent.click(screen.getByRole('button', { name: 'scan.useMany' }));
+      await waitFor(() => expect(onUse).toHaveBeenCalledWith(expect.stringContaining('<svg'), 2));
     });
 
     it('traces a photo the device found no tool in on the server alone', async () => {
@@ -291,7 +326,7 @@ describe('ScanCaptureFlow', () => {
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
       );
       expect(server.sharpen.mock.calls[0][0]).toMatchObject({ hints: [] });
-      expect(screen.queryByRole('button', { name: 'scan.serverTrace.compare' })).toBeNull();
+      expect(screen.queryByRole('radiogroup', { name: 'scan.serverTrace.side.label' })).toBeNull();
     });
 
     it('says no tool was found when the server finds none either', async () => {
@@ -341,9 +376,9 @@ describe('ScanCaptureFlow', () => {
         expect.objectContaining({ paper: 'letter' })
       );
       expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
-      expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(
-        'binDesigner.cutouts.traceView.paper.letter'
-      );
+      expect(
+        screen.getByRole('radio', { name: 'binDesigner.cutouts.traceView.paper.letter' })
+      ).toBeChecked();
     });
 
     it('keeps the server run through an undone sheet size', async () => {
@@ -382,7 +417,7 @@ describe('ScanCaptureFlow', () => {
       expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy();
     });
 
-    it('keeps Compare after an undone search whose server trace came', async () => {
+    it('keeps the switch after an undone search whose server trace came', async () => {
       const a4 = {
         kind: 'paper' as const,
         paper: {
@@ -402,14 +437,14 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: a4 }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
       selectPhoto();
-      await screen.findByRole('button', { name: 'scan.serverTrace.compare' });
+      await screen.findByRole('radiogroup', { name: 'scan.serverTrace.side.label' });
 
       mockTrace.mockReturnValue(ok({ ...SCENE }));
       fireEvent.click(screen.getByRole('radio', { name: 'scan.paper.notPaper' }));
       await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(2));
       fireEvent.click(await screen.findByText('scan.review.undo'));
 
-      expect(screen.getByRole('button', { name: 'scan.serverTrace.compare' })).toBeTruthy();
+      expect(screen.getByRole('radiogroup', { name: 'scan.serverTrace.side.label' })).toBeTruthy();
     });
 
     it('lets the reader retake while only the server traces the photo', async () => {

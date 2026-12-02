@@ -22,6 +22,8 @@ export interface ReviewSnapshot {
   readonly fromServer: boolean;
   readonly device: SceneTrace;
   readonly served: SceneTrace | null;
+  readonly parked: SceneTrace | null;
+  readonly chosen: boolean;
 }
 
 export interface ReviewState {
@@ -34,6 +36,14 @@ export interface ReviewState {
   readonly served: SceneTrace | null;
   /** The scene shown starts from the server's trace, not the device's. */
   readonly fromServer: boolean;
+  /**
+   * The other side's trace, with the reader's edits to it: the server's while
+   * the device's shows, and the device's while the server's shows. Null until
+   * the server's comes.
+   */
+  readonly parked: SceneTrace | null;
+  /** The reader picked the side on screen, so a server trace that comes later waits on the other side. */
+  readonly chosen: boolean;
   /** The scene before the last tap or removal, so a model that grabbed too much can be undone. */
   readonly previous: ReviewSnapshot | null;
   readonly photoUrl: string;
@@ -76,21 +86,44 @@ export const snapshotOf = (
   fromServer: review.fromServer,
   device: review.device,
   served: review.served,
+  parked: review.parked,
+  chosen: review.chosen,
 });
+
+/** The other side on screen, and the one on screen parked with its edits. */
+function swapped<T extends ReviewState>(review: T): T {
+  return review.parked
+    ? { ...review, scene: review.parked, parked: review.scene, fromServer: !review.fromServer }
+    : review;
+}
+
+/**
+ * The server's trace takes the device's place while the reader has neither
+ * changed the device's nor picked a side.
+ */
+const serverTakesOver = (review: ReviewState): boolean =>
+  review.served !== null &&
+  !review.fromServer &&
+  !review.chosen &&
+  review.scene === review.device &&
+  review.parked === review.served;
 
 /** The review with its redraw or upload over: a server trace that waited on it takes its place now. */
 export function idle(review: Review): Review {
   const done = { ...review, resegmenting: false, sending: false };
-  return done.served && done.scene === done.device && done.served !== done.scene
-    ? { ...done, scene: done.served, fromServer: true }
-    : done;
+  return serverTakesOver(done) ? swapped(done) : done;
+}
+
+/** The other side's trace on screen, for the reader to edit and send; the one it replaces keeps its edits. */
+export function switchSide(review: Review): Review {
+  return review.parked && !busy(review) ? { ...swapped(review), chosen: true } : review;
 }
 
 /**
  * The review an undo puts back; `options` are those of the sheet it goes back
- * to. An edit gives back the trace, and the server's trace stays, as it may
- * have come after the edit. A sheet size goes back on every trace, a late
- * server trace too. A search gives back its own traces behind Compare.
+ * to. An edit gives back its side's trace, and the other side stays as it is
+ * now, as the server's may have come after the edit. A sheet size goes back
+ * on every trace, a late server trace too. A search gives back its own traces.
  */
 export function undone(
   review: Review,
@@ -99,7 +132,13 @@ export function undone(
 ): Review {
   switch (previous.step) {
     case 'edit':
-      return { ...review, scene: previous.scene, fromServer: previous.fromServer, previous: null };
+      return {
+        ...review,
+        scene: previous.scene,
+        fromServer: previous.fromServer,
+        parked: review.fromServer === previous.fromServer ? review.parked : review.scene,
+        previous: null,
+      };
     case 'sheet':
       return { ...withSheetResized(review, options), previous: null };
     case 'search':
@@ -109,6 +148,8 @@ export function undone(
         fromServer: previous.fromServer,
         device: previous.device,
         served: previous.served,
+        parked: previous.parked,
+        chosen: previous.chosen,
         previous: null,
       };
   }
@@ -141,6 +182,25 @@ export function runAfterUndo(
   };
 }
 
+/** The review with a new search's trace on screen: the server has none of it yet, and no side is picked. */
+export const withSearch = (
+  review: Review,
+  scene: SceneTrace,
+  canRefine: boolean,
+  previous: ReviewSnapshot
+): Review => ({
+  ...review,
+  scene,
+  device: scene,
+  served: null,
+  parked: null,
+  chosen: false,
+  fromServer: false,
+  canRefine,
+  previous,
+  resegmenting: false,
+});
+
 /** A new search's trace, to review while the server traces the same photo. */
 export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boolean): Review => ({
   kind: 'review',
@@ -151,6 +211,8 @@ export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boo
   device: scene,
   served: null,
   fromServer: false,
+  parked: null,
+  chosen: false,
   previous: null,
   canRefine,
   resegmenting: false,
@@ -159,8 +221,9 @@ export const reviewOf = (photo: ScanPhotoData, scene: SceneTrace, canRefine: boo
 
 /**
  * The status once the server settles. Its trace takes the device's place while
- * the reader has not changed that, and waits behind Compare once they have. A
- * photo only the server traced shows its trace, or the no-tool error.
+ * the reader has not changed that or picked a side, and waits on the other
+ * side once they have. A photo only the server traced shows its trace, or the
+ * no-tool error.
  */
 export function withServed(status: Status, served: SceneTrace | null): Status {
   if (status.kind === 'serverOnly') {
@@ -169,9 +232,10 @@ export function withServed(status: Status, served: SceneTrace | null): Status {
       : { kind: 'error', messageKey: 'scan.error.noObject' };
   }
   if (status.kind !== 'review' || !served) return status;
-  return status.scene === status.device && !busy(status)
-    ? { ...status, served, scene: served, fromServer: true }
-    : { ...status, served };
+  // Only a run for the search on screen settles, and a search starts on the device's side.
+  if (status.fromServer) return { ...status, served };
+  const waiting = { ...status, served, parked: served };
+  return serverTakesOver(waiting) && !busy(waiting) ? swapped(waiting) : waiting;
 }
 
 /**
@@ -188,16 +252,20 @@ export function servedOnSheet(
     : served;
 }
 
-/** The review with its sheet's size changed, Compare's traces with it, an untouched one still untouched. */
+/** The review with its sheet's size changed, every trace with it, an untouched one still untouched. */
 export function withSheetResized(review: Review, options: SceneTraceOptions): Review {
   const resized = withPaperChosen(review.scene, review.image, options);
   // The sheet is found once, and sizes every trace.
   const along = (other: SceneTrace) =>
     other === review.scene ? resized : withReference(other, resized.reference, options);
-  return {
-    ...review,
-    scene: resized,
-    device: along(review.device),
-    served: review.served && along(review.served),
-  };
+  const device = along(review.device);
+  const served = review.served && along(review.served);
+  // A side the reader left untouched is still the same trace as its original.
+  const parked =
+    review.parked === review.served
+      ? served
+      : review.parked === review.device
+        ? device
+        : review.parked && along(review.parked);
+  return { ...review, scene: resized, device, served, parked };
 }

@@ -8,7 +8,6 @@ import {
   preloadSegmenter,
   withCardSize,
   withReference,
-  type ImageDataLike,
   type Point,
   type SceneReference,
   type SceneShape,
@@ -23,11 +22,10 @@ import {
   svgFromCleaned,
   svgFromShapes,
   toolsFromShapes,
-  comparedTrace,
+  toolsGained,
   traceAll,
   traceTap,
   useServerSharpen,
-  visibleShapes,
   withoutShape,
   withPaperChoice,
   type CardSizeMm,
@@ -38,133 +36,21 @@ import {
   type SharpenState,
 } from '@/shared/scanReview';
 import { useTraceCleanup, type TraceCleanup } from './traceCleanup';
+import {
+  START,
+  emptyScene,
+  searchesPaper,
+  settled,
+  sizedAlong,
+  snapshot,
+  swapped,
+  serverTakesOver,
+  undone,
+  type Session,
+  type TracePhoto,
+} from './traceSessionState';
 
-export interface TracePhoto {
-  /** The decoded, downscaled photo: the model's input and the tracer's frame. */
-  readonly canvas: HTMLCanvasElement;
-  readonly image: ImageDataLike;
-  readonly url: string;
-}
-
-/**
- * What the undone step did: `edit`, a tap, a removal or a new sensitivity;
- * `scale`, a scale set in place; `search`, a new place to look for the tools,
- * which started a new server run.
- */
-type UndoStep = 'edit' | 'scale' | 'search';
-
-/** What an undo puts back: the outlines and the settings they were traced with. */
-interface Snapshot {
-  readonly step: UndoStep;
-  readonly scene: SceneTrace;
-  readonly auto: SceneReference | null;
-  readonly manual: boolean;
-  readonly region: readonly Point[] | null;
-  readonly sensitivity: number;
-  readonly paper: PaperChoice | null;
-  readonly fromServer: boolean;
-  readonly device: SceneTrace | null;
-  readonly served: SceneTrace | null;
-}
-
-interface Session {
-  readonly photo: TracePhoto | null;
-  readonly loading: boolean;
-  readonly failed: boolean;
-  readonly scene: SceneTrace | null;
-  /** The state before the last change, so a bad redraw can be undone. */
-  readonly previous: Snapshot | null;
-  readonly canRefine: boolean;
-  /** A trace or redraw is under way, so the outlines must hold still. */
-  readonly working: boolean;
-  /** The photo's own reference, kept while one the user set stands in for it. */
-  readonly auto: SceneReference | null;
-  /** The scene's reference is one the user set, so a tap must not re-solve it. */
-  readonly manual: boolean;
-  readonly region: readonly Point[] | null;
-  readonly sensitivity: number;
-  /** The user's word on the sheet under the tools; null until they give one. */
-  readonly paper: PaperChoice | null;
-  /** The device's trace of the search: the server's takes its place while it is still shown. */
-  readonly device: SceneTrace | null;
-  /** The server's trace of the search, once it comes. */
-  readonly served: SceneTrace | null;
-  /** The scene shown starts from the server's trace, not the device's. */
-  readonly fromServer: boolean;
-}
-
-const START: Session = {
-  photo: null,
-  loading: false,
-  failed: false,
-  scene: null,
-  previous: null,
-  canRefine: true,
-  working: false,
-  auto: null,
-  manual: false,
-  region: null,
-  sensitivity: 0,
-  paper: null,
-  device: null,
-  served: null,
-  fromServer: false,
-};
-
-const snapshot = (s: Session, step: UndoStep = 'edit'): Snapshot | null =>
-  s.scene
-    ? {
-        step,
-        scene: s.scene,
-        auto: s.auto,
-        manual: s.manual,
-        region: s.region,
-        sensitivity: s.sensitivity,
-        paper: s.paper,
-        fromServer: s.fromServer,
-        device: s.device,
-        served: s.served,
-      }
-    : null;
-
-/** The session with its redraw over: a server trace that waited on it takes its place now. */
-const settled = (s: Session): Session =>
-  s.served && s.scene === s.device && s.served !== s.scene
-    ? { ...s, working: false, scene: s.served, fromServer: true }
-    : { ...s, working: false };
-
-/**
- * The session an undo puts back; `options` are those it goes back to. An edit
- * keeps the traces behind Compare, as the server's may have come after it. A
- * scale gives its own back, and sizes a server trace that came after it by the
- * old scale. A search gives back its own traces.
- */
-function undone(s: Session, previous: Snapshot, options: SceneTraceOptions): Session {
-  const { step, ...settings } = previous;
-  const back = { ...s, ...settings, previous: null };
-  switch (step) {
-    case 'edit':
-      return { ...back, device: s.device, served: s.served };
-    case 'scale':
-      return {
-        ...back,
-        served:
-          settings.served ??
-          (s.served && withReference(s.served, settings.scene.reference, options)),
-      };
-    case 'search':
-      return back;
-  }
-}
-
-/** A scene with no tools yet, sized by `reference`, for a tap to add to. */
-function emptyScene(reference: SceneReference | null, options: SceneTraceOptions): SceneTrace {
-  const blank = { shapes: [], units: 'px', card: null, grid: null, reference: null } as const;
-  return withReference(blank, reference, options);
-}
-
-/** Marked paper is where the tools are looked for, so it changes what a trace finds. */
-const searchesPaper = (reference: SceneReference | null): boolean => reference?.kind === 'paper';
+export type { TracePhoto } from './traceSessionState';
 
 export interface TraceSession {
   readonly photo: TracePhoto | null;
@@ -205,8 +91,11 @@ export interface TraceSession {
   readonly retrySharpen: () => void;
   /** The scene shown starts from the server's trace. */
   readonly fromServer: boolean;
-  /** The other trace for Compare, the device's or the server's; null when there is none. */
-  readonly other: readonly SceneShape[] | null;
+  /** The other side's trace is there to switch to. */
+  readonly canSwitch: boolean;
+  readonly switchSide: () => void;
+  /** How many more tools the server found than the device; null before it comes. */
+  readonly gained: number | null;
   /** The shown tools as the SVG the phone would upload, or null when they cannot be added. */
   readonly traced: () => string | null;
   /** The shown tools, cleaned, to save as files; null when they cannot be added. */
@@ -261,7 +150,7 @@ export function useTraceSession(): TraceSession {
   );
 
   // The server's trace takes the device's place while the reader has not
-  // changed it; after a change it waits behind Compare.
+  // changed it or picked a side; after that it waits on the other side.
   const startSharpen = useCallback(
     (input: SharpenInput) =>
       start(input, (sharpened) => {
@@ -272,9 +161,10 @@ export function useTraceSession(): TraceSession {
           const served = s.manual
             ? withReference(sharpened, s.scene.reference, options(s.region, s.sensitivity, s.paper))
             : sharpened;
-          return s.scene === s.device && !s.working
-            ? { ...s, served, scene: served, fromServer: true }
-            : { ...s, served };
+          // Only a run for the search on screen settles, and a search starts on the device's side.
+          if (s.fromServer) return { ...s, served };
+          const waiting = { ...s, served, parked: served };
+          return serverTakesOver(waiting) && !s.working ? swapped(waiting) : waiting;
         });
       }),
     [start, options]
@@ -348,7 +238,10 @@ export function useTraceSession(): TraceSession {
           manual,
           working: false,
           fromServer: false,
-          ...(newSearch ? { device: next, served: null } : {}),
+          // A new sensitivity redraws the device's side, and parks the server's.
+          ...(newSearch
+            ? { device: next, served: null, parked: null, chosen: false }
+            : { parked: s.fromServer ? s.scene : s.parked }),
         }));
         if (newSearch) {
           startSharpen({
@@ -411,7 +304,7 @@ export function useTraceSession(): TraceSession {
       ++ticket.current;
       const opts = options(region, sensitivity, paper);
       const resized = withReference(scene, target, opts);
-      // Compare's traces are sized with it, and an untouched one stays untouched.
+      // Every trace is sized with it, and an untouched one stays untouched.
       const alongside = (other: SceneTrace | null) =>
         other === scene ? resized : other && withReference(other, target, opts);
       setSession((s) => ({
@@ -421,8 +314,7 @@ export function useTraceSession(): TraceSession {
         working: false,
         previous: snapshot(session, 'scale'),
         scene: resized,
-        device: alongside(s.device),
-        served: alongside(s.served),
+        ...sizedAlong(s, alongside),
       }));
     },
     [session, retrace, options]
@@ -512,12 +404,10 @@ export function useTraceSession(): TraceSession {
 
   const listedShapes = useMemo(() => listed.map(({ shape }) => shape), [listed]);
 
-  const otherScene = comparedTrace(session);
-  const other = useMemo(() => {
-    if (!otherScene) return null;
-    const sizedOther = withCardSize(otherScene, cardSize.longMm, cardSize.shortMm);
-    return visibleShapes(sizedOther.shapes, keepHoles, sizedOther.units);
-  }, [otherScene, cardSize, keepHoles]);
+  // A side's edits stay with it, and the side on screen is the one that goes in the bin.
+  const switchSide = useCallback(() => {
+    setSession((s) => (s.parked && !s.working ? { ...swapped(s), chosen: true } : s));
+  }, []);
   const cardFrame = useMemo(() => cardOptions(cardSize), [cardSize]);
   const cleanup = useTraceCleanup(sized, listedShapes, keepHoles, cardFrame);
 
@@ -573,6 +463,8 @@ export function useTraceSession(): TraceSession {
     keepDevice,
     retrySharpen,
     fromServer: session.fromServer,
-    other,
+    canSwitch: session.parked !== null && !session.working,
+    switchSide,
+    gained: toolsGained(session.device, session.served, keepHoles),
   };
 }

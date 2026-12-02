@@ -48,10 +48,10 @@ import {
   type PaperChoice,
   TraceExportMenu,
   toolsFromShapes,
+  toolsGained,
 } from '../..';
 import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
-import { comparedTrace } from '../../useServerSharpen';
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
@@ -62,6 +62,7 @@ import {
   runAfterUndo,
   snapshotOf,
   undone,
+  withSearch,
   withSheetResized,
   type Status,
 } from './scanStatus';
@@ -210,16 +211,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         setStatus((s) =>
           s.kind !== 'review'
             ? s
-            : {
-                ...s,
-                scene,
-                device: scene,
-                served: null,
-                fromServer: false,
-                canRefine: isOk(traced) ? traced.value.canRefine : s.canRefine,
-                previous,
-                resegmenting: false,
-              }
+            : withSearch(s, scene, isOk(traced) ? traced.value.canRefine : s.canRefine, previous)
         );
         // A new search area is a new trace, for the server too.
         startSharpen({
@@ -327,12 +319,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     () => visibleShapes(scene?.shapes ?? [], keepHoles, scene?.units ?? 'px'),
     [scene, keepHoles]
   );
-  const other = status.kind === 'review' ? comparedTrace(status) : null;
-  const otherShapes = useMemo(() => {
-    if (!other) return null;
-    const sized = withCardSize(other, cardSize.longMm, cardSize.shortMm);
-    return visibleShapes(sized.shapes, keepHoles, sized.units);
-  }, [other, cardSize, keepHoles]);
   const toolCount = shown.length;
   const holesFound = scene?.shapes.some((s) => (s.holes?.length ?? 0) > 0 || s.inHole) ?? false;
 
@@ -392,7 +378,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 trace={{
                   scene,
                   shapes: shown,
-                  other: otherShapes,
+                  canSwitch: status.parked !== null && !busy(status),
+                  gained: toolsGained(status.device, status.served, keepHoles),
                   keepHoles,
                   onServer: status.fromServer,
                   redrawing: status.resegmenting,
