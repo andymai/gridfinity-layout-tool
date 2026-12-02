@@ -1,0 +1,47 @@
+apps/docs/cutouts/phone-scan.md
+  s_cbdce95362cca9::t_666ca0c8c7ea7d 122
+apps/docs/cutouts/photo-trace.md
+  s_cbdce95362cca9::t_854bd47bb5a8cd 54
+src/features/bin-designer/components/TraceView/TraceCanvas.tsx
+  s_cbdce95362cca9::t_3b4ff285336ec2 237
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_cbdce95362cca9::t_695cc1ffb9add5 228-265
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_01f0bc20d90f6b::t_987982525dd722 22,166,168-171,219,225
+src/shared/scanReview/components/ScanOverlay/ScanOverlay.test.tsx
+  s_adfa5711487af8::t_e4a774bb54dc6f 59-89
+src/shared/scanReview/components/ScanOverlay/ScanOverlay.tsx
+  s_cbdce95362cca9::t_8f0750a8d8ab70 24-25,38,40-47,61,78-83,149,177,182,188-191,195,203
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9fa15da841437bbdcb107ffe0b2264b2550f036",
+  "prompts": {},
+  "sessions": {
+    "s_01f0bc20d90f6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2d37dd52-8bac-46fd-993b-afaa3c89028b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_adfa5711487af8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0054ddd3-2b7f-4c27-ac9c-e3ad27edf891",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
