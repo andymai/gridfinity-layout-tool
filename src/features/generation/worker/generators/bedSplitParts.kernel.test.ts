@@ -188,6 +188,18 @@ describe('companion parts cut for the print bed', () => {
     expect(await exportSlideTrayParts({ ...params, depth: 3 }, 'stl', BED)).toBeNull();
   });
 
+  it('cuts a slide tray that is wider than a bin that fits the bed', async () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: 2,
+      depth: 2,
+      height: 6,
+      slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true, railMount: 'rim', trayWidthUnits: 6 },
+    };
+    const parts = await exportSlideTrayParts(params, 'stl', BED);
+    expect(parts?.map((piece) => piece.label)).toEqual(['slide-tray-part-1', 'slide-tray-part-2']);
+  });
+
   it('cuts a handle rest that is longer than the bed', async () => {
     const params: BinParams = {
       ...DEFAULT_BIN_PARAMS,

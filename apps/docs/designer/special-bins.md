@@ -69,7 +69,7 @@ Back in the <Ui k="binDesigner.group.interior" /> group, turn on <Ui k="binDesig
 
 <Ui k="binDesigner.knifeRest.grooveDepth" /> sets how far each handle sinks into its saddle. A deeper groove holds the knives better, but it makes the rest taller. For a companion rest, <Ui k="binDesigner.knifeRest.gap" /> sets the space to the block, and <Ui k="binDesigner.knifeRest.depth" /> sets the size of the rest.
 
-A companion rest that is too large for your print bed splits when you export with <Ui k="binDesigner.splitExport.enableSplit" /> on. Small tongues on the cut faces line up the parts. Glue the parts together.
+The export cuts a companion rest that is too large for your print bed. Small tongues on the cut faces line up the parts. Glue the parts together.
 
 Rather not start from scratch? The gallery has a [knife block example](./save-and-reuse#start-from-an-example).
 
@@ -112,7 +112,7 @@ With the feature on, the <Ui k="binDesigner.group.interior" /> group shows a <Ui
 
 Not sure about the clearance? Click <Ui k="binDesigner.slideTray.fitSample.button" /> for a small test part. It has five rail stubs from 0.15 mm to 0.35 mm of clearance and one tray stub. The first rail that the stub slides in freely gives your clearance.
 
-A tray that is too large for your print bed splits when you export with <Ui k="binDesigner.splitExport.enableSplit" /> on. Small tongues in the tray floor line up the parts. Glue the parts together.
+The export cuts a tray that is too large for your print bed, even when its bin fits. Small tongues in the tray floor line up the parts. Glue the parts together.
 
 A sliding tray needs a hollow bin. You can't add one to a solid bin, a slotted bin or a custom-shape bin.
 

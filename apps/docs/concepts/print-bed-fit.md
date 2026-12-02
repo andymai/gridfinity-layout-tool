@@ -70,7 +70,7 @@ A slanted bin can't split, because a cut would cross its body at an angle. If a 
 
 A lid splits with its bin. The export cuts the lid into parts that fit the bed, with small tongues that line up the parts. If the export can't cut a lid, it writes the lid as one part. [The lid is too large for your print bed](../designer/lids#the-lid-is-too-large-for-your-print-bed) shows how to put them together.
 
-A sliding tray and a separate handle rest split the same way. The detachable feet of a bin print together in one row, which the export doesn't split. If the row is longer than your bed, split the file into objects in your slicer and arrange them.
+A sliding tray and a separate handle rest split the same way. A part can be larger than a bin that fits, such as a tray that is wider than its bin. The export cuts that part too. When you export an oversized bin in one piece, its parts stay in one piece. The detachable feet of a bin print together in one row, which the export doesn't split. If the row is longer than your bed, split the file into objects in your slicer and arrange them.
 
 <Screenshot id="concepts-print-bed-split-bin" alt="A 6 by 2 bin that is too long for a 180 mm print bed, assembled in the bin designer preview. A click on Exploded shows its two pieces apart." spec="Clip. Bin designer, layout print bed 180 × 180, bin 6 × 2 × 3u, standard base, stacking lip on. The assembled bin, a close-up click on Exploded, then the two pieces apart." />
 

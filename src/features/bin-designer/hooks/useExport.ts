@@ -27,7 +27,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useSettingsStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
-import { binBedFit, binNeedsSplit } from '@/shared/utils/binSplitFit';
+import { binBedFit, binNeedsSplit, wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { DEFAULT_PATTERN_SCALE } from '@/features/bin-designer/types';
 import { getActiveBridge, getActiveKernel, bridgeManager } from '@/shared/generation/bridge';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
@@ -380,10 +380,10 @@ export function useExport(): UseExportReturn {
         const fileName = generateFileName(params, format, config, designName);
         // Scale a socket bin's pocket to the live nozzle at export (transient —
         // never persisted into the design). No-op for non-socket bins.
-        const exportParams = withSocketNozzle(
-          params,
-          useSettingsStore.getState().settings.printSettings.nozzleSizeMm
-        );
+        const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+        const exportParams = withSocketNozzle(params, nozzle);
+        const bedFit = wholeBinPartsBedFit(params, nozzle, printBedSize, printBedDepth);
+        const exportOptions = { bedFit, onProgress: setExportProgress };
         // Worker exports BREP only as 'stl' or 'step'; 3MF is packaged on the
         // main thread from the STL output.
         const workerFormat = format === 'step' ? 'step' : 'stl';
@@ -394,9 +394,7 @@ export function useExport(): UseExportReturn {
             // Reset per attempt so a resilience retry restarts the bar at 0
             // rather than jumping backwards from where the failed attempt left off.
             setExportProgress(0);
-            return bridge.exportCombined(exportParams, workerFormat, {
-              onProgress: setExportProgress,
-            });
+            return bridge.exportCombined(exportParams, workerFormat, exportOptions);
           },
           {
             onAttempt: (attempts) => {
@@ -460,6 +458,8 @@ export function useExport(): UseExportReturn {
     [
       params,
       engineReady,
+      printBedSize,
+      printBedDepth,
       buildExportTelemetry,
       handleExportError,
       attributeExport,
