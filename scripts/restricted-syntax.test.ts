@@ -34,5 +34,15 @@ tester.run('restricted-syntax', rule, {
       options: [REACT_LAZY, GRID_SIZE_MATH],
       errors: [{ message: 'Use binDimensions()' }, { message: 'Use lazyWithRetry()' }],
     },
+    {
+      code: `debugger;`,
+      options: ['DebuggerStatement'],
+      errors: [{ message: "Using 'DebuggerStatement' is not allowed." }],
+    },
+    {
+      code: `export const t = this;`,
+      options: [{ selector: 'ThisExpression' }],
+      errors: [{ message: "Using 'ThisExpression' is not allowed." }],
+    },
   ],
 });

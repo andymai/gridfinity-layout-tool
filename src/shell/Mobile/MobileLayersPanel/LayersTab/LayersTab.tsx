@@ -358,7 +358,6 @@ export function LayersTab() {
                 className="text-base"
                 placeholder={t('layers.layerNamePlaceholder')}
                 maxLength={CONSTRAINTS.LABEL_MAX_LENGTH}
-                // oxlint-disable-next-line jsx-a11y/no-autofocus -- Intentional autofocus for modal/dialog UX
                 autoFocus
               />
               <div className="flex gap-2 mt-4">

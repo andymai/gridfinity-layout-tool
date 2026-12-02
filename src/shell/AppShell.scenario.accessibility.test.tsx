@@ -6,7 +6,7 @@ import * as matchers from 'vitest-axe/matchers';
 
 // Extend vitest matchers with axe matchers
 declare module 'vitest' {
-  // oxlint-disable-next-line @typescript-eslint/no-empty-object-type, @typescript-eslint/no-unused-vars
+  // oxlint-disable-next-line @typescript-eslint/no-empty-object-type -- the empty interface merges the axe matchers into Vitest's
   interface Matchers<R, T> extends AxeMatchers {}
 }
 import { Header } from '@/shell/Header';

@@ -1,6 +1,7 @@
 /**
- * ESLint's core `no-restricted-syntax`, which oxlint does not implement: each
- * option is an AST selector and the message to report on a match.
+ * ESLint's core `no-restricted-syntax`, which oxlint does not implement. Each
+ * option is an AST selector, or an object with a selector and the message to
+ * report on a match.
  */
 
 /** @type {import('eslint').Rule.RuleModule} */
@@ -11,18 +12,29 @@ const rule = {
     schema: {
       type: 'array',
       items: {
-        type: 'object',
-        properties: { selector: { type: 'string' }, message: { type: 'string' } },
-        required: ['selector', 'message'],
-        additionalProperties: false,
+        oneOf: [
+          { type: 'string' },
+          {
+            type: 'object',
+            properties: { selector: { type: 'string' }, message: { type: 'string' } },
+            required: ['selector'],
+            additionalProperties: false,
+          },
+        ],
       },
+      uniqueItems: true,
     },
+    messages: { restrictedSyntax: '{{message}}' },
   },
   create(context) {
     const visitors = {};
-    for (const { selector, message } of context.options) {
+    for (const option of context.options) {
+      const selector = typeof option === 'string' ? option : option.selector;
+      const message =
+        (typeof option === 'string' ? undefined : option.message) ??
+        `Using '${selector}' is not allowed.`;
       visitors[selector] = (node) => {
-        context.report({ node, message });
+        context.report({ node, messageId: 'restrictedSyntax', data: { message } });
       };
     }
     return visitors;

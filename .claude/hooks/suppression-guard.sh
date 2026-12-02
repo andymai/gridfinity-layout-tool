@@ -65,7 +65,7 @@ for file in "${TS_FILES[@]}"; do
   if [[ -n "$LINT_DISABLE" ]]; then
     ISSUES+="  $file: lint disable comment without justification\n"
     ISSUES+="    Offending lines:\n$(echo "$LINT_DISABLE" | sed 's/^/      /')\n"
-    ISSUES+="    Add: // oxlint-disable-next-line rule -- TECH-DEBT: reason\n"
+    ISSUES+="    Add a reason after the rule list: -- TECH-DEBT: reason\n"
   fi
 
   # Check for @ts-nocheck (almost never acceptable)
