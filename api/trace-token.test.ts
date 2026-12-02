@@ -42,10 +42,10 @@ function createResponse() {
   return res as unknown as VercelResponse & { _status: number; _body: unknown };
 }
 
-async function handle(method = 'POST') {
+async function handle(method = 'POST', headers: Record<string, string> = {}) {
   const res = createResponse();
   const mod = await import('./trace-token.js');
-  await mod.default({ method, headers: {} } as unknown as VercelRequest, res);
+  await mod.default({ method, headers } as unknown as VercelRequest, res);
   return res;
 }
 
@@ -98,6 +98,24 @@ describe('trace-token', () => {
     const res = await handle();
     expect(res._status).toBe(503);
     expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+  });
+
+  it('gives no token to a page on another site', async () => {
+    const res = await handle('POST', {
+      origin: 'https://elsewhere.example',
+      host: 'gridfinitylayouttool.com',
+    });
+    expect(res._status).toBe(403);
+    expect(mocks.checkRateLimit).not.toHaveBeenCalled();
+    expect(mocks.exec).not.toHaveBeenCalled();
+  });
+
+  it("gives a token to the site's own pages", async () => {
+    const res = await handle('POST', {
+      origin: 'https://gridfinitylayouttool.com',
+      host: 'gridfinitylayouttool.com',
+    });
+    expect(res._status).toBe(201);
   });
 
   it('429s when the IP is over its limit', async () => {
