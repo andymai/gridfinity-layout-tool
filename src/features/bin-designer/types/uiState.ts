@@ -243,6 +243,12 @@ export interface DesignerUIState {
    * when nothing is hovered (the 3D view stays uncluttered at rest).
    */
   readonly hoveredCompartmentId: number | null;
+  /** Compartment whose sizes stay up after a click in the 3D preview, until another click or Esc. */
+  readonly pinnedCompartmentId: number | null;
+  /** The grid the pin was made on: a new grid, or another design, has new cells and drops the pin. */
+  readonly pinnedCompartmentCells: readonly number[] | null;
+  /** Draw every compartment's sizes in the 3D preview at once. */
+  readonly showAllCompartmentSizes: boolean;
   /**
    * Whether the compartment grid is picking a compartment to label rather than
    * editing dividers.

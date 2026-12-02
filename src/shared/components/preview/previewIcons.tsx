@@ -138,6 +138,22 @@ export function IconExploded() {
   );
 }
 
+/** Sizes: a compartment with its width and depth marked */
+export function IconSizes() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <rect x="5" y="5" width="9" height="9" rx="1" stroke="currentColor" strokeWidth="1.2" />
+      <path
+        d="M5 2.2h9M5 1.2v2M14 1.2v2M2.2 5v9M1.2 5h2M1.2 14h2"
+        stroke="currentColor"
+        strokeWidth="1"
+        strokeLinecap="round"
+        opacity="0.8"
+      />
+    </svg>
+  );
+}
+
 /** Measure: a dimension line with end caps and a tick */
 export function IconMeasure() {
   return (

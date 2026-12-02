@@ -1,0 +1,84 @@
+import { useCallback, useEffect, useRef } from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
+import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
+import { compartmentAt, livePin } from '@/features/bin-designer/utils/compartmentDimensions';
+import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
+import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
+
+/** A pointer that travels further than this between press and release was orbiting the view. */
+const CLICK_SLOP_PX = 4;
+
+/** A point on the opening plane, in the cavity frame, and how far the pointer travelled to get there. */
+export interface PickerPoint {
+  readonly x: number;
+  readonly y: number;
+  readonly delta?: number;
+}
+
+/**
+ * Hover and pin for the compartment sizes in the 3D preview. The plane it
+ * describes lies over the openings, level with the divider tops; null when the
+ * bin has one compartment. Esc lets a pin go.
+ */
+export function useCompartmentPicker() {
+  const { params, pinnedId, setHovered, setPinned } = useDisplayedDesigner(
+    useShallow((s) => ({
+      params: s.params,
+      pinnedId: livePin(s.ui, s.params.compartments),
+      setHovered: s.setHoveredCompartmentId,
+      setPinned: s.setPinnedCompartmentId,
+    }))
+  );
+  const { innerW, innerD, wallHeight, floorZ } = binDimensions(params);
+  const { compartments, base } = params;
+  // The store hears a change of compartment, not every pointer move.
+  const hovered = useRef<number | null>(null);
+
+  const hover = useCallback(
+    (id: number | null) => {
+      if (hovered.current === id) return;
+      hovered.current = id;
+      setHovered(id);
+    },
+    [setHovered]
+  );
+
+  useEffect(() => {
+    if (pinnedId === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPinned(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pinnedId, setPinned]);
+
+  // A picker that goes away, as a tool turns on, leaves no hover behind.
+  useEffect(() => () => hover(null), [hover]);
+
+  const at = (p: PickerPoint) => compartmentAt(compartments, innerW, innerD, p.x, p.y);
+  const plane =
+    getCompartmentCount(compartments) > 1 && innerW > 0 && innerD > 0
+      ? {
+          width: innerW,
+          depth: innerD,
+          z:
+            floorZ +
+            resolveCompartmentDividerHeight(
+              compartments.dividerHeight,
+              calculateDividerHeight({ height: 'auto' }, wallHeight, base.stackingLip)
+            ),
+        }
+      : null;
+
+  return {
+    plane,
+    move: (p: PickerPoint) => hover(at(p)),
+    leave: () => hover(null),
+    click: (p: PickerPoint) => {
+      if ((p.delta ?? 0) > CLICK_SLOP_PX) return;
+      const id = at(p);
+      setPinned(id === null || id === pinnedId ? null : id);
+    },
+  };
+}

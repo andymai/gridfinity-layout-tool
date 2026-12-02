@@ -336,6 +336,20 @@ export function createUISlice(set: Set) {
       });
     },
 
+    setPinnedCompartmentId: (id: number | null) => {
+      set((state) => {
+        state.ui.pinnedCompartmentId = id;
+        // An untouched draft finalizes to the grid's own array, so identity tells a later grid apart.
+        state.ui.pinnedCompartmentCells = id === null ? null : state.params.compartments.cells;
+      });
+    },
+
+    setShowAllCompartmentSizes: (on: boolean) => {
+      set((state) => {
+        state.ui.showAllCompartmentSizes = on;
+      });
+    },
+
     setCompartmentLabelMode: (on: boolean) => {
       set((state) => {
         state.ui.compartmentLabelMode = on;

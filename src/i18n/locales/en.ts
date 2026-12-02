@@ -5039,6 +5039,10 @@ const en: Record<string, string> = {
   'binDesigner.toggleXray': 'Toggle X-ray (X)',
   'binDesigner.measure.short': 'Measure',
   'binDesigner.measure.toggle': 'Measure distances on the model',
+  'binDesigner.compartmentSizes.short': 'Sizes',
+  'binDesigner.compartmentSizes.toggle':
+    'Show the size of every compartment. Point at a compartment to see its size, or click it to keep the size on screen.',
+  'binDesigner.compartmentSizes.toggleAria': 'Show all compartment sizes',
   'binDesigner.measure.toggleAria': 'Toggle the measuring tool',
   'binDesigner.measure.mode': 'What to measure',
   'binDesigner.measure.modePoints': 'Two points',

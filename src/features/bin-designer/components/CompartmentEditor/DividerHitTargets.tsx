@@ -151,6 +151,7 @@ export function DividerHitTargets({
           <DividerHitLine
             key={key}
             span={span}
+            cellPct={span.axis === 'vertical' ? 100 / compartments.cols : 100 / compartments.rows}
             dotX={dot.cx}
             dotY={dot.cy}
             isHovered={hoveredKey === key}
@@ -171,6 +172,8 @@ export function DividerHitTargets({
 
 interface DividerHitLineProps {
   readonly span: SegmentSpan;
+  /** One cell across the divider, as a share of the grid in %. */
+  readonly cellPct: number;
   readonly dotX: number;
   readonly dotY: number;
   readonly isHovered: boolean;
@@ -184,11 +187,16 @@ interface DividerHitLineProps {
   readonly onDragStart?: (event: React.PointerEvent) => void;
 }
 
-/** Hit target thickness in px. Generous so touch users can hit it. */
-const HIT_THICKNESS_PX = 14;
+/**
+ * Hit target thickness: generous, 14 px, so touch users can hit it, but never
+ * more than a quarter of a cell, so half of each cell in a dense grid still
+ * points at its compartment.
+ */
+const hitThickness = (cellPct: number): string => `min(${cellPct / 4}%, 14px)`;
 
 function DividerHitLine({
   span,
+  cellPct,
   dotX,
   dotY,
   isHovered,
@@ -208,18 +216,19 @@ function DividerHitLine({
 
   // The hit target is wider than any visible affordance so touch users can hit
   // it reliably along the divider's nominal (straight) position.
+  const thickness = hitThickness(cellPct);
   const containerStyle = isVertical
     ? {
-        left: `calc(${perpPct}% - ${HIT_THICKNESS_PX / 2}px)`,
+        left: `calc(${perpPct}% - ${thickness} / 2)`,
         top: `${100 - (span.spanEnd / span.parallelDim) * 100}%`,
         bottom: `${startPct}%`,
-        width: `${HIT_THICKNESS_PX}px`,
+        width: thickness,
       }
     : {
-        bottom: `calc(${perpPct}% - ${HIT_THICKNESS_PX / 2}px)`,
+        bottom: `calc(${perpPct}% - ${thickness} / 2)`,
         left: `${startPct}%`,
         right: `${endPct}%`,
-        height: `${HIT_THICKNESS_PX}px`,
+        height: thickness,
       };
 
   // Discoverability dot at the divider midpoint; brightens + grows on hover and

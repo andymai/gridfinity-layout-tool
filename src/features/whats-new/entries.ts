@@ -25,6 +25,16 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     action: { kind: 'scanTool' },
   },
   {
+    id: 'compartment-sizes',
+    date: '2026-12-01',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'Point at a compartment to see its size' },
+    body: {
+      en: 'Point at a compartment in the 3D preview to see its inside size, and click it to keep the size on screen. The Sizes button in the preview toolbar shows every compartment at once. In a dense grid, the divider handles take less room, so each compartment is easier to point at.',
+    },
+  },
+  {
     id: 'your-2026',
     date: '2026-12-01',
     showFrom: '2026-12-01',

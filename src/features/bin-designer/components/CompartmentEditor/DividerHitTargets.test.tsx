@@ -57,6 +57,25 @@ describe('DividerHitTargets', () => {
     expect(targets).toHaveLength(2);
   });
 
+  it('keeps each target to a quarter of a cell, so a dense grid still leaves room to point at a compartment', () => {
+    const width = (cols: number) => {
+      const { unmount } = render(
+        <DividerHitTargets
+          {...baseProps}
+          compartments={baseCompartments(cols, 1)}
+          dividers={[verticalDivider(0, 1)]}
+        />
+      );
+      const target = screen.getByRole('button', { name: /Edit divider/i });
+      const box = target.closest<HTMLElement>('[style*="width"]') ?? target;
+      const value = box.style.width;
+      unmount();
+      return value;
+    };
+    expect(width(2)).toBe('min(12.5%, 14px)');
+    expect(width(8)).toBe('min(3.125%, 14px)');
+  });
+
   it('clicking a hit target calls onSelect with the divider key', () => {
     const onSelect = vi.fn();
     render(

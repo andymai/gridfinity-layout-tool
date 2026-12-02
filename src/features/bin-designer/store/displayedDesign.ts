@@ -84,6 +84,9 @@ const NEUTRAL_POINTER_UI = {
   hoveredDividerKey: DEFAULT_UI_STATE.hoveredDividerKey,
   dividerTiltPreview: DEFAULT_UI_STATE.dividerTiltPreview,
   hoveredCompartmentId: DEFAULT_UI_STATE.hoveredCompartmentId,
+  pinnedCompartmentId: DEFAULT_UI_STATE.pinnedCompartmentId,
+  pinnedCompartmentCells: DEFAULT_UI_STATE.pinnedCompartmentCells,
+  showAllCompartmentSizes: DEFAULT_UI_STATE.showAllCompartmentSizes,
   labelFocusCompartmentId: DEFAULT_UI_STATE.labelFocusCompartmentId,
   selectedBentoCompartmentId: DEFAULT_UI_STATE.selectedBentoCompartmentId,
 } as const;
