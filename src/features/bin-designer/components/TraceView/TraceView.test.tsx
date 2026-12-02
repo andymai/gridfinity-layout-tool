@@ -197,6 +197,48 @@ describe('TraceView', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('sizes the photo from a tool’s length set in the list', async () => {
+    const onTraced = vi.fn();
+    render(<TraceView open onClose={vi.fn()} onTraced={onTraced} />);
+    choosePhoto();
+    await screen.findAllByText('scan.review.toolLabel');
+    const add = screen.getByText('binDesigner.cutouts.traceView.addMany');
+    expect(add).toBeDisabled();
+
+    // Tool 1 is the 40 × 30 px one.
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[0]);
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '120' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+
+    expect(await screen.findByText('scan.toolLengthMeasured')).toBeInTheDocument();
+    await waitFor(() => expect(add).toBeEnabled());
+    fireEvent.click(add);
+    const [svg] = onTraced.mock.calls[0] as [string];
+    // 40 px is 120 mm, so tool 1 lands 120 mm long and both tools span 420 × 210 mm.
+    expect(svg).toContain('viewBox="0 0 420 210"');
+    expect(svg).toContain('<path d="M0 0 L120 0 L120 90 L0 90 Z"/>');
+  });
+
+  it('leaves a marking mode when a tool length sets the scale, so the tools can be added', async () => {
+    render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
+    choosePhoto();
+    await screen.findAllByText('scan.review.toolLabel');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.scale.drawRuler'));
+
+    fireEvent.click(screen.getAllByLabelText('scan.review.setLengthTool')[0]);
+    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+      target: { value: '120' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+
+    await waitFor(() =>
+      expect(screen.getByText('binDesigner.cutouts.traceView.addMany')).toBeEnabled()
+    );
+    expect(screen.queryByLabelText('binDesigner.cutouts.traceView.ruler.length')).toBeNull();
+  });
+
   it('offers to clean up the outlines once the photo has a scale', async () => {
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     choosePhoto();

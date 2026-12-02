@@ -14,7 +14,7 @@ export interface LatestEntry {
  * `latest.test.ts` asserts this matches the head of `WHATS_NEW_ENTRIES`, so the
  * duplication cannot drift past CI or the pre-commit check.
  */
-export const LATEST_ENTRIES: readonly LatestEntry[] = [{ id: 'sharper-tool-outlines' }];
+export const LATEST_ENTRIES: readonly LatestEntry[] = [{ id: 'scan-tool-length' }];
 
 /**
  * The newest entry shown today. A scheduled entry counts only from its start

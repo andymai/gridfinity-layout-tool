@@ -201,4 +201,14 @@ describe('ScalePanel', () => {
     renderPanel({ scene: ON_PAPER });
     expect(screen.queryByRole('button', { name: 'scan.notCard' })).toBeNull();
   });
+
+  it('names a tool’s length, not a ruler, when the scale came from one', () => {
+    const ruler = { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, fromTool: true };
+    renderPanel({
+      scene: { ...UNSIZED, units: 'mm', reference: { kind: 'ruler', ruler } },
+      manual: true,
+    });
+    expect(screen.getByText('scan.toolLengthMeasured')).toBeInTheDocument();
+    expect(screen.queryByText('binDesigner.cutouts.traceView.scale.ruler')).toBeNull();
+  });
 });

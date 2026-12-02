@@ -70,6 +70,8 @@ export interface SceneRuler {
   readonly a: Point;
   readonly b: Point;
   readonly lengthMm: number;
+  /** Laid along a tool's long side from a length the reader typed, not drawn by hand. */
+  readonly fromTool?: boolean;
 }
 
 /** A sheet of paper's corners as marked, ordered [TL, TR, BR, BL]. */

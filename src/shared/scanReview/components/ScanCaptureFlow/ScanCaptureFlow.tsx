@@ -26,7 +26,6 @@ import {
   imageDataFromCanvas,
   preloadSegmenter,
   cardPerspectiveSkew,
-  withCardSize,
   STEEP_CARD_SKEW,
   type Point,
 } from '@/shared/scanTrace';
@@ -37,13 +36,12 @@ import {
   loadCardSize,
   saveCardSize,
   ScanToolList,
+  usePointedTool,
   shownPaperChoice,
-  shownShapes,
   svgFromShapes,
   traceAll,
   traceTap,
   visibleShapes,
-  withoutShape,
   withPaperChoice,
   type CardSizeMm,
   type PaperChoice,
@@ -56,12 +54,14 @@ import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWa
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
 import { ScanScaleStatus } from './ScanScaleStatus';
+import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
 import {
   busy,
   idle,
   reviewOf,
   runAfterUndo,
+  shownScene,
   snapshotOf,
   undone,
   withSheetResized,
@@ -226,24 +226,11 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     );
   }, [status, cardSize, paper, search]);
 
-  // `index` counts the tools on screen, judged as the list judges them.
-  const handleRemove = useCallback(
-    (index: number) => {
-      setStatus((prev) => {
-        if (prev.kind !== 'review' || busy(prev)) return prev;
-        const rectified = withCardSize(prev.scene, cardSize.longMm, cardSize.shortMm);
-        const listed = shownShapes(rectified.shapes, keepHoles, rectified.units);
-        const at = listed.at(index);
-        const gone = at && prev.scene.shapes[at.index];
-        if (listed.length < 2 || !gone) return prev;
-        return {
-          ...prev,
-          scene: { ...prev.scene, shapes: withoutShape(prev.scene.shapes, gone) },
-          previous: snapshotOf(prev, paper),
-        };
-      });
-    },
-    [keepHoles, cardSize, paper]
+  const { remove: handleRemove, setLength: handleSetLength } = useListEdits(
+    setStatus,
+    cardSize,
+    keepHoles,
+    paper
   );
 
   // A change of the paper choice is undone with the outlines it replaced.
@@ -271,8 +258,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   // Applied at the point of use rather than baked into the traced scene: the
   // card's corners are already solved, so a new card size only re-solves the
   // image→mm map. Editing the size stays instant and can't reshape the outline.
-  const scene =
-    status.kind === 'review' ? withCardSize(status.scene, cardSize.longMm, cardSize.shortMm) : null;
+  const scene = status.kind === 'review' ? shownScene(status, cardSize) : null;
 
   // Saved on the phone itself, so only once the outlines are in millimetres.
   const exportTools = useMemo(
@@ -285,7 +271,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
   const handleUse = useCallback(async () => {
     if (status.kind !== 'review') return;
-    const rectified = withCardSize(status.scene, cardSize.longMm, cardSize.shortMm);
+    const rectified = shownScene(status, cardSize);
     const sending = visibleShapes(rectified.shapes, keepHoles, rectified.units);
     if (sending.length === 0) return;
     const svg = svgFromShapes(sending, rectified.units, keepHoles);
@@ -322,9 +308,15 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     [scene, keepHoles]
   );
   const toolCount = shown.length;
+  // The listed tool the reader points at, which the photo draws with its size.
+  const { pointed, onPoint } = usePointedTool(shown);
   const holesFound = scene?.shapes.some((s) => (s.holes?.length ?? 0) > 0 || s.inHole) ?? false;
 
-  const paperShown = scene ? shownPaperChoice(scene.reference, paper) : null;
+  // A scale set from a tool's length stands in for the sheet until it is undone.
+  const paperShown =
+    scene && status.kind === 'review' && !status.scale
+      ? shownPaperChoice(scene.reference, paper)
+      : null;
 
   const cardSteep =
     scene !== null &&
@@ -385,6 +377,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                   keepHoles,
                   onServer: status.fromServer,
                   redrawing: status.resegmenting,
+                  pointed,
                 }}
                 onTap={status.canRefine ? handleTap : undefined}
                 {...serverActions}
@@ -408,6 +401,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 shown={shown}
                 cardSteep={cardSteep}
                 onNotCard={busy(status) ? undefined : handleNotCard}
+                onSetLength={(mm) => handleSetLength(0, mm)}
+                disabled={busy(status)}
               />
 
               {scene.card && <CardSizeEditor size={cardSize} onChange={handleCardSize} />}
@@ -433,6 +428,9 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                   units={scene.units}
                   disabled={busy(status)}
                   onRemove={handleRemove}
+                  pointed={pointed}
+                  onPoint={onPoint}
+                  onSetLength={handleSetLength}
                 />
               )}
 

@@ -55,10 +55,11 @@ When a card sets the scale, the photo labels its outline <Ui k="scan.reference.c
 
 No reference in the photo? Set the scale yourself with one of these:
 
+- <Ui k="scan.review.setLength" /> on a tool in the <Ui k="binDesigner.cutouts.traceView.tools.heading" /> list: type the length of its longest side in millimeters, and click <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length.
 - <Ui k="binDesigner.cutouts.traceView.scale.drawRuler" />: click both ends of something with a known length. Type it in <Ui k="binDesigner.cutouts.traceView.ruler.length" /> and click <Ui k="binDesigner.cutouts.traceView.apply" />.
 - <Ui k="binDesigner.cutouts.traceView.scale.markPaper" />: pick <Ui k="binDesigner.cutouts.traceView.paper.a4" /> or <Ui k="binDesigner.cutouts.traceView.paper.letter" />, then click the four corners of the sheet. The Layout Tool then looks for tools only on the sheet.
 
-To move a ruler end or a corner, drag it. While you place a point, a magnifier shows the area under it close up.
+A ruler, marked paper or a tool length also replaces a reference that set the wrong scale. To move a ruler end or a corner, drag it. While you place a point, a magnifier shows the area under it close up.
 
 ::: warning
 If the photo shows the sheet at a steep angle, take the photo again from above, or draw a ruler. At a steep angle, the long and short sides of the sheet look alike.
@@ -70,6 +71,7 @@ The <Ui k="binDesigner.cutouts.traceView.tools.heading" /> section lists each to
 
 - Click a tool in the photo to draw its outline again, or to add a tool that it missed.
 - Remove a tool that you don't want.
+- Point at a tool in the list to mark it on the photo. Once the photo has a scale, its size shows under it. Each size is the smallest box around the tool, the size that it lands at, in the unit that you measure in. Point at a size in the list to see it in millimeters.
 - Click <Ui k="binDesigner.cutouts.traceView.region.draw" /> and drag a box around the tools to look only in that area.
 - Move <Ui k="binDesigner.cutouts.traceView.sensitivity" /> up to find faint tools, or down to drop shadows and specks. <Ui k="binDesigner.cutouts.traceView.sensitivityAuto" /> lets the Layout Tool choose.
 
@@ -157,7 +159,7 @@ The outlines are at true size. Tick the clearance box to add 0.4 mm on each side
 
 ### The add button stays gray
 
-Set the scale first. Click <Ui k="binDesigner.cutouts.traceView.scale.drawRuler" /> and mark something of known length. Or click <Ui k="binDesigner.cutouts.traceView.scale.markPaper" /> and mark the four corners of the sheet.
+Set the scale first. Click <Ui k="binDesigner.cutouts.traceView.scale.drawRuler" /> and mark something of known length. Or click <Ui k="binDesigner.cutouts.traceView.scale.markPaper" /> and mark the four corners of the sheet. If you know how long one of the tools is, click <Ui k="scan.review.setLength" /> on it instead.
 
 Without a size reference, the Layout Tool can't tell how big the tools are. So it adds nothing to the bin, and a note beside the buttons asks you to set the scale.
 

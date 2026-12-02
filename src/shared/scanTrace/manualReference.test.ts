@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { err, isOk } from '@/core/result';
-import { paperReference, rulerReference, PAPER_SIZES, MIN_RULER_PX } from './manualReference';
+import {
+  paperReference,
+  rulerReference,
+  toolLengthReference,
+  PAPER_SIZES,
+  MIN_RULER_PX,
+} from './manualReference';
+import { minAreaRect } from './minAreaRect';
 import {
   referenceToImage,
   sameReference,
@@ -245,5 +252,55 @@ describe('traceScene region', () => {
     expect(all.value.shapes).toHaveLength(2);
     expect(one.value.shapes).toHaveLength(1);
     expect(size(one.value.shapes[0].outputPoints).w).toBeCloseTo(80, -1);
+  });
+});
+
+/** A long, thin tool turned `deg` degrees: what a wrench lying at an angle looks like. */
+function turnedTool(long: number, short: number, deg: number): Point[] {
+  const a = (deg * Math.PI) / 180;
+  const c = { x: 200, y: 150 };
+  return [
+    [-long / 2, -short / 2],
+    [long / 2, -short / 2],
+    [long / 2, short / 2],
+    [-long / 2, short / 2],
+  ].map(([x, y]) => ({
+    x: c.x + x * Math.cos(a) - y * Math.sin(a),
+    y: c.y + x * Math.sin(a) + y * Math.cos(a),
+  }));
+}
+
+describe('toolLengthReference', () => {
+  it.each([0, 30, 90, 135])(
+    'lays the ruler along a tool turned %i°, so the tool lands at the typed length',
+    (deg) => {
+      const tool = turnedTool(100, 20, deg);
+      const reference = toolLengthReference(tool, 150);
+      expect(reference?.kind).toBe('ruler');
+      if (reference?.kind !== 'ruler') return;
+      const { a, b, lengthMm, fromTool } = reference.ruler;
+      expect(Math.hypot(b.x - a.x, b.y - a.y)).toBeCloseTo(100, 6);
+      expect(lengthMm).toBe(150);
+      expect(fromTool).toBe(true);
+
+      const scene: SceneTrace = {
+        shapes: [{ imagePoints: tool, outputPoints: tool }],
+        units: 'px',
+        card: null,
+        grid: null,
+        reference: null,
+      };
+      const sized = withReference(scene, reference);
+      expect(sized.units).toBe('mm');
+      const box = minAreaRect(sized.shapes[0].outputPoints);
+      expect(box?.width).toBeCloseTo(150, 6);
+      expect(box?.height).toBeCloseTo(30, 6);
+    }
+  );
+
+  it('takes no length that cannot size a photo, and no tool too small to measure', () => {
+    expect(toolLengthReference(turnedTool(100, 20, 10), 0)).toBeNull();
+    expect(toolLengthReference(turnedTool(100, 20, 10), Number.NaN)).toBeNull();
+    expect(toolLengthReference(turnedTool(MIN_RULER_PX / 2, 2, 10), 50)).toBeNull();
   });
 });

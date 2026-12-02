@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'scan-tool-length',
+    date: '2026-12-02',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'Size a scan from a tool you know' },
+    body: {
+      en: 'No card in the photo? Tap Set length on a tool and type how long it is, and every size in the photo comes from it. The photo now names a card or a sheet of paper that sized the scan. If a card is wrong, That’s not a card stops it from setting the size. Point at a tool in the list to see its size on the photo.',
+    },
+    action: { kind: 'scanTool' },
+  },
+  {
     id: 'sharper-tool-outlines',
     date: '2026-12-01',
     kind: 'new',

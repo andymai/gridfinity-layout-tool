@@ -170,4 +170,24 @@ describe('ScanOverlay between sides', () => {
     expect(view.container.querySelectorAll('path[opacity]')).toHaveLength(0);
     expect(view.container.querySelectorAll('path')).toHaveLength(2);
   });
+
+  it('draws the pointed tool stronger, with its size under it once the scan has a scale', () => {
+    const tools = [box(10, 10, 50, 50), box(60, 20, 90, 30)];
+    const sized = { ...scene(tools), units: 'mm' as const };
+    const { container, rerender } = render(
+      <ScanOverlay image={IMAGE} scene={sized} shapes={tools} keepHoles pointed={1} />
+    );
+    const widths = [...container.querySelectorAll('path')].map((p) =>
+      p.getAttribute('stroke-width')
+    );
+    expect(widths).toEqual(['3', '5']);
+    const size = [...container.querySelectorAll('text')].find((t) => t.textContent?.includes('×'));
+    expect(size).toHaveTextContent('30 × 10 mm');
+    expect(Number(size?.getAttribute('y'))).toBeGreaterThan(30);
+
+    rerender(
+      <ScanOverlay image={IMAGE} scene={scene(tools)} shapes={tools} keepHoles pointed={1} />
+    );
+    expect(container.textContent).not.toContain('×');
+  });
 });

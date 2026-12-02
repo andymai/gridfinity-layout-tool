@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Dialog, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import { hasHeicName, type PaperSize, type Point } from '@/shared/scanTrace';
+import { hasHeicName, toolLengthReference, type PaperSize, type Point } from '@/shared/scanTrace';
 import { TraceCanvas } from './TraceCanvas';
 import type { TraceMode } from './traceMode';
 import { ScalePanel } from './ScalePanel';
@@ -14,6 +14,7 @@ import {
   TraceExportMenu,
   useServerTraceWake,
   useServerTraceUpload,
+  usePointedTool,
 } from '@/shared/scanReview';
 import { useTraceSession } from './useTraceSession';
 
@@ -79,6 +80,8 @@ function DropZone({
 export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewProps) {
   const t = useTranslation();
   const session = useTraceSession();
+  // The listed tool the reader points at, which the photo draws with its size.
+  const { pointed, onPoint } = usePointedTool(session.shapes);
   useServerTraceWake();
   const serverUpload = useServerTraceUpload();
   const [mode, setMode] = useState<TraceMode>('tap');
@@ -179,6 +182,7 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
                 session.setRegion(region);
               }}
               onMarks={setMarks}
+              pointed={pointed}
               overlay={
                 <ServerTraceLayer
                   width={photo.image.width}
@@ -276,6 +280,16 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onKeepHoles={session.setKeepHoles}
               onRemove={session.remove}
               onUndo={session.undo}
+              pointed={pointed}
+              onPoint={onPoint}
+              onSetLength={(index, lengthMm) => {
+                const tool = session.shapes.at(index);
+                const scale = tool && toolLengthReference(tool.imagePoints, lengthMm);
+                if (!scale) return;
+                // Adding stays off while a ruler, paper or region is being marked.
+                leaveMode();
+                session.setScale(scale);
+              }}
             />
           )}
           {session.cleanup.available && count > 0 && (

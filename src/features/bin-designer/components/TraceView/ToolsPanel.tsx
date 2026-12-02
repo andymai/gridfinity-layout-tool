@@ -23,6 +23,9 @@ interface ToolsPanelProps {
   readonly onKeepHoles: (keep: boolean) => void;
   readonly onRemove: (index: number) => void;
   readonly onUndo: () => void;
+  readonly pointed: number | null;
+  readonly onPoint: (index: number | null) => void;
+  readonly onSetLength: (index: number, lengthMm: number) => void;
 }
 
 /** The segmenter's sensitivity range; 0 is its automatic threshold. */
@@ -47,6 +50,9 @@ export function ToolsPanel({
   onKeepHoles,
   onRemove,
   onUndo,
+  pointed,
+  onPoint,
+  onSetLength,
 }: ToolsPanelProps) {
   const t = useTranslation();
   const id = useId();
@@ -129,7 +135,15 @@ export function ToolsPanel({
       )}
 
       {shapes.length > 0 ? (
-        <ScanToolList shapes={shapes} units={units} disabled={disabled} onRemove={onRemove} />
+        <ScanToolList
+          shapes={shapes}
+          units={units}
+          disabled={disabled}
+          onRemove={onRemove}
+          pointed={pointed}
+          onPoint={onPoint}
+          onSetLength={onSetLength}
+        />
       ) : (
         <p className="text-xs text-content-secondary">
           {t('binDesigner.cutouts.traceView.tools.none')}

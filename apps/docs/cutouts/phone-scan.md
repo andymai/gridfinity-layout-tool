@@ -129,13 +129,15 @@ Every size in the photo comes from the sheet, so the wrong paper size makes ever
 
 ### A photo with no reference
 
-No reference in the photo? The scan still works. The computer then asks for the real length of the longest side of the tool.
+No reference in the photo? The scan still works. If you know how long the tool is, tap <Ui k="scan.review.setLength" /> on the review screen. Type the length of its longest side in millimeters, and tap <Ui k="scan.review.lengthApply" />. Every size in the photo then comes from that length. If you skip this step, the bin designer asks for the length when the outline arrives.
 
 ## Scan several tools in one photo
 
 Lay the tools with a gap between each one. The phone traces every tool and sizes each one from the same reference. On the review screen:
 
 - Remove an outline that you don't want.
+- Tap a tool in the list to mark it on the photo. Once the photo has a scale, its size shows under it.
+- Tap <Ui k="scan.review.setLength" /> on a tool that you know the length of, to size every tool from it.
 - Tap a tool to draw its outline again, or to add a tool that the phone missed.
 - Turn on <Ui k="scan.review.keepHoles" /> to keep plastic in the holes of a tool, such as the ring of a spanner. See [Trace a photo](./photo-trace#keep-holes-as-islands).
 
@@ -186,6 +188,7 @@ The phone makes the outline by itself, and with our GPU server when you allow it
 Hold a ruler to the tool, and compare it with the size on the review screen before you tap <Ui k="scan.use" />. If the size is off, change the reference:
 
 - With plain paper, check that the review shows the right paper size. See [Check the paper size](#check-the-paper-size).
+- If you know how long one tool is, tap <Ui k="scan.review.setLength" /> and type that length. Every size then comes from it.
 - Plain paper and a card are less exact than the calibration sheet. Print the sheet, and use it in their place.
 - Measure the 100 mm bar on the printed sheet. A printer that scales the page changes every scan by the same amount.
 - A printed baseplate is only as exact as the printer that made it.

@@ -6,6 +6,7 @@ import {
   reviewOf,
   runAfterUndo,
   servedOnSheet,
+  shownScene,
   snapshotOf,
   switchSide,
   undone,
@@ -16,6 +17,10 @@ import {
 } from './scanStatus';
 
 const SHEET = { kind: 'paper' } as unknown as ScanTrace.SceneReference;
+const TOOL_LENGTH: ScanTrace.SceneReference = {
+  kind: 'ruler',
+  ruler: { a: { x: 0, y: 0 }, b: { x: 100, y: 0 }, lengthMm: 150, fromTool: true },
+};
 const mocks = vi.hoisted(() => ({ detected: vi.fn(), referenced: vi.fn() }));
 const { detected, referenced } = mocks;
 
@@ -197,6 +202,53 @@ describe('undone', () => {
     expect(back.device).toBe(back.scene);
     expect(back.served?.reference).toBe(SHEET);
   });
+
+  it('takes a scale set from a tool’s length back, and leaves the traces as they are', () => {
+    const before = reviewOf(PHOTO, trace(), true);
+    const served = trace();
+    const after = { ...before, scale: TOOL_LENGTH, served };
+
+    const back = undone(after, snapshotOf(before, null, 'scale'), {});
+
+    expect(back.scale).toBeNull();
+    expect(back).toMatchObject({ scene: after.scene, served, previous: null });
+  });
+});
+
+describe('shownScene', () => {
+  it('sizes the scene by a scale set from a tool’s length, else by the card size', () => {
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 86, y: 0 },
+      { x: 86, y: 54 },
+      { x: 0, y: 54 },
+    ] as const;
+    const tool = [
+      { x: 100, y: 10 },
+      { x: 186, y: 10 },
+      { x: 186, y: 30 },
+    ];
+    const onCard: SceneTrace = {
+      ...trace(),
+      shapes: [{ imagePoints: tool, outputPoints: tool }],
+      units: 'mm',
+      card: { corners, fitness: 1 },
+    };
+    const review = reviewOf(PHOTO, onCard, true);
+    // A card half as long doubles nothing but halves every size.
+    const [long, half] = [
+      shownScene(review, { longMm: 86, shortMm: 54 }),
+      shownScene(review, { longMm: 43, shortMm: 27 }),
+    ].map((scene) =>
+      Math.abs(scene.shapes[0].outputPoints[1].x - scene.shapes[0].outputPoints[0].x)
+    );
+    expect(long).toBeCloseTo(86, 3);
+    expect(half).toBeCloseTo(43, 3);
+
+    const sized = shownScene({ ...review, scale: TOOL_LENGTH }, { longMm: 85.6, shortMm: 53.98 });
+    expect(referenced).toHaveBeenLastCalledWith(review.scene, TOOL_LENGTH);
+    expect(sized).toMatchObject({ units: 'mm', reference: TOOL_LENGTH });
+  });
 });
 
 describe('switchSide', () => {
@@ -261,6 +313,13 @@ describe('switchSide', () => {
     expect(next.scene).toBe(scene);
     expect(next.device).toBe(scene);
     expect(next).toMatchObject({ served: null, parked: null, chosen: false, fromServer: false });
+  });
+
+  it('drops a scale set from a tool’s length, which a search finds its own for', () => {
+    const scaled = { ...shown(), scale: TOOL_LENGTH };
+    const next = withSearch(scaled, trace(), true, snapshotOf(scaled, null, 'search'));
+    expect(next.scale).toBeNull();
+    expect(undone(next, snapshotOf(scaled, null, 'search'), {}).scale).toBe(TOOL_LENGTH);
   });
 
   it('gives back the side the reader picked when a search is undone', () => {
