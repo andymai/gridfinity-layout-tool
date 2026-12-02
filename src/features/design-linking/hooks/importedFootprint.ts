@@ -37,7 +37,8 @@ const isTransposed = (bin: Area, design: Area): boolean =>
  * bin, whose `previous` size was never stored.
  */
 export type Orientation =
-  { readonly previous: Footprint; readonly designBefore?: Area } | { readonly turned: boolean };
+  | { readonly previous: Footprint; readonly designBefore?: Area }
+  | { readonly turned: boolean };
 
 /**
  * Keep a layout resize of a linked imported model as the design's footprint,

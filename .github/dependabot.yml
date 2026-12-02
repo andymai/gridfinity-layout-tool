@@ -52,7 +52,7 @@ updates:
           - 'eslint'
           - 'eslint-*'
           - 'typescript-eslint'
-          - 'prettier'
+          - 'oxfmt'
       # @liveblocks/* packages share an internal [kInternal] type brand that
       # must match exactly across client/react/node, so bump them together.
       liveblocks:

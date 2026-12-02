@@ -46,7 +46,11 @@ export const MAX_MASK_DIMENSION = 16 * MASK_CELLS_PER_UNIT;
 
 /** Validation error kinds for mask checks. */
 export type MaskValidationErrorKind =
-  'dimension_mismatch' | 'empty' | 'disconnected' | 'out_of_bounds' | 'invalid_cell_value';
+  | 'dimension_mismatch'
+  | 'empty'
+  | 'disconnected'
+  | 'out_of_bounds'
+  | 'invalid_cell_value';
 
 export interface MaskValidationError {
   readonly kind: MaskValidationErrorKind;

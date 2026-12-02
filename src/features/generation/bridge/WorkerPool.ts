@@ -170,7 +170,8 @@ export class WorkerPool {
   >(
     totalPieceCount: number,
     options:
-      { onProgress?: (completed: number, total: number) => void; signal?: AbortSignal } | undefined,
+      | { onProgress?: (completed: number, total: number) => void; signal?: AbortSignal }
+      | undefined,
     generate: (bridge: GenerationBridge, pieceIndices: number[]) => Promise<R>
   ): Promise<R['pieces'][number][]> {
     await this.ensureWorkers();

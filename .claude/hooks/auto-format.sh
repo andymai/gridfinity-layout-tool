@@ -1,5 +1,5 @@
 #!/bin/bash
-# Auto-format hook - runs prettier on edited files
+# Auto-format hook - runs oxfmt on edited files
 # Trigger: PostToolUse on Edit|Write for ts/tsx/json/md/css files
 # Exit codes: 0 = always (informational only)
 
@@ -28,15 +28,15 @@ esac
 PROJECT_ROOT=$(pwd)
 [[ ! -f "$PROJECT_ROOT/package.json" ]] && exit 0
 
-# Run prettier silently
+# Run oxfmt silently
 cd "$PROJECT_ROOT"
-OUTPUT=$(pnpm exec prettier --write "$FILE" 2>&1)
+OUTPUT=$(pnpm exec oxfmt "$FILE" 2>&1)
 EXIT_CODE=$?
 
 # Only report errors
 if [[ $EXIT_CODE -ne 0 ]]; then
   echo "" >&2
-  echo "⚠️  Prettier formatting failed for $(basename "$FILE")" >&2
+  echo "⚠️  oxfmt formatting failed for $(basename "$FILE")" >&2
   echo "─────────────────────────────────────" >&2
   echo "$OUTPUT" | tail -10 >&2
   echo "─────────────────────────────────────" >&2

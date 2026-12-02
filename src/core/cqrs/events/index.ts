@@ -72,7 +72,13 @@ import type { RestoreEvent } from './restoreEvents';
 
 /** Union of all domain events */
 export type DomainEvent =
-  BinEvent | LayerEvent | CategoryEvent | DrawerEvent | LibraryEvent | DesignerEvent | RestoreEvent;
+  | BinEvent
+  | LayerEvent
+  | CategoryEvent
+  | DrawerEvent
+  | LibraryEvent
+  | DesignerEvent
+  | RestoreEvent;
 
 /** All possible event type strings */
 export type DomainEventType = DomainEvent['type'];

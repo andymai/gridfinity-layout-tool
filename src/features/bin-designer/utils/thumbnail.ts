@@ -213,7 +213,8 @@ const EXPORT_EDGE_COLOR = 0x000000;
  */
 function positionVertexCount(geo: BufferGeometry): number {
   const pos = geo.getAttribute('position') as
-    ReturnType<BufferGeometry['getAttribute']> | undefined;
+    | ReturnType<BufferGeometry['getAttribute']>
+    | undefined;
   return pos ? pos.count : 0;
 }
 

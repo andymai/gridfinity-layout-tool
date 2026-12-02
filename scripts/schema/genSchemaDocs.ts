@@ -13,7 +13,7 @@
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { format, resolveConfig } from 'prettier';
+import { formatWithRepoConfig } from '../lib/formatWithRepoConfig';
 import {
   BIN_DESIGN_SCHEMA_FILE,
   LAYOUT_SCHEMA_FILE,
@@ -301,13 +301,10 @@ bounded at 0 and 100, fractions at 0 and 1, and counts at 1.
 }
 
 /**
- * Formats generated markdown the way the repo's prettier would.
- *
- * Without this the generator and the pre-commit formatter fight: prettier
+ * Without this the generator and the pre-commit formatter fight: the formatter
  * realigns table pipes, so the committed file would never equal fresh
  * generator output and the freshness check could never pass.
  */
 export async function formatMarkdown(source: string): Promise<string> {
-  const options = await resolveConfig(join(DOCS_DIR, 'layout.md'));
-  return format(source, { ...options, parser: 'markdown' });
+  return formatWithRepoConfig(join(DOCS_DIR, 'layout.md'), source);
 }

@@ -22,7 +22,8 @@ const LONG_IDLE_MS = 5 * 60 * 1000;
 let mockNeedRefresh = false;
 let mockUpdateServiceWorker: Mock;
 let mockOnRegisteredSW:
-  ((swUrl: string, registration: ServiceWorkerRegistration) => void) | undefined;
+  | ((swUrl: string, registration: ServiceWorkerRegistration) => void)
+  | undefined;
 let mockOnRegisterError: ((error: unknown) => void) | undefined;
 
 // Mock the new PWA-gate modules so existing tests exercise the original

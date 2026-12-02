@@ -1356,7 +1356,14 @@ export const VOCABULARY: Record<string, string[]> = {
  * Allows broader aggregation when normalized term not available.
  */
 export type LabelDomain =
-  'tools' | 'fasteners' | 'electronics' | 'office' | 'craft' | 'printing_3d' | 'cosmetics' | 'misc';
+  | 'tools'
+  | 'fasteners'
+  | 'electronics'
+  | 'office'
+  | 'craft'
+  | 'printing_3d'
+  | 'cosmetics'
+  | 'misc';
 
 /**
  * Map canonical terms to their domain.

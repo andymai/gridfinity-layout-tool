@@ -48,7 +48,13 @@ import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 
 /** Why a cutout's open sides stay enclosed. */
 export type OpenSideBlocker =
-  'shape' | 'cradleAngle' | 'cradleGroup' | 'grouped' | 'lean' | 'host' | 'taper';
+  | 'shape'
+  | 'cradleAngle'
+  | 'cradleGroup'
+  | 'grouped'
+  | 'lean'
+  | 'host'
+  | 'taper';
 
 export type OpenSideHost = Pick<
   BinParams,

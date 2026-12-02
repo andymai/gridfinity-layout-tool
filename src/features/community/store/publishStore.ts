@@ -15,7 +15,12 @@ import { loadDisplayName, saveDisplayName } from '../utils/displayName';
  * plus an inline error on the offending field.
  */
 export type PublishDialogPhase =
-  'closed' | 'loading' | 'unavailable' | 'form' | 'publishing' | 'success';
+  | 'closed'
+  | 'loading'
+  | 'unavailable'
+  | 'form'
+  | 'publishing'
+  | 'success';
 
 export type PublishDialogMode = 'create' | 'update';
 

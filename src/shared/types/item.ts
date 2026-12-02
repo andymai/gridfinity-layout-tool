@@ -47,7 +47,11 @@ export interface ItemEnvelope {
 
 /** Fields hoisted from `BinParams` into the shared envelope. */
 export type EnvelopeOwnedBinKeys =
-  'width' | 'depth' | 'gridUnitMm' | 'heightUnitMm' | 'featureColors';
+  | 'width'
+  | 'depth'
+  | 'gridUnitMm'
+  | 'heightUnitMm'
+  | 'featureColors';
 
 /** Bin structure = today's BinParams minus the envelope-owned fields, tagged. */
 export type BinStructure = Omit<BinParams, EnvelopeOwnedBinKeys> & {
@@ -102,7 +106,10 @@ export interface ImportedMeshStructure {
 }
 
 export type ItemStructure =
-  BinStructure | ToolRackStructure | ImportedMeshStructure | AssemblyStructure;
+  | BinStructure
+  | ToolRackStructure
+  | ImportedMeshStructure
+  | AssemblyStructure;
 
 export interface GridfinityItem {
   readonly envelope: ItemEnvelope;

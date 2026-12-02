@@ -8,7 +8,11 @@ import type { LabelDomain } from '@/shared/analytics/labelVocabulary';
  * outranks a bare catalog entry.
  */
 export type SuggestionReason =
-  'nextInSet' | 'matchesNeighbors' | 'usedBefore' | 'similar' | 'catalog';
+  | 'nextInSet'
+  | 'matchesNeighbors'
+  | 'usedBefore'
+  | 'similar'
+  | 'catalog';
 
 export interface LabelSuggestion {
   /** Text inserted into the label field when this suggestion is accepted. */

@@ -63,7 +63,11 @@ export interface FrameMotion {
 }
 
 export type SpaceMouseConnectionStatus =
-  'unsupported' | 'idle' | 'connecting' | 'connected' | 'error';
+  | 'unsupported'
+  | 'idle'
+  | 'connecting'
+  | 'connected'
+  | 'error';
 
 /**
  * Which transport is driving the previews. `navlib` is the 3Dconnexion driver
@@ -73,6 +77,13 @@ export type SpaceMouseConnectionStatus =
 export type SpaceMouseTransport = 'navlib' | 'webhid';
 
 export type SpaceMouseCommand =
-  'fit' | 'reset' | 'view-top' | 'view-front' | 'view-right' | 'view-iso' | 'undo' | 'redo';
+  | 'fit'
+  | 'reset'
+  | 'view-top'
+  | 'view-front'
+  | 'view-right'
+  | 'view-iso'
+  | 'undo'
+  | 'redo';
 
 export type CameraViewPreset = 'top' | 'front' | 'right' | 'iso';

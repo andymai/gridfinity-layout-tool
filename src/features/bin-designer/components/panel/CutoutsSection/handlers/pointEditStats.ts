@@ -7,7 +7,15 @@
 import { trackEvent } from '@/shared/analytics/posthog/trackEvent';
 
 export type PointEditTool =
-  'move' | 'move_many' | 'handle' | 'add' | 'delete' | 'nudge' | 'transform' | 'kind' | 'pull';
+  | 'move'
+  | 'move_many'
+  | 'handle'
+  | 'add'
+  | 'delete'
+  | 'nudge'
+  | 'transform'
+  | 'kind'
+  | 'pull';
 
 const counts = new Map<PointEditTool, number>();
 

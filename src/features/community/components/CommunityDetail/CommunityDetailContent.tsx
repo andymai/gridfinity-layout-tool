@@ -26,7 +26,9 @@ import { formatMm } from '@/shared/utils/format';
  * "no longer published" suffix when the parent 404s.
  */
 export type ParentResolution =
-  { kind: 'snapshot' } | { kind: 'live'; name: string; authorName: string } | { kind: 'gone' };
+  | { kind: 'snapshot' }
+  | { kind: 'live'; name: string; authorName: string }
+  | { kind: 'gone' };
 
 /** Like-toggle wiring for the stats row; null hides the heart (no browse-store card to patch). */
 export interface DetailLikeState {

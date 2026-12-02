@@ -10,7 +10,13 @@ import {
 
 /** Why a bin cannot carry lip notches, in the order the panel reports them. */
 export type LipNotchBlocker =
-  'noLip' | 'lid' | 'shape' | 'overhang' | 'lattice' | 'size' | 'singleCell';
+  | 'noLip'
+  | 'lid'
+  | 'shape'
+  | 'overhang'
+  | 'lattice'
+  | 'size'
+  | 'singleCell';
 
 type LipNotchParams = Pick<BinParams, 'base' | 'lid' | 'cellMask' | 'overhang' | 'width' | 'depth'>;
 

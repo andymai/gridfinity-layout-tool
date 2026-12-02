@@ -15,7 +15,13 @@ import type { KernelName } from '@/shared/generation/bridge';
 import { recordMetric } from '@/shared/analytics/posthog/recordMetric';
 
 export type GenerationMetricKind =
-  'bin' | 'baseplate' | 'item' | 'divider' | 'connector' | 'label_plate' | 'fit_sample';
+  | 'bin'
+  | 'baseplate'
+  | 'item'
+  | 'divider'
+  | 'connector'
+  | 'label_plate'
+  | 'fit_sample';
 
 export type GenerationMetricStage = 'draft' | 'exact' | 'export' | 'split';
 

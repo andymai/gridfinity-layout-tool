@@ -17,7 +17,15 @@ import { serverTraceAllowed } from './serverTraceConsent';
  * tool, so the device's trace stands. `busy`: the server failed.
  */
 export type SharpenStage =
-  'off' | 'sending' | 'starting' | 'finding' | 'found' | 'tracing' | 'done' | 'device' | 'busy';
+  | 'off'
+  | 'sending'
+  | 'starting'
+  | 'finding'
+  | 'found'
+  | 'tracing'
+  | 'done'
+  | 'device'
+  | 'busy';
 
 export interface SharpenState {
   readonly stage: SharpenStage;
