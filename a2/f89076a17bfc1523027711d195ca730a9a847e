@@ -1,0 +1,19 @@
+src/features/whats-new/entries.ts
+  s_1656c38c3f3630::t_81a1efae4a3333 16-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2f89076a17bfc1523027711d195ca730a9a847e",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
