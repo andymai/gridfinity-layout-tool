@@ -77,6 +77,14 @@ docker run -d -p 8080:8080 ghcr.io/andymai/gridfinity-layout-tool:latest
 
 The image serves the full planner, the designer, and every exporter from your own machine. The features that need the cloud backend stay off: share links, sign-in, and community. See [docs/self-hosting.md](./docs/self-hosting.md) for Compose, reverse proxies, updates, and builds from source.
 
+## Supporters
+
+Thank you to the members on [Ko-fi](https://ko-fi.com/andyaragon) at The Baseplate tier and above. You keep this tool free and ad-free.
+
+Ann · CJ Futurenaught 1846 · Craig · Kevin Hilderbrand · S. Mack
+
+Everyone who has supported the tool, one-time tips included, rolls in the credits at [gridfinitylayouttool.com/supporters](https://gridfinitylayouttool.com/supporters). This list is updated by hand, so a new member can take a few days to show up here. Names match the credits page, so a member who goes anonymous there is left off here too.
+
 ## Contributing
 
 This project is open source but not open contribution. See [CONTRIBUTING.md](./CONTRIBUTING.md) for bug reports, feature requests, and the pull request policy.
