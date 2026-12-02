@@ -190,9 +190,9 @@ interface DividerHitLineProps {
 /**
  * Hit target thickness: generous, 14 px, so touch users can hit it, but never
  * more than a quarter of a cell, so half of each cell in a dense grid still
- * points at its compartment. Never under 6 px.
+ * points at its compartment.
  */
-const hitThickness = (cellPct: number): string => `clamp(6px, ${cellPct / 4}%, 14px)`;
+const hitThickness = (cellPct: number): string => `min(${cellPct / 4}%, 14px)`;
 
 function DividerHitLine({
   span,

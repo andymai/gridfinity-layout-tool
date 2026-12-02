@@ -317,6 +317,7 @@ export const DEFAULT_UI_STATE: DesignerUIState = {
   dividerTiltPreview: null,
   hoveredCompartmentId: null,
   pinnedCompartmentId: null,
+  pinnedCompartmentCells: null,
   showAllCompartmentSizes: false,
   compartmentLabelMode: false,
   labelFocusCompartmentId: null,

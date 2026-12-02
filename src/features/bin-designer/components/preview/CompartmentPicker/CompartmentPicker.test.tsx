@@ -25,5 +25,6 @@ describe('CompartmentPicker', () => {
     picker.plane = { width: 80, depth: 60, z: 21 };
     const { container } = render(<CompartmentPicker />);
     expect(container.querySelector('mesh')?.getAttribute('position')).toBe('0,0,21');
+    expect(container.querySelector('planegeometry')?.getAttribute('args')).toBe('80,60');
   });
 });

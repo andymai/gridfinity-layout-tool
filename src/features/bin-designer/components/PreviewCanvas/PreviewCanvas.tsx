@@ -715,8 +715,9 @@ function BinPreviewCanvas({
                       />
                       {/* Active-compartment cavity dimensions (hover/select driven) */}
                       <CompartmentDimensions />
-                      {/* Measure and the colour tool take clicks on the bin. */}
-                      {!measureActive && !toolActive && <CompartmentPicker />}
+                      {/* Measure and the colour tool take clicks on the bin, and a
+                          proposed design must not pin the live one. */}
+                      {!isPreview && !measureActive && !toolActive && <CompartmentPicker />}
                     </>
                   )}
                   <BinNameLabel
@@ -824,7 +825,11 @@ function BinPreviewCanvas({
               hideColorPicker={showColors || isPreview}
               {...(isPreview
                 ? {}
-                : { measureActive, onMeasureToggle: toggleMeasure, showSizesToggle: isBinKind })}
+                : {
+                    measureActive,
+                    onMeasureToggle: toggleMeasure,
+                    showSizesToggle: isBinKind && !showSplitPieces,
+                  })}
             />
           )}
 

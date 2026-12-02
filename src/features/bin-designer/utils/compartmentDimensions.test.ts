@@ -120,15 +120,25 @@ describe('shownCompartmentIds', () => {
   const ui = {
     showAllCompartmentSizes: false,
     pinnedCompartmentId: null,
+    pinnedCompartmentCells: null,
     hoveredCompartmentId: null,
   };
+  const pinned = (id: number, cells: readonly number[]) => ({
+    ...ui,
+    hoveredCompartmentId: 2,
+    pinnedCompartmentId: id,
+    pinnedCompartmentCells: cells,
+  });
 
   it('shows the pinned compartment before the hovered one, and nothing at rest', () => {
     expect(shownCompartmentIds(ui, grid)).toEqual([]);
     expect(shownCompartmentIds({ ...ui, hoveredCompartmentId: 2 }, grid)).toEqual([2]);
-    expect(
-      shownCompartmentIds({ ...ui, hoveredCompartmentId: 2, pinnedCompartmentId: 1 }, grid)
-    ).toEqual([1]);
+    expect(shownCompartmentIds(pinned(1, grid.cells), grid)).toEqual([1]);
+  });
+
+  it('drops a pin made on another grid, and shows the hovered compartment again', () => {
+    const regrid = createUniformGrid(2, 2, 1.2);
+    expect(shownCompartmentIds(pinned(1, grid.cells), regrid)).toEqual([2]);
   });
 
   it('shows every compartment while Show all sizes is on, and none in a one-compartment bin', () => {

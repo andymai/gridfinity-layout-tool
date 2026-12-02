@@ -396,7 +396,8 @@ export function PreviewControls({
             })}
           </div>
         )}
-        <div className="flex items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-hidden">
+        {/* Scrolls sideways: a narrow phone cannot fit every control in the row. */}
+        <div className="flex max-w-full items-center rounded-lg bg-surface-elevated/80 shadow-sm backdrop-blur overflow-x-auto [scrollbar-width:none]">
           {/* Camera presets */}
           {PRESETS.map(({ key, labelKey, shortcut }) => {
             const label = t(labelKey);

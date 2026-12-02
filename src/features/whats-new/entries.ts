@@ -31,7 +31,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: false,
     title: { en: 'Point at a compartment to see its size' },
     body: {
-      en: 'Point at a compartment in the 3D preview to see its inside size, and click it to keep the size on screen. Sizes in the preview toolbar shows every compartment at once. In a dense grid, the divider handles take less room, so each compartment is easier to point at.',
+      en: 'Point at a compartment in the 3D preview to see its inside size, and click it to keep the size on screen. The Sizes button in the preview toolbar shows every compartment at once. In a dense grid, the divider handles take less room, so each compartment is easier to point at.',
     },
   },
   {

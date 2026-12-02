@@ -72,8 +72,8 @@ describe('DividerHitTargets', () => {
       unmount();
       return value;
     };
-    expect(width(2)).toBe('clamp(6px, 12.5%, 14px)');
-    expect(width(8)).toBe('clamp(6px, 3.125%, 14px)');
+    expect(width(2)).toBe('min(12.5%, 14px)');
+    expect(width(8)).toBe('min(3.125%, 14px)');
   });
 
   it('clicking a hit target calls onSelect with the divider key', () => {

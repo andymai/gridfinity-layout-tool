@@ -2344,7 +2344,7 @@
   "binDesigner.measure.short": "Misura",
   "binDesigner.measure.toggle": "Misura distanze sul modello",
   "binDesigner.compartmentSizes.short": "Misure",
-  "binDesigner.compartmentSizes.toggle": "Mostra le misure di ogni scomparto. Punta uno scomparto per vederne le misure, o fai clic per tenerle sullo schermo.",
+  "binDesigner.compartmentSizes.toggle": "Mostra le misure di ogni scomparto. Passa il puntatore su uno scomparto per vederne le misure, o fai clic su di esso per tenerle sullo schermo.",
   "binDesigner.compartmentSizes.toggleAria": "Mostra le misure di tutti gli scomparti",
   "binDesigner.measure.toggleAria": "Attiva lo strumento di misura",
   "binDesigner.measure.mode": "Cosa misurare",

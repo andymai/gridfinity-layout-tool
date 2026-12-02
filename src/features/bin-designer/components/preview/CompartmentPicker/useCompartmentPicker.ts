@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { binDimensions } from '@/features/bin-designer/utils/binDimensions';
-import { compartmentAt } from '@/features/bin-designer/utils/compartmentDimensions';
+import { compartmentAt, livePin } from '@/features/bin-designer/utils/compartmentDimensions';
 import { getCompartmentCount } from '@/features/bin-designer/utils/compartments';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 
@@ -25,7 +25,7 @@ export function useCompartmentPicker() {
   const { params, pinnedId, setHovered, setPinned } = useDisplayedDesigner(
     useShallow((s) => ({
       params: s.params,
-      pinnedId: s.ui.pinnedCompartmentId,
+      pinnedId: livePin(s.ui, s.params.compartments),
       setHovered: s.setHoveredCompartmentId,
       setPinned: s.setPinnedCompartmentId,
     }))

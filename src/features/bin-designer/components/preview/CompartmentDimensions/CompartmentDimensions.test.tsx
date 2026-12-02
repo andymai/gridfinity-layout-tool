@@ -84,7 +84,13 @@ describe('CompartmentDimensions', () => {
 
   it('shows the pinned compartment over the one under the pointer', () => {
     setStore(0, 2, 2);
-    useDesignerStore.setState((st) => ({ ui: { ...st.ui, pinnedCompartmentId: 3 } }));
+    useDesignerStore.setState((st) => ({
+      ui: {
+        ...st.ui,
+        pinnedCompartmentId: 3,
+        pinnedCompartmentCells: st.params.compartments.cells,
+      },
+    }));
     render(<CompartmentDimensions />);
     const { params } = useDesignerStore.getState();
     const { innerW, innerD } = binDimensions(params);
@@ -103,6 +109,13 @@ describe('CompartmentDimensions', () => {
     // The shared divider height would only crowd the compartment in front.
     expect(screen.getAllByTestId('r3f-text')).toHaveLength(6 * 2);
     expect(screen.getAllByTestId('line')).toHaveLength(6 * 6);
+    const { params } = useDesignerStore.getState();
+    const { innerW, innerD } = binDimensions(params);
+    const expected = [0, 1, 2, 3, 4, 5].flatMap((id) => {
+      const c = compartmentCavityExact(params.compartments, id, innerW, innerD);
+      return [`${formatCompactMm(c?.width ?? 0)}mm`, `${formatCompactMm(c?.depth ?? 0)}mm`];
+    });
+    expect(screen.getAllByTestId('r3f-text').map((t) => t.textContent)).toEqual(expected);
   });
 
   it('follows a divider moved with Shift, as the 2D readout does', () => {

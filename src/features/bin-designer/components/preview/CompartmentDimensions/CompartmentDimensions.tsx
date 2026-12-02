@@ -148,21 +148,27 @@ function dimensionGeometry(frame: DimensionFrame, id: number) {
 type DimensionGeometry = NonNullable<ReturnType<typeof dimensionGeometry>>;
 
 export function CompartmentDimensions() {
-  const { params, showAllCompartmentSizes, pinnedCompartmentId, hoveredCompartmentId } =
-    useDisplayedDesigner(
-      useShallow((s) => ({
-        params: s.params,
-        showAllCompartmentSizes: s.ui.showAllCompartmentSizes,
-        pinnedCompartmentId: s.ui.pinnedCompartmentId,
-        hoveredCompartmentId: s.ui.hoveredCompartmentId,
-      }))
-    );
+  const {
+    params,
+    showAllCompartmentSizes,
+    pinnedCompartmentId,
+    pinnedCompartmentCells,
+    hoveredCompartmentId,
+  } = useDisplayedDesigner(
+    useShallow((s) => ({
+      params: s.params,
+      showAllCompartmentSizes: s.ui.showAllCompartmentSizes,
+      pinnedCompartmentId: s.ui.pinnedCompartmentId,
+      pinnedCompartmentCells: s.ui.pinnedCompartmentCells,
+      hoveredCompartmentId: s.ui.hoveredCompartmentId,
+    }))
+  );
   const colors = useThreeColors();
 
   const { innerW, innerD, wallHeight, floorZ } = binDimensions(params);
   const { compartments, base } = params;
   const ids = shownCompartmentIds(
-    { showAllCompartmentSizes, pinnedCompartmentId, hoveredCompartmentId },
+    { showAllCompartmentSizes, pinnedCompartmentId, pinnedCompartmentCells, hoveredCompartmentId },
     compartments
   );
   const key = ids.join(',');

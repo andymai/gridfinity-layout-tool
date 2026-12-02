@@ -19,7 +19,12 @@
  */
 
 import type { CompartmentConfig } from '../types';
-import { getCompartmentBounds, getCompartmentCount, dividerShift } from './compartments';
+import {
+  getCompartmentBounds,
+  getCompartmentCount,
+  dividerShift,
+  isRectangularCompartment,
+} from './compartments';
 
 /** Format a millimeter value compactly: nearest 0.1mm, dropping a trailing `.0`. */
 export function formatCompactMm(value: number): string {
@@ -164,6 +169,17 @@ export function compartmentCavityExact(
   };
 }
 
+/** The pinned compartment, while the grid it was pinned on is still the one in the design. */
+export function livePin(
+  ui: {
+    readonly pinnedCompartmentId: number | null;
+    readonly pinnedCompartmentCells: readonly number[] | null;
+  },
+  compartments: CompartmentConfig
+): number | null {
+  return ui.pinnedCompartmentCells === compartments.cells ? ui.pinnedCompartmentId : null;
+}
+
 /**
  * The compartments whose sizes show: every one while Show all sizes is on,
  * else the one pinned by a click, else the one under the pointer.
@@ -172,13 +188,14 @@ export function shownCompartmentIds(
   ui: {
     readonly showAllCompartmentSizes: boolean;
     readonly pinnedCompartmentId: number | null;
+    readonly pinnedCompartmentCells: readonly number[] | null;
     readonly hoveredCompartmentId: number | null;
   },
   compartments: CompartmentConfig
 ): readonly number[] {
   if (getCompartmentCount(compartments) <= 1) return [];
   if (ui.showAllCompartmentSizes) return [...new Set(compartments.cells)];
-  const id = ui.pinnedCompartmentId ?? ui.hoveredCompartmentId;
+  const id = livePin(ui, compartments) ?? ui.hoveredCompartmentId;
   return id === null ? [] : [id];
 }
 
@@ -198,6 +215,11 @@ export function compartmentAt(
   const { cols, rows, cells } = config;
   const col = Math.floor(((x + innerW / 2) / innerW) * cols);
   const row = Math.floor(((y + innerD / 2) / innerD) * rows);
+  const holds = (id: number) => {
+    const cavity = compartmentCavityExact(config, id, innerW, innerD);
+    return !!cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax;
+  };
+  const candidates: number[] = [];
   for (const [dc, dr] of [
     [0, 0],
     [-1, 0],
@@ -207,12 +229,17 @@ export function compartmentAt(
   ]) {
     const c = col + dc;
     const r = row + dr;
-    if (c < 0 || c >= cols || r < 0 || r >= rows) continue;
-    const id = cells[r * cols + c];
-    const cavity = compartmentCavityExact(config, id, innerW, innerD);
-    if (cavity && x >= cavity.xMin && x <= cavity.xMax && y >= cavity.yMin && y <= cavity.yMax) {
-      return id;
-    }
+    if (c >= 0 && c < cols && r >= 0 && r < rows) candidates.push(cells[r * cols + c]);
+  }
+  // An L, S or U reports its bounding box, which reaches over its notch: only
+  // the cell under the point speaks for one.
+  const near = candidates.find(
+    (id, i) => (i === 0 || isRectangularCompartment(config, id)) && holds(id)
+  );
+  if (near !== undefined) return near;
+  // A wall moved past the next grid line hands a compartment more than a neighbour's cell.
+  for (const id of new Set(cells)) {
+    if (!candidates.includes(id) && isRectangularCompartment(config, id) && holds(id)) return id;
   }
   return null;
 }

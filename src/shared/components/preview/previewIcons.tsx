@@ -138,7 +138,7 @@ export function IconExploded() {
   );
 }
 
-/** Measure: a dimension line with end caps and a tick */
+/** Sizes: a compartment with its width and depth marked */
 export function IconSizes() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
@@ -154,6 +154,7 @@ export function IconSizes() {
   );
 }
 
+/** Measure: a dimension line with end caps and a tick */
 export function IconMeasure() {
   return (
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">

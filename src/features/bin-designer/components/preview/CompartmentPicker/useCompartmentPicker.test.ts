@@ -66,6 +66,19 @@ describe('useCompartmentPicker', () => {
     expect(ui().pinnedCompartmentId).toBeNull();
   });
 
+  it('lets a pin go when the grid changes', () => {
+    const { result } = renderHook(() => useCompartmentPicker());
+    act(() => result.current.click(middleOf(1)));
+    act(() => useDesignerStore.getState().setCompartmentGrid(3, 2));
+    expect(ui().pinnedCompartmentCells).not.toBe(
+      useDesignerStore.getState().params.compartments.cells
+    );
+    // A click on the new grid pins at once, rather than letting the old pin go.
+    act(() => result.current.click(middleOf(1)));
+    expect(ui().pinnedCompartmentId).toBe(1);
+    expect(ui().pinnedCompartmentCells).toBe(useDesignerStore.getState().params.compartments.cells);
+  });
+
   it('lets a pin go on Esc', () => {
     const { result } = renderHook(() => useCompartmentPicker());
     act(() => result.current.click(middleOf(1)));
