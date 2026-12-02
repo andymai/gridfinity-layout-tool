@@ -1,0 +1,38 @@
+apps/docs/concepts/print-bed-fit.md
+  s_1656c38c3f3630::t_9582cd8f0ae4af 12,71
+src/shared/utils/flatPartSeams.test.ts
+  s_1656c38c3f3630::t_746d7e6d199544 1-35
+src/features/generation/worker/generators/flatPartSplit.ts
+  s_1656c38c3f3630::t_9582cd8f0ae4af 28-30,274-284,286-287,304-314
+  s_1656c38c3f3630::t_34a0b384cb7b35 315
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_1656c38c3f3630::t_9582cd8f0ae4af 165,167
+src/features/generation/worker/generators/lidBedSplit.kernel.test.ts
+  s_1656c38c3f3630::t_5623fbfbec9137 11,132,134-135
+  s_1656c38c3f3630::t_9582cd8f0ae4af 12,16,53-60,144,150
+  s_1656c38c3f3630::t_6acae1baa1b816 38-42,68,71,90,94,133,136-141
+src/shared/utils/flatPartSeams.ts
+  s_1656c38c3f3630::t_746d7e6d199544 1-39
+src/features/generation/worker/generators/lidOrchestrator.ts
+  s_1656c38c3f3630::t_9582cd8f0ae4af 24,313-317,348,361-365
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_1656c38c3f3630::t_9582cd8f0ae4af 87
+apps/docs/designer/lids.md
+  s_1656c38c3f3630::t_9582cd8f0ae4af 22,168,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "82b4e330e8086d0990396ea42459e7cf3db78f5f",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
