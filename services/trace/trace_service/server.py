@@ -19,6 +19,7 @@ from collections.abc import Iterator
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.types import ASGIApp
 from fastapi.responses import StreamingResponse
 
 from . import tokens
@@ -67,8 +68,7 @@ class TokenGate:
             await _refuse(send, 401, str(error))
             return
         try:
-            spent = self.spent.spend(nonce, exp, now)
-            fresh = await spent if inspect.isawaitable(spent) else spent
+            fresh = await _spend(self.spent, nonce, exp, now)
         except Exception:
             # The store that keeps tokens to one trace is down: refuse rather
             # than let a token start a second trace.
@@ -99,6 +99,36 @@ class TokenGate:
 GATE_PASSED = 'trace_token_checked'
 
 
+async def _spend(store, key: str, exp: float, now: float) -> bool:
+    spent = store.spend(key, exp, now)
+    return await spent if inspect.isawaitable(spent) else spent
+
+
+class PrivateReplies:
+    """Marks every reply as one no cache may keep, and its type as final."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            await self.app(scope, receive, send)
+            return
+
+        async def marked(message):
+            if message['type'] == 'http.response.start':
+                headers = [
+                    (k, v)
+                    for k, v in message.get('headers', [])
+                    if k.lower() not in (b'cache-control', b'x-content-type-options')
+                ]
+                headers += [(b'cache-control', b'no-store'), (b'x-content-type-options', b'nosniff')]
+                message = {**message, 'headers': headers}
+            await send(message)
+
+        await self.app(scope, receive, marked)
+
+
 def require_gate(request: Request) -> None:
     if not request.scope.get('state', {}).get(GATE_PASSED):
         raise HTTPException(status_code=401, detail='token not checked')
@@ -114,24 +144,34 @@ async def _refuse(send, status: int, detail: str) -> None:
     await send({'type': 'http.response.body', 'body': body})
 
 
-def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
+def create_app(secret: str, allowed_origins: list[str], spent=None) -> ASGIApp:
     """`spent` keeps each token to one trace: by default per process; a host with
     several containers passes one they all share."""
     app = FastAPI(title='trace service', docs_url=None, redoc_url=None, openapi_url=None)
+    store = spent or tokens.SpentNonces()
+
+    # Wakes a container when a scan opens, so it is ready when the photo comes.
+    # The token stays good for the photo, but wakes only once: a token that
+    # could call this again and again would keep a paid GPU up for its life.
+    @app.get('/warm', status_code=204)
+    async def warm(authorization: str | None = Header(None)) -> Response:
+        token = (authorization or '').removeprefix('Bearer ').strip()
+        now = time.time()
+        try:
+            nonce, exp = tokens.verify(token, secret, now)
+        except tokens.TokenError as error:
+            raise HTTPException(status_code=401, detail=str(error)) from error
+        try:
+            fresh = await _spend(store, f'warm:{nonce}', exp, now)
+        except Exception as error:
+            logging.exception('nonce store failed')
+            raise HTTPException(status_code=503, detail='try again later') from error
+        if not fresh:
+            raise HTTPException(status_code=401, detail='token already woke the server')
+        return Response(status_code=204)
 
     # A plain def: FastAPI runs it in its thread pool, so the GPU work does
     # not block the event loop. The gate has already checked the token.
-    # Wakes a container when a scan opens, so it is ready when the photo comes.
-    # It checks the token without spending it: the same token then carries the photo.
-    @app.get('/warm', status_code=204)
-    def warm(authorization: str | None = Header(None)) -> Response:
-        token = (authorization or '').removeprefix('Bearer ').strip()
-        try:
-            tokens.verify(token, secret, time.time())
-        except tokens.TokenError as error:
-            raise HTTPException(status_code=401, detail=str(error)) from error
-        return Response(status_code=204)
-
     @app.post('/trace', dependencies=[Depends(require_gate)])
     def post_trace(
         photo: UploadFile = File(...),
@@ -159,14 +199,15 @@ def create_app(secret: str, allowed_origins: list[str], spent=None) -> FastAPI:
         return finished(trace_steps(image, area, boxes)).to_json()
 
     # Added last, so CORS wraps the gate and its refusals carry CORS headers.
-    app.add_middleware(TokenGate, secret=secret, spent=spent or tokens.SpentNonces())
+    app.add_middleware(TokenGate, secret=secret, spent=store)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=allowed_origins,
         allow_methods=['GET', 'POST'],
         allow_headers=['Authorization'],
     )
-    return app
+    # Outside FastAPI's own layers, so a CORS preflight and a 500 are marked too.
+    return PrivateReplies(app)
 
 
 def _events(image, area, boxes) -> Iterator[str]:
@@ -192,7 +233,7 @@ def _event(step: dict) -> str:
     return f"data: {json.dumps(step, separators=(',', ':'))}\n\n"
 
 
-def app_from_env(spent=None) -> FastAPI:
+def app_from_env(spent=None) -> ASGIApp:
     secret = os.environ.get('TRACE_TOKEN_SECRET', '')
     if not secret:
         raise RuntimeError('TRACE_TOKEN_SECRET is not set')

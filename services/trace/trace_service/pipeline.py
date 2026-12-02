@@ -72,13 +72,18 @@ def parse_number_lists(text: str | None, size: int, what: str) -> list[tuple[flo
     return rows
 
 
+PHOTO_FORMATS = ('JPEG', 'PNG', 'WEBP')
+
+
 def open_photo(data: bytes) -> Image.Image:
     """Decodes as the browser does: EXIF orientation applied, so pixel
     coordinates mean the same on both sides. The size is checked from the
     header, before the pixels are decoded. Bytes Pillow cannot read are a
     TraceInputError, so a caller can tell bad input from its own faults."""
     try:
-        image = Image.open(io.BytesIO(data))
+        # Only what a browser or a phone sends, which keeps the rest of
+        # Pillow's decoders out of reach of an upload.
+        image = Image.open(io.BytesIO(data), formats=PHOTO_FORMATS)
         if image.width * image.height > MAX_PIXELS:
             raise TraceInputError('photo too large')
         return ImageOps.exif_transpose(image).convert('RGB')

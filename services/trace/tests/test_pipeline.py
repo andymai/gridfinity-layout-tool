@@ -78,6 +78,21 @@ def test_open_photo_refuses_bytes_that_are_not_an_image():
         pipeline.open_photo(b'not an image')
 
 
+@pytest.mark.parametrize('kind', ['GIF', 'BMP', 'TIFF'])
+def test_open_photo_reads_only_what_a_browser_sends(kind):
+    buf = io.BytesIO()
+    Image.new('RGB', (8, 8)).save(buf, format=kind)
+    with pytest.raises(pipeline.TraceInputError, match='not a readable image'):
+        pipeline.open_photo(buf.getvalue())
+
+
+@pytest.mark.parametrize('kind', ['JPEG', 'PNG', 'WEBP'])
+def test_open_photo_reads_a_photo_from_a_browser(kind):
+    buf = io.BytesIO()
+    Image.new('RGB', (8, 8)).save(buf, format=kind)
+    assert pipeline.open_photo(buf.getvalue()).size == (8, 8)
+
+
 def test_open_photo_refuses_a_decompression_bomb(monkeypatch):
     monkeypatch.setattr(Image, 'MAX_IMAGE_PIXELS', 100)
     with pytest.raises(pipeline.TraceInputError, match='too large'):

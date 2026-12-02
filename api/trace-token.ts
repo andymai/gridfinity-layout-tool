@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { capFromEnv, countToday } from './lib/dailyCount.js';
 import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
 import { logger } from './lib/logger.js';
+import { originAllowed } from './lib/docsAsk/origin.js';
 import { traceTokensKey } from './lib/redisKeys.js';
 import {
   ErrorCode,
@@ -44,6 +45,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({ enabled: traceServer() !== null });
   }
   if (req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
+  // A page on another site could spend the daily cap from its visitors'
+  // browsers, so only this site's own pages get a token.
+  if (!originAllowed(req)) return sendError(res, 403, ErrorCode.UNAUTHORIZED, 'Wrong origin');
 
   const server = traceServer();
   if (!server) return serviceUnavailable(res, 'Server tracing is off.');

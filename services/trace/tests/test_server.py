@@ -259,6 +259,59 @@ def test_warm_checks_the_token_without_spending_it(client):
     assert post(client, t).status_code == 200
 
 
+def test_a_token_wakes_the_server_once(client):
+    t = token()
+    headers = {'Authorization': f'Bearer {t}'}
+    assert client.get('/warm', headers=headers).status_code == 204
+    again = client.get('/warm', headers=headers)
+    assert again.status_code == 401
+    assert 'already woke' in again.json()['detail']
+    # It still carries its photo.
+    assert post(client, t).status_code == 200
+
+
+def test_warm_refuses_when_the_shared_store_is_down():
+    class Down:
+        def spend(self, nonce, exp, now):
+            raise ConnectionError('store unreachable')
+
+    c = TestClient(server.create_app(SECRET, [ORIGIN], Down()))
+    assert c.get('/warm', headers={'Authorization': f'Bearer {token()}'}).status_code == 503
+
+
+@pytest.mark.parametrize(
+    'request_reply',
+    [
+        lambda c: post(c, token()),
+        lambda c: stream(c, token()),
+        lambda c: post(c, 'nonsense'),
+        lambda c: c.get('/warm', headers={'Authorization': f'Bearer {token()}'}),
+    ],
+    ids=['trace', 'stream', 'refused', 'warm'],
+)
+def test_marks_every_reply_private(client, request_reply):
+    res = request_reply(client)
+    assert res.headers['cache-control'] == 'no-store'
+    assert res.headers['x-content-type-options'] == 'nosniff'
+
+
+def test_marks_a_preflight_and_a_server_error_private(monkeypatch):
+    def broken(image, region, hints):
+        raise RuntimeError('CUDA out of memory')
+        yield  # pragma: no cover
+
+    monkeypatch.setattr(server, 'trace_steps', broken)
+    c = TestClient(server.create_app(SECRET, [ORIGIN]), raise_server_exceptions=False)
+    preflight = c.options(
+        '/trace', headers={'Origin': ORIGIN, 'Access-Control-Request-Method': 'POST'}
+    )
+    failed = post(c, token())
+    assert failed.status_code == 500
+    for res in (preflight, failed):
+        assert res.headers['cache-control'] == 'no-store'
+        assert res.headers['x-content-type-options'] == 'nosniff'
+
+
 @pytest.mark.parametrize('auth', [None, 'nonsense', token(secret='other'), token(exp=time.time() - 1)])
 def test_warm_refuses_a_missing_bad_or_expired_token(client, auth):
     headers = {'Authorization': f'Bearer {auth}'} if auth is not None else {}
