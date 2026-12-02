@@ -129,10 +129,14 @@ export function CompartmentDimensions() {
           [xLeft, yFront, topZ],
           [xLeft + END_CAP, yFront, topZ],
         ] as [Vec3, Vec3],
-        // Centred one line behind the width label: seen from above, the height
-        // line is a point at the corner, and a label beside it ran into the
-        // width label in a narrow compartment.
-        labelPos: [cx, yFront + LABEL_GAP + LINE_STEP, floorZ + dividerH / 2] as Vec3,
+        // Seen from above, the height line is a point at the corner. The label
+        // takes the row behind the width label, right of the depth label's
+        // column, so it clears both at any compartment size.
+        labelPos: [
+          xLeft + LABEL_GAP + FONT_SIZE,
+          yFront + LABEL_GAP + LINE_STEP,
+          floorZ + dividerH / 2,
+        ] as Vec3,
         label: formatMm(dividerH),
       },
     };
@@ -179,7 +183,7 @@ export function CompartmentDimensions() {
       <Line points={geometry.height.line} {...lineProps} />
       <Line points={geometry.height.capBottom} {...lineProps} />
       <Line points={geometry.height.capTop} {...lineProps} />
-      <Text position={geometry.height.labelPos} anchorX="center" anchorY="middle" {...textProps}>
+      <Text position={geometry.height.labelPos} anchorX="left" anchorY="middle" {...textProps}>
         {geometry.height.label}
       </Text>
     </group>

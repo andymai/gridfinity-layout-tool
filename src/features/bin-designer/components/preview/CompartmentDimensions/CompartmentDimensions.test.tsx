@@ -21,7 +21,19 @@ vi.mock('@react-three/fiber', () => ({
 
 vi.mock('@react-three/drei', () => ({
   Line: () => <div data-testid="line" />,
-  Text: ({ children }: { children: ReactNode }) => <div data-testid="r3f-text">{children}</div>,
+  Text: ({
+    children,
+    position,
+    anchorX,
+  }: {
+    children: ReactNode;
+    position: [number, number, number];
+    anchorX: string;
+  }) => (
+    <div data-testid="r3f-text" data-x={position[0]} data-y={position[1]} data-anchor={anchorX}>
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock('@/shared/hooks/useThemeEffect', () => ({
@@ -84,6 +96,21 @@ describe('CompartmentDimensions', () => {
     const exact = compartmentCavityExact(params.compartments, 0, innerW, innerD);
     expect(width()).not.toBe(straight);
     expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)}mm`);
+  });
+
+  it('keeps the three labels apart in a small compartment seen from above', () => {
+    // 6×6 cells in a 2×2 bin: about 12 mm a side, the size that made them collide.
+    setStore(0, 6, 6);
+    render(<CompartmentDimensions />);
+    const [width, depth, height] = screen.getAllByTestId('r3f-text').map((el) => ({
+      x: Number(el.dataset.x),
+      y: Number(el.dataset.y),
+      anchor: el.dataset.anchor,
+    }));
+    // A row behind the width label, and to the right of the depth label's column.
+    expect(height.y).toBeGreaterThan(width.y + 3.5);
+    expect(height.anchor).toBe('left');
+    expect(height.x).toBeGreaterThanOrEqual(depth.x + 3.5);
   });
 
   it('renders nothing when the hovered id is absent from the grid', () => {
