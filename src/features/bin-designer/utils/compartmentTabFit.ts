@@ -350,3 +350,52 @@ export function compartmentHasTiltedFrontWall(
   }
   return false;
 }
+
+/**
+ * Each side's shift off its grid line for a rectangular compartment whose
+ * walls only moved straight: every piece of wall along a side moved by the same distance, and
+ * none tilts or leans. Its floor is then still a rectangle, just a different
+ * one. Null otherwise, when a side jogs, tilts or leans.
+ */
+export function straightWallShifts(
+  config: CompartmentConfig,
+  compartmentId: number,
+  bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number }
+): { left: number; right: number; bottom: number; top: number } | null {
+  // An L, S or U has no one wall per side for anything to stand on.
+  if (!isRectangularCompartment(config, compartmentId)) return null;
+  const overrides = config.dividerOverrides ?? [];
+  const { cols, rows, cells } = config;
+  const sideShift = (side: 'left' | 'right' | 'bottom' | 'top'): number | null => {
+    const isX = side === 'left' || side === 'right';
+    const near = side === 'left' || side === 'bottom';
+    const neighbor = isX
+      ? near
+        ? bounds.minCol - 1
+        : bounds.maxCol + 1
+      : near
+        ? bounds.minRow - 1
+        : bounds.maxRow + 1;
+    if (neighbor < 0 || neighbor >= (isX ? cols : rows)) return 0;
+    let shift: number | null = null;
+    const [from, to] = isX ? [bounds.minRow, bounds.maxRow] : [bounds.minCol, bounds.maxCol];
+    for (let i = from; i <= to; i++) {
+      const other = isX ? cells[i * cols + neighbor] : cells[neighbor * cols + i];
+      if (other === compartmentId) return null;
+      const a = Math.min(compartmentId, other);
+      const b = Math.max(compartmentId, other);
+      const ov = overrides.find((o) => o.compartmentA === a && o.compartmentB === b);
+      if (ov && (ov.offsetStart !== ov.offsetEnd || (ov.rakeDeg ?? 0) !== 0)) return null;
+      const step = ov?.offsetStart ?? 0;
+      if (shift !== null && step !== shift) return null;
+      shift = step;
+    }
+    return shift ?? 0;
+  };
+  const left = sideShift('left');
+  const right = sideShift('right');
+  const bottom = sideShift('bottom');
+  const top = sideShift('top');
+  if (left === null || right === null || bottom === null || top === null) return null;
+  return { left, right, bottom, top };
+}

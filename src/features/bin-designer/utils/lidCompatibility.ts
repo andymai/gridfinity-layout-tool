@@ -65,7 +65,7 @@ import {
 } from '../types/lid';
 import { SLIDE_CATCH_MIN_DEPTH_MM, SLIDE_SAG_SPAN_MM } from '@/shared/utils/slideLidPlan';
 import { slideLidFillOffsetMm, slideLidPlanForParams } from './slideLidPlanForParams';
-import { compartmentHasTiltedEdge, getCompartmentBounds } from './compartments';
+import { getCompartmentBounds, straightWallShifts } from './compartments';
 import { binDimensions } from './binDimensions';
 
 /** Wall side affected by a per-side issue (e.g. wall cutouts). */
@@ -234,10 +234,11 @@ function scoopReachesRailBand(params: BinParams, side: ScoopSide): boolean {
       : Array.from({ length: rows }, (_, row) => idAt(side === 'left' ? 0 : cols - 1, row));
 
   return against.some((id) => {
-    if (compartmentHasTiltedEdge(params.compartments, id)) return false;
     const bounds = getCompartmentBounds(params.compartments, id);
     if (!bounds) return false;
-    const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD });
+    const shifts = straightWallShifts(params.compartments, id, bounds);
+    if (!shifts) return false;
+    const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD }, shifts);
     if (!placement.isOuter) return false;
     // Both flags come from the data rather than the caller's gate: hard-coding
     // them true would go quietly wrong the day that gate changes shape.

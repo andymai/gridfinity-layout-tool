@@ -19,7 +19,10 @@ import { useGhostMeshMaterial } from '../useGhostMeshMaterial';
 import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { getCompartmentBounds } from '@/features/bin-designer/utils/compartments';
+import {
+  getCompartmentBounds,
+  straightWallShifts,
+} from '@/features/bin-designer/utils/compartments';
 import {
   resolveScoopProfile,
   resolveScoopPlacement,
@@ -110,11 +113,19 @@ export function GhostScoops() {
 
         const bounds = getCompartmentBounds(compartments, compId);
         if (!bounds) continue;
+        // The worker skips a compartment whose floor is not one rectangle.
+        const shifts = straightWallShifts(compartments, compId, bounds);
+        if (!shifts) continue;
 
         // One ghost per selected wall, mirroring `scoopRampBuilder`'s loop so
         // the overlay shows what the worker will build.
         for (const side of sides) {
-          const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD });
+          const placement = resolveScoopPlacement(
+            side,
+            bounds,
+            { cols, rows, innerW, innerD },
+            shifts
+          );
           const { span, depth, isOuter, alongCenter, edge, runsAlongY, runSign } = placement;
 
           const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);

@@ -72,6 +72,8 @@ A merged compartment is always a rectangle. Made a mess? <Ui k="common.reset" />
 
 The lean has a limit for each compartment, and the panel shows it with the clear opening. <Ui k="binDesigner.angledDividers.applyLeanToAxis" /> copies the lean to the other dividers that run the same way. <Ui k="binDesigner.angledDividers.fineTune" /> holds a <Ui k="binDesigner.angledDividers.shiftLabel" /> control that moves the divider. To start over, click <Ui k="binDesigner.angledDividers.resetToStraight" />.
 
+When a moved divider no longer meets the wall at its end, the bin designer adds a short wall there. It adds none when that wall moved too, or when the divider leans. A compartment whose sides stay straight keeps its scoop.
+
 ::: warning
 Look at your scoops and label tabs after you tilt a divider. The bin designer removes scoops, label tabs and inserts along a tilted divider.
 :::

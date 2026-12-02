@@ -389,6 +389,7 @@ export {
   compartmentHasTiltedFrontWall,
   compartmentTabEligible,
   compartmentTabXSpan,
+  straightWallShifts,
   dividerFootDrift,
   findPairAwareRuns,
   hasDividerLean,

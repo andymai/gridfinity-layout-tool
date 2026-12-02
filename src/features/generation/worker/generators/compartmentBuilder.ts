@@ -38,7 +38,7 @@ export {
   compartmentCornersRoundCleanly,
   compartmentCavitiesAreViableWithOverrides,
 } from './compartmentCavities';
-import { buildTiltedWallSegment } from './compartmentDividerSegments';
+import { buildTiltedWallSegment, dividerJogs } from './compartmentDividerSegments';
 export { interiorDividerSegments, findWallSegments } from './compartmentDividerSegments';
 export type { InteriorDividerSegment } from './compartmentDividerSegments';
 
@@ -339,6 +339,24 @@ function buildCompartmentWallsInScope(
     }
   }
 
+  // A moved wall still meets the walls at its ends. Each jog reaches half a
+  // wall into the pieces it joins, so the corners close.
+  for (const jog of dividerJogs(params, innerW, innerD)) {
+    const alongY = jog.x0 === jog.x1;
+    const len = Math.abs(alongY ? jog.y1 - jog.y0 : jog.x1 - jog.x0) + thickness;
+    wallSegments.push(
+      scope.register(
+        buildWallSegment(
+          alongY ? thickness : len,
+          alongY ? len : thickness,
+          wallHeight,
+          (jog.x0 + jog.x1) / 2,
+          (jog.y0 + jog.y1) / 2
+        )
+      )
+    );
+  }
+
   if (wallSegments.length === 0) return null;
   if (wallSegments.length === 1) return wallSegments[0];
   return scope.register(unwrap(fuseAll(wallSegments as ValidSolid[])));
@@ -385,9 +403,8 @@ export const compartmentWallsFeature: FeatureBuilder = {
     const { dimensions: dim, params } = ctx;
     return compactKey(
       buildCacheKey(
-        // `v3`: dividers crossed by a spanning label shelf are clipped to its
-        // underside, so the same grid now yields shorter dividers.
-        'v3',
+        // `v4`: a moved divider gets jog walls that join it to the walls at its ends.
+        'v4',
         dim.shellKey,
         quantize(dim.innerW),
         quantize(dim.innerD),

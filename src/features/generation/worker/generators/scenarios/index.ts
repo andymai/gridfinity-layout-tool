@@ -82,6 +82,7 @@ import { lowProfile } from './lowProfile';
 import { nestedChamfers } from './nestedChamfers';
 import { pullTab } from './pullTab';
 import { slideLid } from './slideLid';
+import { movedWalls } from './movedWalls';
 
 export type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 
@@ -163,4 +164,5 @@ export const ALL_SCENARIOS: readonly ScenarioCase[] = [
   ...cutoutIslands,
   ...toolSets,
   ...labelTabFillet,
+  ...movedWalls,
 ];

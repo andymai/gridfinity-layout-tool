@@ -31,7 +31,10 @@ import { resolveBinFloorMm } from '@/shared/utils/slotMath';
 import { baseWallHeight } from './binDimensions';
 import { maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
-import { getCompartmentBounds } from '@/features/bin-designer/utils/compartments';
+import {
+  getCompartmentBounds,
+  straightWallShifts,
+} from '@/features/bin-designer/utils/compartments';
 import { isFeatureActive } from '@/shared/constraints';
 import {
   PLA_DENSITY,
@@ -48,11 +51,7 @@ import {
   detachableFeetVolume,
   type PrintSettings,
 } from '@/shared/printSettings';
-import {
-  compartmentHasTiltedEdge,
-  hasDetachableFeet,
-  isRectangularCompartment,
-} from '@/shared/types/bin';
+import { hasDetachableFeet, isRectangularCompartment } from '@/shared/types/bin';
 import { footKind, resolveDetachableFeet } from '@/shared/utils/detachableFeetPlan';
 import {
   resolveScoopProfile,
@@ -618,17 +617,18 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
   for (const compId of cells) {
     if (seen.has(compId)) continue;
     seen.add(compId);
-    if (compartmentHasTiltedEdge(params.compartments, compId)) continue;
     if (!isRectangularCompartment(params.compartments, compId)) continue;
     const bounds = getCompartmentBounds(params.compartments, compId);
     if (!bounds) continue;
+    const shifts = straightWallShifts(params.compartments, compId, bounds);
+    if (!shifts) continue;
 
     // Summed per wall. Ramps on adjacent walls share the corner between them,
     // which this counts twice — under 1% of a bin's volume at the worst case
     // (all four walls), and well inside what an estimate built from wedge areas
     // and a void fraction already claims.
     for (const side of sides) {
-      const { span, depth, isOuter } = resolveScoopPlacement(side, bounds, grid);
+      const { span, depth, isOuter } = resolveScoopPlacement(side, bounds, grid, shifts);
       const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wall);
       const profile = resolveScoopProfile(
         params.scoop,

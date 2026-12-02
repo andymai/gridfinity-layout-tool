@@ -3,11 +3,7 @@
  * and the floor and divider pattern keep-outs both read this, so a pattern hole
  * cannot land in a ramp the builder placed somewhere else.
  */
-import {
-  compartmentHasTiltedEdge,
-  isNestingBase,
-  isRectangularCompartment,
-} from '@/shared/types/bin';
+import { isNestingBase, isRectangularCompartment, straightWallShifts } from '@/shared/types/bin';
 import type { BinParams, ScoopSide, ScoopStyle } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
@@ -90,24 +86,24 @@ export function planScoopRamps(
     if (seen.has(compId)) continue;
     seen.add(compId);
 
-    // Scoop ramps assume axis-aligned compartment floors. When a divider
-    // override tilts one of this compartment's walls, the floor becomes a
-    // wedge/trapezoid and the ramp math no longer applies. Silently skip;
-    // the UI surfaces a tooltip explaining why.
-    if (compartmentHasTiltedEdge(params.compartments, compId)) continue;
-
-    // Same reasoning for a merged L, S or U: the ramp spans the compartment's
-    // bounding-box wall, which on those crosses the notch into a neighbour.
+    // A merged L, S or U has no one wall for a ramp: the bounding-box wall
+    // crosses the notch into a neighbour.
     if (!isRectangularCompartment(params.compartments, compId)) continue;
 
     const bounds = findCompartmentBounds(compId, cols, rows, cells);
     if (!bounds) continue;
 
+    // Ramps assume a rectangular floor. A wall moved straight keeps one, just
+    // a different one; a tilted, leaning or jogging side does not, and the
+    // UI says so. Silently skip those.
+    const shifts = straightWallShifts(params.compartments, compId, bounds);
+    if (!shifts) continue;
+
     const compFloorZ = floorZ + floorRaiseFor(compId);
     const frame = scoopFrameHeights(wallHeight, interiorHeightRaw, compFloorZ);
 
     for (const side of sides) {
-      const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD });
+      const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD }, shifts);
       const { span, depth, isOuter } = placement;
 
       const lipOffset = computeLipOffset(hasLip, isOuter, LIP_TAPER_WIDTH, wallThickness);
