@@ -25,7 +25,9 @@ import type { Result } from '@/core/result';
 import { isWasmTrap } from '@/shared/generation/wasmTrap';
 import { makePuzzleGroove, makePuzzleTongue } from './connectorShapes';
 import { dividerJointClearance, dividerJointSpan, tongueBandHalf } from './dividerSeamPlan';
-import type { JointSpan } from './dividerSeamPlan';
+import type { DividerBedFit, JointSpan } from './dividerSeamPlan';
+import { planFlatPartSeams } from '@/shared/utils/flatPartSeams';
+import type { FlatPartSeams } from '@/shared/utils/flatPartSeams';
 
 const SOLID_BAND_RATIO = 0.999;
 
@@ -240,7 +242,6 @@ function cutAlong(
   }
 }
 
-/** The stretch between seams `i - 1` and `i`, shortened where a joint ends it. */
 function rowRangeBetween(
   outer: Range,
   seams: readonly number[],
@@ -270,16 +271,20 @@ export function splitFlatPart(piece: Shape3D, plan: FlatSplitPlan): Result<Shape
     const inset = plan.edgeInsetMm;
     const outerX = wallRange('x', bounds);
     const outerY = wallRange('y', bounds);
-    columns.push(
-      ...cutAlong(
-        unwrap(clone(piece)),
-        plan.seamsX,
-        { axis: 'x', bounds, cl, span },
-        plan,
-        { lo: outerY.lo + inset, hi: outerY.hi - inset },
-        plan.seamsY
-      )
+    // `cutAlong` consumes its input only on success, so the copy stays tracked
+    // until then and the caller's piece stays whole when a cut throws.
+    const copy = unwrap(clone(piece));
+    columns.push(copy);
+    const cutColumns = cutAlong(
+      copy,
+      plan.seamsX,
+      { axis: 'x', bounds, cl, span },
+      plan,
+      { lo: outerY.lo + inset, hi: outerY.hi - inset },
+      plan.seamsY
     );
+    columns.length = 0;
+    columns.push(...cutColumns);
     const count = columns.length;
     while (columns.length > 0) {
       const rows = rowRangeBetween(outerX, plan.seamsX, count - columns.length, inset, span);
@@ -295,4 +300,16 @@ export function splitFlatPart(piece: Shape3D, plan: FlatSplitPlan): Result<Shape
     if (isWasmTrap(e)) throw e;
     return err(e instanceof Error ? e : new Error(String(e)));
   }
+}
+
+/**
+ * Seams for `solid` on `fit`'s bed, in the solid's own frame. They come from
+ * its bounds, so a pull tab or a hinge barrel past the footprint counts.
+ */
+export function planSeamsForSolid(solid: Shape3D, fit: DividerBedFit): FlatPartSeams {
+  const b = getBounds(solid);
+  const seams = planFlatPartSeams(b.xMax - b.xMin, b.yMax - b.yMin, fit);
+  const centreX = (b.xMin + b.xMax) / 2;
+  const centreY = (b.yMin + b.yMax) / 2;
+  return { x: seams.x.map((x) => x + centreX), y: seams.y.map((y) => y + centreY) };
 }

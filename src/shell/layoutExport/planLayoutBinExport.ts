@@ -162,12 +162,9 @@ function binCompanions(params: BinParams): string[] {
   return companions;
 }
 
-/**
- * The companions a split export still writes at full size. The lid and the
- * dividers are cut for the bed, and the feet are smaller than any bed.
- */
+/** The companions a split export still writes at full size: it cuts the lid and the dividers. */
 function wholeCompanions(companions: readonly string[]): string[] {
-  return companions.filter((c) => c === 'slide-tray' || c === 'knife-rest');
+  return companions.filter((c) => c === 'slide-tray' || c === 'knife-rest' || c === 'feet');
 }
 
 function placedSlantKey(slant: Bin['slant']): string {

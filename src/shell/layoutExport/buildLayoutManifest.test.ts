@@ -84,7 +84,7 @@ describe('buildLayoutManifest', () => {
           {
             ...base().bins[0],
             splitPieces: 4,
-            companions: ['lid'],
+            companions: ['lid', 'slide-tray'],
             oversizedCompanions: ['slide-tray'],
           },
         ],

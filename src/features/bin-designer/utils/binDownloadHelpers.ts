@@ -123,7 +123,6 @@ export function buildSinglePiece3MFObject(
 /** A divider, whole or one of the `-part-N` pieces a long divider is cut into for the bed. */
 const DIVIDER_LABEL = /^divider-(horizontal|vertical)(-part-\d+)?$/;
 
-/** A lid or its glue-on baseplate, whole or one of the `-part-N` pieces cut for the bed. */
 const LID_LABEL = /^lid(-baseplate)?(-part-\d+)?$/;
 
 /** Map ancillary piece label → the ColorZone whose color paints the piece. */

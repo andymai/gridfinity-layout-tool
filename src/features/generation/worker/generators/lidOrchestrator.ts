@@ -18,11 +18,10 @@ import type {
 import type { ProgressFn } from './generatorTypes';
 import { buildLid, buildStackPlate } from './lidBuilder';
 import { keepsNaturalOrientation, resolveLidInputs } from '@/shared/utils/lidInputs';
-import { planLidSeams } from '@/shared/utils/lidBedSplit';
 import type { DividerBedFit } from '@/shared/utils/dividerJoint';
 import { createLogger } from '@/core/logger';
 import { isOk } from '@/core/result';
-import { splitFlatPart } from './flatPartSplit';
+import { planSeamsForSolid, splitFlatPart } from './flatPartSplit';
 import { toIndexedMeshData, creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
@@ -309,11 +308,13 @@ export async function exportLidParts(
   angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
 ): Promise<CombinedExportPiece[] | null> {
   if (!shouldGenerateLid(params)) return null;
-  const seams = planLidSeams(params, fit);
-  if (seams.x.length === 0 && seams.y.length === 0) return null;
-
   const inputs = resolveLidInputs(params);
   const built = buildLid(params);
+  const seams = planSeamsForSolid(built, fit);
+  if (seams.x.length === 0 && seams.y.length === 0) {
+    built.delete();
+    return null;
+  }
   const split = splitFlatPart(built, {
     seamsX: seams.x,
     seamsY: seams.y,
@@ -344,7 +345,7 @@ export async function exportLidParts(
 }
 
 /**
- * The glue-on stack plate cut at the lid's seams, labeled `lid-baseplate-part-1`
+ * The glue-on stack plate as parts for `fit`'s bed, labeled `lid-baseplate-part-1`
  * and so on. Null when it fits whole, the lid has none, or the cut failed.
  */
 export async function exportStackPlateParts(
@@ -355,10 +356,13 @@ export async function exportStackPlateParts(
   angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
 ): Promise<CombinedExportPiece[] | null> {
   if (!shouldGenerateLid(params)) return null;
-  const seams = planLidSeams(params, fit);
-  if (seams.x.length === 0 && seams.y.length === 0) return null;
   const solid = buildStackPlate(params);
   if (!solid) return null;
+  const seams = planSeamsForSolid(solid, fit);
+  if (seams.x.length === 0 && seams.y.length === 0) {
+    solid.delete();
+    return null;
+  }
 
   const inputs = resolveLidInputs(params);
   const split = splitFlatPart(solid, {

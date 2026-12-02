@@ -19,7 +19,7 @@ sources:
   - src/shared/utils/lipGapPlan.ts
   - src/shared/utils/magnetDiameter.ts
   - src/features/bin-designer/hooks/useExport.ts
-  - src/shared/utils/lidBedSplit.ts
+  - src/shared/utils/flatPartSeams.ts
 ---
 
 # Lids
@@ -165,9 +165,9 @@ Export the bin with <Ui k="binDesigner.splitExport.enableSplit" /> on. The expor
 
 Small tongues on the cut edge of one part fit grooves in the next part, so the parts line up. Put the parts together on a flat surface, with the top of the lid down. Then glue the joint with a glue for plastic, such as superglue.
 
-If the lid has a separate baseplate for its stackable top, the export cuts that baseplate at the same lines, without tongues. Glue its parts to the lid.
+If the lid has a separate baseplate for its stackable top, the export cuts that baseplate too. Glue its parts to the lid.
 
-The file names of the parts end in `lid-part-1`, `lid-part-2` and so on. [Fitting the print bed](../concepts/print-bed-fit#when-a-bin-is-too-large) explains how a bin splits.
+The file names of the lid parts end in `lid-part-1`, `lid-part-2` and so on. The file names of the baseplate parts end in `lid-baseplate-part-1` and so on. If the export can't cut a lid, it writes the lid as one part, with a file name that ends in `lid`. [Fitting the print bed](../concepts/print-bed-fit#when-a-bin-is-too-large) explains how a bin splits.
 
 ## Next steps
 

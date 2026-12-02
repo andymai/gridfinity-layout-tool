@@ -8,11 +8,12 @@ import { getBounds, getSolids, measureVolume, unwrap } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
-import { planLidSeams } from '@/shared/utils/lidBedSplit';
+import { DEFAULT_LID_SLIDE_CONFIG } from '@/shared/types/bin';
+import { isOk } from '@/core/result';
 import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildLid, buildStackPlate } from './lidBuilder';
-import { splitFlatPart } from './flatPartSplit';
+import { planSeamsForSolid, splitFlatPart } from './flatPartSplit';
 import { exportLidParts, exportStackPlateParts } from './lidOrchestrator';
 import type { FlatSplitPlan } from './flatPartSplit';
 
@@ -34,8 +35,11 @@ function lidded(over: Partial<BinParams>, lid: Partial<BinParams['lid']> = {}): 
   };
 }
 
-function planFor(params: BinParams): FlatSplitPlan {
-  const seams = planLidSeams(params, BED);
+function planFor(params: BinParams, solid: Shape3D, bedMm = 180): FlatSplitPlan {
+  const seams = planSeamsForSolid(solid, {
+    ...BED,
+    printBed: { widthMm: bedMm, depthMm: bedMm },
+  });
   const inputs = resolveLidInputs(params);
   return {
     seamsX: seams.x,
@@ -46,6 +50,14 @@ function planFor(params: BinParams): FlatSplitPlan {
   };
 }
 
+/** The parts of `solid`, which a failed cut leaves for this to delete. */
+function cutParts(solid: Shape3D, plan: FlatSplitPlan): Shape3D[] {
+  const split = splitFlatPart(solid, plan);
+  if (isOk(split)) return split.value;
+  solid.delete();
+  throw split.error;
+}
+
 const volume = (shape: Shape3D): number => unwrap(measureVolume(shape));
 
 interface Cut {
@@ -53,10 +65,10 @@ interface Cut {
   readonly parts: readonly { volume: number; solids: number; w: number; d: number }[];
 }
 
-function cutLid(params: BinParams): Cut {
+function cutLid(params: BinParams, bedMm = 180): Cut {
   const lid = buildLid(params);
   const whole = volume(lid);
-  const parts = unwrap(splitFlatPart(lid, planFor(params)));
+  const parts = cutParts(lid, planFor(params, lid, bedMm));
   try {
     return {
       whole,
@@ -75,12 +87,11 @@ function cutLid(params: BinParams): Cut {
   }
 }
 
-function expectSound(cut: Cut, count: number): void {
+function expectSound(cut: Cut, count: number, bedMm = 180): void {
   expect(cut.parts).toHaveLength(count);
   for (const part of cut.parts) {
     expect(part.solids).toBe(1);
-    expect(Math.min(part.w, part.d)).toBeLessThanOrEqual(180);
-    expect(Math.max(part.w, part.d)).toBeLessThanOrEqual(180);
+    expect(Math.max(part.w, part.d)).toBeLessThanOrEqual(bedMm);
   }
   const sum = cut.parts.reduce((total, part) => total + part.volume, 0);
   // A groove is its tongue grown by the fit clearance, so the parts lose a
@@ -118,18 +129,25 @@ describe('a lid cut for the print bed', () => {
     );
   });
 
-  it('leaves a lid that fits the bed in one part', () => {
-    const params = lidded({ width: 4 });
-    expect(planLidSeams(params, BED)).toEqual({ x: [], y: [] });
+  it('counts the pull tab of a sliding lid against the bed', () => {
+    const slide = (pull: 'none' | 'tab'): BinParams =>
+      lidded(
+        { width: 8, base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: false } },
+        { attachment: 'slide', slide: { ...DEFAULT_LID_SLIDE_CONFIG, pull, entrySide: 'right' } }
+      );
+    // Two halves of the plain plate fit a 170 mm bed. The tab makes the lid
+    // 6 mm longer, and a half with its tongue then does not fit.
+    expectSound(cutLid(slide('none'), 170), 2, 170);
+    expectSound(cutLid(slide('tab'), 170), 3, 170);
   });
 
-  it('cuts the glue-on stack plate at the same seams', () => {
+  it('cuts the glue-on stack plate', () => {
     const params = lidded({}, { stackableTop: true, separateStackPlate: true });
     const plate = buildStackPlate(params);
     expect(plate).not.toBeNull();
     if (!plate) return;
     const whole = volume(plate);
-    const parts = unwrap(splitFlatPart(plate, { ...planFor(params), plateZ: [0, 0.6] }));
+    const parts = cutParts(plate, { ...planFor(params, plate), plateZ: [0, 0.6] });
     try {
       expect(parts).toHaveLength(2);
       const sum = parts.reduce((total, part) => total + volume(part), 0);
