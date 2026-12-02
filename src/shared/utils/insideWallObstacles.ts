@@ -9,11 +9,10 @@
 
 import type { BinParams, WallTextSide } from '@/shared/types/bin';
 import {
-  compartmentHasTiltedEdge,
   isNestingBase,
-  isRectangularCompartment,
   retentionBossRadius,
   retentionMagnetInset,
+  straightWallShifts,
 } from '@/shared/types/bin';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { withBuiltFilletRequest } from '@/shared/utils/slottedFillet';
@@ -178,9 +177,10 @@ function scoopEndObstacles(
     if (!PERPENDICULAR[scooped].includes(side)) continue;
     for (const { id, bounds } of compartmentBounds(params)) {
       if (!touchesWall(params, bounds, side)) continue;
-      if (compartmentHasTiltedEdge(params.compartments, id)) continue;
-      if (!isRectangularCompartment(params.compartments, id)) continue;
-      const placement = resolveScoopPlacement(scooped, bounds, grid);
+      // The same gate and shifts the scoop planner uses, so the clear region follows the ramp.
+      const shifts = straightWallShifts(params.compartments, id, bounds);
+      if (!shifts) continue;
+      const placement = resolveScoopPlacement(scooped, bounds, grid, shifts);
       const compFloorZ = floorZ + (raises.get(id) ?? 0);
       const frame = scoopFrameHeights(dims.wallHeight, dims.interiorHeight, compFloorZ);
       const lipOffset = computeLipOffset(

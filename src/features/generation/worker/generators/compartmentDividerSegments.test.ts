@@ -61,6 +61,11 @@ describe('dividerJogs', () => {
     expect(jogs(grid([0, 1, 2, 2], []))).toEqual([]);
   });
 
+  it('leaves a junction alone where the cross wall that would close it moved too', () => {
+    // Front row 0 | 1; back row 2 | 3, whose wall moved 3 mm; the 0|2 wall moves 5 mm back.
+    expect(jogs(grid([0, 1, 2, 3], [moved(0, 2, 5), moved(2, 3, 3)]))).toEqual([]);
+  });
+
   it('leaves a move past the next grid line alone', () => {
     expect(jogs(grid([0, 1, 2, 2], [moved(0, 2, 40)]))).toEqual([]);
   });

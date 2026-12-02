@@ -352,8 +352,8 @@ export function compartmentHasTiltedFrontWall(
 }
 
 /**
- * Each side's shift off its grid line for a compartment whose walls only moved
- * straight: every piece of wall along a side moved by the same distance, and
+ * Each side's shift off its grid line for a rectangular compartment whose
+ * walls only moved straight: every piece of wall along a side moved by the same distance, and
  * none tilts or leans. Its floor is then still a rectangle, just a different
  * one. Null otherwise, when a side jogs, tilts or leans.
  */
@@ -362,6 +362,8 @@ export function straightWallShifts(
   compartmentId: number,
   bounds: { minCol: number; maxCol: number; minRow: number; maxRow: number }
 ): { left: number; right: number; bottom: number; top: number } | null {
+  // An L, S or U has no one wall per side for anything to stand on.
+  if (!isRectangularCompartment(config, compartmentId)) return null;
   const overrides = config.dividerOverrides ?? [];
   const { cols, rows, cells } = config;
   const sideShift = (side: 'left' | 'right' | 'bottom' | 'top'): number | null => {
