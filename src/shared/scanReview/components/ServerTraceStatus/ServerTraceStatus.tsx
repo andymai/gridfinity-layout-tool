@@ -17,6 +17,9 @@ interface ServerTraceStatusProps {
 
 const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
 
+/** A press longer than this only looks at the other trace; a shorter one switches to it. */
+const HOLD_MS = 300;
+
 /** Whole seconds since `since`, ticking while it is set; 0 until the first tick. */
 function useSecondsSince(since: number | null): number {
   const [now, setNow] = useState(() => Date.now());
@@ -43,8 +46,9 @@ export function ServerTraceStatus({
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
-  // The click that ends a pointer hold must not turn Compare on again.
-  const held = useRef(false);
+  // The press under way: when it began, what it began from, and whether the
+  // pointer is up. The click that ends it must not switch Compare again.
+  const press = useRef<{ at: number; wasOn: boolean; up: boolean } | null>(null);
   const count = state.boxes.length;
 
   const text = ((): string | null => {
@@ -78,10 +82,13 @@ export function ServerTraceStatus({
   const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (text === null) return null;
-  // No click follows a pointer that left the button, so the hold ends here.
+  // A pointer that slides off the button cancels its press. A touch leaves
+  // after it lifts too, which ends nothing.
   const letGo = () => {
-    held.current = false;
-    onCompare(false);
+    const p = press.current;
+    if (!p || p.up) return;
+    press.current = null;
+    onCompare(p.wasOn);
   };
 
   return (
@@ -111,17 +118,23 @@ export function ServerTraceStatus({
           size="sm"
           variant="ghost"
           aria-pressed={comparing}
-          // A pointer holds it down to look; a click, from a key or an
-          // assistive device, turns it on and off.
+          // A tap or a click switches to the other trace and back; a longer
+          // press only looks. iOS would end a long press with its callout.
+          className="select-none touch-none [-webkit-touch-callout:none]"
           onPointerDown={() => {
-            held.current = true;
-            onCompare(true);
+            press.current = { at: Date.now(), wasOn: comparing, up: false };
+            if (!comparing) onCompare(true);
           }}
-          onPointerUp={() => onCompare(false)}
+          onPointerUp={() => {
+            const p = press.current;
+            if (!p) return;
+            press.current = { ...p, up: true };
+            onCompare(Date.now() - p.at < HOLD_MS ? !p.wasOn : false);
+          }}
           onPointerLeave={letGo}
           onPointerCancel={letGo}
           onClick={() => {
-            if (held.current) held.current = false;
+            if (press.current) press.current = null;
             else onCompare(!comparing);
           }}
           onBlur={() => onCompare(false)}

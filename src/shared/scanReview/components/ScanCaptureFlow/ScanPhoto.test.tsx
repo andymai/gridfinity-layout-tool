@@ -52,15 +52,27 @@ describe('ScanPhoto', () => {
     expect(onTap).toHaveBeenCalledWith({ x: 0.25, y: 0.25 });
   });
 
-  it('shows the other trace while Compare is held', () => {
+  it('shows the other trace while Compare is held, and keeps it after a tap', () => {
+    let now = 1_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
     const { container } = photo(traced({ other: [square(40), square(70)], onServer: true }));
     const outlines = () => container.querySelectorAll('svg path').length;
+    const compare = () => screen.getByRole('button', { name: 'Compare' });
     const shown = outlines();
 
-    fireEvent.pointerDown(screen.getByRole('button', { name: 'Compare' }));
+    fireEvent.pointerDown(compare());
     expect(outlines()).toBe(shown + 1);
-    fireEvent.pointerUp(screen.getByRole('button', { name: 'Compare' }));
+    now += 600;
+    fireEvent.pointerUp(compare());
+    fireEvent.click(compare());
     expect(outlines()).toBe(shown);
+
+    fireEvent.pointerDown(compare());
+    now += 100;
+    fireEvent.pointerUp(compare());
+    fireEvent.click(compare());
+    expect(outlines()).toBe(shown + 1);
+    vi.restoreAllMocks();
   });
 
   it('draws no outline while only the server traces the photo', () => {
