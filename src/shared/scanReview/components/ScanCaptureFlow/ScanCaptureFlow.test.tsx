@@ -225,6 +225,44 @@ describe('ScanCaptureFlow', () => {
     );
   });
 
+  it('drops a ruled-out card even when the new search finds nothing', async () => {
+    const corners = [
+      { x: 50, y: 10 },
+      { x: 93, y: 10 },
+      { x: 93, y: 37 },
+      { x: 50, y: 37 },
+    ] as const;
+    const card = { corners, fitness: 1 };
+    const sizedByCard = { kind: 'card', card } as const;
+    mockDetect.mockReturnValue(sizedByCard);
+    mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', card, reference: sizedByCard }));
+    const { container } = render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    selectPhoto();
+    expect(await screen.findByText('scan.cardMeasured')).toBeInTheDocument();
+    expect(screen.getByText('scan.reference.card')).toBeInTheDocument();
+
+    mockDetect.mockReturnValue(null);
+    mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+    mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
+    fireEvent.click(screen.getByRole('button', { name: 'scan.notCard' }));
+    expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
+    expect(screen.queryByText('scan.reference.card')).toBeNull();
+
+    // A tap that redraws a tool looks for the reference again, still without the card.
+    mockSegmented.mockClear();
+    const photo = container.querySelector('img')?.parentElement as HTMLElement;
+    photo.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 100, height: 80, right: 100, bottom: 80 }) as DOMRect;
+    fireEvent.pointerDown(photo, { clientX: 20, clientY: 30 });
+    await waitFor(() =>
+      expect(mockSegmented).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.anything(),
+        expect.objectContaining({ notCard: [corners] })
+      )
+    );
+  });
+
   it('sizes from a plain sheet and lets the user correct or rule it out', async () => {
     const sheet = (longMm: number, shortMm: number) => ({
       kind: 'paper' as const,

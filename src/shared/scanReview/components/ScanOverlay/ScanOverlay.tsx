@@ -21,6 +21,8 @@ interface ScanOverlayProps {
   readonly badgeRadius?: number;
   /** Whose trace the tools are; a change moves the outlines from one trace to the other. */
   readonly side?: string;
+  /** Name the reference over its outline; off while the reader marks a new one. */
+  readonly labelled?: boolean;
 }
 
 const defaultBadgeRadius = (image: ImageDataLike): number =>
@@ -33,11 +35,16 @@ function labelEms(text: string): number {
   return ems;
 }
 
-/** Above the middle of an outline's top edge, in image pixels. */
+/** The middle of an outline's highest edge, in image pixels: corner order says nothing about which edge is on top. */
 function labelSpot(points: readonly Point[]): Point {
-  const top = Math.min(...points.map((p) => p.y));
-  const xs = points.map((p) => p.x);
-  return { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: top };
+  let best: Point | null = null;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    const middle = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    if (!best || middle.y < best.y) best = middle;
+  }
+  return best ?? { x: 0, y: 0 };
 }
 
 const ring = (points: readonly Point[]): string =>
@@ -51,6 +58,7 @@ export function ScanOverlay({
   sheet,
   badgeRadius,
   side,
+  labelled = true,
 }: ScanOverlayProps) {
   const t = useTranslation();
   const moving = useOutlineMorph(shapes, side);
@@ -67,8 +75,12 @@ export function ScanOverlay({
     [shapes, image, keepHoles]
   );
   const radius = badgeRadius ?? defaultBadgeRadius(image);
-  const outline = scene.card?.corners ?? sheet;
-  const labelAt = outline ? labelSpot(outline) : null;
+  // A caller that draws the sheet itself leaves `sheet` out, but its sheet still gets a name.
+  const outline =
+    scene.card?.corners ??
+    sheet ??
+    (scene.reference?.kind === 'paper' ? scene.reference.paper.corners : undefined);
+  const labelAt = labelled && outline ? labelSpot(outline) : null;
 
   return (
     <svg
@@ -134,6 +146,7 @@ export function ScanOverlay({
         <ReferenceLabel
           at={labelAt}
           radius={radius}
+          frame={image}
           text={t(scene.card ? 'scan.reference.card' : 'scan.reference.sheet')}
         />
       )}
@@ -161,20 +174,25 @@ export function ScanOverlay({
 function ReferenceLabel({
   at,
   radius,
+  frame,
   text,
 }: {
   readonly at: Point;
   readonly radius: number;
+  readonly frame: { readonly width: number; readonly height: number };
   readonly text: string;
 }) {
   const size = radius * 1.1;
   const height = size * 1.6;
   const width = size * (labelEms(text) + 1.2);
-  const middle = at.y - height * 0.7;
+  // An outline at the top of the photo takes its name just inside its top edge instead.
+  const above = at.y - height * 0.7;
+  const middle = above - height / 2 < 0 ? at.y + height * 0.7 : above;
+  const x = Math.min(Math.max(at.x, width / 2), frame.width - width / 2);
   return (
     <g aria-hidden="true">
       <rect
-        x={at.x - width / 2}
+        x={x - width / 2}
         y={middle - height / 2}
         width={width}
         height={height}
@@ -182,7 +200,7 @@ function ReferenceLabel({
         className="fill-success"
       />
       <text
-        x={at.x}
+        x={x}
         y={middle}
         textAnchor="middle"
         dominantBaseline="central"

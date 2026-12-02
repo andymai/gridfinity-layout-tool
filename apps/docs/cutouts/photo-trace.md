@@ -51,7 +51,7 @@ When the photo has a size reference, the Layout Tool finds it and sets the scale
 
 When a plain sheet of paper sets the scale, the section also shows the paper size. Pick the other size if it is wrong, or pick <Ui k="scan.paper.notPaper" /> if the outlined shape isn't a sheet of paper.
 
-When a card sets the scale, the photo labels its outline <Ui k="scan.reference.card" />. If that shape isn't a card, click <Ui k="scan.notCard" />. The Layout Tool looks for the tools again and passes over that shape. If the shape then shows as a tool, remove it from the list.
+When a card sets the scale, the photo labels its outline <Ui k="scan.reference.card" />. If that shape isn't a card, click <Ui k="scan.notCard" />. The Layout Tool looks for the tools again and does not use that shape for the scale. If the shape then shows as a tool, remove it from the list.
 
 No reference in the photo? Set the scale yourself with one of these:
 

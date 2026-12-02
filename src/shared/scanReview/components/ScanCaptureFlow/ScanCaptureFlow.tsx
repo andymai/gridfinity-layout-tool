@@ -19,6 +19,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import {
+  withReference,
   decodeImageToCanvas,
   decodedPhoto,
   detectReference,
@@ -162,15 +163,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     (seed: Point) => {
       setStatus((prev) => {
         if (prev.kind !== 'review' || !prev.canRefine || busy(prev)) return prev;
-        const { canvas, image, scene: current } = prev;
+        const { canvas, image, scene: current, notCard } = prev;
         void (async () => {
-          const next = await traceTap(
-            canvas,
-            image,
-            current,
-            seed,
-            withPaperChoice(cardOptions(cardSize), paper)
-          );
+          const next = await traceTap(canvas, image, current, seed, {
+            ...withPaperChoice(cardOptions(cardSize), paper),
+            notCard,
+          });
           // Remove and Undo are locked while this runs, so `current` is still the live scene.
           setStatus((s) =>
             s.kind !== 'review'
@@ -218,12 +216,13 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     if (status.kind !== 'review' || busy(status) || reference?.kind !== 'card') return;
     const notCard = [...status.notCard, reference.card.corners];
     const options = { ...withPaperChoice(cardOptions(cardSize), paper), notCard };
+    // A search that finds nothing keeps the tools, but never the card the reader ruled out.
     search(
       { ...status, notCard },
       options,
       true,
       snapshotOf(status, paper, 'search'),
-      status.scene
+      withReference(status.scene, null, options)
     );
   }, [status, cardSize, paper, search]);
 

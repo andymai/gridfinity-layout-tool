@@ -234,6 +234,7 @@ export function TraceCanvas({
           keepHoles={keepHoles}
           side={side}
           badgeRadius={BADGE_PX / view.scale}
+          labelled={!marking}
         />
         {overlay}
         <svg
