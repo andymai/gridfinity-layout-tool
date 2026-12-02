@@ -1,25 +1,39 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { checkServerTraceDoor, useServerTrace } from './serverTraceConsent';
 import { useServerTraceUpload, useServerTraceWake } from './useServerTraceWake';
 
-const consent = vi.hoisted(() => ({
-  answer: null as 'allowed' | 'declined' | null,
-  door: true,
-}));
+const server = vi.hoisted(() => ({ on: true }));
 
 const warm = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('./serverTrace', () => ({ warmServerTrace: warm }));
 
-vi.mock('./serverTraceConsent', () => ({
-  checkServerTraceDoor: () => Promise.resolve(consent.door),
-  useServerTrace: (
-    selector: (state: { answer: typeof consent.answer; door: boolean }) => unknown
-  ) => selector({ answer: consent.answer, door: consent.door }),
-}));
+vi.mock('./serverTraceConsent', async () => {
+  const { create } = await import('zustand');
+  const store = create<{ answer: 'allowed' | 'declined' | null; door: boolean | null }>(() => ({
+    answer: null,
+    door: null,
+  }));
+  return {
+    useServerTrace: store,
+    // As in production, the door's answer reaches the store after a round trip.
+    checkServerTraceDoor: vi.fn(async () => {
+      await Promise.resolve();
+      store.setState({ door: server.on });
+      return server.on;
+    }),
+  };
+});
 
 function Line() {
   return <p>{useServerTraceUpload() ? 'server' : 'device'}</p>;
 }
+
+beforeEach(() => {
+  server.on = true;
+  useServerTrace.setState({ answer: null, door: null });
+  vi.mocked(checkServerTraceDoor).mockClear();
+});
 
 describe('useServerTraceWake', () => {
   it('wakes the trace server once, when the scan opens', () => {
@@ -31,22 +45,27 @@ describe('useServerTraceWake', () => {
 });
 
 describe('useServerTraceUpload', () => {
-  it('says the photo goes to the server only with the server up and Always', async () => {
-    const { rerender } = render(<Line />);
+  it('asks the server nothing, and says the photo stays, without Always', async () => {
+    render(<Line />);
     await act(async () => {});
     expect(screen.getByText('device')).toBeInTheDocument();
+    expect(checkServerTraceDoor).not.toHaveBeenCalled();
+  });
 
-    consent.answer = 'allowed';
-    rerender(<Line />);
-    expect(screen.getByText('server')).toBeInTheDocument();
-
-    consent.answer = 'declined';
-    rerender(<Line />);
+  it('says the photo goes only once the server answers that it is on', async () => {
+    useServerTrace.setState({ answer: 'allowed' });
+    render(<Line />);
     expect(screen.getByText('device')).toBeInTheDocument();
+    await act(async () => {});
+    expect(checkServerTraceDoor).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('server')).toBeInTheDocument();
+  });
 
-    consent.answer = 'allowed';
-    consent.door = false;
-    rerender(<Line />);
+  it('says the photo stays when the server is off, even with Always', async () => {
+    server.on = false;
+    useServerTrace.setState({ answer: 'allowed' });
+    render(<Line />);
+    await act(async () => {});
     expect(screen.getByText('device')).toBeInTheDocument();
   });
 });

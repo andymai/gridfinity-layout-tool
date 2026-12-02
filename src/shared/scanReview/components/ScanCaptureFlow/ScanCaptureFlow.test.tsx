@@ -104,6 +104,8 @@ describe('ScanCaptureFlow', () => {
     server.allowed.mockResolvedValue(false);
     server.unasked.mockResolvedValue(false);
     server.once = false;
+    server.sharpen.mockClear();
+    server.setAnswer.mockClear();
     server.sharpen.mockResolvedValue(null);
     URL.createObjectURL = vi.fn(() => 'blob:mock');
     URL.revokeObjectURL = vi.fn();

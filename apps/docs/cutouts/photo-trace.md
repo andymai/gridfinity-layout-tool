@@ -126,11 +126,13 @@ The points of the islands are editable too. One selection holds the points of on
 
 When our GPU server is on, it can trace the photo again at up to 4096 pixels on the long edge. Thin tips and shiny steel usually come out sharper than on this device.
 
-This device's trace shows at once. Then a card on the photo offers the server, and nothing goes to the server before you pick:
+This device's trace shows at once. Unless you picked <Ui k="settings.serverTraceAlways" /> or <Ui k="settings.serverTraceNever" /> in Settings, a card on the photo then offers the server. Nothing goes to the server before you pick:
 
 - <Ui k="scan.serverTrace.ask.always" /> sends this photo and the photos of later scans.
 - <Ui k="scan.serverTrace.ask.once" /> sends only this photo.
 - <Ui k="scan.serverTrace.ask.notNow" /> keeps this device's trace, and the next photo offers the server again.
+
+A photo sized by a baseplate or a measuring strip stays on this device with each answer.
 
 A line above the photo shows each step on the server. A GPU that must start first usually needs less than 30 seconds. To stop the server and keep this device's trace, click <Ui k="scan.serverTrace.keep" />. If the server doesn't answer, click <Ui k="error.tryAgain" />.
 

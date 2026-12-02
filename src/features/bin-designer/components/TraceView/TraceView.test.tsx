@@ -7,6 +7,7 @@ import type * as Consent from '@/shared/scanReview/serverTraceConsent';
 import type * as ScanTrace from '@/shared/scanTrace';
 import type { SceneShape, SceneTrace, SoftMask } from '@/shared/scanTrace';
 import { InfoDot } from '@/shared/components/InfoDot';
+import { useServerTrace } from '@/shared/scanReview/serverTraceConsent';
 import { TraceView } from './TraceView';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -97,12 +98,17 @@ describe('TraceView', () => {
     serverAsk.upload = false;
     server.allowed.mockResolvedValue(false);
     server.unasked.mockResolvedValue(false);
+    useServerTrace.getState().setAnswer(null);
     server.sharpen.mockResolvedValue(null);
   });
   afterEach(() => vi.unstubAllGlobals());
 
   it('traces a photo at once, then offers the server to a reader with no answer', async () => {
     server.unasked.mockResolvedValue(true);
+    // The gate reads the answer the offer keeps.
+    server.allowed.mockImplementation(() =>
+      Promise.resolve(useServerTrace.getState().answer === 'allowed')
+    );
     render(<TraceView open onClose={vi.fn()} onTraced={vi.fn()} />);
     choosePhoto();
 
@@ -110,9 +116,8 @@ describe('TraceView', () => {
     expect(mockTrace).toHaveBeenCalled();
     expect(server.sharpen).not.toHaveBeenCalled();
 
-    // Always keeps the answer, so the gate lets this photo through.
-    server.allowed.mockResolvedValue(true);
     fireEvent.click(always);
+    expect(useServerTrace.getState().answer).toBe('allowed');
     await waitFor(() => expect(server.sharpen).toHaveBeenCalledTimes(1));
   });
 

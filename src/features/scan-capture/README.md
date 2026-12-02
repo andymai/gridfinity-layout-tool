@@ -12,8 +12,8 @@ desktop then drops it in as a cutout.
 
 The photo never leaves the device — segmentation runs locally and only the traced outline
 SVG is uploaded. The segmentation **model asset** is fetched from our own origin (see
-"Segmentation" below). The one exception is the `server_trace` Labs flag, which sends the
-photo to the GPU trace service (see "Dependencies").
+"Segmentation" below). The one exception is the GPU trace service, which gets the photo
+after the reader allows it (see "Dependencies").
 
 ## Perspective + scale (the size reference)
 
