@@ -67,6 +67,8 @@ The connectors get larger for a nozzle wider than 0.4 mm, so they stay printable
 
 A slanted bin can't split, because a cut would cross its body at an angle. If a slanted bin is too large, use a smaller angle or make the bin smaller.
 
+A lid doesn't split. When its bin splits, the export gives you the lid as one part, next to the bin pieces. [The lid is too large for your print bed](../designer/lids#the-lid-is-too-large-for-your-print-bed) has the ways around that.
+
 <Screenshot id="concepts-print-bed-split-bin" alt="A 6 by 2 bin that is too long for a 180 mm print bed, assembled in the bin designer preview. A click on Exploded shows its two pieces apart." spec="Clip. Bin designer, layout print bed 180 × 180, bin 6 × 2 × 3u, standard base, stacking lip on. The assembled bin, a close-up click on Exploded, then the two pieces apart." />
 
 ### Print a large bin in one piece
