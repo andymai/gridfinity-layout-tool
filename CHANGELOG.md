@@ -1,5 +1,38 @@
 # Changelog
 
+## [4.561.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.560.0...gridfinity-layout-tool-v4.561.0) (2026-12-02)
+
+
+### Features
+
+* **bin-designer:** point at a compartment in 3D to see its size, pin it, or show every size ([#5451](https://github.com/andymai/gridfinity-layout-tool/issues/5451)) ([55440bd](https://github.com/andymai/gridfinity-layout-tool/commit/55440bd4cf224dce02de675f8ce8be449e0654f3))
+* **bin-designer:** show sizes in the unit the reader measures in, with millimeters on hover ([#5454](https://github.com/andymai/gridfinity-layout-tool/issues/5454)) ([edb8046](https://github.com/andymai/gridfinity-layout-tool/commit/edb80462706dcd036d94ca9f79b4ed316541060d))
+* **bin-designer:** show the server's live trace in the trace view, with Compare ([#5427](https://github.com/andymai/gridfinity-layout-tool/issues/5427)) ([0961595](https://github.com/andymai/gridfinity-layout-tool/commit/0961595eb454c99c456c90e7e79a5878c0af5540))
+* **scan:** graduate sharper tool outlines out of Labs ([#5444](https://github.com/andymai/gridfinity-layout-tool/issues/5444)) ([f128285](https://github.com/andymai/gridfinity-layout-tool/commit/f128285ae3f933378899bb4bbf95b73354e25d19))
+* **scan:** name the card or sheet on the photo, and let the reader rule out a card that is something else ([#5455](https://github.com/andymai/gridfinity-layout-tool/issues/5455)) ([6501884](https://github.com/andymai/gridfinity-layout-tool/commit/650188493beed2459c757e430c00524e3ebc9663))
+* **scan:** offer the GPU server after this device's trace shows ([#5446](https://github.com/andymai/gridfinity-layout-tool/issues/5446)) ([3896f88](https://github.com/andymai/gridfinity-layout-tool/commit/3896f889ab326676e12a8ab3e2cabc7fc58a593f))
+* **scan:** open iPhone HEIC photos in Chrome and Firefox ([#5432](https://github.com/andymai/gridfinity-layout-tool/issues/5432)) ([9dda72a](https://github.com/andymai/gridfinity-layout-tool/commit/9dda72abb8a0a77e820a828fbc1d826e2526e348))
+* **scan:** show the device's trace at once in the scan dialog, and sharpen it live ([#5426](https://github.com/andymai/gridfinity-layout-tool/issues/5426)) ([630a863](https://github.com/andymai/gridfinity-layout-tool/commit/630a8638882b75f728c4e99390d70ae6e9d2607f))
+* **scan:** size a scan from a tool's known length, and point at a listed tool to see its size on the photo ([#5456](https://github.com/andymai/gridfinity-layout-tool/issues/5456)) ([80cf240](https://github.com/andymai/gridfinity-layout-tool/commit/80cf2401964ea000ed84e8bc2a2d46e28521efb7))
+* **scan:** stream the trace server's steps, and wake it when a scan opens ([#5425](https://github.com/andymai/gridfinity-layout-tool/issues/5425)) ([cd96ef9](https://github.com/andymai/gridfinity-layout-tool/commit/cd96ef925a8740d76dd3c91b7afc0c710d912253))
+* **scan:** switch between this device's trace and the GPU server's, each with its own edits ([#5447](https://github.com/andymai/gridfinity-layout-tool/issues/5447)) ([f64d0a8](https://github.com/andymai/gridfinity-layout-tool/commit/f64d0a8938d311bfaf58a60bd228397a96ddc85c))
+
+
+### Bug Fixes
+
+* **bin-designer:** join a moved divider to the walls at its ends, and keep scoops beside a straight move ([#5448](https://github.com/andymai/gridfinity-layout-tool/issues/5448)) ([eb3ccdb](https://github.com/andymai/gridfinity-layout-tool/commit/eb3ccdb255a6ca6aba814470b1999e806435a462))
+* **bin-designer:** lay the 3D compartment sizes and picker over the interior as built ([#5452](https://github.com/andymai/gridfinity-layout-tool/issues/5452)) ([6aa517e](https://github.com/andymai/gridfinity-layout-tool/commit/6aa517e97467404c16b2995a9f6403f34235e67c))
+* **bin-designer:** make the 3D compartment size follow Shift, and keep its labels apart ([#5445](https://github.com/andymai/gridfinity-layout-tool/issues/5445)) ([39720be](https://github.com/andymai/gridfinity-layout-tool/commit/39720be07a8fedf6f7506094c5b88421acb9dceb))
+* **bin-designer:** name removable dividers when a sliding lid cannot fit ([#5411](https://github.com/andymai/gridfinity-layout-tool/issues/5411)) ([ffcdfac](https://github.com/andymai/gridfinity-layout-tool/commit/ffcdface5ad5648c9731a40936d999e490df1eee))
+* **deps:** move cross-spawn, glob, minimatch and terser past today's advisories ([#5418](https://github.com/andymai/gridfinity-layout-tool/issues/5418)) ([9048201](https://github.com/andymai/gridfinity-layout-tool/commit/90482019bc61bfb74cc6743a0588afb665024643))
+* **deps:** move tar to 8.x for the December 2026 advisories ([#5441](https://github.com/andymai/gridfinity-layout-tool/issues/5441)) ([5975781](https://github.com/andymai/gridfinity-layout-tool/commit/5975781c7795b34e9da9b1a4e1ae628ed73577ad))
+* **scan:** keep a tool's thin part when the model redraws only its bulk ([#5412](https://github.com/andymai/gridfinity-layout-tool/issues/5412)) ([ca436a8](https://github.com/andymai/gridfinity-layout-tool/commit/ca436a8e41c56a08823eec419dca4f77792b3f30))
+* **scan:** let a tap switch Compare on a phone, and keep iOS from ending a hold ([#5429](https://github.com/andymai/gridfinity-layout-tool/issues/5429)) ([f90818e](https://github.com/andymai/gridfinity-layout-tool/commit/f90818eeb11ff73e229896872fa3d2a5fbaca4dd))
+* **trace:** run the trace service as a Modal Server, so Modal keeps no photo ([#5442](https://github.com/andymai/gridfinity-layout-tool/issues/5442)) ([bc40d4d](https://github.com/andymai/gridfinity-layout-tool/commit/bc40d4de556269b56ec454a09b0204a5a6a0df2c))
+* **trace:** say in the app where a tool photo goes, and that the server didn't answer ([#5440](https://github.com/andymai/gridfinity-layout-tool/issues/5440)) ([45d5fc7](https://github.com/andymai/gridfinity-layout-tool/commit/45d5fc79fd67274c8808329ca3da2ae9fefd5354))
+* **trace:** serve a scan's wake-up and its photo from one GPU container ([#5424](https://github.com/andymai/gridfinity-layout-tool/issues/5424)) ([77e3f78](https://github.com/andymai/gridfinity-layout-tool/commit/77e3f782289f80bc612229f99fd5560b941431e2))
+* **trace:** wake a GPU once per token, read only browser photo formats, and keep tokens to this site ([#5428](https://github.com/andymai/gridfinity-layout-tool/issues/5428)) ([1cd9a3e](https://github.com/andymai/gridfinity-layout-tool/commit/1cd9a3e37094c06df924e163c471e9cbc67adf62))
+
 ## [4.560.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.559.0...gridfinity-layout-tool-v4.560.0) (2026-12-01)
 
 
