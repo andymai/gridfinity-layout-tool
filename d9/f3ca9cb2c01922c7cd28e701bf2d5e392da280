@@ -1,0 +1,22 @@
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.tsx
+  s_1656c38c3f3630::t_ca7c6c64aae9bd 217-218,222,228
+src/features/bin-designer/components/CompartmentEditor/DividerHitTargets.test.tsx
+  s_1656c38c3f3630::t_4de102805270a0 60-73,76-77
+  s_1656c38c3f3630::t_ca7c6c64aae9bd 74-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d9f3ca9cb2c01922c7cd28e701bf2d5e392da280",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
