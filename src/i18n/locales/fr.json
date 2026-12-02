@@ -5741,7 +5741,7 @@
   "designLinking.inspector.matchDesignSize": "Passer à {design}",
   "designLinking.inspector.sizeMismatchNoRoom": "Il n'y a pas la place ici pour cette taille.",
   "settings.measureUnit": "Mesurer en",
-  "settings.measureUnitHint": "L’unité des dimensions de tiroir et de plaque de base que tu saisis, et des dimensions de bacs et de compartiments dans le concepteur de bacs. Les tailles de grille restent en unités de grille.",
+  "settings.measureUnitHint": "L’unité des dimensions de tiroir et de plaque de base que vous saisissez, et des dimensions de bacs et de compartiments dans le concepteur de bacs. Les tailles de grille restent en unités de grille.",
   "settings.measureUnit.mm": "Millimètres",
   "settings.measureUnit.cm": "Centimètres",
   "settings.measureUnit.in": "Pouces",

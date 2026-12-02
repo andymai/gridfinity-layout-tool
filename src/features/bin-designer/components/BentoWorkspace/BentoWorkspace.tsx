@@ -28,7 +28,7 @@ import { useBentoWorkspace } from './useBentoWorkspace';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 
 export function BentoWorkspace() {
-  const { readoutValue, symbol } = useMeasureUnit();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const {
     t,
     compartments,
@@ -226,11 +226,13 @@ export function BentoWorkspace() {
             <p className="ml-auto text-xs tabular-nums text-content-tertiary">
               {t('binDesigner.bento.backgroundNote')}
               {' · '}
-              {t('binDesigner.bento.interiorReadout', {
-                width: readoutValue(Math.round(interiorW)),
-                depth: readoutValue(Math.round(interiorD)),
-                unit: symbol,
-              })}
+              <span title={mmTitle(Math.round(interiorW), Math.round(interiorD))}>
+                {t('binDesigner.bento.interiorReadout', {
+                  width: readoutValue(Math.round(interiorW)),
+                  depth: readoutValue(Math.round(interiorD)),
+                  unit: symbol,
+                })}
+              </span>
             </p>
           </footer>
         </div>

@@ -42,7 +42,7 @@ The bin designer takes the height in height units. In the layout editor, the ins
 
 Three readouts show what you get:
 
-- The line under the width and depth gives the printed body in millimeters, without the stacking lip.
+- The line under the width and depth gives the printed body in the unit that you measure in, without the stacking lip.
 - <Ui k="binDesigner.interiorDimensions" /> gives the room inside the walls, in the unit that you measure in: the width, the depth, and the height from the floor to the top of the wall. It counts no dividers, scoops or label tabs.
 - <Ui k="assembledHeight.title" /> gives the height of the bin on its baseplate. See [Stacking](./stacking#read-the-assembled-height).
 
