@@ -38,6 +38,11 @@ const TEXT_OPACITY = 0.85;
 const FONT_SIZE = 3.5;
 /** The height label sits one line behind the width label. */
 const LINE_STEP = FONT_SIZE * 1.4;
+/**
+ * Narrower than this, a height label set right of the depth column would run
+ * past the far wall into the next compartment, so it moves in front instead.
+ */
+const NARROW_CAVITY = 20;
 
 type Vec3 = [number, number, number];
 
@@ -71,6 +76,7 @@ export function CompartmentDimensions() {
     // rather than centering the cavity inside the pitch footprint.
     const { xMin: xLeft, xMax: xRight, yMin: yFront, yMax: yBack } = cavity;
     const cx = (xLeft + xRight) / 2;
+    const narrow = cavity.width < NARROW_CAVITY;
     const cy = (yFront + yBack) / 2;
 
     // Height annotation tracks the resolved divider height (the wall that
@@ -131,12 +137,12 @@ export function CompartmentDimensions() {
         ] as [Vec3, Vec3],
         // Seen from above, the height line is a point at the corner. The label
         // takes the row behind the width label, right of the depth label's
-        // column, so it clears both at any compartment size.
-        labelPos: [
-          xLeft + LABEL_GAP + FONT_SIZE,
-          yFront + LABEL_GAP + LINE_STEP,
-          floorZ + dividerH / 2,
-        ] as Vec3,
+        // column; a narrow cavity has no room there, so it sits in front of
+        // the opening, clear of both labels inside.
+        labelPos: narrow
+          ? [cx, yFront - LABEL_GAP, floorZ + dividerH / 2]
+          : [xLeft + LABEL_GAP + FONT_SIZE, yFront + LABEL_GAP + LINE_STEP, floorZ + dividerH / 2],
+        anchorX: narrow ? ('center' as const) : ('left' as const),
         label: formatMm(dividerH),
       },
     };
@@ -183,7 +189,12 @@ export function CompartmentDimensions() {
       <Line points={geometry.height.line} {...lineProps} />
       <Line points={geometry.height.capBottom} {...lineProps} />
       <Line points={geometry.height.capTop} {...lineProps} />
-      <Text position={geometry.height.labelPos} anchorX="left" anchorY="middle" {...textProps}>
+      <Text
+        position={geometry.height.labelPos}
+        anchorX={geometry.height.anchorX}
+        anchorY="middle"
+        {...textProps}
+      >
         {geometry.height.label}
       </Text>
     </group>

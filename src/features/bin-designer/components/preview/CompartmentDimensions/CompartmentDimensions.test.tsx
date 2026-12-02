@@ -98,19 +98,32 @@ describe('CompartmentDimensions', () => {
     expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)}mm`);
   });
 
-  it('keeps the three labels apart in a small compartment seen from above', () => {
-    // 6×6 cells in a 2×2 bin: about 12 mm a side, the size that made them collide.
-    setStore(0, 6, 6);
-    render(<CompartmentDimensions />);
-    const [width, depth, height] = screen.getAllByTestId('r3f-text').map((el) => ({
+  const labels = () =>
+    screen.getAllByTestId('r3f-text').map((el) => ({
       x: Number(el.dataset.x),
       y: Number(el.dataset.y),
       anchor: el.dataset.anchor,
     }));
+
+  it('keeps the three labels apart in a compartment seen from above', () => {
+    // 3×3 cells in a 2×2 bin: about 26 mm a side.
+    setStore(0, 3, 3);
+    render(<CompartmentDimensions />);
+    const [width, depth, height] = labels();
     // A row behind the width label, and to the right of the depth label's column.
     expect(height.y).toBeGreaterThan(width.y + 3.5);
     expect(height.anchor).toBe('left');
     expect(height.x).toBeGreaterThanOrEqual(depth.x + 3.5);
+  });
+
+  it('moves the height label in front of a cavity too narrow to hold it', () => {
+    // 6×6 cells in a 2×2 bin: about 12 mm a side, too narrow for the row beside the depth label.
+    setStore(0, 6, 6);
+    render(<CompartmentDimensions />);
+    const [width, , height] = labels();
+    expect(height.anchor).toBe('center');
+    expect(height.x).toBeCloseTo(width.x);
+    expect(height.y).toBeLessThan(width.y);
   });
 
   it('renders nothing when the hovered id is absent from the grid', () => {
