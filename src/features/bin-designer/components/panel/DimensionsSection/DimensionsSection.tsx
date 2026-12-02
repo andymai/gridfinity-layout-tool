@@ -12,12 +12,14 @@ import { FeatureToggle } from '../FeatureToggle';
 import { ArrowLeftRightIcon, RulerIcon } from '@/design-system/Icon';
 import { FractionalEdgeToggle } from '@/shared/components/FractionalEdgeToggle';
 import { useResponsive } from '@/shared/hooks/useResponsive';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { formatCompactMm } from '@/features/bin-designer/utils/compartmentDimensions';
 import { AssembledHeightBreakdown } from '../AssembledHeightBreakdown';
 import { FieldLabel, LabelInfo, SubHeader } from '../shared';
 import { useDimensionsSection } from './useDimensionsSection';
 
 export function DimensionsSection() {
+  const { readout, mmTitle } = useMeasureUnit();
   const { state, handlers, t } = useDimensionsSection();
   const { isMobile } = useResponsive();
   const stepperSize = isMobile ? 'lg' : 'md';
@@ -79,8 +81,20 @@ export function DimensionsSection() {
           lip. AssembledHeightBreakdown below gives the seated height. */}
       <div className="flex items-center justify-center gap-1.5 text-xs text-content-tertiary">
         <RulerIcon size="xs" />
-        <span className="tabular-nums">
-          {state.widthMm.toFixed(0)} × {state.depthMm.toFixed(0)} × {state.heightMm.toFixed(0)} mm
+        {/* Whole millimetres before converting: 83.5 mm across reads as the nominal 84. */}
+        <span
+          className="tabular-nums"
+          title={mmTitle(
+            Math.round(state.widthMm),
+            Math.round(state.depthMm),
+            Math.round(state.heightMm)
+          )}
+        >
+          {readout(
+            Math.round(state.widthMm),
+            Math.round(state.depthMm),
+            Math.round(state.heightMm)
+          )}
         </span>
       </div>
 
@@ -91,9 +105,15 @@ export function DimensionsSection() {
             <LabelInfo label={t('binDesigner.interiorDimensions')}>
               {t('binDesigner.interiorDimensionsHint')}
             </LabelInfo>
-            <span className="tabular-nums">
-              {formatCompactMm(state.interior.widthMm)} × {formatCompactMm(state.interior.depthMm)}{' '}
-              × {formatCompactMm(state.interior.heightMm)} mm
+            <span
+              className="tabular-nums"
+              title={mmTitle(
+                state.interior.widthMm,
+                state.interior.depthMm,
+                state.interior.heightMm
+              )}
+            >
+              {readout(state.interior.widthMm, state.interior.depthMm, state.interior.heightMm)}
             </span>
           </div>
         </div>
@@ -149,7 +169,7 @@ export function DimensionsSection() {
             </div>
             <span className="text-label tabular-nums text-content-tertiary">
               {state.height}u<span> · </span>
-              {formatCompactMm(state.heightMm)} mm
+              <span title={mmTitle(state.heightMm)}>{readout(state.heightMm)}</span>
             </span>
           </div>
           <Stepper

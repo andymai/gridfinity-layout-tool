@@ -31,11 +31,11 @@ describe('ScanScaleField', () => {
     );
     // 200mm along a 100px longest side doubles the 100 × 50 outline.
     expect(
-      screen.getByText('binDesigner.cutouts.scanImport.resultSize 200x100')
+      screen.getByText('binDesigner.cutouts.scanImport.resultSize 200x100xunits.symbol.mm')
     ).toBeInTheDocument();
     rerender(<ScanScaleField svg="<svg/>" parsed={parsed} targetText="75" onChange={onChange} />);
     expect(
-      screen.getByText('binDesigner.cutouts.scanImport.resultSize 75x37.5')
+      screen.getByText('binDesigner.cutouts.scanImport.resultSize 75x37.5xunits.symbol.mm')
     ).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('binDesigner.cutouts.scanImport.scaleLabel'), {

@@ -47,13 +47,13 @@ describe('AssembledBinDimensions', () => {
 
   it('labels the height with the assembled total from the stores', () => {
     render(<AssembledBinDimensions width={2} depth={2} gridUnitMm={42} />);
-    expect(texts()).toContain('46.4mm');
+    expect(texts()).toContain('46.4 mm');
   });
 
   it('follows the layout baseplate rather than assuming a plain one', () => {
     setPlate({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true, magnetDepth: mm(2) });
     render(<AssembledBinDimensions width={2} depth={2} gridUnitMm={42} />);
-    expect(texts()).toContain('48.9mm');
+    expect(texts()).toContain('48.9 mm');
   });
 
   it('shows no band labels while collapsed', () => {
@@ -66,7 +66,7 @@ describe('AssembledBinDimensions', () => {
       settings: { ...s.settings, showAssembledHeightBreakdown: true },
     }));
     render(<AssembledBinDimensions width={2} depth={2} gridUnitMm={42} />);
-    expect(texts()).toEqual(expect.arrayContaining(['Bin 42mm', 'Stacking lip 4.4mm']));
+    expect(texts()).toEqual(expect.arrayContaining(['Bin 42 mm', 'Stacking lip 4.4 mm']));
   });
 
   it('passes the stack pitch label straight through', () => {

@@ -53,8 +53,8 @@ describe('AssembledHeightBreakdown', () => {
 
   it('shows the assembled total collapsed by default', () => {
     render(<AssembledHeightBreakdown />);
-    // 6u × 7mm = 42mm body + 4.4mm lip; a plain plate adds nothing.
-    expect(screen.getByText('46.4mm')).toBeInTheDocument();
+    // 6u × 7 mm = 42 mm body + 4.4 mm lip; a plain plate adds nothing.
+    expect(screen.getByText('46.4 mm')).toBeInTheDocument();
     expect(screen.queryByText('Stacking lip')).not.toBeInTheDocument();
   });
 
@@ -73,22 +73,22 @@ describe('AssembledHeightBreakdown', () => {
   it('explains why a plain baseplate contributes nothing', () => {
     setExpanded(true);
     render(<AssembledHeightBreakdown />);
-    expect(screen.getByText('4.7mm plate, bin sinks 4.7mm into it')).toBeInTheDocument();
+    expect(screen.getByText('4.7 mm plate, bin sinks 4.7 mm into it')).toBeInTheDocument();
   });
 
   it('reports the magnet plate raising the bin', () => {
     setExpanded(true);
     setPlate({ ...DEFAULT_BASEPLATE_PARAMS, magnetHoles: true, magnetDepth: mm(2) });
     render(<AssembledHeightBreakdown />);
-    // MAGNET_FLOOR (0.5) + 2mm sits under the sockets, so the bin rises 2.5mm.
-    expect(screen.getByText('48.9mm')).toBeInTheDocument();
-    expect(screen.getByText('7.2mm plate, bin sinks 4.7mm into it')).toBeInTheDocument();
+    // MAGNET_FLOOR (0.5) + 2 mm sits under the sockets, so the bin rises 2.5 mm.
+    expect(screen.getByText('48.9 mm')).toBeInTheDocument();
+    expect(screen.getByText('7.2 mm plate, bin sinks 4.7 mm into it')).toBeInTheDocument();
   });
 
   it('falls back to a standard plate when the layout has none', () => {
     setPlate(undefined);
     render(<AssembledHeightBreakdown />);
-    expect(screen.getByText('46.4mm')).toBeInTheDocument();
+    expect(screen.getByText('46.4 mm')).toBeInTheDocument();
   });
 
   it('adds the lid and its stack grid', () => {
@@ -112,19 +112,19 @@ describe('AssembledHeightBreakdown', () => {
     it('reports the spare room when it fits', () => {
       setDrawerHeight(60);
       render(<AssembledHeightBreakdown />);
-      expect(screen.getByText('Fits drawer, 13.6mm to spare')).toBeInTheDocument();
+      expect(screen.getByText('Fits drawer, 13.6 mm to spare')).toBeInTheDocument();
     });
 
     it('reports the overflow when it does not', () => {
       setDrawerHeight(40);
       render(<AssembledHeightBreakdown />);
-      expect(screen.getByText('6.4mm taller than drawer')).toBeInTheDocument();
+      expect(screen.getByText('6.4 mm taller than drawer')).toBeInTheDocument();
     });
 
     it('treats an exact fit as fitting', () => {
       setDrawerHeight(46.4);
       render(<AssembledHeightBreakdown />);
-      expect(screen.getByText('Fits drawer, 0mm to spare')).toBeInTheDocument();
+      expect(screen.getByText('Fits drawer, 0 mm to spare')).toBeInTheDocument();
     });
   });
 });

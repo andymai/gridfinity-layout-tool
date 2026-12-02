@@ -41,7 +41,7 @@
     "binDesigner.base.bodyType.standard",
     "binDesigner.bento.compartmentSize",
     "binDesigner.bento.labelField",
-    "binDesigner.bento.sizeMm",
+    "binDesigner.bento.sizePair",
     "binDesigner.bento.stashTitle",
     "binDesigner.bento.wallAngle",
     "binDesigner.cart.cost",
@@ -365,7 +365,8 @@
     "askAi.beta",
     "askAi.send",
     "askAi.change.group.size",
-    "askAi.pockets.field"
+    "askAi.pockets.field",
+    "binDesigner.measure.distanceValue"
   ],
   "valuePatterns": [
     "^\\{[\\w,\\s]+\\}$",

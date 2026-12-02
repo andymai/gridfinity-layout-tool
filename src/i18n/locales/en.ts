@@ -1165,7 +1165,7 @@ const en: Record<string, string> = {
   'settings.languageHint': 'Choose your preferred language',
   'settings.measureUnit': 'Measure in',
   'settings.measureUnitHint':
-    'The unit for drawer and baseplate sizes that you type. Grid sizes stay in grid units.',
+    'The unit for drawer and baseplate sizes that you type, and for the sizes the bin designer shows. Grid sizes stay in grid units.',
   'settings.measureUnit.mm': 'Millimeters',
   'settings.measureUnit.cm': 'Centimeters',
   'settings.measureUnit.in': 'Inches',
@@ -1300,7 +1300,7 @@ const en: Record<string, string> = {
   'stackSolver.rowStacked': '{count} stacked',
   'stackSolver.rowFit': '{units}u · {total}mm · {slack}mm spare',
   'stackSolver.rowNoFit': 'Nothing fits',
-  'stackSolver.overlayPitch': 'stacks +{pitch}mm',
+  'stackSolver.overlayPitch': 'stacks +{pitch} {unit}',
 
   // Drawer ceiling: does the printed layout clear the lid?
   'drawerCeiling.overflow': 'Tallest stack stands {over} {unit} above your measured drawer',
@@ -1312,15 +1312,15 @@ const en: Record<string, string> = {
 
   // Assembled height breakdown
   'assembledHeight.title': 'Assembled height',
-  'assembledHeight.segmentLabel': '{label} {mm}mm',
+  'assembledHeight.segmentLabel': '{label} {value} {unit}',
   'assembledHeight.baseplate': 'Baseplate',
   'assembledHeight.bin': 'Bin',
   'assembledHeight.stackingLip': 'Stacking lip',
   'assembledHeight.lid': 'Lid above lip',
   'assembledHeight.lidStackGrid': 'Stack grid',
-  'assembledHeight.nestedNote': '{plate}mm plate, bin sinks {nested}mm into it',
-  'assembledHeight.fits': 'Fits drawer, {slack}mm to spare',
-  'assembledHeight.overflows': '{over}mm taller than drawer',
+  'assembledHeight.nestedNote': '{plate} {unit} plate, bin sinks {nested} {unit} into it',
+  'assembledHeight.fits': 'Fits drawer, {slack} {unit} to spare',
+  'assembledHeight.overflows': '{over} {unit} taller than drawer',
 
   'settings.copiedFromLayout': 'Defaults copied from current layout',
   'settings.confirmResetAll': 'Reset all settings to their defaults? This cannot be undone.',
@@ -4138,7 +4138,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.scanImport.scaleLabelLongest': 'Real-world length of the longest tool (mm)',
   'binDesigner.cutouts.scanImport.scaleHelp':
     'Enter the measured length so the cutout prints to scale.',
-  'binDesigner.cutouts.scanImport.resultSize': '≈ {width} × {depth} mm',
+  'binDesigner.cutouts.scanImport.resultSize': '≈ {width} × {depth} {unit}',
   'binDesigner.cutouts.scanImport.add': 'Add to bin',
   'binDesigner.cutouts.scanImport.added_one': 'Added {count} cutout. Scan another, or tap Done.',
   'binDesigner.cutouts.scanImport.added_other': 'Added {count} cutouts. Scan another, or tap Done.',
@@ -4657,8 +4657,8 @@ const en: Record<string, string> = {
   'binDesigner.bento.quickstart.stash':
     'Drop a compartment on the shelf below to set it aside; drag it back anytime.',
   'binDesigner.bento.canvasLabel': 'Bento canvas, {cols} columns by {rows} rows',
-  'binDesigner.bento.compartmentSize': '{width} × {depth} mm',
-  'binDesigner.bento.sizeMm': '{w} × {d} mm',
+  'binDesigner.bento.compartmentSize': '{width} × {depth} {unit}',
+  'binDesigner.bento.sizePair': '{w} × {d} {unit}',
   'binDesigner.bento.resizeHandle': 'Resize compartment ({handle})',
   'binDesigner.bento.stashTitle': 'Stash',
   'binDesigner.bento.stashDropHint': 'Release to stash this compartment',
@@ -5051,8 +5051,8 @@ const en: Record<string, string> = {
     'Click a point on the model. Shift+drag measures without the tool.',
   'binDesigner.measure.hintSecond': 'Click the second point. Orbit freely in between.',
   'binDesigner.measure.hintThickness': 'Click a face to measure through to the far side.',
-  'binDesigner.measure.distanceValue': '{mm}mm',
-  'binDesigner.measure.thicknessValue': '{mm}mm thick',
+  'binDesigner.measure.distanceValue': '{value} {unit}',
+  'binDesigner.measure.thicknessValue': '{value} {unit} thick',
   'binDesigner.measure.deltas': 'X {dx}  Y {dy}  Z {dz}',
   'binDesigner.measure.clear': 'Clear',
   'binDesigner.measure.exit': 'Exit the measuring tool',

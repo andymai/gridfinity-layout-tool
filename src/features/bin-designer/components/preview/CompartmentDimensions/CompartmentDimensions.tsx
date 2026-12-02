@@ -23,12 +23,12 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import {
   compartmentCavityExact,
-  formatCompactMm,
   shownCompartmentIds,
 } from '@/features/bin-designer/utils/compartmentDimensions';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import { calculateDividerHeight, resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { useThreeColors } from '@/shared/hooks/useThemeEffect';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 
 // Proportions scaled down from BinDimensions (compartments are smaller than
 // the whole bin, so caps/labels need to be tighter to stay legible).
@@ -47,10 +47,6 @@ const NARROW_CAVITY = 20;
 
 type Vec3 = [number, number, number];
 
-function formatMm(value: number): string {
-  return `${formatCompactMm(value)}mm`;
-}
-
 interface DimensionFrame {
   readonly compartments: CompartmentConfig;
   readonly innerW: number;
@@ -58,11 +54,13 @@ interface DimensionFrame {
   readonly wallHeight: number;
   readonly floorZ: number;
   readonly stackingLip: boolean;
+  /** A size in mm as the label reads it, in the user's unit. */
+  readonly label: (mm: number) => string;
 }
 
 /** The lines and labels for one compartment's cavity, or null when it has none to show. */
 function dimensionGeometry(frame: DimensionFrame, id: number) {
-  const { compartments, innerW, innerD, wallHeight, floorZ, stackingLip } = frame;
+  const { compartments, innerW, innerD, wallHeight, floorZ, stackingLip, label: formatMm } = frame;
   const cavity = compartmentCavityExact(compartments, id, innerW, innerD);
   if (!cavity) return null;
 
@@ -164,6 +162,7 @@ export function CompartmentDimensions() {
     }))
   );
   const colors = useThreeColors();
+  const { readoutValue, symbol } = useMeasureUnit();
 
   const { wallHeight, floorZ } = binDimensions(params);
   // The grid lies over the interior as the generator builds it: an overhang
@@ -185,6 +184,7 @@ export function CompartmentDimensions() {
       wallHeight,
       floorZ,
       stackingLip: base.stackingLip,
+      label: (mm: number) => `${readoutValue(mm)} ${symbol}`,
     };
     return key === ''
       ? []
@@ -192,7 +192,17 @@ export function CompartmentDimensions() {
           const geometry = dimensionGeometry(frame, Number(id));
           return geometry ? [{ id: Number(id), geometry }] : [];
         });
-  }, [key, compartments, innerW, innerD, wallHeight, floorZ, base.stackingLip]);
+  }, [
+    key,
+    compartments,
+    innerW,
+    innerD,
+    wallHeight,
+    floorZ,
+    base.stackingLip,
+    readoutValue,
+    symbol,
+  ]);
 
   if (geometries.length === 0) return null;
 

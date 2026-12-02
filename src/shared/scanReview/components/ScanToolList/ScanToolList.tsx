@@ -1,5 +1,6 @@
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { SceneShape } from '@/shared/scanTrace';
 import { bounds } from '../../scanFlow';
 
@@ -10,10 +11,9 @@ interface ScanToolListProps {
   readonly onRemove: (index: number) => void;
 }
 
-const round1 = (n: number): number => Math.round(n * 10) / 10;
-
 export function ScanToolList({ shapes, units, disabled = false, onRemove }: ScanToolListProps) {
   const t = useTranslation();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   return (
     <ol className="flex w-full flex-col divide-y divide-stroke-subtle rounded-lg border border-stroke">
       {shapes.map((shape, i) => {
@@ -37,10 +37,11 @@ export function ScanToolList({ shapes, units, disabled = false, onRemove }: Scan
               )}
             </span>
             {size && (
-              <span className="text-xs text-content-secondary">
+              <span className="text-xs text-content-secondary" title={mmTitle(size.w, size.h)}>
                 {t('binDesigner.cutouts.scanImport.resultSize', {
-                  width: round1(size.w),
-                  depth: round1(size.h),
+                  width: readoutValue(size.w),
+                  depth: readoutValue(size.h),
+                  unit: symbol,
                 })}
               </span>
             )}

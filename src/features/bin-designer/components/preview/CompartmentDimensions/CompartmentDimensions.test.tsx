@@ -116,7 +116,7 @@ describe('CompartmentDimensions', () => {
     );
     const exact = compartmentCavityExact(params.compartments, 0, interior.innerW, interior.innerD);
     expect(screen.getAllByTestId('r3f-text')[0].textContent).toBe(
-      `${formatCompactMm(exact?.width ?? 0)}mm`
+      `${formatCompactMm(exact?.width ?? 0)} mm`
     );
   });
 
@@ -131,7 +131,7 @@ describe('CompartmentDimensions', () => {
     const { innerW, innerD } = binDimensions(params);
     const expected = [0, 1, 2, 3, 4, 5].flatMap((id) => {
       const c = compartmentCavityExact(params.compartments, id, innerW, innerD);
-      return [`${formatCompactMm(c?.width ?? 0)}mm`, `${formatCompactMm(c?.depth ?? 0)}mm`];
+      return [`${formatCompactMm(c?.width ?? 0)} mm`, `${formatCompactMm(c?.depth ?? 0)} mm`];
     });
     expect(screen.getAllByTestId('r3f-text').map((t) => t.textContent)).toEqual(expected);
   });
@@ -149,7 +149,7 @@ describe('CompartmentDimensions', () => {
     const { innerW, innerD } = binDimensions(params);
     const exact = compartmentCavityExact(params.compartments, 0, innerW, innerD);
     expect(width()).not.toBe(straight);
-    expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)}mm`);
+    expect(width()).toBe(`${formatCompactMm(exact?.width ?? 0)} mm`);
   });
 
   const labels = () =>

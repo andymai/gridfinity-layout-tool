@@ -15,16 +15,14 @@
 
 import { Fragment, useMemo } from 'react';
 import { useTranslation } from '@/i18n';
+import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { CompartmentConfig } from '@/features/bin-designer/types';
 import {
   getCompartmentReadingOrder,
   getEligibleDividers,
 } from '@/features/bin-designer/utils/compartments';
 import { getCompartmentRect, type CellRect } from '@/features/bin-designer/utils/bentoDraw';
-import {
-  compartmentCavityExact,
-  formatCompactMm,
-} from '@/features/bin-designer/utils/compartmentDimensions';
+import { compartmentCavityExact } from '@/features/bin-designer/utils/compartmentDimensions';
 import {
   cellRegionLoops,
   regionPathD,
@@ -112,6 +110,7 @@ export function BentoCanvas({
   onResizeHandlePointerDown,
 }: BentoCanvasProps) {
   const t = useTranslation();
+  const { readoutValue, symbol, mmTitle } = useMeasureUnit();
   const { cols, rows } = config;
   const { zoom, cameraCenter, canvasWidth, canvasHeight } = camera;
 
@@ -419,10 +418,14 @@ export function BentoCanvas({
                   </span>
                 ) : null}
                 {!region && cavity && h > 34 && (
-                  <span className="text-micro tabular-nums text-content-tertiary">
+                  <span
+                    className="text-micro tabular-nums text-content-tertiary"
+                    title={mmTitle(cavity.width, cavity.depth)}
+                  >
                     {t('binDesigner.bento.compartmentSize', {
-                      width: formatCompactMm(cavity.width),
-                      depth: formatCompactMm(cavity.depth),
+                      width: readoutValue(cavity.width),
+                      depth: readoutValue(cavity.depth),
+                      unit: symbol,
                     })}
                   </span>
                 )}
@@ -483,9 +486,10 @@ export function BentoCanvas({
                 className="rounded bg-surface/90 px-1.5 py-0.5 text-micro font-medium tabular-nums text-content-secondary shadow-sm"
                 data-testid="bento-ghost-size"
               >
-                {t('binDesigner.bento.sizeMm', {
-                  w: Math.round(ghost.rect.w * (interiorW / cols)),
-                  d: Math.round(ghost.rect.h * (interiorD / rows)),
+                {t('binDesigner.bento.sizePair', {
+                  w: readoutValue(Math.round(ghost.rect.w * (interiorW / cols))),
+                  d: readoutValue(Math.round(ghost.rect.h * (interiorD / rows))),
+                  unit: symbol,
                 })}
               </span>
             </div>
