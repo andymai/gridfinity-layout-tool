@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, OverhangConfig } from '@/shared/types/bin';
-import { binBedFit, binNeedsSplit, binSplitChunkUnits, placedBinBedCapacity } from './binSplitFit';
+import {
+  binBedFit,
+  binNeedsSplit,
+  binSplitChunkUnits,
+  placedBinBedCapacity,
+  wholeBinPartsBedFit,
+} from './binSplitFit';
 import { getSplitPieceCount, getSplitPositions } from './splitPositions';
 
 const BED = 180;
@@ -348,5 +354,30 @@ describe('binNeedsSplit', () => {
   it('keeps a bin whole when the design turns splitting off', () => {
     const params = { ...bin(7, 1), splitToFitBed: false };
     expect(binNeedsSplit(params, binBedFit(params, 200))).toBe(false);
+  });
+});
+
+describe('wholeBinPartsBedFit', () => {
+  const bed = { widthMm: BED, depthMm: BED };
+
+  it('gives the bed for a bin that fits, so a part larger than the bin is cut', () => {
+    expect(wholeBinPartsBedFit(params(), 0.4, BED)).toEqual({ printBed: bed, nozzleSizeMm: 0.4 });
+  });
+
+  it('gives no bed for an oversized bin that ships uncut', () => {
+    expect(wholeBinPartsBedFit(params({ width: 6 }), 0.4, BED)).toBeUndefined();
+    expect(
+      wholeBinPartsBedFit(params({ width: 6, splitToFitBed: false }), 0.4, BED)
+    ).toBeUndefined();
+  });
+
+  it('gives no bed for a bin that fits only at an angle', () => {
+    const long = params({ width: 1, depth: 5 });
+    expect(binBedFit(long, BED).diagonal).toBe(true);
+    expect(wholeBinPartsBedFit(long, 0.4, BED)).toBeUndefined();
+  });
+
+  it('gives no bed when the design turns the split off', () => {
+    expect(wholeBinPartsBedFit(params({ splitToFitBed: false }), 0.4, BED)).toBeUndefined();
   });
 });

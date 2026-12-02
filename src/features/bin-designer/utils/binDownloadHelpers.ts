@@ -124,6 +124,8 @@ export function buildSinglePiece3MFObject(
 const DIVIDER_LABEL = /^divider-(horizontal|vertical)(-part-\d+)?$/;
 
 const LID_LABEL = /^lid(-baseplate)?(-part-\d+)?$/;
+const SLIDE_TRAY_LABEL = /^slide-tray(-part-\d+)?$/;
+const KNIFE_REST_LABEL = /^knife-rest(-part-\d+)?$/;
 
 /** Map ancillary piece label → the ColorZone whose color paints the piece. */
 function pieceZone(label: string): ColorZone | null {
@@ -134,7 +136,7 @@ function pieceZone(label: string): ColorZone | null {
   // colour rather than falling through to the default material. The knife
   // block's handle rest has no zone of its own and stands on the same
   // baseplate, so it takes Base too rather than the default material.
-  if (label === 'feet' || label === 'knife-rest' || label === 'slant-support') return 'base';
+  if (label === 'feet' || KNIFE_REST_LABEL.test(label) || label === 'slant-support') return 'base';
   return null;
 }
 
@@ -147,9 +149,9 @@ function isSideLaidOutPiece(label: string): boolean {
   // exported centred on itself, so it would land inside the block.
   return (
     LID_LABEL.test(label) ||
-    label === 'slide-tray' ||
+    SLIDE_TRAY_LABEL.test(label) ||
     label === 'feet' ||
-    label === 'knife-rest' ||
+    KNIFE_REST_LABEL.test(label) ||
     label === 'slant-support'
   );
 }
@@ -188,8 +190,8 @@ const PRINT_LAYOUT_GAP_MM = 5;
 
 /**
  * Lay out an ancillary piece (lid, glue-on baseplate) in a row to the right of
- * the bin. Each piece arrives already in print orientation — `exportLid` /
- * `exportStackPlate` orient (or leave) it print-ready — so this only does the
+ * the bin. Each piece arrives already in print orientation — `exportLidPieces`
+ * orients (or leaves) it print-ready — so this only does the
  * layout: align floors, center the piece's Y on the bin's, and slide it
  * `PRINT_LAYOUT_GAP_MM` right of `cursorX` so the unified centering in
  * `build3MFMultiObjectBuffer` doesn't land pieces stacked at the same XY

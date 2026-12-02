@@ -18,6 +18,7 @@ import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isOk } from '@/core/result';
 import { useTranslation } from '@/i18n';
 import { trackEvent, trackToolConverted } from '@/shared/analytics/posthog';
+import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { getErrorMessage } from '@/shared/utils/errors';
 import { bridgeManager, workerPoolManager } from '@/shared/generation/bridge';
 import type { ExportFormat } from '@/shared/generation/bridge';
@@ -222,10 +223,15 @@ export function useLayoutExport(): UseLayoutExportReturn {
         }
 
         for (const e of companions) {
-          const result = await bridge.exportCombined(
-            withSocketNozzle(e.params, printSettings.nozzleSizeMm),
-            workerFormat
+          const nozzle = printSettings.nozzleSizeMm;
+          const fit = wholeBinPartsBedFit(
+            e.params,
+            nozzle,
+            layout.printBedSize,
+            layout.printBedDepth
           );
+          const exportParams = withSocketNozzle(e.params, nozzle);
+          const result = await bridge.exportCombined(exportParams, workerFormat, { bedFit: fit });
           if (projectMode) {
             // Each companion is its own print, so they enter the packer as
             // independent parts rather than as one pre-arranged assembly.

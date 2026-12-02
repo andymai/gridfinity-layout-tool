@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: false,
     title: { en: 'A large lid now splits to fit your print bed' },
     body: {
-      en: 'Export a bin that is too large for your bed, and its lid now comes in parts that fit too. Small tongues on the cut edges line up the parts for glue.',
+      en: 'Export a bin that is too large for your bed, and its lid now comes in parts that fit too. Small tongues on the cut edges line up the parts for glue. A sliding tray and a handle rest split the same way.',
     },
   },
   {

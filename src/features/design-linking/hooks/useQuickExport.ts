@@ -14,6 +14,7 @@ import { primeExportFolder } from '@/shared/exportDestination/exportFolder';
 import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
+import { wholeBinPartsBedFit } from '@/shared/utils/binSplitFit';
 import { withPlacedTabCaption } from '@/shared/utils/placedCaption';
 import { useLayoutStore } from '@/core/store/layout';
 import { generateFileName, loadDesign } from '@/features/bin-designer';
@@ -45,7 +46,7 @@ export function useQuickExport(): UseQuickExportReturn {
 
       setIsExporting(true);
       // Read before any await: the export must match the settings it began under.
-      const lowProfileBase = useLayoutStore.getState().layout.lowProfileBase;
+      const { lowProfileBase, printBedSize, printBedDepth } = useLayoutStore.getState().layout;
       const nozzleSizeMm = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
 
       try {
@@ -77,7 +78,8 @@ export function useQuickExport(): UseQuickExportReturn {
               withPlacedTabCaption(withLowProfileBase(design.params, lowProfileBase), binLabel),
               nozzleSizeMm
             );
-            pieces = (await bridge.exportCombined(params, 'stl')).pieces;
+            const bedFit = wholeBinPartsBedFit(params, nozzleSizeMm, printBedSize, printBedDepth);
+            pieces = (await bridge.exportCombined(params, 'stl', { bedFit })).pieces;
             fileName = generateFileName(
               design.params,
               'stl',

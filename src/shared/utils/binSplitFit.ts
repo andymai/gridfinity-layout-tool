@@ -25,6 +25,7 @@ import {
 } from '@/core/constants';
 import type { BinParams } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
+import type { DividerBedFit } from '@/shared/utils/dividerJoint';
 import { resolveOverhang } from '@/shared/utils/overhang';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 import type { SlantInputs } from '@/shared/utils/slantPlan';
@@ -211,4 +212,24 @@ export function binNeedsSplit(
 ): boolean {
   const overruns = size.width > fit.squareOn.width || size.depth > fit.squareOn.depth;
   return overruns && !fit.diagonal;
+}
+
+/**
+ * The bed to give the export of a bin that ships in one piece, so a part
+ * larger than the bin (a tray wider than it, a lid with a pull tab) is still
+ * cut to fit. Undefined when the bin ships whole against the bed's advice:
+ * its design turns splitting off, it fits only at an angle, or the user
+ * exports an oversized bin uncut. Its parts then stay whole too.
+ */
+export function wholeBinPartsBedFit(
+  params: BinSplitFitParams,
+  nozzleSizeMm: number,
+  printBedWidthMm: number,
+  printBedDepthMm?: number
+): (DividerBedFit & { readonly nozzleSizeMm: number }) | undefined {
+  if (params.splitToFitBed === false) return undefined;
+  const fit = binBedFit(params, printBedWidthMm, printBedDepthMm);
+  if (fit.diagonal || binNeedsSplit(params, fit)) return undefined;
+  const printBed = { widthMm: printBedWidthMm, depthMm: printBedDepthMm ?? printBedWidthMm };
+  return { printBed, nozzleSizeMm };
 }

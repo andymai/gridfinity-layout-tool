@@ -205,6 +205,13 @@ describe('formatPieceDisplayName', () => {
   it('falls back to the raw label for unknown pieces', () => {
     expect(formatPieceDisplayName('mystery', dims)).toBe('mystery');
   });
+
+  it('names each part of a piece that is cut for the bed', () => {
+    expect(formatPieceDisplayName('lid-part-2', dims)).toBe('Lid 2x3x4 Part 2');
+    expect(formatPieceDisplayName('divider-horizontal-part-1', dims)).toBe(
+      'Divider Horizontal Part 1'
+    );
+  });
 });
 
 describe('buildReportIssueUrl', () => {

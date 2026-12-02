@@ -24,6 +24,7 @@ sources:
   - src/shared/hooks/useLinkedDesignMeshes.ts
   - src/shared/items/importedMesh/descriptor.ts
   - src/shell/layoutExport/planLayoutBinExport.ts
+  - src/shared/utils/flatPartSeams.ts
   - src/shell/layoutExport/useLayoutExport.ts
   - src/shared/utils/drawerMargin.ts
   - src/features/print-export/utils/split.ts
@@ -68,6 +69,8 @@ Back in the <Ui k="binDesigner.group.interior" /> group, turn on <Ui k="binDesig
 
 <Ui k="binDesigner.knifeRest.grooveDepth" /> sets how far each handle sinks into its saddle. A deeper groove holds the knives better, but it makes the rest taller. For a companion rest, <Ui k="binDesigner.knifeRest.gap" /> sets the space to the block, and <Ui k="binDesigner.knifeRest.depth" /> sets the size of the rest.
 
+The export cuts a companion rest that is too large for your print bed. Where the rest is solid, small tongues on the cut faces line up the parts. Glue the parts together.
+
 Rather not start from scratch? The gallery has a [knife block example](./save-and-reuse#start-from-an-example).
 
 ## Make a slanted bin
@@ -108,6 +111,8 @@ With the feature on, the <Ui k="binDesigner.group.interior" /> group shows a <Ui
 <Screenshot id="designer-special-bins-sliding-tray" alt="With the Labs feature on, turning on Sliding tray in the Interior group shows Inside bin, Over the rim, Tray width and Tray height. The preview shows the tray above the bin, with its rails inside the bin." spec="Labs flag sliding_tray on. Bin designer, bin 2 x 2 x 6. In close-up, turn on Sliding tray, then show the bin and the tray in the preview." />
 
 Not sure about the clearance? Click <Ui k="binDesigner.slideTray.fitSample.button" /> for a small test part. It has five rail stubs from 0.15 mm to 0.35 mm of clearance and one tray stub. The first rail that the stub slides in freely gives your clearance.
+
+The export cuts a tray that is too large for your print bed, even when its bin fits. Small tongues in the tray floor line up the parts. Glue the parts together. If the export can't cut a tray or a rest, it writes it as one part.
 
 A sliding tray needs a hollow bin. You can't add one to a solid bin, a slotted bin or a custom-shape bin.
 

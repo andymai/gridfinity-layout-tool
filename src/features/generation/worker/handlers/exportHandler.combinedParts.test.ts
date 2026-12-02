@@ -58,8 +58,11 @@ vi.mock('../generators/dividerExport', async (importOriginal) => ({
 
 vi.mock('../generators/lidOrchestrator', async (importOriginal) => ({
   ...(await importOriginal<typeof LidOrchestrator>()),
-  exportLid: vi.fn(async () => ({ ...piece('lid'), faceGroups: [] })),
-  exportStackPlate: vi.fn(async () => null),
+  exportLidPieces: vi.fn(async (params: BinParams) =>
+    shouldGenerateLid(params)
+      ? { pieces: [{ ...piece('lid'), label: 'lid' }], lidFaceGroups: [] }
+      : { pieces: [] }
+  ),
 }));
 
 vi.mock('../generators/detachableFeetOrchestrator', async (importOriginal) => ({
@@ -73,16 +76,18 @@ vi.mock('../generators/slideOrchestrator', async (importOriginal) => {
   const original = await importOriginal<typeof SlideOrchestrator>();
   return {
     ...original,
-    exportSlideTray: vi.fn(async (params: BinParams) =>
-      original.shouldGenerateSlideTray(params) ? piece('slide-tray') : null
+    exportSlideTrayPieces: vi.fn(async (params: BinParams) =>
+      original.shouldGenerateSlideTray(params)
+        ? [{ ...piece('slide-tray'), label: 'slide-tray' }]
+        : []
     ),
   };
 });
 
 vi.mock('../generators/knifeRestBuilder', async (importOriginal) => ({
   ...(await importOriginal<typeof KnifeRestBuilder>()),
-  exportKnifeRest: vi.fn(async (params: BinParams) =>
-    shouldGenerateKnifeRest(params) ? piece('knife-rest') : null
+  exportKnifeRestPieces: vi.fn(async (params: BinParams) =>
+    shouldGenerateKnifeRest(params) ? [{ ...piece('knife-rest'), label: 'knife-rest' }] : []
   ),
 }));
 

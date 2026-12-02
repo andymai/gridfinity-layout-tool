@@ -1,9 +1,10 @@
 /**
- * Real-kernel checks for a lid cut to fit the print bed. The lid parts are
- * separate solids, never in the bin mesh, so the bin scenario suite cannot see
- * them.
+ * Real-kernel checks for the companion parts cut to fit the print bed: the
+ * lid, its stack plate, the slide tray and the handle rest. They are separate
+ * solids, never in the bin mesh, so the bin scenario suite cannot see them.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { makeCutout } from './__kernel-tests__/scenarioTypes';
 import { getBounds, getSolids, measureVolume, unwrap } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
@@ -14,7 +15,11 @@ import { resolveLidInputs } from '@/shared/utils/lidInputs';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildLid, buildStackPlate } from './lidBuilder';
 import { planSeamsForSolid, splitFlatPart } from './flatPartSplit';
-import { exportLidParts, exportStackPlateParts } from './lidOrchestrator';
+import { exportLidPieces } from './lidOrchestrator';
+import { exportSlideTrayPieces } from './slideOrchestrator';
+import { exportKnifeRestPieces } from './knifeRestBuilder';
+import { parseSTLBinary } from '@/shared/generation/stlParser';
+import type { CombinedExportPiece } from '../../bridge/types';
 import type { FlatSplitPlan } from './flatPartSplit';
 
 beforeAll(async () => {
@@ -100,7 +105,50 @@ function expectSound(cut: Cut, count: number, bedMm = 180): void {
   expect(sum).toBeGreaterThan(cut.whole * 0.995);
 }
 
-describe('a lid cut for the print bed', () => {
+interface StlMeasure {
+  readonly volume: number;
+  readonly longest: number;
+}
+
+function measureStl(piece: CombinedExportPiece): StlMeasure {
+  const { vertices } = unwrap(parseSTLBinary(piece.data));
+  const lo = [Infinity, Infinity];
+  const hi = [-Infinity, -Infinity];
+  let volume = 0;
+  for (let t = 0; t < vertices.length; t += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = vertices.subarray(t, t + 9);
+    volume += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    for (const [x, y] of [
+      [ax, ay],
+      [bx, by],
+      [cx, cy],
+    ]) {
+      lo[0] = Math.min(lo[0], x);
+      lo[1] = Math.min(lo[1], y);
+      hi[0] = Math.max(hi[0], x);
+      hi[1] = Math.max(hi[1], y);
+    }
+  }
+  return { volume: Math.abs(volume), longest: Math.max(hi[0] - lo[0], hi[1] - lo[1]) };
+}
+
+function expectPartsOf(
+  parts: readonly CombinedExportPiece[],
+  whole: CombinedExportPiece,
+  bedMm: number
+): void {
+  const measured = parts.map(measureStl);
+  for (const part of measured) {
+    expect(part.volume).toBeGreaterThan(0);
+    expect(part.longest).toBeLessThanOrEqual(bedMm);
+  }
+  const sum = measured.reduce((total, part) => total + part.volume, 0);
+  const all = measureStl(whole).volume;
+  expect(sum).toBeGreaterThan(all * 0.99);
+  expect(sum).toBeLessThan(all * 1.01);
+}
+
+describe('companion parts cut for the print bed', () => {
   it('cuts a long lid in two parts that each carry the joint', () => {
     const cut = cutLid(lidded({}));
     expectSound(cut, 2);
@@ -158,17 +206,94 @@ describe('a lid cut for the print bed', () => {
     }
   });
 
-  it('exports the parts with a label for each, and nothing for a lid that fits', async () => {
+  it('exports the lid and its plate as parts, and whole when they fit', async () => {
     const params = lidded({}, { stackableTop: true, separateStackPlate: true });
-    const lid = await exportLidParts(params, 'stl', BED);
-    expect(lid?.map((piece) => piece.label)).toEqual(['lid-part-1', 'lid-part-2']);
-    for (const piece of lid ?? []) expect(piece.data.byteLength).toBeGreaterThan(84);
-    const plate = await exportStackPlateParts(params, 'step', BED);
-    expect(plate?.map((piece) => piece.label)).toEqual([
+    const cut = await exportLidPieces(params, 'stl', undefined, undefined, BED);
+    expect(cut.pieces.map((piece) => piece.label)).toEqual([
+      'lid-part-1',
+      'lid-part-2',
       'lid-baseplate-part-1',
       'lid-baseplate-part-2',
     ]);
-    expect(await exportLidParts(lidded({ width: 4 }), 'stl', BED)).toBeNull();
-    expect(await exportStackPlateParts(lidded({}), 'stl', BED)).toBeNull();
+    expect(cut.lidFaceGroups).toBeUndefined();
+    const whole = await exportLidPieces(params, 'stl');
+    expectPartsOf(cut.pieces.slice(0, 2), whole.pieces[0], 180);
+    expectPartsOf(cut.pieces.slice(2), whole.pieces[1], 180);
+
+    const fits = await exportLidPieces(lidded({ width: 4 }), 'stl', undefined, undefined, BED);
+    expect(fits.pieces.map((piece) => piece.label)).toEqual(['lid']);
+    expect(fits.lidFaceGroups?.length).toBeGreaterThan(0);
+  });
+
+  it('cuts a slide tray that is deeper than the bed', async () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: 2,
+      depth: 6,
+      height: 6,
+      slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true },
+    };
+    const parts = await exportSlideTrayPieces(params, 'stl', undefined, undefined, BED);
+    expect(parts.map((piece) => piece.label)).toEqual(['slide-tray-part-1', 'slide-tray-part-2']);
+    expectPartsOf(parts, (await exportSlideTrayPieces(params, 'stl'))[0], 180);
+    const fits = await exportSlideTrayPieces(
+      { ...params, depth: 3 },
+      'stl',
+      undefined,
+      undefined,
+      BED
+    );
+    expect(fits.map((piece) => piece.label)).toEqual(['slide-tray']);
+  });
+
+  it('cuts a slide tray that is wider than a bin that fits the bed, on both axes', async () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      width: 2,
+      depth: 6,
+      height: 6,
+      slide: { ...DEFAULT_BIN_PARAMS.slide, enabled: true, railMount: 'rim', trayWidthUnits: 6 },
+    };
+    const parts = await exportSlideTrayPieces(params, 'stl', undefined, undefined, BED);
+    expect(parts).toHaveLength(4);
+    expectPartsOf(parts, (await exportSlideTrayPieces(params, 'stl'))[0], 180);
+  });
+
+  it('cuts a handle rest that is longer than the bed', async () => {
+    const params: BinParams = {
+      ...DEFAULT_BIN_PARAMS,
+      style: 'solid',
+      width: 6,
+      depth: 1,
+      height: 8,
+      base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      knifeRest: { enabled: true, depthU: 2 },
+      cutouts: [
+        makeCutout({
+          shape: 'knifeSlot',
+          x: 20,
+          y: 16,
+          width: 215,
+          depth: 3.8,
+          cutDepth: 51,
+          chamferWidth: 1.2,
+          knife: {
+            presetId: 'chef8',
+            bladeLengthMm: 205,
+            heelHeightMm: 47,
+            spineThicknessMm: 2.3,
+            handleWidthMm: 23,
+            handleHeightMm: 23,
+            openEnd: 'end',
+          },
+        }),
+      ],
+    };
+    const small = { printBed: { widthMm: 60, depthMm: 60 }, nozzleSizeMm: 0.4 };
+    const parts = await exportKnifeRestPieces(params, 'stl', undefined, undefined, small);
+    expect(parts.map((piece) => piece.label)).toEqual(['knife-rest-part-1', 'knife-rest-part-2']);
+    const whole = await exportKnifeRestPieces(params, 'stl', undefined, undefined, BED);
+    expect(whole.map((piece) => piece.label)).toEqual(['knife-rest']);
+    expectPartsOf(parts, whole[0], 60);
   });
 });

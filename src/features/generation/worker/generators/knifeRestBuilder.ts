@@ -22,14 +22,13 @@ import {
   withScope,
   mesh,
   meshEdges,
-  exportSTEP,
   getKernelCapabilities,
 } from 'brepjs';
 import type { Shape3D, ValidSolid } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import type { KnifeRestPlan } from '@/shared/utils/knifeRestPlan';
 import { planKnifeRest, knifeRestGrooveRadius } from '@/shared/utils/knifeRestPlan';
-import type { ExportFormat, MeshData } from '../../bridge/types';
+import type { CombinedExportPiece, ExportFormat, MeshData } from '../../bridge/types';
 import { SOCKET_HEIGHT, socketHeightMm, toIndexedMeshData, checkCancelled } from './generatorTypes';
 import { buildRidgeReliefTool } from './ridgeReliefBuilder';
 import type { ProgressFn } from './generatorTypes';
@@ -39,8 +38,8 @@ import { buildBaseSocket, DEFAULT_SOCKET_CELL_PLAN } from './socketBuilder';
 import { creaseEdges } from './utils';
 import { EDGE_ANGULAR_TOLERANCE_RAD } from '@/shared/constants/tessellation';
 import { computeTessellationTolerances, EXPORT_ANGULAR_TOLERANCE_RAD } from './utils/tolerances';
-import { unwrapExportBlob } from './utils/exportUnwrap';
-import { exportSolidToStl } from './utils/stlMeshFallback';
+import type { DividerBedFit } from '@/shared/utils/dividerJoint';
+import { exportForBed, writeWholePart } from './flatPartExport';
 
 /** Groove cylinders overshoot the body so the cut opens both end faces. */
 const GROOVE_OVERSHOOT = 10;
@@ -218,36 +217,34 @@ export function generateKnifeRest(
   }
 }
 
-export interface KnifeRestExportResult {
-  readonly data: ArrayBuffer;
-  readonly fileName: string;
-}
+/** How much of the body, from the top of the feet, a rest joint needs solid. */
+const JOINT_BODY_CHECK_MM = 0.6;
 
 /**
- * The companion rest as its own printable file, in its own print frame (Z=0
- * bottom, XY centred on itself) — it is a separate part, so the mating step
- * belongs to whatever assembles the two. Null for every design the plan
- * rejects and for the integrated style, which is carved out of the block.
+ * The companion handle rest for a combined export, or nothing when the design
+ * has none. With `fit`, a rest too large for that bed comes as jointed parts,
+ * labeled `knife-rest-part-1` and so on.
  */
-export async function exportKnifeRest(
+export async function exportKnifeRestPieces(
   params: BinParams,
   format: ExportFormat,
   tolerance = 0.01,
-  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD
-): Promise<KnifeRestExportResult | null> {
+  angularTolerance = EXPORT_ANGULAR_TOLERANCE_RAD,
+  fit?: DividerBedFit
+): Promise<CombinedExportPiece[]> {
   const plan = planKnifeRest(params);
-  if (!plan || plan.style !== 'companion') return null;
-
-  const solid = buildKnifeRestSolid(params, plan, true);
-  const name = `gridfinity-${params.width}x${params.depth}-knife-rest`;
-  try {
-    if (format === 'step') {
-      const blob = unwrapExportBlob(exportSTEP(solid), 'STEP');
-      return { data: await blob.arrayBuffer(), fileName: `${name}.step` };
-    }
-    const data = await exportSolidToStl(solid, name, tolerance, angularTolerance);
-    return { data, fileName: `${name}.stl` };
-  } finally {
-    solid.delete();
-  }
+  if (!plan || plan.style !== 'companion') return [];
+  const socketHeight = socketHeightMm(params.base.lowProfile);
+  const label = 'knife-rest';
+  const result = await exportForBed(
+    buildKnifeRestSolid(params, plan, true),
+    fit,
+    {
+      plateZ: [socketHeight, socketHeight + JOINT_BODY_CHECK_MM],
+      edgeInsetMm: GRIDFINITY_SPEC.BOX_CORNER_RADIUS,
+    },
+    { label, format, tolerance, angularTolerance },
+    (solid) => writeWholePart(solid, label, format, tolerance, angularTolerance)
+  );
+  return 'parts' in result ? result.parts : [result.whole];
 }

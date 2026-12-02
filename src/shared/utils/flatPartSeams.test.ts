@@ -26,7 +26,10 @@ describe('planFlatPartSeams', () => {
   });
 
   it('takes the bed direction that needs fewer parts', () => {
-    expect(planFlatPartSeams(300, 200, bed(350, 180))).toEqual({ x: [], y: [0] });
+    // Along the bed: 2 by 2 parts. Across it: 3 by 1.
+    const seams = planFlatPartSeams(400, 340, bed(350, 180));
+    expect(seams.x).toHaveLength(2);
+    expect(seams.y).toEqual([]);
   });
 
   it('gives no seam when the bed has no room for a jointed part', () => {
