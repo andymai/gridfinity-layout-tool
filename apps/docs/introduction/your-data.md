@@ -153,7 +153,7 @@ Unless you turn on <Ui k="labs.serverTrace.name" />, this browser traces your to
 
 Before this browser sends a photo, it saves the photo again as a JPEG, at up to 4096 pixels on its long edge. That copy has none of the photo's hidden data, such as where and when you took it. Everything in the picture goes, so keep other things out of the frame. The server traces the photo in memory and sends back the outlines. It doesn't save the photo, and its logs hold no part of it. As with any server, it gets your network address with each request.
 
-To limit cost, our API keeps a code made from your network address for up to an hour. With it, the API counts how often that address asks to use the server, a wake-up included. When the server doesn't answer, the trace from this browser stays. To stop, turn off <Ui k="labs.serverTrace.name" />. That also forgets your answer, so the scan asks again if you turn it back on.
+To limit cost, our API keeps a code made from your network address for about an hour after your last request. With it, the API counts how often that address asks to use the server, a wake-up included. When the server doesn't answer, the trace from this browser stays. To stop, turn off <Ui k="labs.serverTrace.name" />. That also forgets your answer, so the scan asks again if you turn it back on.
 
 ## Ask AI
 
