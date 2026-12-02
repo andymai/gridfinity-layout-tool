@@ -12,6 +12,9 @@ sources:
   - src/features/places/
   - src/features/ask-ai/store/askAiStore.ts
   - src/shared/scanReview/useServerSharpen.ts
+  - src/shared/scanReview/serverTrace.ts
+  - src/shared/scanReview/serverTraceConsent.ts
+  - src/features/bin-designer/components/TraceView/
   - src/shared/scanReview/components/ServerTraceStatus/
   - src/features/bin-inspector/components/Inspector/BinItemsEditor/
   - src/features/bin-designer/components/panel/SlideTraySection/
@@ -74,7 +77,7 @@ This feature traces tool photos on our GPU server, at up to 4096 pixels on the l
 
 When the feature is on, a scan asks you once in each browser before it sends a photo. This device's trace shows at once. A line above the photo shows each step on the server, and the server's trace takes the place of this device's when it finishes. Hold or click <Ui k="scan.serverTrace.compare" /> to see the other trace. If you change the trace before the server finishes, your change stays, and the server's trace waits behind <Ui k="scan.serverTrace.compare" />.
 
-The <Ui k="labs.serverTrace.name" /> card shows only when the server is on. A self-hosted copy doesn't have it. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
+The <Ui k="labs.serverTrace.name" /> card shows when the server is on, and while the feature is on, so that you can always turn it off. A self-hosted copy doesn't have the server. [Your data and privacy](../introduction/your-data#tool-photos) explains what a photo sends and where it goes.
 
 ## Sliding tray
 
