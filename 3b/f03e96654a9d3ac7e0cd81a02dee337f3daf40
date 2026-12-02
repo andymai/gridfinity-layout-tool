@@ -2,19 +2,23 @@ src/features/generation/worker/generators/slideOrchestrator.ts
   s_1656c38c3f3630::t_0f0f635a1569f0 137,139-154
   s_1656c38c3f3630::t_a4c59bcc4852e9 16,27-34,111-125,126-129,131,132-133,134-136
   s_1656c38c3f3630::t_61bd3cd25fc3dd 138
+  s_1656c38c3f3630::t_6d30dad4a1432d 130
 src/shared/utils/flatPartSeams.ts
   s_1656c38c3f3630::t_191c9c97549805 1-39
 src/features/generation/worker/generators/lidOrchestrator.ts
   s_1656c38c3f3630::t_806bca51d700c8 22,289-290,292,293-297,298-304,306,325-326,329-330
+  s_1656c38c3f3630::t_6d30dad4a1432d 291,310-312,327-328
 src/features/generation/worker/generators/bedSplitParts.kernel.test.ts
   s_1656c38c3f3630::t_fd33097dcfbe2b 2-4,7,19-20,106,177-225
 src/features/generation/worker/handlers/exportHandler.combinedParts.test.ts
   s_1656c38c3f3630::t_c037481577cdeb 76-79,86-87
 src/features/generation/worker/generators/flatPartExport.ts
   s_1656c38c3f3630::t_a4c59bcc4852e9 1-5,8-24,26-40,44,48-50,53-54,66-85
+  s_1656c38c3f3630::t_6d30dad4a1432d 6-7,25,41-43,45-47,51-52,55-65
 src/features/generation/worker/generators/knifeRestBuilder.ts
   s_1656c38c3f3630::t_806bca51d700c8 32,44-45,256-273,274-276,278,279-280,281-283
   s_1656c38c3f3630::t_0f0f635a1569f0 284-300
+  s_1656c38c3f3630::t_6d30dad4a1432d 277
 src/features/bin-designer/utils/binDownloadHelpers.test.ts
   s_1656c38c3f3630::t_c0406e8dc329be 208-214
 src/features/bin-designer/utils/binDownloadNaming.ts
@@ -25,6 +29,10 @@ src/features/bin-designer/utils/binDownloadHelpers.ts
   s_1656c38c3f3630::t_806bca51d700c8 127-128,139,152,154
 src/shared/utils/flatPartSeams.test.ts
   s_1656c38c3f3630::t_191c9c97549805 1-35
+src/shell/layoutExport/buildLayoutManifest.test.ts
+  s_1656c38c3f3630::t_6d30dad4a1432d 87-88,93
+src/shell/layoutExport/planLayoutBinExport.ts
+  s_1656c38c3f3630::t_6d30dad4a1432d 165,167
 ---
 {
   "schema_version": "authorship/3.0.0",
