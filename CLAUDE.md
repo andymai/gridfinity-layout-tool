@@ -82,7 +82,7 @@ See `src/core/cqrs/README.md` for architecture details, adding new commands/even
 - **Infrastructure (`src/test/`):** `setup.ts`, `testUtils.ts`, `mocks/` — shared test utilities (stays centralized)
 - `check-component-structure.sh` **blocks** (exit 1) when a staged uppercase-named `.tsx`/`.ts` under `src/**/components/` lacks its named folder or a sibling test on disk. `check-missing-tests.sh` covers everything else and only **warns** (always exits 0)
 - Run `pnpm run test:coverage` before commit — nothing at commit time does
-- **Test files are type-checked.** `tsconfig.test.json` is in the root `tsconfig.json` references, so `pnpm run typecheck` covers every `*.test.ts(x)`, `src/test/**`, `scripts/**/*.test.ts` and `__kernel-tests__` file. Keep it that way — a test that does not type-check can assert against a property that does not exist and still pass.
+- **Test files are type-checked.** `tsconfig.test.json` is in the root `tsconfig.json` references, so `pnpm run typecheck` covers every `*.test.ts(x)`, `src/test/**`, `scripts/**`, `e2e/**` and `__kernel-tests__` file. Keep it that way — a test that does not type-check can assert against a property that does not exist and still pass.
 
 ## Debugging & Bug Fixing
 

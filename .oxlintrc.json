@@ -98,20 +98,6 @@
       }
     ]
   },
-  "ignorePatterns": [
-    "e2e",
-    "scripts",
-    // The VitePress docs site: build tooling and Markdown, with its own build.
-    "apps/docs",
-    "benchmarks",
-    "reports",
-    "playwright.config.ts",
-    "playwright.smoke.config.ts",
-    "playwright-ct.config.ts",
-    "playwright",
-    "**/*.visual.tsx",
-    "src/test/setup.ts"
-  ],
   "overrides": [
     {
       "files": ["**/*.{ts,tsx}"],
@@ -1445,7 +1431,7 @@
       }
     },
     {
-      "files": ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}"],
+      "files": ["**/*.test.{ts,tsx}", "**/test/**/*.{ts,tsx}", "e2e/**/*.ts"],
       "plugins": ["typescript"],
       "rules": {
         "max-lines": "off",
@@ -1510,11 +1496,30 @@
         "max-lines": "off"
       }
     },
-    // Diagnostic harnesses print their reports to the console by design.
+    // CLIs and diagnostic harnesses print their output to the console by design.
     {
-      "files": ["**/__kernel-tests__/**/*.{ts,tsx}", "**/*.perf.test.{ts,tsx}"],
+      "files": [
+        "scripts/**/*.ts",
+        "benchmarks/**/*.ts",
+        "**/__kernel-tests__/**/*.{ts,tsx}",
+        "**/*.perf.test.{ts,tsx}"
+      ],
       "rules": {
         "no-console": "off"
+      }
+    },
+    {
+      "files": ["scripts/**/*.ts"],
+      "rules": {
+        "max-lines": "off"
+      }
+    },
+    // The docs site is Vue: a `use*` function there is a composable, not a React hook.
+    {
+      "files": ["apps/docs/**/*.ts"],
+      "plugins": ["react"],
+      "rules": {
+        "react/rules-of-hooks": "off"
       }
     }
   ]

@@ -36,7 +36,7 @@
     "build:agent-skill": "pnpm run build:agent-server && tsx scripts/build-agent-skill.ts",
     "lint": "oxlint && pnpm run lint:i18n",
     "lint:fix": "oxlint --fix && pnpm run lint:i18n --fix",
-    "lint:i18n": "NODE_OPTIONS=--max-old-space-size=8192 eslint . --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
+    "lint:i18n": "NODE_OPTIONS=--max-old-space-size=8192 eslint src --cache --cache-strategy content --cache-location node_modules/.cache/eslint/",
     "format": "oxfmt \"*.{ts,tsx,css,json,md,yml,yaml}\"",
     "format:check": "oxfmt --check \"*.{ts,tsx,css,json,md,yml,yaml}\"",
     "preview": "vite preview",
