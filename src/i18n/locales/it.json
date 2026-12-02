@@ -4535,7 +4535,7 @@
   "scan.capture.privacy": "La tua foto resta sul tuo telefono; viene inviato solo il contorno.",
   "scan.capture.privacyServer": "La tua foto va al nostro server per un tracciamento più nitido. Il server non ne conserva alcuna copia.",
   "scan.serverTrace.ask.title": "Tracciare questa foto sul nostro server?",
-  "scan.serverTrace.ask.body": "Per un contorno più nitido, Layout Tool invia questa foto al nostro server GPU su Modal, un'azienda cloud con sede negli Stati Uniti. Non invia con essa dati di luogo o di ora. Il server traccia la foto e non ne conserva alcuna copia. Per smettere, disattiva Contorni degli attrezzi più nitidi in Impostazioni, Labs.",
+  "scan.serverTrace.ask.body": "Per un contorno più nitido, Layout Tool invia questa foto al nostro server GPU su Modal, un'azienda cloud con sede negli Stati Uniti. Non invia insieme alla foto dati sulla posizione o sull'ora. Il server traccia la foto e non ne conserva alcuna copia. Per smettere, disattiva Contorni degli attrezzi più nitidi in Impostazioni, Labs.",
   "scan.serverTrace.ask.allow": "Usa il server",
   "scan.serverTrace.ask.deny": "Resta su questo dispositivo",
   "scan.serverTrace.status.sending": "Invio della foto · {percent}%",
