@@ -86,6 +86,12 @@ export function ServerTraceStatus({
   // A screen reader hears each step once, not every tick of the counters.
   const announced = useMemo(() => text, [state.stage, onServer, t]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const pressable = state.stage === 'done' && canCompare;
+  // A button that goes away mid-press never sees its pointer lift.
+  useEffect(() => {
+    if (!pressable) press.current = null;
+  }, [pressable]);
+
   if (text === null) return null;
   // A pointer that slides off the button cancels its press.
   const letGo = (e: ReactPointerEvent) => {
@@ -116,7 +122,7 @@ export function ServerTraceStatus({
       <span className="sr-only" aria-live="polite">
         {announced}
       </span>
-      {state.stage === 'done' && canCompare && (
+      {pressable && (
         <Button
           type="button"
           size="sm"

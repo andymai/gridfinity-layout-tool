@@ -135,6 +135,24 @@ describe('ServerTraceStatus', () => {
       expect(onCompare.mock.calls).toEqual([[true], [false]]);
     });
 
+    it('takes a new press after the button went away in the middle of one', () => {
+      const status = (canCompare: boolean, onCompare: () => void) => (
+        <ServerTraceStatus
+          state={{ ...SHARPEN_OFF, stage: 'done' }}
+          comparing={false}
+          onCompare={onCompare}
+          onServer
+          canCompare={canCompare}
+        />
+      );
+      const { onCompare, rerender } = show({ stage: 'done' }, { onServer: true });
+      fireEvent.pointerDown(button());
+      rerender(status(false, onCompare));
+      rerender(status(true, onCompare));
+      fireEvent.pointerDown(button());
+      expect(onCompare.mock.calls).toEqual([[true], [true]]);
+    });
+
     it('lets a touch that slides off the button leave it', () => {
       show({ stage: 'done' }, { onServer: true });
       const release = vi.spyOn(Element.prototype, 'releasePointerCapture');
