@@ -162,6 +162,14 @@ function binCompanions(params: BinParams): string[] {
   return companions;
 }
 
+/**
+ * The companions a split export still writes at full size. The lid and the
+ * dividers are cut for the bed, and the feet are smaller than any bed.
+ */
+function wholeCompanions(companions: readonly string[]): string[] {
+  return companions.filter((c) => c === 'slide-tray' || c === 'knife-rest');
+}
+
 function placedSlantKey(slant: Bin['slant']): string {
   return slant ? `${slant.angleDeg}:${slant.side}:${slant.endSupport === true ? 's' : ''}` : '';
 }
@@ -481,9 +489,9 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
         ? {
             splitPieces: split.totalPieceCount,
             splitConnectors: splitHasConnectors(u.params),
-            // Only the body is cut; a lid or divider set on an oversized design
-            // still ships whole and may not fit the bed.
-            ...(companions[i].length > 0 ? { oversizedCompanions: companions[i] } : {}),
+            ...(wholeCompanions(companions[i]).length > 0
+              ? { oversizedCompanions: wholeCompanions(companions[i]) }
+              : {}),
           }
         : {}),
       ...(bedFits[i].keptWhole ? { keptWhole: true } : {}),
