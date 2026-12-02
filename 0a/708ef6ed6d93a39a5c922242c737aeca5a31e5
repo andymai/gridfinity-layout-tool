@@ -1,0 +1,47 @@
+apps/docs/cutouts/phone-scan.md
+  s_cbdce95362cca9::t_9da697dc434437 178
+apps/docs/introduction/your-data.md
+  s_cbdce95362cca9::t_ff749a564845b6 150
+apps/docs/settings/settings.md
+  s_d8555195425701::t_65304f7116ad05 102-107
+scripts/doc-budget.json
+  s_d8555195425701::t_d90396a1f0706d 3
+src/features/whats-new/entries.ts
+  s_cbdce95362cca9::t_ba4f67d60ccaa0 17,21,23,25,28,30,33,35,37
+src/features/whats-new/latest.ts
+  s_d8555195425701::t_d79a050c166fbf 17
+src/i18n/locales/es.json
+  s_cbdce95362cca9::t_b3c5d1e3bb6382 4720
+src/i18n/locales/nb.json
+  s_cbdce95362cca9::t_223421bc70d412 4720
+src/i18n/locales/pt-BR.json
+  s_cbdce95362cca9::t_94eac09ef1d791 4720
+src/i18n/locales/uk.json
+  s_cbdce95362cca9::t_056927e7a0b6c7 4258
+src/shell/Modals/SettingsModal/tabs/PrivacyTab/PrivacyTab.test.tsx
+  s_cbdce95362cca9::t_15533481942388 2,4,39-57,77,83,85-86,90,92-94,96-97,99-102,105-106,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a708ef6ed6d93a39a5c922242c737aeca5a31e5",
+  "prompts": {},
+  "sessions": {
+    "s_cbdce95362cca9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d8247150-eafd-489c-8dd0-38e74f8a0362",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_d8555195425701": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a39a88b5-7500-4ffb-97d5-1e8c9b049ef9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
