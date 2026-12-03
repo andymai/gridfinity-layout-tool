@@ -283,6 +283,23 @@ describe('checkPockets on a mesh imprint', () => {
   const imprint = (overrides: Partial<Cutout>) =>
     pocket('m', { shape: 'mesh', meshId: 'm', width: 20, depth: 20, ...overrides });
 
+  it('reads a pocket over any piece of an imprint as an overlap on purpose', () => {
+    const piece = (x0: number, x1: number) => [
+      { x: x0, y: 0 },
+      { x: x1, y: 0 },
+      { x: x1, y: 20 },
+      { x: x0, y: 20 },
+    ];
+    const pair: MeshAsset = { ...square, outlines: [piece(0, 8), piece(12, 20)] };
+    const twoPieces = { ...BOARD, meshAssets: { m: pair } };
+    const cutouts = [
+      imprint({ x: 20, y: 20 }),
+      pocket('n', { x: 31, y: 19, width: 10, depth: 22 }),
+    ];
+    expect(drawnOverlaps(cutouts, twoPieces)).toEqual([{ ids: ['m', 'n'], copies: 'm|n' }]);
+    expect(checkPockets(cutouts, bin(), twoPieces)).toEqual([]);
+  });
+
   // The generator dilates an imprint round, so its corner keeps its distance.
   it('grows an imprint round at its corners', () => {
     const corner = imprint({ x: 20, y: 20, clearance: 1 });
@@ -374,13 +391,27 @@ describe('checkPockets against the wall', () => {
 
   // Its walls follow the generator's inset perimeter, not the placement grid.
   it("leaves a custom footprint's walls unchecked, but not its pockets", () => {
-    const mask = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
-    const board = { ...BOARD, mask, cellSize: { cellMmX: 20, cellMmY: 20 } };
+    const cells = Array.from({ length: 16 }, (_, i): 0 | 1 => (i === 15 ? 0 : 1));
+    const board = {
+      ...BOARD,
+      mask: { cols: 4, rows: 4, cells },
+      cellSize: { cellMmX: 20, cellMmY: 20 },
+    };
     const withLip = bin({ base: { ...FLAT, stackingLip: true } });
     expect(checkPockets([pocket('a', { x: 1 })], withLip, board)).toEqual([]);
     expect(checkPockets(pair(1), withLip, board)).toEqual([
       expect.objectContaining({ kind: 'thin' }),
     ]);
+  });
+
+  it('checks the walls of a footprint whose mask fills every cell, as a rectangle', () => {
+    const mask = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
+    const board = { ...BOARD, mask, cellSize: { cellMmX: 20, cellMmY: 20 } };
+    const withLip = bin({ base: { ...FLAT, stackingLip: true } });
+    const near = [pocket('a', { x: 1 })];
+    const plain = checkPockets(near, withLip, BOARD);
+    expect(plain).not.toEqual([]);
+    expect(checkPockets(near, withLip, board)).toEqual(plain);
   });
 
   it('warns about a thin wall only where the wall itself is thin', () => {

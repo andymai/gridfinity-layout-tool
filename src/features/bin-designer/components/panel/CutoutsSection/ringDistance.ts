@@ -124,17 +124,6 @@ export function pointInRing(ring: readonly Pt[], p: Pt): boolean {
   return inside;
 }
 
-/** Whether one set of rings lies inside the other, given that no edges cross. */
-export function nested(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): boolean {
-  const first = (rings: readonly (readonly Pt[])[]) => rings.find((r) => r.length > 0)?.[0];
-  const pa = first(a);
-  const pb = first(b);
-  return (
-    (pa !== undefined && b.some((ring) => pointInRing(ring, pa))) ||
-    (pb !== undefined && a.some((ring) => pointInRing(ring, pb)))
-  );
-}
-
 /** Inside the rings by the even-odd rule, so an island's ring cuts a hole. */
 export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
   return rings.filter((ring) => pointInRing(ring, p)).length % 2 === 1;
