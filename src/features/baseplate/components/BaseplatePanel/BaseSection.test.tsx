@@ -252,6 +252,22 @@ describe('BaseSection', () => {
       expect(warning()).toBeDefined();
     });
 
+    it('warns, and keeps the key, when only some seams are one cell long', () => {
+      rowOfTwo(1, { connectorNubs: true, connectorStyle: 'dovetailKey' });
+      // A1 also joins a piece behind it along its five cells, where a key fits.
+      const tiling = useBaseplatePageStore.getState().tiling;
+      if (!tiling) throw new Error('no tiling');
+      const [a1, b1] = tiling.pieces;
+      if (!a1 || !b1) throw new Error('no pieces');
+      useBaseplatePageStore.getState().setTiling({
+        ...tiling,
+        pieces: [{ ...a1, edges: { ...a1.edges, back: 'join' } }, b1],
+      });
+      render(<BaseSection />);
+      expect(option('dovetailKey')).toBeEnabled();
+      expect(warning()).toBeDefined();
+    });
+
     it('offers the key when a seam is long enough', () => {
       rowOfTwo(4, { connectorNubs: true, connectorStyle: 'dovetailKey' });
       render(<BaseSection />);

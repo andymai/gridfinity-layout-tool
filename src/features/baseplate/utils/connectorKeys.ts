@@ -13,7 +13,7 @@
 
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 import { hasMarginSeamKeys } from '@/shared/types/bin';
-import type { BaseplateTiling } from '../types/tiling';
+import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 
 /**
  * One seated dovetail key location, in the same centered world frame the preview
@@ -60,6 +60,20 @@ export function interiorBoundaryOffsetsMm(
   return offsets;
 }
 
+function splitSeamRoom(tiling: BaseplateTiling): { seams: number; short: number } {
+  let seams = 0;
+  let short = 0;
+  const count = (units: number, frac: BaseplatePiece['fractionalEdgeX']): void => {
+    seams += 1;
+    if (interiorBoundaryOffsetsMm(units, 1, frac).length === 0) short += 1;
+  };
+  for (const piece of tiling.pieces) {
+    if (piece.edges.right === 'join') count(piece.depthUnits, piece.fractionalEdgeY);
+    if (piece.edges.back === 'join') count(piece.widthUnits, piece.fractionalEdgeX);
+  }
+  return { seams, short };
+}
+
 /**
  * True when the plate is split and no join seam has an interior cell boundary.
  * The seated key and clip sit only on a boundary, so they get no site at all;
@@ -68,22 +82,16 @@ export function interiorBoundaryOffsetsMm(
  * the seam length alone.
  */
 export function splitSeamsHaveNoRoom(tiling: BaseplateTiling): boolean {
-  let seams = 0;
-  for (const piece of tiling.pieces) {
-    if (piece.edges.right === 'join') {
-      seams += 1;
-      if (interiorBoundaryOffsetsMm(piece.depthUnits, 1, piece.fractionalEdgeY).length > 0) {
-        return false;
-      }
-    }
-    if (piece.edges.back === 'join') {
-      seams += 1;
-      if (interiorBoundaryOffsetsMm(piece.widthUnits, 1, piece.fractionalEdgeX).length > 0) {
-        return false;
-      }
-    }
-  }
-  return seams > 0;
+  const { seams, short } = splitSeamRoom(tiling);
+  return seams > 0 && short === seams;
+}
+
+/**
+ * True when at least one join seam has no interior cell boundary, so a seated
+ * key or clip skips that seam while the longer seams still take one.
+ */
+export function someSplitSeamHasNoRoom(tiling: BaseplateTiling): boolean {
+  return splitSeamRoom(tiling).short > 0;
 }
 
 /**

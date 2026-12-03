@@ -58,7 +58,11 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
-import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
+import {
+  marginSeamsHaveKeyRoom,
+  someSplitSeamHasNoRoom,
+  splitSeamsHaveNoRoom,
+} from '../../utils/connectorKeys';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -205,8 +209,11 @@ export function BaseSection() {
     ...(seamsTooShort && !railsTakeKeys ? { dovetailKey: t('baseplate.connectors.noRoom') } : {}),
     ...(snapClipReason !== undefined ? { snapClip: snapClipReason } : {}),
   };
+  // A seated style stays on while some seam has a boundary, but a one-cell seam
+  // still gets no key or clip, so the warning names that seam too.
   const seatedStyleHasNoRoom =
-    seamsTooShort &&
+    tiling?.isSplit === true &&
+    someSplitSeamHasNoRoom(tiling) &&
     baseplateParams.connectorNubs === true &&
     (baseplateParams.connectorStyle === 'dovetailKey' ||
       (baseplateParams.connectorStyle === 'snapClip' && !stackEnabled && snapClipFits));
