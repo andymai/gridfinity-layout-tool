@@ -1283,7 +1283,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "측정 기준",
   "binDesigner.cutouts.spacingFeatureEdge": "피처 가장자리",
   "binDesigner.cutouts.spacingHoleEdge": "구멍 가장자리",
-  "binDesigner.cutouts.spacingHint": "간격을 유지하도록 설정한 컷아웃이 다른 컷아웃이나 벽에 최소 간격보다 가까워지면 출력 검사에 표시됩니다. 음수 간격은 그만큼 겹쳐 들어가게 합니다. 드래그하거나 크기를 바꾸거나 화살표 키로 옮기면 최소 간격에서 멈춥니다. 더 옮기거나 키우려면 Ctrl(Mac에서는 Cmd)을 누른 채 드래그하세요.",
+  "binDesigner.cutouts.spacingHint": "간격을 유지하도록 설정한 컷아웃이 다른 컷아웃이나 직사각형 빈의 벽에 최소 간격보다 가까워지면 출력 검사에 표시됩니다. 음수 간격은 그만큼 겹쳐 들어가게 합니다. 드래그하거나 크기를 바꾸거나 화살표 키로 옮기면 최소 간격에서 멈춥니다. 더 옮기거나 키우려면 Ctrl(Mac에서는 Cmd)을 누른 채 드래그하세요.",
   "binDesigner.cutouts.spacingBinDefault": "빈 기본값",
   "binDesigner.cutouts.spacingKeepApart": "간격 유지",
   "binDesigner.cutouts.spacingCanOverlap": "겹침 허용",

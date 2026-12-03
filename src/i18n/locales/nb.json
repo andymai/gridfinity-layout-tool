@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Målt fra",
   "binDesigner.cutouts.spacingFeatureEdge": "Ytterkant",
   "binDesigner.cutouts.spacingHoleEdge": "Hullkant",
-  "binDesigner.cutouts.spacingHint": "Utskriftssjekkene markerer en utskjæring som skal holdes fra andre når den kommer nærmere en annen utskjæring eller en vegg enn minsteavstanden. En negativ avstand lar den gå så langt inn. Når du drar den, endrer størrelsen eller flytter den med piltastene, stopper den ved minsteavstanden. Hold Ctrl (Cmd på Mac) for å dra eller forstørre den lenger.",
+  "binDesigner.cutouts.spacingHint": "Utskriftssjekkene markerer en utskjæring som skal holdes fra andre når den kommer nærmere en annen utskjæring eller en vegg i en rektangulær boks enn minsteavstanden. En negativ avstand lar den gå så langt inn. Når du drar den, endrer størrelsen eller flytter den med piltastene, stopper den ved minsteavstanden. Hold Ctrl (Cmd på Mac) for å dra eller forstørre den lenger.",
   "binDesigner.cutouts.spacingBinDefault": "Standard for bin",
   "binDesigner.cutouts.spacingKeepApart": "Hold avstand",
   "binDesigner.cutouts.spacingCanOverlap": "Kan overlappe",

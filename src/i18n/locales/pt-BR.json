@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Medido a partir de",
   "binDesigner.cutouts.spacingFeatureEdge": "Borda externa",
   "binDesigner.cutouts.spacingHoleEdge": "Borda do furo",
-  "binDesigner.cutouts.spacingHint": "As verificações de impressão marcam um recorte que deve ficar afastado quando ele fica mais perto de outro recorte ou de uma parede do que a distância. Uma distância negativa permite que ele avance essa distância para dentro. Ao arrastar, redimensionar ou mover com as setas, ele para na distância. Segure Ctrl (Cmd no Mac) para arrastá-lo ou aumentá-lo além dela.",
+  "binDesigner.cutouts.spacingHint": "As verificações de impressão marcam um recorte que deve ficar afastado quando ele fica mais perto de outro recorte ou de uma parede de um recipiente retangular do que a distância. Uma distância negativa permite que ele avance essa distância para dentro. Ao arrastar, redimensionar ou mover com as setas, ele para na distância. Segure Ctrl (Cmd no Mac) para arrastá-lo ou aumentá-lo além dela.",
   "binDesigner.cutouts.spacingBinDefault": "Padrão do bin",
   "binDesigner.cutouts.spacingKeepApart": "Manter afastado",
   "binDesigner.cutouts.spacingCanOverlap": "Pode sobrepor",

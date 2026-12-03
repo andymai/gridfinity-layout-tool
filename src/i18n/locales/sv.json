@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Mätt från",
   "binDesigner.cutouts.spacingFeatureEdge": "Ytterkant",
   "binDesigner.cutouts.spacingHoleEdge": "Hålkant",
-  "binDesigner.cutouts.spacingHint": "Utskriftskontrollerna markerar ett urtag som ska hållas isär när det kommer närmare ett annat urtag eller en vägg än minsta avståndet. Ett negativt avstånd låter det gå så långt in. När du drar det, ändrar storleken eller flyttar det med piltangenterna stannar det vid minsta avståndet. Håll ned Ctrl (Cmd på Mac) för att dra eller förstora det längre.",
+  "binDesigner.cutouts.spacingHint": "Utskriftskontrollerna markerar ett urtag som ska hållas isär när det kommer närmare ett annat urtag eller en vägg i en rektangulär låda än minsta avståndet. Ett negativt avstånd låter det gå så långt in. När du drar det, ändrar storleken eller flyttar det med piltangenterna stannar det vid minsta avståndet. Håll ned Ctrl (Cmd på Mac) för att dra eller förstora det längre.",
   "binDesigner.cutouts.spacingBinDefault": "Standard för bin",
   "binDesigner.cutouts.spacingKeepApart": "Håll isär",
   "binDesigner.cutouts.spacingCanOverlap": "Får överlappa",

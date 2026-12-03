@@ -1335,7 +1335,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Měřeno od",
   "binDesigner.cutouts.spacingFeatureEdge": "Hrana prvku",
   "binDesigner.cutouts.spacingHoleEdge": "Hrana otvoru",
-  "binDesigner.cutouts.spacingHint": "Kontroly tisku označí výřez nastavený na odstup, když se k jinému výřezu nebo ke stěně přiblíží víc, než dovoluje mezera. Záporná mezera mu dovolí zasáhnout tak hluboko dovnitř. Při tažení, změně velikosti nebo posunu šipkami se výřez zastaví na mezeře. Podržte Ctrl (na Macu Cmd), chcete-li ho přetáhnout nebo zvětšit dál.",
+  "binDesigner.cutouts.spacingHint": "Kontroly tisku označí výřez nastavený na odstup, když se k jinému výřezu nebo ke stěně obdélníkového boxu přiblíží víc, než dovoluje mezera. Záporná mezera mu dovolí zasáhnout tak hluboko dovnitř. Při tažení, změně velikosti nebo posunu šipkami se výřez zastaví na mezeře. Podržte Ctrl (na Macu Cmd), chcete-li ho přetáhnout nebo zvětšit dál.",
   "binDesigner.cutouts.spacingBinDefault": "Výchozí pro bin",
   "binDesigner.cutouts.spacingKeepApart": "Držet odstup",
   "binDesigner.cutouts.spacingCanOverlap": "Může se překrývat",

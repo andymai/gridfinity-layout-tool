@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Misurato da",
   "binDesigner.cutouts.spacingFeatureEdge": "Bordo esterno",
   "binDesigner.cutouts.spacingHoleEdge": "Bordo del foro",
-  "binDesigner.cutouts.spacingHint": "I controlli di stampa segnalano un ritaglio da tenere separato quando si avvicina a un altro ritaglio o a una parete a meno della distanza minima. Una distanza negativa gli permette di entrare di tanto. Trascinandolo, ridimensionandolo o spostandolo con le frecce, si ferma alla distanza minima. Tieni premuto Ctrl (Cmd su Mac) per trascinarlo o ingrandirlo oltre.",
+  "binDesigner.cutouts.spacingHint": "I controlli di stampa segnalano un ritaglio da tenere separato quando si avvicina a un altro ritaglio o a una parete di un contenitore rettangolare a meno della distanza minima. Una distanza negativa gli permette di entrare di tanto. Trascinandolo, ridimensionandolo o spostandolo con le frecce, si ferma alla distanza minima. Tieni premuto Ctrl (Cmd su Mac) per trascinarlo o ingrandirlo oltre.",
   "binDesigner.cutouts.spacingBinDefault": "Predefinito del bin",
   "binDesigner.cutouts.spacingKeepApart": "Tieni separato",
   "binDesigner.cutouts.spacingCanOverlap": "Può sovrapporsi",

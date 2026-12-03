@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Medido desde",
   "binDesigner.cutouts.spacingFeatureEdge": "Borde exterior",
   "binDesigner.cutouts.spacingHoleEdge": "Borde del hueco",
-  "binDesigner.cutouts.spacingHint": "Las comprobaciones de impresión marcan un recorte que debe mantenerse separado cuando queda a menos de esa distancia de otro recorte o de una pared. Con una distancia negativa, el recorte puede entrar esa medida en otro recorte o pasar la pared. Al arrastrarlo, cambiar su tamaño o moverlo con las flechas, se detiene en esa distancia. Mantén pulsado Ctrl (Cmd en Mac) para arrastrarlo o agrandarlo más allá.",
+  "binDesigner.cutouts.spacingHint": "Las comprobaciones de impresión marcan un recorte que debe mantenerse separado cuando queda a menos de esa distancia de otro recorte o de una pared de un contenedor rectangular. Con una distancia negativa, el recorte puede entrar esa medida en otro recorte o pasar la pared. Al arrastrarlo, cambiar su tamaño o moverlo con las flechas, se detiene en esa distancia. Mantén pulsado Ctrl (Cmd en Mac) para arrastrarlo o agrandarlo más allá.",
   "binDesigner.cutouts.spacingBinDefault": "Por defecto del bin",
   "binDesigner.cutouts.spacingKeepApart": "Mantener separado",
   "binDesigner.cutouts.spacingCanOverlap": "Puede solaparse",
