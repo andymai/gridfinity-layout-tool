@@ -147,6 +147,68 @@ describe('BaseSection', () => {
     });
   });
 
+  describe('connectors on a short seam (issue #5476)', () => {
+    function rowOfTwo(depthUnits: number, connectorNubs: boolean): void {
+      useBaseplatePageStore.getState().setTiling({
+        isSplit: true,
+        cols: 2,
+        rows: 1,
+        pieces: [
+          makePiece({
+            label: 'A1',
+            col: 0,
+            row: 0,
+            widthUnits: 5,
+            depthUnits,
+            gridOffsetX: 0,
+            gridOffsetY: 0,
+            edges: { left: 'exterior', right: 'join', front: 'exterior', back: 'exterior' },
+          }),
+          makePiece({
+            label: 'B1',
+            col: 1,
+            row: 0,
+            widthUnits: 5,
+            depthUnits,
+            gridOffsetX: 5,
+            gridOffsetY: 0,
+            edges: { left: 'join', right: 'exterior', front: 'exterior', back: 'exterior' },
+          }),
+        ],
+        margins: [],
+        colSizes: [5, 5],
+        rowSizes: [depthUnits],
+        totalWidthUnits: 10,
+        totalDepthUnits: depthUnits,
+        stackCount: 1,
+        stackSeparatorThickness: 0,
+        bedLoads: 1,
+        paddingReductionHint: null,
+        isCustomSplit: false,
+        bedOverages: [],
+      });
+      useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, connectorNubs });
+    }
+
+    it('says no connector fits when every seam is one cell long', () => {
+      rowOfTwo(1, true);
+      render(<BaseSection />);
+      expect(screen.getByText('baseplate.connectors.noRoom')).toBeInTheDocument();
+    });
+
+    it('stays quiet when a seam is long enough', () => {
+      rowOfTwo(4, true);
+      render(<BaseSection />);
+      expect(screen.queryByText('baseplate.connectors.noRoom')).not.toBeInTheDocument();
+    });
+
+    it('stays quiet when no connector is chosen', () => {
+      rowOfTwo(1, false);
+      render(<BaseSection />);
+      expect(screen.queryByText('baseplate.connectors.noRoom')).not.toBeInTheDocument();
+    });
+  });
+
   describe('mount-down screw holes (issue #3425)', () => {
     function enableScrews(headStyle: ScrewHeadStyle): void {
       useLayoutStore.getState().setBaseplateParams({

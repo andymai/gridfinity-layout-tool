@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countConnectorKeys, computeSeamJunctions } from './connectorKeys';
+import { countConnectorKeys, computeSeamJunctions, splitSeamsHaveNoRoom } from './connectorKeys';
 import { computeBaseplateTiling } from './splitPlanner';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 
@@ -321,5 +321,34 @@ describe('shaped-plate seam gating (#3163)', () => {
       .map((j) => j.yMm)
       .sort((a, b) => a - b);
     expect(verticalSeam).toEqual([-126, -84, -42, 42, 84]);
+  });
+});
+
+describe('splitSeamsHaveNoRoom', () => {
+  const tilingFor = (overrides: Partial<ResolvedBaseplateParams>) =>
+    computeBaseplateTiling(makeParams({ connectorNubs: true, ...overrides }), 256);
+
+  it('is true when every seam is one cell long', () => {
+    const tiling = tilingFor({ width: 12, depth: 1 });
+    expect(tiling.isSplit).toBe(true);
+    expect(splitSeamsHaveNoRoom(tiling)).toBe(true);
+  });
+
+  it('is true when every seam is a half cell long', () => {
+    expect(splitSeamsHaveNoRoom(tilingFor({ width: 12, depth: 0.5 }))).toBe(true);
+  });
+
+  it('is false once a seam is two cells long', () => {
+    expect(splitSeamsHaveNoRoom(tilingFor({ width: 12, depth: 2 }))).toBe(false);
+  });
+
+  it('is false when a seam is one and a half cells long', () => {
+    expect(splitSeamsHaveNoRoom(tilingFor({ width: 12, depth: 1.5 }))).toBe(false);
+  });
+
+  it('is false when the plate is not split', () => {
+    const tiling = tilingFor({ width: 4, depth: 1 });
+    expect(tiling.isSplit).toBe(false);
+    expect(splitSeamsHaveNoRoom(tiling)).toBe(false);
   });
 });

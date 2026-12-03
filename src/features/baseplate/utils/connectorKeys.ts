@@ -60,6 +60,31 @@ export function interiorBoundaryOffsetsMm(
   return offsets;
 }
 
+/**
+ * True when the plate is split and no join seam is long enough for a
+ * connector. Every style cuts on a cell boundary inside the seam, so a seam one
+ * cell long or shorter gets none and the pieces sit loose. Ignores the shaped
+ * plate's connector filter, so it names the seam length alone.
+ */
+export function splitSeamsHaveNoRoom(tiling: BaseplateTiling): boolean {
+  let seams = 0;
+  for (const piece of tiling.pieces) {
+    if (piece.edges.right === 'join') {
+      seams += 1;
+      if (interiorBoundaryOffsetsMm(piece.depthUnits, 1, piece.fractionalEdgeY).length > 0) {
+        return false;
+      }
+    }
+    if (piece.edges.back === 'join') {
+      seams += 1;
+      if (interiorBoundaryOffsetsMm(piece.widthUnits, 1, piece.fractionalEdgeX).length > 0) {
+        return false;
+      }
+    }
+  }
+  return seams > 0;
+}
+
 /** Styles that ship a separate part seated at every seam junction. */
 function hasSeatedConnector(params: ResolvedBaseplateParams): boolean {
   return (

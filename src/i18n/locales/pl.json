@@ -132,6 +132,7 @@
   "baseplate.connectorStyle.snapClip": "Zatrzask",
   "baseplate.connectors.label": "Łączniki",
   "baseplate.connectors.none": "Brak",
+  "baseplate.connectors.noRoom": "Te szwy są za krótkie na łącznik. Szew musi mieć więcej niż jedną komórkę.",
   "baseplate.connectors.snapClipNoStack": "Nie można sztaplować pionowo",
   "baseplate.connectors.snapClipTooThin": "Niskoprofilowa płyta jest za cienka na zatrzaski. Włącz magnesy lub litą podłogę.",
   "baseplate.cornerRadius": "Promień narożnika",

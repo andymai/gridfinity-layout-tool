@@ -126,6 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
+  "baseplate.connectors.noRoom": "Disse skjøtene er for korte for en kobling. En skjøt må være lengre enn én celle.",
   "baseplate.connectors.snapClipNoStack": "Kan ikke stables vertikalt",
   "baseplate.connectors.snapClipTooThin": "En lavprofilplate er for tynn for klips. Slå på magneter eller massiv bunn.",
   "baseplate.cornerRadius": "Hjørneradius",

@@ -126,6 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
+  "baseplate.connectors.noRoom": "De här fogarna är för korta för en koppling. En fog behöver mer än en cell.",
   "baseplate.connectors.snapClipNoStack": "Kan inte staplas vertikalt",
   "baseplate.connectors.snapClipTooThin": "En lågprofilplatta är för tunn för clips. Slå på magneter eller massiv botten.",
   "baseplate.cornerRadius": "Hörnradie",

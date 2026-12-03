@@ -126,6 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
+  "baseplate.connectors.noRoom": "Ces jointures sont trop courtes pour un connecteur. Il leur faut plus d'une cellule.",
   "baseplate.connectors.snapClipNoStack": "Empilage vertical impossible",
   "baseplate.connectors.snapClipTooThin": "Une plaque à profil bas est trop fine pour les clips. Activez les aimants ou un fond plein.",
   "baseplate.cornerRadius": "Rayon de coin",
