@@ -41,7 +41,7 @@ describe('constants', () => {
       for (const below of [
         topPocket,
         RENDER_ORDER.GROUP_STROKE,
-        RENDER_ORDER.LEAN_OPENING,
+        RENDER_ORDER.OPENING,
         RENDER_ORDER.OFF_BOARD,
         RENDER_ORDER.SMART_GUIDES,
       ]) {

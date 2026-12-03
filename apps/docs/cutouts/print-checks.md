@@ -108,7 +108,7 @@ A repeat can't get finger access, because each copy needs its own. Use <Ui k="bi
 
 Move the cutouts apart. Or, on one of them, lower <Ui k="binDesigner.cutouts.clearance" /> or the size of the <Ui k="binDesigner.cutouts.entryProfile" />.
 
-The board shows the outline that you drew. The checks measure the cutout as the Layout Tool cuts it, and clearance and the entry edge both make it wider at the top. So two cutouts can meet at the top surface with a gap between their outlines.
+The board shows the outline that you drew. The checks measure the cutout as the Layout Tool cuts it, and clearance and the entry edge both make it wider at the top. So two cutouts can meet at the top surface with a gap between their outlines. On a cutout with an entry edge, a dashed line shows the hole at the top surface. Look for dashed lines that touch.
 
 ### A cutout breaks through the wall or sits under the lip
 

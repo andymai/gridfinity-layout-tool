@@ -1,0 +1,121 @@
+import type { Cutout } from '@/features/bin-designer/types';
+import { DEFAULT_GROUP_OP, resolveCutoutLeanDeg } from '@/features/bin-designer/types';
+import { mergeCutoutUpdate } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
+import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
+import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
+import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import { resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
+import { rotateAbout } from '@/shared/utils/cutoutOutline';
+import { surfaceOpening } from '@/shared/utils/leanedOpening';
+import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
+import type { PreviewMap } from './cutoutInteractionTypes';
+import { dilateRings } from './roundDilation';
+
+interface Point2D {
+  readonly x: number;
+  readonly y: number;
+}
+
+export interface PlacedSurfaceOpening {
+  readonly key: string;
+  readonly ring: readonly Point2D[];
+}
+
+type MeshAssets = Readonly<Record<string, MeshAssetEntry>>;
+
+/** Grown silhouettes by outline set, then by growth: a drag only moves them. */
+const dilated = new WeakMap<MeshOutlinePoint[][], Map<number, MultiPolygon | null>>();
+
+/** A silhouette grown round by `by`, in the asset's own frame. */
+function dilateSilhouette(outlines: MeshOutlinePoint[][], by: number): MultiPolygon | null {
+  const byGrowth = dilated.get(outlines) ?? new Map<number, MultiPolygon | null>();
+  dilated.set(outlines, byGrowth);
+  if (!byGrowth.has(by)) byGrowth.set(by, dilateRings(outlines, by));
+  return byGrowth.get(by) ?? null;
+}
+
+/**
+ * A mesh imprint's hole in the surface: its silhouette grown round by the
+ * clearance and the entry edge, as `pocketChecks` reads it. Null while the
+ * mesh file has not reached this device.
+ */
+function meshOpening(c: Cutout, asset: MeshAssetEntry | undefined): MultiPolygon | null {
+  const outlines = meshAssetOutlines(asset);
+  if (!asset || !outlines) return null;
+  const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entryChamferWidth(c));
+  if (!grown) return null;
+  const cx = c.x + c.width / 2;
+  const cy = c.y + c.depth / 2;
+  const hx = asset.sizeMm.x / 2;
+  const hy = asset.sizeMm.y / 2;
+  return grown.map((polygon) =>
+    polygon.map((ring) =>
+      ring.map(([x, y]) => rotateAbout(cx + x - hx, cy + y - hy, cx, cy, c.rotation))
+    )
+  );
+}
+
+/**
+ * Every ring of the hole a pocket leaves in the surface wherever the drawn
+ * shape does not show it: a pocket that leans, or one whose entry edge flares
+ * its rim. One set per repeat copy. A group's members combine by the group's
+ * own boolean first, so a group with such a member shows the group's hole, not
+ * each member's. A mesh imprint is cut outside group booleans, so it always
+ * shows its own.
+ */
+export function placeSurfaceOpenings(
+  cutouts: readonly Cutout[],
+  preview: PreviewMap,
+  frame: CutoutDepthFrame,
+  meshAssets?: MeshAssets
+): PlacedSurfaceOpening[] {
+  const live = cutouts
+    .map((c) => {
+      const patch = preview.get(c.id);
+      return patch ? mergeCutoutUpdate(c, patch) : c;
+    })
+    .filter((c) => c.hidden !== true);
+  // The worker clamps the depth to the fill before it turns the cutter.
+  const depthOf = (c: Cutout): number => Math.min(resolveCutoutDepth(c, frame), frame.fillDepthMm);
+  const widens = (c: Cutout): boolean =>
+    resolveCutoutLeanDeg(c) !== 0 ||
+    entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
+  const openingOf = (c: Cutout): MultiPolygon | null =>
+    c.shape === 'mesh'
+      ? meshOpening(c, c.meshId === undefined ? undefined : meshAssets?.[c.meshId])
+      : surfaceOpening(c, depthOf(c));
+
+  const placed: PlacedSurfaceOpening[] = [];
+  const add = (key: string, region: MultiPolygon | null): void => {
+    region?.forEach((polygon, i) =>
+      polygon.forEach((ring, j) =>
+        placed.push({ key: `${key}:${i}:${j}`, ring: ring.map(([x, y]) => ({ x, y })) })
+      )
+    );
+  };
+
+  const groups = new Map<string, Cutout[]>();
+  for (const c of live) {
+    if (c.groupId !== null && c.shape !== 'mesh') {
+      groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+      continue;
+    }
+    if (!widens(c)) continue;
+    for (const copy of c.array ? expandCutoutArray(c) : [c]) add(copy.id, openingOf(copy));
+  }
+  for (const [groupId, members] of groups) {
+    if (!members.some(widens)) continue;
+    expandCutoutGroup(members).forEach((copy, k) => {
+      const polygons = copy.flatMap((m) => {
+        const polygon = surfaceOpening(m, depthOf(m));
+        return polygon ? [{ cutout: m, polygon }] : [];
+      });
+      add(
+        `${groupId}:${k}`,
+        combineGroupPolygons(polygons, members[0].groupOp ?? DEFAULT_GROUP_OP)
+      );
+    });
+  }
+  return placed;
+}

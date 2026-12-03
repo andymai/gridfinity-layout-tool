@@ -1,26 +1,29 @@
 import { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { Cutout } from '@/features/bin-designer/types';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { useLoadedMeshAssets } from '@/shared/hooks/useMeshOutlines';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { PreviewMap } from '../cutoutInteractionTypes';
-import { placeLeanOpenings } from '../leanOpening';
-import { LEAN_OPENING_COLOR, RENDER_ORDER } from './constants';
+import { placeSurfaceOpenings } from '../surfaceOpenings';
+import { OPENING_COLOR, RENDER_ORDER } from './constants';
 
-interface LeanOpenings3DProps {
+interface SurfaceOpenings3DProps {
   readonly cutouts: readonly Cutout[];
   readonly preview: PreviewMap;
   readonly frame: CutoutDepthFrame;
 }
 
-export function LeanOpenings3D({ cutouts, preview, frame }: LeanOpenings3DProps) {
+export function SurfaceOpenings3D({ cutouts, preview, frame }: SurfaceOpenings3DProps) {
+  const meshAssets = useLoadedMeshAssets(useDesignerStore((s) => s.params.meshAssets));
   const openings = useMemo(
-    () => placeLeanOpenings(cutouts, preview, frame),
-    [cutouts, preview, frame]
+    () => placeSurfaceOpenings(cutouts, preview, frame, meshAssets),
+    [cutouts, preview, frame, meshAssets]
   );
   return (
     <>
       {openings.map((o) => (
-        <OpeningOutline key={`lean-${o.key}`} ring={o.ring} />
+        <OpeningOutline key={`opening-${o.key}`} ring={o.ring} />
       ))}
     </>
   );
@@ -31,7 +34,7 @@ function OpeningOutline({ ring }: { ring: readonly { x: number; y: number }[] })
     const points = [...ring, ring[0]].map((p) => new THREE.Vector3(p.x, p.y, 0.06));
     const geometry = new THREE.BufferGeometry().setFromPoints(points);
     const material = new THREE.LineDashedMaterial({
-      color: new THREE.Color(LEAN_OPENING_COLOR),
+      color: new THREE.Color(OPENING_COLOR),
       transparent: true,
       opacity: 0.9,
       depthTest: false,
@@ -41,7 +44,7 @@ function OpeningOutline({ ring }: { ring: readonly { x: number; y: number }[] })
     const obj = new THREE.Line(geometry, material);
     // A dashed material draws solid until the line distances exist.
     obj.computeLineDistances();
-    obj.renderOrder = RENDER_ORDER.LEAN_OPENING;
+    obj.renderOrder = RENDER_ORDER.OPENING;
     return obj;
   }, [ring]);
 
