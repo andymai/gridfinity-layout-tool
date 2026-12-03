@@ -81,6 +81,8 @@ Pick a style, and more settings appear:
 
 A <Ui k="baseplate.connectorStyle.snapClip" /> needs a plate that is tall enough. A low-profile plate without magnet holes or a solid floor is too thin for clips. Snap clips also don't work with <Ui k="baseplate.stackPrint.enable" />.
 
+A connector sits on the line between two cells, so a seam needs two or more cells along it. A plate that is one cell deep has seams of one cell. The panel then tells you that no connector fits, and the pieces sit loose.
+
 With a <Ui k="settings.nozzleSize" /> above 0.4 mm, the Layout Tool makes the connectors bigger, so that your nozzle can print them.
 
 ### Test the fit first
