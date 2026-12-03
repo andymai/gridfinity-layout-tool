@@ -7,7 +7,7 @@ import {
   toArrangeUnits,
 } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutGroups';
 import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
-import { translateCutoutPreview } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
+import { applyCutoutPreview } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
 import {
   centerInBin,
@@ -60,7 +60,7 @@ type Placed = Readonly<Record<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation
 /** Whether every copy that shows stands on the floor of the bin at `size`, packed as placed. */
 function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
   const cutouts = params.cutouts.map((c) =>
-    c.id in placed ? translateCutoutPreview(c, placed[c.id]) : c
+    c.id in placed ? applyCutoutPreview(c, placed[c.id]) : c
   );
   const board = binBoard({ ...params, ...size, cutouts });
   return !copiesOf(cutouts, true).some((copy) => isCutoutOffBoard(copy.cutout, board));
@@ -154,7 +154,7 @@ function fromOrigin(cutouts: readonly Cutout[]): readonly Cutout[] {
   const dx = Math.max(0, -Math.min(...bounds.map((b) => b.minX)));
   const dy = Math.max(0, -Math.min(...bounds.map((b) => b.minY)));
   if (dx === 0 && dy === 0) return cutouts;
-  return cutouts.map((c) => translateCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
+  return cutouts.map((c) => applyCutoutPreview(c, { x: c.x + dx, y: c.y + dy }));
 }
 
 /** Whether the floor holds the pockets' span, every copy of a repeat with them. */

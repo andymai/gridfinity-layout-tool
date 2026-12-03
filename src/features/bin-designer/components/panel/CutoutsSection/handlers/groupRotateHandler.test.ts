@@ -119,3 +119,46 @@ describe('handleGroupRotateMove', () => {
     expect(a?.rotation).toBeCloseTo(b?.rotation ?? -1);
   });
 });
+
+describe('handleGroupRotateMove polygon-mask rejection', () => {
+  // 2×2 mask, top-right cell empty: the notch is x ≥ 50, y ≥ 50.
+  const L_MASK: BinBounds = {
+    binWidth: 100,
+    binDepth: 100,
+    cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+    maskCellSize: { cellMmX: 50, cellMmY: 50 },
+  };
+
+  const squarePath = (x: number, y: number, size: number) =>
+    [
+      { x, y },
+      { x: x + size, y },
+      { x: x + size, y: y + size },
+      { x, y: y + size },
+    ].map((p) => ({ ...p, handleIn: null, handleOut: null, symmetric: false }));
+
+  it('stops a path member that the turn would carry into the notch', () => {
+    const member = makeCutout({
+      id: 'p',
+      shape: 'path',
+      x: 5,
+      y: 60,
+      width: 20,
+      depth: 20,
+      path: squarePath(5, 60, 20),
+    });
+    const setters = capture();
+
+    // A quarter turn clockwise about (50, 50) carries the member to x 60..80, y 75..95.
+    handleGroupRotateMove(
+      makeMode([member], { x: 50, y: 50 }),
+      { mmX: 50, mmY: 0 },
+      [member],
+      L_MASK,
+      PAST_DEAD_ZONE,
+      setters
+    );
+
+    expect(setters.setPreview).not.toHaveBeenCalled();
+  });
+});

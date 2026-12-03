@@ -280,6 +280,40 @@ describe('useCutoutInteraction', () => {
       expect(onUpdate).toHaveBeenCalledWith('tall', expect.objectContaining({ y: 4.5 }));
     });
 
+    // The store carries a path's absolute points with its box on commit, so the
+    // fit has to be tested on the moved outline.
+    it('stops a nudge that would push a path into a notch of the board', () => {
+      const square = [
+        { x: 30, y: 60 },
+        { x: 50, y: 60 },
+        { x: 50, y: 80 },
+        { x: 30, y: 80 },
+      ].map((p) => ({ ...p, handleIn: null, handleOut: null, symmetric: false }));
+      const path = createCutout('p', {
+        shape: 'path',
+        x: 30,
+        y: 60,
+        width: 20,
+        depth: 20,
+        path: square,
+      });
+      const { result } = renderHook(() =>
+        useCutoutInteraction({
+          ...defaultOpts,
+          cutouts: [path],
+          cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+          maskCellSize: { cellMmX: 50, cellMmY: 50 },
+        })
+      );
+      act(() => result.current.selectCutout('p', false));
+
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      });
+
+      expect(onUpdate).not.toHaveBeenCalled();
+    });
+
     it('nudges selected up on ArrowUp (increases model Y)', () => {
       const { result } = renderHook(() => useCutoutInteraction(defaultOpts));
       act(() => result.current.selectCutout('a', false));

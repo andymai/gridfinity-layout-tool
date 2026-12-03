@@ -29,7 +29,7 @@ import {
 import { autoArrangeCutouts } from '../autoArrange';
 import { getPathBounds } from '../pathGeometry';
 import { minAreaTurn } from '../minAreaTurn';
-import { translateCutoutPreview } from '../cutoutHelpers';
+import { applyCutoutPreview } from '../cutoutHelpers';
 import { getCutoutOutline } from '../cutoutOutline';
 import { cutsAsDrawn } from '../handlers/pathRings';
 import { MIN_MATERIAL_MM } from '../pocketChecks';
@@ -136,7 +136,7 @@ function packed(clusters: readonly Cutout[][], width: number): Cutout[] {
   const byId = new Map(clusters.flat().map((c) => [c.id, c]));
   return tagged.map((c) => {
     const original = byId.get(c.id) ?? c;
-    return c.id in placements ? translateCutoutPreview(original, placements[c.id]) : original;
+    return c.id in placements ? applyCutoutPreview(original, placements[c.id]) : original;
   });
 }
 

@@ -25,7 +25,7 @@ import {
   flipSelectionVertical,
 } from './geometry';
 import { rectFitsInMask, cutoutFitsInMask } from './maskFit';
-import { translateCutoutPreview } from './cutoutHelpers';
+import { applyCutoutPreview } from './cutoutHelpers';
 import { mergeCutoutUpdate } from '../../../store/slices/cutoutSliceHelpers';
 import { getCutoutOutline } from './cutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
@@ -85,7 +85,7 @@ describe('geometry', () => {
         30
       );
       const range = boardPositionRange(tri, 100, 80);
-      const at = (x: number, y: number) => outlineBounds(translateCutoutPreview(tri, { x, y }));
+      const at = (x: number, y: number) => outlineBounds(applyCutoutPreview(tri, { x, y }));
       expect(at(range.minX, range.minY).minX).toBeCloseTo(0, 9);
       expect(at(range.minX, range.minY).minY).toBeCloseTo(0, 9);
       expect(at(range.maxX, range.maxY).maxX).toBeCloseTo(100, 9);

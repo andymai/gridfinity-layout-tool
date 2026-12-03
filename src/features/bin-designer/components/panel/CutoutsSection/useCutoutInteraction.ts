@@ -19,6 +19,7 @@ import {
   unitSelectionIds,
 } from '@/features/bin-designer/utils/cutoutHierarchy';
 import { boardPositionRange, clampToBoardAxis, snapToGrid, type AlignmentGuide } from './geometry';
+import { applyCutoutPreview } from './cutoutHelpers';
 import { cutoutFitsInMask } from './maskFit';
 import { reportPointEdits } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
@@ -248,7 +249,7 @@ export function useCutoutInteraction({
         for (const [id, patch] of updates) {
           const orig = cutouts.find((c) => c.id === id);
           if (!orig) continue;
-          const candidate = { ...orig, ...patch };
+          const candidate = applyCutoutPreview(orig, patch);
           if (!cutoutFitsInMask(candidate, cellMask, maskCellSize, meshAssets)) return;
         }
       }

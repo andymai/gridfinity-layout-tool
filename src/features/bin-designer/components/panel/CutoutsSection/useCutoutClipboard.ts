@@ -18,12 +18,7 @@ import { useSettingsStore } from '@/core/store';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { cutoutFitsInMask } from './maskFit';
-import {
-  addClonedCutouts,
-  clampedOffset,
-  clampedDelta,
-  translateCutoutPreview,
-} from './cutoutHelpers';
+import { addClonedCutouts, clampedOffset, clampedDelta, applyCutoutPreview } from './cutoutHelpers';
 import { PASTE_OFFSET } from './cutoutInteractionTypes';
 import { trackEvent } from '@/shared/analytics/posthog';
 
@@ -134,7 +129,7 @@ export function useCutoutClipboard({
             const pos = clampedOffset(orig, offset, binWidth, binDepth);
             // The copy as it lands, a path's points and islands moved with its box.
             return cutoutFitsInMask(
-              translateCutoutPreview(orig, pos),
+              applyCutoutPreview(orig, pos),
               cellMask,
               maskCellSize,
               meshAssets
@@ -198,7 +193,7 @@ export function useCutoutClipboard({
             const pos = clampedDelta(orig, dx, dy, binWidth, binDepth);
             // The copy as it lands, a path's points and islands moved with its box.
             return cutoutFitsInMask(
-              translateCutoutPreview(orig, pos),
+              applyCutoutPreview(orig, pos),
               cellMask,
               maskCellSize,
               meshAssets

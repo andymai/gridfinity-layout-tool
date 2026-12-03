@@ -299,3 +299,73 @@ describe('handleResizeMove on a turned shape', () => {
     expect(widthFor(diamond)).toBeGreaterThan(widthFor({ ...diamond, shape: 'rectangle' }) + 1);
   });
 });
+
+describe('handleResizeMove polygon-mask rejection', () => {
+  // 2×2 mask, top-right cell empty: the notch is x ≥ 50, y ≥ 50.
+  const L_MASK: BinBounds = {
+    binWidth: 100,
+    binDepth: 100,
+    cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+    maskCellSize: { cellMmX: 50, cellMmY: 50 },
+  };
+
+  const squarePath = (x: number, y: number, size: number) =>
+    [
+      { x, y },
+      { x: x + size, y },
+      { x: x + size, y: y + size },
+      { x, y: y + size },
+    ].map((p) => ({ ...p, handleIn: null, handleOut: null, symmetric: false }));
+
+  // The store scales a path's absolute points to the new box on commit, so the
+  // fit has to be tested on the scaled outline.
+  it('stops a path cutout from growing into the notch', () => {
+    const cutout = makeCutout({
+      shape: 'path',
+      x: 5,
+      y: 5,
+      width: 20,
+      depth: 20,
+      path: squarePath(5, 5, 20),
+    });
+    const setters = makeSetters();
+
+    handleResizeMove(
+      makeMode({ x: 5, y: 5, width: 20, depth: 20 }, 'ne'),
+      { mmX: 70, mmY: 70, shiftKey: false, altKey: false },
+      [cutout],
+      L_MASK,
+      noopSnap,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      NO_SHAPE_SNAP
+    );
+
+    expect(setters.setPreview).not.toHaveBeenCalled();
+  });
+
+  it('lets a path cutout grow while it stays on filled cells', () => {
+    const cutout = makeCutout({
+      shape: 'path',
+      x: 5,
+      y: 5,
+      width: 20,
+      depth: 20,
+      path: squarePath(5, 5, 20),
+    });
+    const setters = makeSetters();
+
+    handleResizeMove(
+      makeMode({ x: 5, y: 5, width: 20, depth: 20 }, 'ne'),
+      { mmX: 45, mmY: 45, shiftKey: false, altKey: false },
+      [cutout],
+      L_MASK,
+      noopSnap,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      NO_SHAPE_SNAP
+    );
+
+    expect(setters.preview?.get('c-1')).toMatchObject({ width: 40, depth: 40 });
+  });
+});

@@ -7,7 +7,7 @@ import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { ParsedCutoutSpec } from '../svgImport/types';
 import { getRotatedBounds } from '../geometryCore';
-import { translateCutoutPreview } from '../cutoutHelpers';
+import { applyCutoutPreview } from '../cutoutHelpers';
 
 // Mirrors the store contract: `addCutout` reports whether the cutout landed,
 // and the hook's returned count is what it actually stored. The parameter is
@@ -305,7 +305,7 @@ describe('useScanImport', () => {
       const { innerW, innerD } = cutoutInterior(mockParams);
       expect(mockParams.width).toBeGreaterThan(2);
       const placed = added.map((c) =>
-        getRotatedBounds(translateCutoutPreview(c, batch.get(c.id) ?? {}))
+        getRotatedBounds(applyCutoutPreview(c, batch.get(c.id) ?? {}))
       );
       for (const b of placed) {
         expect(b.minX).toBeGreaterThanOrEqual(0);

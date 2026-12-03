@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
 import { handleDragMove } from './dragHandler';
 import { getRotatedBounds, type AlignmentGuide } from '../geometry';
-import { translateCutoutPreview } from '../cutoutHelpers';
+import { applyCutoutPreview } from '../cutoutHelpers';
 import { getCutoutOutline } from '../cutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
 import type { InteractionMode } from '../useCutoutInteraction';
@@ -186,7 +186,7 @@ describe('handleDragMove rotation-aware clamping', () => {
       NO_SHAPE_SNAP
     );
 
-    const moved = translateCutoutPreview(cutout, setters.preview?.get('c-1') ?? {});
+    const moved = applyCutoutPreview(cutout, setters.preview?.get('c-1') ?? {});
     const outline = pointsBounds((getCutoutOutline(moved) ?? []).flat());
     expect(outline.minY).toBeCloseTo(0, 6);
   });

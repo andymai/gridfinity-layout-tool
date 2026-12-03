@@ -22,7 +22,7 @@ import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray
 import { DEFAULT_KNIFE_PRESET } from './knifeSlotPresets';
 import { KNIFE_SLOT_DEFAULT_CHAMFER, knifeSlotDimensions } from '@/features/bin-designer/types';
 import { translatePathPoints } from './pathGeometry';
-import { mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
+import { applyPathTransform, mapPathRings } from '@/features/bin-designer/utils/pathTransforms';
 import { boardPositionRange, clampToBoardAxis } from './geometryCore';
 // Re-exported: the implementation moved to `shared/` so the variant resolver can
 // reach it, and every existing caller keeps importing it from here.
@@ -74,15 +74,12 @@ export function translateCutout(cutout: Cutout, dx: number, dy: number): Cutout 
 }
 
 /**
- * Apply a transform preview patch, moving a path cutout's vertices in lockstep
- * with its x/y. Mirrors what the drag commit writes to the store, so validators
- * run against the geometry the commit will actually produce rather than against
- * the position the cutout is leaving.
+ * Apply a transform preview patch the way the store commits it: a path's
+ * absolute vertices, islands included, move and scale with its box. Validators
+ * then test the geometry the commit produces, not the one the cutout leaves.
  */
-export function translateCutoutPreview(cutout: Cutout, patch: Partial<Cutout>): Cutout {
-  const dx = (patch.x ?? cutout.x) - cutout.x;
-  const dy = (patch.y ?? cutout.y) - cutout.y;
-  return { ...translateCutout(cutout, dx, dy), ...patch };
+export function applyCutoutPreview(cutout: Cutout, patch: Partial<Cutout>): Cutout {
+  return { ...cutout, ...patch, ...applyPathTransform(cutout, patch) };
 }
 
 /** Clamp a position so the cutout stays within bin bounds (both lower and upper). */

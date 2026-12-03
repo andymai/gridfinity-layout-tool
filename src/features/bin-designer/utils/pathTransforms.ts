@@ -4,7 +4,7 @@
  * it without crossing the one-way `components → store` layer boundary.
  */
 
-import type { PathPoint } from '@/features/bin-designer/types';
+import type { Cutout, PathPoint } from '@/features/bin-designer/types';
 
 /** Scale all path points (and their bezier handles) proportionally around an origin. */
 export function scalePathPoints(
@@ -45,4 +45,29 @@ export function mapPathRings(
     ...(c.path ? { path: move(c.path) } : {}),
     ...(c.holes ? { holes: c.holes.map(move) } : {}),
   };
+}
+
+// Points are absolute, handles are relative — scale around the old origin
+// first so the bounds end up flush with the new x/y, then translate. Islands
+// go the same way as the outline they sit in.
+export function applyPathTransform(
+  c: Cutout,
+  updates: Partial<Cutout>
+): Pick<Cutout, 'path' | 'holes'> | undefined {
+  if (!c.path || c.path.length === 0 || updates.path) return undefined;
+  const newX = updates.x ?? c.x;
+  const newY = updates.y ?? c.y;
+  const newW = updates.width ?? c.width;
+  const newD = updates.depth ?? c.depth;
+  const scaleX = c.width !== 0 ? newW / c.width : 1;
+  const scaleY = c.depth !== 0 ? newD / c.depth : 1;
+  const scaled = scaleX !== 1 || scaleY !== 1;
+  const dx = newX - c.x;
+  const dy = newY - c.y;
+  const translated = dx !== 0 || dy !== 0;
+  if (!scaled && !translated) return undefined;
+  return mapPathRings(c, (ring) => {
+    const scaledPoints = scaled ? scalePathPoints(ring, scaleX, scaleY, c.x, c.y) : ring;
+    return translated ? translatePathPoints(scaledPoints, dx, dy) : [...scaledPoints];
+  });
 }

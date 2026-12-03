@@ -3,7 +3,7 @@ import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { isPartialMask, type CellMask } from '@/shared/utils/cellMask';
 import { autoArrangeCutouts, type ArrangedPlacement } from './autoArrange';
 import { computeGrowToFit } from './growBinToFit';
-import { translateCutoutPreview } from './cutoutHelpers';
+import { applyCutoutPreview } from './cutoutHelpers';
 import type { Bounds } from './geometryCore';
 import { getOffBoardCutoutIds, type CutoutBoard } from './offBoardCutouts';
 
@@ -75,7 +75,7 @@ export function packIntoBin(
     });
     if (attempt === MAX_GROWS) return { size, placements };
     const packed = params.cutouts.map((c) =>
-      c.id in placements ? translateCutoutPreview(c, placements[c.id]) : c
+      c.id in placements ? applyCutoutPreview(c, placements[c.id]) : c
     );
     const grown = computeGrowToFit(sized, packed, halfGridMode);
     if (!grown) return { size, placements };

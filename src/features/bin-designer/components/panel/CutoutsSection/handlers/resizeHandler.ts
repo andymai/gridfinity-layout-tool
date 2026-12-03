@@ -16,6 +16,7 @@ import {
   nearestTarget,
   MIN_CUTOUT_SIZE,
 } from '../geometry';
+import { applyCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
 import type { InteractionMode } from '../useCutoutInteraction';
 import type {
@@ -124,7 +125,7 @@ export function handleResizeMove(
 
   // Polygon mask: hard-reject resizes that would overhang the polygon.
   if (bounds.cellMask && bounds.maskCellSize) {
-    const candidate = { ...cutout, ...nextPatch } as Cutout;
+    const candidate = applyCutoutPreview(cutout, nextPatch);
     if (!cutoutFitsInMask(candidate, bounds.cellMask, bounds.maskCellSize, bounds.meshAssets)) {
       return;
     }

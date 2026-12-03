@@ -757,8 +757,8 @@ estimates), and the source file name.
     never clips in the generated mesh. `mesh` cutouts need their stored
     silhouette, which is why `meshAssets` is threaded to every mask check;
     without it a mesh imprint falls back to its footprint rectangle. Any new
-    caller building a _candidate_ cutout from a drag patch must move path
-    vertices with x/y (`translateCutoutPreview`), or the outline is validated
+    caller building a _candidate_ cutout from a preview patch must carry path
+    vertices with the box (`applyCutoutPreview`), or the outline is validated
     where the cutout used to be.
 
 23. **Wall taper is stored rim-anchored but authored base-anchored** — the taper lives on `OverhangConfig.taper` (per-side inset from the rim, chamfer or fillet, shared band height). **What is stored is not what the panel shows**: `OverhangConfig.overhang` is the width at the rim and `taper` the inset back down, while `OverhangSection` presents the drawer-measurable view (`base` fills the flat gap, `flare` adds width above it), deriving `base = overhang - taper` on read and writing back `overhang = base + flare`, `taper = flare`. Any new control must write **both** fields in one `paramSlice.updateOverhang` call or it silently moves the base the user set. `resolveOverhang` reads `params.overhang.taper`; only an _enabled_ taper is subtracted, which is why toggling either way rewrites the four overhang sides. Flare does not require overhang on a side: `resolveTaper`'s `clamp(taper, overhang)` reads as "the base never drops below nominal". Composes with overhang feet, which `buildOverhangFeet` frames from `overhangBaseSides` rather than the stored rim values, as must anything else sitting under the bin.
