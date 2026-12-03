@@ -1,0 +1,83 @@
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_c675aa2ff53674 109-110
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_e9b1a7e806ea4a 30
+src/agent/reader/cutoutChanges.test.ts
+  s_be889b4b0a110f::t_7345cdc3747112 257-263
+src/agent/reader/cutoutChanges.ts
+  s_be889b4b0a110f::t_12ea002faaa794 10,196-198
+src/features/bin-designer/components/CutoutLibrary/libraryContent.test.ts
+  s_be889b4b0a110f::t_c62eab82c42478 155-162
+src/features/bin-designer/components/CutoutLibrary/libraryContent.ts
+  s_be889b4b0a110f::t_49bffdab1fe415 11,130-131,160-163
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.test.tsx
+  s_be889b4b0a110f::t_798a3d2aeb3b9d 108-125
+src/features/bin-designer/components/panel/CutoutsSection/CutoutDepthControl.tsx
+  s_3c59e95a981c35::t_0e614579632ba1 10-14,68-69,101
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_be889b4b0a110f::t_8be98f73025f3e 93-97
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_3c59e95a981c35::t_bb8dcd2e542d32 6,91-92
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.test.tsx
+  s_be889b4b0a110f::t_d15ec2fd73c725 7-13,160-177
+src/features/bin-designer/components/preview/GhostCutouts/GhostCutouts.tsx
+  s_be889b4b0a110f::t_51961cdba0c0a6 24,115-118
+src/features/bin-designer/types/cutout.ts
+  s_be889b4b0a110f::t_edce9d9f63f71d 245-251
+src/features/bin-designer/types/index.ts
+  s_be889b4b0a110f::t_d6e0bb141b7009 284
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
+  s_e620ea7d6bc444::t_44eb8cb5d563fc 3-4,13-14
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_e620ea7d6bc444::t_5cc6cd63c9c48a 117,1016,1073,1257,1425
+src/features/generation/worker/generators/scenarios/cutoutLean.ts
+  s_be889b4b0a110f::t_4ad83d8180d303 5,136-162,419-442
+src/shared/generation/meshPersistence.ts
+  s_be889b4b0a110f::t_5574ca10a7dbe7 99-100,179
+src/shared/utils/cutoutCutPlan.test.ts
+  s_be889b4b0a110f::t_82dacee2aff69b 217-220
+src/shared/utils/cutoutCutPlan.ts
+  s_be889b4b0a110f::t_641fb8c94b6da2 11,163
+src/shared/utils/cutoutDepth.test.ts
+  s_be889b4b0a110f::t_e096687d0f058c 8,186-194,206-220
+src/shared/utils/cutoutDepth.ts
+  s_be889b4b0a110f::t_6efd095f48838e 147-159,172
+src/shared/utils/fitTestPlan.test.ts
+  s_be889b4b0a110f::t_51c03a1b619168 24,204-206,217-229
+src/shared/utils/fitTestPlan.ts
+  s_e620ea7d6bc444::t_33e855f4fffde7 215-217,224
+src/shared/utils/nestedCutoutOpenings.ts
+  s_be889b4b0a110f::t_7ef0564f8ea9e3 53,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "26d13e05d2110ed154c4cf638f8854d7cb4e94fc",
+  "prompts": {},
+  "sessions": {
+    "s_3c59e95a981c35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e620ea7d6bc444": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4740ffaf-dcda-42c9-a44c-2b540ee637d4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
