@@ -26,7 +26,7 @@ import {
   handleVertexEditPointerUp,
 } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
-import type { SpacingDrag } from './handlers/types';
+import type { SpacingDrag, SpacingResize } from './handlers/types';
 import { snapToNearestTarget, computeMeasurement } from './handlers/rulerHandler';
 import type { RulerMeasurement, SnapModel } from './handlers/rulerHandler';
 import { MIN_CUTOUT_SIZE, type AlignmentGuide } from './geometry';
@@ -127,6 +127,7 @@ export function useCutoutPointerHandlers(
   } = opts;
   const lastLineRef = useRef<RulerMeasurement | null>(null);
   const spacingDragRef = useRef<SpacingDrag | null>(null);
+  const spacingResizeRef = useRef<SpacingResize | null>(null);
   // A drag ended any way but pointer up (Escape, blur) must not be the line a
   // later click commits.
   useEffect(() => {
@@ -184,7 +185,8 @@ export function useCutoutPointerHandlers(
             snap,
             pastDeadZoneRef,
             { setPreview, setActiveGuides },
-            { zoom: zoomRef.current, snapToShapes: snapEnabled }
+            { zoom: zoomRef.current, snapToShapes: snapEnabled },
+            spacingResizeRef
           );
           break;
 

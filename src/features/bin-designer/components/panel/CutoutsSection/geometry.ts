@@ -33,6 +33,7 @@ export {
   MIN_CUTOUT_SIZE,
   calculateCutoutResize,
   constrainGroupDrag,
+  resizeAnchor,
   clampCornerRadius,
   getResizeCursor,
   type StartRect,

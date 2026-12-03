@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Gemeten vanaf",
   "binDesigner.cutouts.spacingFeatureEdge": "Buitenrand",
   "binDesigner.cutouts.spacingHoleEdge": "Gatrand",
-  "binDesigner.cutouts.spacingHint": "De printcontroles markeren een uitsparing die afstand moet houden als die dichter bij een andere uitsparing of een wand komt dan de minimale afstand. Een negatieve afstand laat haar zo ver naar binnen gaan. Als je haar sleept of met de pijltjestoetsen verschuift, stopt ze bij de minimale afstand. Houd Ctrl (Cmd op een Mac) ingedrukt om haar verder te slepen.",
+  "binDesigner.cutouts.spacingHint": "De printcontroles markeren een uitsparing die afstand moet houden als die dichter bij een andere uitsparing of een wand van een rechthoekige bak komt dan de minimale afstand. Een negatieve afstand laat haar zo ver naar binnen gaan. Als je haar sleept, van grootte verandert of met de pijltjestoetsen verschuift, stopt ze bij de minimale afstand. Houd Ctrl (Cmd op een Mac) ingedrukt om haar verder te slepen of te vergroten.",
   "binDesigner.cutouts.spacingBinDefault": "Standaard van de bin",
   "binDesigner.cutouts.spacingKeepApart": "Afstand houden",
   "binDesigner.cutouts.spacingCanOverlap": "Mag overlappen",

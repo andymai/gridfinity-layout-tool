@@ -13,11 +13,13 @@ import {
   alignmentTargets,
   calculateCutoutResize,
   guidesAt,
+  resizeAnchor,
   nearestTarget,
   MIN_CUTOUT_SIZE,
 } from '../geometry';
 import { applyCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
+import { limitResize, resizeField, type Rect } from '../spacingLimit';
 import type { InteractionMode } from '../useCutoutInteraction';
 import type {
   PointerMoveEvent,
@@ -26,6 +28,7 @@ import type {
   PreviewSetters,
   DeadZoneRef,
   GuideOptions,
+  SpacingResizeRef,
 } from './types';
 
 /** Dead zone in mm before resize starts updating preview. */
@@ -33,6 +36,27 @@ const DEAD_ZONE_MM = 0.5;
 
 /** Mode state for resizing, derived from the global InteractionMode union. */
 type ResizingMode = Extract<InteractionMode, { type: 'resizing' }>;
+
+/** The size the keep-apart rule allows this move. Ctrl or ⌘ frees the resize. */
+function limitBySpacing(
+  mode: ResizingMode,
+  event: PointerMoveEvent,
+  cutout: Cutout,
+  cutouts: readonly Cutout[],
+  bounds: BinBounds,
+  ref: SpacingResizeRef | undefined,
+  to: Rect
+): Rect {
+  if (!ref || !bounds.spacing) return to;
+  if (ref.current?.mode !== mode) {
+    const field = resizeField(cutouts, mode.cutoutId, bounds.spacing);
+    ref.current = { mode, field, last: mode.startRect };
+  }
+  const { field, last } = ref.current;
+  if (!field || event.noSnap === true) return to;
+  const place = resizeAnchor(mode.startRect, mode.handle, cutout.rotation, event.altKey === true);
+  return limitResize(field, last, to, place, event.shiftKey === true);
+}
 
 /**
  * Compute resize preview for the target cutout.
@@ -45,7 +69,8 @@ export function handleResizeMove(
   snap: SnapFn,
   deadZoneRef: DeadZoneRef,
   setters: Pick<PreviewSetters, 'setPreview' | 'setActiveGuides'>,
-  guides: GuideOptions
+  guides: GuideOptions,
+  spacingRef?: SpacingResizeRef
 ): void {
   // Dead zone check
   if (!deadZoneRef.current) {
@@ -108,7 +133,7 @@ export function handleResizeMove(
   // snappedW, producing a cutout whose AABB exits the bin.
   const snappedX = Math.max(0, Math.min(snapX(resized.x), bounds.binWidth - MIN_CUTOUT_SIZE));
   const snappedY = Math.max(0, Math.min(snapY(resized.y), bounds.binDepth - MIN_CUTOUT_SIZE));
-  const nextPatch = upright
+  const sized = upright
     ? {
         x: snappedX,
         y: snappedY,
@@ -122,6 +147,7 @@ export function handleResizeMove(
         ),
       }
     : resized;
+  const nextPatch = limitBySpacing(mode, event, cutout, cutouts, bounds, spacingRef, sized);
 
   // Polygon mask: hard-reject resizes that would overhang the polygon.
   if (bounds.cellMask && bounds.maskCellSize) {
@@ -131,6 +157,7 @@ export function handleResizeMove(
     }
   }
 
+  if (spacingRef?.current) spacingRef.current = { ...spacingRef.current, last: nextPatch };
   setters.setPreview(new Map([[mode.cutoutId, nextPatch]]));
 
   if (!upright) {

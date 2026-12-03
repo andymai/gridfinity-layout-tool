@@ -34,6 +34,41 @@ export interface StartRect {
   readonly depth: number;
 }
 
+// Where an edge sits once a side takes a new size: the dragged edge moves,
+// the far one stays, and an Alt resize or a centred Shift side grows both.
+const keepEdge = (
+  lo: number,
+  size: number,
+  next: number,
+  low: boolean,
+  high: boolean,
+  mirrored: boolean
+): number => (mirrored || low === high ? lo + (size - next) / 2 : low ? lo + size - next : lo);
+
+/**
+ * The box a handle gives a shape at each size. A shape turns about its own
+ * centre, so a new size moves its edges unless the centre moves with it: the
+ * edges are sized in the turned frame, and turning the new centre back keeps
+ * the edge that does not move still.
+ */
+export function resizeAnchor(
+  start: StartRect,
+  handle: ResizeHandle,
+  rotation = 0,
+  mirrored = false
+): (width: number, depth: number) => StartRect {
+  const cx = start.x + start.width / 2;
+  const cy = start.y + start.depth / 2;
+  const [w, e, s, n] = ['w', 'e', 's', 'n'].map((side) => handle.includes(side));
+  return (width, depth) => {
+    const lx = keepEdge(start.x, start.width, width, w, e, mirrored);
+    const ly = keepEdge(start.y, start.depth, depth, s, n, mirrored);
+    if (rotation % 360 === 0) return { x: lx, y: ly, width, depth };
+    const centre = rotatePoint(lx + width / 2, ly + depth / 2, cx, cy, -rotation);
+    return { x: centre.x - width / 2, y: centre.y - depth / 2, width, depth };
+  };
+}
+
 /**
  * Calculate new cutout dimensions from a resize handle drag.
  *
@@ -141,10 +176,8 @@ export function calculateCutoutResize(
     }
   }
 
-  // Where an edge sits once a side takes a new size: the dragged edge moves,
-  // the far one stays, and an Alt resize or a centred Shift side grows both.
   const keep = (lo: number, size: number, next: number, low: boolean, high: boolean) =>
-    altConstrain || low === high ? lo + (size - next) / 2 : low ? lo + size - next : lo;
+    keepEdge(lo, size, next, low, high, altConstrain);
 
   if (snapSize) {
     let w = Math.max(MIN_CUTOUT_SIZE, snapSize(width));
@@ -162,15 +195,7 @@ export function calculateCutoutResize(
   depth = Math.max(MIN_CUTOUT_SIZE, depth);
 
   if (rotation % 360 !== 0) {
-    // A shape turns about its own centre, so a new size moves its edges unless
-    // the centre moves with it: the edges were sized in the turned frame, so
-    // turning the new centre back keeps the edge that does not move still.
-    const place = (w: number, d: number): StartRect => {
-      const lx = keep(start.x, start.width, w, hasW, hasE);
-      const ly = keep(start.y, start.depth, d, hasS, hasN);
-      const centre = rotatePoint(lx + w / 2, ly + d / 2, cx, cy, -rotation);
-      return { x: centre.x - w / 2, y: centre.y - d / 2, width: w, depth: d };
-    };
+    const place = resizeAnchor(start, handle, rotation, altConstrain);
     // A path is measured by its outline, which a resize scales with its box.
     // The curve itself is scaled at each step: the committed path flattens
     // after its scale, and a curve flattened first samples other points.

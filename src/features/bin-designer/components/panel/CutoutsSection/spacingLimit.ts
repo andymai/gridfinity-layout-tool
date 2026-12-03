@@ -18,7 +18,7 @@ import {
   wallGap,
   type MeasuredCopy,
 } from './cutoutSpacing';
-import { translateCutout } from './cutoutHelpers';
+import { applyCutoutPreview, translateCutout } from './cutoutHelpers';
 import type { CutoutBoard } from './offBoardCutouts';
 import { interiorCornerRadius } from './pocketChecks';
 import { enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
@@ -229,8 +229,8 @@ export function clearsSpacing(field: SpacingField, by: Offset, slack?: number): 
 // the gap moves nothing rather than a few microns each time.
 const AT_GAP = 0;
 
-// A move of d changes a gap by at most d, and an overlap's width by at most 2d,
-// so a step hides no breach deeper than the step. With a gap of zero or more,
+// A step of d moves an edge by at most d, so it changes a gap by at most d, and
+// an overlap's width by at most 2d: a step hides no breach deeper than itself. With a gap of zero or more,
 // such a breach only clips a corner. A negative gap lets a cutout reach into a
 // neighbour, where a hidden breach lets it pass through one about as wide as
 // the overlap allowed, so the step there is finer.
@@ -239,25 +239,28 @@ const OVERLAP_STEP_MM = 0.1;
 // Halving a step this many times places the stop to well under a micron.
 const BISECTIONS = 12;
 
-const lerp = (a: Offset, b: Offset, t: number): Offset => ({
-  dx: a.dx + (b.dx - a.dx) * t,
-  dy: a.dy + (b.dy - a.dy) * t,
-});
+// A move or a resize is a point in a few numbers: an offset, or a rect.
+type Vec = readonly number[];
+type Clears = (at: Vec, slack?: number) => boolean;
 
-function walk(field: SpacingField, from: Offset, to: Offset): Offset {
-  const length = Math.hypot(to.dx - from.dx, to.dy - from.dy);
+const lerp = (a: Vec, b: Vec, t: number): number[] => a.map((v, i) => v + (b[i] - v) * t);
+
+const stepFor = (spacing: CutoutSpacing): number => (spacing.gapMm < 0 ? OVERLAP_STEP_MM : STEP_MM);
+
+function walk(clears: Clears, from: Vec, to: Vec, step: number, slack: number | undefined): Vec {
+  const length = Math.hypot(...from.map((v, i) => to[i] - v));
   if (length === 0) return from;
-  const steps = Math.ceil(length / (field.spacing.gapMm < 0 ? OVERLAP_STEP_MM : STEP_MM));
+  const steps = Math.ceil(length / step);
   let clear = 0;
   for (let i = 1; i <= steps; i++) {
     let blocked = i / steps;
-    if (clearsSpacing(field, lerp(from, to, blocked), AT_GAP)) {
+    if (clears(lerp(from, to, blocked), slack)) {
       clear = blocked;
       continue;
     }
     for (let j = 0; j < BISECTIONS; j++) {
       const mid = (clear + blocked) / 2;
-      if (clearsSpacing(field, lerp(from, to, mid), AT_GAP)) clear = mid;
+      if (clears(lerp(from, to, mid), slack)) clear = mid;
       else blocked = mid;
     }
     return lerp(from, to, clear);
@@ -270,17 +273,143 @@ function walk(field: SpacingField, from: Offset, to: Offset): Offset {
 const SLIDE_ROUNDS = 2;
 
 /**
- * Where a move from `from` toward `to` ends under the rule: it stops at the
- * gap, then slides along each axis toward `to`. From a spot that already
- * breaks the gap, as after a free drag, the move goes only where the gap is
- * clear, or stays.
+ * Where a change from `from` toward `to` ends under the rule: it stops at the
+ * gap, then slides along each axis toward `to`, an axis being the numbers
+ * that move together. From a spot that already breaks the gap, as after a
+ * free drag, it goes only where the gap is clear, or stays.
  */
-export function limitMove(field: SpacingField, from: Offset, to: Offset): Offset {
-  if (!clearsSpacing(field, from)) return clearsSpacing(field, to, AT_GAP) ? to : from;
-  let at = walk(field, from, to);
-  for (let round = 0; round < SLIDE_ROUNDS; round++) {
-    at = walk(field, at, { dx: to.dx, dy: at.dy });
-    at = walk(field, at, { dx: at.dx, dy: to.dy });
+function limitPath(
+  clears: Clears,
+  from: Vec,
+  to: Vec,
+  axes: readonly (readonly number[])[],
+  step: number
+): Vec {
+  if (!clears(from)) return clears(to, AT_GAP) ? to : from;
+  // A start inside the checks' slack, as a typed position can be, breaks the
+  // gap itself at every step, so it walks with the slack.
+  const slack = clears(from, AT_GAP) ? AT_GAP : undefined;
+  let at = walk(clears, from, to, step, slack);
+  for (let round = 0; round < SLIDE_ROUNDS && axes.length > 1; round++) {
+    for (const axis of axes) {
+      at = walk(
+        clears,
+        at,
+        at.map((v, i) => (axis.includes(i) ? to[i] : v)),
+        step,
+        slack
+      );
+    }
   }
   return at;
+}
+
+export function limitMove(field: SpacingField, from: Offset, to: Offset): Offset {
+  const [dx, dy] = limitPath(
+    (at, slack) => clearsSpacing(field, { dx: at[0], dy: at[1] }, slack),
+    [from.dx, from.dy],
+    [to.dx, to.dy],
+    [[0], [1]],
+    stepFor(field.spacing)
+  );
+  return { dx, dy };
+}
+
+export interface Rect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
+/** What limits one cutout as a handle resizes it. */
+export interface ResizeField {
+  readonly rule: SpacingRule;
+  readonly id: string;
+  /**
+   * The cutout and the rest of its group, measured again at each size: a
+   * shaped group cuts one opening, which the cutout's size changes.
+   */
+  readonly measured: readonly Cutout[];
+  readonly fixed: readonly MeasuredCopy[];
+  /** The cutout's box where the resize starts. */
+  readonly start: Rect;
+  /** The pairs and walls that already break the gap where the resize starts. */
+  readonly exempt: ReadonlySet<string>;
+}
+
+function resizedCopies(
+  field: Pick<ResizeField, 'rule' | 'id' | 'measured'>,
+  rect: Partial<Rect>
+): MeasuredCopy[] {
+  const { spacing, frame, meshAssets } = field.rule;
+  const cutouts = field.measured.map((c) => (c.id === field.id ? applyCutoutPreview(c, rect) : c));
+  return measureCopies(cutouts, spacing, frame, meshAssets);
+}
+
+export function resizeField(
+  cutouts: readonly Cutout[],
+  id: string,
+  rule: SpacingRule
+): ResizeField | null {
+  const cutout = cutouts.find((c) => c.id === id);
+  if (!cutout || !cutouts.some((c) => keepsApart(c, rule.spacing))) return null;
+  const measured =
+    cutout.groupId === null ? [cutout] : cutouts.filter((c) => c.groupId === cutout.groupId);
+  const ids = new Set(measured.map((c) => c.id));
+  const fixed = measureCopies(cutouts, rule.spacing, rule.frame, rule.meshAssets).filter(
+    (c) => !ids.has(c.owner)
+  );
+  const field = { rule, id, measured, fixed };
+  const start = { x: cutout.x, y: cutout.y, width: cutout.width, depth: cutout.depth };
+  return { ...field, start, exempt: new Set(breaches(rule, resizedCopies(field, {}), fixed)) };
+}
+
+const SIDES = [[0], [1]];
+const ON_PATH_MM = 1e-6;
+
+const sameRatio = (a: Rect, b: Rect): boolean =>
+  Math.abs(a.width * b.depth - a.depth * b.width) <= 1e-6 * a.width * b.depth;
+
+/**
+ * Where a resize from `from` toward `to` ends under the rule. It walks the
+ * size alone, and `place` puts each size where the handle would, so the edges
+ * that do not move stay still, on a turned cutout too. Each side slides on
+ * alone once the other stops, unless `keepAspect` holds the two together.
+ */
+export function limitResize(
+  field: ResizeField,
+  last: Rect,
+  to: Rect,
+  place: (width: number, depth: number) => Rect,
+  keepAspect = false
+): Rect {
+  // Each size is placed relative to `to`, so a target that the handler
+  // snapped or kept in the bin comes back as it is when nothing stops it.
+  const anchor = place(to.width, to.depth);
+  const rectAt = ([width, depth]: Vec): Rect => {
+    const at = place(width, depth);
+    return { x: to.x + at.x - anchor.x, y: to.y + at.y - anchor.y, width, depth };
+  };
+  const clears: Clears = (at, slack) =>
+    breaches(field.rule, resizedCopies(field, rectAt(at)), field.fixed, slack).every((k) =>
+      field.exempt.has(k)
+    );
+  const size = (r: Rect): Vec => [r.width, r.depth];
+  const onPath = (r: Rect): boolean => {
+    const at = rectAt(size(r));
+    return (
+      Math.abs(at.x - r.x) <= ON_PATH_MM &&
+      Math.abs(at.y - r.y) <= ON_PATH_MM &&
+      (!keepAspect || sameRatio(r, field.start))
+    );
+  };
+  // `last` is where the handle put the cutout on an earlier move. Alt moves
+  // the anchor and Shift sets the ratio, so once either changes, `last` is off
+  // the path that `place` gives, and its size placed there could break the gap.
+  const from = onPath(last) ? last : field.start;
+  const step = stepFor(field.rule.spacing);
+  const end = limitPath(clears, size(from), size(to), keepAspect ? [] : SIDES, step);
+  if (end[0] === to.width && end[1] === to.depth) return to;
+  return rectAt(end);
 }
