@@ -119,8 +119,13 @@ export function computePieceFingerprint(params: ResolvedBaseplateParams): string
   // Already expressed in the piece's canonical (post-rotation) frame.
   if (params.connectorFilter !== undefined) {
     const cf = params.connectorFilter;
-    const fmt = (side: 'left' | 'right' | 'front' | 'back'): string =>
-      cf[side] === undefined ? '' : cf[side].map((v) => v.toFixed(2)).join(',');
+    // An empty list (a seam that keeps no connector) must not read as an
+    // absent one (every site kept).
+    const fmt = (side: 'left' | 'right' | 'front' | 'back'): string => {
+      const allowed = cf[side];
+      if (allowed === undefined) return '';
+      return allowed.length === 0 ? '-' : allowed.map((v) => v.toFixed(2)).join(',');
+    };
     parts.push(`cf:${(['left', 'right', 'front', 'back'] as const).map(fmt).join(';')}`);
   }
 

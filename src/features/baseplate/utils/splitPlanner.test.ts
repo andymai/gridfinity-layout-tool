@@ -10,7 +10,7 @@ import { TONGUE_PROTRUSION } from '@/features/generation/worker/generators/gener
 import { computeConnectorPositions } from '@/features/generation/worker/generators/connectorUtils';
 import { CONSTRAINTS } from '@/core/constants';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
-import type { BaseplatePiece } from '../types/tiling';
+import type { BaseplatePiece, BaseplateTiling } from '../types/tiling';
 import { computePieceFingerprint } from './pieceFingerprint';
 import { outlineLatticeShift } from '@/shared/utils/drawerOutlineGeometry';
 import { rotateOutline180, translateOutline } from '@/shared/utils/drawerOutline';
@@ -1972,6 +1972,61 @@ describe('shaped plates (outline-aware splitting)', () => {
     expect(a1?.edges.right).toBe('join');
     expect(a1?.edges.back).toBe('join');
     expect(a1?.connectorFilter).toBeUndefined();
+  });
+
+  it('keeps a one-cell seam joined, with its middle connector only where that cell is inside', () => {
+    // 8×1 on this bed: A1 and B1, one seam at x = 4U across a single cell.
+    const oneDeep = (
+      outline: ResolvedBaseplateParams['outline'],
+      overrides: Partial<ResolvedBaseplateParams> = {}
+    ): BaseplateTiling =>
+      computeBaseplateTiling(shapedParams(outline, { depth: 1, ...overrides }), BED);
+    const full = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 8 * U, y: 0 },
+        { x: 8 * U, y: U },
+        { x: 0, y: U },
+      ],
+    };
+    // A V notch in the top of the cell right of the seam.
+    const notched = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: 8 * U, y: 0 },
+        { x: 8 * U, y: U },
+        { x: 4.7 * U, y: U },
+        { x: 4.5 * U, y: 0.8 * U },
+        { x: 4.3 * U, y: U },
+        { x: 0, y: U },
+      ],
+    };
+    const seam = (tiling: BaseplateTiling): Array<[string, unknown]> =>
+      tiling.pieces.map((p) => [
+        p.label,
+        p.label === 'A1'
+          ? [p.edges.right, p.connectorFilter?.right]
+          : [p.edges.left, p.connectorFilter?.left],
+      ]);
+
+    expect(seam(oneDeep(full))).toEqual([
+      ['A1', ['join', undefined]],
+      ['B1', ['join', undefined]],
+    ]);
+    expect(seam(oneDeep(notched))).toEqual([
+      ['A1', ['join', []]],
+      ['B1', ['join', []]],
+    ]);
+    // No connector, or a seated one with no site there: nothing to gate.
+    for (const overrides of [
+      { connectorNubs: false },
+      { connectorStyle: 'dovetailKey' as const },
+    ]) {
+      expect(seam(oneDeep(notched, overrides))).toEqual([
+        ['A1', ['join', undefined]],
+        ['B1', ['join', undefined]],
+      ]);
+    }
   });
 
   it('still butts a seam with no inside junction at all', () => {

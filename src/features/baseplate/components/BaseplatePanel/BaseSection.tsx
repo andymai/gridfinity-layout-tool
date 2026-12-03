@@ -184,6 +184,27 @@ export function BaseSection() {
     previewParam('mountMagnets', mountMagnetsWith(patch));
   };
 
+  // No seam has a cell boundary, so a seated key or clip has nowhere to sit.
+  // Dovetail and Puzzle still put one connector at each seam's middle.
+  const seamsTooShort = tiling?.isSplit === true && splitSeamsHaveNoRoom(tiling);
+  const snapClipFits = snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm);
+  const snapClipReason = stackEnabled
+    ? t('baseplate.connectors.snapClipNoStack')
+    : !snapClipFits
+      ? t('baseplate.connectors.snapClipTooThin')
+      : seamsTooShort
+        ? t('baseplate.connectors.noRoom')
+        : undefined;
+  const connectorDisabledOptions: Partial<Record<ConnectorChoice, string>> = {
+    ...(seamsTooShort ? { dovetailKey: t('baseplate.connectors.noRoom') } : {}),
+    ...(snapClipReason !== undefined ? { snapClip: snapClipReason } : {}),
+  };
+  const seatedStyleHasNoRoom =
+    seamsTooShort &&
+    baseplateParams.connectorNubs === true &&
+    (baseplateParams.connectorStyle === 'dovetailKey' ||
+      (baseplateParams.connectorStyle === 'snapClip' && !stackEnabled && snapClipFits));
+
   const summaryParts: string[] = [];
   if (!stackEnabled && baseplateParams.magnetHoles) {
     summaryParts.push(`ø${baseplateParams.magnetDiameter}mm × ${baseplateParams.magnetDepth}mm`);
@@ -214,13 +235,7 @@ export function BaseSection() {
                   ? (baseplateParams.connectorStyle ?? 'dovetail')
                   : 'none'
             }
-            disabledOptions={
-              stackEnabled
-                ? { snapClip: t('baseplate.connectors.snapClipNoStack') }
-                : !snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm)
-                  ? { snapClip: t('baseplate.connectors.snapClipTooThin') }
-                  : undefined
-            }
+            disabledOptions={connectorDisabledOptions}
             onChange={(v: ConnectorChoice) => {
               if (v === 'none') {
                 updateParams({ connectorNubs: false, connectorStyle: undefined });
@@ -317,19 +332,16 @@ export function BaseSection() {
           !stackEnabled &&
           baseplateParams.connectorNubs === true &&
           baseplateParams.connectorStyle === 'snapClip' &&
-          !snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm) && (
+          !snapClipFits && (
             <p className="text-label leading-relaxed text-warning">
               {t('baseplate.connectors.snapClipTooThin')}
             </p>
           )}
-        {tiling?.isSplit &&
-          baseplateParams.connectorNubs === true &&
-          !(stackEnabled && baseplateParams.connectorStyle === 'snapClip') &&
-          splitSeamsHaveNoRoom(tiling) && (
-            <p className="text-label leading-relaxed text-warning">
-              {t('baseplate.connectors.noRoom')}
-            </p>
-          )}
+        {seatedStyleHasNoRoom && (
+          <p className="text-label leading-relaxed text-warning">
+            {t('baseplate.connectors.noRoom')}
+          </p>
+        )}
         {(!stackEnabled || baseplateParams.stackPrint?.mixedSizes === true) && (
           <div className="border-t border-stroke-subtle pt-3">
             <FeatureToggle

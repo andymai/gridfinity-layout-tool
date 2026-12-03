@@ -42,6 +42,8 @@ import {
   marginSeamInverted,
   hasAllEdgeSlots,
   edgeCarriesSlot,
+  isSeatedConnectorStyle,
+  splitSeamSites,
 } from '@/shared/types/bin';
 import { unwrap } from '@/core/result';
 import {
@@ -451,16 +453,18 @@ export function buildConnectors(
 
   // Split-piece connectors only when the user enabled them.
   if (connectorNubs) {
+    const centerSite = !isSeatedConnectorStyle(params.connectorStyle);
     for (const def of edgeDefs) {
       if (!edgeCarriesSlot(edges[def.side], allEdgeSlots, def.paddingMm)) continue;
-      if (def.boundaries.length === 0) continue;
+      const sites = splitSeamSites(def.boundaries, centerSite);
+      if (sites.length === 0) continue;
       const pt = ptFor(def);
       // A shaped plate can gate this seam's connectors to the sub-span whose
       // bands sit inside the perimeter — positions come from the
       // planner in the same piece-centered mm as `def.boundaries`.
       const allowed = params.connectorFilter?.[def.side];
 
-      for (const bp of def.boundaries) {
+      for (const bp of sites) {
         if (allowed !== undefined && !allowed.some((a) => Math.abs(a - bp) < 0.05)) continue;
         const w = def.wallPos;
         const d = def.protrudeDir;

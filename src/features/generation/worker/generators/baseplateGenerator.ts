@@ -112,6 +112,7 @@ import {
   ecoScrewKeepOuts,
   ecoSeamKeepOuts,
   marginSeamConnectorSites,
+  splitSeamCenterSites,
 } from '@/shared/generation/ecoPlate';
 
 /**
@@ -635,7 +636,7 @@ export function buildBaseplateSolid(
         ? ecoKeepOuts(mountMagnetHoles, mountMagnets.diameter)
         : []),
       ...magnetPockets.flatMap((plan) => ecoMagnetKeepOuts(plan, magnetDiameter)),
-      ...ecoSeamKeepOuts(marginSeamConnectorSites(params)),
+      ...ecoSeamKeepOuts([...marginSeamConnectorSites(params), ...splitSeamCenterSites(params)]),
     ];
     const slots = ecoJointCutouts(params, overTileFrame, keepOuts);
     baseplate = cutInBatches(baseplate, buildEcoReliefCutters(slots, totalHeight));

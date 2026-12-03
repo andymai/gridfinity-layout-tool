@@ -10,6 +10,7 @@ import {
   ecoScrewKeepOuts,
   ecoSeamKeepOuts,
   marginSeamConnectorSites,
+  splitSeamCenterSites,
   type EcoJointCutout,
   type EcoKeepOut,
 } from './ecoPlate';
@@ -242,6 +243,39 @@ describe('ecoJointCutouts', () => {
     const atEnd = ecoJointCutouts(plate({ width: 1.5, depth: 1, fractionalEdgeX: 'end' }));
     expect(atStart.some((slot) => slot.x === -10.5 && slot.width === 7)).toBe(true);
     expect(atEnd.some((slot) => slot.x === 10.5 && slot.width === 7)).toBe(true);
+  });
+});
+
+describe('splitSeamCenterSites', () => {
+  const joinX = { left: 'join', right: 'join', front: 'exterior', back: 'exterior' } as const;
+  const oneDeep = (overrides: Partial<ResolvedBaseplateParams> = {}): ResolvedBaseplateParams =>
+    plate({ width: 4, depth: 1, connectorNubs: true, edges: joinX, ecoPlate: true, ...overrides });
+
+  it('marks the middle of each seam one cell long', () => {
+    expect(splitSeamCenterSites(oneDeep())).toEqual([
+      { x: -84, y: 0 },
+      { x: 84, y: 0 },
+    ]);
+    expect(splitSeamCenterSites(oneDeep({ depth: 0.5, connectorStyle: 'puzzle' }))).toHaveLength(2);
+  });
+
+  it('marks nothing where the seam has a boundary, the style is seated, or no connector is cut', () => {
+    expect(splitSeamCenterSites(oneDeep({ depth: 2 }))).toEqual([]);
+    expect(splitSeamCenterSites(oneDeep({ connectorStyle: 'dovetailKey' }))).toEqual([]);
+    expect(splitSeamCenterSites(oneDeep({ connectorNubs: false }))).toEqual([]);
+    expect(splitSeamCenterSites(oneDeep({ connectorFilter: { right: [] } }))).toEqual([
+      { x: -84, y: 0 },
+    ]);
+  });
+
+  it('drops the seam relief on that cell', () => {
+    const params = oneDeep();
+    const onSeam = (slots: readonly EcoJointCutout[]): number =>
+      slots.filter((slot) => Math.abs(Math.abs(slot.x) - 84) < 1e-6).length;
+    expect(onSeam(ecoJointCutouts(params))).toBe(2);
+    expect(onSeam(ecoJointCutouts(params, [], ecoSeamKeepOuts(splitSeamCenterSites(params))))).toBe(
+      0
+    );
   });
 });
 

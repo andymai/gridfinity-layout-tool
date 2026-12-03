@@ -31,6 +31,16 @@ describe('computePieceFingerprint', () => {
       computePieceFingerprint(makeParams())
     );
   });
+  it('keys a seam that keeps no connector apart from one that keeps every site', () => {
+    const edges = { left: 'join', right: 'join', front: 'exterior', back: 'exterior' } as const;
+    const params = makeParams({ depth: 1, connectorNubs: true, edges });
+    const leftOnly = computePieceFingerprint({ ...params, connectorFilter: { left: [0] } });
+    const rightDropped = computePieceFingerprint({
+      ...params,
+      connectorFilter: { left: [0], right: [] },
+    });
+    expect(rightDropped).not.toBe(leftOnly);
+  });
   it('produces identical keys for identical params', () => {
     const params = makeParams({ width: 3, depth: 3 });
     const fp1 = computePieceFingerprint(params);

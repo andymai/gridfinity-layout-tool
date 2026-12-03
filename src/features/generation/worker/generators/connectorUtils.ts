@@ -11,7 +11,7 @@
  * `buildConnectors`, since the draft can stay on screen if BREP fails.
  */
 import type { BaseplateEdges } from '@/shared/types/bin';
-import { edgeCarriesSlot } from '@/shared/types/bin';
+import { edgeCarriesSlot, splitSeamSites } from '@/shared/types/bin';
 import { computeCellBoundariesMm } from './cellDecomposition';
 
 /** Per-side drawer-fit padding (mm) — decides all-edge slot eligibility. */
@@ -52,7 +52,8 @@ export function computeConnectorPositions(
   padding: SidePaddingMm = { left: 0, right: 0, front: 0, back: 0 },
   // Both-female styles (dovetail key / snap clip): the exact build puts a female
   // half on BOTH sides of every seam, so no marker is male whatever the invert
-  // convention would otherwise say.
+  // convention would otherwise say. These styles also take no site at the
+  // middle of a seam one cell long.
   femaleSeams: boolean = false
 ): ConnectorPos[] {
   const positions: ConnectorPos[] = [];
@@ -109,13 +110,13 @@ export function computeConnectorPositions(
   ];
 
   for (const { side, boundaries, position, nx, ny, isMale } of edgeDefs) {
-    if (boundaries.length === 0) continue;
     if (!edgeCarriesSlot(edges[side], allEdgeSlots, padding[side])) continue;
+    const sites = splitSeamSites(boundaries, !femaleSeams);
     // The invert convention only applies to the integral styles that actually
     // have a male half; a both-female seam is female on both sides. Exterior
     // slots are female by construction (the option is both-female only).
     const male = !femaleSeams && edges[side] === 'join' && isMale;
-    for (const bp of boundaries) {
+    for (const bp of sites) {
       const { cx, cy } = position(bp);
       positions.push({ cx, cy, cz: zCenter, nx, ny, isMale: male });
     }

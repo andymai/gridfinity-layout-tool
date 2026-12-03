@@ -5,7 +5,7 @@ import { BaseSection } from './BaseSection';
 import { useLayoutStore } from '@/core/store/layout';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
 import type { BaseplatePiece } from '../../types/tiling';
-import type { ScrewHeadStyle } from '@/core/types';
+import type { ScrewHeadStyle, StoredBaseplateParams } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -148,7 +148,7 @@ describe('BaseSection', () => {
   });
 
   describe('connectors on a short seam (issue #5476)', () => {
-    function rowOfTwo(depthUnits: number, connectorNubs: boolean): void {
+    function rowOfTwo(depthUnits: number, connector: Partial<StoredBaseplateParams>): void {
       useBaseplatePageStore.getState().setTiling({
         isSplit: true,
         cols: 2,
@@ -187,25 +187,44 @@ describe('BaseSection', () => {
         isCustomSplit: false,
         bedOverages: [],
       });
-      useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, connectorNubs });
+      useLayoutStore.getState().setBaseplateParams({ ...DEFAULT_BASEPLATE_PARAMS, ...connector });
     }
 
-    it('says no connector fits when every seam is one cell long', () => {
-      rowOfTwo(1, true);
+    const option = (style: string): HTMLElement =>
+      screen.getByRole('radio', { name: `baseplate.connectorStyle.${style}` });
+    const warning = (): HTMLElement | undefined =>
+      screen
+        .queryAllByText('baseplate.connectors.noRoom')
+        .find((el) => el.classList.contains('text-warning'));
+
+    it('turns off the key and the clip when every seam is one cell long', () => {
+      rowOfTwo(1, { connectorNubs: true });
       render(<BaseSection />);
-      expect(screen.getByText('baseplate.connectors.noRoom')).toBeInTheDocument();
+      expect(option('dovetailKey')).toBeDisabled();
+      expect(option('snapClip')).toBeDisabled();
+      expect(option('dovetail')).toBeEnabled();
+      expect(option('puzzle')).toBeEnabled();
+      // Dovetail is chosen, and it fits: no warning.
+      expect(warning()).toBeUndefined();
     });
 
-    it('stays quiet when a seam is long enough', () => {
-      rowOfTwo(4, true);
+    it('warns when a key is still chosen on seams one cell long', () => {
+      rowOfTwo(1, { connectorNubs: true, connectorStyle: 'dovetailKey' });
       render(<BaseSection />);
+      expect(warning()).toBeDefined();
+    });
+
+    it('offers every style when a seam is long enough', () => {
+      rowOfTwo(4, { connectorNubs: true, connectorStyle: 'dovetailKey' });
+      render(<BaseSection />);
+      expect(option('dovetailKey')).toBeEnabled();
       expect(screen.queryByText('baseplate.connectors.noRoom')).not.toBeInTheDocument();
     });
 
     it('stays quiet when no connector is chosen', () => {
-      rowOfTwo(1, false);
+      rowOfTwo(1, { connectorNubs: false, connectorStyle: 'dovetailKey' });
       render(<BaseSection />);
-      expect(screen.queryByText('baseplate.connectors.noRoom')).not.toBeInTheDocument();
+      expect(warning()).toBeUndefined();
     });
   });
 

@@ -1,5 +1,9 @@
 import type { ScrewHoleParams } from '@/core/types/baseplate';
-import type { ResolvedBaseplateParams } from '@/shared/types/bin';
+import {
+  isSeatedConnectorStyle,
+  splitSeamSites,
+  type ResolvedBaseplateParams,
+} from '@/shared/types/bin';
 import { isMarginSeamStyle } from '@/shared/types/marginSeam';
 import { PUZZLE_HEAD_HALF, TONGUE_CLEARANCE } from '@/shared/constants/connectors';
 import {
@@ -111,6 +115,42 @@ export function marginSeamConnectorSites(
   return sites;
 }
 
+/**
+ * Where a split piece's own connectors sit at the middle of a seam one cell
+ * long or shorter (`splitSeamSites`), in the cutout frame. The seam reliefs are
+ * centered on that cell, so the relief there drops out. Connectors on a cell
+ * boundary sit outside the centered reliefs and need no keep-out.
+ */
+export function splitSeamCenterSites(
+  params: ResolvedBaseplateParams
+): Array<{ x: number; y: number }> {
+  const { edges } = params;
+  if (edges === undefined || params.connectorNubs !== true) return [];
+  if (isSeatedConnectorStyle(params.connectorStyle)) return [];
+  const pitchX = params.gridUnitMm;
+  const pitchY = params.gridUnitMmY ?? pitchX;
+  const halfW = (params.width * pitchX) / 2;
+  const halfD = (params.depth * pitchY) / 2;
+  const centerOnly = (side: 'left' | 'right' | 'front' | 'back'): boolean => {
+    if (edges[side] !== 'join') return false;
+    const vertical = side === 'left' || side === 'right';
+    const boundaries = vertical
+      ? computeCellBoundariesMm(params.depth, pitchY, params.fractionalEdgeY)
+      : computeCellBoundariesMm(params.width, pitchX, params.fractionalEdgeX);
+    if (boundaries.length > 0) return false;
+    const allowed = params.connectorFilter?.[side];
+    return splitSeamSites(boundaries, true).some(
+      (site) => allowed === undefined || allowed.some((a) => Math.abs(a - site) < 0.05)
+    );
+  };
+  const sites: Array<{ x: number; y: number }> = [];
+  if (centerOnly('left')) sites.push({ x: -halfW - params.paddingLeft, y: 0 });
+  if (centerOnly('right')) sites.push({ x: halfW + params.paddingRight, y: 0 });
+  if (centerOnly('front')) sites.push({ x: 0, y: -halfD - params.paddingFront });
+  if (centerOnly('back')) sites.push({ x: 0, y: halfD + params.paddingBack });
+  return sites;
+}
+
 /** The untouched ends of each straight joint form solid corner posts. */
 export function ecoJointCutouts(
   params: ResolvedBaseplateParams,
@@ -124,8 +164,9 @@ export function ecoJointCutouts(
   if (params.fractionalEdgeX === 'start') xCells.reverse();
   if (params.fractionalEdgeY === 'start') yCells.reverse();
   // Split seams and the outer cell edges need the same relief as the inner grid.
-  // Connectors sit on cell boundaries, outside these centered spans, so their
-  // mounting posts stay solid.
+  // Connectors on a cell boundary sit outside these centered spans, so their
+  // mounting posts stay solid. A connector at a seam's middle is a keep-out
+  // (`splitSeamCenterSites`).
   const xs = withOuterEdges(
     computeCellBoundariesMm(params.width, pitchX, params.fractionalEdgeX),
     (params.width * pitchX) / 2,

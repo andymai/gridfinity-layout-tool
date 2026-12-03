@@ -61,10 +61,11 @@ export function interiorBoundaryOffsetsMm(
 }
 
 /**
- * True when the plate is split and no join seam is long enough for a
- * connector. Every style cuts on a cell boundary inside the seam, so a seam one
- * cell long or shorter gets none and the pieces sit loose. Ignores the shaped
- * plate's connector filter, so it names the seam length alone.
+ * True when the plate is split and no join seam has an interior cell boundary.
+ * The seated key and clip sit only on a boundary, so they get no site at all;
+ * Dovetail and Puzzle put one connector at each seam's middle instead
+ * (`splitSeamSites`). Ignores the shaped plate's connector filter, so it names
+ * the seam length alone.
  */
 export function splitSeamsHaveNoRoom(tiling: BaseplateTiling): boolean {
   let seams = 0;
