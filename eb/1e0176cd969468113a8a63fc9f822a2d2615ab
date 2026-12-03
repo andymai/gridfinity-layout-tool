@@ -1,0 +1,26 @@
+src/features/generation/worker/generators/meshImprintTools.ts
+  s_be889b4b0a110f::t_9038ccf7fa5d6a 27,398
+src/shared/generation/meshSection.test.ts
+  s_be889b4b0a110f::t_c2e38b6602acd3 1-78
+src/shared/generation/meshSection.ts
+  s_be889b4b0a110f::t_c2e38b6602acd3 126-130,210,213
+  s_be889b4b0a110f::t_452a1968d564a8 1-125,131-209,211-212,214
+src/features/generation/worker/generators/meshImprint.ts
+  s_be889b4b0a110f::t_64a63b96fafb63 49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eb1e0176cd969468113a8a63fc9f822a2d2615ab",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
