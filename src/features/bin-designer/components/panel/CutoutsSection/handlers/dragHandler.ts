@@ -74,33 +74,36 @@ export function handleDragMove(
   const anchorY = mode.startY + anchor.dy;
   const selectedCutouts = cutouts.filter((c) => mode.offsets.has(c.id));
   const toGrid = event.noSnap === true ? (v: number) => v : snap;
-  let gridDx = toGrid(anchorX + constrainedDx) - anchorX;
-  let gridDy = toGrid(anchorY + constrainedDy) - anchorY;
+  // A locked axis stays exactly where it is, even off the grid.
+  let snappedDx = lockX ? 0 : toGrid(anchorX + constrainedDx) - anchorX;
+  let snappedDy = lockY ? 0 : toGrid(anchorY + constrainedDy) - anchorY;
 
   const stationary = cutouts.filter((c) => !mode.offsets.has(c.id));
   const targets = alignmentTargets(stationary, bounds.binWidth, bounds.binDepth);
-  // A shape edge or centre in reach wins over the grid on its axis.
+  // A shape edge or centre in reach of the cursor wins over the grid on its
+  // axis. Reach is measured before the grid rounds, so a coarse grid cannot
+  // step past a target.
   if (guides.snapToShapes && event.noSnap !== true) {
     const start = computeRotatedBounds(selectedCutouts);
     const pull = snapToTargets(
       {
-        minX: start.minX + gridDx,
-        minY: start.minY + gridDy,
-        maxX: start.maxX + gridDx,
-        maxY: start.maxY + gridDy,
+        minX: start.minX + constrainedDx,
+        minY: start.minY + constrainedDy,
+        maxX: start.maxX + constrainedDx,
+        maxY: start.maxY + constrainedDy,
       },
       targets,
       GUIDE_SNAP_PX / guides.zoom,
       { x: lockX, y: lockY }
     );
-    gridDx += pull.dx;
-    gridDy += pull.dy;
+    if (pull.dx !== null) snappedDx = constrainedDx + pull.dx;
+    if (pull.dy !== null) snappedDy = constrainedDy + pull.dy;
   }
 
   const { dx, dy } = constrainGroupDrag(
     selectedCutouts,
-    gridDx,
-    gridDy,
+    snappedDx,
+    snappedDy,
     bounds.binWidth,
     bounds.binDepth
   );

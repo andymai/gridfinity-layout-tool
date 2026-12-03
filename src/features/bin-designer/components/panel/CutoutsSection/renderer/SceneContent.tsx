@@ -111,7 +111,6 @@ export function SceneContent({
   // Force R3F invalidation on state changes
   const { camera, invalidate } = useThree();
 
-  // Keep ruler zoom ref in sync with camera zoom
   useEffect(() => {
     if (zoomRef) {
       zoomRef.current = camera.zoom;

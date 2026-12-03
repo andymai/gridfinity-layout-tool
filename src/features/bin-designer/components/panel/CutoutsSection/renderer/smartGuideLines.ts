@@ -40,7 +40,6 @@ function segmentsOf(
   return geometry;
 }
 
-/** A small circle at each end of every guide, as line segments. */
 function markersOf(
   guides: readonly AlignmentGuide[],
   binWidth: number,

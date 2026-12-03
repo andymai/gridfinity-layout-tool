@@ -20,14 +20,11 @@ export interface AlignmentGuide {
   readonly state: GuideState;
 }
 
-/** Screen pixels within which a guide shows. */
 export const GUIDE_NEAR_PX = 12;
-/** Screen pixels within which the selection pulls onto a target. */
 export const GUIDE_SNAP_PX = 6;
 /** Closer than this counts as on the line (mm): float noise, not a gap anyone could print. */
 export const ALIGNED_EPSILON_MM = 1e-3;
 
-/** Positions on each axis that an edge or centre can line up with. */
 export interface AlignmentTargets {
   readonly x: readonly number[];
   readonly y: readonly number[];
@@ -58,7 +55,6 @@ export function alignmentTargets(
   return { x, y };
 }
 
-/** The shortest move along one axis that puts an edge or the centre on a target, if any is in reach. */
 function nearestPull(
   min: number,
   max: number,
@@ -79,18 +75,19 @@ function nearestPull(
 
 /**
  * How far to move the selection so the closest edge or centre within `reachMm`
- * lands on its target, per axis. An axis in `locked` stays where it is, so a
- * Shift-constrained drag never slides off its line.
+ * lands on its target, per axis: null where none is in reach, and on an axis
+ * in `locked`, so a Shift-constrained drag never slides off its line.
  */
 export function snapToTargets(
   moving: Bounds,
   targets: AlignmentTargets,
   reachMm: number,
   locked: { readonly x: boolean; readonly y: boolean } = { x: false, y: false }
-): { readonly dx: number; readonly dy: number } {
-  const dx = locked.x ? null : nearestPull(moving.minX, moving.maxX, targets.x, reachMm);
-  const dy = locked.y ? null : nearestPull(moving.minY, moving.maxY, targets.y, reachMm);
-  return { dx: dx ?? 0, dy: dy ?? 0 };
+): { readonly dx: number | null; readonly dy: number | null } {
+  return {
+    dx: locked.x ? null : nearestPull(moving.minX, moving.maxX, targets.x, reachMm),
+    dy: locked.y ? null : nearestPull(moving.minY, moving.maxY, targets.y, reachMm),
+  };
 }
 
 function axisGuides(

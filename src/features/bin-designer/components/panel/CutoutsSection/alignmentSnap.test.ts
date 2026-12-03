@@ -58,7 +58,9 @@ describe('alignmentTargets', () => {
         rotateToCenter: false,
       },
     });
-    expect(targetsOf([repeated]).x).toEqual(expect.arrayContaining([30, 35, 40]));
+    expect(targetsOf([repeated]).x).toEqual(
+      expect.arrayContaining([0, 5, 10, 15, 20, 25, 30, 35, 40])
+    );
   });
 
   it('offers nothing for a hidden shape', () => {
@@ -73,7 +75,7 @@ describe('snapToTargets', () => {
     const moving = { minX: 11.2, minY: 60, maxX: 21.2, maxY: 65 };
     const pull = snapToTargets(moving, targets, 1.5);
     expect(pull.dx).toBeCloseTo(-1.2, 9);
-    expect(pull.dy).toBe(0);
+    expect(pull.dy).toBeNull();
   });
 
   it('pulls by the centre when the centre is closest', () => {
@@ -84,7 +86,7 @@ describe('snapToTargets', () => {
 
   it('leaves a selection alone when nothing is in reach', () => {
     const moving = { minX: 3, minY: 60, maxX: 7, maxY: 65 };
-    expect(snapToTargets(moving, targets, 1)).toEqual({ dx: 0, dy: 0 });
+    expect(snapToTargets(moving, targets, 1)).toEqual({ dx: null, dy: null });
   });
 
   it('pulls onto a bin wall and the bin centre', () => {
@@ -97,7 +99,7 @@ describe('snapToTargets', () => {
   it('holds a locked axis still', () => {
     const moving = { minX: 11, minY: 40.5, maxX: 21, maxY: 45.5 };
     expect(snapToTargets(moving, targets, 1, { x: true, y: false })).toEqual({
-      dx: 0,
+      dx: null,
       dy: -0.5,
     });
   });

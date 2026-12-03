@@ -526,6 +526,30 @@ describe('handleDragMove snapping onto shapes and the bin', () => {
     expect(setters.preview?.get('c-1')?.y).toBe(10);
   });
 
+  it('reaches a shape edge that the grid steps past', () => {
+    // A 5 mm grid puts the right edge on 60 or 65, and at zoom 6 the pull
+    // reaches 1 mm, so only the cursor's own position (62.4) is in reach of 63.
+    const toFive = (n: number): number => Math.round(n / 5) * 5;
+    const { patch } = dragNearStill({ zoom: 6, snapToShapes: true }, { mmX: 52.4 }, toFive);
+    expect(patch?.x).toBeCloseTo(43, 9);
+  });
+
+  it('holds an off-grid shape on its Shift-locked axis', () => {
+    const offGrid = makeCutout({ x: 10, y: 10.3, width: 20, depth: 20 });
+    const setters = makeSetters();
+    handleDragMove(
+      makeMode(20, 20, [['c-1', -10, -9.7]]),
+      { mmX: 51.5, mmY: 20.2, shiftKey: true, altKey: false },
+      [offGrid],
+      bounds,
+      Math.round,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      { zoom: 2, snapToShapes: false }
+    );
+    expect(setters.preview?.get('c-1')?.y).toBeCloseTo(10.3, 9);
+  });
+
   it('lines a shape up with the bin centre', () => {
     const setters = makeSetters();
     handleDragMove(
