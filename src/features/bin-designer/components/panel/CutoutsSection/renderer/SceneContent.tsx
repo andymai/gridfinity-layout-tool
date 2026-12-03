@@ -385,8 +385,7 @@ export function SceneContent({
       <SplitLines3D cutouts={cutouts} preview={preview} selection={selection} />
       {depthFrame && <SurfaceOpenings3D cutouts={cutouts} preview={preview} frame={depthFrame} />}
 
-      {/* Smart guides during drag */}
-      {isDragging && (
+      {(isDragging || mode.type === 'resizing') && (
         <SmartGuides3D
           guides={activeGuides}
           binWidth={binWidth}

@@ -55,6 +55,20 @@ export function alignmentTargets(
   return { x, y };
 }
 
+export function nearestTarget(
+  v: number,
+  targets: readonly number[],
+  reachMm: number
+): number | null {
+  let best: number | null = null;
+  for (const t of targets) {
+    if (Math.abs(t - v) <= reachMm && (best === null || Math.abs(t - v) < Math.abs(best - v))) {
+      best = t;
+    }
+  }
+  return best;
+}
+
 function nearestPull(
   min: number,
   max: number,
@@ -63,12 +77,8 @@ function nearestPull(
 ): number | null {
   let best: number | null = null;
   for (const m of keyPositions(min, max)) {
-    for (const t of targets) {
-      const pull = t - m;
-      if (Math.abs(pull) <= reach && (best === null || Math.abs(pull) < Math.abs(best))) {
-        best = pull;
-      }
-    }
+    const t = nearestTarget(m, targets, reach);
+    if (t !== null && (best === null || Math.abs(t - m) < Math.abs(best))) best = t - m;
   }
   return best;
 }
@@ -92,13 +102,12 @@ export function snapToTargets(
 
 function axisGuides(
   axis: 'x' | 'y',
-  min: number,
-  max: number,
+  positions: readonly number[],
   targets: readonly number[],
   reachMm: number
 ): AlignmentGuide[] {
   const guides: AlignmentGuide[] = [];
-  for (const m of keyPositions(min, max)) {
+  for (const m of positions) {
     let onLine = false;
     let nearest: number | null = null;
     for (const t of targets) {
@@ -116,18 +125,18 @@ function axisGuides(
 }
 
 /**
- * The lines to draw for a selection at `moving`: every target an edge or the
- * centre sits on, and for each edge or centre not on one, the closest target
- * within `reachMm`. One line per position, and `aligned` wins.
+ * The lines to draw for edges and centres at `positions`: every target one of
+ * them sits on, and for each one not on a target, the closest target within
+ * `reachMm`. One line per position, and `aligned` wins.
  */
-export function findAlignmentGuides(
-  moving: Bounds,
+export function guidesAt(
+  positions: { readonly x: readonly number[]; readonly y: readonly number[] },
   targets: AlignmentTargets,
   reachMm: number
 ): AlignmentGuide[] {
   const all = [
-    ...axisGuides('x', moving.minX, moving.maxX, targets.x, reachMm),
-    ...axisGuides('y', moving.minY, moving.maxY, targets.y, reachMm),
+    ...axisGuides('x', positions.x, targets.x, reachMm),
+    ...axisGuides('y', positions.y, targets.y, reachMm),
   ];
   const byLine = new Map<string, AlignmentGuide>();
   for (const guide of all) {
@@ -136,4 +145,16 @@ export function findAlignmentGuides(
     if (!held || (held.state === 'near' && guide.state === 'aligned')) byLine.set(key, guide);
   }
   return [...byLine.values()];
+}
+
+export function findAlignmentGuides(
+  moving: Bounds,
+  targets: AlignmentTargets,
+  reachMm: number
+): AlignmentGuide[] {
+  return guidesAt(
+    { x: keyPositions(moving.minX, moving.maxX), y: keyPositions(moving.minY, moving.maxY) },
+    targets,
+    reachMm
+  );
 }
