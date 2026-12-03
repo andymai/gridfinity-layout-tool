@@ -273,4 +273,34 @@ describe('computeConnectorPositions — fractional-cell placement (#1847)', () =
     expect(endYs).toEqual(startYs);
     expect(endYs).toEqual([-63, -21, 21, 63]);
   });
+
+  it('marks the middle of a seam one cell long, except for the seated styles', () => {
+    const oneDeep = (femaleSeams: boolean, depth: number) =>
+      computeConnectorPositions(
+        4,
+        depth,
+        42,
+        10,
+        4 * 42,
+        depth * 42,
+        0,
+        0,
+        { left: 'join', right: 'join', front: 'exterior', back: 'exterior' },
+        false,
+        'end',
+        'end',
+        42,
+        false,
+        undefined,
+        femaleSeams
+      );
+    for (const depth of [1, 0.5]) {
+      const integral = oneDeep(false, depth);
+      expect(integral.map((p) => [p.cx, p.cy, p.isMale])).toEqual([
+        [-84, 0, true],
+        [84, 0, false],
+      ]);
+      expect(oneDeep(true, depth)).toEqual([]);
+    }
+  });
 });

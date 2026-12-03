@@ -21,7 +21,7 @@ import type {
   ConnectorBoundaryFilter,
   ResolvedBaseplateParams,
 } from '@/shared/types/bin';
-import { isExteriorEdge } from '@/shared/types/bin';
+import { isExteriorEdge, isSeatedConnectorStyle, splitSeamSites } from '@/shared/types/bin';
 import { interiorBoundaryOffsetsMm } from './connectorKeys';
 // The fit checker subtracts the tongue protrusion from the bed budget on male
 // join edges — otherwise pieces that compute to exactly the bed width on paper
@@ -417,7 +417,8 @@ function applyOutlineToTiling(
   // unshaped plates), 'none' (no junction survives → the seam demotes to
   // exterior, as before), or the allowed subset in piece-centered mm along
   // the seam's boundary axis — the exact coordinate `buildConnectors` and
-  // `computeSeamJunctions` place connectors at.
+  // `computeSeamJunctions` place connectors at. A one-cell seam never demotes:
+  // its subset is its middle or nothing.
   const seamGate = (
     piece: BaseplatePiece,
     side: 'left' | 'right' | 'front' | 'back'
@@ -431,21 +432,29 @@ function applyOutlineToTiling(
     const offsets = vertical
       ? interiorBoundaryOffsetsMm(piece.depthUnits, uy, piece.fractionalEdgeY)
       : interiorBoundaryOffsetsMm(piece.widthUnits, u, piece.fractionalEdgeX);
-    // A 1-cell span has no junctions, so there is nothing to gate — the seam
-    // stays a friction-fit butt joint exactly like its unshaped counterpart.
-    if (offsets.length === 0) return 'all';
-
     const seam = vertical ? (side === 'left' ? gx0 : gx1) : side === 'front' ? gy0 : gy1;
     const centerAlong = vertical ? (gy0 + gy1) / 2 : (gx0 + gx1) / 2;
-    const allowed = offsets.filter((off) => {
-      const lo = centerAlong + off - alongPitch / 2;
-      const hi = centerAlong + off + alongPitch / 2;
-      return vertical
+
+    // Whether the one-cell band on both sides of the seam is inside over [lo, hi].
+    const bandsInside = (lo: number, hi: number): boolean =>
+      vertical
         ? classifyRect(outline, seam - u, lo, seam, hi) === 'inside' &&
-            classifyRect(outline, seam, lo, seam + u, hi) === 'inside'
+          classifyRect(outline, seam, lo, seam + u, hi) === 'inside'
         : classifyRect(outline, lo, seam - uy, hi, seam) === 'inside' &&
-            classifyRect(outline, lo, seam, hi, seam + uy) === 'inside';
-    });
+          classifyRect(outline, lo, seam, hi, seam + uy) === 'inside';
+
+    // A 1-cell span has no junction. The integral styles put one connector at
+    // its middle (`splitSeamSites`), which needs that cell inside on both sides
+    // of the seam. Either way the seam stays a join, as it is on an unshaped
+    // plate: an empty filter only drops the connector.
+    const centerSite =
+      params.connectorNubs === true && !isSeatedConnectorStyle(params.connectorStyle);
+    if (splitSeamSites(offsets, centerSite).length === 0) return 'all';
+    const [lo, hi] = vertical ? [gy0, gy1] : [gx0, gx1];
+    if (offsets.length === 0) return bandsInside(lo, hi) ? 'all' : [];
+    const allowed = offsets.filter((off) =>
+      bandsInside(centerAlong + off - alongPitch / 2, centerAlong + off + alongPitch / 2)
+    );
     if (allowed.length === 0) return 'none';
     if (allowed.length === offsets.length) return 'all';
     return allowed;

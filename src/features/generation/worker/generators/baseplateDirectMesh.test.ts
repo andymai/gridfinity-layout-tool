@@ -405,20 +405,20 @@ describe('baseplateDirectMesh', () => {
     expect(meshWith.triangleCount).toBe(meshWithout.triangleCount);
   });
 
-  it('no connectors on 1-unit dimension (zero interior boundaries)', () => {
+  it('marks the middle of a 1-unit seam for the integral styles only', () => {
     const base = defaults({
       width: 1,
       depth: 1,
       edges: { left: 'join', right: 'join', front: 'join', back: 'join' },
       connectorNubs: true,
     });
-    const noNubs = { ...base, connectorNubs: false };
+    const plain = generateDirect({ ...base, connectorNubs: false }, noop);
+    const integral = generateDirect(base, noop);
+    const keyed = generateDirect({ ...base, connectorStyle: 'dovetailKey' }, noop);
 
-    const meshWith = generateDirect(base, noop);
-    const meshWithout = generateDirect(noNubs, noop);
-
-    // 1×1 piece has 0 interior cell boundaries on every edge → 0 connectors
-    expect(meshWith.triangleCount).toBe(meshWithout.triangleCount);
+    // No interior cell boundary on any edge: a seated key has no site at all.
+    expect(integral.triangleCount).toBeGreaterThan(plain.triangleCount);
+    expect(keyed.triangleCount).toBe(plain.triangleCount);
   });
 
   it('connectors work alongside magnet holes', () => {
