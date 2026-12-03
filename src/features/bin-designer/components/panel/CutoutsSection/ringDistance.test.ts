@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
 import { timeBudget } from '@/test/timeBudget';
-import { insideRings, reachInto, type Pt } from './ringDistance';
+import { enclosed, insideRings, overlapDepth, type Pt } from './ringDistance';
 
 const square = (x: number, y: number, size: number): Pt[] => [
   { x, y },
@@ -18,55 +18,57 @@ describe('insideRings', () => {
   });
 });
 
-describe('reachInto', () => {
-  it('reads how deep one outline reaches into another, and zero when it stays out', () => {
-    expect(reachInto([square(0, 0, 20)], [square(17, 0, 20)])).toBeCloseTo(3);
-    expect(reachInto([square(0, 0, 10)], [square(12, 0, 10)])).toBe(0);
+describe('enclosed', () => {
+  const framed = [square(0, 0, 30), square(5, 5, 20)];
+
+  it('finds a pocket inside the cut area of another', () => {
+    expect(enclosed([square(1, 1, 2)], framed)).toBe(true);
+    expect(enclosed(framed, [square(1, 1, 2)])).toBe(true);
   });
 
-  it('samples a long edge, so a reach between its corners still counts', () => {
-    const bar = [
-      { x: 0, y: 7 },
-      { x: 40, y: 7 },
-      { x: 40, y: 8 },
-      { x: 0, y: 8 },
-    ];
-    expect(reachInto([bar], [square(15, 2, 10)])).toBeCloseTo(5);
+  it('leaves out a pocket placed in an island of another', () => {
+    expect(enclosed([square(10, 10, 10)], framed)).toBe(false);
+  });
+});
+
+describe('overlapDepth', () => {
+  const near = (value: number, expected: number): void => {
+    expect(value).toBeLessThanOrEqual(expected + 1e-9);
+    expect(value).toBeGreaterThan(expected - 0.01);
+  };
+
+  it('reads a side-by-side overlap as its depth, and zero when the areas only touch or part', () => {
+    near(overlapDepth([square(0, 0, 20)], [square(17, 0, 20)]), 3);
+    near(overlapDepth([square(0, 0, 20)], [square(16.63, 0, 20)]), 3.37);
+    expect(overlapDepth([square(0, 0, 10)], [square(10, 0, 10)])).toBe(0);
+    expect(overlapDepth([square(0, 0, 10)], [square(12, 0, 10)])).toBe(0);
   });
 
-  it('reads the deepest point to within an eighth of a millimetre between samples', () => {
-    // The square is 10.6 mm across, so its deepest point, 5.3 mm in, falls
-    // between whole millimetres along the bar.
-    const bar = [
-      { x: 0, y: 7.3 },
-      { x: 40, y: 7.3 },
-      { x: 40, y: 8.3 },
-      { x: 0, y: 8.3 },
-    ];
-    const reach = reachInto([bar], [square(15, 2, 10.6)]);
-    expect(reach).toBeLessThanOrEqual(5.3);
-    expect(reach).toBeGreaterThan(5.3 - 0.125);
+  it('reads a shape on its twin as the full width, however close their edges run', () => {
+    near(overlapDepth([square(0, 0, 20)], [square(0, 0, 20)]), 20);
+    near(overlapDepth([square(0, 0, 20)], [square(0.1, 0, 20)]), 19.9);
+    near(overlapDepth([square(0, 0, 20)], [square(2, 0, 20)]), 18);
   });
 
-  it('samples only where an edge crosses the other outline, so a huge edge stays cheap', () => {
+  it('reads a shape inside another as its own width', () => {
+    near(overlapDepth([square(0, 0, 20)], [square(4, 5, 8)]), 8);
+  });
+
+  it('reads no overlap for a pocket placed in an island of another', () => {
+    expect(overlapDepth([square(0, 0, 30), square(5, 5, 20)], [square(10, 10, 10)])).toBe(0);
+  });
+
+  it('stops after a fixed number of probes, so a huge overlap stays cheap', () => {
     const far = 1e8;
-    const bar = [
-      { x: -far, y: 7 },
-      { x: far, y: 7 },
-      { x: far, y: 8 },
-      { x: -far, y: 8 },
+    const bar = (y: number): Pt[] => [
+      { x: -far, y },
+      { x: far, y },
+      { x: far, y: y + 2 },
+      { x: -far, y: y + 2 },
     ];
     const started = performance.now();
-    expect(reachInto([bar], [square(15, 2, 10)])).toBeGreaterThan(5 - 0.125);
-    expect(reachInto([square(-far, -far, 2 * far)], [square(15, 2, 10)])).toBe(0);
+    near(overlapDepth([bar(0)], [bar(1)]), 1);
+    near(overlapDepth([square(-far, -far, 2 * far)], [square(-far, -far, 2 * far)]), 2 * far);
     expect(performance.now() - started).toBeLessThan(timeBudget(200));
-  });
-
-  it('shares one sample budget across every edge, so many crossing edges stay cheap', () => {
-    const zigzag: Pt[] = [];
-    for (let i = 0; i < 8000; i++) zigzag.push({ x: i % 2 === 0 ? -1e6 : 1e6, y: i * 0.001 });
-    const started = performance.now();
-    expect(reachInto([zigzag], [square(-1e6, -1, 2e6)])).toBeGreaterThan(0);
-    expect(performance.now() - started).toBeLessThan(timeBudget(300));
   });
 });

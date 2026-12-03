@@ -549,7 +549,7 @@ export const CUTOUT_SPACING_EDGES: readonly CutoutSpacingEdge[] = ['feature', 'h
 
 /** Three 0.4 mm perimeters, the plastic the print checks ask for between two cuts. */
 export const DEFAULT_CUTOUT_GAP_MM = 1.2;
-/** A negative gap lets a cutout reach that far into a neighbour or past the wall line. */
+/** A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line. */
 export const MIN_CUTOUT_GAP_MM = -5;
 export const MAX_CUTOUT_GAP_MM = 20;
 

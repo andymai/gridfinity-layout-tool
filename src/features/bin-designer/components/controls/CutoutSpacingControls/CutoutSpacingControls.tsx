@@ -49,6 +49,7 @@ export function CutoutSpacingControls() {
           min={MIN_CUTOUT_GAP_MM}
           max={MAX_CUTOUT_GAP_MM}
           step={GAP_STEP_MM}
+          inputDecimals={2}
           aria-label={gapLabel}
         />
       </div>

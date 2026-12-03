@@ -140,75 +140,135 @@ export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
   return rings.filter((ring) => pointInRing(ring, p)).length % 2 === 1;
 }
 
-// The distance to an edge changes by at most the distance moved, so sampling
-// every quarter millimetre reads the deepest point to within an eighth.
-const SAMPLES_PER_MM = 4;
-// A stored cutout has no size or point limit here, so a crafted outline could
-// ask for millions of samples. One call shares this budget across its edges,
-// which holds the quarter-millimetre spacing up to 2 m of crossing edge.
-const MAX_SAMPLES = 8192;
+/**
+ * Whether one set of rings lies inside the other's cut area, given that no
+ * edges cross. An island's ring counts as a hole, so a pocket placed in an
+ * island of another is not inside it.
+ */
+export function enclosed(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): boolean {
+  const first = (rings: readonly (readonly Pt[])[]) => rings.find((r) => r.length > 0)?.[0];
+  const pa = first(a);
+  const pb = first(b);
+  return (pa !== undefined && insideRings(b, pa)) || (pb !== undefined && insideRings(a, pb));
+}
 
-/** The part of segment p to q inside the box, as [from, to] along it, or null. */
-function clipToBox(p: Pt, q: Pt, box: Box): readonly [number, number] | null {
-  const dx = q.x - p.x;
-  const dy = q.y - p.y;
-  let from = 0;
-  let to = 1;
-  for (const [den, num] of [
-    [-dx, p.x - box.minX],
-    [dx, box.maxX - p.x],
-    [-dy, p.y - box.minY],
-    [dy, box.maxY - p.y],
-  ]) {
-    if (den === 0) {
-      if (num < 0) return null;
-      continue;
+function edgeDistance(rings: readonly (readonly Pt[])[], p: Pt): number {
+  let least = Infinity;
+  for (const ring of rings) {
+    for (let i = 0; i < ring.length; i++) {
+      least = Math.min(least, pointToSegment(p, ring[i], ring[(i + 1) % ring.length]));
     }
-    const t = num / den;
-    if (den < 0) from = Math.max(from, t);
-    else to = Math.min(to, t);
-    if (from > to) return null;
   }
-  return [from, to];
+  return least;
+}
+
+/** Distance to the nearest edge: positive inside the rings, negative outside. */
+function depthIn(rings: readonly (readonly Pt[])[], p: Pt): number {
+  const d = edgeDistance(rings, p);
+  return insideRings(rings, p) ? d : -d;
+}
+
+// The search stops when no cell can hold a circle this much wider than the
+// widest found, so a reading is at most this far short.
+const WIDTH_PRECISION_MM = 0.01;
+// A stored cutout has no size or point limit here, so a crafted outline could
+// keep the search going for millions of cells. Past this many the widest
+// circle found so far is the reading.
+const MAX_PROBES = 4096;
+// Cells per side of the first grid, at most, so a long thin overlap does not
+// start with a cell for each millimetre of its length.
+const MAX_GRID_CELLS = 64;
+
+interface Cell {
+  readonly x: number;
+  readonly y: number;
+  /** Half the side of the square cell. */
+  readonly h: number;
+  /** The most any circle centred in the cell can reach. */
+  readonly bound: number;
+}
+
+/** A max-heap of cells by bound, so the search always splits the most promising one. */
+class CellHeap {
+  private readonly cells: Cell[] = [];
+
+  get size(): number {
+    return this.cells.length;
+  }
+
+  push(cell: Cell): void {
+    const { cells } = this;
+    cells.push(cell);
+    let i = cells.length - 1;
+    while (i > 0) {
+      const parent = (i - 1) >> 1;
+      if (cells[parent].bound >= cell.bound) break;
+      cells[i] = cells[parent];
+      i = parent;
+    }
+    cells[i] = cell;
+  }
+
+  pop(): Cell | undefined {
+    const { cells } = this;
+    const top = cells[0];
+    const last = cells.pop();
+    if (cells.length === 0 || last === undefined) return top;
+    let i = 0;
+    for (;;) {
+      const left = 2 * i + 1;
+      if (left >= cells.length) break;
+      const right = left + 1;
+      const child = right < cells.length && cells[right].bound > cells[left].bound ? right : left;
+      if (cells[child].bound <= last.bound) break;
+      cells[i] = cells[child];
+      i = child;
+    }
+    cells[i] = last;
+    return top;
+  }
 }
 
 /**
- * How far the rings `a` reach inside the rings `b`: the deepest point of an
- * edge of `a`, sampled where it crosses the box of `b`,
- * measured to the nearest edge of `b`. Zero when no point of `a` lies inside `b`.
+ * How far two cut areas overlap: the width of the widest circle that fits
+ * inside both, 0 when they do not overlap. It reads a side-by-side overlap as
+ * its depth, and a shape on top of its twin as the shape's full width.
+ *
+ * The depth inside both changes by at most the distance moved, so a cell can
+ * hold no deeper point than its centre's depth plus its half-diagonal. The
+ * search splits cells in order of that bound until none can beat the best.
  */
-export function reachInto(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): number {
-  const toEdge = (p: Pt): number => {
-    let least = Infinity;
-    for (const ring of b) {
-      for (let i = 0; i < ring.length; i++) {
-        least = Math.min(least, pointToSegment(p, ring[i], ring[(i + 1) % ring.length]));
-      }
-    }
-    return least;
+export function overlapDepth(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): number {
+  const boxA = boxOf(a);
+  const boxB = boxOf(b);
+  const minX = Math.max(boxA.minX, boxB.minX);
+  const minY = Math.max(boxA.minY, boxB.minY);
+  const width = Math.min(boxA.maxX, boxB.maxX) - minX;
+  const height = Math.min(boxA.maxY, boxB.maxY) - minY;
+  if (!(width > 0 && height > 0)) return 0;
+
+  let probes = 0;
+  let best = -Infinity;
+  const heap = new CellHeap();
+  const probe = (x: number, y: number, h: number): void => {
+    probes++;
+    const p = { x, y };
+    const r = Math.min(depthIn(a, p), depthIn(b, p));
+    best = Math.max(best, r);
+    heap.push({ x, y, h, bound: r + h * Math.SQRT2 });
   };
-  const box = boxOf(b);
-  const spans: { p: Pt; q: Pt; from: number; to: number; length: number }[] = [];
-  for (const ring of a) {
-    for (let i = 0; i < ring.length; i++) {
-      const p = ring[i];
-      const q = ring[(i + 1) % ring.length];
-      const span = clipToBox(p, q, box);
-      if (!span) continue;
-      const [from, to] = span;
-      spans.push({ p, q, from, to, length: Math.hypot(q.x - p.x, q.y - p.y) * (to - from) });
-    }
+  const side = Math.max(Math.min(width, height), Math.max(width, height) / MAX_GRID_CELLS);
+  for (let x = minX; x < minX + width; x += side) {
+    for (let y = minY; y < minY + height; y += side) probe(x + side / 2, y + side / 2, side / 2);
   }
-  const total = spans.reduce((sum, span) => sum + span.length, 0);
-  const spacing = Math.max(1 / SAMPLES_PER_MM, total / MAX_SAMPLES);
-  let deepest = 0;
-  for (const { p, q, from, to, length } of spans) {
-    const steps = Math.max(1, Math.ceil(length / spacing));
-    for (let k = 0; k < steps; k++) {
-      const t = from + ((to - from) * k) / steps;
-      const at = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
-      if (insideRings(b, at)) deepest = Math.max(deepest, toEdge(at));
-    }
+  probe(minX + width / 2, minY + height / 2, 0);
+  for (let next = heap.pop(); next && probes < MAX_PROBES; next = heap.pop()) {
+    if (2 * (next.bound - best) <= WIDTH_PRECISION_MM) break;
+    const h = next.h / 2;
+    probe(next.x - h, next.y - h, h);
+    probe(next.x + h, next.y - h, h);
+    probe(next.x - h, next.y + h, h);
+    probe(next.x + h, next.y + h, h);
   }
-  return deepest;
+  return Math.max(0, 2 * best);
 }

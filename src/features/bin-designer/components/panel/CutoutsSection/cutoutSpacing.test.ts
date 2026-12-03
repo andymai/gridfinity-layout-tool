@@ -94,12 +94,12 @@ describe('limitsPair', () => {
 describe('signedGap', () => {
   const measure = (a: Pt[], b: Pt[]): number => signedGap([a], boxOf([a]), [b], boxOf([b]), 5);
 
-  it('reads the gap between outlines apart, and how far one reaches in once they overlap', () => {
+  it('reads the gap between outlines apart, and how far they overlap once they do', () => {
     expect(measure(square(0, 0, 10), square(13, 0, 10))).toBeCloseTo(3);
     expect(measure(square(0, 0, 20), square(17, 0, 20))).toBeCloseTo(-3);
   });
 
-  it('reads a nested outline as reaching in by its distance from the outer edge', () => {
+  it('reads an outline inside another as overlapping by its own width', () => {
     expect(measure(square(0, 0, 20), square(4, 5, 8))).toBeCloseTo(-8);
   });
 });
@@ -152,6 +152,13 @@ describe('checkSpacing', () => {
     expect(issue.mm).toBeCloseTo(-3);
   });
 
+  it('flags a cutout pasted on top of its twin by the full width of the twin', () => {
+    const twins = [pocket('a'), pocket('b', { x: 20.5 })];
+    const [issue] = checkSpacing(twins, bin({ ...KEEP, gapMm: -5 }), BOARD);
+    expect(issue.kind).toBe('apart');
+    expect(issue.mm).toBeCloseTo(-19.5, 1);
+  });
+
   it('leaves a group, and the copies of one repeat, free to sit close', () => {
     expect(checkSpacing(pair(-3, { groupId: 'g' }, { groupId: 'g' }), bin(KEEP), BOARD)).toEqual(
       []
@@ -181,6 +188,25 @@ describe('checkSpacing', () => {
     const mask = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
     const shaped = { ...BOARD, mask, cellSize: { cellMmX: 20, cellMmY: 20 } };
     expect(checkSpacing(near, bin(KEEP), shaped)).toEqual([]);
+  });
+
+  it('measures a subtract group by the opening its members cut together', () => {
+    const shaped = (b: number): Cutout[] => [
+      pocket('base', { groupId: 'g', groupOp: 'subtract' }),
+      pocket('notch', { x: 30, width: 10, groupId: 'g', groupOp: 'subtract' }),
+      pocket('b', { x: b }),
+    ];
+    expect(checkSpacing(shaped(41), bin(KEEP), BOARD)).toEqual([]);
+    const [issue] = checkSpacing(shaped(31), bin(KEEP), BOARD);
+    expect(issue).toMatchObject({ kind: 'apart', ids: ['b', 'base'] });
+    expect(issue.mm).toBeCloseTo(1);
+  });
+
+  it('holds a mesh whose file has not arrived apart by its footprint', () => {
+    const cutouts = [pocket('a'), pocket('m', { shape: 'mesh', meshId: 'tool', x: 41 })];
+    const [issue] = checkSpacing(cutouts, bin(KEEP), BOARD);
+    expect(issue).toMatchObject({ kind: 'apart', ids: ['a', 'm'] });
+    expect(issue.mm).toBeCloseTo(1);
   });
 
   it('never holds a caption apart', () => {

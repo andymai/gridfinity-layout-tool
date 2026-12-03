@@ -34,7 +34,7 @@ export function isObj(raw: unknown): raw is Record<string, unknown> {
 export function withCutoutSpacing(config: CutoutConfig): CutoutConfig {
   const raw: unknown = config.spacing;
   if (raw === undefined) return config;
-  if (!isObj(raw)) {
+  if (!isObj(raw) || Array.isArray(raw)) {
     const { spacing: _spacing, ...rest } = config;
     return rest;
   }

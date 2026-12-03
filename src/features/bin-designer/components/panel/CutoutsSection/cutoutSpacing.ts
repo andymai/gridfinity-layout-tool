@@ -5,15 +5,17 @@
  */
 
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
-import { DEFAULT_CUTOUT_SPACING } from '@/features/bin-designer/types';
+import { DEFAULT_CUTOUT_SPACING, DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import { groupChain } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
+import { expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { cutoutDepthFrame, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
 import { placedCopies, type PlacedCopy } from './placedCopies';
 import { interiorCornerRadius, type PocketIssue } from './pocketChecks';
-import { boxGap, boxOf, nested, reachInto, ringsGap, type Box, type Pt } from './ringDistance';
+import { boxGap, boxOf, enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
 import { cutoutSurfaceOpening } from './surfaceOpenings';
 
 /** A flush edge passes: the gap is read to a hundredth, as the fields show it. */
@@ -42,10 +44,24 @@ export function limitsPair(a: Cutout, b: Cutout, spacing: CutoutSpacing): boolea
   return !groupChain(b).some((id) => groups.has(id));
 }
 
+const regionRings = (region: MultiPolygon | null): Pt[][] =>
+  (region ?? []).flatMap((polygon) => polygon.map((ring) => ring.map(([x, y]) => ({ x, y }))));
+
+function surfaceRegion(
+  c: Cutout,
+  spacing: CutoutSpacing,
+  frame: CutoutDepthFrame,
+  meshAssets?: Readonly<Record<string, MeshAssetEntry>>
+): MultiPolygon | null {
+  const measured = spacing.measureFrom === 'hole' ? { ...c, chamferWidth: 0 } : c;
+  return cutoutSurfaceOpening(measured, frame, meshAssets);
+}
+
 /**
  * The outline the gap is measured from: the hole the cutout opens in the
  * surface, its entry edge included for `feature`. A shape that opens nothing
- * there, or a mesh whose file has not arrived, falls back to its drawn outline.
+ * there falls back to its drawn outline, and a mesh whose file has not arrived
+ * to its footprint, which holds the whole imprint.
  */
 export function spacingOutline(
   c: Cutout,
@@ -53,19 +69,16 @@ export function spacingOutline(
   frame: CutoutDepthFrame,
   meshAssets?: Readonly<Record<string, MeshAssetEntry>>
 ): Pt[][] {
-  const measured = spacing.measureFrom === 'hole' ? { ...c, chamferWidth: 0 } : c;
-  const region = cutoutSurfaceOpening(measured, frame, meshAssets);
-  if (region && region.length > 0) {
-    return region.flatMap((polygon) => polygon.map((ring) => ring.map(([x, y]) => ({ x, y }))));
-  }
-  const ring = cutoutOutlineRing(c);
+  const rings = regionRings(surfaceRegion(c, spacing, frame, meshAssets));
+  if (rings.length > 0) return rings;
+  const drawn = c.shape === 'mesh' ? { ...c, shape: 'rectangle' as const, cornerRadius: 0 } : c;
+  const ring = cutoutOutlineRing(drawn);
   return ring ? [ring.map(([x, y]) => ({ x, y }))] : [];
 }
 
 /**
- * The gap between two outlines, negative by as far as one reaches into the
- * other once they overlap. `reach` bounds the search: a gap past it reads as
- * Infinity.
+ * The gap between two outlines, negative by how far they overlap once they
+ * do. `reach` bounds the search: a gap past it reads as Infinity.
  */
 export function signedGap(
   a: readonly (readonly Pt[])[],
@@ -75,8 +88,8 @@ export function signedGap(
   reach: number
 ): number {
   const apart = ringsGap(a, aBox, b, bBox, Math.max(0, reach));
-  if (apart > 0 && !nested(a, b)) return apart;
-  return -Math.max(reachInto(a, b), reachInto(b, a));
+  if (apart > 0 && !enclosed(a, b)) return apart;
+  return -overlapDepth(a, b);
 }
 
 /**
@@ -120,9 +133,84 @@ export function wallGap(
   return least;
 }
 
-interface Measured extends PlacedCopy {
+export interface MeasuredCopy extends PlacedCopy {
   readonly rings: Pt[][];
   readonly box: Box;
+}
+
+/**
+ * The group's setting, for a group measured as one opening: one member that
+ * can overlap frees it, as one cutout frees a pair.
+ */
+function groupKeepApart(members: readonly Cutout[]): boolean | undefined {
+  if (members.some((m) => m.keepApart === false)) return false;
+  return members.some((m) => m.keepApart === true) ? true : undefined;
+}
+
+/**
+ * Each copy of an intersect, subtract or exclude group, measured by the one
+ * opening its members cut together. It stands for its first member, which
+ * holds the group's operation.
+ */
+function shapedGroupCopies(
+  cutouts: readonly Cutout[],
+  spacing: CutoutSpacing,
+  frame: CutoutDepthFrame,
+  meshAssets?: Readonly<Record<string, MeshAssetEntry>>
+): MeasuredCopy[] {
+  const groups = new Map<string, Cutout[]>();
+  for (const c of cutouts) {
+    if (c.groupId === null || c.hidden === true || c.shape === 'text') continue;
+    groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+  }
+  const copies: MeasuredCopy[] = [];
+  for (const [groupId, members] of groups) {
+    const op = members[0].groupOp ?? DEFAULT_GROUP_OP;
+    if (op === 'union') continue;
+    const keepApart = groupKeepApart(members);
+    expandCutoutGroup(members).forEach((copy, k) => {
+      const polygons = copy.flatMap((m) => {
+        const region = surfaceRegion(m, spacing, frame, meshAssets);
+        return region ? [{ cutout: m, polygon: region }] : [];
+      });
+      const rings = regionRings(combineGroupPolygons(polygons, op));
+      if (rings.length === 0) return;
+      const cutout = { ...copy[0], keepApart };
+      copies.push({
+        cutout,
+        owner: members[0].id,
+        unit: `${groupId}#${k}`,
+        rings,
+        box: boxOf(rings),
+      });
+    });
+  }
+  return copies;
+}
+
+/** Each placed copy with the outline the gap is measured from. */
+export function measureCopies(
+  cutouts: readonly Cutout[],
+  spacing: CutoutSpacing,
+  frame: CutoutDepthFrame,
+  meshAssets?: Readonly<Record<string, MeshAssetEntry>>
+): MeasuredCopy[] {
+  const placed = placedCopies(cutouts).flatMap((copy) => {
+    const rings = spacingOutline(copy.cutout, spacing, frame, meshAssets);
+    return rings.length > 0 ? [{ ...copy, rings, box: boxOf(rings) }] : [];
+  });
+  return [...placed, ...shapedGroupCopies(cutouts, spacing, frame, meshAssets)];
+}
+
+/** Whether a gap reading breaks the rule: a flush edge passes. */
+export function breaksGap(gap: number, spacing: CutoutSpacing): boolean {
+  return gap < spacing.gapMm - SLACK_MM;
+}
+
+/** Whether two boxes sit far enough apart that their outlines must too. */
+export function boxesClear(a: Box, b: Box, spacing: CutoutSpacing): boolean {
+  const gap = boxGap(a, b);
+  return spacing.gapMm > 0 ? gap >= spacing.gapMm : gap > 0;
 }
 
 /**
@@ -139,10 +227,7 @@ export function checkSpacing(
   const spacing = cutoutSpacing(params);
   if (!cutouts.some((c) => keepsApart(c, spacing))) return [];
   const frame = cutoutDepthFrame(params);
-  const measured: Measured[] = placedCopies(cutouts).flatMap((copy) => {
-    const rings = spacingOutline(copy.cutout, spacing, frame, board.meshAssets);
-    return rings.length > 0 ? [{ ...copy, rings, box: boxOf(rings) }] : [];
-  });
+  const measured = measureCopies(cutouts, spacing, frame, board.meshAssets);
   const issues = new Map<string, PocketIssue>();
   const note = (issue: PocketIssue): void => {
     const key = `${issue.kind}|${issue.ids.join('|')}`;
@@ -151,18 +236,15 @@ export function checkSpacing(
     const worst = held && held.mm <= issue.mm ? held : issue;
     issues.set(key, { ...worst, instanceIds: [...copies] });
   };
-  const limit = spacing.gapMm - SLACK_MM;
-
   for (let i = 0; i < measured.length; i++) {
     for (let j = i + 1; j < measured.length; j++) {
       const a = measured[i];
       const b = measured[j];
       if (a.owner === b.owner || a.unit === b.unit) continue;
-      const boxes = boxGap(a.box, b.box);
-      if (spacing.gapMm > 0 ? boxes >= spacing.gapMm : boxes > 0) continue;
+      if (boxesClear(a.box, b.box, spacing)) continue;
       if (!limitsPair(a.cutout, b.cutout, spacing)) continue;
       const gap = signedGap(a.rings, a.box, b.rings, b.box, spacing.gapMm);
-      if (gap >= limit) continue;
+      if (!breaksGap(gap, spacing)) continue;
       const ids = [a.owner, b.owner].sort();
       note({ kind: 'apart', ids, instanceIds: [a.cutout.id, b.cutout.id], mm: gap });
     }
@@ -173,7 +255,7 @@ export function checkSpacing(
     for (const p of measured) {
       if (!keepsApart(p.cutout, spacing) || isCutoutOffBoard(p.cutout, board)) continue;
       const gap = wallGap(p.rings, board.width, board.depth, radius);
-      if (gap >= limit) continue;
+      if (!breaksGap(gap, spacing)) continue;
       note({ kind: 'apartWall', ids: [p.owner], instanceIds: [p.cutout.id], mm: gap });
     }
   }

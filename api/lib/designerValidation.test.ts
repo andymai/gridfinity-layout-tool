@@ -3076,6 +3076,7 @@ describe('cutoutConfig validation (#3697)', () => {
 
     it('rejects a gap past the range, an unknown edge, a flag that is not a boolean, or no object', () => {
       expect(valid({ ...spacing, gapMm: CONSTRAINTS.MAX_CUTOUT_GAP_MM + 1 })).toBe(false);
+      expect(valid({ ...spacing, gapMm: CONSTRAINTS.MIN_CUTOUT_GAP_MM - 1 })).toBe(false);
       expect(valid({ ...spacing, gapMm: Number.NaN })).toBe(false);
       expect(valid({ ...spacing, measureFrom: 'rim' })).toBe(false);
       expect(valid({ ...spacing, keepApart: 'yes' })).toBe(false);

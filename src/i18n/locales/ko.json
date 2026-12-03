@@ -1284,7 +1284,7 @@
   "binDesigner.cutouts.spacingFeatureEdge": "피처 가장자리",
   "binDesigner.cutouts.spacingHoleEdge": "구멍 가장자리",
   "binDesigner.cutouts.spacingHint": "간격을 유지하도록 설정한 컷아웃이 다른 컷아웃이나 벽에 최소 간격보다 가까워지면 출력 검사에 표시됩니다. 음수 간격은 그만큼 겹쳐 들어가게 합니다.",
-  "binDesigner.cutouts.spacingBinDefault": "bin 기본값",
+  "binDesigner.cutouts.spacingBinDefault": "빈 기본값",
   "binDesigner.cutouts.spacingKeepApart": "간격 유지",
   "binDesigner.cutouts.spacingCanOverlap": "겹침 허용",
   "binDesigner.cutouts.transform.rotate180": "180° 회전",

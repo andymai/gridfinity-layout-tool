@@ -509,11 +509,11 @@ or to a wall.
 
 <!-- generated:start -->
 
-| Field         | Type                    | Required | Default | Constraint   | Notes                                                                                                                                                        |
-| ------------- | ----------------------- | -------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `keepApart`   | `boolean`               | yes      |         |              | Whether a cutout that sets no keepApart of its own keeps apart.                                                                                              |
-| `gapMm`       | `number`                | yes      |         | >= -5, <= 20 | The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets a cutout reach that far into a neighbour or past the wall line. |
-| `measureFrom` | `"feature"` \| `"hole"` | yes      |         |              | Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance.                                               |
+| Field         | Type                    | Required | Default     | Constraint   | Notes                                                                                                                                                                          |
+| ------------- | ----------------------- | -------- | ----------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `keepApart`   | `boolean`               |          | `false`     |              | Whether a cutout that sets no keepApart of its own keeps apart.                                                                                                                |
+| `gapMm`       | `number`                |          | `1.2`       | >= -5, <= 20 | The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line. |
+| `measureFrom` | `"feature"` \| `"hole"` |          | `"feature"` |              | Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance.                                                                 |
 
 <!-- generated:end -->
 

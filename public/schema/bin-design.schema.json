@@ -1177,10 +1177,10 @@
     "CutoutSpacing": {
       "type": "object",
       "description": "How far apart the board keeps its cutouts. Absent keeps no cutout apart.",
-      "required": ["keepApart", "gapMm", "measureFrom"],
       "properties": {
         "keepApart": {
           "type": "boolean",
+          "default": false,
           "description": "Whether a cutout that sets no keepApart of its own keeps apart."
         },
         "gapMm": {
@@ -1188,11 +1188,13 @@
           "minimum": -5,
           "maximum": 20,
           "x-constant": { "minimum": "MIN_CUTOUT_GAP_MM", "maximum": "MAX_CUTOUT_GAP_MM" },
-          "description": "The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets a cutout reach that far into a neighbour or past the wall line."
+          "default": 1.2,
+          "description": "The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line."
         },
         "measureFrom": {
           "enum": ["feature", "hole"],
           "x-constant": { "enum": "CUTOUT_SPACING_EDGES" },
+          "default": "feature",
           "description": "Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance."
         }
       }

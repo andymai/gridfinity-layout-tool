@@ -2121,6 +2121,7 @@ describe('migrateParams - cutout spacing', () => {
       measureFrom: 'feature',
     });
     expect('spacing' in config('wide')).toBe(false);
+    expect('spacing' in config([true, 1.2, 'hole'])).toBe(false);
   });
 
   it('keeps a cutout keepApart only when it is a boolean', () => {

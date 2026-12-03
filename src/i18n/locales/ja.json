@@ -1284,7 +1284,7 @@
   "binDesigner.cutouts.spacingFeatureEdge": "外側の縁",
   "binDesigner.cutouts.spacingHoleEdge": "穴の縁",
   "binDesigner.cutouts.spacingHint": "離すよう設定した切り抜きが、ほかの切り抜きや壁にすき間より近づくと、印刷チェックが知らせます。すき間を負にすると、その分だけ入り込めます。",
-  "binDesigner.cutouts.spacingBinDefault": "binの既定",
+  "binDesigner.cutouts.spacingBinDefault": "ビンの既定",
   "binDesigner.cutouts.spacingKeepApart": "離す",
   "binDesigner.cutouts.spacingCanOverlap": "重なってよい",
   "binDesigner.cutouts.transform.rotate180": "180°回転",

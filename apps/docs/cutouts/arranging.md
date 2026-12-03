@@ -140,7 +140,7 @@ Want a firm wall of plastic between each pocket and the next? Give the bin a kee
 3. Set the <Ui k="binDesigner.cutouts.spacingGap" />. It starts at 1.2 mm.
 4. Under <Ui k="binDesigner.cutouts.spacingMeasureFrom" />, pick <Ui k="binDesigner.cutouts.spacingFeatureEdge" /> to measure from the outer edge of the entry chamfer or round. Pick <Ui k="binDesigner.cutouts.spacingHoleEdge" /> to measure from the hole, clearance included.
 
-The [pocket checks](./print-checks#pocket-checks) then show each cutout that is closer than the gap to another cutout or to a wall. A negative gap lets cutouts overlap by that much, and reach that far past the wall line.
+The [pocket checks](./print-checks#pocket-checks) then show each cutout that is closer than the gap to another cutout. On a rectangular bin, they also show each cutout that is closer than the gap to a wall. A negative gap lets cutouts overlap by that much, and reach that far past the wall line. The checks measure an overlap across its widest part.
 
 To set one cutout on its own, select it and open <Ui k="binDesigner.cutouts.section.spacing" /> in its properties:
 

@@ -3076,7 +3076,7 @@
   "binDesigner.cutouts.spacingFeatureEdge": "ელემენტის კიდე",
   "binDesigner.cutouts.spacingHoleEdge": "ხვრელის კიდე",
   "binDesigner.cutouts.spacingHint": "ბეჭდვის შემოწმებები მონიშნავს დასაშორებელ ამონაჭერს, როცა ის სხვა ამონაჭერს ან კედელს ღრეჩოზე ახლოს უახლოვდება. უარყოფითი ღრეჩო მას ამდენით შესვლის საშუალებას აძლევს.",
-  "binDesigner.cutouts.spacingBinDefault": "bin-ის ნაგულისხმევი",
+  "binDesigner.cutouts.spacingBinDefault": "ყუთის ნაგულისხმევი",
   "binDesigner.cutouts.spacingKeepApart": "დაშორებით",
   "binDesigner.cutouts.spacingCanOverlap": "შეიძლება გადაფარვა",
   "binDesigner.cutouts.cornerRadius": "კუთხის რადიუსი",

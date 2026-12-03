@@ -224,7 +224,10 @@ export function CutoutPropertyPanel({
       )}
 
       {cutout.shape !== 'text' && (
-        <MoreDisclosure label={t('binDesigner.cutouts.section.spacing')}>
+        <MoreDisclosure
+          label={t('binDesigner.cutouts.section.spacing')}
+          nonDefault={cutout.keepApart !== undefined}
+        >
           <CutoutSpacingChoice
             cutout={cutout}
             onUpdate={(patch) => onUpdate(cutout.id, patch)}
