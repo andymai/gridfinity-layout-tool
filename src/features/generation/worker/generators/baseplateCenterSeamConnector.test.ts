@@ -81,9 +81,11 @@ const vol = (s: Shape3D): number => {
   return r.value;
 };
 
+// An empty intersection is an ok result of volume 0, so a failed boolean throws
+// rather than read as clearance.
 const overlap = (a: Shape3D, b: Shape3D): number => {
   const r = intersect(a, b);
-  if (!isOk(r)) return 0;
+  if (!isOk(r)) throw new Error('intersect failed');
   const v = vol(r.value);
   r.value.delete();
   return v;

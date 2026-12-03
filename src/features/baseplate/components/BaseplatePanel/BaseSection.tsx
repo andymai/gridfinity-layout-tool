@@ -58,7 +58,7 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
-import { splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
+import { marginSeamsHaveKeyRoom, splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -184,9 +184,15 @@ export function BaseSection() {
     previewParam('mountMagnets', mountMagnetsWith(patch));
   };
 
-  // No seam has a cell boundary, so a seated key or clip has nowhere to sit.
-  // Dovetail and Puzzle still put one connector at each seam's middle.
+  // No split seam has a cell boundary, so a seated key or clip has nowhere to
+  // sit there. Dovetail and Puzzle still put one connector at each seam's
+  // middle, and a keyed detached rail can still seat its key on its own seam.
   const seamsTooShort = tiling?.isSplit === true && splitSeamsHaveNoRoom(tiling);
+  const railsTakeKeys =
+    baseplateParams.detachMargins === true &&
+    baseplateParams.detachMarginConnector === true &&
+    tiling !== null &&
+    marginSeamsHaveKeyRoom(tiling);
   const snapClipFits = snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm);
   const snapClipReason = stackEnabled
     ? t('baseplate.connectors.snapClipNoStack')
@@ -196,7 +202,7 @@ export function BaseSection() {
         ? t('baseplate.connectors.noRoom')
         : undefined;
   const connectorDisabledOptions: Partial<Record<ConnectorChoice, string>> = {
-    ...(seamsTooShort ? { dovetailKey: t('baseplate.connectors.noRoom') } : {}),
+    ...(seamsTooShort && !railsTakeKeys ? { dovetailKey: t('baseplate.connectors.noRoom') } : {}),
     ...(snapClipReason !== undefined ? { snapClip: snapClipReason } : {}),
   };
   const seatedStyleHasNoRoom =

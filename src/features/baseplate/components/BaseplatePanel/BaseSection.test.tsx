@@ -4,7 +4,7 @@ import { mm } from '@gridfinity/branded-types';
 import { BaseSection } from './BaseSection';
 import { useLayoutStore } from '@/core/store/layout';
 import { useBaseplatePageStore } from '../../store/baseplatePageStore';
-import type { BaseplatePiece } from '../../types/tiling';
+import type { BaseplatePiece, BaseplateTiling } from '../../types/tiling';
 import type { ScrewHeadStyle, StoredBaseplateParams } from '@/core/types';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { resetAllStores } from '@/test/testUtils';
@@ -148,7 +148,11 @@ describe('BaseSection', () => {
   });
 
   describe('connectors on a short seam (issue #5476)', () => {
-    function rowOfTwo(depthUnits: number, connector: Partial<StoredBaseplateParams>): void {
+    function rowOfTwo(
+      depthUnits: number,
+      connector: Partial<StoredBaseplateParams>,
+      margins: BaseplateTiling['margins'] = []
+    ): void {
       useBaseplatePageStore.getState().setTiling({
         isSplit: true,
         cols: 2,
@@ -175,7 +179,7 @@ describe('BaseSection', () => {
             edges: { left: 'join', right: 'exterior', front: 'exterior', back: 'exterior' },
           }),
         ],
-        margins: [],
+        margins,
         colSizes: [5, 5],
         rowSizes: [depthUnits],
         totalWidthUnits: 10,
@@ -214,7 +218,41 @@ describe('BaseSection', () => {
       expect(warning()).toBeDefined();
     });
 
-    it('offers every style when a seam is long enough', () => {
+    it('keeps the key when a detached rail runs along a longer seam', () => {
+      // A front rail along A1's five cells: its seam has four key sites.
+      const rail = {
+        id: 'margin-front-A',
+        side: 'front',
+        role: 'long',
+        col: 0,
+        row: 0,
+        lengthMm: 210,
+        bandThicknessMm: 10,
+        ownedCorners: [],
+        worldOffsetMm: { x: -105, y: -26 },
+        seamConnector: { cellUnits: 5, centerOffsetMm: 0, fractionalEdge: 'end' },
+        overTile: false,
+        overTileHalfGrid: false,
+        overTileHalfGridSolidLeftover: false,
+      } as const;
+      rowOfTwo(
+        1,
+        {
+          connectorNubs: true,
+          connectorStyle: 'dovetailKey',
+          detachMargins: true,
+          detachMarginConnector: true,
+        },
+        [rail]
+      );
+      render(<BaseSection />);
+      expect(option('dovetailKey')).toBeEnabled();
+      expect(option('snapClip')).toBeDisabled();
+      // The split seams still get no key, so the warning stays.
+      expect(warning()).toBeDefined();
+    });
+
+    it('offers the key when a seam is long enough', () => {
       rowOfTwo(4, { connectorNubs: true, connectorStyle: 'dovetailKey' });
       render(<BaseSection />);
       expect(option('dovetailKey')).toBeEnabled();

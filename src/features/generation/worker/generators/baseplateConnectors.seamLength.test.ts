@@ -81,7 +81,9 @@ describe('connector sites by seam length', () => {
 
     it(`${name} keeps its boundary sites on a longer seam`, () => {
       // One boundary per seam: 21 mm off center at 1.5 cells, on center at 2.
-      for (const y of sitesOn(style, 1.5).along) expect(Math.abs(y)).toBeCloseTo(10.5, 6);
+      const seam = sitesOn(style, 1.5);
+      expect(seam.count).toBe(2);
+      for (const y of seam.along) expect(Math.abs(y)).toBeCloseTo(10.5, 6);
       expect(sitesOn(style, 2).count).toBe(2);
     });
   }

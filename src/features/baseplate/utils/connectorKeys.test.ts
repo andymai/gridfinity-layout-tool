@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { countConnectorKeys, computeSeamJunctions, splitSeamsHaveNoRoom } from './connectorKeys';
+import {
+  countConnectorKeys,
+  computeSeamJunctions,
+  marginSeamsHaveKeyRoom,
+  splitSeamsHaveNoRoom,
+} from './connectorKeys';
 import { computeBaseplateTiling } from './splitPlanner';
 import type { ResolvedBaseplateParams } from '@/shared/types/bin';
 
@@ -350,5 +355,35 @@ describe('splitSeamsHaveNoRoom', () => {
     const tiling = tilingFor({ width: 4, depth: 1 });
     expect(tiling.isSplit).toBe(false);
     expect(splitSeamsHaveNoRoom(tiling)).toBe(false);
+  });
+});
+
+describe('marginSeamsHaveKeyRoom', () => {
+  // 189 mm bed: an 8-cell row splits into two 4-cell pieces.
+  const railsFor = (overrides: Partial<ResolvedBaseplateParams>) =>
+    computeBaseplateTiling(
+      makeParams({
+        width: 8,
+        depth: 1,
+        connectorNubs: true,
+        detachMargins: true,
+        detachMarginConnector: true,
+        ...overrides,
+      }),
+      4.5 * 42
+    );
+
+  it('is true when a rail runs along a piece more than one cell long', () => {
+    const tiling = railsFor({ paddingFront: 10, paddingBack: 10 });
+    expect(splitSeamsHaveNoRoom(tiling)).toBe(true);
+    expect(marginSeamsHaveKeyRoom(tiling)).toBe(true);
+  });
+
+  it('is false when every rail runs along a single cell', () => {
+    expect(marginSeamsHaveKeyRoom(railsFor({ paddingLeft: 10, paddingRight: 10 }))).toBe(false);
+  });
+
+  it('is false with no detached rail', () => {
+    expect(marginSeamsHaveKeyRoom(railsFor({ detachMargins: false }))).toBe(false);
   });
 });

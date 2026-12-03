@@ -86,6 +86,22 @@ export function splitSeamsHaveNoRoom(tiling: BaseplateTiling): boolean {
   return seams > 0;
 }
 
+/**
+ * True when a detached rail's body↔rail seam has an interior cell boundary,
+ * where a keyed margin seam seats its key. The key then keeps a site even when
+ * every split seam is one cell long. Every rail carries its seam span, whatever
+ * the style, so this reads the plan alone.
+ */
+export function marginSeamsHaveKeyRoom(tiling: BaseplateTiling): boolean {
+  return tiling.margins.some((margin) => {
+    const seam = margin.seamConnector;
+    return (
+      seam !== undefined &&
+      interiorBoundaryOffsetsMm(seam.cellUnits, 1, seam.fractionalEdge).length > 0
+    );
+  });
+}
+
 /** Styles that ship a separate part seated at every seam junction. */
 function hasSeatedConnector(params: ResolvedBaseplateParams): boolean {
   return (
