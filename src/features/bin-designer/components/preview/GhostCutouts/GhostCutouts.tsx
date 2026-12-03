@@ -21,6 +21,7 @@ import { useGhostLineSegments } from '../useGhostLineSegments';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { expandInteriorForOverhang } from '@/features/bin-designer/utils/binDimensions';
 import type { Cutout } from '@/features/bin-designer/types';
+import { cutterDepth } from '@/shared/utils/cutoutDepth';
 import { buildCutoutGeometry } from './ghostCutoutGeometry';
 
 /** Ghost line color (amber — matches other ghost previews) */
@@ -111,9 +112,10 @@ export function GhostCutouts() {
     return result.map((c) => {
       const overrides = previewOverrides.get(c.id);
       const merged = overrides ? { ...c, ...overrides } : c;
-      // The worker cuts at most the remaining fill (`effectiveDepth`), so a
-      // deeper stored cutDepth must not draw a floor below the bin's own.
-      return merged.cutDepth > fillSurface ? { ...merged, cutDepth: fillSurface } : merged;
+      // Drawn as long as the worker builds the cutter. A leaning one keeps its
+      // full length, so its ghost shows where it passes the floor or a wall.
+      const cutDepth = cutterDepth(merged, merged.cutDepth, fillSurface);
+      return cutDepth === merged.cutDepth ? merged : { ...merged, cutDepth };
     });
   }, [isSolid, cutouts, isGenerating, hasSelection, selectedIds, previewOverrides, fillSurface]);
 

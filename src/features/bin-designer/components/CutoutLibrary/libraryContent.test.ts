@@ -152,6 +152,14 @@ describe('placeLibraryContent', () => {
     expect(b.cutDepth).toBe(30);
   });
 
+  it('keeps a leaning pocket at the length of the tool it holds', () => {
+    const [a] = placeLibraryContent(
+      { params: { cutouts: [cutout('a', { cutDepth: 40, leanDeg: 60 })] } },
+      { itemId: 'clib_1', at: { x: 0, y: 0 }, newCutoutId: ids, newGroupId: ids, maxCutDepth: 12 }
+    ).cutouts;
+    expect(a.cutDepth).toBe(40);
+  });
+
   it('holds the fixed side of a split pocket to the same depth', () => {
     const split = { a: { x: 0, y: 0 }, b: { x: 10, y: 0 }, cutDepth: 40 };
     const [a] = placeLibraryContent(

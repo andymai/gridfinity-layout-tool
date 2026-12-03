@@ -50,6 +50,7 @@ import {
 } from './cutoutFit';
 import { resolveScoop } from './cutoutScoopHelpers';
 import { shallowerDepth } from './cutoutSplit';
+import { cutterDepth } from './cutoutDepth';
 
 /** How far past a scooped floor's fillet a flare of its own carries on (mm). */
 const RISE_PAST_SCOOP_MM = 0.5;
@@ -197,7 +198,7 @@ function sameMouth(a: SunkMouth | null, b: SunkMouth | null): boolean {
 function collectUnits(cutouts: readonly Cutout[], solidSurfaceZ: number): Unit[] {
   const units: Unit[] = [];
   const add = (cutout: Cutout, ownerId: string, colorOwner: Cutout, grouped: boolean): void => {
-    const depth = Math.min(shallowerDepth(cutout), solidSurfaceZ);
+    const depth = cutterDepth(cutout, shallowerDepth(cutout), solidSurfaceZ);
     // The builder cuts nothing for a zero box, though a path still has a ring.
     if (depth <= 0 || cutout.width <= 0 || cutout.depth <= 0) return;
     const ring = cutRing(cutout, depth);

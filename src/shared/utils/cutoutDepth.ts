@@ -16,6 +16,7 @@ import {
   hasDetachableFeet,
   isCradle,
   MAX_CUTOUT_FLOOR_MM,
+  MAX_LEANED_CUT_DEPTH_MM,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
@@ -144,6 +145,19 @@ function leanTerms(cutout: DepthCutout): { readonly cos: number; readonly sweep:
   return { cos: Math.cos(lean), sweep };
 }
 
+/**
+ * How far along its axis the worker builds a cutter that is set to `depth`.
+ * An upright one stops at the bottom of the fill. A leaning one keeps its full
+ * length, as a tool lies in it whole, and the fill's floor clips what passes it.
+ */
+export function cutterDepth(
+  cutout: Pick<Cutout, 'shape' | 'leanDeg' | 'cradle'>,
+  depth: number,
+  fillDepthMm: number
+): number {
+  return resolveCutoutLeanDeg(cutout) === 0 ? Math.min(depth, fillDepthMm) : depth;
+}
+
 export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame): number {
   switch (cutoutDepthMode(cutout)) {
     case 'fixed':
@@ -156,7 +170,8 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
       const { cos, sweep } = leanTerms(cutout);
       const depth = (drop - sweep) / cos;
       const shallowest = Math.min(MIN_FLOORED_DEPTH_MM, frame.fillDepthMm);
-      return round2(Math.min(frame.fillDepthMm, Math.max(shallowest, depth)));
+      const reach = cutterDepth(cutout, Math.max(shallowest, depth), frame.fillDepthMm);
+      return round2(Math.min(MAX_LEANED_CUT_DEPTH_MM, reach));
     }
   }
 }

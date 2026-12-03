@@ -214,4 +214,8 @@ describe('cutToolDepth', () => {
     expect(cutToolDepth(split, 6)).toBe(6);
     expect(cutToolDepth(cut('plain'), 20)).toBe(5);
   });
+
+  it('keeps a leaning cutter at its full length past the fill surface', () => {
+    expect(cutToolDepth(cut('l', { cutDepth: 30, leanDeg: 45 }), 20)).toBe(30);
+  });
 });

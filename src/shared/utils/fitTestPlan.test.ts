@@ -21,6 +21,7 @@ import {
   planFitTestSplit,
   planFitTestStampArea,
 } from './fitTestPlan';
+import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { pathCutoutCut } from '@/shared/utils/pathCutoutOutline';
 import type * as PathCutoutOutline from '@/shared/utils/pathCutoutOutline';
 
@@ -200,10 +201,9 @@ describe('fitTestCutoutSpans', () => {
     expect(leaned.max - leaned.min).toBeCloseTo(plain.max - plain.min + expected, 5);
   });
 
-  it('clamps the lean travel to the depth the builder actually cuts', () => {
-    // An over-deep cutDepth is clamped to solidSurfaceZ by the generator, so
-    // the sweep must reserve for the clamped depth, not the stored number:
-    // two over-deep values land on the same swept footprint.
+  it('clamps the lean travel to where the floor ends the cutter', () => {
+    // The floor clips a leaning cutter where its axis reaches the fill's
+    // bottom, so two over-deep values land on the same swept footprint.
     const spanFor = (cutDepth: number) =>
       fitTestCutoutSpans(
         board({}, [cutout({ shape: 'rectangle', width: 10, depth: 10, cutDepth, leanDeg: 30 })])
@@ -212,6 +212,19 @@ describe('fitTestCutoutSpans', () => {
     expect(width(spanFor(999))).toBeCloseTo(width(spanFor(500)), 5);
     expect(width(spanFor(999))).toBeLessThan(100);
     expect(width(spanFor(999))).toBeGreaterThan(width(spanFor(8)));
+  });
+
+  it('counts the travel a leaning cutter makes past the fill depth, down to the floor', () => {
+    const fill = cutoutDepthFrame(board()).fillDepthMm;
+    const rad = (30 * Math.PI) / 180;
+    const spanFor = (cutDepth: number) =>
+      fitTestCutoutSpans(
+        board({}, [cutout({ shape: 'rectangle', width: 10, depth: 10, cutDepth, leanDeg: 30 })])
+      ).y[0];
+    const width = (s: { min: number; max: number }) => s.max - s.min;
+    // Its axis meets the floor fill / cos 30° along the lean, past `fill` itself.
+    const extra = 2 * (fill / Math.cos(rad) - fill) * Math.sin(rad);
+    expect(width(spanFor(999))).toBeCloseTo(width(spanFor(fill)) + extra, 5);
   });
 
   it('ignores lean on shapes the builder never tilts', () => {

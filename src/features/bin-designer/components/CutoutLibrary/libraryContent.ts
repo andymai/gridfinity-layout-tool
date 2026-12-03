@@ -8,6 +8,7 @@
  */
 
 import type { Cutout } from '@/features/bin-designer/types';
+import { resolveCutoutLeanDeg } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { groupChain } from '@/features/bin-designer/utils/cutoutHierarchy';
@@ -126,7 +127,8 @@ export interface PlaceOptions {
   readonly newGroupId: () => string;
   /**
    * The deepest a fixed-depth pocket can go in the bin it lands in. A deeper
-   * one is held to it; a floor or through pocket follows its bin already.
+   * one is held to it; a floor or through pocket follows its bin already, and
+   * a leaning one keeps the length of the tool it holds.
    */
   readonly maxCutDepth?: number;
 }
@@ -155,7 +157,10 @@ export function placeLibraryContent(
   const cutouts = source.map((c) => {
     const moved = translateCutout(c, dx, dy);
     const cap =
-      maxCutDepth !== undefined && maxCutDepth > 0 && moved.depthMode === undefined
+      maxCutDepth !== undefined &&
+      maxCutDepth > 0 &&
+      moved.depthMode === undefined &&
+      resolveCutoutLeanDeg(moved) === 0
         ? maxCutDepth
         : undefined;
     if (moved.meshId !== undefined && !meshes.has(moved.meshId)) {

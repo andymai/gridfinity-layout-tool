@@ -8,7 +8,7 @@
 import type { BinParams, Cutout, GroupOp } from '@/shared/types/bin';
 import { DEFAULT_GROUP_OP } from '@/shared/types/bin';
 import { arrayInstances, expandCutoutArray, groupRepeatConfig, instanceLabel } from './cutoutArray';
-import { isThroughCut } from './cutoutDepth';
+import { cutterDepth, isThroughCut } from './cutoutDepth';
 import { effectiveSplit } from './cutoutSplit';
 
 export type CutoutCutUnit =
@@ -160,5 +160,5 @@ export function unitCopies(unit: CutoutCutUnit): Cutout[][] {
 /** How deep a cutout's tool reaches below the fill surface: its deeper side, when split. */
 export function cutToolDepth(cutout: Cutout, solidSurfaceZ: number): number {
   const split = effectiveSplit(cutout);
-  return Math.min(Math.max(cutout.cutDepth, split?.cutDepth ?? 0), solidSurfaceZ);
+  return cutterDepth(cutout, Math.max(cutout.cutDepth, split?.cutDepth ?? 0), solidSurfaceZ);
 }

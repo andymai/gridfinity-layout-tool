@@ -2,6 +2,7 @@ import { expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout, CutoutEntryProfile } from '@/shared/types/bin';
 import { entryEdgeStations } from '@/shared/utils/cutoutFit';
+import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { defineScenario, makeCutout } from '../__kernel-tests__/scenarioTypes';
 import type { ScenarioCase } from '../__kernel-tests__/scenarioTypes';
 import { boundingBox, columnCrossings, isSolidThrough } from '../__kernel-tests__/meshAssertions';
@@ -128,6 +129,33 @@ function assertSteepLean(result: MeshData, params: BinParams): void {
     'pocket under the far end'
   ).toBe(false);
   expect(isSolidThrough(result, cx, cy - 20, topZ - 8, topZ - 4.5), 'solid behind the mouth').toBe(
+    true
+  );
+}
+
+/** 45°, and longer than the 42 mm fill holds: the floor ends it 42 mm out along the lean. */
+const PAST_THE_FLOOR = makeCutout({
+  shape: 'rectangle',
+  x: 20,
+  y: 10,
+  width: 12,
+  depth: 8,
+  cutDepth: 80,
+  leanDeg: 45,
+});
+
+/**
+ * The cutter keeps its length, so its axis reaches the floor `fill` mm out, where
+ * one cut to the fill depth along the lean ends about 30 mm down. Probed just
+ * above the floor, so the floor's own clip is not what the probe reads.
+ */
+function assertRunsToFloor(result: MeshData, params: BinParams): void {
+  const { cx, cy, topZ } = mouthCenter(result, params, PAST_THE_FLOOR);
+  const floorZ = topZ - cutoutDepthFrame(params).fillDepthMm;
+  expect(isSolidThrough(result, cx, cy + 40, floorZ + 1, floorZ + 3), 'pocket at the floor').toBe(
+    false
+  );
+  expect(isSolidThrough(result, cx, cy + 20, floorZ + 1, floorZ + 3), 'solid under the slope').toBe(
     true
   );
 }
@@ -388,6 +416,30 @@ export const cutoutLean: ScenarioCase[] = [
     compareWith: mustCut,
     customAssert: assertSteepLean,
   }),
+  defineScenario('cutout lean', '2×2 solid, a pocket longer than the fill runs on to the floor', {
+    params: { ...HOST, cutouts: [PAST_THE_FLOOR] },
+    compareWith: mustCut,
+    customAssert: assertRunsToFloor,
+  }),
+  defineScenario(
+    'cutout lean',
+    '2×2 solid, a group member longer than the fill runs on to the floor',
+    {
+      params: {
+        ...HOST,
+        cutouts: [
+          { ...PAST_THE_FLOOR, id: 'a', groupId: 'g1' },
+          {
+            ...makeCutout({ x: 28, y: 10, width: 10, depth: 8, cutDepth: 5 }),
+            id: 'b',
+            groupId: 'g1',
+          },
+        ],
+      },
+      compareWith: mustCut,
+      customAssert: assertRunsToFloor,
+    }
+  ),
   defineScenario('cutout lean', '2×2 solid, an 80° slot with an entry edge opens at its rim', {
     params: { ...HOST, cutouts: [{ ...STEEP_SLOT, chamferWidth: 1 }] },
     compareWith: mustCut,

@@ -7,7 +7,7 @@ import {
   proposeCutoutChangesInput,
 } from '@/agent/contract';
 import type { BinRoom, NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
-import type { Cutout } from '@/shared/types/bin';
+import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import {
   DEFAULT_TOOL_SET_CLEARANCE_MM,
@@ -178,8 +178,8 @@ type Floor = ReturnType<CutoutRules['floor']>;
 
 /**
  * Each way that a pocket cannot stand, with the fields that decide it: a
- * pocket that starts off the floor, cuts below the fill, or turns a knife slot
- * off the walls, which the editor's quarter turns keep it from.
+ * pocket that starts off the floor, an upright one that cuts below the fill, or
+ * a knife slot turned off the walls, which the editor's quarter turns prevent.
  */
 const PLACE_RULES: readonly {
   readonly fields: readonly (keyof Cutout)[];
@@ -193,9 +193,9 @@ const PLACE_RULES: readonly {
       `The pocket would start off the floor, which is ${floor.width} x ${floor.depth} mm.`,
   },
   {
-    fields: ['cutDepth'],
-    fails: (p, floor) => p.shape !== 'text' && p.cutDepth > floor.fillMm,
-    reason: (floor) => `cutDepth goes down to the fill depth, ${floor.fillMm} mm, at most.`,
+    fields: ['cutDepth', 'leanDeg'],
+    fails: (p, { fillMm }) => p.shape !== 'text' && !resolveCutoutLeanDeg(p) && p.cutDepth > fillMm,
+    reason: ({ fillMm }) => `An upright cutDepth reaches the fill depth, ${fillMm} mm, at most.`,
   },
   {
     fields: ['rotation'],

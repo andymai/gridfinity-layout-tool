@@ -3,7 +3,7 @@ import { DEFAULT_GROUP_OP, resolveCutoutLeanDeg } from '@/features/bin-designer/
 import { mergeCutoutUpdate } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
 import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
-import { resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
+import { cutterDepth, resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
 import { rotateAbout } from '@/shared/utils/cutoutOutline';
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
@@ -88,8 +88,8 @@ export function placeSurfaceOpenings(
   frame: CutoutDepthFrame,
   meshAssets?: MeshAssets
 ): PlacedSurfaceOpening[] {
-  // The worker clamps the depth to the fill before it turns the cutter.
-  const depthOf = (c: Cutout): number => Math.min(resolveCutoutDepth(c, frame), frame.fillDepthMm);
+  const depthOf = (c: Cutout): number =>
+    cutterDepth(c, resolveCutoutDepth(c, frame), frame.fillDepthMm);
   // Both halves of a split take the entry edge its shallower side has wall
   // for, as the worker cuts them.
   const asCut = (c: Cutout): Cutout => {

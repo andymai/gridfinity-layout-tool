@@ -114,7 +114,7 @@ import {
   MIN_LOFTED_CHAMFER,
 } from '@/shared/utils/cutoutFit';
 import { planNestedOpenings } from '@/shared/utils/nestedCutoutOpenings';
-import { isThroughCut } from '@/shared/utils/cutoutDepth';
+import { cutterDepth, isThroughCut } from '@/shared/utils/cutoutDepth';
 import { effectiveSplit, onSideB, shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { buildSplitTool, splitSidePrism } from './cutoutSplitTool';
 import type { FloorTrim, NestedOpening, SunkMouth } from '@/shared/utils/nestedCutoutOpenings';
@@ -1013,7 +1013,7 @@ function applyAdaptiveScoop(
  * Exported alongside {@link buildGroupedCutouts} and
  * {@link buildArrayUngroupedCutouts} because the lid's plate reuses all three.
  * What makes that safe is that the frame is entirely in the arguments: the tool
- * is built spanning `[solidSurfaceZ - min(cutDepth, solidSurfaceZ), solidSurfaceZ]`
+ * is built spanning `[solidSurfaceZ - cutToolDepth, solidSurfaceZ]`
  * with `x`/`y` measured from (`originX`, `originY`). Nothing here reads a bin
  * dimension, so a caller with a different host face supplies its own plane and
  * origin and gets a tool in that frame — see `lidCutoutBuilder`.
@@ -1070,7 +1070,7 @@ function buildLocalTool(
       }
       return applyCutoutLean(shape, resolveCutoutLeanDeg(c), cutDepth);
     };
-  const depthA = Math.min(cutout.cutDepth, solidSurfaceZ);
+  const depthA = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
   const split = effectiveSplit(cutout);
   if (!split) return depthA > 0 ? atDepth(cutout)(depthA) : null;
   const depthB = Math.min(split.cutDepth, solidSurfaceZ);
@@ -1254,7 +1254,7 @@ function buildGroupSolid(
   // it is stripped here: expanding a member into its instances would put every
   // copy inside one boolean, which is what this split exists to avoid.
   for (const cutout of groupMembers.map(withoutArray)) {
-    const effectiveDepth = Math.min(cutout.cutDepth, solidSurfaceZ);
+    const effectiveDepth = cutterDepth(cutout, cutout.cutDepth, solidSurfaceZ);
     if (effectiveDepth <= 0) continue;
 
     const shape = buildCutoutShape({ ...cutout, cutDepth: effectiveDepth }, sunkOf(cutout.id));
@@ -1422,7 +1422,7 @@ function buildNestedEntryFlare(
   const { floorDepth, flare, rise } = opening;
   const pocket = {
     ...opening.pocket,
-    cutDepth: Math.min(shallowerDepth(opening.pocket), solidSurfaceZ),
+    cutDepth: cutterDepth(opening.pocket, shallowerDepth(opening.pocket), solidSurfaceZ),
   };
   const lean = resolveCutoutLeanDeg(pocket);
   const { clearance, w, d } = clearedProfile(pocket);
