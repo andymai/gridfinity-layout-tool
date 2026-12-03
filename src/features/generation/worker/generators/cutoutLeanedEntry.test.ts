@@ -52,11 +52,13 @@ function volumeOf(shape: Shape3D): number {
 function sliceAt(built: Shape3D, leanDeg: number, z: number) {
   const leaned = rotate(built, leanDeg, { at: [0, 0, CUT_DEPTH], axis: [1, 0, 0] });
   const slab = box(200, 200, 0.04, { at: [0, 0, z] });
+  const slice = unwrap(intersect(leaned, slab));
   try {
-    return getBounds(unwrap(intersect(leaned, slab)));
+    return getBounds(slice);
   } finally {
     leaned.delete();
     slab.delete();
+    slice.delete();
   }
 }
 
@@ -93,7 +95,7 @@ describe('buildLeanedEntryTool', () => {
   it('is trimmed at the floor of the pocket', () => {
     const built = buildLeanedEntryTool(tool());
     try {
-      expect(getBounds(built).zMin).toBeGreaterThan(-1e-6);
+      expect(getBounds(built).zMin).toBeCloseTo(0, 3);
     } finally {
       built.delete();
     }
@@ -123,11 +125,15 @@ describe('buildLeanedEntryTool', () => {
     }
   });
 
-  it('flares a round entry less at the surface than a chamfer at the same depth', () => {
+  it('flares a round entry less than a chamfer, 0.5 mm below the surface', () => {
     const chamfer = buildLeanedEntryTool(tool({ bandOnly: true }));
     const round = buildLeanedEntryTool(tool({ bandOnly: true, profile: 'round' }));
     try {
-      expect(volumeOf(round)).not.toBeCloseTo(volumeOf(chamfer), 0);
+      const chamferSlice = sliceAt(chamfer, lean, CUT_DEPTH - 0.5);
+      const roundSlice = sliceAt(round, lean, CUT_DEPTH - 0.5);
+      expect(chamferSlice.xMax).toBeCloseTo(RIM_X - 0.5, 1);
+      expect(roundSlice.xMax).toBeLessThan(chamferSlice.xMax - 0.1);
+      expect(volumeOf(round)).toBeLessThan(volumeOf(chamfer));
     } finally {
       chamfer.delete();
       round.delete();
