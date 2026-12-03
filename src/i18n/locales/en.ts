@@ -3724,7 +3724,9 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.repeat.hint':
     'Repeating the same cutout? Repeat builds a whole grid or ring from one shape.',
   'binDesigner.cutouts.dragToDraw': 'Drag to draw shape',
-  'binDesigner.cutouts.snapToGrid': 'Snap to grid',
+  'binDesigner.cutouts.snap': 'Snap',
+  'binDesigner.cutouts.snapHint':
+    'Cutouts snap to the grid. Their edges and centers also snap to other cutouts and to the bin. Hold {mod} while you drag to place a cutout freely.',
   'binDesigner.cutouts.width': 'Width',
   'binDesigner.cutouts.depth': 'Depth',
   'binDesigner.cutouts.positionX': 'X position',

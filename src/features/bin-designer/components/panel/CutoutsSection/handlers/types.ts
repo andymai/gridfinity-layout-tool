@@ -21,6 +21,8 @@ export interface PointerMoveEvent {
   readonly mmY: number;
   readonly shiftKey?: boolean;
   readonly altKey?: boolean;
+  /** Ctrl or ⌘ held: this move skips every snap, to the grid and to shapes. */
+  readonly noSnap?: boolean;
 }
 
 // ── Bin dimensions & snapping ────────────────────────────────────────────────
@@ -40,6 +42,14 @@ export interface BinBounds {
 
 /** Snap function that respects the current snap-enabled state. */
 export type SnapFn = (v: number) => number;
+
+/** How a move lines up with other shapes and the bin. */
+export interface GuideOptions {
+  /** Screen pixels per mm, so the guide and snap reach stay the same on screen. */
+  readonly zoom: number;
+  /** Pull the selection onto the targets it comes near. */
+  readonly snapToShapes: boolean;
+}
 
 // ── Preview / guide setters ──────────────────────────────────────────────────
 

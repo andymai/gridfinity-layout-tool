@@ -140,6 +140,6 @@ export interface SceneContentProps {
   readonly externalCameraCenter?: { x: number; y: number };
   /** Active ruler measurement */
   readonly rulerMeasurement?: RulerMeasurement | null;
-  /** Ref to keep ruler handler informed of current zoom */
-  readonly rulerZoomRef?: RefObject<number>;
+  /** Kept at the camera zoom, for the snap reaches of the ruler and the guides. */
+  readonly zoomRef?: RefObject<number>;
 }

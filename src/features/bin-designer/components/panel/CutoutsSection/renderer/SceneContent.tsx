@@ -92,7 +92,7 @@ export function SceneContent({
   externalZoom,
   externalCameraCenter,
   rulerMeasurement,
-  rulerZoomRef,
+  zoomRef,
 }: SceneContentProps) {
   const colors = useThreeColors();
 
@@ -113,10 +113,10 @@ export function SceneContent({
 
   // Keep ruler zoom ref in sync with camera zoom
   useEffect(() => {
-    if (rulerZoomRef) {
-      rulerZoomRef.current = camera.zoom;
+    if (zoomRef) {
+      zoomRef.current = camera.zoom;
     }
-  }, [rulerZoomRef, camera.zoom]);
+  }, [zoomRef, camera.zoom]);
   const cameraRef = useRef(camera);
   // Invalidate whenever key props change
   invalidate();

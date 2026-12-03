@@ -58,13 +58,15 @@ interface UseCutoutPointerHandlersOptions {
   readonly setSelection: (next: ReadonlySet<string>) => void;
   readonly setRulerMeasurement: (next: RulerMeasurement | null) => void;
   readonly snap: (v: number) => number;
+  /** The editor's snap switch, which also turns snapping onto shapes on and off. */
+  readonly snapEnabled: boolean;
   readonly binWidth: number;
   readonly binDepth: number;
   readonly cellMask?: CellMask;
   readonly maskCellSize?: MaskCellSize;
   readonly meshAssets?: Readonly<Record<string, MeshAssetEntry>>;
   readonly rulerSnapTargets: SnapModel;
-  readonly rulerZoomRef: React.RefObject<number>;
+  readonly zoomRef: React.RefObject<number>;
   readonly pastDeadZoneRef: React.RefObject<boolean>;
   readonly commitPath: (points: readonly PathPoint[]) => void;
   readonly onAdd: (cutout: Cutout) => boolean;
@@ -81,7 +83,8 @@ export interface CutoutPointerHandlers {
     mmX: number,
     mmY: number,
     shiftKey?: boolean,
-    altKey?: boolean
+    altKey?: boolean,
+    noSnap?: boolean
   ) => void;
   readonly handlePointerUp: () => void;
 }
@@ -102,14 +105,15 @@ export function useCutoutPointerHandlers(
     setSegmentHover,
     setSelection,
     setRulerMeasurement,
-    snap,
+    snap: snapToGridSetting,
+    snapEnabled,
     binWidth,
     binDepth,
     cellMask,
     maskCellSize,
     meshAssets,
     rulerSnapTargets,
-    rulerZoomRef,
+    zoomRef,
     pastDeadZoneRef,
     commitPath,
     onAdd,
@@ -125,9 +129,10 @@ export function useCutoutPointerHandlers(
   }, [mode.type]);
 
   const handlePointerMove = useCallback(
-    (mmX: number, mmY: number, shiftKey?: boolean, altKey?: boolean) => {
-      const event = { mmX, mmY, shiftKey, altKey };
+    (mmX: number, mmY: number, shiftKey?: boolean, altKey?: boolean, noSnap?: boolean) => {
+      const event = { mmX, mmY, shiftKey, altKey, noSnap };
       const bounds = { binWidth, binDepth, cellMask, maskCellSize, meshAssets };
+      const snap = noSnap === true ? (v: number) => v : snapToGridSetting;
 
       switch (mode.type) {
         case 'pending-place':
@@ -135,10 +140,16 @@ export function useCutoutPointerHandlers(
           break;
 
         case 'dragging':
-          handleDragMove(mode, event, cutouts, bounds, snap, pastDeadZoneRef, {
-            setPreview,
-            setActiveGuides,
-          });
+          handleDragMove(
+            mode,
+            event,
+            cutouts,
+            bounds,
+            snap,
+            pastDeadZoneRef,
+            { setPreview, setActiveGuides },
+            { zoom: zoomRef.current, snapToShapes: snapEnabled }
+          );
           break;
 
         case 'dragging-label': {
@@ -209,7 +220,7 @@ export function useCutoutPointerHandlers(
         }
 
         case 'measuring': {
-          const snapped = snapToNearestTarget(mmX, mmY, rulerSnapTargets, rulerZoomRef.current);
+          const snapped = snapToNearestTarget(mmX, mmY, rulerSnapTargets, zoomRef.current);
           const line = computeMeasurement(mode.startX, mode.startY, snapped.x, snapped.y);
           lastLineRef.current = line;
           setRulerMeasurement(line);
@@ -225,10 +236,11 @@ export function useCutoutPointerHandlers(
       cellMask,
       maskCellSize,
       meshAssets,
-      snap,
+      snapToGridSetting,
+      snapEnabled,
       commitPath,
       rulerSnapTargets,
-      rulerZoomRef,
+      zoomRef,
       pastDeadZoneRef,
       setMode,
       setPreview,
@@ -244,8 +256,14 @@ export function useCutoutPointerHandlers(
   const commitPendingPlace = useCallback(
     (placeMode: Extract<InteractionMode, { type: 'pending-place' }>) => {
       const { width: defaultW, depth: defaultD } = defaultPlaceSize(placeMode.shape);
-      const x = Math.max(0, Math.min(snap(placeMode.startMmX - defaultW / 2), binWidth - defaultW));
-      const y = Math.max(0, Math.min(snap(placeMode.startMmY - defaultD / 2), binDepth - defaultD));
+      const x = Math.max(
+        0,
+        Math.min(snapToGridSetting(placeMode.startMmX - defaultW / 2), binWidth - defaultW)
+      );
+      const y = Math.max(
+        0,
+        Math.min(snapToGridSetting(placeMode.startMmY - defaultD / 2), binDepth - defaultD)
+      );
 
       const newId = generateUUID();
       const created = createDefaultCutout(newId, placeMode.shape, x, y, defaultW, defaultD);
@@ -265,7 +283,17 @@ export function useCutoutPointerHandlers(
       setSelection(new Set([newId]));
       setMode({ type: 'idle' });
     },
-    [snap, binWidth, binDepth, cellMask, maskCellSize, meshAssets, onAdd, setSelection, setMode]
+    [
+      snapToGridSetting,
+      binWidth,
+      binDepth,
+      cellMask,
+      maskCellSize,
+      meshAssets,
+      onAdd,
+      setSelection,
+      setMode,
+    ]
   );
 
   /**

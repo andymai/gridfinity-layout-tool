@@ -4,7 +4,7 @@
  * controls (snap, grid size) plus the read-only board footprint.
  */
 
-import { Button } from '@/design-system';
+import { Button, formatShortcut } from '@/design-system';
 import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
@@ -49,7 +49,8 @@ export function CutoutBoardSettings({
         <SubHeader>{t('binDesigner.cutoutEditor.boardSettings')}</SubHeader>
 
         <FeatureToggle
-          label={t('binDesigner.cutouts.snapToGrid')}
+          label={t('binDesigner.cutouts.snap')}
+          info={t('binDesigner.cutouts.snapHint', { mod: formatShortcut(['Mod']) })}
           checked={snapEnabled}
           onChange={() => onSnapToggle(!snapEnabled)}
         />

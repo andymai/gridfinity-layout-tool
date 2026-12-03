@@ -62,7 +62,9 @@ Cutting for standard hardware? For a polygon or a circle, the <Ui k="binDesigner
 
 A trapezoid has a <Ui k="binDesigner.cutouts.topWidth" /> and a <Ui k="binDesigner.cutouts.bottomWidth" /> in <Ui k="binDesigner.cutouts.section.shape" />. Either end can be the narrow one. The height in <Ui k="binDesigner.cutouts.section.transform" /> is its length, and <Ui k="binDesigner.cutouts.cornerRadius" /> rounds its corners.
 
-To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>. To line cutouts up on a grid, turn on <Ui k="binDesigner.cutouts.snapToGrid" /> in the toolbar.
+To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>.
+
+<Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
 
 ## Set the depth
 

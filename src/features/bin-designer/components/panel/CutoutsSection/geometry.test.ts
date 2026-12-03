@@ -12,8 +12,6 @@ import {
   MIN_CUTOUT_SIZE,
   snapToGrid,
   SNAP_GRID_SIZE,
-  findAlignmentGuides,
-  GUIDE_SNAP_THRESHOLD,
   distributeHorizontally,
   distributeVertically,
   centerInBin,
@@ -408,78 +406,6 @@ describe('geometry', () => {
 
     it('uses SNAP_GRID_SIZE default', () => {
       expect(SNAP_GRID_SIZE).toBe(1);
-    });
-  });
-
-  describe('findAlignmentGuides', () => {
-    it('returns empty array when no stationary cutouts', () => {
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      const guides = findAlignmentGuides(movingBounds, []);
-      expect(guides).toEqual([]);
-    });
-
-    it('reads a turned stationary cutout by its outline on screen', () => {
-      const stationary = [createCutout({ x: 45, y: 20, width: 10, depth: 60, rotation: 90 })];
-      const movingBounds = { minX: 80, minY: 0, maxX: 90, maxY: 5 };
-      const guides = findAlignmentGuides(movingBounds, stationary);
-      expect(guides).toEqual([{ axis: 'x', position: 80 }]);
-    });
-
-    it('finds X guide when left edges align', () => {
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      const stationary = [createCutout({ x: 10, y: 40, width: 15, depth: 10 })];
-      const guides = findAlignmentGuides(movingBounds, stationary);
-      const xGuides = guides.filter((g) => g.axis === 'x' && g.position === 10);
-      expect(xGuides.length).toBeGreaterThan(0);
-    });
-
-    it('finds Y guide when top edges align', () => {
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      const stationary = [createCutout({ x: 40, y: 10, width: 15, depth: 10 })];
-      const guides = findAlignmentGuides(movingBounds, stationary);
-      const yGuides = guides.filter((g) => g.axis === 'y' && g.position === 10);
-      expect(yGuides.length).toBeGreaterThan(0);
-    });
-
-    it('finds center alignment guides', () => {
-      // Moving bounds: minX=10, maxX=30 → centerX=20
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      // Stationary: x=15, width=10 → minX=15, maxX=25, centerX=20
-      const stationary = [createCutout({ x: 15, y: 40, width: 10, depth: 10 })];
-      const guides = findAlignmentGuides(movingBounds, stationary);
-      const centerGuides = guides.filter((g) => g.axis === 'x' && g.position === 20);
-      expect(centerGuides.length).toBeGreaterThan(0);
-    });
-
-    it('deduplicates guides at same position', () => {
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      const stationary = [
-        createCutout({ x: 10, y: 40, width: 15, depth: 10 }),
-        createCutout({ x: 10, y: 60, width: 20, depth: 10 }),
-      ];
-      const guides = findAlignmentGuides(movingBounds, stationary);
-      const xGuides = guides.filter((g) => g.axis === 'x' && g.position === 10);
-      expect(xGuides.length).toBe(1);
-    });
-
-    it('respects threshold distance', () => {
-      const movingBounds = { minX: 10, minY: 10, maxX: 30, maxY: 25 };
-      // Stationary at x=12 (2mm away from moving minX=10)
-      const stationary = [createCutout({ x: 12, y: 40, width: 15, depth: 10 })];
-
-      // With threshold=1, should not find guide
-      const guides1 = findAlignmentGuides(movingBounds, stationary, 1);
-      const xGuides1 = guides1.filter((g) => g.axis === 'x' && g.position === 12);
-      expect(xGuides1.length).toBe(0);
-
-      // With threshold=3, should find guide
-      const guides2 = findAlignmentGuides(movingBounds, stationary, 3);
-      const xGuides2 = guides2.filter((g) => g.axis === 'x' && g.position === 12);
-      expect(xGuides2.length).toBeGreaterThan(0);
-    });
-
-    it('uses GUIDE_SNAP_THRESHOLD constant', () => {
-      expect(GUIDE_SNAP_THRESHOLD).toBe(1);
     });
   });
 

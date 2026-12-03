@@ -162,7 +162,7 @@ export function useCutoutEditor() {
     openContextMenu,
     closeContextMenu,
     rulerMeasurement,
-    rulerZoomRef,
+    zoomRef,
   } = useCutoutInteraction({
     cutouts,
     onUpdate: updateCutout,
@@ -534,7 +534,7 @@ export function useCutoutEditor() {
     contextMenu,
     closeContextMenu,
     rulerMeasurement,
-    rulerZoomRef,
+    zoomRef,
     triggerSvgImport,
     stlImport,
     scanDialogOpen,

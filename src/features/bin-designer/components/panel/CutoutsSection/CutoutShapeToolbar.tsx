@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 import type { CutoutShape } from '@/features/bin-designer/types';
 import type { InteractionMode } from './useCutoutInteraction';
-import { Button } from '@/design-system';
+import { Button, formatShortcut } from '@/design-system';
 import { ScanToolIcon, WrenchIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
 
@@ -461,7 +461,8 @@ export function CutoutShapeToolbar({
         touchTarget={false}
         className={`${btnBase} ${snapEnabled ? btnActive : btnInactive}`}
         onClick={() => onSnapToggle(!snapEnabled)}
-        title={t('binDesigner.cutouts.snapToGrid')}
+        aria-pressed={snapEnabled}
+        title={t('binDesigner.cutouts.snapHint', { mod: formatShortcut(['Mod']) })}
       >
         <svg
           className={iconSize}
@@ -472,7 +473,11 @@ export function CutoutShapeToolbar({
         >
           <path d="M1 1h4v4H1zM9 1h4v4H9zM1 9h4v4H1zM9 9h4v4H9z" />
         </svg>
-        {!vertical && t('binDesigner.cutouts.snapToGrid')}
+        {vertical ? (
+          <span className="sr-only">{t('binDesigner.cutouts.snap')}</span>
+        ) : (
+          t('binDesigner.cutouts.snap')
+        )}
       </Button>
 
       {snapEnabled && (

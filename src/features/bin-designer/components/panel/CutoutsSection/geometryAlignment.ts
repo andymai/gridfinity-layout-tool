@@ -1,14 +1,10 @@
 /**
- * Alignment guides + multi-cutout layout helpers.
- *
- * `findAlignmentGuides` powers the dotted snap-line overlay during
- * drag/resize. `distribute*` and `centerInBin` are the discrete
- * "align/distribute" toolbar actions — each returns a positions-only
- * patch map so callers can apply via `updateCutoutsBatch`.
+ * Multi-cutout layout helpers: the discrete "align/distribute" toolbar
+ * actions. Each returns a positions-only patch map so callers can apply it
+ * via `updateCutoutsBatch`.
  */
 
 import type { Cutout } from '@/features/bin-designer/types';
-import { type Bounds, getRotatedBounds } from './geometryCore';
 import {
   expandSelectionToGroups,
   toArrangeUnits,
@@ -19,70 +15,6 @@ import {
 
 /** Distribute needs a fixed unit at each end plus something to place between them. */
 const MIN_DISTRIBUTE_UNITS = 3;
-
-/** A guide line indicating alignment between cutouts */
-export interface AlignmentGuide {
-  /** Whether this is a horizontal (Y-axis) or vertical (X-axis) guide */
-  readonly axis: 'x' | 'y';
-  /** Position of the guide line in mm */
-  readonly position: number;
-}
-
-/** Snap threshold in mm — within this range, cutout snaps to guide */
-export const GUIDE_SNAP_THRESHOLD = 1;
-
-/**
- * Find alignment guides between the moving cutouts and stationary cutouts.
- * Checks edges (min/max) and centers of each axis.
- */
-export function findAlignmentGuides(
-  movingBounds: Bounds,
-  stationaryCutouts: readonly Cutout[],
-  threshold: number = GUIDE_SNAP_THRESHOLD
-): AlignmentGuide[] {
-  const guides: AlignmentGuide[] = [];
-
-  // Key positions of the moving cutout(s)
-  const movingCenterX = (movingBounds.minX + movingBounds.maxX) / 2;
-  const movingCenterY = (movingBounds.minY + movingBounds.maxY) / 2;
-  const movingXPositions = [movingBounds.minX, movingCenterX, movingBounds.maxX];
-  const movingYPositions = [movingBounds.minY, movingCenterY, movingBounds.maxY];
-
-  for (const cutout of stationaryCutouts) {
-    const b = getRotatedBounds(cutout);
-    const cx = (b.minX + b.maxX) / 2;
-    const cy = (b.minY + b.maxY) / 2;
-    const xPositions = [b.minX, cx, b.maxX];
-    const yPositions = [b.minY, cy, b.maxY];
-
-    // Check X alignment (vertical guide lines)
-    for (const mx of movingXPositions) {
-      for (const sx of xPositions) {
-        if (Math.abs(mx - sx) < threshold) {
-          guides.push({ axis: 'x', position: sx });
-        }
-      }
-    }
-
-    // Check Y alignment (horizontal guide lines)
-    for (const my of movingYPositions) {
-      for (const sy of yPositions) {
-        if (Math.abs(my - sy) < threshold) {
-          guides.push({ axis: 'y', position: sy });
-        }
-      }
-    }
-  }
-
-  // Deduplicate guides at same position
-  const seen = new Set<string>();
-  return guides.filter((g) => {
-    const key = `${g.axis}:${g.position.toFixed(2)}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
 /**
  * Distribute units evenly along the horizontal axis.
