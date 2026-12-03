@@ -46,12 +46,14 @@ export function calculateCutoutResize(
   shape: CutoutShape,
   rotation: number = 0,
   shiftConstrain: boolean = false,
-  altConstrain: boolean = false
+  altConstrain: boolean = false,
+  snapSize?: (mm: number) => number
 ): { x: number; y: number; width: number; depth: number } {
-  // Transform cursor into local (unrotated) space
+  // The editor draws a turn clockwise-positive, `rotatePoint(…, -rotation)`
+  // from the shape's own frame, so the cursor goes back by `+rotation`.
   const cx = start.x + start.width / 2;
   const cy = start.y + start.depth / 2;
-  const local = rotatePoint(cursorMmX, cursorMmY, cx, cy, -rotation);
+  const local = rotatePoint(cursorMmX, cursorMmY, cx, cy, rotation);
   const localX = local.x;
   const localY = local.y;
 
@@ -128,6 +130,26 @@ export function calculateCutoutResize(
       y = cy - newDepth / 2;
       depth = newDepth;
     }
+  }
+
+  if (snapSize) {
+    const w = Math.max(MIN_CUTOUT_SIZE, snapSize(width));
+    const d = Math.max(MIN_CUTOUT_SIZE, snapSize(depth));
+    const keep = (lo: number, size: number, next: number, low: boolean, high: boolean) =>
+      altConstrain || low === high ? lo + (size - next) / 2 : low ? lo + size - next : lo;
+    x = keep(x, width, w, hasW, hasE);
+    y = keep(y, depth, d, hasS, hasN);
+    width = w;
+    depth = d;
+  }
+
+  // A shape turns about its own centre, so a new size moves its edges unless
+  // the centre moves with it: the edges were sized in the turned frame, so
+  // turning the new centre back keeps the edge that does not move still.
+  if (rotation % 360 !== 0) {
+    const centre = rotatePoint(x + width / 2, y + depth / 2, cx, cy, -rotation);
+    x = centre.x - width / 2;
+    y = centre.y - depth / 2;
   }
 
   // Clamp to bin bounds (conservative: use AABB of rotated shape)

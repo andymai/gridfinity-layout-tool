@@ -94,7 +94,11 @@ export function handleResizeMove(
     cutout.shape,
     cutout.rotation,
     event.shiftKey,
-    event.altKey
+    event.altKey,
+    // A turned shape's stored box is not where it shows, so its size snaps
+    // inside the resize, which keeps the far edge still and the outline in
+    // the bin.
+    upright ? undefined : snap
   );
 
   // Snap x/y first, then constrain w/d to fit — otherwise snappedW > binWidth
@@ -102,12 +106,20 @@ export function handleResizeMove(
   // snappedW, producing a cutout whose AABB exits the bin.
   const snappedX = Math.max(0, Math.min(snapX(resized.x), bounds.binWidth - MIN_CUTOUT_SIZE));
   const snappedY = Math.max(0, Math.min(snapY(resized.y), bounds.binDepth - MIN_CUTOUT_SIZE));
-  const nextPatch = {
-    x: snappedX,
-    y: snappedY,
-    width: Math.max(MIN_CUTOUT_SIZE, Math.min(snapX(resized.width), bounds.binWidth - snappedX)),
-    depth: Math.max(MIN_CUTOUT_SIZE, Math.min(snapY(resized.depth), bounds.binDepth - snappedY)),
-  };
+  const nextPatch = upright
+    ? {
+        x: snappedX,
+        y: snappedY,
+        width: Math.max(
+          MIN_CUTOUT_SIZE,
+          Math.min(snapX(resized.width), bounds.binWidth - snappedX)
+        ),
+        depth: Math.max(
+          MIN_CUTOUT_SIZE,
+          Math.min(snapY(resized.depth), bounds.binDepth - snappedY)
+        ),
+      }
+    : resized;
 
   // Polygon mask: hard-reject resizes that would overhang the polygon.
   if (bounds.cellMask && bounds.maskCellSize) {

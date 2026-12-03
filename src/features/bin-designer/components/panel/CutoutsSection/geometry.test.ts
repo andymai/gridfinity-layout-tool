@@ -229,6 +229,79 @@ describe('geometry', () => {
       expect(result.x + result.width).toBeLessThanOrEqual(20);
     });
 
+    describe('on a turned shape', () => {
+      const rect = { x: 20, y: 20, width: 20, depth: 10 };
+      // The editor draws a turned shape clockwise-positive, as its outline does.
+      const turn = (x: number, y: number, cx: number, cy: number, rotation: number) =>
+        rotatePoint(x, y, cx, cy, -rotation);
+      const cornerOf = (
+        r: { x: number; y: number; width: number; depth: number },
+        rotation: number,
+        u: number,
+        v: number
+      ) =>
+        turn(r.x + u * r.width, r.y + v * r.depth, r.x + r.width / 2, r.y + r.depth / 2, rotation);
+
+      // At 180 degrees the east handle sits on the left of the board.
+      it('grows a half-turned shape toward the handle it drags', () => {
+        const result = calculateCutoutResize(rect, 'e', 15, 25, 100, 100, 'rectangle', 180);
+        expect(result.x).toBeCloseTo(15, 9);
+        expect(result.y).toBeCloseTo(20, 9);
+        expect(result.width).toBeCloseTo(25, 9);
+        expect(result.depth).toBeCloseTo(10, 9);
+      });
+
+      it.each([30, 90, 180, 270])(
+        'keeps the far corner still and puts the dragged one on the cursor at %d degrees',
+        (rotation) => {
+          const anchor = cornerOf(rect, rotation, 0, 0);
+          const cursor = turn(anchor.x + 25, anchor.y + 13, anchor.x, anchor.y, rotation);
+          const result = calculateCutoutResize(
+            rect,
+            'ne',
+            cursor.x,
+            cursor.y,
+            1000,
+            1000,
+            'rectangle',
+            rotation
+          );
+          expect(result.width).toBeCloseTo(25, 9);
+          expect(result.depth).toBeCloseTo(13, 9);
+          const still = cornerOf(result, rotation, 0, 0);
+          expect(still.x).toBeCloseTo(anchor.x, 9);
+          expect(still.y).toBeCloseTo(anchor.y, 9);
+          const dragged = cornerOf(result, rotation, 1, 1);
+          expect(dragged.x).toBeCloseTo(cursor.x, 9);
+          expect(dragged.y).toBeCloseTo(cursor.y, 9);
+        }
+      );
+
+      it('keeps the far corner still when it snaps the size', () => {
+        const anchor = cornerOf(rect, 90, 1, 1);
+        const cursor = turn(anchor.x - 24.3, anchor.y - 12.8, anchor.x, anchor.y, 90);
+        const half = (v: number) => Math.round(v * 2) / 2;
+        const result = calculateCutoutResize(
+          rect,
+          'sw',
+          cursor.x,
+          cursor.y,
+          1000,
+          1000,
+          'rectangle',
+          90,
+          false,
+          false,
+          half
+        );
+        expect(result.width).toBe(24.5);
+        expect(result.depth).toBe(13);
+        const still = cornerOf(result, 90, 1, 1);
+        expect(still.x).toBeCloseTo(anchor.x, 9);
+        expect(still.y).toBeCloseTo(anchor.y, 9);
+      });
+    });
+
     describe('alt-constrain (resize from center)', () => {
       it('resizes E handle symmetrically around center', () => {
         const start = { x: 10, y: 10, width: 20, depth: 15 };
