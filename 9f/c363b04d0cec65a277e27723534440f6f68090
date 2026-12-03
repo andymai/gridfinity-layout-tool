@@ -1,0 +1,19 @@
+apps/docs/baseplates/splitting.md
+  s_2915d708596052::t_5181ddc51af1a4 84-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9fc363b04d0cec65a277e27723534440f6f68090",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
