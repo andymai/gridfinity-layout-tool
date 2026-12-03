@@ -1,0 +1,62 @@
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
+  s_be889b4b0a110f::t_c40820f552f8d6 9,16,24-25,111-112,131,136,149
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
+  s_3c59e95a981c35::t_0d3ce34c88519a 55
+  s_be889b4b0a110f::t_d008f6e403e08c 6-7,12,14-15,29,39-54
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
+  s_be889b4b0a110f::t_4c7e9023318d10 1-85,88-116
+  s_be889b4b0a110f::t_5dad4445edc6d2 86-87
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
+  s_be889b4b0a110f::t_8307d9e27ec9e8 4
+  s_be889b4b0a110f::t_5aa27bb0f39d35 79-84,217,252
+  s_be889b4b0a110f::t_42899203cc0bc2 575-620
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
+  s_be889b4b0a110f::t_f3e9f93d8c96ac 91-93
+  s_be889b4b0a110f::t_097875d0b9e731 19-20,22,42-45,90,96-107,156-159
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
+  s_be889b4b0a110f::t_a2ed5c26ba904e 10,77-79,84-86,144-146
+  s_be889b4b0a110f::t_91fb84795c634e 175
+  s_be889b4b0a110f::t_4e1901ca36bd9b 2,9,11,15-17,19,35,50,80-83,87-94,97-100,108-111,132,134-143,147,154-174
+src/features/whats-new/latest.ts
+  s_be889b4b0a110f::t_d22de58756eca8 17
+src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
+  s_be889b4b0a110f::t_c40820f552f8d6 59,61
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
+  s_be889b4b0a110f::t_379c12bfe972c8 1-165
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
+  s_be889b4b0a110f::t_42899203cc0bc2 5,9,60-63,65,72-74,85-99
+  s_be889b4b0a110f::t_b7fbcf5f7be188 100
+  s_be889b4b0a110f::t_a2ed5c26ba904e 64,66-71
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
+  s_be889b4b0a110f::t_4e1901ca36bd9b 8,30
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_cc8e70676f980c 69
+  s_be889b4b0a110f::t_d22de58756eca8 70
+src/features/whats-new/entries.ts
+  s_be889b4b0a110f::t_d22de58756eca8 17-25
+  s_be889b4b0a110f::t_77d8e0198c35dd 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da24a1dd794d195ea5056d1fa981d9e5d5ccfec9",
+  "prompts": {},
+  "sessions": {
+    "s_3c59e95a981c35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
