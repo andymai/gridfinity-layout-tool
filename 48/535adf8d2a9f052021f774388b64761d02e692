@@ -1,0 +1,35 @@
+apps/docs/cutouts/arranging.md
+  s_be889b4b0a110f::t_e87ff17ea1ad30 145-147
+src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
+  s_be889b4b0a110f::t_fbb8574d31cb85 36
+src/features/bin-designer/components/panel/CutoutsSection/geometryResize.ts
+  s_be889b4b0a110f::t_1bc7a621cf33c8 43-77,180,198
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  s_be889b4b0a110f::t_74c696b610bd33 425-448
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_184fe6e175fc0e 16,40-42,47,59-64,156
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.test.ts
+  s_be889b4b0a110f::t_90173a0c5f1065 15,199-207,228,243-245,251-269,283,289,300
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  s_be889b4b0a110f::t_cae0043d3c1723 250,257,263,289-292,299-300,362,365-368,370-383,385,388,390-391
+src/features/whats-new/entries.ts
+  s_be889b4b0a110f::t_1c6d9176592758 23
+src/i18n/locales/ka.json
+  s_be889b4b0a110f::t_7713bdb97f77c2 3078
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48535adf8d2a9f052021f774388b64761d02e692",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
