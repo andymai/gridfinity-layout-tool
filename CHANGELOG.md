@@ -1,5 +1,23 @@
 # Changelog
 
+## [4.562.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.561.0...gridfinity-layout-tool-v4.562.0) (2026-12-03)
+
+
+### Features
+
+* **ask-ai:** send each server tool's result in Ask AI traces ([#5462](https://github.com/andymai/gridfinity-layout-tool/issues/5462)) ([b16effd](https://github.com/andymai/gridfinity-layout-tool/commit/b16effdcc975505a986aba4eea8e4fdf73687fd6))
+* **export:** split a slide tray and a knife rest that are too large for the print bed ([#5466](https://github.com/andymai/gridfinity-layout-tool/issues/5466)) ([ec420fa](https://github.com/andymai/gridfinity-layout-tool/commit/ec420fa8d75b8465346c720cc8dff2f6259cfc03))
+* **lids:** split a lid that is too large for the print bed ([#5464](https://github.com/andymai/gridfinity-layout-tool/issues/5464)) ([bc4c8f9](https://github.com/andymai/gridfinity-layout-tool/commit/bc4c8f9698ca1528816d7a69a8a1467345dbc744))
+
+
+### Bug Fixes
+
+* **ask-ai:** give the margin on each side, and name the grid of a typed plate size ([#5461](https://github.com/andymai/gridfinity-layout-tool/issues/5461)) ([fd7b717](https://github.com/andymai/gridfinity-layout-tool/commit/fd7b717a1e89865f5c0f4d41c4842b9519a732da))
+* **bin-designer:** select a moved divider where it shows ([#5467](https://github.com/andymai/gridfinity-layout-tool/issues/5467)) ([aa05e58](https://github.com/andymai/gridfinity-layout-tool/commit/aa05e5808b07685b5a5e78762006d82d54a72273))
+* **bin-designer:** size an auto scoop from its depth, not the compartment width ([#5470](https://github.com/andymai/gridfinity-layout-tool/issues/5470)) ([167b20c](https://github.com/andymai/gridfinity-layout-tool/commit/167b20cc6a27f8cb6cf1541bf5e7eacee169a241))
+* **generation:** cut a leaned pocket's entry edge along its whole opening ([#5472](https://github.com/andymai/gridfinity-layout-tool/issues/5472)) ([80068f7](https://github.com/andymai/gridfinity-layout-tool/commit/80068f75ef7bd4cf09cf821f923dc550e7686798))
+* **seo-images:** size the example drawers' bins to the items they hold ([#5457](https://github.com/andymai/gridfinity-layout-tool/issues/5457)) ([b63877b](https://github.com/andymai/gridfinity-layout-tool/commit/b63877b0fe8c67fbd82cc810a6430e2f8ac555a8))
+
 ## [4.561.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.560.0...gridfinity-layout-tool-v4.561.0) (2026-12-02)
 
 
