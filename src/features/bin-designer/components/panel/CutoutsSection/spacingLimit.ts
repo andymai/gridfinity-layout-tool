@@ -4,6 +4,7 @@
  */
 
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
+import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDepthFrame, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
@@ -21,7 +22,6 @@ import type { CutoutBoard } from './offBoardCutouts';
 import { interiorCornerRadius } from './pocketChecks';
 import { enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
 
-/** The bin's side of the rule, built once for an editor. */
 export interface SpacingRule {
   readonly spacing: CutoutSpacing;
   readonly frame: CutoutDepthFrame;
@@ -50,12 +50,26 @@ export interface Offset {
   readonly dy: number;
 }
 
-/** The moving copies and what each must keep clear of, for one drag or nudge. */
 export interface SpacingField {
   readonly spacing: CutoutSpacing;
   readonly pairs: readonly (readonly [MeasuredCopy, MeasuredCopy])[];
   readonly walled: readonly MeasuredCopy[];
   readonly walls: SpacingRule['walls'];
+  readonly reshaped: Reshaped | null;
+}
+
+/**
+ * The shaped groups that only some of the moving cutouts belong to. A group
+ * cuts one opening, which changes shape as those members move, so it is
+ * measured again at each offset rather than moved.
+ */
+interface Reshaped {
+  readonly rule: SpacingRule;
+  readonly members: readonly Cutout[];
+  readonly moving: ReadonlySet<string>;
+  readonly fixed: readonly MeasuredCopy[];
+  /** The pairs and walls that already break the gap where the move starts. */
+  readonly exempt: ReadonlySet<string>;
 }
 
 const shiftBox = (box: Box, { dx, dy }: Offset): Box => ({
@@ -87,14 +101,62 @@ function pairBreaks(
   return breaksGap(0, spacing, slack) || breaksGap(-overlapDepth(rings, f.rings), spacing, slack);
 }
 
-function wallBreaks(m: MeasuredCopy, field: SpacingField, by: Offset, slack?: number): boolean {
-  const { walls } = field;
+function wallBreaks(
+  m: MeasuredCopy,
+  { walls, spacing }: Pick<SpacingField, 'walls' | 'spacing'>,
+  by: Offset,
+  slack?: number
+): boolean {
   if (!walls) return false;
   const gap = wallGap(shiftRings(m.rings, by), walls.width, walls.depth, walls.radius);
-  return breaksGap(gap, field.spacing, slack);
+  return breaksGap(gap, spacing, slack);
 }
 
 const STILL: Offset = { dx: 0, dy: 0 };
+
+function splitGroups(cutouts: readonly Cutout[], moving: ReadonlySet<string>): Set<string> {
+  const groups = new Map<string, Cutout[]>();
+  for (const c of cutouts) {
+    if (c.groupId !== null) groups.set(c.groupId, [...(groups.get(c.groupId) ?? []), c]);
+  }
+  const split = new Set<string>();
+  for (const [id, members] of groups) {
+    if ((members[0].groupOp ?? DEFAULT_GROUP_OP) === 'union') continue;
+    const moved = members.filter((m) => moving.has(m.id)).length;
+    if (moved > 0 && moved < members.length) split.add(id);
+  }
+  return split;
+}
+
+function reshapedCopies(r: Omit<Reshaped, 'exempt'>, { dx, dy }: Offset): MeasuredCopy[] {
+  const { spacing, frame, meshAssets } = r.rule;
+  const members = r.members.map((c) =>
+    r.moving.has(c.id) ? { ...c, x: c.x + dx, y: c.y + dy } : c
+  );
+  return measureCopies(members, spacing, frame, meshAssets);
+}
+
+function breaches(
+  r: Omit<Reshaped, 'exempt'>,
+  movers: readonly MeasuredCopy[],
+  slack?: number
+): string[] {
+  const { spacing, walls } = r.rule;
+  // The members of a union group share a unit, so the owner tells them apart.
+  const key = (c: MeasuredCopy): string => `${c.owner}#${c.unit}`;
+  const found: string[] = [];
+  for (const m of movers) {
+    for (const f of r.fixed) {
+      if (limitsPair(m.cutout, f.cutout, spacing) && pairBreaks(m, f, spacing, STILL, slack)) {
+        found.push(`${key(m)}|${key(f)}`);
+      }
+    }
+    if (keepsApart(m.cutout, spacing) && wallBreaks(m, { walls, spacing }, STILL, slack)) {
+      found.push(`${key(m)}|wall`);
+    }
+  }
+  return found;
+}
 
 /**
  * What limits the cutouts in `moving` as they move together, or null when
@@ -108,10 +170,13 @@ export function spacingField(
 ): SpacingField | null {
   const { spacing } = rule;
   if (!cutouts.some((c) => keepsApart(c, spacing))) return null;
-  const copies = measureCopies(cutouts, spacing, rule.frame, rule.meshAssets);
+  const split = splitGroups(cutouts, moving);
+  const copies = measureCopies(cutouts, spacing, rule.frame, rule.meshAssets).filter(
+    (c) => c.cutout.groupId === null || !split.has(c.cutout.groupId)
+  );
   const movers = copies.filter((c) => moving.has(c.owner));
   const fixed = copies.filter((c) => !moving.has(c.owner));
-  const field: SpacingField = { spacing, pairs: [], walled: [], walls: rule.walls };
+  const field: SpacingField = { spacing, pairs: [], walled: [], walls: rule.walls, reshaped: null };
   const pairs = movers.flatMap((m) =>
     fixed
       .filter((f) => limitsPair(m.cutout, f.cutout, spacing) && !pairBreaks(m, f, spacing, STILL))
@@ -120,7 +185,19 @@ export function spacingField(
   const walled = movers.filter(
     (m) => keepsApart(m.cutout, spacing) && !wallBreaks(m, field, STILL)
   );
-  return pairs.length === 0 && walled.length === 0 ? null : { ...field, pairs, walled };
+  const members = cutouts.filter((c) => c.groupId !== null && split.has(c.groupId));
+  const base = { rule, members, moving, fixed };
+  const reshaped =
+    members.length === 0
+      ? null
+      : { ...base, exempt: new Set(breaches(base, reshapedCopies(base, STILL))) };
+  return pairs.length === 0 && walled.length === 0 && !reshaped
+    ? null
+    : { ...field, pairs, walled, reshaped };
+}
+
+function reshapedClears(r: Reshaped | null, by: Offset, slack?: number): boolean {
+  return !r || breaches(r, reshapedCopies(r, by), slack).every((k) => r.exempt.has(k));
 }
 
 /**
@@ -131,7 +208,8 @@ export function spacingField(
 export function clearsSpacing(field: SpacingField, by: Offset, slack?: number): boolean {
   return (
     field.pairs.every(([m, f]) => !pairBreaks(m, f, field.spacing, by, slack)) &&
-    field.walled.every((m) => !wallBreaks(m, field, by, slack))
+    field.walled.every((m) => !wallBreaks(m, field, by, slack)) &&
+    reshapedClears(field.reshaped, by, slack)
   );
 }
 
@@ -139,12 +217,13 @@ export function clearsSpacing(field: SpacingField, by: Offset, slack?: number): 
 // the gap moves nothing rather than a few microns each time.
 const AT_GAP = 0;
 
-// A move is walked in steps no longer than this, so it stops at any blocked
-// zone at least a step across. With a gap of 0.25 mm or more, a neighbour's
-// zone spans it, 2 mm at least, and the gap on each side; only a path that
-// grazes a round edge, or a negative gap near a neighbour's width, crosses a
-// narrower one. The end of a move is always tested.
+// A move of d changes a gap by at most d, and an overlap's width by at most 2d,
+// so a step hides no breach deeper than the step. With a gap of zero or more,
+// such a breach only clips a corner. A negative gap lets a cutout reach into a
+// neighbour, where a hidden breach lets it pass through one about as wide as
+// the overlap allowed, so the step there is finer.
 const STEP_MM = 0.5;
+const OVERLAP_STEP_MM = 0.1;
 // Halving a step this many times places the stop to well under a micron.
 const BISECTIONS = 12;
 
@@ -153,11 +232,10 @@ const lerp = (a: Offset, b: Offset, t: number): Offset => ({
   dy: a.dy + (b.dy - a.dy) * t,
 });
 
-/** Walk the straight line from `from` to `to`, and stop at the gap where it first breaks. */
 function walk(field: SpacingField, from: Offset, to: Offset): Offset {
   const length = Math.hypot(to.dx - from.dx, to.dy - from.dy);
   if (length === 0) return from;
-  const steps = Math.ceil(length / STEP_MM);
+  const steps = Math.ceil(length / (field.spacing.gapMm < 0 ? OVERLAP_STEP_MM : STEP_MM));
   let clear = 0;
   for (let i = 1; i <= steps; i++) {
     let blocked = i / steps;

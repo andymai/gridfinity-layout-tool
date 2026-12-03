@@ -102,6 +102,30 @@ describe('limitMove', () => {
     expectAt(limitMove(field, START, { dx: -30, dy: 0 }), -22, 0);
   });
 
+  it('stops a negative gap at the allowed overlap where the overlap zone is narrower than a step', () => {
+    const thin = { width: 2 };
+    const cutouts = [pocket('a', thin), pocket('b', { ...thin, x: 25.25 })];
+    const field = fieldFor(cutouts, bin({ ...KEEP, gapMm: -1.9 }));
+    if (!field) throw new Error('expected a field');
+    expect(limitMove(field, START, { dx: 10, dy: 0 }).dx).toBeCloseTo(5.15, 1);
+  });
+
+  it('measures a shaped group again when only some of its members move', () => {
+    const shaped = { groupId: 'g', groupOp: 'intersect' } as const;
+    const cutouts = [
+      pocket('wide', { ...shaped, width: 40 }),
+      pocket('narrow', shaped),
+      pocket('c', { x: 45 }),
+    ];
+    const rule = spacingRule(bin(), BOARD);
+    const narrow = spacingField(cutouts, new Set(['narrow']), rule);
+    if (!narrow) throw new Error('expected a field');
+    expectAt(limitMove(narrow, START, { dx: 10, dy: 0 }), 3, 0);
+    const wide = spacingField(cutouts, new Set(['wide']), rule);
+    if (!wide) throw new Error('expected a field');
+    expectAt(limitMove(wide, START, { dx: 10, dy: 0 }), 10, 0);
+  });
+
   it('stops at the gap from the wall on a rectangular board', () => {
     const field = fieldFor([pocket('a')]);
     if (!field) throw new Error('expected a field');
