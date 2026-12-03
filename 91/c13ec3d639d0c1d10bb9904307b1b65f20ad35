@@ -1,0 +1,19 @@
+src/features/generation/worker/generators/cutoutLeanedEntry.ts
+  s_2915d708596052::t_3ec1b9b6bba40b 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91c13ec3d639d0c1d10bb9904307b1b65f20ad35",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
