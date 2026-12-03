@@ -1,0 +1,33 @@
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_9514fab73b1511 109
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_70da613cc70aea 30
+src/agent/reader/cutoutChanges.ts
+  s_be889b4b0a110f::t_30e4adff7f13eb 181-182
+src/agent/reader/cutouts.test.ts
+  s_be889b4b0a110f::t_651ab6cc50ff2f 309-313
+src/agent/reader/cutouts.ts
+  s_be889b4b0a110f::t_87af016f0338df 17,86
+src/shared/types/bin.ts
+  s_be889b4b0a110f::t_40533e348efbfc 131
+src/shared/utils/cutoutDepth.test.ts
+  s_be889b4b0a110f::t_848e0e52e37650 4,195-201
+src/shared/utils/cutoutDepth.ts
+  s_be889b4b0a110f::t_211deabaaa13e2 19,173-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a5804b7a32c7ed8a2cbc2e29593ee09e951746b8",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
