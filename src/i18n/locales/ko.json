@@ -123,7 +123,7 @@
   "baseplate.connectorStyle.snapClip": "스냅 클립",
   "baseplate.connectors.label": "커넥터",
   "baseplate.connectors.none": "없음",
-  "baseplate.connectors.noRoom": "이 이음매는 커넥터를 쓰기에는 너무 짧습니다. 이음매는 두 칸 이상이어야 합니다.",
+  "baseplate.connectors.noRoom": "이음매가 커넥터를 쓰기에는 너무 짧습니다. 이음매는 한 칸보다 길어야 합니다.",
   "baseplate.connectors.snapClipNoStack": "수직으로 적층할 수 없습니다",
   "baseplate.connectors.snapClipTooThin": "로우 프로파일 플레이트는 클립에 비해 너무 얇습니다. 자석 또는 솔리드 바닥을 켜세요.",
   "baseplate.cornerRadius": "모서리 반지름",

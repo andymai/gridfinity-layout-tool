@@ -6,6 +6,7 @@
  * seam, that hint is wrong and has to go.
  */
 import { describe, it, expect, beforeAll } from 'vitest';
+import { snapClipLevels } from '@/shared/constants/connectors';
 import type { BaseplateConnectorStyle, ResolvedBaseplateParams } from '@/shared/types/bin';
 import { initBrepjs } from './__kernel-tests__/wasmInit';
 import { buildConnectors } from './baseplateConnectors';
@@ -14,7 +15,8 @@ beforeAll(async () => {
   await initBrepjs();
 }, 30000);
 
-const TOTAL_HEIGHT_MM = 5;
+// Tall enough that a snap clip is viable, so its zero on a short seam is a real zero.
+const TOTAL_HEIGHT_MM = 12;
 
 function countSites(style: BaseplateConnectorStyle | undefined, depth: number): number {
   const params: ResolvedBaseplateParams = {
@@ -49,10 +51,15 @@ function countSites(style: BaseplateConnectorStyle | undefined, depth: number): 
 }
 
 describe('connector sites by seam length', () => {
-  for (const style of [undefined, 'puzzle', 'dovetailKey'] as const) {
-    it(`${style ?? 'dovetail'} has no site on a one-cell seam and some on a two-cell seam`, () => {
+  it('uses a plate height that a snap clip fits', () => {
+    expect(snapClipLevels(TOTAL_HEIGHT_MM, 0).viable).toBe(true);
+  });
+
+  for (const style of [undefined, 'puzzle', 'dovetailKey', 'snapClip'] as const) {
+    it(`${style ?? 'dovetail'} has no site on a seam of one cell or less, and some on a longer one`, () => {
       expect(countSites(style, 1)).toBe(0);
       expect(countSites(style, 0.5)).toBe(0);
+      expect(countSites(style, 1.5)).toBeGreaterThan(0);
       expect(countSites(style, 2)).toBeGreaterThan(0);
     });
   }

@@ -126,7 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
-  "baseplate.connectors.noRoom": "Deze naden zijn te kort voor een connector. Een naad heeft twee of meer cellen nodig.",
+  "baseplate.connectors.noRoom": "Deze naden zijn te kort voor een connector. Een naad heeft meer dan één cel nodig.",
   "baseplate.connectors.snapClipNoStack": "Kan niet verticaal worden gestapeld",
   "baseplate.connectors.snapClipTooThin": "Een laagprofielplaat is te dun voor clips. Zet magneten of een massieve bodem aan.",
   "baseplate.cornerRadius": "Hoekradius",

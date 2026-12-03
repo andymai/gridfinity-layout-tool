@@ -5407,7 +5407,7 @@ const en: Record<string, string> = {
   'baseplate.connectors.label': 'Connectors',
   'baseplate.connectors.none': 'None',
   'baseplate.connectors.noRoom':
-    'These seams are too short for a connector. A seam needs two or more cells.',
+    'These seams are too short for a connector. A seam needs more than one cell.',
   'baseplate.connectors.snapClipNoStack': "Can't be vertically stacked",
   'baseplate.connectors.snapClipTooThin':
     'A low-profile plate is too thin for clips. Turn on magnets or a solid floor.',
