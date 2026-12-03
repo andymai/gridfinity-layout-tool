@@ -126,6 +126,53 @@ describe('limitMove', () => {
     expectAt(limitMove(wide, START, { dx: 10, dy: 0 }), 10, 0);
   });
 
+  it('carries the points of a path member along when it moves alone', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const path = [corner(20, 20), corner(40, 20), corner(40, 40), corner(20, 40)];
+    const shaped = { groupId: 'g', groupOp: 'intersect' } as const;
+    const cutouts = [
+      pocket('wide', { ...shaped, width: 40 }),
+      pocket('narrow', { ...shaped, shape: 'path', path }),
+      pocket('c', { x: 45 }),
+    ];
+    const field = spacingField(cutouts, new Set(['narrow']), spacingRule(bin(), BOARD));
+    if (!field) throw new Error('expected a field');
+    expectAt(limitMove(field, START, { dx: 10, dy: 0 }), 3, 0);
+  });
+
+  it('keeps two reshaped groups apart from each other', () => {
+    const first = { groupId: 'g1', groupOp: 'intersect' } as const;
+    const second = { groupId: 'g2', groupOp: 'subtract' } as const;
+    const cutouts = [
+      pocket('wide', { ...first, width: 40 }),
+      pocket('narrow', first),
+      pocket('base', { ...second, x: 45, width: 40 }),
+      pocket('notch', { ...second, x: 45 }),
+    ];
+    const moving = new Set(['narrow', 'notch']);
+    const field = spacingField(cutouts, moving, spacingRule(bin(), BOARD));
+    if (!field) throw new Error('expected a field');
+    expectAt(limitMove(field, START, { dx: 10, dy: 0 }), 3, 0);
+  });
+
+  it('keeps a reshaped group apart from a cutout that moves whole', () => {
+    const shaped = { groupId: 'g', groupOp: 'subtract' } as const;
+    const cutouts = [
+      pocket('base', { ...shaped, width: 40 }),
+      pocket('notch', shaped),
+      pocket('c', { x: 65 }),
+    ];
+    const field = spacingField(cutouts, new Set(['notch', 'c']), spacingRule(bin(), BOARD));
+    if (!field) throw new Error('expected a field');
+    expectAt(limitMove(field, START, { dx: -10, dy: 0 }), -3, 0);
+  });
+
   it('stops at the gap from the wall on a rectangular board', () => {
     const field = fieldFor([pocket('a')]);
     if (!field) throw new Error('expected a field');

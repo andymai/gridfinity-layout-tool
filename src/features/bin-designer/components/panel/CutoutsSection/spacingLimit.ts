@@ -18,6 +18,7 @@ import {
   wallGap,
   type MeasuredCopy,
 } from './cutoutSpacing';
+import { translateCutout } from './cutoutHelpers';
 import type { CutoutBoard } from './offBoardCutouts';
 import { interiorCornerRadius } from './pocketChecks';
 import { enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
@@ -67,6 +68,8 @@ interface Reshaped {
   readonly rule: SpacingRule;
   readonly members: readonly Cutout[];
   readonly moving: ReadonlySet<string>;
+  /** The copies that move whole with the selection. */
+  readonly movers: readonly MeasuredCopy[];
   readonly fixed: readonly MeasuredCopy[];
   /** The pairs and walls that already break the gap where the move starts. */
   readonly exempt: ReadonlySet<string>;
@@ -128,34 +131,45 @@ function splitGroups(cutouts: readonly Cutout[], moving: ReadonlySet<string>): S
   return split;
 }
 
-function reshapedCopies(r: Omit<Reshaped, 'exempt'>, { dx, dy }: Offset): MeasuredCopy[] {
-  const { spacing, frame, meshAssets } = r.rule;
-  const members = r.members.map((c) =>
-    r.moving.has(c.id) ? { ...c, x: c.x + dx, y: c.y + dy } : c
-  );
-  return measureCopies(members, spacing, frame, meshAssets);
-}
-
+/**
+ * The pairs and walls that break the gap, as keys: each copy in `changed`
+ * against `others`, against the rest of `changed`, and against the walls.
+ */
 function breaches(
-  r: Omit<Reshaped, 'exempt'>,
-  movers: readonly MeasuredCopy[],
+  rule: SpacingRule,
+  changed: readonly MeasuredCopy[],
+  others: readonly MeasuredCopy[],
   slack?: number
 ): string[] {
-  const { spacing, walls } = r.rule;
+  const { spacing, walls } = rule;
   // The members of a union group share a unit, so the owner tells them apart.
   const key = (c: MeasuredCopy): string => `${c.owner}#${c.unit}`;
   const found: string[] = [];
-  for (const m of movers) {
-    for (const f of r.fixed) {
-      if (limitsPair(m.cutout, f.cutout, spacing) && pairBreaks(m, f, spacing, STILL, slack)) {
-        found.push(`${key(m)}|${key(f)}`);
-      }
-    }
+  const pair = (m: MeasuredCopy, f: MeasuredCopy): void => {
+    if (m.owner === f.owner || m.unit === f.unit || !limitsPair(m.cutout, f.cutout, spacing))
+      return;
+    if (pairBreaks(m, f, spacing, STILL, slack)) found.push(`${key(m)}|${key(f)}`);
+  };
+  changed.forEach((m, i) => {
+    for (const f of others) pair(m, f);
+    for (const f of changed.slice(i + 1)) pair(m, f);
     if (keepsApart(m.cutout, spacing) && wallBreaks(m, { walls, spacing }, STILL, slack)) {
       found.push(`${key(m)}|wall`);
     }
-  }
+  });
   return found;
+}
+
+function reshapedBreaches(r: Omit<Reshaped, 'exempt'>, by: Offset, slack?: number): string[] {
+  const { spacing, frame, meshAssets } = r.rule;
+  const members = r.members.map((c) => (r.moving.has(c.id) ? translateCutout(c, by.dx, by.dy) : c));
+  const moved = r.movers.map((m) => ({
+    ...m,
+    rings: shiftRings(m.rings, by),
+    box: shiftBox(m.box, by),
+  }));
+  const changed = measureCopies(members, spacing, frame, meshAssets);
+  return breaches(r.rule, changed, [...r.fixed, ...moved], slack);
 }
 
 /**
@@ -186,18 +200,16 @@ export function spacingField(
     (m) => keepsApart(m.cutout, spacing) && !wallBreaks(m, field, STILL)
   );
   const members = cutouts.filter((c) => c.groupId !== null && split.has(c.groupId));
-  const base = { rule, members, moving, fixed };
+  const base = { rule, members, moving, movers, fixed };
   const reshaped =
-    members.length === 0
-      ? null
-      : { ...base, exempt: new Set(breaches(base, reshapedCopies(base, STILL))) };
+    members.length === 0 ? null : { ...base, exempt: new Set(reshapedBreaches(base, STILL)) };
   return pairs.length === 0 && walled.length === 0 && !reshaped
     ? null
     : { ...field, pairs, walled, reshaped };
 }
 
 function reshapedClears(r: Reshaped | null, by: Offset, slack?: number): boolean {
-  return !r || breaches(r, reshapedCopies(r, by), slack).every((k) => r.exempt.has(k));
+  return !r || reshapedBreaches(r, by, slack).every((k) => r.exempt.has(k));
 }
 
 /**
