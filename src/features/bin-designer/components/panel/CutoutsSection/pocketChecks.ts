@@ -12,24 +12,26 @@
  */
 
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { DEFAULT_GROUP_OP, resolveCutoutLeanDeg } from '@/features/bin-designer/types';
-import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import { resolveCutoutLeanDeg } from '@/features/bin-designer/types';
 import {
   cutoutDepthFrame,
   floorUnderCutout,
   isThroughCut,
   splitSideB,
+  type CutoutDepthFrame as Frame,
 } from '@/shared/utils/cutoutDepth';
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
-import { cutoutOutlineRing, meshOutlineRings, trapezoidRing } from '@/shared/utils/cutoutOutline';
+import { cutoutOutlineRing, trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { cavityCornerRadiusMm } from '@/shared/utils/insideWallObstacles';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { effectiveOpenSides } from '@/shared/utils/cutoutOpenSides';
 import { offsetClosedPolygon } from '@/shared/utils/polygonOffset';
 import { pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
+import { placedMeshRings } from './meshOpeningRings';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
+import { placedCopies, type PlacedCopy } from './placedCopies';
 
 /** Three 0.4 mm perimeters: less than this between two cuts prints weak. */
 export const MIN_MATERIAL_MM = 1.2;
@@ -212,14 +214,12 @@ function nested(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): b
   );
 }
 
-function ringsOf(c: Cutout, board: CutoutBoard): Pt[][] {
-  if (c.shape === 'mesh') {
-    return meshOutlineRings(c, board.meshAssets?.[c.meshId ?? '']).map((ring) =>
-      ring.map(([x, y]) => ({ x, y }))
-    );
-  }
-  const ring = cutoutOutlineRing(c);
-  return ring ? [ring.map(([x, y]) => ({ x, y }))] : [];
+function ringsOf(c: Cutout, board: CutoutBoard, frame?: Frame): Pt[][] {
+  const rings =
+    c.shape === 'mesh'
+      ? placedMeshRings(c, board.meshAssets?.[c.meshId ?? ''], frame)
+      : [cutoutOutlineRing(c)];
+  return rings.flatMap((ring) => (ring ? [ring.map(([x, y]) => ({ x, y }))] : []));
 }
 
 /**
@@ -229,12 +229,14 @@ function ringsOf(c: Cutout, board: CutoutBoard): Pt[][] {
  * each the way the builder does: a rectangle, round or slot grows its corners
  * round with the flare, a polygon or path is offset and keeps them sharp. A
  * trapezoid is offset by both at once. A mesh imprint is dilated round by
- * clearance and entry edge alike.
+ * clearance and entry edge alike, from the outline its tool opens at the
+ * surface when the depth frame is known.
  */
 function cutRingsOf(
   c: Cutout,
   drawn: Pt[][],
-  board: CutoutBoard
+  board: CutoutBoard,
+  frame?: Frame
 ): { readonly rings: Pt[][]; readonly pad: number; readonly clipped: Pt[][] } {
   const { clearance, w, d } = clearedProfile(c);
   const entry = entryChamferWidth(c);
@@ -242,7 +244,8 @@ function cutRingsOf(
     const grown = by > 0 ? rings.map((ring) => offsetClosedPolygon(ring, by)) : rings;
     return { rings: grown, pad: 0, clipped: grown };
   };
-  if (c.shape === 'mesh') return { rings: drawn, pad: clearance + entry, clipped: drawn };
+  const opening = c.shape === 'mesh' && frame ? ringsOf(c, board, frame) : drawn;
+  if (c.shape === 'mesh') return { rings: opening, pad: clearance + entry, clipped: opening };
   if (c.shape === 'path') return offsetBy(drawn, clearance + entry);
   if (c.shape === 'trapezoid') {
     // Each edge moves out by half the clearance, then by the entry edge.
@@ -273,49 +276,11 @@ function cutRingsOf(
   };
 }
 
-export interface PlacedCopy {
-  readonly cutout: Cutout;
-  /** The stored cutout the copy comes from. */
-  readonly owner: string;
-  /** One pocket: an ungrouped copy, or one copy of a union group. */
-  readonly unit: string;
-}
-
-/**
- * Every pocket the cutouts cut, one entry per placed copy, with repeats and
- * union groups expanded the way the generator cuts them: a legacy group can
- * hold its repeat on one member, and the others are copied on it.
- */
-export function placedCopies(cutouts: readonly Cutout[]): PlacedCopy[] {
-  const copies: PlacedCopy[] = [];
-  const groups = new Map<string, Cutout[]>();
-  for (const c of cutouts) {
-    if (c.hidden === true || c.shape === 'text') continue;
-    if (c.groupId === null) {
-      for (const inst of expandCutoutArray(c))
-        copies.push({ cutout: inst, owner: c.id, unit: inst.id });
-      continue;
-    }
-    const members = groups.get(c.groupId);
-    if (members) members.push(c);
-    else groups.set(c.groupId, [c]);
-  }
-  for (const [groupId, members] of groups) {
-    if ((members[0].groupOp ?? DEFAULT_GROUP_OP) !== 'union') continue;
-    expandCutoutGroup(members).forEach((copy, k) => {
-      copy.forEach((m, i) =>
-        copies.push({ cutout: m, owner: members[i].id, unit: `${groupId}#${k}` })
-      );
-    });
-  }
-  return copies;
-}
-
-function placePockets(cutouts: readonly Cutout[], board: CutoutBoard): Placed[] {
+function placePockets(cutouts: readonly Cutout[], board: CutoutBoard, frame?: Frame): Placed[] {
   return placedCopies(cutouts).flatMap(({ cutout, owner, unit }): Placed[] => {
     const drawn = ringsOf(cutout, board).filter((r) => r.length >= 3);
     if (drawn.length === 0) return [];
-    const cut = cutRingsOf(cutout, drawn, board);
+    const cut = cutRingsOf(cutout, drawn, board, frame);
     const rings = cut.rings.filter((r) => r.length >= 3);
     if (rings.length === 0) return [];
     return [
@@ -624,7 +589,7 @@ export function checkPockets(
   params: BinParams,
   board: CutoutBoard
 ): PocketIssue[] {
-  const pockets = placePockets(cutouts, board);
+  const pockets = placePockets(cutouts, board, cutoutDepthFrame(params));
   const book = new IssueBook();
   checkPairs(pockets, book);
   checkWalls(pockets, params, board, book);

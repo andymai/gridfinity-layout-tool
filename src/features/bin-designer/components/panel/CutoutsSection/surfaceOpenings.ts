@@ -2,7 +2,6 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP, resolveCutoutLeanDeg } from '@/features/bin-designer/types';
 import { mergeCutoutUpdate } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
 import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
-import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
@@ -11,6 +10,7 @@ import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { surfaceOpening } from '@/shared/utils/leanedOpening';
 import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
 import type { PreviewMap } from './cutoutInteractionTypes';
+import { meshCutDepth, meshOpeningRings } from './meshOpeningRings';
 import { dilateRings } from './roundDilation';
 
 interface Point2D {
@@ -41,23 +41,23 @@ function dilateSilhouette(outlines: MeshOutlinePoint[][], by: number): MultiPoly
  * base as well as the fill, and bevels as deep as that cut.
  */
 function meshEntry(c: Cutout, frame: CutoutDepthFrame): number {
-  const depth = Math.min(Math.max(0, c.cutDepth), frame.fillDepthMm + frame.baseMm);
-  return Math.min(Math.max(0, c.chamferWidth ?? 0), depth);
+  return Math.min(Math.max(0, c.chamferWidth ?? 0), meshCutDepth(c, frame));
 }
 
 /**
- * A mesh imprint's hole in the surface: its silhouette grown round by the
- * clearance and the entry edge. Null while the mesh file has not reached this
- * device.
+ * A mesh imprint's hole in the surface: the outline its tool opens there,
+ * grown round by the clearance and the entry edge. Null while the mesh file
+ * has not reached this device.
  */
 function meshOpening(
   c: Cutout,
-  entry: number,
+  frame: CutoutDepthFrame,
   asset: MeshAssetEntry | undefined
 ): MultiPolygon | null {
-  const outlines = meshAssetOutlines(asset);
+  const { clearance } = clearedProfile(c);
+  const outlines = meshOpeningRings(asset, meshCutDepth(c, frame), clearance);
   if (!asset || !outlines) return null;
-  const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entry);
+  const grown = dilateSilhouette(outlines, clearance + meshEntry(c, frame));
   if (!grown) return null;
   const cx = c.x + c.width / 2;
   const cy = c.y + c.depth / 2;
@@ -107,11 +107,7 @@ export function placeSurfaceOpenings(
         entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
   const openingOf = (c: Cutout): MultiPolygon | null =>
     c.shape === 'mesh'
-      ? meshOpening(
-          c,
-          meshEntry(c, frame),
-          c.meshId === undefined ? undefined : meshAssets?.[c.meshId]
-        )
+      ? meshOpening(c, frame, c.meshId === undefined ? undefined : meshAssets?.[c.meshId])
       : surfaceOpening(c, depthOf(c));
 
   const placed: PlacedSurfaceOpening[] = [];

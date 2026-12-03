@@ -1,6 +1,12 @@
-import { describe, it, expect } from 'vitest';
+// @vitest-environment node
+import { afterEach, describe, it, expect } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
+import {
+  __clearMeshToolShapesForTests,
+  loadMeshToolShapes,
+} from '@/shared/generation/meshToolShapes';
+import { squareFrustumAsset } from '@/test/meshFixtures';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { placeSurfaceOpenings } from './surfaceOpenings';
 
@@ -245,5 +251,28 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
 
   it('draws nothing while the mesh file has not arrived', () => {
     expect(placeSurfaceOpenings([imprint()], new Map(), FRAME, {})).toEqual([]);
+  });
+
+  describe('once its tool is decoded', () => {
+    afterEach(() => __clearMeshToolShapesForTests());
+
+    // The tool is 10 mm across at the bottom and 20 mm at its 10 mm top. A
+    // 4 mm cut opens where the tool crosses 3.99 mm up: 13.99 mm across.
+    it('opens a shallow cut where its tool crosses the surface', async () => {
+      const flared = await squareFrustumAsset(10, 20, 10);
+      await loadMeshToolShapes([flared]);
+      const cut = (cutDepth: number) =>
+        placeSurfaceOpenings(
+          [imprint({ cutDepth, chamferWidth: 1, clearance: 0 })],
+          new Map(),
+          FRAME,
+          { m: flared }
+        );
+      const [shallow] = cut(4);
+      const box = boxOf(shallow.ring);
+      expect(box.minX).toBeCloseTo(32.005, 2);
+      expect(box.maxX).toBeCloseTo(47.995, 2);
+      expectBox(boxOf(cut(9.5)[0].ring), { minX: 29, minY: 39, maxX: 51, maxY: 61 });
+    });
   });
 });

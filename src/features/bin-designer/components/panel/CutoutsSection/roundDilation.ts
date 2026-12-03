@@ -86,18 +86,10 @@ const snapRing = (ring: readonly [number, number][], perMm: number): Ring =>
     Math.round(y * perMm) / perMm,
   ]);
 
-/**
- * The area within `by` of any of the rings, each read as a solid outline:
- * every corner grown round. Null when polygon-clipping cannot build it.
- */
-export function dilateRings(rings: readonly (readonly Pt[])[], by: number): MultiPolygon | null {
-  const raw = rings
-    .map(distinctPoints)
-    .filter((ring) => ring.length >= 3)
-    .map((ring) => rawOffset(ring, by));
-  if (raw.length === 0) return [];
+function unionSnapped(rings: readonly [number, number][][]): MultiPolygon | null {
+  if (rings.length === 0) return [];
   for (const perMm of SNAPS_PER_MM) {
-    const [first, ...rest] = raw.map((ring) => [snapRing(ring, perMm)]);
+    const [first, ...rest] = rings.map((ring) => [snapRing(ring, perMm)]);
     try {
       return polygonClipping.union(first, ...rest);
     } catch {
@@ -105,4 +97,31 @@ export function dilateRings(rings: readonly (readonly Pt[])[], by: number): Mult
     }
   }
   return null;
+}
+
+/**
+ * The area within `by` of any of the rings, each read as a solid outline:
+ * every corner grown round. Null when polygon-clipping cannot build it.
+ */
+export function dilateRings(rings: readonly (readonly Pt[])[], by: number): MultiPolygon | null {
+  return unionSnapped(
+    rings
+      .map(distinctPoints)
+      .filter((ring) => ring.length >= 3)
+      .map((ring) => rawOffset(ring, by))
+  );
+}
+
+/**
+ * The outer ring of each piece of the area the rings cover, each read as a
+ * solid outline. Null when polygon-clipping cannot build it.
+ */
+export function unionRings(rings: readonly (readonly Pt[])[]): Pt[][] | null {
+  const union = unionSnapped(
+    rings
+      .map(distinctPoints)
+      .filter((ring) => ring.length >= 3)
+      .map((ring) => ring.map((p): [number, number] => [p.x, p.y]))
+  );
+  return union?.map(([outer]) => outer.slice(0, -1).map(([x, y]) => ({ x, y }))) ?? null;
 }

@@ -8,7 +8,7 @@
  */
 
 import type { Cutout } from '@/shared/types/bin';
-import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
+import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { DEFAULT_POLYGON_SIDES, MIN_PATH_POINTS } from '@/shared/types/bin';
 import { clampPolygonSides, regularPolygonPoints, slotCornerRadius } from './cutoutPolygon';
@@ -158,8 +158,11 @@ export function cutoutOutlineRing(c: Cutout): OutlineRing | null {
  * and moved to the instance. Empty when the asset is missing or its file has
  * not arrived.
  */
-export function meshOutlineRings(c: Cutout, asset: MeshAssetEntry | undefined): OutlineRing[] {
-  const outlines = meshAssetOutlines(asset);
+export function meshOutlineRings(
+  c: Cutout,
+  asset: MeshAssetEntry | undefined,
+  outlines: readonly (readonly MeshOutlinePoint[])[] | undefined = meshAssetOutlines(asset)
+): OutlineRing[] {
   if (!asset || !outlines) return [];
   const cx = c.x + c.width / 2;
   const cy = c.y + c.depth / 2;

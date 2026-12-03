@@ -72,14 +72,7 @@ export function __clearMeshFilesForTests(): void {
   deferredDrops.clear();
 }
 
-/**
- * Cache key for an entry's geometry: the file hash, or an inline asset's data,
- * with the declared triangle count. A decode is held to that count, so the same
- * bytes declared differently must not share a cached result.
- */
-export function meshEntryKey(entry: MeshAssetEntry): string {
-  return `${entry.triangleCount}:${isMeshAssetRef(entry) ? entry.hash : entry.data}`;
-}
+export { meshEntryKey } from '@/shared/generation/meshAsset';
 
 /** Decode an entry's geometry, or null while a ref's file has not been sent. */
 export async function decodeMeshEntry(

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import type { MeshAsset, MeshAssetRef } from '@/shared/generation/meshAsset';
 import {
   MAX_UNHELD_OUTLINES,
@@ -9,6 +9,7 @@ import {
 } from '@/shared/generation/meshOutlines';
 import { meshAssetFile, storeMeshAsset } from '@/shared/generation/meshRefs';
 import { __resetMeshStoreForTests, putMeshFile } from '@/shared/generation/meshStore';
+import { __clearMeshToolShapesForTests } from '@/shared/generation/meshToolShapes';
 import { useLoadedMeshAssets, useMeshAssetOutlines } from './useMeshOutlines';
 
 const asset: MeshAsset = {
@@ -103,6 +104,17 @@ describe('useLoadedMeshAssets', () => {
     expect(first).toEqual(meshAssets);
 
     await waitFor(() => expect(result.current).not.toBe(first));
+    expect(result.current).toEqual(meshAssets);
+  });
+
+  // jsdom has no Blob.stream, so no tool decodes here: the store's own
+  // notification stands in for one arriving.
+  it('hands back a fresh map whenever the decoded tools move', () => {
+    const meshAssets = { m1: asset };
+    const { result } = renderHook(() => useLoadedMeshAssets(meshAssets));
+    const first = result.current;
+    act(() => __clearMeshToolShapesForTests());
+    expect(result.current).not.toBe(first);
     expect(result.current).toEqual(meshAssets);
   });
 

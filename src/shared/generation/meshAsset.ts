@@ -68,6 +68,15 @@ export function isMeshAssetRef(entry: MeshAssetEntry): entry is MeshAssetRef {
   return 'hash' in entry;
 }
 
+/**
+ * Cache key for an entry's geometry: the file hash, or an inline asset's data,
+ * with the declared triangle count. A decode is held to that count, so the same
+ * bytes declared differently must not share a cached result.
+ */
+export function meshEntryKey(entry: MeshAssetEntry): string {
+  return `${entry.triangleCount}:${isMeshAssetRef(entry) ? entry.hash : entry.data}`;
+}
+
 /** Why a mesh import failed — drives the user-facing toast + analytics reason. */
 export type MeshImportErrorReason = 'too_large' | 'parse_failed' | 'not_manifold' | 'empty';
 
