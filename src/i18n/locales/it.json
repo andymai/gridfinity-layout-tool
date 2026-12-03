@@ -126,7 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Clip a incastro",
   "baseplate.connectors.label": "Connettori",
   "baseplate.connectors.none": "Nessuno",
-  "baseplate.connectors.noRoom": "Questi giunti sono troppo corti per un connettore. Un connettore richiede un giunto lungo almeno due celle, quindi i pezzi restano liberi.",
+  "baseplate.connectors.noRoom": "Questi giunti sono troppo corti per un connettore. Un giunto richiede almeno due celle.",
   "baseplate.connectors.snapClipNoStack": "Non può essere impilato verticalmente",
   "baseplate.connectors.snapClipTooThin": "Una piastra a basso profilo è troppo sottile per le clip. Attiva i magneti o un fondo pieno.",
   "baseplate.cornerRadius": "Raggio angolo",

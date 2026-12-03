@@ -126,7 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
-  "baseplate.connectors.noRoom": "Diese Nähte sind für einen Connector zu kurz. Ein Connector braucht eine Naht von zwei oder mehr Zellen Länge, daher liegen die Teile lose.",
+  "baseplate.connectors.noRoom": "Diese Nähte sind für einen Connector zu kurz. Eine Naht braucht zwei oder mehr Zellen.",
   "baseplate.connectors.snapClipNoStack": "Nicht vertikal stapelbar",
   "baseplate.connectors.snapClipTooThin": "Eine flache Platte ist für Clips zu dünn. Schalte Magnete oder einen massiven Boden ein.",
   "baseplate.cornerRadius": "Eckenradius",

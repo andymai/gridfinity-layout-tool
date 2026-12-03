@@ -123,7 +123,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
-  "baseplate.connectors.noRoom": "この継ぎ目はコネクターには短すぎます。コネクターには2セル以上の長さの継ぎ目が必要なため、パーツは固定されません。",
+  "baseplate.connectors.noRoom": "この継ぎ目はコネクターには短すぎます。継ぎ目には2セル以上の長さが必要です。",
   "baseplate.connectors.snapClipNoStack": "縦積みできません",
   "baseplate.connectors.snapClipTooThin": "ロープロファイルのプレートはクリップには薄すぎます。マグネットかソリッド底面をオンにしてください。",
   "baseplate.cornerRadius": "角の半径",

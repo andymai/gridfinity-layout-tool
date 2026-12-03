@@ -126,7 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
-  "baseplate.connectors.noRoom": "Estas emendas são curtas demais para um conector. Um conector precisa de uma emenda com duas ou mais células de comprimento, então as peças ficam soltas.",
+  "baseplate.connectors.noRoom": "Estas emendas são curtas demais para um conector. Uma emenda precisa de duas ou mais células.",
   "baseplate.connectors.snapClipNoStack": "Não pode ser empilhado verticalmente",
   "baseplate.connectors.snapClipTooThin": "Uma placa de perfil baixo é fina demais para os clipes. Ative os ímãs ou uma base sólida.",
   "baseplate.cornerRadius": "Raio de canto",

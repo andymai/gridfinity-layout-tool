@@ -126,7 +126,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
-  "baseplate.connectors.noRoom": "Estas uniones son demasiado cortas para un conector. Un conector necesita una unión de dos o más celdas de largo, así que las piezas quedan sueltas.",
+  "baseplate.connectors.noRoom": "Estas uniones son demasiado cortas para un conector. Una unión necesita dos o más celdas.",
   "baseplate.connectors.snapClipNoStack": "No se puede apilar verticalmente",
   "baseplate.connectors.snapClipTooThin": "Una placa de perfil bajo es demasiado delgada para los clips. Activa los imanes o una base sólida.",
   "baseplate.cornerRadius": "Radio de esquina",

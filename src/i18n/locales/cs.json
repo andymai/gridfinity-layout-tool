@@ -129,7 +129,7 @@
   "baseplate.connectorStyle.snapClip": "Zaklapávací klip",
   "baseplate.connectors.label": "Spojky",
   "baseplate.connectors.none": "Žádné",
-  "baseplate.connectors.noRoom": "Tyto spoje jsou na spojku příliš krátké. Spojka potřebuje spoj dlouhý dvě nebo více buněk, takže díly leží volně.",
+  "baseplate.connectors.noRoom": "Tyto spoje jsou na spojku příliš krátké. Spoj potřebuje dvě nebo více buněk.",
   "baseplate.connectors.snapClipNoStack": "Nelze svisle stohovat",
   "baseplate.connectors.snapClipTooThin": "Nízkoprofilová deska je na klipy příliš tenká. Zapněte magnety nebo plné dno.",
   "baseplate.cornerRadius": "Poloměr rohu",
