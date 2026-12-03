@@ -370,6 +370,53 @@ describe('geometry', () => {
         expect(Math.max(asBox.maxX, asBox.maxY)).toBeGreaterThan(40);
       });
 
+      it('measures a turned curved path the same way a committed resize does', () => {
+        // Four points with handles: a rounded lozenge whose curves set its outline.
+        const k = 5.5;
+        const curved: Cutout = {
+          ...pathCutout([
+            [20, 10],
+            [30, 20],
+            [20, 30],
+            [10, 20],
+          ]),
+          rotation: 30,
+        };
+        const handles = [
+          { dx: k, dy: 0 },
+          { dx: 0, dy: k },
+          { dx: -k, dy: 0 },
+          { dx: 0, dy: -k },
+        ];
+        const path = (curved.path ?? []).map((p, i) => ({
+          ...p,
+          handleIn: { dx: -handles[i].dx, dy: -handles[i].dy },
+          handleOut: handles[i],
+          symmetric: true,
+        }));
+        const withCurves = { ...curved, path };
+        const box = { x: curved.x, y: curved.y, width: curved.width, depth: curved.depth };
+        const anchor = cornerOf(box, 30, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y, anchor.x, anchor.y, 30);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          40,
+          40,
+          'path',
+          30,
+          false,
+          false,
+          undefined,
+          path
+        );
+        const outline = getRotatedBounds(mergeCutoutUpdate(withCurves, result));
+        expect(Math.max(outline.maxX, outline.maxY)).toBeCloseTo(40, 2);
+        expect(Math.max(outline.maxX, outline.maxY)).toBeLessThanOrEqual(40 + 1e-6);
+      });
+
       it('keeps the Shift ratio when it snaps the size', () => {
         const cursor = turn(46.3, 25, 30, 25, 90);
         const result = calculateCutoutResize(

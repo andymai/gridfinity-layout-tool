@@ -19,6 +19,7 @@ import {
   rotatePoint,
 } from './geometryCore';
 import { scalePathPoints, translatePathPoints } from '../../../utils/pathTransforms';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 
 /** Minimum cutout dimension in mm */
 export const MIN_CUTOUT_SIZE = 2;
@@ -172,21 +173,31 @@ export function calculateCutoutResize(
       return { x: centre.x - w / 2, y: centre.y - d / 2, width: w, depth: d };
     };
     // A path is measured by its outline, which a resize scales with its box.
+    // A curve scaled along the axes is the scaled curve, so the search flattens
+    // it once and moves only the points.
+    const flat =
+      path && path.length > 0 && start.width > 0 && start.depth > 0
+        ? flattenPath(path).map((p): PathPoint => ({
+            ...p,
+            handleIn: null,
+            handleOut: null,
+            symmetric: false,
+          }))
+        : undefined;
     const outlineBounds = (box: StartRect) => {
-      const points =
-        path && path.length > 0 && start.width > 0 && start.depth > 0
-          ? translatePathPoints(
-              scalePathPoints(
-                path,
-                box.width / start.width,
-                box.depth / start.depth,
-                start.x,
-                start.y
-              ),
-              box.x - start.x,
-              box.y - start.y
-            )
-          : undefined;
+      const points = flat
+        ? translatePathPoints(
+            scalePathPoints(
+              flat,
+              box.width / start.width,
+              box.depth / start.depth,
+              start.x,
+              start.y
+            ),
+            box.x - start.x,
+            box.y - start.y
+          )
+        : undefined;
       return getRotatedBounds({
         ...box,
         rotation,
