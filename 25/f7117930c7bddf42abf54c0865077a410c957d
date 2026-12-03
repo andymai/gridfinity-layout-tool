@@ -1,0 +1,36 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/openingLine.ts
+  s_be889b4b0a110f::t_558e587e59b450 1-21
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_be889b4b0a110f::t_ae7451feba690c 10,44-48,51-52,79-88,92,100
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_10ca582a694728 111
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.test.ts
+  s_be889b4b0a110f::t_e8b6e0c4b55fec 124-136
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.tsx
+  s_be889b4b0a110f::t_558e587e59b450 9
+  s_be889b4b0a110f::t_10ad610cf2365f 33
+  s_be889b4b0a110f::t_8c0e63f6de3106 2
+src/features/bin-designer/components/panel/CutoutsSection/renderer/openingLine.test.ts
+  s_be889b4b0a110f::t_558e587e59b450 1-37
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_be889b4b0a110f::t_8482b8206734db 137-147,214,222-227
+  s_be889b4b0a110f::t_21b3b94375eb8f 228
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.ts
+  s_be889b4b0a110f::t_c96cb0aa683973 70-82,94-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25f7117930c7bddf42abf54c0865077a410c957d",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
