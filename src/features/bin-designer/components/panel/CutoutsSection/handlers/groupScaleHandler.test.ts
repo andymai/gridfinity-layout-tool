@@ -86,18 +86,33 @@ describe('handleGroupScaleMove', () => {
 
   // The store scales a path's absolute points to the new box on commit, so the
   // fit has to be tested on the scaled outline.
-  it('stops a scale step that grows a path member into the notch', () => {
-    const setters = capture();
+  describe('near the notch', () => {
+    const near = [
+      { ...pathCutout('a', 15, 15), width: 10, depth: 10, path: squarePath(15, 15, 10) },
+      { ...pathCutout('b', 35, 35), width: 10, depth: 10, path: squarePath(35, 35, 10) },
+    ];
+    const middle = { x: 30, y: 30 };
+    const scaleTo = (factor: number) => {
+      const setters = capture();
+      handleGroupScaleMove(
+        makeMode(near, middle, 10),
+        { mmX: middle.x + 10 * factor, mmY: middle.y },
+        near,
+        L_MASK,
+        PAST_DEAD_ZONE,
+        setters
+      );
+      return setters;
+    };
 
-    handleGroupScaleMove(
-      makeMode(members, center, 10),
-      { mmX: 60, mmY: 20 },
-      members,
-      L_MASK,
-      PAST_DEAD_ZONE,
-      setters
-    );
+    it('takes a scale step that keeps every member on the board and out of the notch', () => {
+      expect(scaleTo(1.2).preview?.get('b')).toMatchObject({ x: 36, y: 36, width: 12 });
+    });
 
-    expect(setters.setPreview).not.toHaveBeenCalled();
+    it('stops a scale step that grows a path member into the notch', () => {
+      // At 1.8 member b spans 39 to 57 on both axes, 7 mm into the empty cell,
+      // and member a spans 3 to 21, still on the board.
+      expect(scaleTo(1.8).setPreview).not.toHaveBeenCalled();
+    });
   });
 });
