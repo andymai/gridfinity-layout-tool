@@ -14,6 +14,16 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'cutout-snap',
+    date: '2026-12-03',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'Cutouts snap to each other' },
+    body: {
+      en: 'Drag a cutout, and its edges and center snap to other cutouts and to the bin. When you resize one, the edge you drag snaps too. A faint dashed line shows when an edge gets close, and the line turns solid when it lines up. In a row, a cutout also snaps to even spacing, and a bracket shows each matching space in mm. Hold Ctrl (⌘ on a Mac) to place a cutout freely.',
+    },
+  },
+  {
     id: 'lid-split-for-bed',
     date: '2026-12-02',
     kind: 'improved',

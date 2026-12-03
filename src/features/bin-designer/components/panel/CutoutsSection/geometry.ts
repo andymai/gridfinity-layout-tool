@@ -56,7 +56,9 @@ export {
   type AlignmentGuide,
   type AlignmentTargets,
   type GuideState,
+  type LineGuide,
 } from './alignmentSnap';
+export { findGapGuides, gapPull, spacingOf, type GapGuide, type Spacing } from './equalGaps';
 export {
   flipCutoutHorizontal,
   flipCutoutVertical,

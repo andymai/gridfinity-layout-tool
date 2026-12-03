@@ -6,19 +6,22 @@
 
 import type { Cutout } from '@/features/bin-designer/types';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
+import type { GapGuide } from './equalGaps';
 import { type Bounds, getRotatedBounds } from './geometryCore';
 
 /** `near`: within reach, not on it. `aligned`: exactly on it. */
 export type GuideState = 'near' | 'aligned';
 
 /** A line across the board where an edge or centre of the selection meets a target. */
-export interface AlignmentGuide {
+export interface LineGuide {
   /** `x` is a vertical line at an X position, `y` a horizontal one at a Y position. */
   readonly axis: 'x' | 'y';
   /** Position of the line in mm. */
   readonly position: number;
   readonly state: GuideState;
 }
+
+export type AlignmentGuide = LineGuide | GapGuide;
 
 export const GUIDE_NEAR_PX = 12;
 export const GUIDE_SNAP_PX = 6;
@@ -105,8 +108,8 @@ function axisGuides(
   positions: readonly number[],
   targets: readonly number[],
   reachMm: number
-): AlignmentGuide[] {
-  const guides: AlignmentGuide[] = [];
+): LineGuide[] {
+  const guides: LineGuide[] = [];
   for (const m of positions) {
     let onLine = false;
     let nearest: number | null = null;
@@ -133,12 +136,12 @@ export function guidesAt(
   positions: { readonly x: readonly number[]; readonly y: readonly number[] },
   targets: AlignmentTargets,
   reachMm: number
-): AlignmentGuide[] {
+): LineGuide[] {
   const all = [
     ...axisGuides('x', positions.x, targets.x, reachMm),
     ...axisGuides('y', positions.y, targets.y, reachMm),
   ];
-  const byLine = new Map<string, AlignmentGuide>();
+  const byLine = new Map<string, LineGuide>();
   for (const guide of all) {
     const key = `${guide.axis}:${guide.position.toFixed(3)}`;
     const held = byLine.get(key);
@@ -151,7 +154,7 @@ export function findAlignmentGuides(
   moving: Bounds,
   targets: AlignmentTargets,
   reachMm: number
-): AlignmentGuide[] {
+): LineGuide[] {
   return guidesAt(
     { x: keyPositions(moving.minX, moving.maxX), y: keyPositions(moving.minY, moving.maxY) },
     targets,

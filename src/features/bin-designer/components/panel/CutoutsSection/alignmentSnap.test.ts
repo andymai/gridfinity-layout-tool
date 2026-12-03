@@ -4,8 +4,8 @@ import {
   alignmentTargets,
   findAlignmentGuides,
   snapToTargets,
-  type AlignmentGuide,
   type AlignmentTargets,
+  type LineGuide,
 } from './alignmentSnap';
 
 const cutout = (overrides: Partial<Cutout> = {}): Cutout => ({
@@ -27,7 +27,7 @@ const BIN = { width: 100, depth: 80 };
 const targetsOf = (stationary: readonly Cutout[]): AlignmentTargets =>
   alignmentTargets(stationary, BIN.width, BIN.depth);
 
-const at = (guides: readonly AlignmentGuide[], axis: 'x' | 'y', position: number) =>
+const at = (guides: readonly LineGuide[], axis: 'x' | 'y', position: number) =>
   guides.filter((g) => g.axis === axis && Math.abs(g.position - position) < 1e-9);
 
 describe('alignmentTargets', () => {

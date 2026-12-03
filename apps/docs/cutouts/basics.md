@@ -66,6 +66,8 @@ To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with 
 
 <Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag or resize them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. When you resize a cutout with no rotation, the edge you drag snaps the same way. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place or size a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
 
+When you drag a cutout along a row, it also snaps to even spacing. It snaps where the spaces on its two sides are equal. It also snaps where a space beside it matches a space between two other cutouts in the row. The bin walls count as neighbors. A bracket with the size in mm marks each space that matches.
+
 ## Set the depth
 
 A new cutout is 5 mm deep. Rectangles, circles, polygons, slots, trapezoids and pen shapes also have a <Ui k="binDesigner.cutouts.depthMode" />:

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
 import { handleDragMove } from './dragHandler';
-import { getRotatedBounds } from '../geometry';
+import { getRotatedBounds, type AlignmentGuide } from '../geometry';
 import { translateCutoutPreview } from '../cutoutHelpers';
 import { getCutoutOutline } from '../cutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
@@ -75,6 +75,12 @@ const noopSnap = (n: number): number => n;
 const NO_DEAD_ZONE: DeadZoneRef = { current: true };
 /** No pull onto shapes, and a reach so short that only exact lines show. */
 const NO_SHAPE_SNAP: GuideOptions = { zoom: 1e6, snapToShapes: false };
+
+/** The lines among the last guides shown, without the equal-gap brackets. */
+const lineGuides = (setters: { setActiveGuides: ReturnType<typeof vi.fn> }): AlignmentGuide[] =>
+  (setters.setActiveGuides.mock.calls.at(-1)?.[0] as AlignmentGuide[]).filter(
+    (g) => g.state !== 'gap'
+  );
 
 function makeSetters() {
   let preview: Map<string, Partial<Cutout>> | null = null;
@@ -208,7 +214,7 @@ describe('handleDragMove rotation-aware clamping', () => {
       NO_SHAPE_SNAP
     );
 
-    expect(setters.setActiveGuides).toHaveBeenCalledWith([
+    expect(lineGuides(setters)).toEqual([
       { axis: 'x', position: 50, state: 'aligned' },
       { axis: 'y', position: 80, state: 'aligned' },
     ]);
@@ -243,7 +249,7 @@ describe('handleDragMove rotation-aware clamping', () => {
       NO_SHAPE_SNAP
     );
 
-    expect(setters.setActiveGuides).toHaveBeenCalledWith([
+    expect(lineGuides(setters)).toEqual([
       { axis: 'x', position: 50, state: 'aligned' },
       { axis: 'y', position: 80, state: 'aligned' },
     ]);
@@ -564,5 +570,51 @@ describe('handleDragMove snapping onto shapes and the bin', () => {
     );
     // The centre lands at 74 + 1 = 75.
     expect(setters.preview?.get('c-1')?.x).toBeCloseTo(65, 9);
+  });
+});
+
+describe('handleDragMove equal gaps', () => {
+  const bounds: BinBounds = {
+    binWidth: 150,
+    binDepth: 150,
+    cellMask: undefined,
+    maskCellSize: undefined,
+  };
+  // Neighbours end at 20 and start at 70, so a 20 mm shape centres at 35.
+  const left = makeCutout({ id: 'left', x: 10, y: 10, width: 10, depth: 20 });
+  const right = makeCutout({ id: 'right', x: 70, y: 10, width: 10, depth: 20 });
+  const moving = makeCutout({ x: 10, y: 10, width: 20, depth: 20 });
+
+  function dragTo(mmX: number, guides: GuideOptions) {
+    const setters = makeSetters();
+    handleDragMove(
+      makeMode(20, 20, [['c-1', -10, -10]]),
+      { mmX, mmY: 20, shiftKey: false, altKey: false },
+      [moving, left, right],
+      bounds,
+      noopSnap,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      guides
+    );
+    const guidesShown = setters.setActiveGuides.mock.calls.at(-1)?.[0] as unknown[];
+    return { patch: setters.preview?.get('c-1'), guidesShown };
+  }
+
+  it('centres a shape between its neighbours and brackets both spaces', () => {
+    // At zoom 5 the pull reaches 1.2 mm, and the shape lands 1 mm short at 36.
+    const { patch, guidesShown } = dragTo(46, { zoom: 5, snapToShapes: true });
+    expect(patch?.x).toBeCloseTo(35, 9);
+    expect(guidesShown).toEqual(
+      expect.arrayContaining([
+        { axis: 'x', state: 'gap', from: 20, to: 35, at: 20 },
+        { axis: 'x', state: 'gap', from: 55, to: 70, at: 20 },
+      ])
+    );
+  });
+
+  it('leaves the shape where it is with snapping off', () => {
+    const { patch } = dragTo(46, { zoom: 5, snapToShapes: false });
+    expect(patch?.x).toBeCloseTo(36, 9);
   });
 });

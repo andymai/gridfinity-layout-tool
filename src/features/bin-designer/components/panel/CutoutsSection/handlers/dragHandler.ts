@@ -16,7 +16,10 @@ import {
   constrainGroupDrag,
   computeRotatedBounds,
   findAlignmentGuides,
+  findGapGuides,
+  gapPull,
   snapToTargets,
+  spacingOf,
 } from '../geometry';
 import { translateCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
@@ -35,6 +38,10 @@ const DEAD_ZONE_MM = 0.5;
 
 /** Mode state for dragging, derived from the global InteractionMode union. */
 type DraggingMode = Extract<InteractionMode, { type: 'dragging' }>;
+
+/** An edge or centre line wins a tie over an equal gap. */
+const closer = (line: number | null, gap: number | null): number | null =>
+  gap === null || (line !== null && Math.abs(line) <= Math.abs(gap)) ? line : gap;
 
 /**
  * Compute drag preview positions for all selected cutouts.
@@ -80,24 +87,24 @@ export function handleDragMove(
 
   const stationary = cutouts.filter((c) => !mode.offsets.has(c.id));
   const targets = alignmentTargets(stationary, bounds.binWidth, bounds.binDepth);
-  // A shape edge or centre in reach of the cursor wins over the grid on its
-  // axis. Reach is measured before the grid rounds, so a coarse grid cannot
-  // step past a target.
+  const spacing = spacingOf(stationary, bounds.binWidth, bounds.binDepth);
+  // A shape edge or centre, or an equal gap, in reach of the cursor wins over
+  // the grid on its axis. Reach is measured before the grid rounds, so a
+  // coarse grid cannot step past a target.
   if (guides.snapToShapes && event.noSnap !== true) {
     const start = computeRotatedBounds(selectedCutouts);
-    const pull = snapToTargets(
-      {
-        minX: start.minX + constrainedDx,
-        minY: start.minY + constrainedDy,
-        maxX: start.maxX + constrainedDx,
-        maxY: start.maxY + constrainedDy,
-      },
-      targets,
-      GUIDE_SNAP_PX / guides.zoom,
-      { x: lockX, y: lockY }
-    );
-    if (pull.dx !== null) snappedDx = constrainedDx + pull.dx;
-    if (pull.dy !== null) snappedDy = constrainedDy + pull.dy;
+    const raw = {
+      minX: start.minX + constrainedDx,
+      minY: start.minY + constrainedDy,
+      maxX: start.maxX + constrainedDx,
+      maxY: start.maxY + constrainedDy,
+    };
+    const reach = GUIDE_SNAP_PX / guides.zoom;
+    const pull = snapToTargets(raw, targets, reach, { x: lockX, y: lockY });
+    const pullX = closer(pull.dx, lockX ? null : gapPull(raw, spacing, 'x', reach));
+    const pullY = closer(pull.dy, lockY ? null : gapPull(raw, spacing, 'y', reach));
+    if (pullX !== null) snappedDx = constrainedDx + pullX;
+    if (pullY !== null) snappedDy = constrainedDy + pullY;
   }
 
   const { dx, dy } = constrainGroupDrag(
@@ -146,5 +153,8 @@ export function handleDragMove(
     .filter((c): c is Cutout => c !== null);
 
   const movingBounds = computeRotatedBounds(movingCutouts);
-  setters.setActiveGuides(findAlignmentGuides(movingBounds, targets, GUIDE_NEAR_PX / guides.zoom));
+  setters.setActiveGuides([
+    ...findAlignmentGuides(movingBounds, targets, GUIDE_NEAR_PX / guides.zoom),
+    ...findGapGuides(movingBounds, spacing),
+  ]);
 }
