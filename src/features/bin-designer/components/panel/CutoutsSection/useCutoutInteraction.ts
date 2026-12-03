@@ -97,8 +97,8 @@ export function useCutoutInteraction({
   );
   const [segmentHover, setSegmentHover] = useState<SegmentHoverInfo | null>(null);
   const [rulerMeasurement, setRulerMeasurement] = useState<RulerMeasurement | null>(null);
-  /** Current zoom level — updated externally so ruler snap threshold adapts */
-  const rulerZoomRef = useRef(1);
+  /** Screen pixels per mm, kept by the canvas, so snap reaches stay the same on screen. */
+  const zoomRef = useRef(1);
 
   /**
    * Snap model for the ruler: shape outlines, the interior walls, and the
@@ -378,13 +378,14 @@ export function useCutoutInteraction({
     setSelection,
     setRulerMeasurement,
     snap,
+    snapEnabled,
     binWidth,
     binDepth,
     cellMask,
     maskCellSize,
     meshAssets,
     rulerSnapTargets,
-    rulerZoomRef,
+    zoomRef,
     pastDeadZoneRef,
     commitPath,
     onAdd,
@@ -530,6 +531,6 @@ export function useCutoutInteraction({
     undoWithToast,
     redoWithToast,
     rulerMeasurement,
-    rulerZoomRef,
+    zoomRef,
   };
 }

@@ -73,7 +73,7 @@ export function CutoutEditor() {
     contextMenu,
     closeContextMenu,
     rulerMeasurement,
-    rulerZoomRef,
+    zoomRef,
     triggerSvgImport,
     stlImport,
     scanDialogOpen,
@@ -181,7 +181,7 @@ export function CutoutEditor() {
           onVertexHandleDown={handleVertexHandleDown}
           onVertexTransformDown={handleVertexTransformDown}
           rulerMeasurement={rulerMeasurement}
-          rulerZoomRef={rulerZoomRef}
+          zoomRef={zoomRef}
         />
       </div>
 

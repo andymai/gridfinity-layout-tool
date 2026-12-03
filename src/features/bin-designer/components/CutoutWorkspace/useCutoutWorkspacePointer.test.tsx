@@ -106,3 +106,41 @@ describe('useCutoutWorkspacePointer Space-to-pan', () => {
     toggle.remove();
   });
 });
+
+describe('useCutoutWorkspacePointer drag moves', () => {
+  const dragging = {
+    type: 'dragging' as const,
+    startX: 0,
+    startY: 0,
+    anchorId: 'a',
+    offsets: new Map([['a', { dx: 0, dy: 0 }]]),
+  };
+
+  it.each([
+    ['Ctrl', { ctrlKey: true }, true],
+    ['Cmd', { metaKey: true }, true],
+    ['no modifier', {}, false],
+  ])('passes %s through as a move that skips snapping', (_name, keys, noSnap) => {
+    const handlePointerMove = vi.fn();
+    const { result } = renderHook(() =>
+      useCutoutWorkspacePointer({
+        mode: dragging,
+        setMode: vi.fn(),
+        cutouts: [],
+        selectCutout: vi.fn(),
+        deselectAll: vi.fn(),
+        handlePointerMove,
+        handlePointerUp: vi.fn(),
+        handlePathBackgroundDown: vi.fn(),
+        handleVertexBackgroundDown: vi.fn(),
+        zoom: 2,
+        setCameraCenter: vi.fn(),
+        fitToView: vi.fn(),
+      })
+    );
+    act(() => {
+      result.current.handleCanvasPointerMove(4, 5, pointer({ buttons: 1, ...keys }));
+    });
+    expect(handlePointerMove).toHaveBeenCalledWith(4, 5, false, false, noSnap);
+  });
+});

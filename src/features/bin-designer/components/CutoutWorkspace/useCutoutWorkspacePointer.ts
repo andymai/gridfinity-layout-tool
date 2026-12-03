@@ -28,7 +28,13 @@ interface UseCutoutWorkspacePointerArgs {
   cutouts: Cutout[];
   selectCutout: (id: string, additive: boolean) => void;
   deselectAll: () => void;
-  handlePointerMove: (worldX: number, worldY: number, shift: boolean, alt: boolean) => void;
+  handlePointerMove: (
+    worldX: number,
+    worldY: number,
+    shift: boolean,
+    alt: boolean,
+    noSnap: boolean
+  ) => void;
   handlePointerUp: () => void;
   handlePathBackgroundDown: (worldX: number, worldY: number, shift: boolean) => void;
   handleVertexBackgroundDown: (worldX: number, worldY: number, shift: boolean) => void;
@@ -197,7 +203,13 @@ export function useCutoutWorkspacePointer({
         mode.type === 'vertex-editing' ||
         mode.type === 'measuring'
       ) {
-        handlePointerMove(worldX, worldY, nativeEvent.shiftKey, nativeEvent.altKey);
+        handlePointerMove(
+          worldX,
+          worldY,
+          nativeEvent.shiftKey,
+          nativeEvent.altKey,
+          nativeEvent.ctrlKey || nativeEvent.metaKey
+        );
         return;
       }
 

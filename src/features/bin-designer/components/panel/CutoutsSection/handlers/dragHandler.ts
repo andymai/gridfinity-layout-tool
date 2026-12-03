@@ -2,21 +2,33 @@
  * Handler for the 'dragging' interaction mode.
  *
  * Manages dead-zone detection, axis-locking (shift), group constraint,
- * snap-to-grid, clamping to bin bounds, and alignment guide computation.
+ * snap-to-grid, snap onto other shapes and the bin, clamping to bin bounds,
+ * and alignment guide computation.
  */
 
 import type { Cutout } from '@/features/bin-designer/types';
 import {
+  GUIDE_NEAR_PX,
+  GUIDE_SNAP_PX,
+  alignmentTargets,
   boardPositionRange,
   clampToBoardAxis,
   constrainGroupDrag,
   computeRotatedBounds,
   findAlignmentGuides,
+  snapToTargets,
 } from '../geometry';
 import { translateCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
 import type { InteractionMode } from '../useCutoutInteraction';
-import type { PointerMoveEvent, BinBounds, SnapFn, PreviewSetters, DeadZoneRef } from './types';
+import type {
+  PointerMoveEvent,
+  BinBounds,
+  SnapFn,
+  PreviewSetters,
+  DeadZoneRef,
+  GuideOptions,
+} from './types';
 
 /** Dead zone in mm before drag starts updating preview. */
 const DEAD_ZONE_MM = 0.5;
@@ -34,7 +46,8 @@ export function handleDragMove(
   bounds: BinBounds,
   snap: SnapFn,
   deadZoneRef: DeadZoneRef,
-  setters: Pick<PreviewSetters, 'setPreview' | 'setActiveGuides'>
+  setters: Pick<PreviewSetters, 'setPreview' | 'setActiveGuides'>,
+  guides: GuideOptions
 ): void {
   // Dead zone check
   if (!deadZoneRef.current) {
@@ -48,15 +61,10 @@ export function handleDragMove(
   const rawDy = event.mmY - mode.startY;
 
   // Shift: axis-lock — constrain to dominant axis (Figma-style)
-  let constrainedDx = rawDx;
-  let constrainedDy = rawDy;
-  if (event.shiftKey) {
-    if (Math.abs(rawDx) >= Math.abs(rawDy)) {
-      constrainedDy = 0;
-    } else {
-      constrainedDx = 0;
-    }
-  }
+  const lockX = event.shiftKey === true && Math.abs(rawDx) < Math.abs(rawDy);
+  const lockY = event.shiftKey === true && !lockX;
+  const constrainedDx = lockX ? 0 : rawDx;
+  const constrainedDy = lockY ? 0 : rawDy;
 
   // Snap where the pressed cutout lands and move every member by that same
   // amount. Snapping each member on its own shifts members whose positions sit
@@ -65,10 +73,37 @@ export function handleDragMove(
   const anchorX = mode.startX + anchor.dx;
   const anchorY = mode.startY + anchor.dy;
   const selectedCutouts = cutouts.filter((c) => mode.offsets.has(c.id));
+  const toGrid = event.noSnap === true ? (v: number) => v : snap;
+  // A locked axis stays exactly where it is, even off the grid.
+  let snappedDx = lockX ? 0 : toGrid(anchorX + constrainedDx) - anchorX;
+  let snappedDy = lockY ? 0 : toGrid(anchorY + constrainedDy) - anchorY;
+
+  const stationary = cutouts.filter((c) => !mode.offsets.has(c.id));
+  const targets = alignmentTargets(stationary, bounds.binWidth, bounds.binDepth);
+  // A shape edge or centre in reach of the cursor wins over the grid on its
+  // axis. Reach is measured before the grid rounds, so a coarse grid cannot
+  // step past a target.
+  if (guides.snapToShapes && event.noSnap !== true) {
+    const start = computeRotatedBounds(selectedCutouts);
+    const pull = snapToTargets(
+      {
+        minX: start.minX + constrainedDx,
+        minY: start.minY + constrainedDy,
+        maxX: start.maxX + constrainedDx,
+        maxY: start.maxY + constrainedDy,
+      },
+      targets,
+      GUIDE_SNAP_PX / guides.zoom,
+      { x: lockX, y: lockY }
+    );
+    if (pull.dx !== null) snappedDx = constrainedDx + pull.dx;
+    if (pull.dy !== null) snappedDy = constrainedDy + pull.dy;
+  }
+
   const { dx, dy } = constrainGroupDrag(
     selectedCutouts,
-    snap(anchorX + constrainedDx) - anchorX,
-    snap(anchorY + constrainedDy) - anchorY,
+    snappedDx,
+    snappedDy,
     bounds.binWidth,
     bounds.binDepth
   );
@@ -102,11 +137,6 @@ export function handleDragMove(
 
   setters.setPreview(nextPreview);
 
-  // Compute alignment guides
-  const stationaryIds = new Set(cutouts.map((c) => c.id));
-  for (const id of mode.offsets.keys()) stationaryIds.delete(id);
-  const stationary = cutouts.filter((c) => stationaryIds.has(c.id));
-
   // A path is measured by its points, so they move with the preview's box.
   const movingCutouts = [...nextPreview.entries()]
     .map(([id, updates]) => {
@@ -116,6 +146,5 @@ export function handleDragMove(
     .filter((c): c is Cutout => c !== null);
 
   const movingBounds = computeRotatedBounds(movingCutouts);
-  const guides = findAlignmentGuides(movingBounds, stationary);
-  setters.setActiveGuides(guides);
+  setters.setActiveGuides(findAlignmentGuides(movingBounds, targets, GUIDE_NEAR_PX / guides.zoom));
 }

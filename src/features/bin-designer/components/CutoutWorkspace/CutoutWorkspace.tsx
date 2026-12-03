@@ -517,7 +517,7 @@ export function CutoutWorkspace() {
     openContextMenu,
     closeContextMenu,
     rulerMeasurement,
-    rulerZoomRef,
+    zoomRef,
     undoWithToast,
     redoWithToast,
   } = useCutoutInteraction({
@@ -937,7 +937,7 @@ export function CutoutWorkspace() {
                 externalZoom={zoom}
                 externalCameraCenter={cameraCenter}
                 rulerMeasurement={rulerMeasurement}
-                rulerZoomRef={rulerZoomRef}
+                zoomRef={zoomRef}
                 sceneOverlay={library.sceneOverlay}
                 ghostMarks={ghostMarks}
                 board={cutoutTarget}

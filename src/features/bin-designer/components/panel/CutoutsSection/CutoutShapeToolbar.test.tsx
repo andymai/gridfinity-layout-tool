@@ -24,7 +24,10 @@ describe('CutoutShapeToolbar', () => {
     expect(screen.getByTitle('binDesigner.cutouts.pointerTool')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.addRectangle')).toBeInTheDocument();
     expect(screen.getByTitle('binDesigner.cutouts.addCircle')).toBeInTheDocument();
-    expect(screen.getByTitle('binDesigner.cutouts.snapToGrid')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'binDesigner.cutouts.snap' })).toHaveAttribute(
+      'title',
+      'binDesigner.cutouts.snapHint'
+    );
   });
 
   it('pointer tool is active in idle mode', () => {
@@ -193,7 +196,7 @@ describe('CutoutShapeToolbar', () => {
       />
     );
 
-    fireEvent.click(screen.getByTitle('binDesigner.cutouts.snapToGrid'));
+    fireEvent.click(screen.getByRole('button', { name: 'binDesigner.cutouts.snap' }));
     expect(onSnapToggle).toHaveBeenCalledWith(false);
   });
 
@@ -207,8 +210,9 @@ describe('CutoutShapeToolbar', () => {
         {...gridSizeProps}
       />
     );
-    const snapButton = screen.getByTitle('binDesigner.cutouts.snapToGrid');
+    const snapButton = screen.getByRole('button', { name: 'binDesigner.cutouts.snap' });
     expect(snapButton).toHaveClass('bg-accent');
+    expect(snapButton).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('snap button shows inactive state when snap is disabled', () => {
@@ -221,9 +225,24 @@ describe('CutoutShapeToolbar', () => {
         {...gridSizeProps}
       />
     );
-    const snapButton = screen.getByTitle('binDesigner.cutouts.snapToGrid');
+    const snapButton = screen.getByRole('button', { name: 'binDesigner.cutouts.snap' });
+    expect(snapButton).toHaveAttribute('aria-pressed', 'false');
     expect(snapButton).toHaveClass('border');
     expect(snapButton).not.toHaveClass('bg-accent');
+  });
+
+  it('keeps a short name on the snap button in the narrow toolbar', () => {
+    render(
+      <CutoutShapeToolbar
+        mode={idleMode}
+        onSelectShape={vi.fn()}
+        snapEnabled={true}
+        onSnapToggle={vi.fn()}
+        vertical
+        {...gridSizeProps}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'binDesigner.cutouts.snap' })).toBeInTheDocument();
   });
 
   it('shows click-to-place hint when in placing mode', () => {

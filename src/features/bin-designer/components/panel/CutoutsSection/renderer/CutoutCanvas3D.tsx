@@ -149,8 +149,8 @@ export interface CutoutCanvas3DProps {
   readonly externalCameraCenter?: { x: number; y: number };
   /** Active ruler measurement to render */
   readonly rulerMeasurement?: RulerMeasurement | null;
-  /** Ref to keep ruler handler informed of current zoom */
-  readonly rulerZoomRef?: RefObject<number>;
+  /** Kept at the camera zoom, for the snap reaches of the ruler and the guides. */
+  readonly zoomRef?: RefObject<number>;
   /** Drawn inside the scene, above the board: the library ghost while an item is placed. */
   readonly sceneOverlay?: ReactNode;
   /** Active insertion-fit cue to draw on the single-selected cutout. */
@@ -201,7 +201,7 @@ export function CutoutCanvas3D({
   externalZoom,
   externalCameraCenter,
   rulerMeasurement,
-  rulerZoomRef,
+  zoomRef,
   sceneOverlay,
   ghostMarks = null,
   board = 'bin',
@@ -400,7 +400,7 @@ export function CutoutCanvas3D({
         externalZoom={externalZoom}
         externalCameraCenter={externalCameraCenter}
         rulerMeasurement={rulerMeasurement}
-        rulerZoomRef={rulerZoomRef}
+        zoomRef={zoomRef}
       />
       <GhostPockets3D marks={ghostMarks} board={board} boardColour={binColor} />
       {sceneOverlay}
