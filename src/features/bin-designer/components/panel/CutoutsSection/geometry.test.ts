@@ -417,6 +417,48 @@ describe('geometry', () => {
         expect(Math.max(outline.maxX, outline.maxY)).toBeLessThanOrEqual(40 + 1e-6);
       });
 
+      it('stops a shallow curve at the wall once the stretch makes it count', () => {
+        // The right edge bulges 0.034 mm. Its handles sit under the flatten
+        // tolerance until a stretch grows them, so only the scaled curve shows
+        // where it ends.
+        const h = 0.045;
+        const straight = pathCutout([
+          [10, 80],
+          [30, 80],
+          [30, 90],
+          [10, 90],
+        ]);
+        const path = (straight.path ?? []).map((p, i) =>
+          i === 1
+            ? { ...p, handleOut: { dx: h, dy: 10 / 3 } }
+            : i === 2
+              ? { ...p, handleIn: { dx: h, dy: -10 / 3 } }
+              : p
+        );
+        const shallow = { ...straight, rotation: 90, path };
+        const box = { x: 10, y: 80, width: 20, depth: 10 };
+        const anchor = cornerOf(box, 90, 0, 0);
+        const cursor = turn(anchor.x + 400, anchor.y, anchor.x, anchor.y, 90);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          100,
+          100,
+          'path',
+          90,
+          false,
+          false,
+          undefined,
+          path
+        );
+        const outline = getRotatedBounds(mergeCutoutUpdate(shallow, result));
+        const reach = Math.max(outline.maxX, outline.maxY, 100 - outline.minX, 100 - outline.minY);
+        expect(reach).toBeCloseTo(100, 2);
+        expect(reach).toBeLessThanOrEqual(100 + 1e-6);
+      });
+
       it('keeps the Shift ratio when it snaps the size', () => {
         const cursor = turn(46.3, 25, 30, 25, 90);
         const result = calculateCutoutResize(
