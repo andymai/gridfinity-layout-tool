@@ -1,0 +1,62 @@
+src/i18n/locales/it.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/i18n/locales/pl.json
+  s_2915d708596052::t_b9ed6c7f60ed86 135
+src/i18n/locales/sv.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/i18n/locales/zh-CN.json
+  s_2915d708596052::t_b9ed6c7f60ed86 126
+src/i18n/locales/ka.json
+  s_2915d708596052::t_069a60cca1293d 4327
+src/features/generation/worker/generators/baseplateConnectors.seamLength.test.ts
+  s_2915d708596052::t_c8212ded799dbf 1-8,10-18,20-59
+  s_2915d708596052::t_45821b01901083 9,19
+src/i18n/locales/es.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_2915d708596052::t_5a56854dabdd1d 150-211
+src/features/baseplate/utils/connectorKeys.ts
+  s_2915d708596052::t_5ba251f863893a 63-87
+src/i18n/locales/de.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/i18n/locales/cs.json
+  s_2915d708596052::t_b9ed6c7f60ed86 132
+src/i18n/locales/pt-BR.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_2915d708596052::t_a314363cab7c7a 61
+  s_2915d708596052::t_2c6ee3d5c6f371 325-332
+src/i18n/locales/en.ts
+  s_2915d708596052::t_b9ed6c7f60ed86 5409-5410
+src/i18n/locales/ko.json
+  s_2915d708596052::t_b9ed6c7f60ed86 126
+src/i18n/locales/ja.json
+  s_2915d708596052::t_b9ed6c7f60ed86 126
+src/i18n/locales/nl.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/i18n/locales/nb.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+src/i18n/locales/uk.json
+  s_2915d708596052::t_b9ed6c7f60ed86 135
+src/features/baseplate/utils/connectorKeys.test.ts
+  s_2915d708596052::t_0de154a6adcc0f 2,326-353
+  s_2915d708596052::t_25793fd9be302d 354
+src/i18n/locales/fr.json
+  s_2915d708596052::t_b9ed6c7f60ed86 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c72f51bc464609559b2d83f835cd3b8f4950863",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
