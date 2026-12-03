@@ -30,6 +30,9 @@ import {
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU, LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
+import { pullTabWallInset } from '@/shared/utils/pullTabPlan';
+import { resolveCompartmentDividerHeight } from '@/shared/utils/slotMath';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
@@ -97,6 +100,36 @@ export interface PlannedTabRow {
   readonly anchor: TabAnchorSide;
   readonly dims: TabBuildDimensions;
   readonly slots: readonly TabSlot[];
+  /** Depth of each shelf's anchor edge hidden from above; captions centre on the rest. */
+  readonly textInset: number;
+}
+
+/**
+ * How much of a shelf's anchor edge something above it hides. An outer row's
+ * shelf starts at the wall's inner face, under the stacking lip; an inner
+ * row's starts on its divider's centre line, so half the divider covers it
+ * wherever the divider rises to the shelf.
+ */
+function hiddenAnchorMm(
+  params: BinParams,
+  row: number,
+  anchor: TabAnchorSide,
+  wallHeight: number,
+  shelfTopZ: number
+): number {
+  const outer = anchor === 'back' ? row === params.compartments.rows - 1 : row === 0;
+  let covered = 0;
+  if (outer && params.base.stackingLip) {
+    // `innerD` already stands clear of a pull tab's thickened wall.
+    covered = lipInnerReachMm(params) - params.wallThickness - pullTabWallInset(params)[anchor];
+  } else if (!outer) {
+    const dividerTop = resolveCompartmentDividerHeight(
+      params.compartments.dividerHeight,
+      wallHeight
+    );
+    if (dividerTop >= shelfTopZ - 1e-6) covered = params.compartments.thickness / 2;
+  }
+  return Math.max(0, covered - (params.label.inset ?? 0));
 }
 
 /** Everything the tab build needs, resolved without touching BREP. */
@@ -250,6 +283,7 @@ export function planLabelTabLayout(
         slots: spansRows
           ? planSpanningTabAtRow(params, row, anchor, dims, edges === 'both')
           : planTabsAtRow(params, row, anchor, dims, edges === 'both'),
+        textInset: Math.min(tabDepth, hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)),
       });
     }
   }

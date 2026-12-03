@@ -85,6 +85,20 @@ describe('planLabelTextOverflow', () => {
     expect(overflow).toEqual([{ scope: 'compartment', index: 1 }]);
   });
 
+  it('measures a back-wall caption against the shelf the stacking lip leaves in view', () => {
+    // 6.5 mm of shelf holds "M3" at the floor size; the 5.1 mm in view does not.
+    const shallow = (stackingLip: boolean) =>
+      planLabelTextOverflow(
+        params({
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip },
+          compartments: { cols: 1, rows: 1, thickness: 1.2, cells: [0], compartmentTexts: ['M3'] },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 6.5 },
+        })
+      );
+    expect(shallow(false)).toEqual([]);
+    expect(shallow(true)).toEqual([{ scope: 'compartment', index: 0 }]);
+  });
+
   it('does not report a caption that wraps to fit, which used to print blank', () => {
     // The same caption with spaces in it: auto-wrap breaks it across lines
     // rather than dropping it, so there is nothing to report. Before wrapping

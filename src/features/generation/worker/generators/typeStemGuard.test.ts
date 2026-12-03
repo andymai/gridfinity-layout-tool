@@ -51,6 +51,20 @@ describe('planTypeStem', () => {
     expect(large?.minStemMm).toBeGreaterThan(0.8);
   });
 
+  it('sizes a back-wall caption to the shelf the stacking lip leaves in view', () => {
+    const tabCaption = (stackingLip: boolean) =>
+      planTypeStem({
+        ...DEFAULT_BIN_PARAMS,
+        textDefaults: DEFAULT_TEXT_STYLE_DEFAULTS,
+        base: { ...DEFAULT_BIN_PARAMS.base, stackingLip },
+        label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 8 },
+        compartments: { ...DEFAULT_BIN_PARAMS.compartments, compartmentTexts: ['M3'] },
+      });
+    const open = tabCaption(false)?.fontSizeMm ?? 0;
+    const lipped = tabCaption(true)?.fontSizeMm ?? Infinity;
+    expect(lipped).toBeLessThan(open);
+  });
+
   it('measures a wider stem in the heavier cut, which is the offered fix', () => {
     const small = { sizeMode: 'fixed' as const, fixedSize: 3.2, minFontSize: 3.2 };
     const regular = planTypeStem(
