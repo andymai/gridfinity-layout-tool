@@ -30,6 +30,7 @@ import {
 } from '@/features/bin-designer/utils/binDimensions';
 import { lidCutoutHostFace, lidCutoutWindow } from '@/shared/utils/lidCutoutPlan';
 import { useCutoutInteraction } from '../panel/CutoutsSection/useCutoutInteraction';
+import { useSpacingRule } from '../panel/CutoutsSection/useSpacingRule';
 import {
   getOffBoardCutoutIds,
   centerOffBoardCutouts,
@@ -216,6 +217,7 @@ export function CutoutWorkspace() {
     }),
     [binWidth, binDepth, boardMask, maskCellSize, lidWindow, meshAssets]
   );
+  const spacing = useSpacingRule(params, cutoutBoard, isLid);
 
   const offBoardIds = useMemo(
     () => getOffBoardCutoutIds(cutouts, cutoutBoard),
@@ -546,6 +548,7 @@ export function CutoutWorkspace() {
     gridSize,
     cellMask: boardMask,
     maskCellSize,
+    spacing,
   });
 
   const splitDrawingId =

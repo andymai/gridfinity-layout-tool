@@ -12,6 +12,7 @@ import type { MaskCellSize } from './maskFit';
 import type { PathDrawingMode, VertexEditMode } from './handlers';
 import type { StartRect } from './geometry';
 import type { RulerMeasurement } from './handlers/rulerHandler';
+import type { SpacingRule } from './spacingLimit';
 
 /** Direction for resize handles */
 export type ResizeHandle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -148,4 +149,6 @@ export interface UseCutoutInteractionOptions {
   /** Mesh imprint silhouettes, so `mesh` cutouts validate against their outline
    *  rather than their footprint box on a custom footprint. */
   readonly meshAssets?: Readonly<Record<string, MeshAssetEntry>>;
+  /** The keep-apart rule a drag or nudge stops at; absent on a lid. */
+  readonly spacing?: SpacingRule;
 }

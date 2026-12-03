@@ -1361,7 +1361,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Mierzone od",
   "binDesigner.cutouts.spacingFeatureEdge": "Krawędź elementu",
   "binDesigner.cutouts.spacingHoleEdge": "Krawędź otworu",
-  "binDesigner.cutouts.spacingHint": "Kontrole wydruku oznaczają wycięcie z zachowaniem odstępu, gdy zbliży się do innego wycięcia lub ścianki na odległość mniejszą niż odstęp. Ujemny odstęp pozwala mu wejść tak głęboko.",
+  "binDesigner.cutouts.spacingHint": "Kontrole wydruku oznaczają wycięcie z zachowaniem odstępu, gdy zbliży się do innego wycięcia lub ścianki na odległość mniejszą niż odstęp. Ujemny odstęp pozwala mu wejść tak głęboko. Przeciągane lub przesuwane strzałkami wycięcie zatrzymuje się na odstępie. Przytrzymaj Ctrl (Cmd na Macu), aby przeciągnąć je dalej.",
   "binDesigner.cutouts.spacingBinDefault": "Domyślne dla bina",
   "binDesigner.cutouts.spacingKeepApart": "Zachowaj odstęp",
   "binDesigner.cutouts.spacingCanOverlap": "Może się nakładać",

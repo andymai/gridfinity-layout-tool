@@ -142,6 +142,8 @@ Want a firm wall of plastic between each pocket and the next? Give the bin a kee
 
 The [pocket checks](./print-checks#pocket-checks) then show each cutout that is closer than the gap to another cutout. On a rectangular bin, they also show each cutout that is closer than the gap to a wall. A negative gap lets cutouts overlap by that much, and reach that far past the wall line. The checks measure an overlap across its widest part.
 
+When you drag a cutout or move it with an arrow key, it stops at the gap and slides along the edge in its path. On a rectangular bin, the walls stop it too. To drag it past the gap, hold <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> on a Mac). A position that you type is not limited, so the checks show it when it is too close.
+
 To set one cutout on its own, select it and open <Ui k="binDesigner.cutouts.section.spacing" /> in its properties:
 
 | Choice                                           | What it does                                                   |

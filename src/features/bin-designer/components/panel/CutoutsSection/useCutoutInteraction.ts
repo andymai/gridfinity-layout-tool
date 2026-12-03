@@ -11,17 +11,16 @@
  */
 
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
+import type { CutoutShape } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import {
   groupChain,
   isWithin,
   unitSelectionIds,
 } from '@/features/bin-designer/utils/cutoutHierarchy';
-import { boardPositionRange, clampToBoardAxis, snapToGrid, type AlignmentGuide } from './geometry';
-import { applyCutoutPreview } from './cutoutHelpers';
-import { cutoutFitsInMask } from './maskFit';
+import { snapToGrid, type AlignmentGuide } from './geometry';
 import { reportPointEdits } from './handlers';
+import { nudgeUpdates } from './handlers/nudgeHandler';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
 import { buildSnapModel } from './handlers/rulerHandler';
 import type { RulerMeasurement } from './handlers/rulerHandler';
@@ -66,6 +65,7 @@ export function useCutoutInteraction({
   cellMask,
   maskCellSize,
   meshAssets,
+  spacing,
 }: UseCutoutInteractionOptions) {
   // Opening a board that already has shapes starts on the pointer/marquee tool
   // so the first click selects instead of drawing a stray rectangle over
@@ -228,32 +228,9 @@ export function useCutoutInteraction({
 
   const nudgeSelected = useCallback(
     (dx: number, dy: number) => {
-      if (selection.size === 0) return;
-      // Block nudge if any selected cutout is locked
-      const anyLocked = cutouts.some((c) => selection.has(c.id) && c.locked);
-      if (anyLocked) return;
-      const updates = new Map<string, Partial<Cutout>>();
-      for (const id of selection) {
-        const cutout = cutouts.find((c) => c.id === id);
-        if (!cutout) continue;
-        const range = boardPositionRange(cutout, binWidth, binDepth);
-        updates.set(id, {
-          x: clampToBoardAxis(cutout.x + dx, range.minX, range.maxX),
-          y: clampToBoardAxis(cutout.y + dy, range.minY, range.maxY),
-        });
-      }
-
-      // Polygon mask: reject the whole nudge if any cutout would overhang,
-      // matching the "stuck" semantics of drag against the polygon edge.
-      if (cellMask && maskCellSize) {
-        for (const [id, patch] of updates) {
-          const orig = cutouts.find((c) => c.id === id);
-          if (!orig) continue;
-          const candidate = applyCutoutPreview(orig, patch);
-          if (!cutoutFitsInMask(candidate, cellMask, maskCellSize, meshAssets)) return;
-        }
-      }
-
+      const bounds = { binWidth, binDepth, cellMask, maskCellSize, meshAssets, spacing };
+      const updates = nudgeUpdates(cutouts, selection, dx, dy, bounds);
+      if (!updates) return;
       if (onUpdateBatch) {
         onUpdateBatch(updates);
       } else {
@@ -272,6 +249,7 @@ export function useCutoutInteraction({
       cellMask,
       maskCellSize,
       meshAssets,
+      spacing,
     ]
   );
 
@@ -385,6 +363,7 @@ export function useCutoutInteraction({
     cellMask,
     maskCellSize,
     meshAssets,
+    spacing,
     rulerSnapTargets,
     zoomRef,
     pastDeadZoneRef,

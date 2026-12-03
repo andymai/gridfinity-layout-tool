@@ -25,6 +25,7 @@ import { useSvgImport } from './svgImport';
 import { useStlImport } from './stlImport';
 import type { FitCue } from './cutoutSectionVisibility';
 import { applyFlattenArray } from './cutoutHelpers';
+import { useSpacingRule } from './useSpacingRule';
 import type { ContextMenuAction } from './CutoutContextMenu';
 
 /** Canvas width in CSS pixels (fits 288px sidebar) */
@@ -121,6 +122,8 @@ export function useCutoutEditor() {
   );
 
   const meshAssets = useLoadedMeshAssets(params.meshAssets);
+  const board = { width: binWidth, depth: binDepth, meshAssets };
+  const spacing = useSpacingRule(params, board, cutoutTarget === 'lid');
 
   const {
     mode,
@@ -184,6 +187,7 @@ export function useCutoutEditor() {
     cellMask: params.cellMask,
     maskCellSize,
     meshAssets,
+    spacing,
   });
 
   const handleAddFingerAccess = useAddFingerAccess(

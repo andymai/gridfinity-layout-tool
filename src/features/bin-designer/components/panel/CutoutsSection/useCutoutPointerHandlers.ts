@@ -26,10 +26,12 @@ import {
   handleVertexEditPointerUp,
 } from './handlers';
 import type { PathDrawingPreviewState, SegmentHoverInfo } from './handlers';
+import type { SpacingDrag } from './handlers/types';
 import { snapToNearestTarget, computeMeasurement } from './handlers/rulerHandler';
 import type { RulerMeasurement, SnapModel } from './handlers/rulerHandler';
 import { MIN_CUTOUT_SIZE, type AlignmentGuide } from './geometry';
 import { cutoutFitsInMask, type MaskCellSize } from './maskFit';
+import type { SpacingRule } from './spacingLimit';
 import { createDefaultCutout, defaultPlaceSize } from './cutoutHelpers';
 import { type InteractionMode, type PreviewMap } from './cutoutInteractionTypes';
 import { generateUUID } from '@/shared/utils/uuid';
@@ -65,6 +67,7 @@ interface UseCutoutPointerHandlersOptions {
   readonly cellMask?: CellMask;
   readonly maskCellSize?: MaskCellSize;
   readonly meshAssets?: Readonly<Record<string, MeshAssetEntry>>;
+  readonly spacing?: SpacingRule;
   readonly rulerSnapTargets: SnapModel;
   readonly zoomRef: React.RefObject<number>;
   readonly pastDeadZoneRef: React.RefObject<boolean>;
@@ -112,6 +115,7 @@ export function useCutoutPointerHandlers(
     cellMask,
     maskCellSize,
     meshAssets,
+    spacing,
     rulerSnapTargets,
     zoomRef,
     pastDeadZoneRef,
@@ -122,6 +126,7 @@ export function useCutoutPointerHandlers(
     onSplitLine,
   } = opts;
   const lastLineRef = useRef<RulerMeasurement | null>(null);
+  const spacingDragRef = useRef<SpacingDrag | null>(null);
   // A drag ended any way but pointer up (Escape, blur) must not be the line a
   // later click commits.
   useEffect(() => {
@@ -131,7 +136,7 @@ export function useCutoutPointerHandlers(
   const handlePointerMove = useCallback(
     (mmX: number, mmY: number, shiftKey?: boolean, altKey?: boolean, noSnap?: boolean) => {
       const event = { mmX, mmY, shiftKey, altKey, noSnap };
-      const bounds = { binWidth, binDepth, cellMask, maskCellSize, meshAssets };
+      const bounds = { binWidth, binDepth, cellMask, maskCellSize, meshAssets, spacing };
       const snap = noSnap === true ? (v: number) => v : snapToGridSetting;
 
       switch (mode.type) {
@@ -148,7 +153,8 @@ export function useCutoutPointerHandlers(
             snap,
             pastDeadZoneRef,
             { setPreview, setActiveGuides },
-            { zoom: zoomRef.current, snapToShapes: snapEnabled }
+            { zoom: zoomRef.current, snapToShapes: snapEnabled },
+            spacingDragRef
           );
           break;
 
@@ -243,6 +249,7 @@ export function useCutoutPointerHandlers(
       cellMask,
       maskCellSize,
       meshAssets,
+      spacing,
       snapToGridSetting,
       snapEnabled,
       commitPath,

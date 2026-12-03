@@ -201,9 +201,9 @@ export function measureCopies(
   return [...placed, ...shapedGroupCopies(cutouts, spacing, frame, meshAssets)];
 }
 
-/** Whether a gap reading breaks the rule: a flush edge passes. */
-export function breaksGap(gap: number, spacing: CutoutSpacing): boolean {
-  return gap < spacing.gapMm - SLACK_MM;
+/** Whether a gap reading breaks the rule: by default a flush edge passes. */
+export function breaksGap(gap: number, spacing: CutoutSpacing, slack = SLACK_MM): boolean {
+  return gap < spacing.gapMm - slack;
 }
 
 /** Whether two boxes sit far enough apart that their outlines must too. */

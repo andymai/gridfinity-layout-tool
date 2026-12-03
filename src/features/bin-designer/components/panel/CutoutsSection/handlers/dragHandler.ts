@@ -23,6 +23,7 @@ import {
 } from '../geometry';
 import { applyCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
+import { limitMove, spacingField, type Offset } from '../spacingLimit';
 import type { InteractionMode } from '../useCutoutInteraction';
 import type {
   PointerMoveEvent,
@@ -31,6 +32,7 @@ import type {
   PreviewSetters,
   DeadZoneRef,
   GuideOptions,
+  SpacingDragRef,
 } from './types';
 
 /** Dead zone in mm before drag starts updating preview. */
@@ -43,6 +45,28 @@ const closer = (line: number | null, gap: number | null): number | null =>
   gap === null || (line !== null && Math.abs(line) <= Math.abs(gap)) ? line : gap;
 
 /**
+ * Where the keep-apart rule lets the selection go this move. Ctrl or ⌘ frees
+ * the drag; the rule then takes the selection on from wherever it lands.
+ */
+function limitBySpacing(
+  mode: DraggingMode,
+  event: PointerMoveEvent,
+  cutouts: readonly Cutout[],
+  bounds: BinBounds,
+  ref: SpacingDragRef | undefined,
+  to: Offset
+): Offset {
+  if (!ref || !bounds.spacing) return to;
+  if (ref.current?.mode !== mode) {
+    const moving = new Set(mode.offsets.keys());
+    const field = spacingField(cutouts, moving, bounds.spacing);
+    ref.current = { mode, field, last: { dx: 0, dy: 0 } };
+  }
+  const { field, last } = ref.current;
+  return field && event.noSnap !== true ? limitMove(field, last, to) : to;
+}
+
+/**
  * Compute drag preview positions for all selected cutouts.
  */
 export function handleDragMove(
@@ -53,7 +77,8 @@ export function handleDragMove(
   snap: SnapFn,
   deadZoneRef: DeadZoneRef,
   setters: Pick<PreviewSetters, 'setPreview' | 'setActiveGuides'>,
-  guides: GuideOptions
+  guides: GuideOptions,
+  spacingRef?: SpacingDragRef
 ): void {
   // Dead zone check
   if (!deadZoneRef.current) {
@@ -106,12 +131,13 @@ export function handleDragMove(
     if (pullY !== null) snappedDy = constrainedDy + pullY;
   }
 
-  const { dx, dy } = constrainGroupDrag(
-    selectedCutouts,
-    snappedDx,
-    snappedDy,
-    bounds.binWidth,
-    bounds.binDepth
+  const { dx, dy } = limitBySpacing(
+    mode,
+    event,
+    cutouts,
+    bounds,
+    spacingRef,
+    constrainGroupDrag(selectedCutouts, snappedDx, snappedDy, bounds.binWidth, bounds.binDepth)
   );
 
   const nextPreview = new Map<string, Partial<Cutout>>();
@@ -141,6 +167,7 @@ export function handleDragMove(
     }
   }
 
+  if (spacingRef?.current) spacingRef.current = { ...spacingRef.current, last: { dx, dy } };
   setters.setPreview(nextPreview);
 
   // A path is measured by its points, so they move with the preview's box.
