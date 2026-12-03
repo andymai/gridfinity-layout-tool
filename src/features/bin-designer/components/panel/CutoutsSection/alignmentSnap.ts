@@ -108,10 +108,18 @@ function axisGuides(
 ): AlignmentGuide[] {
   const guides: AlignmentGuide[] = [];
   for (const m of positions) {
-    const onLine = targets.filter((t) => Math.abs(t - m) <= ALIGNED_EPSILON_MM);
-    for (const t of onLine) guides.push({ axis, position: t, state: 'aligned' });
-    const near = onLine.length === 0 ? nearestTarget(m, targets, reachMm) : null;
-    if (near !== null) guides.push({ axis, position: near, state: 'near' });
+    let onLine = false;
+    let nearest: number | null = null;
+    for (const t of targets) {
+      const gap = Math.abs(t - m);
+      if (gap <= ALIGNED_EPSILON_MM) {
+        guides.push({ axis, position: t, state: 'aligned' });
+        onLine = true;
+      } else if (gap <= reachMm && (nearest === null || gap < Math.abs(nearest - m))) {
+        nearest = t;
+      }
+    }
+    if (!onLine && nearest !== null) guides.push({ axis, position: nearest, state: 'near' });
   }
   return guides;
 }

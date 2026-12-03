@@ -135,7 +135,6 @@ describe('handleResizeMove joint-constraint clamping', () => {
 });
 
 describe('handleResizeMove snapping onto shapes and the bin', () => {
-  // At 5 px/mm the pull reaches 1.2 mm and a faint guide shows within 2.4 mm.
   const SHAPES: GuideOptions = { zoom: 5, snapToShapes: true };
   const BIN: BinBounds = {
     binWidth: 100,
@@ -144,7 +143,6 @@ describe('handleResizeMove snapping onto shapes and the bin', () => {
     maskCellSize: undefined,
   };
   const toHalf = (n: number): number => Math.round(n * 2) / 2;
-  // Its edges sit off the half-millimetre grid: 40.3, 50.3 and 60.3 across.
   const still = makeCutout({ id: 'still', x: 40.3, y: 10, width: 20, depth: 15 });
 
   function resize(

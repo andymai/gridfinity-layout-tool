@@ -123,7 +123,6 @@ export function handleResizeMove(
     setters.setActiveGuides([]);
     return;
   }
-  // Alt resizes about the centre, so both edges on an axis move.
   const { x, y, width, depth } = nextPatch;
   const moving = (lo: number, hi: number, low: boolean, high: boolean): number[] => {
     if (!low && !high) return [];
