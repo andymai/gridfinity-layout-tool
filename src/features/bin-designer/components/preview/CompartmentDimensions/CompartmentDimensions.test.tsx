@@ -30,7 +30,13 @@ vi.mock('@react-three/drei', () => ({
     position: [number, number, number];
     anchorX: string;
   }) => (
-    <div data-testid="r3f-text" data-x={position[0]} data-y={position[1]} data-anchor={anchorX}>
+    <div
+      data-testid="r3f-text"
+      data-x={position[0]}
+      data-y={position[1]}
+      data-z={position[2]}
+      data-anchor={anchorX}
+    >
       {children}
     </div>
   ),
@@ -156,6 +162,7 @@ describe('CompartmentDimensions', () => {
     screen.getAllByTestId('r3f-text').map((el) => ({
       x: Number(el.dataset.x),
       y: Number(el.dataset.y),
+      z: Number(el.dataset.z),
       anchor: el.dataset.anchor,
     }));
 
@@ -168,6 +175,19 @@ describe('CompartmentDimensions', () => {
     expect(height.y).toBeGreaterThan(width.y + 3.5);
     expect(height.anchor).toBe('left');
     expect(height.x).toBeGreaterThanOrEqual(depth.x + 3.5);
+  });
+
+  // In one plane the rows keep their gap from any view; a label lower down
+  // slides onto the width label as the camera tips toward the front.
+  it.each([
+    ['a wide', 3],
+    ['a narrow', 6],
+  ])('lays all three labels of %s compartment in one plane', (_, cells) => {
+    setStore(0, cells, cells);
+    render(<CompartmentDimensions />);
+    const [width, depth, height] = labels();
+    expect(depth.z).toBe(width.z);
+    expect(height.z).toBe(width.z);
   });
 
   it('moves the height label in front of a cavity too narrow to hold it', () => {
