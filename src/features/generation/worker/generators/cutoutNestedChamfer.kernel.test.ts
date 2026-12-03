@@ -337,13 +337,13 @@ describe('entry chamfer of a pocket nested in a shallower one', () => {
     }
 
     // A leaned flare opens in the level plane of its floor, so it cuts there the
-    // same as at the surface. A preview mesh moves this small band by up to 5%.
+    // same as at the surface. A preview mesh moves this small band by 5.1%.
     it(`flares a leaned slot at the floor as it does at the surface (${mode})`, () => {
       const leaned = { ...SLOT, leanDeg: 20 };
       const atSurface = volumeRemovedByChamfer([leaned], 'slot', forExport);
       const atFloor = volumeRemovedByChamfer([TRAY, leaned], 'slot', forExport);
       expect(atSurface).toBeGreaterThan(band(SLOT_PERIMETER));
-      const slack = forExport ? 0.05 : 0.08;
+      const slack = forExport ? 0.05 : 0.06;
       expect(atFloor / atSurface).toBeGreaterThan(1 - slack);
       expect(atFloor / atSurface).toBeLessThan(1 + slack);
     }, 120000);

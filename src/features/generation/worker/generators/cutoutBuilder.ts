@@ -71,7 +71,7 @@ import {
   slotCornerRadius,
   clampPolygonSides,
 } from '@/shared/utils/cutoutPolygon';
-import { trapezoidCorners, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
+import { trapezoidBox, trapezoidCorners, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import type { TrapezoidCorner, TrapezoidSource } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
 import {
@@ -299,6 +299,7 @@ function profileSections(
     outline,
     at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
     rimReach: p.d / 2 + flare,
+    rimHalfWidth: p.w / 2 + flare,
   };
 }
 
@@ -321,7 +322,6 @@ function trapezoidCornersOrThrow(cutout: TrapezoidSource, grow: number): Trapezo
   return corners;
 }
 
-/** Each corner point moved only `yScale` of the way along local Y from `wall` to `grown`. */
 function scaleCornerGrowth(
   wall: readonly TrapezoidCorner[],
   grown: readonly TrapezoidCorner[],
@@ -360,6 +360,7 @@ function trapezoidSections(
     outline,
     at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
     rimReach: cutout.depth / 2 + wall + flare,
+    rimHalfWidth: trapezoidBox(cutout, wall + flare).width / 2,
   };
 }
 
@@ -461,7 +462,6 @@ function buildLeanedChamferedShape(
       cutDepth: cutout.cutDepth,
       flare: chamfer,
       profile: cutoutEntryProfile(cutout),
-      halfWidth: Math.max(w, cutout.width + clearance) / 2 + chamfer,
     });
   } catch {
     return null;
@@ -836,7 +836,11 @@ function entrySections(cut: PathCutoutSections, chamfer: number, flare: number):
           y: p.y + (cut.rim[i].y - p.y) * t,
         }));
   let rimReach = 0;
-  for (const q of rim) rimReach = Math.max(rimReach, Math.abs(q.y));
+  let rimHalfWidth = 0;
+  for (const q of rim) {
+    rimReach = Math.max(rimReach, Math.abs(q.y));
+    rimHalfWidth = Math.max(rimHalfWidth, Math.abs(q.x));
+  }
   const between = (fraction: number, yScale = 1): readonly Pt[] =>
     fraction <= 0
       ? base
@@ -850,6 +854,7 @@ function entrySections(cut: PathCutoutSections, chamfer: number, flare: number):
     outline: (fraction, yScale = 1) => pathWire(between(fraction, yScale)),
     at: (fraction, z) => pathWire(between(fraction)).sketchOnPlane('XY', z) as Sketch,
     rimReach,
+    rimHalfWidth,
   };
 }
 
@@ -1444,7 +1449,6 @@ function buildNestedEntryFlare(
         carry: rise,
         bandOnly: true,
         profile: cutoutEntryProfile(pocket),
-        halfWidth: Math.max(w, pocket.width + clearance) / 2 + chamfer,
       });
     } catch {
       shape = null;

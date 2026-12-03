@@ -8,28 +8,28 @@ import { entryEdgeStations } from '@/shared/utils/cutoutFit';
  * leans): the wall at fraction 0, the rim at 1. `yScale` scales how far the
  * outline grows along local Y, so a leaned tool can grow by the same distance
  * on every side of its opening once that opening is stretched by 1/cos.
+ *
+ * On a curved wall that holds on the two axes only. Between them the edge is
+ * narrower than its width: by 0.1mm at 60° and 0.5mm at 80°, for a 16mm circle
+ * with a 2mm edge.
  */
 export interface LeanedEntrySections {
   readonly outline: (fraction: number, yScale?: number) => Drawing;
-  /** How far the rim reaches along local Y from the centre. */
   readonly rimReach: number;
+  readonly rimHalfWidth: number;
 }
 
 export interface LeanedEntryTool {
   readonly sections: LeanedEntrySections;
   readonly leanDeg: number;
-  /** Depth of the mouth along the tool's axis, which is its height above the floor. */
   readonly cutDepth: number;
   readonly flare: number;
   /** Vertical depth below the mouth of the plane the edge opens in: 0 at the surface, a tray floor's depth under it. */
   readonly openingDepth?: number;
   /** How far the rim stands straight up from that plane. */
   readonly carry?: number;
-  /** Build the flaring band alone, without the wall under it. */
   readonly bandOnly?: boolean;
   readonly profile: CutoutEntryProfile;
-  /** Half the width of the widest outline, rim included. */
-  readonly halfWidth: number;
 }
 
 /** The straight run the rim carries above the surface; the interior clip trims it. */
@@ -91,9 +91,14 @@ export function buildLeanedEntryTool(tool: LeanedEntryTool): Shape3D {
   upright.delete();
 
   const top = tool.cutDepth + (carry + reach * Math.abs(Math.sin(tilt))) / cos + BOX_MARGIN_MM;
-  const floor = box(2 * (tool.halfWidth + BOX_MARGIN_MM), 2 * (reach + BOX_MARGIN_MM), top, {
-    at: [0, 0, top / 2],
-  });
+  const floor = box(
+    2 * (tool.sections.rimHalfWidth + BOX_MARGIN_MM),
+    2 * (reach + BOX_MARGIN_MM),
+    top,
+    {
+      at: [0, 0, top / 2],
+    }
+  );
   try {
     return unwrap(intersect(leaned, floor));
   } finally {

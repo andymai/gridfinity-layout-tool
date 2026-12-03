@@ -132,13 +132,11 @@ function assertSteepLean(result: MeshData, params: BinParams): void {
   );
 }
 
-/** Highest surface over a column: the fill top, or the chamfer face below it. */
 function surfaceDrop(result: MeshData, topZ: number, x: number, y: number): number {
   const crossings = columnCrossings(result, x, y);
   return topZ - (crossings.length > 0 ? crossings[crossings.length - 1] : topZ);
 }
 
-/** How far below the fill an entry edge of `flare` mm sits `out` mm beyond the wall. */
 function rimDrop(profile: CutoutEntryProfile, flare: number, out: number): number {
   const stations = entryEdgeStations(profile).map(({ grow, rise }) => ({
     out: grow * flare,
@@ -165,7 +163,8 @@ function assertRimFollowsOpening(
   cutout: Pick<Cutout, 'x' | 'y' | 'width' | 'depth'>,
   chamfer: number,
   ys: readonly number[],
-  profile: CutoutEntryProfile = 'chamfer'
+  profile: CutoutEntryProfile = 'chamfer',
+  turned = false
 ): void {
   const { cx, cy, topZ } = mouthCenter(result, params, cutout);
   const half = cutout.width / 2;
@@ -173,7 +172,9 @@ function assertRimFollowsOpening(
   for (const side of [-1, 1]) {
     for (const y of ys) {
       const at = (out: number): number =>
-        surfaceDrop(result, topZ, cx + side * (half + out) + 0.013, cy + y + 0.017);
+        turned
+          ? surfaceDrop(result, topZ, cx + y + 0.017, cy + side * (half + out) + 0.013)
+          : surfaceDrop(result, topZ, cx + side * (half + out) + 0.013, cy + y + 0.017);
       expect(at(inside), `entry edge ${inside}mm out of the wall at y=${y}`).toBeCloseTo(
         rimDrop(profile, chamfer, inside),
         1
@@ -474,8 +475,11 @@ export const cutoutLean: ScenarioCase[] = [
       ],
     },
     compareWith: mustCut,
-    customAssert: (result, params) =>
-      assertLeanTravel(result, params, { ...LEANED_RECT, depth: 10 }, 'x', -1),
+    customAssert: (result, params) => {
+      const turnedRect = { ...LEANED_RECT, depth: 10 };
+      assertLeanTravel(result, params, turnedRect, 'x', -1);
+      assertRimFollowsOpening(result, params, turnedRect, 2, [-4, 0, 4], 'round', true);
+    },
   }),
   defineScenario('cutout lean', '2×2 solid, a leaned group member with an entry chamfer', {
     params: {

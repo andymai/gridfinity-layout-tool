@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Cutout } from '@/shared/types/bin';
+import { trapezoidBox } from './cutoutTrapezoid';
 import { surfaceOpening } from './leanedOpening';
 
 const rect = (overrides: Partial<Cutout> = {}): Cutout => ({
@@ -65,6 +66,36 @@ describe('surfaceOpening', () => {
     expect(b.maxX).toBeCloseTo(13, 6);
     expect(b.minY).toBeCloseTo(3 - 3 / cos80 - 1, 6);
     expect(b.maxY).toBeCloseTo(3 + 3 / cos80 + 1, 6);
+  });
+
+  it('grows a circle by the edge along both of its axes', () => {
+    const circle = rect({
+      shape: 'circle',
+      width: 16,
+      depth: 16,
+      leanDeg: 60,
+      chamferWidth: 2,
+    });
+    const b = bounds(circle);
+    const cos60 = Math.cos((60 * Math.PI) / 180);
+    expect(b.maxX - b.minX).toBeCloseTo(16 + 4, 1);
+    expect(b.maxY - b.minY).toBeCloseTo(16 / cos60 + 4, 1);
+  });
+
+  it('opens a trapezoid as wide as its rim is cut', () => {
+    const trapezoid = rect({
+      shape: 'trapezoid',
+      width: 20,
+      depth: 30,
+      taper: 0.4,
+      cornerRadius: 2,
+      leanDeg: -30,
+      chamferWidth: 1.5,
+    });
+    const b = bounds(trapezoid);
+    const cos30 = Math.cos((30 * Math.PI) / 180);
+    expect(b.maxX - b.minX).toBeCloseTo(trapezoidBox(trapezoid, 1.5).width, 1);
+    expect(b.maxY - b.minY).toBeCloseTo(30 / cos30 + 3, 1);
   });
 
   it('still ends at the floor of a shallow pocket with an entry edge', () => {

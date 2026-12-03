@@ -5,7 +5,6 @@ import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from './cutoutF
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
-import { offsetClosedPolygon } from './polygonOffset';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -17,8 +16,6 @@ interface Sections {
   readonly wall: Ring;
   readonly rim: Ring;
   readonly islands: readonly Ring[];
-  /** How far the entry edge grows the wall, 0 without one. */
-  readonly flare: number;
 }
 
 const snap = (ring: Ring): Ring =>
@@ -28,11 +25,21 @@ const snap = (ring: Ring): Ring =>
   ]);
 
 /**
+ * The rim, with its growth along local Y scaled by `yScale` from the wall
+ * outward, as the worker grows the outlines it stretches by 1/cos across a lean.
+ * Rims that do not pair vertex for vertex with the wall keep their growth.
+ */
+const scaleGrowthY = (wall: Ring, rim: Ring, yScale: number): Ring =>
+  yScale === 1 || wall.length !== rim.length
+    ? rim
+    : rim.map(([x, y], i): [number, number] => [x, wall[i][1] + (y - wall[i][1]) * yScale]);
+
+/**
  * The cutter's cross-sections in its own frame, centred on the box centre and
  * unturned: the cleared wall, the rim it flares to at an entry edge, and a
  * path's islands. The same sections the worker lofts (see `cutRing`).
  */
-function sections(cutout: Cutout, depth: number): Sections | null {
+function sections(cutout: Cutout, depth: number, yScale = 1): Sections | null {
   const { clearance, w, d } = clearedProfile(cutout);
   const flare = entryChamferWidth({ ...cutout, cutDepth: depth });
   const chamfer = flare > MIN_LOFTED_CHAMFER ? flare : 0;
@@ -41,11 +48,11 @@ function sections(cutout: Cutout, depth: number): Sections | null {
     const cut = pathCutoutCut(cutout, clearance, chamfer);
     if (cut) {
       const ring = (pts: readonly { x: number; y: number }[]): Ring => pts.map((p) => [p.x, p.y]);
+      const wall = ring(cut.base);
       return {
-        wall: ring(cut.base),
-        rim: ring(cut.rim),
+        wall,
+        rim: scaleGrowthY(wall, ring(cut.rim), yScale),
         islands: pathHoleCuts(cutout, clearance, chamfer).map((hole) => ring(hole.base)),
-        flare: chamfer,
       };
     }
   }
@@ -56,7 +63,7 @@ function sections(cutout: Cutout, depth: number): Sections | null {
       null;
     const wall = ring(0);
     const rim = ring(chamfer);
-    return wall && rim ? { wall, rim, islands: [], flare: chamfer } : null;
+    return wall && rim ? { wall, rim: scaleGrowthY(wall, rim, yScale), islands: [] } : null;
   }
 
   const box = (grow: number): Ring | null =>
@@ -64,15 +71,15 @@ function sections(cutout: Cutout, depth: number): Sections | null {
       ...cutout,
       shape: cutout.shape === 'path' ? 'rectangle' : cutout.shape,
       x: -w / 2 - grow,
-      y: -d / 2 - grow,
+      y: -d / 2 - grow * yScale,
       width: w + 2 * grow,
-      depth: d + 2 * grow,
+      depth: d + 2 * grow * yScale,
       cornerRadius: cutout.cornerRadius + grow,
       rotation: 0,
     });
   const wall = box(0);
   const rim = box(chamfer);
-  return wall && rim ? { wall, rim, islands: [], flare: chamfer } : null;
+  return wall && rim ? { wall, rim, islands: [] } : null;
 }
 
 const band = (y0: number, y1: number): Polygon => [
@@ -91,9 +98,9 @@ const band = (y0: number, y1: number): Polygon => [
  * The worker turns the cutter about its mouth by the lean. Seen from above, the
  * wall's outline stretches by 1/cos across the lean, and the tilted floor ends
  * the opening `depth / sin(lean)` from the axis. An entry edge grows that
- * outline by its own width on every side, as the worker cuts it on the surface
- * itself. Its slope between wall and rim is left out, which misplaces the
- * outline by less than the edge's width.
+ * outline by its own width along both axes, as the worker cuts it on the
+ * surface itself. Its slope between wall and rim is left out, which misplaces
+ * the outline by less than the edge's width.
  *
  * A path with islands still has its entry edge cut square to the axis, so on
  * the side the floor tips away from, the surface meets the cutter above the
@@ -106,7 +113,7 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   if (!s) return null;
 
   const lean = (resolveCutoutLeanDeg(cutout) * Math.PI) / 180;
-  if (lean !== 0 && s.islands.length === 0) return surfaceEdgeOpening(cutout, s, depth, lean);
+  if (lean !== 0 && s.islands.length === 0) return surfaceEdgeOpening(cutout, depth, lean);
   let region: MultiPolygon;
   if (lean === 0) {
     region = [[snap(s.rim)]];
@@ -134,21 +141,14 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   );
 }
 
-/** An opening whose entry edge, if any, lies on the surface: the stretched wall, grown by the edge. */
-function surfaceEdgeOpening(
-  cutout: Cutout,
-  s: Sections,
-  depth: number,
-  lean: number
-): MultiPolygon | null {
-  const wall = s.wall.map(([x, y]) => ({ x, y: y / Math.cos(lean) }));
-  const outline = s.flare > 0 ? offsetClosedPolygon(wall, s.flare) : wall;
+function surfaceEdgeOpening(cutout: Cutout, depth: number, lean: number): MultiPolygon | null {
+  const s = sections(cutout, depth, Math.cos(lean));
+  if (!s) return null;
+
+  const outline = s.rim.map(([x, y]): [number, number] => [x, y / Math.cos(lean)]);
   const reach = depth / Math.sin(Math.abs(lean));
   const open = lean > 0 ? band(-FAR_MM, reach) : band(-reach, FAR_MM);
-  const region = polygonClipping.intersection(
-    [snap(outline.map((p): [number, number] => [p.x, p.y]))],
-    open
-  );
+  const region = polygonClipping.intersection([snap(outline)], open);
   if (region.length === 0) return null;
 
   const cx = cutout.x + cutout.width / 2;
