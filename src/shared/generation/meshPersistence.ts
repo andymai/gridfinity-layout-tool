@@ -96,6 +96,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin40`: an auto scoop no longer shrinks with the compartment's width along
+ * its wall, so a narrow compartment builds a larger ramp.
  * `bin39`: a moved divider gets the walls that join it to the walls at its
  * ends, and a compartment beside a wall moved straight keeps its scoop.
  * `bin38`: a slide tray's preview mesh carries the X and Y of its rail, which
@@ -170,7 +172,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin39';
+const BIN_MESH_REVISION = 'bin40';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for

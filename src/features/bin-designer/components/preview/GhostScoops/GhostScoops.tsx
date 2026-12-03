@@ -131,7 +131,6 @@ export function GhostScoops() {
           const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);
           const profile = resolveScoopProfile(
             scoop,
-            span,
             depth,
             isOuter,
             hasLip,

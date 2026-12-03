@@ -137,14 +137,15 @@ const FRONT_SCOOP = { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, radius: 'auto'
 
 /**
  * A 1x3 bin with the fillet the toggle sets, a front scoop and the cutouts the
- * toggle enables on the long walls. Neither cutout reaches the ramp.
+ * toggle enables on the long walls. The auto ceiling holds the ramp below both
+ * cutouts, which an auto ramp sized from the bin's depth would reach.
  */
 const CLEAR_SIDE_CUTOUTS: Partial<BinParams> = {
   width: 1,
   depth: 3,
   height: 3,
   interiorFilletMm: defaultInteriorFilletMm(DEFAULT_BIN_PARAMS.wallThickness),
-  scoop: FRONT_SCOOP,
+  scoop: { ...FRONT_SCOOP, autoMaxHeight: 12 },
   walls: { ...DEFAULT_BIN_PARAMS.walls, enabled: true },
 };
 

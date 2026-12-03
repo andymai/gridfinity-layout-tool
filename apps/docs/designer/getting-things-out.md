@@ -38,7 +38,7 @@ Each compartment gets a ramp on every wall you pick. Ramps on two walls that mee
 
 ### Set the scoop size
 
-Not sure? Leave the size on auto. By default, <Ui k="binDesigner.scoopRadius" /> is <Ui k="binDesigner.scoopRadiusAutoLabel" />, so the scoop fits the size of each compartment. <Ui k="binDesigner.scoopMaxHeight" /> sets the highest it can go, from 5 mm up to the inside height of the bin. The default is 25 mm.
+Not sure? Leave the size on auto. By default, <Ui k="binDesigner.scoopRadius" /> is <Ui k="binDesigner.scoopRadiusAutoLabel" />, so each scoop fits the room in front of it. <Ui k="binDesigner.scoopMaxHeight" /> sets the highest it can go, from 5 mm up to the inside height of the bin. The default is 25 mm.
 
 For a custom scoop, click the <Ui k="binDesigner.scoopRadiusAutoLabel" /> button beside <Ui k="binDesigner.scoopRadius" />. Then set two values:
 

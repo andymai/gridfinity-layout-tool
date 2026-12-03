@@ -245,7 +245,6 @@ function scoopReachesRailBand(params: BinParams, side: ScoopSide): boolean {
     const hasLip = params.base.stackingLip;
     const profile = resolveScoopProfile(
       params.scoop,
-      placement.span,
       placement.depth,
       placement.isOuter,
       hasLip,

@@ -632,7 +632,6 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
       const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wall);
       const profile = resolveScoopProfile(
         params.scoop,
-        span,
         depth,
         isOuter,
         hasLip,

@@ -238,7 +238,7 @@ export interface ResolvedScoopProfile {
  * Resolve a scoop config into a concrete run/height profile for a compartment.
  *
  * Auto mode: proportional (run === height), sized from
- * min(smallerDim/3, max(15, wallHeight*0.5), depth/3) and capped at
+ * min(depth/3, max(15, wallHeight*0.5)) and capped at
  * `scoop.autoMaxHeight` (default MAX_SCOOP_RADIUS). Against an outer wall of a
  * lipped bin it is additionally held out of the click rail's band — see
  * {@link autoScoopCeiling}. Both axes are then clamped symmetrically so the
@@ -253,7 +253,6 @@ export interface ResolvedScoopProfile {
  * depth — enabling steep or shallow profiles.
  *
  * @param scoop - Scoop config (radius/run/style/autoMaxHeight)
- * @param span - Compartment extent along the scoop's wall in mm
  * @param depth - Compartment extent away from that wall in mm (the run axis)
  * @param isOuter - Whether this compartment touches the bin's outer wall on this side
  * @param hasLip - Whether the bin has a stacking lip
@@ -265,7 +264,6 @@ export interface ResolvedScoopProfile {
  */
 export function resolveScoopProfile(
   scoop: ScoopConfig,
-  span: number,
   depth: number,
   isOuter: boolean,
   hasLip: boolean,
@@ -285,12 +283,9 @@ export function resolveScoopProfile(
   let run: number;
 
   if (scoop.radius === 'auto') {
-    const minDim = Math.min(span, depth);
-    // Three-factor balance: curvature, usability, volume
-    //  - minDim/3: radius proportional to compartment size (curvature)
-    //  - max(15, wallHeight*0.5): height-aware cap for tall bins (usability)
-    //  - depth/3: preserve ≥2/3 of depth for storage (volume)
-    let r = Math.min(minDim / 3, Math.max(15, wallHeight * 0.5), depth / 3);
+    // The width along the wall stays out, so a row of compartments that
+    // differ only in width gets matching scoops.
+    let r = Math.min(depth / 3, Math.max(15, wallHeight * 0.5));
 
     // The auto height ceiling is user-tunable (default MAX_SCOOP_RADIUS). Then
     // clamp both axes together so the auto ramp stays a symmetric quarter shape.

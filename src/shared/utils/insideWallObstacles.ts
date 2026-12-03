@@ -191,7 +191,6 @@ function scoopEndObstacles(
       );
       const profile = resolveScoopProfile(
         params.scoop,
-        placement.span,
         placement.depth,
         placement.isOuter,
         hasLip,

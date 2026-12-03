@@ -104,12 +104,11 @@ export function planScoopRamps(
 
     for (const side of sides) {
       const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD }, shifts);
-      const { span, depth, isOuter } = placement;
+      const { depth, isOuter } = placement;
 
       const lipOffset = computeLipOffset(hasLip, isOuter, LIP_TAPER_WIDTH, wallThickness);
       const profile = resolveScoopProfile(
         params.scoop,
-        span,
         depth,
         isOuter,
         hasLip,
