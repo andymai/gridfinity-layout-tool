@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { Cutout } from '@/features/bin-designer/types';
-import { MIN_CUTOUT_SIZE, type StartRect } from '../geometry';
+import { MIN_CUTOUT_SIZE, rotatePoint, type StartRect } from '../geometry';
 import { handleResizeMove } from './resizeHandler';
 import type { InteractionMode, ResizeHandle } from '../useCutoutInteraction';
 import type {
@@ -225,5 +225,77 @@ describe('handleResizeMove snapping onto shapes and the bin', () => {
   it('neither pulls nor marks a turned shape', () => {
     const { guides } = resize(rect, 'e', { mmX: 39.6, mmY: 35 }, { rotation: 30 });
     expect(guides).toEqual([]);
+  });
+});
+
+describe('handleResizeMove on a turned shape', () => {
+  // Turned a quarter about (45, 25), this 30 x 10 box covers 40 to 50 across
+  // a 50 mm bin, though its stored box runs from 30 to 60. The editor draws a
+  // turn clockwise-positive.
+  const turn = (x: number, y: number, cx: number, cy: number) => rotatePoint(x, y, cx, cy, -90);
+  const start: StartRect = { x: 30, y: 20, width: 30, depth: 10 };
+  const bounds: BinBounds = {
+    binWidth: 50,
+    binDepth: 50,
+    cellMask: undefined,
+    maskCellSize: undefined,
+  };
+  const half = (n: number): number => Math.round(n * 2) / 2;
+
+  it('sizes it on the grid and keeps its far edge where it was', () => {
+    const cutout = makeCutout({ ...start, rotation: 90 });
+    const anchor = turn(60, 25, 45, 25);
+    const cursor = turn(34.3, 25, 45, 25);
+    const setters = makeSetters();
+    handleResizeMove(
+      makeMode(start, 'w'),
+      { mmX: cursor.x, mmY: cursor.y },
+      [cutout],
+      bounds,
+      half,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      NO_SHAPE_SNAP
+    );
+    const next = setters.preview?.get('c-1');
+    expect(next?.width).toBe(25.5);
+    expect(next?.depth).toBe(10);
+    const x = next?.x ?? NaN;
+    const y = next?.y ?? NaN;
+    const far = turn(x + 25.5, y + 5, x + 25.5 / 2, y + 5);
+    expect(far.x).toBeCloseTo(anchor.x, 9);
+    expect(far.y).toBeCloseTo(anchor.y, 9);
+  });
+
+  it('stops a turned path by its outline, which reaches the wall later than its box', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const box: StartRect = { x: 10, y: 10, width: 20, depth: 20 };
+    const diamond = makeCutout({
+      ...box,
+      rotation: 45,
+      shape: 'path',
+      path: [corner(20, 10), corner(30, 20), corner(20, 30), corner(10, 20)],
+    });
+    const widthFor = (cutout: Cutout): number => {
+      const setters = makeSetters();
+      handleResizeMove(
+        makeMode(box, 'e'),
+        { mmX: 200, mmY: -180 },
+        [cutout],
+        { ...bounds, binWidth: 40, binDepth: 40 },
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP
+      );
+      return setters.preview?.get('c-1')?.width ?? NaN;
+    };
+    expect(widthFor(diamond)).toBeGreaterThan(widthFor({ ...diamond, shape: 'rectangle' }) + 1);
   });
 });

@@ -30,6 +30,7 @@ import {
 } from '@/shared/constants/labelPlates';
 import type { LabelPlateWidthU, LabelSocketStyle } from '@/shared/constants/labelPlates';
 import { planLabelSockets } from '@/shared/utils/labelSocketPlan';
+import { hiddenAnchorMm } from '@/shared/utils/labelTabCaption';
 import { labelShelfKeepoutMm } from '@/shared/utils/lidInteriorRelief';
 import { GRIDFINITY_SPEC, socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
 import { resolveOverhang, overhangExpansion, hasOverhang } from '@/shared/utils/overhang';
@@ -97,6 +98,8 @@ export interface PlannedTabRow {
   readonly anchor: TabAnchorSide;
   readonly dims: TabBuildDimensions;
   readonly slots: readonly TabSlot[];
+  /** Depth of each shelf's anchor edge hidden from above; captions centre on the rest. */
+  readonly textInset: number;
 }
 
 /** Everything the tab build needs, resolved without touching BREP. */
@@ -250,6 +253,7 @@ export function planLabelTabLayout(
         slots: spansRows
           ? planSpanningTabAtRow(params, row, anchor, dims, edges === 'both')
           : planTabsAtRow(params, row, anchor, dims, edges === 'both'),
+        textInset: Math.min(tabDepth, hiddenAnchorMm(params, row, anchor, wallHeight, shelfTopZ)),
       });
     }
   }

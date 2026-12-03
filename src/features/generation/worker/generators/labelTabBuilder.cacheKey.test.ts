@@ -46,6 +46,14 @@ describe('labelTabsFeature.cacheKey', () => {
     expect(keyFor(lidded)).not.toBe(keyFor(lidless));
   });
 
+  it('changes with what hides the edge a caption centres away from', () => {
+    const base = withCompartments({ rows: 2, cells: [0, 1, 2, 3] });
+    expect(keyFor({ ...base, base: { ...base.base, stackingLip: false } })).not.toBe(
+      keyFor({ ...base, base: { ...base.base, stackingLip: true } })
+    );
+    expect(keyFor(withCompartments({ dividerHeight: 10 }))).not.toBe(keyFor(withCompartments({})));
+  });
+
   it('changes when divider thickness changes', () => {
     // Thickness drives gusset width and per-group divider deductions (and
     // the discrete socket plate width); a thickness-only edit must never

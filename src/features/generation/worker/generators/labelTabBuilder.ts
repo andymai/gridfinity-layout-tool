@@ -40,6 +40,7 @@ import {
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
+import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { TabSlot, PlannedTabRow, TabBuildDimensions } from '@/shared/utils/labelTabPlan';
 import { isLabelPlateIconId } from '@/shared/constants/labelPlates';
@@ -283,22 +284,22 @@ export function planTabTextOverflow(
   const scope: LabelTextOverflow['scope'] = spansRows ? 'row' : 'compartment';
   const style = { ...params.textDefaults, ...params.label.textStyle };
 
-  // `edges: 'both'` plans the same compartment at two anchors with identical
-  // widths, so the second visit would report a duplicate overflow.
-  const seen = new Set<number>();
+  // `edges: 'both'` plans a compartment at two anchors, and a lip or a divider
+  // can hide more of one shelf, so each is fitted and the compartment reported once.
+  const reported = new Set<number>();
   const overflows: LabelTextOverflow[] = [];
   for (const planned of plannedRows) {
     for (const slot of planned.slots) {
-      if (!slot.text.trim()) continue;
-      if (seen.has(slot.cellId)) continue;
-      seen.add(slot.cellId);
+      if (!slot.text.trim() || reported.has(slot.cellId)) continue;
       const fitted = fitTextSize({
         text: slot.text,
         style,
         availW: slot.tabWidth,
-        availD: dims.tabDepth,
+        availD: dims.tabDepth - planned.textInset,
       });
-      if (fitted === null) overflows.push({ scope, index: slot.cellId });
+      if (fitted !== null) continue;
+      reported.add(slot.cellId);
+      overflows.push({ scope, index: slot.cellId });
     }
   }
   return overflows;
@@ -324,7 +325,9 @@ function buildLabelTabsInScope(
     buildTabsAtRow(
       scope,
       planned,
-      socket ? undefined : resolveUniformTabTextSize(params, planned.slots, tabDepth)
+      socket
+        ? undefined
+        : resolveUniformTabTextSize(params, planned.slots, tabDepth - planned.textInset)
     )
   );
 
@@ -570,8 +573,7 @@ function buildTabsAtRow(
       }
     } else {
       // Engraved per-compartment text on the shelf top, in local frame so it
-      // travels with the tab through the world translation below. centerY is
-      // half-way along the shelf body (depthSign-aware).
+      // travels with the tab through the world translation below.
       tabSolid = applyTabText(scope, tabSolid, {
         text: slot.text,
         textDefaults: params.textDefaults,
@@ -581,6 +583,7 @@ function buildTabsAtRow(
         tabHeight,
         shelfThickness: wt,
         centerYSign: depthSign,
+        textInset: plan.textInset,
         uniformTextSize,
       });
     }
@@ -639,7 +642,8 @@ function buildTabsAtRow(
 /**
  * Apply per-compartment engraved/embossed/through-cut text on the shelf top.
  * The shelf occupies X:[0,tabWidth] and Y:[centerYSign·tabDepth, 0] (back
- * anchor sweeps to -Y, front anchor to +Y). Through-cut uses the shelf
+ * anchor sweeps to -Y, front anchor to +Y). The caption fits and centres on
+ * the part `textInset` past the anchor edge, the part seen from above. Through-cut uses the shelf
  * thickness `wt` as the host depth; `allerta-stencil` is auto-substituted
  * (handled inside `buildTextSolid`).
  *
@@ -659,6 +663,7 @@ function applyTabText(
     tabHeight: number;
     shelfThickness: number;
     centerYSign: 1 | -1;
+    textInset: number;
     uniformTextSize: number | undefined;
   }
 ): Shape3D {
@@ -671,9 +676,9 @@ function applyTabText(
     text: ctx.text,
     style,
     availW: ctx.tabWidth,
-    availD: ctx.tabDepth,
+    availD: ctx.tabDepth - ctx.textInset,
     centerX: ctx.tabWidth / 2,
-    centerY: (ctx.centerYSign * ctx.tabDepth) / 2,
+    centerY: (ctx.centerYSign * (ctx.tabDepth + ctx.textInset)) / 2,
     // Flat glyphs must meet the shelf's real top face, which stands
     // COPLANAR_OVERLAP proud of `tabHeight`; anything lower sinks them inside.
     topZ: style.mode === 'flat' ? ctx.tabHeight + COPLANAR_OVERLAP : ctx.tabHeight,
@@ -721,6 +726,8 @@ export const labelTabsFeature: FeatureBuilder = {
         : 'text';
     return compactKey(
       buildCacheKey(
+        // `v14`: a caption centres on the shelf left in view past the lip or
+        // divider over its anchor edge, so the key carries what hides it.
         // `v13`: the thin-wall footprint clip spans the tabs' full height, so
         // embossed glyphs on a sub-1.1mm wall keep their height and TEXT tag.
         // `v12`: the shelf datum follows the lid — `labelShelfKeepoutMm`
@@ -740,7 +747,7 @@ export const labelTabsFeature: FeatureBuilder = {
         // `v5`: extrudes the shelf COPLANAR_OVERLAP proud (geometry +
         // face tags changed), so older IndexedDB entries must be invalidated.
         // `v4`: added `edges` + `inset` to LabelTabConfig.
-        'v13',
+        'v14',
         socketKeyPart,
         dim.shellKey,
         // The one lid-derived number the shelf geometry consumes.
@@ -763,7 +770,9 @@ export const labelTabsFeature: FeatureBuilder = {
         // e.g. `['ab','c']` and `['a','bc']` produce the same key.
         stableSerialize(params.compartments.compartmentTexts ?? []),
         stableSerialize(params.compartments.dividerOverrides ?? []),
-        stableSerialize(params.textDefaults)
+        stableSerialize(params.textDefaults),
+        params.base.stackingLip ? quantize(lipInnerReachMm(params)) : 0,
+        stableSerialize(params.compartments.dividerHeight ?? 'auto')
       )
     );
   },

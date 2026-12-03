@@ -98,6 +98,8 @@ const MESH_CACHE_VERSION = 'v31';
  *
  * `bin43`: a leaning pocket keeps its full length and the fill's floor clips
  * it, where its cutter stopped at the fill depth along the lean.
+ * `bin42`: a label tab's caption centres on the part of the shelf seen from
+ * above, clear of the stacking lip or the divider it hangs from.
  * `bin41`: a leaned pocket's entry round or chamfer follows the whole rim of
  * its opening on the surface, where it met a narrow band at the pivot.
  * `bin40`: an auto scoop no longer shrinks with the compartment's width along

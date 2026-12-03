@@ -26,6 +26,7 @@ import {
 } from './geometry';
 import { rectFitsInMask, cutoutFitsInMask } from './maskFit';
 import { translateCutoutPreview } from './cutoutHelpers';
+import { mergeCutoutUpdate } from '../../../store/slices/cutoutSliceHelpers';
 import { getCutoutOutline } from './cutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -227,6 +228,255 @@ describe('geometry', () => {
       const circleStart = { x: 5, y: 5, width: 10, depth: 10 };
       const result = calculateCutoutResize(circleStart, 'e', 50, 10, 20, 20, 'circle');
       expect(result.x + result.width).toBeLessThanOrEqual(20);
+    });
+
+    describe('on a turned shape', () => {
+      const rect = { x: 20, y: 20, width: 20, depth: 10 };
+      // The editor draws a turned shape clockwise-positive, as its outline does.
+      const turn = (x: number, y: number, cx: number, cy: number, rotation: number) =>
+        rotatePoint(x, y, cx, cy, -rotation);
+      const cornerOf = (
+        r: { x: number; y: number; width: number; depth: number },
+        rotation: number,
+        u: number,
+        v: number
+      ) =>
+        turn(r.x + u * r.width, r.y + v * r.depth, r.x + r.width / 2, r.y + r.depth / 2, rotation);
+
+      // At 180 degrees the east handle sits on the left of the board.
+      it('grows a half-turned shape toward the handle it drags', () => {
+        const result = calculateCutoutResize(rect, 'e', 15, 25, 100, 100, 'rectangle', 180);
+        expect(result.x).toBeCloseTo(15, 9);
+        expect(result.y).toBeCloseTo(20, 9);
+        expect(result.width).toBeCloseTo(25, 9);
+        expect(result.depth).toBeCloseTo(10, 9);
+      });
+
+      it.each([30, 90, 180, 270])(
+        'keeps the far corner still and puts the dragged one on the cursor at %d degrees',
+        (rotation) => {
+          const anchor = cornerOf(rect, rotation, 0, 0);
+          const cursor = turn(anchor.x + 25, anchor.y + 13, anchor.x, anchor.y, rotation);
+          const result = calculateCutoutResize(
+            rect,
+            'ne',
+            cursor.x,
+            cursor.y,
+            1000,
+            1000,
+            'rectangle',
+            rotation
+          );
+          expect(result.width).toBeCloseTo(25, 9);
+          expect(result.depth).toBeCloseTo(13, 9);
+          const still = cornerOf(result, rotation, 0, 0);
+          expect(still.x).toBeCloseTo(anchor.x, 9);
+          expect(still.y).toBeCloseTo(anchor.y, 9);
+          const dragged = cornerOf(result, rotation, 1, 1);
+          expect(dragged.x).toBeCloseTo(cursor.x, 9);
+          expect(dragged.y).toBeCloseTo(cursor.y, 9);
+        }
+      );
+
+      it('keeps the far corner still when it snaps the size', () => {
+        const anchor = cornerOf(rect, 90, 1, 1);
+        const cursor = turn(anchor.x - 24.3, anchor.y - 12.8, anchor.x, anchor.y, 90);
+        const half = (v: number) => Math.round(v * 2) / 2;
+        const result = calculateCutoutResize(
+          rect,
+          'sw',
+          cursor.x,
+          cursor.y,
+          1000,
+          1000,
+          'rectangle',
+          90,
+          false,
+          false,
+          half
+        );
+        expect(result.width).toBe(24.5);
+        expect(result.depth).toBe(13);
+        const still = cornerOf(result, 90, 1, 1);
+        expect(still.x).toBeCloseTo(anchor.x, 9);
+        expect(still.y).toBeCloseTo(anchor.y, 9);
+      });
+
+      it('stops the dragged edge at the wall and keeps the far edge', () => {
+        const start = { x: 10, y: 10, width: 20, depth: 10 };
+        // At 180 degrees the east edge is on the left, 10 mm from the wall.
+        const result = calculateCutoutResize(start, 'e', -40, 15, 50, 50, 'rectangle', 180);
+        expect(result.width).toBeCloseTo(30, 6);
+        expect(result.depth).toBe(10);
+        const bounds = getRotatedBounds({ ...result, rotation: 180, shape: 'rectangle' } as Cutout);
+        expect(bounds.minX).toBeCloseTo(0, 6);
+        expect(bounds.maxX).toBeCloseTo(30, 6);
+      });
+
+      it('keeps a part-turned outline in the bin', () => {
+        const anchor = cornerOf(rect, 30, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y + 10, anchor.x, anchor.y, 30);
+        const result = calculateCutoutResize(
+          rect,
+          'e',
+          cursor.x,
+          cursor.y,
+          60,
+          60,
+          'rectangle',
+          30
+        );
+        const bounds = getRotatedBounds({ ...result, rotation: 30, shape: 'rectangle' } as Cutout);
+        expect(Math.max(bounds.maxX, bounds.maxY)).toBeCloseTo(60, 6);
+        expect(Math.min(bounds.minX, bounds.minY)).toBeGreaterThanOrEqual(-1e-6);
+        const still = cornerOf(result, 30, 0, 0);
+        expect(still.x).toBeCloseTo(anchor.x, 6);
+        expect(still.y).toBeCloseTo(anchor.y, 6);
+      });
+
+      it('lets a turned path grow until its outline, not its box, meets the wall', () => {
+        // A diamond turned 45 degrees is an upright square half as wide as its turned box.
+        const diamond = pathCutout(
+          [
+            [20, 10],
+            [30, 20],
+            [20, 30],
+            [10, 20],
+          ],
+          45
+        );
+        const box = { x: diamond.x, y: diamond.y, width: diamond.width, depth: diamond.depth };
+        const anchor = cornerOf(box, 45, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y, anchor.x, anchor.y, 45);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          40,
+          40,
+          'path',
+          45,
+          false,
+          false,
+          undefined,
+          diamond.path
+        );
+        const grown = mergeCutoutUpdate(diamond, result);
+        const outline = getRotatedBounds(grown);
+        expect(Math.max(outline.maxX, outline.maxY)).toBeCloseTo(40, 6);
+        expect(Math.min(outline.minX, outline.minY)).toBeGreaterThanOrEqual(-1e-6);
+        const asBox = getRotatedBounds({ ...grown, shape: 'rectangle' });
+        expect(Math.max(asBox.maxX, asBox.maxY)).toBeGreaterThan(40);
+      });
+
+      it('measures a turned curved path the same way a committed resize does', () => {
+        // Four points with handles: a rounded lozenge whose curves set its outline.
+        const k = 5.5;
+        const curved: Cutout = {
+          ...pathCutout([
+            [20, 10],
+            [30, 20],
+            [20, 30],
+            [10, 20],
+          ]),
+          rotation: 30,
+        };
+        const handles = [
+          { dx: k, dy: 0 },
+          { dx: 0, dy: k },
+          { dx: -k, dy: 0 },
+          { dx: 0, dy: -k },
+        ];
+        const path = (curved.path ?? []).map((p, i) => ({
+          ...p,
+          handleIn: { dx: -handles[i].dx, dy: -handles[i].dy },
+          handleOut: handles[i],
+          symmetric: true,
+        }));
+        const withCurves = { ...curved, path };
+        const box = { x: curved.x, y: curved.y, width: curved.width, depth: curved.depth };
+        const anchor = cornerOf(box, 30, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y, anchor.x, anchor.y, 30);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          40,
+          40,
+          'path',
+          30,
+          false,
+          false,
+          undefined,
+          path
+        );
+        const outline = getRotatedBounds(mergeCutoutUpdate(withCurves, result));
+        expect(Math.max(outline.maxX, outline.maxY)).toBeCloseTo(40, 2);
+        expect(Math.max(outline.maxX, outline.maxY)).toBeLessThanOrEqual(40 + 1e-6);
+      });
+
+      it('stops a shallow curve at the wall once the stretch makes it count', () => {
+        // The right edge bulges 0.034 mm. Its handles sit under the flatten
+        // tolerance until a stretch grows them, so only the scaled curve shows
+        // where it ends.
+        const h = 0.045;
+        const straight = pathCutout([
+          [10, 80],
+          [30, 80],
+          [30, 90],
+          [10, 90],
+        ]);
+        const path = (straight.path ?? []).map((p, i) =>
+          i === 1
+            ? { ...p, handleOut: { dx: h, dy: 10 / 3 } }
+            : i === 2
+              ? { ...p, handleIn: { dx: h, dy: -10 / 3 } }
+              : p
+        );
+        const shallow = { ...straight, rotation: 90, path };
+        const box = { x: 10, y: 80, width: 20, depth: 10 };
+        const anchor = cornerOf(box, 90, 0, 0);
+        const cursor = turn(anchor.x + 400, anchor.y, anchor.x, anchor.y, 90);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          100,
+          100,
+          'path',
+          90,
+          false,
+          false,
+          undefined,
+          path
+        );
+        const outline = getRotatedBounds(mergeCutoutUpdate(shallow, result));
+        const reach = Math.max(outline.maxX, outline.maxY, 100 - outline.minX, 100 - outline.minY);
+        expect(reach).toBeCloseTo(100, 2);
+        expect(reach).toBeLessThanOrEqual(100 + 1e-6);
+      });
+
+      it('keeps the Shift ratio when it snaps the size', () => {
+        const cursor = turn(46.3, 25, 30, 25, 90);
+        const result = calculateCutoutResize(
+          rect,
+          'e',
+          cursor.x,
+          cursor.y,
+          1000,
+          1000,
+          'rectangle',
+          90,
+          true,
+          false,
+          (v: number) => Math.round(v)
+        );
+        expect(result.width).toBe(26);
+        expect(result.depth).toBe(13);
+      });
     });
 
     describe('alt-constrain (resize from center)', () => {
