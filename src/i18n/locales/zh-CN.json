@@ -123,6 +123,7 @@
   "baseplate.connectorStyle.snapClip": "卡扣",
   "baseplate.connectors.label": "连接件",
   "baseplate.connectors.none": "无",
+  "baseplate.connectors.noRoom": "这些接缝太短，放不下连接件。连接件需要至少两格长的接缝，所以各块会松散摆放。",
   "baseplate.connectors.snapClipNoStack": "无法垂直堆叠",
   "baseplate.connectors.snapClipTooThin": "低矮底板太薄，无法使用卡扣。请开启磁铁或实心底面。",
   "baseplate.cornerRadius": "圆角半径",

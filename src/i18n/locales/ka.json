@@ -4324,6 +4324,7 @@
   "baseplate.isoView": "იზომეტრიული",
   "baseplate.connectors.label": "შემაერთებლები",
   "baseplate.connectors.none": "არცერთი",
+  "baseplate.connectors.noRoom": "ეს ნაკერები შემაერთებლისთვის ძალიან მოკლეა. შემაერთებელს ორი ან მეტი უჯრედის სიგრძის ნაკერი სჭირდება, ამიტომ ნაწილები თავისუფლად დევს.",
   "baseplate.connectors.snapClipNoStack": "ვერტიკალურად ვერ დალაგდება",
   "baseplate.connectors.snapClipTooThin": "დაბალპროფილიანი ფირფიტა ჩამკეტებისთვის ძალიან თხელია. ჩართეთ მაგნიტები ან მთლიანი ძირი.",
   "baseplate.connectorStyle.dovetail": "მერცხლის კუდი",

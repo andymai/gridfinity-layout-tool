@@ -132,6 +132,7 @@
   "baseplate.connectorStyle.snapClip": "Snap clip",
   "baseplate.connectors.label": "Connectors",
   "baseplate.connectors.none": "None",
+  "baseplate.connectors.noRoom": "Ці стики надто короткі для з’єднувача. З’єднувачу потрібен стик довжиною у дві або більше клітинок, тому деталі не з’єднані.",
   "baseplate.connectors.snapClipNoStack": "Не можна штабелювати вертикально",
   "baseplate.connectors.snapClipTooThin": "Низькопрофільна плита надто тонка для защіпок. Увімкніть магніти чи суцільне дно.",
   "baseplate.cornerRadius": "Радіус кута",

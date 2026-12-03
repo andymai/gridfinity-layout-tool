@@ -58,6 +58,7 @@ import { isSeatedConnectorStyle } from '@/shared/types/bin';
 import { maxCornerRadiusMm } from '../../utils/buildFullParams';
 import { maxMountMagnetDepthForPlate } from '../../utils/mountMagnetFit';
 import { snapClipFitsPlate } from '../../utils/snapClipFit';
+import { splitSeamsHaveNoRoom } from '../../utils/connectorKeys';
 import { usePlateScrewPadMm } from '../../hooks/usePlateScrewPadMm';
 import type {
   MountMagnetParams,
@@ -319,6 +320,14 @@ export function BaseSection() {
           !snapClipFitsPlate(baseplateParams, lowProfileBase, nozzleSizeMm, screwPadMm) && (
             <p className="text-label leading-relaxed text-warning">
               {t('baseplate.connectors.snapClipTooThin')}
+            </p>
+          )}
+        {tiling?.isSplit &&
+          baseplateParams.connectorNubs === true &&
+          !(stackEnabled && baseplateParams.connectorStyle === 'snapClip') &&
+          splitSeamsHaveNoRoom(tiling) && (
+            <p className="text-label leading-relaxed text-warning">
+              {t('baseplate.connectors.noRoom')}
             </p>
           )}
         {(!stackEnabled || baseplateParams.stackPrint?.mixedSizes === true) && (
