@@ -59,10 +59,43 @@ describe('surfaceOpening', () => {
     expect(b.maxY - b.minY).toBeCloseTo(8 / cos80, 6);
   });
 
-  it('opens at the rim above the mouth when the pocket has an entry edge', () => {
+  it('grows by the entry edge on every side of the stretched wall', () => {
     const b = bounds(rect({ leanDeg: 80, chamferWidth: 1 }));
-    expect(b.minY).toBeCloseTo(3 - 4 / cos80, 6);
-    expect(b.maxY).toBeCloseTo(3 + 3 / cos80, 6);
+    expect(b.minX).toBeCloseTo(-1, 6);
+    expect(b.maxX).toBeCloseTo(13, 6);
+    expect(b.minY).toBeCloseTo(3 - 3 / cos80 - 1, 6);
+    expect(b.maxY).toBeCloseTo(3 + 3 / cos80 + 1, 6);
+  });
+
+  it('still ends at the floor of a shallow pocket with an entry edge', () => {
+    const b = bounds(rect({ leanDeg: 80, cutDepth: 5, chamferWidth: 1 }));
+    expect(b.minY).toBeCloseTo(3 - 3 / cos80 - 1, 6);
+    expect(b.maxY).toBeCloseTo(3 + 5 / Math.sin((80 * Math.PI) / 180), 6);
+    expect(b.maxX).toBeCloseTo(13, 6);
+  });
+
+  it('widens only the half the floor tips away from on a path with islands', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const path = rect({
+      shape: 'path',
+      width: 20,
+      depth: 20,
+      leanDeg: 60,
+      chamferWidth: 1,
+      path: [corner(0, 0), corner(20, 0), corner(20, 20), corner(0, 20)],
+      holes: [[corner(8, 8), corner(12, 8), corner(12, 12), corner(8, 12)]],
+    });
+    const region = surfaceOpening(path, path.cutDepth);
+    expect(region?.[0]).toHaveLength(2);
+    const ys = (region?.[0][0] ?? []).map((p) => p[1]);
+    expect(Math.min(...ys)).toBeCloseTo(10 - 11 / Math.cos((60 * Math.PI) / 180), 4);
+    expect(Math.max(...ys)).toBeCloseTo(10 + 10 / Math.cos((60 * Math.PI) / 180), 4);
   });
 
   it('keeps a path island out of the opening', () => {

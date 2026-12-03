@@ -1,12 +1,22 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`cutout lean > 2×2 solid, a leaned circle with a round entry 1`] = `1148`;
+
+exports[`cutout lean > 2×2 solid, a leaned freeform path with an entry chamfer 1`] = `148`;
+
+exports[`cutout lean > 2×2 solid, a leaned group member with an entry chamfer 1`] = `362`;
+
+exports[`cutout lean > 2×2 solid, a leaned trapezoid with an entry chamfer 1`] = `614`;
+
+exports[`cutout lean > 2×2 solid, a turned negative lean with a round entry 1`] = `608`;
+
 exports[`cutout lean > 2×2 solid, an 80° path with clearance opens at its offset 1`] = `140`;
 
 exports[`cutout lean > 2×2 solid, an 80° slot runs long and shallow 1`] = `140`;
 
-exports[`cutout lean > 2×2 solid, an 80° slot with an entry edge opens at its rim 1`] = `266`;
+exports[`cutout lean > 2×2 solid, an 80° slot with an entry edge opens at its rim 1`] = `360`;
 
-exports[`cutout lean > 2×2 solid, lean composes with entry chamfer 1`] = `282`;
+exports[`cutout lean > 2×2 solid, lean composes with entry chamfer 1`] = `320`;
 
 exports[`cutout lean > 2×2 solid, lean composes with scoop fillet 1`] = `212`;
 

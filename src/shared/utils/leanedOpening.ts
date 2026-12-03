@@ -5,6 +5,7 @@ import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from './cutoutF
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
+import { offsetClosedPolygon } from './polygonOffset';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -16,6 +17,8 @@ interface Sections {
   readonly wall: Ring;
   readonly rim: Ring;
   readonly islands: readonly Ring[];
+  /** How far the entry edge grows the wall, 0 without one. */
+  readonly flare: number;
 }
 
 const snap = (ring: Ring): Ring =>
@@ -42,6 +45,7 @@ function sections(cutout: Cutout, depth: number): Sections | null {
         wall: ring(cut.base),
         rim: ring(cut.rim),
         islands: pathHoleCuts(cutout, clearance, chamfer).map((hole) => ring(hole.base)),
+        flare: chamfer,
       };
     }
   }
@@ -52,7 +56,7 @@ function sections(cutout: Cutout, depth: number): Sections | null {
       null;
     const wall = ring(0);
     const rim = ring(chamfer);
-    return wall && rim ? { wall, rim, islands: [] } : null;
+    return wall && rim ? { wall, rim, islands: [], flare: chamfer } : null;
   }
 
   const box = (grow: number): Ring | null =>
@@ -68,7 +72,7 @@ function sections(cutout: Cutout, depth: number): Sections | null {
     });
   const wall = box(0);
   const rim = box(chamfer);
-  return wall && rim ? { wall, rim, islands: [] } : null;
+  return wall && rim ? { wall, rim, islands: [], flare: chamfer } : null;
 }
 
 const band = (y0: number, y1: number): Polygon => [
@@ -84,12 +88,16 @@ const band = (y0: number, y1: number): Polygon => [
  * The hole a cutout leaves in the surface it opens on, in the interior frame:
  * one polygon per separate hole, or null when nothing reaches the surface.
  *
- * The worker turns the cutter about its mouth by the lean. On the side the
- * floor tips away from, the surface meets the cutter above the mouth, where the
- * rim carries on straight up. On the other side it meets the wall, until the
- * tilted floor ends it `depth / tan(lean)` from the axis. Seen from above, both
- * stretch by 1/cos across the lean. The entry edge's own slope between wall and
- * rim is left out, which misplaces the outline by less than the edge's width.
+ * The worker turns the cutter about its mouth by the lean. Seen from above, the
+ * wall's outline stretches by 1/cos across the lean, and the tilted floor ends
+ * the opening `depth / sin(lean)` from the axis. An entry edge grows that
+ * outline by its own width on every side, as the worker cuts it on the surface
+ * itself. Its slope between wall and rim is left out, which misplaces the
+ * outline by less than the edge's width.
+ *
+ * A path with islands still has its entry edge cut square to the axis, so on
+ * the side the floor tips away from, the surface meets the cutter above the
+ * mouth, where the rim carries on straight up, and the rim widens that half.
  *
  * `depth` is the depth the worker cuts, measured along the lean.
  */
@@ -98,6 +106,7 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   if (!s) return null;
 
   const lean = (resolveCutoutLeanDeg(cutout) * Math.PI) / 180;
+  if (lean !== 0 && s.islands.length === 0) return surfaceEdgeOpening(cutout, s, depth, lean);
   let region: MultiPolygon;
   if (lean === 0) {
     region = [[snap(s.rim)]];
@@ -121,6 +130,32 @@ export function surfaceOpening(cutout: Cutout, depth: number): MultiPolygon | nu
   return region.map((polygon) =>
     polygon.map((ring) =>
       ring.map(([x, y]) => rotateAbout(cx + x, cy + y * stretch, cx, cy, cutout.rotation))
+    )
+  );
+}
+
+/** An opening whose entry edge, if any, lies on the surface: the stretched wall, grown by the edge. */
+function surfaceEdgeOpening(
+  cutout: Cutout,
+  s: Sections,
+  depth: number,
+  lean: number
+): MultiPolygon | null {
+  const wall = s.wall.map(([x, y]) => ({ x, y: y / Math.cos(lean) }));
+  const outline = s.flare > 0 ? offsetClosedPolygon(wall, s.flare) : wall;
+  const reach = depth / Math.sin(Math.abs(lean));
+  const open = lean > 0 ? band(-FAR_MM, reach) : band(-reach, FAR_MM);
+  const region = polygonClipping.intersection(
+    [snap(outline.map((p): [number, number] => [p.x, p.y]))],
+    open
+  );
+  if (region.length === 0) return null;
+
+  const cx = cutout.x + cutout.width / 2;
+  const cy = cutout.y + cutout.depth / 2;
+  return region.map((polygon) =>
+    polygon.map((ring) =>
+      ring.map(([x, y]) => rotateAbout(cx + x, cy + y, cx, cy, cutout.rotation))
     )
   );
 }
