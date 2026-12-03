@@ -1,0 +1,53 @@
+src/i18n/locales/de.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/cs.json
+  s_2915d708596052::t_00dec260d3f8e5 132
+src/i18n/locales/fr.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/it.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/ja.json
+  s_2915d708596052::t_00dec260d3f8e5 126
+src/i18n/locales/ko.json
+  s_2915d708596052::t_00dec260d3f8e5 126
+src/i18n/locales/ka.json
+  s_2915d708596052::t_00dec260d3f8e5 4327
+src/i18n/locales/nl.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/pl.json
+  s_2915d708596052::t_00dec260d3f8e5 135
+src/i18n/locales/uk.json
+  s_2915d708596052::t_00dec260d3f8e5 135
+apps/docs/baseplates/splitting.md
+  s_2915d708596052::t_4d9389ab2381bc 84
+src/features/generation/worker/generators/baseplateConnectors.seamLength.test.ts
+  s_2915d708596052::t_4d9389ab2381bc 9,18-19,54-59,62
+src/i18n/locales/en.ts
+  s_2915d708596052::t_4d9389ab2381bc 5410
+src/i18n/locales/nb.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/zh-CN.json
+  s_2915d708596052::t_00dec260d3f8e5 126
+src/i18n/locales/pt-BR.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/es.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+src/i18n/locales/sv.json
+  s_2915d708596052::t_00dec260d3f8e5 129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2bca58ccb772bc3a5a74f7564a7c7992d56091d4",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
