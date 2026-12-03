@@ -1,0 +1,54 @@
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  h_b755e1950659f4 2-3,5,14,375-431
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.test.ts
+  h_b755e1950659f4 244-257
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  h_b755e1950659f4 337
+src/features/whats-new/entries.ts
+  h_b755e1950659f4 16-26
+src/features/whats-new/latest.ts
+  h_b755e1950659f4 17
+src/i18n/locales/cs.json
+  h_b755e1950659f4 1338
+src/i18n/locales/de.json
+  h_b755e1950659f4 1312
+src/i18n/locales/en.ts
+  h_b755e1950659f4 3812
+src/i18n/locales/es.json
+  h_b755e1950659f4 1312
+src/i18n/locales/fr.json
+  h_b755e1950659f4 1312
+src/i18n/locales/it.json
+  h_b755e1950659f4 1312
+src/i18n/locales/ja.json
+  h_b755e1950659f4 1286
+src/i18n/locales/ka.json
+  h_b755e1950659f4 3078
+src/i18n/locales/ko.json
+  h_b755e1950659f4 1286
+src/i18n/locales/nb.json
+  h_b755e1950659f4 1312
+src/i18n/locales/nl.json
+  h_b755e1950659f4 1312
+src/i18n/locales/pl.json
+  h_b755e1950659f4 1364
+src/i18n/locales/pt-BR.json
+  h_b755e1950659f4 1312
+src/i18n/locales/sv.json
+  h_b755e1950659f4 1312
+src/i18n/locales/uk.json
+  h_b755e1950659f4 1364
+src/i18n/locales/zh-CN.json
+  h_b755e1950659f4 1286
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ec54887543a2f4b84da1ce0aded22e6ae69a4f5d",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
