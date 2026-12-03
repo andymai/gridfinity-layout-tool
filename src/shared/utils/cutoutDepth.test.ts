@@ -3,6 +3,7 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
 import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
+import { frameFromDimensions } from '@/features/generation/worker/generators/meshImprintTools';
 import {
   cutoutDepthFrame,
   cutoutFloorRange,
@@ -43,11 +44,11 @@ const FLAT = cutoutDepthFrame(bin({ base: { ...SOLID, style: 'flat' } }));
 
 describe('cutoutDepthFrame', () => {
   it('counts the socket under a socketed bin toward the floor', () => {
-    expect(SOCKETED).toEqual({ fillDepthMm: 16.25, baseMm: 4.75 });
+    expect(SOCKETED).toEqual({ fillDepthMm: 16.25, baseMm: 4.75, solidTopMm: 21 });
   });
 
   it('counts nothing under a flat bin', () => {
-    expect(FLAT).toEqual({ fillDepthMm: 21, baseMm: 0 });
+    expect(FLAT).toEqual({ fillDepthMm: 21, baseMm: 0, solidTopMm: 21 });
   });
 
   it('measures the fill from the lowered fill surface', () => {
@@ -80,6 +81,22 @@ describe('cutoutDepthFrame', () => {
     expect(frame.fillDepthMm).toBeCloseTo(dim.wallHeight - params.cutoutConfig.topOffset, 6);
     expect(frame.baseMm).toBeCloseTo(dim.baseOffsetZ, 6);
   });
+
+  // A mesh imprint cuts down from the same top through any base, a shelled or
+  // tray one included, so it is the one depth that ignores `baseMm`.
+  it.each([
+    ['socketed', bin()],
+    ['flat', bin({ base: { ...SOLID, style: 'flat' } })],
+    ['lightweight', bin({ base: { ...SOLID, lightweight: true } })],
+    ['tray bottom', bin({ base: { ...SOLID, style: 'lid' } })],
+    ['lowered fill', bin({ cutoutConfig: { topOffset: 4 } })],
+  ])('puts the mesh cut top where the generator does for a %s bin', (_name, params) => {
+    const dim = createInitialContext(params).dimensions;
+    expect(cutoutDepthFrame(params).solidTopMm).toBeCloseTo(
+      frameFromDimensions(params, dim).solidTopZ,
+      6
+    );
+  });
 });
 
 describe('cutoutFloorRange', () => {
@@ -92,7 +109,7 @@ describe('cutoutFloorRange', () => {
   });
 
   it('never offers a floor a design cannot store', () => {
-    expect(cutoutFloorRange({ fillDepthMm: 395, baseMm: 4.75 }).max).toBe(350);
+    expect(cutoutFloorRange({ fillDepthMm: 395, baseMm: 4.75, solidTopMm: 399.75 }).max).toBe(350);
   });
 });
 

@@ -19,13 +19,35 @@ const SHOULDER_MARGIN_MM = 1;
  *  the surface plane cannot make the section ambiguous. */
 export const OPENING_PROBE_MM = 0.01;
 
+/** The copies come from a decimated tool (never coarser than a quarter of the
+ *  clearance) unioned with the exact one, so a fine mesh pays for one copy. */
+export const DILATION_SIMPLIFY_MM = 0.05;
+
+/** Clearance grows the tool along these 26 unit directions (cube faces, edges
+ *  and corners). The union of the translated copies approximates the Minkowski
+ *  sum with a ball at a fraction of its cost: exact along the axes, within
+ *  cos 20° between them. */
+export const DILATION_DIRECTIONS: readonly (readonly [number, number, number])[] = [
+  -1, 0, 1,
+].flatMap((x) =>
+  [-1, 0, 1].flatMap((y) =>
+    [-1, 0, 1]
+      .filter((z) => x !== 0 || y !== 0 || z !== 0)
+      .map((z): [number, number, number] => {
+        const len = Math.hypot(x, y, z);
+        return [x / len, y / len, z / len];
+      })
+  )
+);
+
 /**
  * The tool's lowest top-shoulder (mm): the minimum over the footprint of the
  * top-surface height, sampled on a {@link SHOULDER_GRID} raster. Filling the
  * silhouette from this height up removes every roof — nothing above a shoulder
  * can strand a floating boss — while the contoured relief BELOW it (the part a
  * straight-up lift actually clears) is preserved. Returns 0 when no cell is
- * sampled (degenerate mesh), which fills the whole pocket flat (safe).
+ * sampled (degenerate mesh), which puts the fill line as low as its margin
+ * allows (safe).
  *
  * The mesh is origin-normalized by the importer, so z spans [0, sizeZ].
  */
@@ -191,24 +213,42 @@ export interface ToolShape {
   readonly sizeZ: number;
 }
 
+/** One height of the grown tool: its section there, and the sideways moves of the copies showing it. */
+export interface OpeningLevel {
+  readonly loops: SectionLoop[];
+  readonly shifts: readonly (readonly [number, number])[];
+}
+
 /**
- * The tool's outline where the pocket meets the surface, before the round
- * growth by clearance and entry edge: null where the cut reaches the height
- * the pocket fills flat from, so the silhouette is the opening. Below it, the
- * worker grows the tool by copies moved up and down by the clearance, so the
- * outline holds the tool's sections at the probe height and one clearance
- * above and below it.
+ * The tool's sections where the pocket meets the surface, each with the
+ * sideways moves of the worker's clearance copies that show it: null where the
+ * cut reaches the height the pocket fills flat from, so the silhouette is the
+ * opening. A copy moved along a {@link DILATION_DIRECTIONS} entry shows the
+ * section from that much lower or higher, shifted by the rest of the move.
  */
-export function openingLoops(
+export function openingLevels(
   tool: ToolShape,
   cutDepth: number,
   clearance: number
-): SectionLoop[] | null {
-  const at = cutDepth - OPENING_PROBE_MM;
+): OpeningLevel[] | null {
+  // A cut shallower than the probe is read halfway down, not under the floor.
+  const at = Math.max(cutDepth - OPENING_PROBE_MM, cutDepth / 2);
   if (at >= shoulderFillHeight(tool.topShoulder, tool.sizeZ, clearance)) return null;
-  const heights = clearance > 0 ? [at - clearance, at, at + clearance] : [at];
-  const loops = heights
-    .filter((z) => z > 0 && z < tool.sizeZ)
-    .flatMap((z) => sliceMesh(tool.positions, tool.indices, z));
-  return loops.length > 0 ? loops : null;
+  const byHeight = new Map<string, { z: number; shifts: [number, number][] }>();
+  const add = (z: number, dx: number, dy: number): void => {
+    const key = z.toFixed(6);
+    const level = byHeight.get(key) ?? { z, shifts: [] };
+    level.shifts.push([dx, dy]);
+    byHeight.set(key, level);
+  };
+  add(at, 0, 0);
+  if (clearance > 0) {
+    for (const [x, y, z] of DILATION_DIRECTIONS)
+      add(at - z * clearance, x * clearance, y * clearance);
+  }
+  const levels = [...byHeight.values()]
+    .filter(({ z }) => z > 0 && z < tool.sizeZ)
+    .map(({ z, shifts }) => ({ loops: sliceMesh(tool.positions, tool.indices, z), shifts }))
+    .filter(({ loops }) => loops.length > 0);
+  return levels.length > 0 ? levels : null;
 }

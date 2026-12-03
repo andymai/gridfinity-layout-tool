@@ -18,6 +18,9 @@ import { minTopShoulder, type ToolShape } from './meshSection';
 const shapesByKey = new Map<string, ToolShape>();
 const holds = new Map<string, number>();
 const loading = new Map<string, Promise<void>>();
+// Asked for while a read of them ran, which may have found the file missing
+// just before it arrived: that read goes again.
+const askedAgain = new Set<string>();
 const listeners = new Set<() => void>();
 let revision = 0;
 
@@ -52,7 +55,8 @@ export function holdMeshToolShapes(entries: Iterable<MeshAssetEntry>): () => voi
       if (count <= 1) holds.delete(key);
       else holds.set(key, count - 1);
     }
-    trimUnheld();
+    // An effect lets go just before its next run holds the same tools again.
+    queueMicrotask(trimUnheld);
   };
 }
 
@@ -77,11 +81,19 @@ async function readTool(entry: MeshAssetEntry): Promise<ToolShape | null> {
 
 /** A tool that cannot be read stays missing, and its pocket keeps the silhouette. */
 async function readShape(key: string, entry: MeshAssetEntry): Promise<void> {
-  const shape = await readTool(entry).catch(() => null);
-  if (!shape) return;
-  shapesByKey.set(key, shape);
-  trimUnheld();
-  notify();
+  try {
+    do {
+      askedAgain.delete(key);
+      const shape = await readTool(entry).catch(() => null);
+      if (shape) {
+        shapesByKey.set(key, shape);
+        trimUnheld();
+        notify();
+      }
+    } while (askedAgain.has(key) && !shapesByKey.has(key));
+  } finally {
+    askedAgain.delete(key);
+  }
 }
 
 /**
@@ -94,7 +106,8 @@ export async function loadMeshToolShapes(entries: Iterable<MeshAssetEntry>): Pro
     const key = meshEntryKey(entry);
     if (shapesByKey.has(key) || reads.has(key)) continue;
     let read = loading.get(key);
-    if (!read) {
+    if (read) askedAgain.add(key);
+    else {
       read = readShape(key, entry).finally(() => loading.delete(key));
       loading.set(key, read);
     }
@@ -118,5 +131,6 @@ export function __clearMeshToolShapesForTests(): void {
   shapesByKey.clear();
   holds.clear();
   loading.clear();
+  askedAgain.clear();
   notify();
 }

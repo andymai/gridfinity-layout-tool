@@ -10,7 +10,7 @@ import { squareFrustumAsset } from '@/test/meshFixtures';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { placeSurfaceOpenings } from './surfaceOpenings';
 
-const FRAME: CutoutDepthFrame = { fillDepthMm: 30, baseMm: 0 };
+const FRAME: CutoutDepthFrame = { fillDepthMm: 30, baseMm: 0, solidTopMm: 30 };
 
 const rect = (overrides: Partial<Cutout> = {}): Cutout => ({
   id: 'r',
@@ -228,7 +228,7 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
   // The worker cuts an imprint into the base as well, and takes the entry
   // edge as deep as the cut.
   it('cuts as deep as the base and the fill allow, as the worker does', () => {
-    const overBase: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 5 };
+    const overBase: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 5, solidTopMm: 8 };
     const placed = placeSurfaceOpenings(
       [imprint({ cutDepth: 5, chamferWidth: 4 })],
       new Map(),
@@ -239,7 +239,7 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
   });
 
   it('takes no more entry edge than the cut the worker can make', () => {
-    const shallow: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0 };
+    const shallow: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0, solidTopMm: 3 };
     const placed = placeSurfaceOpenings(
       [imprint({ cutDepth: 20, chamferWidth: 4 })],
       new Map(),
@@ -273,6 +273,23 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
       expect(box.minX).toBeCloseTo(32.005, 2);
       expect(box.maxX).toBeCloseTo(47.995, 2);
       expectBox(boxOf(cut(9.5)[0].ring), { minX: 29, minY: 39, maxX: 51, maxY: 61 });
+    });
+
+    // The drawn shape is the silhouette, so the narrower opening needs a rim
+    // of its own even with no entry edge to flare it.
+    it('draws the opening of a shallow cut without an entry edge', async () => {
+      const flared = await squareFrustumAsset(10, 20, 10);
+      await loadMeshToolShapes([flared]);
+      const cut = (cutDepth: number) =>
+        placeSurfaceOpenings(
+          [imprint({ cutDepth, chamferWidth: 0, clearance: 0 })],
+          new Map(),
+          FRAME,
+          { m: flared }
+        );
+      const [shallow] = cut(4);
+      expect(boxOf(shallow.ring).maxX - boxOf(shallow.ring).minX).toBeCloseTo(13.99, 2);
+      expect(cut(9.5)).toEqual([]);
     });
   });
 });

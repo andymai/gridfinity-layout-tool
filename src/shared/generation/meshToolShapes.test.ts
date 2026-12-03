@@ -1,5 +1,7 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { squareFrustumAsset } from '@/test/meshFixtures';
+import { resolveMeshAsset } from './meshRefs';
+import type * as MeshRefs from './meshRefs';
 import {
   __clearMeshToolShapesForTests,
   holdMeshToolShapes,
@@ -9,6 +11,11 @@ import {
   meshToolShapesRevision,
   subscribeMeshToolShapes,
 } from './meshToolShapes';
+
+vi.mock('./meshRefs', async (importOriginal) => {
+  const actual = await importOriginal<typeof MeshRefs>();
+  return { ...actual, resolveMeshAsset: vi.fn(actual.resolveMeshAsset) };
+});
 
 afterEach(() => __clearMeshToolShapesForTests());
 
@@ -63,6 +70,32 @@ describe('meshToolShapes', () => {
     expect(meshToolShape(assets[1])).toBeUndefined();
     for (const asset of assets.slice(2)) expect(meshToolShape(asset)).toBeDefined();
     release();
+    await Promise.resolve();
     expect(meshToolShape(assets[0])).toBeUndefined();
+  });
+
+  it('keeps a tool that the same tick holds again', async () => {
+    const assets = await Promise.all(
+      Array.from({ length: MAX_UNHELD_SHAPES + 1 }, (_, i) => squareFrustumAsset(10, 20, 10 + i))
+    );
+    const release = holdMeshToolShapes([assets[0]]);
+    for (const asset of assets) await loadMeshToolShapes([asset]);
+    release();
+    const again = holdMeshToolShapes([assets[0]]);
+    await Promise.resolve();
+    expect(meshToolShape(assets[0])).toBeDefined();
+    again();
+  });
+
+  it('reads again when asked during a read that found no file', async () => {
+    const asset = await squareFrustumAsset(10, 20, 10);
+    // The second ask lands once the first read is under way, as a file arrival does.
+    vi.mocked(resolveMeshAsset).mockImplementationOnce(async () => {
+      await Promise.resolve();
+      void loadMeshToolShapes([asset]);
+      return null;
+    });
+    await loadMeshToolShapes([asset]);
+    expect(meshToolShape(asset)).toBeDefined();
   });
 });

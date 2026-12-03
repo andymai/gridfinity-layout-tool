@@ -214,12 +214,15 @@ function nested(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): b
   );
 }
 
-function ringsOf(c: Cutout, board: CutoutBoard, frame?: Frame): Pt[][] {
-  const rings =
-    c.shape === 'mesh'
-      ? placedMeshRings(c, board.meshAssets?.[c.meshId ?? ''], frame)
-      : [cutoutOutlineRing(c)];
-  return rings.flatMap((ring) => (ring ? [ring.map(([x, y]) => ({ x, y }))] : []));
+function meshRingsOf(c: Cutout, board: CutoutBoard, frame?: Frame) {
+  const placed = placedMeshRings(c, board.meshAssets?.[c.meshId ?? ''], frame);
+  return { rings: placed.rings.map((ring) => ring.map(([x, y]) => ({ x, y }))), pad: placed.pad };
+}
+
+function ringsOf(c: Cutout, board: CutoutBoard): Pt[][] {
+  if (c.shape === 'mesh') return meshRingsOf(c, board).rings;
+  const ring = cutoutOutlineRing(c);
+  return ring ? [ring.map(([x, y]) => ({ x, y }))] : [];
 }
 
 /**
@@ -228,9 +231,9 @@ function ringsOf(c: Cutout, board: CutoutBoard, frame?: Frame): Pt[][] {
  * scale) and a path is offset by its clearance. The entry edge then flares
  * each the way the builder does: a rectangle, round or slot grows its corners
  * round with the flare, a polygon or path is offset and keeps them sharp. A
- * trapezoid is offset by both at once. A mesh imprint is dilated round by
- * clearance and entry edge alike, from the outline its tool opens at the
- * surface when the depth frame is known.
+ * trapezoid is offset by both at once. A mesh imprint grows round by its
+ * entry edge, from the outline its tool opens at the surface when the depth
+ * frame is known; only a silhouette still grows by the clearance too.
  */
 function cutRingsOf(
   c: Cutout,
@@ -244,8 +247,10 @@ function cutRingsOf(
     const grown = by > 0 ? rings.map((ring) => offsetClosedPolygon(ring, by)) : rings;
     return { rings: grown, pad: 0, clipped: grown };
   };
-  const opening = c.shape === 'mesh' && frame ? ringsOf(c, board, frame) : drawn;
-  if (c.shape === 'mesh') return { rings: opening, pad: clearance + entry, clipped: opening };
+  if (c.shape === 'mesh') {
+    const opening = frame ? meshRingsOf(c, board, frame) : { rings: drawn, pad: clearance };
+    return { rings: opening.rings, pad: opening.pad + entry, clipped: opening.rings };
+  }
   if (c.shape === 'path') return offsetBy(drawn, clearance + entry);
   if (c.shape === 'trapezoid') {
     // Each edge moves out by half the clearance, then by the entry edge.
@@ -478,10 +483,11 @@ function checkBoxWalls(
     if (wall + inset - p.pad - cornerSlack >= needed) continue;
     let least = Infinity;
     let at: Pt | null = null;
-    // A mesh imprint is subtracted whole, so its dilation comes after the
-    // clip: the wall does not stop it.
-    const after = p.cutout.shape === 'mesh' ? p.pad : 0;
-    for (const q of clippedCorners(p.clipped, w, d)) {
+    // A mesh imprint is subtracted whole: the wall stops neither its outline
+    // nor the growth still to come.
+    const whole = p.cutout.shape === 'mesh';
+    const after = whole ? p.pad : 0;
+    for (const q of whole ? p.clipped.flat() : clippedCorners(p.clipped, w, d)) {
       const m = toOuterFace(q, w, d, wall, radius) - after;
       if (m < least) {
         least = m;

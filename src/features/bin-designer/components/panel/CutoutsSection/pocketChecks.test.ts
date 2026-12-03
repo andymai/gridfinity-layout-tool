@@ -300,19 +300,22 @@ describe('checkPockets on a mesh imprint', () => {
   describe('once its tool is decoded', () => {
     afterEach(() => __clearMeshToolShapesForTests());
 
-    // The tool is 10 mm across at the bottom and 20 mm at its 10 mm top. The
-    // clearance grows it 3 mm up as well, so a 4 mm cut opens where the tool
-    // crosses 6.99 mm up: 16.99 mm across, 1.505 mm in from each edge. From
-    // the fill height, 10 + 3 - 1 = 12 mm, it opens the whole silhouette.
+    // The tool is 10 mm across at the bottom and 20 mm at its 10 mm top. A
+    // clearance copy moved 3 / sqrt(2) up and out shows the section 6.11 mm
+    // up, 2.12 mm further out: a 4 mm cut opens 20.35 mm across, 0.18 mm past
+    // the silhouette. From the fill height, 10 + 3 - 1 = 12 mm, it opens the
+    // whole silhouette grown by the clearance.
     it('measures a shallow cut from the narrower outline it opens', async () => {
       const flared = await squareFrustumAsset(10, 20, 10);
       await loadMeshToolShapes([flared]);
       const flaredBoard = { ...BOARD, meshAssets: { m: flared } };
-      const near = (cutDepth: number) => [imprint({ x: 0.5, y: 20, clearance: 3, cutDepth })];
-      const [thin] = checkPockets(near(4), bin({ wallThickness: 2 }), flaredBoard);
-      expect(thin).toMatchObject({ kind: 'wall', mm: expect.closeTo(1.005, 2) });
-      const [through] = checkPockets(near(12.5), bin({ wallThickness: 2 }), flaredBoard);
-      expect(through).toMatchObject({ kind: 'wall', mm: expect.closeTo(-0.5, 6) });
+      const near = (cutDepth: number) => [imprint({ x: 0.1, y: 20, clearance: 3, cutDepth })];
+      const past = (20.354 - 20) / 2;
+      const walled = bin({ wallThickness: 1.2 });
+      const [thin] = checkPockets(near(4), walled, flaredBoard);
+      expect(thin).toMatchObject({ kind: 'wall', mm: expect.closeTo(1.2 - (past - 0.1), 2) });
+      const [through] = checkPockets(near(12.5), walled, flaredBoard);
+      expect(through).toMatchObject({ kind: 'wall', mm: expect.closeTo(1.2 - 2.9, 6) });
     });
   });
 });

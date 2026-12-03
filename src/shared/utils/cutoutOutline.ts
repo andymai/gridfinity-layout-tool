@@ -151,9 +151,11 @@ export function cutoutOutlineRing(c: Cutout): OutlineRing | null {
 }
 
 /**
- * A mesh cutout's silhouette rings in the interior frame: the asset's rings
- * live in its own lay-flat frame spanning [0..sizeX]×[0..sizeY], so each is
- * centred on the footprint, turned by the cutout's rotation (clockwise
+ * A mesh cutout's rings in the interior frame. `outlines` are in the asset's
+ * own lay-flat frame spanning [0..sizeX]×[0..sizeY]: the silhouette when left
+ * out, or a caller's own set, such as the opening the editor slices from the
+ * tool, which then carries whatever clearance the caller put in it. Each ring
+ * is centred on the footprint, turned by the cutout's rotation (clockwise
  * positive, the same `-rotation` the worker and `MeshFootprintMesh` apply)
  * and moved to the instance. Empty when the asset is missing or its file has
  * not arrived.

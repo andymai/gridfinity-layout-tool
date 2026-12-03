@@ -24,7 +24,12 @@ import type { BinParams, Cutout, CutoutEntryProfile } from '@/shared/types/bin';
 import { cutoutEntryProfile, entryEdgeStations } from '@/shared/utils/cutoutFit';
 import { isSlideLid, shouldGenerateLid, slideLidPlanForParams } from '@/shared/types/bin';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
-import { OPENING_PROBE_MM, shoulderFillHeight } from '@/shared/generation/meshSection';
+import {
+  DILATION_DIRECTIONS,
+  DILATION_SIMPLIFY_MM,
+  OPENING_PROBE_MM,
+  shoulderFillHeight,
+} from '@/shared/generation/meshSection';
 import type { BinDimensions } from './pipeline/types';
 
 /** Facets on the cone each opening edge is swept with for the entry chamfer;
@@ -45,25 +50,6 @@ const MESH_ROUND_ENTRY_SEGMENTS = 4;
 const OPENING_SIMPLIFY_MM = 0.05;
 
 const MAX_CHAMFER_EDGES = 600;
-
-/** Clearance grows the tool along these 26 unit directions (cube faces, edges
- *  and corners). The union of the translated copies approximates the Minkowski
- *  sum with a ball at a fraction of its cost: exact along the axes, within
- *  cos 20° between them. */
-const DILATION_DIRECTIONS: readonly Vec3[] = [-1, 0, 1].flatMap((x) =>
-  [-1, 0, 1].flatMap((y) =>
-    [-1, 0, 1]
-      .filter((z) => x !== 0 || y !== 0 || z !== 0)
-      .map((z): Vec3 => {
-        const len = Math.hypot(x, y, z);
-        return [x / len, y / len, z / len];
-      })
-  )
-);
-
-/** The copies come from a decimated tool (never coarser than a quarter of the
- *  clearance) unioned with the exact one, so a fine mesh pays for one copy. */
-const DILATION_SIMPLIFY_MM = 0.05;
 
 /** Dilated tools kept per prepared asset, keyed by clearance. */
 const MAX_DILATIONS_PER_TOOL = 4;

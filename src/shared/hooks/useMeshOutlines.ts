@@ -26,21 +26,33 @@ import {
 type MeshAssetMap = Readonly<Record<string, MeshAssetEntry>>;
 
 /**
- * Hold and load the outlines of every ref in `entries`, and load again when a
- * missing file arrives; the returned function lets go.
+ * Hold what `entries` need, load it, and load again when a missing file
+ * arrives; the returned function lets go.
  */
-function holdAndLoad(entries: readonly MeshAssetEntry[]): () => void {
+function holdAndLoadWith(
+  entries: readonly MeshAssetEntry[],
+  hold: (hashes: readonly string[]) => () => void,
+  load: (entries: readonly MeshAssetEntry[]) => Promise<void>
+): () => void {
   const hashes = entries.flatMap((e) => (isMeshAssetRef(e) ? [e.hash] : []));
-  const release = holdMeshOutlines(hashes);
-  void loadMeshOutlines(entries);
+  const release = hold(hashes);
+  void load(entries);
   if (hashes.length === 0) return release;
   const stopHearing = subscribeMeshFileArrivals((hash) => {
-    if (hashes.includes(hash)) void loadMeshOutlines(entries);
+    if (hashes.includes(hash)) void load(entries);
   });
   return () => {
     stopHearing();
     release();
   };
+}
+
+function holdAndLoad(entries: readonly MeshAssetEntry[]): () => void {
+  return holdAndLoadWith(entries, holdMeshOutlines, loadMeshOutlines);
+}
+
+function holdAndLoadTools(entries: readonly MeshAssetEntry[]): () => void {
+  return holdAndLoadWith(entries, () => holdMeshToolShapes(entries), loadMeshToolShapes);
 }
 
 /** One entry's outline rings, or undefined while it is pending. */
@@ -50,21 +62,6 @@ export function useMeshAssetOutlines(
   useSyncExternalStore(subscribeMeshOutlines, meshOutlinesRevision);
   useEffect(() => (entry ? holdAndLoad([entry]) : undefined), [entry]);
   return meshAssetOutlines(entry);
-}
-
-/** Hold and decode the tools of every entry, and again when a missing file arrives. */
-function holdAndLoadTools(entries: readonly MeshAssetEntry[]): () => void {
-  const release = holdMeshToolShapes(entries);
-  void loadMeshToolShapes(entries);
-  const hashes = entries.flatMap((e) => (isMeshAssetRef(e) ? [e.hash] : []));
-  if (hashes.length === 0) return release;
-  const stopHearing = subscribeMeshFileArrivals((hash) => {
-    if (hashes.includes(hash)) void loadMeshToolShapes(entries);
-  });
-  return () => {
-    stopHearing();
-    release();
-  };
 }
 
 /**
