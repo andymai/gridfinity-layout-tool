@@ -1,0 +1,26 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
+  s_be889b4b0a110f::t_e21cb09231ce96 111-129
+  s_be889b4b0a110f::t_3f4b57c49d1649 100,107
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
+  s_be889b4b0a110f::t_69432a0ce3eef3 31
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
+  s_be889b4b0a110f::t_d24cc6328df10a 3
+  s_be889b4b0a110f::t_69432a0ce3eef3 167-175,179
+  s_be889b4b0a110f::t_3f4b57c49d1649 180-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cc6f5b3854c3f9dd29b652aef3c0aca938d78f16",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
