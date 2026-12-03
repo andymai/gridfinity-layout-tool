@@ -37,18 +37,26 @@ function dilateSilhouette(outlines: MeshOutlinePoint[][], by: number): MultiPoly
 }
 
 /**
+ * The entry edge the worker gives a mesh imprint: it cuts the imprint into the
+ * base as well as the fill, and bevels as deep as that cut.
+ */
+function meshEntry(c: Cutout, frame: CutoutDepthFrame): number {
+  const depth = Math.min(Math.max(0, c.cutDepth), frame.fillDepthMm + frame.baseMm);
+  return Math.min(Math.max(0, c.chamferWidth ?? 0), depth);
+}
+
+/**
  * A mesh imprint's hole in the surface: its silhouette grown round by the
- * clearance and the entry edge, as `pocketChecks` reads it. Null while the
- * mesh file has not reached this device.
+ * clearance and the entry edge. Null while the mesh file has not reached this
+ * device.
  */
 function meshOpening(
   c: Cutout,
-  depth: number,
+  entry: number,
   asset: MeshAssetEntry | undefined
 ): MultiPolygon | null {
   const outlines = meshAssetOutlines(asset);
   if (!asset || !outlines) return null;
-  const entry = entryChamferWidth({ ...c, cutDepth: depth });
   const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entry);
   if (!grown) return null;
   const cx = c.x + c.width / 2;
@@ -93,11 +101,17 @@ export function placeSurfaceOpenings(
     })
     .filter((c) => c.hidden !== true);
   const widens = (c: Cutout): boolean =>
-    resolveCutoutLeanDeg(c) !== 0 ||
-    entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
+    c.shape === 'mesh'
+      ? meshEntry(c, frame) > 0
+      : resolveCutoutLeanDeg(c) !== 0 ||
+        entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
   const openingOf = (c: Cutout): MultiPolygon | null =>
     c.shape === 'mesh'
-      ? meshOpening(c, depthOf(c), c.meshId === undefined ? undefined : meshAssets?.[c.meshId])
+      ? meshOpening(
+          c,
+          meshEntry(c, frame),
+          c.meshId === undefined ? undefined : meshAssets?.[c.meshId]
+        )
       : surfaceOpening(c, depthOf(c));
 
   const placed: PlacedSurfaceOpening[] = [];

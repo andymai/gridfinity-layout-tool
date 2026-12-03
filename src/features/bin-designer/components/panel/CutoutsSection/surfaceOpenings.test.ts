@@ -219,11 +219,28 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
     expectBox(boxOf(placed[0].ring), { minX: 29, minY: 39, maxX: 51, maxY: 61 });
   });
 
-  it('takes the entry edge the fill leaves wall for', () => {
-    const shallowFill: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0 };
-    const deep = imprint({ cutDepth: 20, chamferWidth: 4 });
-    const placed = placeSurfaceOpenings([deep], new Map(), shallowFill, assets);
-    expectBox(boxOf(placed[0].ring), { minX: 26.8, minY: 36.8, maxX: 53.2, maxY: 63.2 });
+  // The worker cuts an imprint into the base as well, and takes the entry
+  // edge as deep as the cut.
+  it('cuts as deep as the base and the fill allow, as the worker does', () => {
+    const overBase: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 5 };
+    const placed = placeSurfaceOpenings(
+      [imprint({ cutDepth: 5, chamferWidth: 4 })],
+      new Map(),
+      overBase,
+      assets
+    );
+    expectBox(boxOf(placed[0].ring), { minX: 25.6, minY: 35.6, maxX: 54.4, maxY: 64.4 });
+  });
+
+  it('takes no more entry edge than the cut the worker can make', () => {
+    const shallow: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0 };
+    const placed = placeSurfaceOpenings(
+      [imprint({ cutDepth: 20, chamferWidth: 4 })],
+      new Map(),
+      shallow,
+      assets
+    );
+    expectBox(boxOf(placed[0].ring), { minX: 26.6, minY: 36.6, maxX: 53.4, maxY: 63.4 });
   });
 
   it('draws nothing while the mesh file has not arrived', () => {
