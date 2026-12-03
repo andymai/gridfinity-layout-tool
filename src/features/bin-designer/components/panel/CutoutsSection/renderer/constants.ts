@@ -15,8 +15,8 @@ export const RENDER_ORDER = {
   SHAPES: 10,
   GROUP_FILL: 11,
   GROUP_STROKE: 12,
-  /** Over the shapes: a leaned pocket's opening reaches past the drawn shape. */
-  LEAN_OPENING: 13,
+  /** Over the shapes: a leaned or flared pocket's opening reaches past the drawn shape. */
+  OPENING: 13,
   OFF_BOARD: 15,
   SMART_GUIDES: 20,
   /** A proposed change's ghost pockets: over every shape, under what the user is drawing. */
@@ -90,7 +90,7 @@ export const TAPER_BAND_COLOR = '#94a3b8';
  */
 export const REFERENCE_OUTLINE_COLOR = '#94a3b8';
 /** Mid slate, so the dashes read on a light or a dark bin colour. */
-export const LEAN_OPENING_COLOR = '#64748b';
+export const OPENING_COLOR = '#64748b';
 
 /** Handle sizes in screen pixels */
 export const CORNER_HANDLE_SIZE = 10;
