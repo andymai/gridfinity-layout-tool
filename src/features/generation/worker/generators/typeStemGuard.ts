@@ -45,14 +45,15 @@ export function planTypeStem(params: BinParams): TypeStem | undefined {
       params.wallThickness
     );
     for (const row of layout?.plannedRows ?? []) {
-      const shared = resolveUniformTabTextSize(params, row.slots, layout?.dims.tabDepth ?? 0);
+      const depth = row.dims.tabDepth - row.textInset;
+      const shared = resolveUniformTabTextSize(params, row.slots, depth);
       for (const slot of row.slots) {
         if (!slot.text.trim()) continue;
         const plan = planTextForHost({
           text: slot.text,
           style,
           availW: slot.tabWidth,
-          availD: layout?.dims.tabDepth ?? 0,
+          availD: depth,
           hostKind: 'plaque',
           ...(shared !== undefined ? { sharedSizeMm: shared } : {}),
         });
