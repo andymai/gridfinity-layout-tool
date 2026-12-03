@@ -16,6 +16,15 @@ export const sdfVertexShader = /* glsl */ `
   }
 `;
 
+// On a box's corner bisector a one-pixel step in x or in y moves only the ramp
+// that max(q.x, q.y) does not pick, so fwidth(d) is exactly 0 there. GLSL leaves
+// smoothstep with two equal edges undefined, so the width never reaches 0.
+const antialiasWidth = /* glsl */ `
+  float antialiasWidth(float d) {
+    return max(fwidth(d), 1e-4);
+  }
+`;
+
 /** Fragment shader for SDF rounded-rect and ellipse shapes with depth shading */
 export const sdfFragmentShader = /* glsl */ `
   uniform vec2 u_size;
@@ -26,6 +35,8 @@ export const sdfFragmentShader = /* glsl */ `
   uniform int u_shapeType; // 0 = rounded rect, 1 = ellipse
 
   varying vec2 vUv;
+
+  ${antialiasWidth}
 
   float sdRoundedBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -46,7 +57,7 @@ export const sdfFragmentShader = /* glsl */ `
       d = sdRoundedBox(p, u_size * 0.5, u_cornerRadius);
     }
 
-    float aa = fwidth(d);
+    float aa = antialiasWidth(d);
     float fill = 1.0 - smoothstep(-aa, aa, d);
 
     // Depth shading — inner shadow simulates concave cut viewed from top
@@ -79,6 +90,8 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
 
   varying vec2 vUv;
 
+  ${antialiasWidth}
+
   float sdRoundedBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
@@ -98,7 +111,7 @@ export const sdfFragmentShaderFillOnly = /* glsl */ `
       d = sdRoundedBox(p, u_size * 0.5, u_cornerRadius);
     }
 
-    float aa = fwidth(d);
+    float aa = antialiasWidth(d);
     float fill = 1.0 - smoothstep(-aa, aa, d);
 
     float innerDist = max(-d, 0.0);
@@ -122,6 +135,8 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
 
   varying vec2 vUv;
 
+  ${antialiasWidth}
+
   float sdRoundedBox(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
     return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
@@ -141,7 +156,7 @@ export const sdfFragmentShaderStrokeOnly = /* glsl */ `
       d = sdRoundedBox(p, u_size * 0.5, u_cornerRadius);
     }
 
-    float aa = fwidth(d);
+    float aa = antialiasWidth(d);
     float strokeMask = 1.0 - smoothstep(-aa, aa, abs(d + u_strokeWidth * 0.5) - u_strokeWidth * 0.5);
 
     gl_FragColor = vec4(u_strokeColor.rgb, strokeMask * u_strokeColor.a);
