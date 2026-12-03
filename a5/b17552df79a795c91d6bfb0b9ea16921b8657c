@@ -1,0 +1,57 @@
+api/lib/designerValidation.test.ts
+  s_be889b4b0a110f::t_66d549b3ff43f0 3079
+apps/docs/cutouts/arranging.md
+  s_be889b4b0a110f::t_dcbd8e68e2113c 143
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_de26ed6132079c 54
+docs/schemas/bin-design.md
+  s_be889b4b0a110f::t_51edab0f556e36 512-516
+public/schema/bin-design.schema.json
+  s_be889b4b0a110f::t_d90edd4b79dfa4 1183,1191-1192,1197
+src/features/bin-designer/components/controls/CutoutSpacingControls/CutoutSpacingControls.tsx
+  s_be889b4b0a110f::t_341197bb58c3d6 52
+src/features/bin-designer/components/panel/CutoutsSection/CutoutPropertyPanel.tsx
+  s_be889b4b0a110f::t_cd30b8a7d14feb 227-230
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.test.ts
+  s_be889b4b0a110f::t_94fb58cc312826 97,102,155-161,193-211
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_be889b4b0a110f::t_1d0690712afa63 8,11,14,18,47-59,63-64,72-75,80-81,91-92,136,141-215,230,244,247,258
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.test.ts
+  s_be889b4b0a110f::t_0cb032a7260dc4 4,21-26,29-30,32,34-50,53-61,63-67,70-71
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.ts
+  s_be889b4b0a110f::t_5f40828a696f1a 143-173,175-225,227-228,233-239,241-258,260-262,264-271,273
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_be889b4b0a110f::t_3f0d81044bd4e8 2124
+src/features/bin-designer/constants/paramMigrationHelpers.ts
+  s_be889b4b0a110f::t_d55f06aba8b56b 37
+src/features/bin-designer/types/cutout.ts
+  s_be889b4b0a110f::t_b10eca3787c189 552
+src/i18n/locales/de.json
+  s_be889b4b0a110f::t_11b45858fbfb72 1312
+src/i18n/locales/es.json
+  s_be889b4b0a110f::t_95a885e2b21f3f 1312
+src/i18n/locales/ja.json
+  s_be889b4b0a110f::t_cbe46156ccfdef 1287
+src/i18n/locales/ka.json
+  s_be889b4b0a110f::t_de1ceef3429703 3079
+src/i18n/locales/ko.json
+  s_be889b4b0a110f::t_48cbeb59d02ebd 1287
+src/i18n/locales/pl.json
+  s_be889b4b0a110f::t_b2aca2dba187d1 1364-1365,1367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a5b17552df79a795c91d6bfb0b9ea16921b8657c",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
