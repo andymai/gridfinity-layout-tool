@@ -29,6 +29,14 @@ describe('enclosed', () => {
   it('leaves out a pocket placed in an island of another', () => {
     expect(enclosed([square(10, 10, 10)], framed)).toBe(false);
   });
+
+  it('finds a piece of one opening inside another when their first pieces are apart', () => {
+    const a = [square(100, 100, 5), square(0, 0, 20)];
+    const b = [square(200, 0, 5), square(5, 5, 5)];
+    expect(enclosed(a, b)).toBe(true);
+    expect(enclosed(b, a)).toBe(true);
+    expect(enclosed(a, [square(200, 0, 5), square(50, 50, 5)])).toBe(false);
+  });
 });
 
 describe('overlapDepth', () => {

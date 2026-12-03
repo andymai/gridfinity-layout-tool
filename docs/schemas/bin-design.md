@@ -489,11 +489,11 @@ the 2D editor and comes out as a plain rectangle in 3D.
 
 <!-- generated:start -->
 
-| Field           | Type                              | Required | Default | Constraint | Notes                                                                       |
-| --------------- | --------------------------------- | -------- | ------- | ---------- | --------------------------------------------------------------------------- |
-| `topOffset`     | `number`                          | yes      |         | >= 0       | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim. |
-| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |            | Which end topOffset is held against when the bin's wall height changes.     |
-| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |            | The keep-apart rule for this bin's cutouts. Absent keeps no cutout apart.   |
+| Field           | Type                              | Required | Default | Constraint | Notes                                                                                                                     |
+| --------------- | --------------------------------- | -------- | ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `topOffset`     | `number`                          | yes      |         | >= 0       | Lowers the solid fill surface below the rim in mm. 0 is flush with the rim.                                               |
+| `fillReference` | `"rim"` \| `"floor"`              |          | `"rim"` |            | Which end topOffset is held against when the bin's wall height changes.                                                   |
+| `spacing`       | [`CutoutSpacing`](#cutoutspacing) |          |         |            | The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart. |
 
 <!-- generated:end -->
 
@@ -509,11 +509,11 @@ or to a wall.
 
 <!-- generated:start -->
 
-| Field         | Type                    | Required | Default     | Constraint   | Notes                                                                                                                                                                          |
-| ------------- | ----------------------- | -------- | ----------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `keepApart`   | `boolean`               |          | `false`     |              | Whether a cutout that sets no keepApart of its own keeps apart.                                                                                                                |
-| `gapMm`       | `number`                |          | `1.2`       | >= -5, <= 20 | The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line. |
-| `measureFrom` | `"feature"` \| `"hole"` |          | `"feature"` |              | Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance.                                                                 |
+| Field         | Type                    | Required | Default     | Constraint   | Notes                                                                                                                                                                                               |
+| ------------- | ----------------------- | -------- | ----------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keepApart`   | `boolean`               |          | `false`     |              | Whether a cutout that sets no keepApart of its own keeps apart.                                                                                                                                     |
+| `gapMm`       | `number`                |          | `1.2`       | >= -5, <= 20 | The gap in mm between kept-apart cutouts, and between one and the walls of a rectangular bin. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line. |
+| `measureFrom` | `"feature"` \| `"hole"` |          | `"feature"` |              | Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance.                                                                                      |
 
 <!-- generated:end -->
 

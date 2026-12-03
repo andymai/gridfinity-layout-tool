@@ -166,7 +166,6 @@ function withSchemaDefaults(cutout: Cutout): Cutout {
   return { ...cutout, label, rotation, cornerRadius, groupId };
 }
 
-/** Only a boolean says something; anything else follows the bin. */
 function withKeepApart(cutout: Cutout): Cutout {
   const raw: unknown = cutout.keepApart;
   if (raw === undefined || typeof raw === 'boolean') return cutout;

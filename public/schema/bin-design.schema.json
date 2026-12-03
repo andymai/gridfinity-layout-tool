@@ -1170,13 +1170,13 @@
         },
         "spacing": {
           "$ref": "#/$defs/CutoutSpacing",
-          "description": "The keep-apart rule for this bin's cutouts. Absent keeps no cutout apart."
+          "description": "The keep-apart rule for this bin's cutouts. Absent, the defaults apply, so only a cutout with keepApart true keeps apart."
         }
       }
     },
     "CutoutSpacing": {
       "type": "object",
-      "description": "How far apart the board keeps its cutouts. Absent keeps no cutout apart.",
+      "description": "How far apart the bin keeps its cutouts.",
       "properties": {
         "keepApart": {
           "type": "boolean",
@@ -1189,7 +1189,7 @@
           "maximum": 20,
           "x-constant": { "minimum": "MIN_CUTOUT_GAP_MM", "maximum": "MAX_CUTOUT_GAP_MM" },
           "default": 1.2,
-          "description": "The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line."
+          "description": "The gap in mm between kept-apart cutouts, and between one and the walls of a rectangular bin. A negative gap lets two cutouts overlap by that much, and a cutout reach that far past the wall line."
         },
         "measureFrom": {
           "enum": ["feature", "hole"],

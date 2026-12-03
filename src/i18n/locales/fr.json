@@ -1312,7 +1312,7 @@
   "binDesigner.cutouts.spacingHint": "Les vérifications d'impression signalent une découpe à garder à distance quand elle s'approche d'une autre découpe ou d'une paroi à moins de l'écart. Un écart négatif la laisse pénétrer d'autant.",
   "binDesigner.cutouts.spacingBinDefault": "Par défaut du bin",
   "binDesigner.cutouts.spacingKeepApart": "Garder à distance",
-  "binDesigner.cutouts.spacingCanOverlap": "Peut chevaucher",
+  "binDesigner.cutouts.spacingCanOverlap": "Peut se chevaucher",
   "binDesigner.cutouts.transform.rotate180": "Pivoter de 180°",
   "binDesigner.cutouts.transform.rotate90": "Pivoter de 90°",
   "binDesigner.cutouts.transform.rotateField": "Rotation",

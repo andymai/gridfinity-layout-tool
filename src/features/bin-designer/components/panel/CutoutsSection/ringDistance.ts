@@ -141,15 +141,17 @@ export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
 }
 
 /**
- * Whether one set of rings lies inside the other's cut area, given that no
- * edges cross. An island's ring counts as a hole, so a pocket placed in an
- * island of another is not inside it.
+ * Whether the cut areas of two sets of rings overlap, given that no edges
+ * cross. With no crossing, each ring lies wholly inside the other set's area
+ * or wholly outside it, so one vertex of every ring decides: a shaped group
+ * can have several separate pieces, and any one of them can be the one inside.
+ * An island's ring counts as a hole, so a pocket placed in an island of
+ * another is not inside it.
  */
 export function enclosed(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): boolean {
-  const first = (rings: readonly (readonly Pt[])[]) => rings.find((r) => r.length > 0)?.[0];
-  const pa = first(a);
-  const pb = first(b);
-  return (pa !== undefined && insideRings(b, pa)) || (pb !== undefined && insideRings(a, pb));
+  const reaches = (from: readonly (readonly Pt[])[], into: readonly (readonly Pt[])[]) =>
+    from.some((ring) => ring.length > 0 && insideRings(into, ring[0]));
+  return reaches(a, b) || reaches(b, a);
 }
 
 function edgeDistance(rings: readonly (readonly Pt[])[], p: Pt): number {

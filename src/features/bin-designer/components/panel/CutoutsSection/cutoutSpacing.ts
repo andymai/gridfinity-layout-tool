@@ -188,7 +188,6 @@ function shapedGroupCopies(
   return copies;
 }
 
-/** Each placed copy with the outline the gap is measured from. */
 export function measureCopies(
   cutouts: readonly Cutout[],
   spacing: CutoutSpacing,
