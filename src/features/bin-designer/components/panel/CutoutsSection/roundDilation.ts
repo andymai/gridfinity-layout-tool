@@ -43,7 +43,6 @@ function rawOffset(ring: readonly Pt[], by: number): [number, number][] {
     const e2y = q.y - p.y;
     const l1 = Math.hypot(e1x, e1y);
     const l2 = Math.hypot(e2x, e2y);
-    if (l1 === 0 || l2 === 0) continue;
     const a1 = Math.atan2((-turn * e1x) / l1, (turn * e1y) / l1);
     const a2 = Math.atan2((-turn * e2x) / l2, (turn * e2y) / l2);
     if ((e1x * e2y - e1y * e2x) * turn >= 0) {
@@ -68,6 +67,19 @@ function rawOffset(ring: readonly Pt[], by: number): [number, number][] {
   return out;
 }
 
+/** A ring without a point that repeats the one before it, the last against the first included. */
+function distinctPoints(ring: readonly Pt[]): Pt[] {
+  const kept = ring.filter((p, i) => i === 0 || p.x !== ring[i - 1].x || p.y !== ring[i - 1].y);
+  while (
+    kept.length > 1 &&
+    kept[0].x === kept[kept.length - 1].x &&
+    kept[0].y === kept[kept.length - 1].y
+  ) {
+    kept.pop();
+  }
+  return kept;
+}
+
 const snapRing = (ring: readonly [number, number][], perMm: number): Ring =>
   ring.map(([x, y]): [number, number] => [
     Math.round(x * perMm) / perMm,
@@ -79,7 +91,10 @@ const snapRing = (ring: readonly [number, number][], perMm: number): Ring =>
  * every corner grown round. Null when polygon-clipping cannot build it.
  */
 export function dilateRings(rings: readonly (readonly Pt[])[], by: number): MultiPolygon | null {
-  const raw = rings.filter((ring) => ring.length >= 3).map((ring) => rawOffset(ring, by));
+  const raw = rings
+    .map(distinctPoints)
+    .filter((ring) => ring.length >= 3)
+    .map((ring) => rawOffset(ring, by));
   if (raw.length === 0) return [];
   for (const perMm of SNAPS_PER_MM) {
     const [first, ...rest] = raw.map((ring) => [snapRing(ring, perMm)]);

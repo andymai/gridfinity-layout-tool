@@ -7,6 +7,7 @@ import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray
 import { resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
 import { rotateAbout } from '@/shared/utils/cutoutOutline';
+import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { surfaceOpening } from '@/shared/utils/leanedOpening';
 import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
 import type { PreviewMap } from './cutoutInteractionTypes';
@@ -40,10 +41,15 @@ function dilateSilhouette(outlines: MeshOutlinePoint[][], by: number): MultiPoly
  * clearance and the entry edge, as `pocketChecks` reads it. Null while the
  * mesh file has not reached this device.
  */
-function meshOpening(c: Cutout, asset: MeshAssetEntry | undefined): MultiPolygon | null {
+function meshOpening(
+  c: Cutout,
+  depth: number,
+  asset: MeshAssetEntry | undefined
+): MultiPolygon | null {
   const outlines = meshAssetOutlines(asset);
   if (!asset || !outlines) return null;
-  const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entryChamferWidth(c));
+  const entry = entryChamferWidth({ ...c, cutDepth: depth });
+  const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entry);
   if (!grown) return null;
   const cx = c.x + c.width / 2;
   const cy = c.y + c.depth / 2;
@@ -70,20 +76,28 @@ export function placeSurfaceOpenings(
   frame: CutoutDepthFrame,
   meshAssets?: MeshAssets
 ): PlacedSurfaceOpening[] {
+  // The worker clamps the depth to the fill before it turns the cutter.
+  const depthOf = (c: Cutout): number => Math.min(resolveCutoutDepth(c, frame), frame.fillDepthMm);
+  // Both halves of a split take the entry edge its shallower side has wall
+  // for, as the worker cuts them.
+  const asCut = (c: Cutout): Cutout => {
+    const split = effectiveSplit(c);
+    if (!split) return c;
+    const shallow = Math.min(depthOf(c), split.cutDepth, frame.fillDepthMm);
+    return { ...c, chamferWidth: entryChamferWidth({ ...c, cutDepth: shallow }) };
+  };
   const live = cutouts
     .map((c) => {
       const patch = preview.get(c.id);
-      return patch ? mergeCutoutUpdate(c, patch) : c;
+      return asCut(patch ? mergeCutoutUpdate(c, patch) : c);
     })
     .filter((c) => c.hidden !== true);
-  // The worker clamps the depth to the fill before it turns the cutter.
-  const depthOf = (c: Cutout): number => Math.min(resolveCutoutDepth(c, frame), frame.fillDepthMm);
   const widens = (c: Cutout): boolean =>
     resolveCutoutLeanDeg(c) !== 0 ||
     entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
   const openingOf = (c: Cutout): MultiPolygon | null =>
     c.shape === 'mesh'
-      ? meshOpening(c, c.meshId === undefined ? undefined : meshAssets?.[c.meshId])
+      ? meshOpening(c, depthOf(c), c.meshId === undefined ? undefined : meshAssets?.[c.meshId])
       : surfaceOpening(c, depthOf(c));
 
   const placed: PlacedSurfaceOpening[] = [];

@@ -121,6 +121,19 @@ describe('dilateRings', () => {
     for (const by of [0.6, 3]) expectGrownBy(dilateRings([ragged], by) ?? [], ragged, by);
   });
 
+  it('grows a corner the ring repeats, closed or not', () => {
+    const [a, b, c, d] = square(0, 0, 10);
+    for (const ring of [
+      [a, b, c, d, a],
+      [a, b, b, c, d],
+    ]) {
+      const region = dilateRings([ring], 1);
+      expect(covers(region ?? [], -0.6, -0.6)).toBe(true);
+      expect(covers(region ?? [], 10.6, -0.6)).toBe(true);
+      expectGrownBy(region ?? [], square(0, 0, 10), 1);
+    }
+  });
+
   it('skips rings too short to enclose anything', () => {
     expect(dilateRings([], 1)).toEqual([]);
     expect(

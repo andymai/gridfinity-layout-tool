@@ -134,6 +134,17 @@ describe('placeSurfaceOpenings on upright pockets', () => {
     expectBox(boxOf(placed[0].ring), { minX: 4, minY: -6, maxX: 16, maxY: 16 });
   });
 
+  it('flares both sides of a split by the edge its shallow side has wall for', () => {
+    const split = upright({
+      cutDepth: 5,
+      chamferWidth: 0.8,
+      split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 0.5 },
+    });
+    const placed = placeSurfaceOpenings([split], new Map(), FRAME);
+    expect(placed).toHaveLength(1);
+    expectBox(boxOf(placed[0].ring), { minX: -0.3, minY: -0.3, maxX: 10.3, maxY: 20.3 });
+  });
+
   it('shows a group with a flared member as the group hole', () => {
     const a = upright({ id: 'a', groupId: 'g', chamferWidth: 1 });
     const b = upright({ id: 'b', x: 5, groupId: 'g' });
@@ -200,12 +211,19 @@ describe('placeSurfaceOpenings on mesh imprints', () => {
     expectBox(boxOf(placed[0].ring), { minX: -1, minY: -1, maxX: 21, maxY: 21 });
   });
 
-  it('shows its own opening inside a group, which cuts it apart from the boolean', () => {
+  it('keeps its own opening inside a group, outside the group boolean', () => {
     const member = imprint({ groupId: 'g' });
     const other = upright({ id: 'o', x: 0, y: 0, groupId: 'g' });
     const placed = placeSurfaceOpenings([member, other], new Map(), FRAME, assets);
     expect(placed).toHaveLength(1);
     expectBox(boxOf(placed[0].ring), { minX: 29, minY: 39, maxX: 51, maxY: 61 });
+  });
+
+  it('takes the entry edge the fill leaves wall for', () => {
+    const shallowFill: CutoutDepthFrame = { fillDepthMm: 3, baseMm: 0 };
+    const deep = imprint({ cutDepth: 20, chamferWidth: 4 });
+    const placed = placeSurfaceOpenings([deep], new Map(), shallowFill, assets);
+    expectBox(boxOf(placed[0].ring), { minX: 26.8, minY: 36.8, maxX: 53.2, maxY: 63.2 });
   });
 
   it('draws nothing while the mesh file has not arrived', () => {
