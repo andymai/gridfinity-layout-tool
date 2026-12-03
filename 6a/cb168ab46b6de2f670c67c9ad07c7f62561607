@@ -1,0 +1,35 @@
+src/features/generation/worker/generators/cutoutLeanedEntry.ts
+  s_2915d708596052::t_089bc710f21b1b 94-101
+  s_2915d708596052::t_ffa7a9047d32c2 11-14
+  s_2915d708596052::t_23e7607d84223c 19
+src/features/generation/worker/generators/cutoutNestedChamfer.kernel.test.ts
+  s_2915d708596052::t_9bf6043f71cafc 340,346
+src/shared/utils/leanedOpening.ts
+  s_2915d708596052::t_81c02bbe899e5d 74
+  s_2915d708596052::t_64babd64c40a47 28-36,42,51,53-54,66,76,82,101-103,116,144-148,151
+  s_2915d708596052::t_cc2ba9389263dd 27
+src/shared/utils/leanedOpening.test.ts
+  s_2915d708596052::t_089bc710f21b1b 71-84,86-96,98-100
+  s_2915d708596052::t_3326420cbaca8c 3,85,97
+src/features/generation/worker/generators/scenarios/cutoutLean.ts
+  s_2915d708596052::t_0f1d137df7230d 166-167,175-177,478-482
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_2915d708596052::t_23e7607d84223c 302,363,839-843,857
+  s_2915d708596052::t_62e7f9171e5670 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6acb168ab46b6de2f670c67c9ad07c7f62561607",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
