@@ -1,0 +1,26 @@
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
+  s_be889b4b0a110f::t_0924a595e923bc 61-63
+  s_be889b4b0a110f::t_4502f89604a894 78,89,102
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
+  s_be889b4b0a110f::t_4502f89604a894 77-79,83-85,90-93,99-100,105-106
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
+  s_be889b4b0a110f::t_0924a595e923bc 529-552
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
+  s_be889b4b0a110f::t_4502f89604a894 78-79,86-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "497a6fc9419a0b7d1aaf4c76cd1361ec958c839f",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
