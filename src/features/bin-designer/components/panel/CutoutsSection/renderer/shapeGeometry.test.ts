@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import {
   sdfVertexShader,
   sdfFragmentShader,
+  sdfFragmentShaderFillOnly,
+  sdfFragmentShaderStrokeOnly,
   createSDFMaterial,
   cssColorToVec4,
 } from './shapeGeometry';
@@ -21,6 +23,20 @@ describe('shapeGeometry', () => {
       expect(typeof sdfFragmentShader).toBe('string');
       expect(sdfFragmentShader.length).toBeGreaterThan(0);
       expect(sdfFragmentShader).toContain('uniform vec2 u_size');
+    });
+  });
+
+  describe.each([
+    ['sdfFragmentShader', sdfFragmentShader],
+    ['sdfFragmentShaderFillOnly', sdfFragmentShaderFillOnly],
+    ['sdfFragmentShaderStrokeOnly', sdfFragmentShaderStrokeOnly],
+  ])('%s', (_name, shader) => {
+    // fwidth(d) is exactly 0 on a box's corner bisector, and smoothstep with two
+    // equal edges is undefined in GLSL.
+    it('keeps the antialias width above zero', () => {
+      expect(shader).toContain('float aa = antialiasWidth(d);');
+      expect(shader).toMatch(/return max\(fwidth\(d\), [0-9.e-]+\);/);
+      expect(shader).not.toMatch(/=\s*fwidth\(d\)/);
     });
   });
 
