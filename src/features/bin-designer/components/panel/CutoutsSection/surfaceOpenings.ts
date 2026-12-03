@@ -74,6 +74,37 @@ function meshOpening(
   );
 }
 
+function depthOf(c: Cutout, frame: CutoutDepthFrame): number {
+  return cutterDepth(c, resolveCutoutDepth(c, frame), frame.fillDepthMm);
+}
+
+// Both halves of a split take the entry edge its shallower side has wall for,
+// as the worker cuts them.
+function asCut(c: Cutout, frame: CutoutDepthFrame): Cutout {
+  const split = effectiveSplit(c);
+  if (!split) return c;
+  const shallow = Math.min(depthOf(c, frame), split.cutDepth, frame.fillDepthMm);
+  return { ...c, chamferWidth: entryChamferWidth({ ...c, cutDepth: shallow }) };
+}
+
+function openingOf(c: Cutout, frame: CutoutDepthFrame, asset: MeshAssetEntry | undefined) {
+  return c.shape === 'mesh' ? meshOpening(c, frame, asset) : surfaceOpening(c, depthOf(c, frame));
+}
+
+/**
+ * The hole one placed cutout leaves in the surface, its lean and entry edge
+ * included, or null when nothing reaches the surface or a mesh file has not
+ * reached this device.
+ */
+export function cutoutSurfaceOpening(
+  c: Cutout,
+  frame: CutoutDepthFrame,
+  meshAssets?: MeshAssets
+): MultiPolygon | null {
+  const asset = c.meshId === undefined ? undefined : meshAssets?.[c.meshId];
+  return openingOf(asCut(c, frame), frame, asset);
+}
+
 /**
  * Every ring of the hole a pocket leaves in the surface wherever the drawn
  * shape does not show it: a pocket that leans, or one whose entry edge flares
@@ -88,20 +119,10 @@ export function placeSurfaceOpenings(
   frame: CutoutDepthFrame,
   meshAssets?: MeshAssets
 ): PlacedSurfaceOpening[] {
-  const depthOf = (c: Cutout): number =>
-    cutterDepth(c, resolveCutoutDepth(c, frame), frame.fillDepthMm);
-  // Both halves of a split take the entry edge its shallower side has wall
-  // for, as the worker cuts them.
-  const asCut = (c: Cutout): Cutout => {
-    const split = effectiveSplit(c);
-    if (!split) return c;
-    const shallow = Math.min(depthOf(c), split.cutDepth, frame.fillDepthMm);
-    return { ...c, chamferWidth: entryChamferWidth({ ...c, cutDepth: shallow }) };
-  };
   const live = cutouts
     .map((c) => {
       const patch = preview.get(c.id);
-      return asCut(patch ? mergeCutoutUpdate(c, patch) : c);
+      return asCut(patch ? mergeCutoutUpdate(c, patch) : c, frame);
     })
     .filter((c) => c.hidden !== true);
   const assetOf = (c: Cutout) => (c.meshId === undefined ? undefined : meshAssets?.[c.meshId]);
@@ -111,9 +132,7 @@ export function placeSurfaceOpenings(
     c.shape === 'mesh'
       ? meshEntry(c, frame) > 0 || toolOpening(c, frame, assetOf(c))?.sliced === true
       : resolveCutoutLeanDeg(c) !== 0 ||
-        entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
-  const openingOf = (c: Cutout): MultiPolygon | null =>
-    c.shape === 'mesh' ? meshOpening(c, frame, assetOf(c)) : surfaceOpening(c, depthOf(c));
+        entryChamferWidth({ ...c, cutDepth: depthOf(c, frame) }) > MIN_LOFTED_CHAMFER;
 
   const placed: PlacedSurfaceOpening[] = [];
   const add = (key: string, region: MultiPolygon | null): void => {
@@ -131,13 +150,15 @@ export function placeSurfaceOpenings(
       continue;
     }
     if (!widens(c)) continue;
-    for (const copy of c.array ? expandCutoutArray(c) : [c]) add(copy.id, openingOf(copy));
+    for (const copy of c.array ? expandCutoutArray(c) : [c]) {
+      add(copy.id, openingOf(copy, frame, assetOf(copy)));
+    }
   }
   for (const [groupId, members] of groups) {
     if (!members.some(widens)) continue;
     expandCutoutGroup(members).forEach((copy, k) => {
       const polygons = copy.flatMap((m) => {
-        const polygon = surfaceOpening(m, depthOf(m));
+        const polygon = surfaceOpening(m, depthOf(m, frame));
         return polygon ? [{ cutout: m, polygon }] : [];
       });
       add(

@@ -3060,4 +3060,36 @@ describe('cutoutConfig validation (#3697)', () => {
   it('rejects a config that is not an object', () => {
     expect(validateDesignerShare(withConfig('flush'), 1000).valid).toBe(false);
   });
+
+  describe('spacing', () => {
+    const spacing = { keepApart: true, gapMm: 1.2, measureFrom: 'feature' };
+    const valid = (value: unknown): boolean =>
+      validateDesignerShare(withConfig({ topOffset: 4, spacing: value }), 1000).valid;
+
+    it('accepts a spacing at either edge and at both ends of the gap range', () => {
+      expect(valid(spacing)).toBe(true);
+      expect(valid({ ...spacing, measureFrom: 'hole', gapMm: CONSTRAINTS.MIN_CUTOUT_GAP_MM })).toBe(
+        true
+      );
+      expect(valid({ ...spacing, gapMm: CONSTRAINTS.MAX_CUTOUT_GAP_MM })).toBe(true);
+    });
+
+    it('rejects a gap past the range, an unknown edge, a flag that is not a boolean, or no object', () => {
+      expect(valid({ ...spacing, gapMm: CONSTRAINTS.MAX_CUTOUT_GAP_MM + 1 })).toBe(false);
+      expect(valid({ ...spacing, gapMm: CONSTRAINTS.MIN_CUTOUT_GAP_MM - 1 })).toBe(false);
+      expect(valid({ ...spacing, gapMm: Number.NaN })).toBe(false);
+      expect(valid({ ...spacing, measureFrom: 'rim' })).toBe(false);
+      expect(valid({ ...spacing, keepApart: 'yes' })).toBe(false);
+      expect(valid('wide')).toBe(false);
+    });
+
+    it('rejects a cutout keepApart that is not a boolean', () => {
+      const payload = validPayload();
+      const params = payload.params as Record<string, unknown>;
+      params.cutouts = [{ id: 'a', keepApart: false }];
+      expect(validateDesignerShare(payload, JSON.stringify(payload).length).valid).toBe(true);
+      params.cutouts = [{ id: 'a', keepApart: 'no' }];
+      expect(validateDesignerShare(payload, JSON.stringify(payload).length).valid).toBe(false);
+    });
+  });
 });

@@ -98,6 +98,9 @@ import {
   STORED_CUTOUT_DEPTH_MODES,
   CUTOUT_ENTRY_PROFILES,
   CUTOUT_FINGER_BOTTOMS,
+  CUTOUT_SPACING_EDGES,
+  MIN_CUTOUT_GAP_MM,
+  MAX_CUTOUT_GAP_MM,
   SPLIT_DEPTH_MODES,
 } from '@/features/bin-designer/types/cutout';
 import {
@@ -181,6 +184,9 @@ const SOURCES: Record<string, unknown> = {
   STORED_CUTOUT_DEPTH_MODES,
   CUTOUT_ENTRY_PROFILES,
   CUTOUT_FINGER_BOTTOMS,
+  CUTOUT_SPACING_EDGES,
+  MIN_CUTOUT_GAP_MM,
+  MAX_CUTOUT_GAP_MM,
   SPLIT_DEPTH_MODES,
   FEET_MODES,
   FLOOR_PATTERN_TYPES,
@@ -331,7 +337,7 @@ const annotations = collectAnnotations();
  * a drop means someone deleted provenance rather than a bound legitimately
  * becoming hand-picked, which is the erosion this guards against.
  */
-const MIN_ANNOTATED_BOUNDS = 291;
+const MIN_ANNOTATED_BOUNDS = 294;
 
 describe('x-constant annotations', () => {
   it('finds annotations to check', () => {

@@ -133,7 +133,9 @@ export function migrateCutout(cutout: Cutout & LegacyCutoutFields): Cutout {
       withSplit(
         normalizeCradle(
           withFinger(
-            withOpenSides(withEntryProfile(withDepthMode(withSchemaDefaults(withParents))))
+            withOpenSides(
+              withEntryProfile(withDepthMode(withKeepApart(withSchemaDefaults(withParents))))
+            )
           )
         )
       )
@@ -162,6 +164,13 @@ function withSchemaDefaults(cutout: Cutout): Cutout {
     return cutout;
   }
   return { ...cutout, label, rotation, cornerRadius, groupId };
+}
+
+function withKeepApart(cutout: Cutout): Cutout {
+  const raw: unknown = cutout.keepApart;
+  if (raw === undefined || typeof raw === 'boolean') return cutout;
+  const { keepApart: _keepApart, ...rest } = cutout;
+  return rest;
 }
 
 const isFiniteNumber = (value: unknown): value is number =>

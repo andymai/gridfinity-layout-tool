@@ -280,6 +280,7 @@ export function InspectorContent({
             binWidth={binWidth}
             binDepth={binDepth}
             cutoutCount={cutouts.length}
+            throughOnly={throughOnly}
           />
         ) : (
           <div className="flex flex-col gap-1 px-1 pt-3 text-center">

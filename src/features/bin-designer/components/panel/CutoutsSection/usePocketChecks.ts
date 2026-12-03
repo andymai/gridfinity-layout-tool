@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { useCutoutSelection } from '@/features/bin-designer/store';
 import { groupChain, sameChain } from '@/features/bin-designer/utils/cutoutHierarchy';
+import { checkSpacing } from './cutoutSpacing';
 import { checkPockets, type PocketIssue } from './pocketChecks';
 import type { CutoutBoard } from './offBoardCutouts';
 import type { PocketChecksView } from './PocketIssueList';
@@ -26,7 +27,10 @@ export function usePocketChecks(
   onUpdate: (id: string, patch: Partial<Cutout>) => void
 ): PocketChecks {
   const issues = useMemo(
-    () => (enabled ? checkPockets(cutouts, params, board) : []),
+    (): PocketIssue[] =>
+      enabled
+        ? [...checkPockets(cutouts, params, board), ...checkSpacing(cutouts, params, board)]
+        : [],
     [enabled, cutouts, params, board]
   );
   const issueInstanceIds = useMemo(

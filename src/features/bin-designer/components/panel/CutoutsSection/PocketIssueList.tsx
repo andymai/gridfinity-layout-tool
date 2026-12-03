@@ -42,7 +42,10 @@ export function PocketIssueList({
   const message = (issue: PocketIssue): string => {
     const a = nameOf(issue.ids[0]);
     const b = issue.ids.length > 1 ? nameOf(issue.ids[1]) : a;
-    const mm = issue.mm.toFixed(1);
+    // The gap is set to a hundredth, so a reading to a tenth can round onto it.
+    const spaced = issue.kind === 'apart' || issue.kind === 'apartWall';
+    const mm = issue.mm.toFixed(spaced ? 2 : 1);
+    const past = Math.abs(issue.mm).toFixed(2);
     const repeat = issue.ids.length === 1;
     switch (issue.kind) {
       case 'merge':
@@ -63,6 +66,14 @@ export function PocketIssueList({
         return t('binDesigner.cutoutEditor.checks.island', { a, mm });
       case 'floor':
         return t('binDesigner.cutoutEditor.checks.floor', { a, mm });
+      case 'apart':
+        return issue.mm < 0
+          ? t('binDesigner.cutoutEditor.checks.apartOverlap', { a, b, mm: past })
+          : t('binDesigner.cutoutEditor.checks.apart', { a, b, mm });
+      case 'apartWall':
+        return issue.mm < 0
+          ? t('binDesigner.cutoutEditor.checks.apartWallPast', { a, mm: past })
+          : t('binDesigner.cutoutEditor.checks.apartWall', { a, mm });
     }
   };
 

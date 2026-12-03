@@ -87,6 +87,26 @@ describe('PocketIssueList', () => {
     }
   });
 
+  it('words the keep-apart issues to a hundredth', () => {
+    show([issue({ kind: 'apart', mm: 1.15 }), issue({ kind: 'apartWall', ids: ['b'], mm: 0.8 })]);
+    for (const text of [
+      'Rectangle 20×10 and Hex key are 1.15 mm apart, closer than the keep-apart gap',
+      'Hex key is 0.80 mm from the wall, closer than the keep-apart gap',
+    ]) {
+      expect(screen.getByRole('button', { name: text })).toBeInTheDocument();
+    }
+  });
+
+  it('words an overlap, and a reach past the wall line, by how far it goes', () => {
+    show([issue({ kind: 'apart', mm: -0.5 }), issue({ kind: 'apartWall', ids: ['b'], mm: -0.25 })]);
+    for (const text of [
+      'Rectangle 20×10 and Hex key overlap by 0.50 mm, more than the keep-apart gap allows',
+      'Hex key reaches 0.25 mm past the wall line, more than the keep-apart gap allows',
+    ]) {
+      expect(screen.getByRole('button', { name: text })).toBeInTheDocument();
+    }
+  });
+
   it('keeps a long list short, with the rest a click away', () => {
     show(Array.from({ length: 8 }, (_, i) => issue({ ids: [`x${i}`] })));
     const rows = () => screen.getAllByRole('button', { name: /plastic between/ });

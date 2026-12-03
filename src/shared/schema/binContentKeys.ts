@@ -16,6 +16,7 @@ import type {
   CutoutScoopEdges,
   CutoutArrayConfig,
   CutoutConfig,
+  CutoutSpacing,
   FeatureColorConfig,
   Insert,
   KnifeRestConfig,
@@ -178,9 +179,14 @@ export type _KnifeRestKeys = Assert<
 export const SLANT_KEYS = ['angleDeg', 'side', 'endSupport'] as const;
 export type _SlantKeys = Assert<KeysMatch<keyof SlantConfig, (typeof SLANT_KEYS)[number]>>;
 
-export const CUTOUT_CONFIG_KEYS = ['topOffset', 'fillReference'] as const;
+export const CUTOUT_CONFIG_KEYS = ['topOffset', 'fillReference', 'spacing'] as const;
 export type _CutoutConfigKeys = Assert<
   KeysMatch<keyof CutoutConfig, (typeof CUTOUT_CONFIG_KEYS)[number]>
+>;
+
+export const CUTOUT_SPACING_KEYS = ['keepApart', 'gapMm', 'measureFrom'] as const;
+export type _CutoutSpacingKeys = Assert<
+  KeysMatch<keyof CutoutSpacing, (typeof CUTOUT_SPACING_KEYS)[number]>
 >;
 
 export const CUTOUT_KEYS = [
@@ -206,6 +212,7 @@ export const CUTOUT_KEYS = [
   'name',
   'locked',
   'hidden',
+  'keepApart',
   'zIndex',
   'path',
   'holes',

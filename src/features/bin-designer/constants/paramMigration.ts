@@ -62,7 +62,7 @@ import {
   DEFAULT_FLOOR_PATTERN_CONFIG,
   VALID_HANDLE_SHAPES,
 } from './defaults';
-import { clampNumber } from './paramMigrationHelpers';
+import { clampNumber, withCutoutSpacing } from './paramMigrationHelpers';
 import { DESIGNER_CONSTRAINTS } from './gridfinity';
 import {
   migrateWalls,
@@ -365,7 +365,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate cutoutConfig and handle legacy per-cutout topOffset
   const rawCutoutConfig = (params.cutoutConfig as Partial<CutoutConfig> | undefined) ?? {};
   const rawFillReference = rawCutoutConfig.fillReference;
-  const cutoutConfig: CutoutConfig = {
+  const cutoutConfig: CutoutConfig = withCutoutSpacing({
     ...DEFAULT_CUTOUT_CONFIG,
     ...rawCutoutConfig,
     // Coerce an unknown reference back to the default, the same way the handle
@@ -388,7 +388,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
       MAX_CUTOUT_TOP_OFFSET_MM,
       DEFAULT_CUTOUT_CONFIG.topOffset
     ),
-  };
+  });
 
   // Migrate handle config (v2: ledges → holes)
   // Strip legacy ledge fields (depth, filletRadius) to prevent storage pollution

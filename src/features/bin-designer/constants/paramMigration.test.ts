@@ -2095,6 +2095,58 @@ describe('migrateParams - cutout fill reference (#3697)', () => {
   });
 });
 
+describe('migrateParams - cutout spacing', () => {
+  type Raw = Parameters<typeof migrateParams>[0];
+  const config = (spacing: unknown) =>
+    migrateParams({ cutoutConfig: { topOffset: 4, spacing } } as unknown as Raw).cutoutConfig;
+
+  it('stores no spacing for a design saved without one, so its fingerprint stays the same', () => {
+    expect('spacing' in migrateParams({ cutoutConfig: { topOffset: 4 } }).cutoutConfig).toBe(false);
+  });
+
+  it('keeps a stored spacing', () => {
+    const spacing = { keepApart: true, gapMm: -1.5, measureFrom: 'hole' };
+    expect(config(spacing).spacing).toEqual(spacing);
+  });
+
+  it('coerces each field the type does not allow, and drops a spacing that is not an object', () => {
+    expect(config({ keepApart: 'yes', gapMm: 99, measureFrom: 'rim', extra: 1 }).spacing).toEqual({
+      keepApart: false,
+      gapMm: 20,
+      measureFrom: 'feature',
+    });
+    expect(config({ keepApart: true }).spacing).toEqual({
+      keepApart: true,
+      gapMm: 1.2,
+      measureFrom: 'feature',
+    });
+    expect('spacing' in config('wide')).toBe(false);
+    expect('spacing' in config([true, 1.2, 'hole'])).toBe(false);
+  });
+
+  it('keeps a cutout keepApart only when it is a boolean', () => {
+    const cutout = (keepApart: unknown) => ({
+      id: 'p',
+      shape: 'rectangle',
+      x: 0,
+      y: 0,
+      width: 10,
+      depth: 10,
+      cutDepth: 5,
+      rotation: 0,
+      cornerRadius: 0,
+      label: '',
+      groupId: null,
+      keepApart,
+    });
+    const [apart, overlap, junk] = migrateParams({
+      cutouts: [cutout(true), cutout(false), cutout('yes')],
+    } as unknown as Raw).cutouts;
+    expect([apart.keepApart, overlap.keepApart]).toEqual([true, false]);
+    expect('keepApart' in junk).toBe(false);
+  });
+});
+
 describe('migrateParams - cutout top offset coercion (#3697)', () => {
   const migrate = (topOffset: unknown): number =>
     migrateParams({ cutoutConfig: { topOffset } } as unknown as Parameters<typeof migrateParams>[0])

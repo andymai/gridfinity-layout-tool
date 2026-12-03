@@ -3660,6 +3660,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.section.label': 'Label',
   'binDesigner.cutouts.section.repeat': 'Repeat',
   'binDesigner.cutouts.section.color': 'Color',
+  'binDesigner.cutouts.section.spacing': 'Spacing',
   'binDesigner.cutouts.color.surface': 'Painted surface',
   'binDesigner.cutouts.color.off': 'Off',
   'binDesigner.cutouts.color.floor': 'Floor',
@@ -3802,6 +3803,16 @@ const en: Record<string, string> = {
     'The recess above the fill keeps its depth, so the fill grows when the bin gets taller.',
   'binDesigner.cutouts.fillHintFloor':
     'The fill keeps its height, so pocket depths survive a change to the bin height.',
+  'binDesigner.cutouts.keepApart': 'Keep cutouts apart',
+  'binDesigner.cutouts.spacingGap': 'Gap',
+  'binDesigner.cutouts.spacingMeasureFrom': 'Measure from',
+  'binDesigner.cutouts.spacingFeatureEdge': 'Feature edge',
+  'binDesigner.cutouts.spacingHoleEdge': 'Hole edge',
+  'binDesigner.cutouts.spacingHint':
+    'The print checks flag a cutout set to keep apart when it comes closer than the gap to another cutout or a wall. A negative gap lets it reach that far in.',
+  'binDesigner.cutouts.spacingBinDefault': 'Bin default',
+  'binDesigner.cutouts.spacingKeepApart': 'Keep apart',
+  'binDesigner.cutouts.spacingCanOverlap': 'Can overlap',
   'binDesigner.cutouts.cornerRadius': 'Corner radius',
   'binDesigner.cutouts.lean': 'Lean',
   'binDesigner.cutouts.cradle': 'Cradle',
@@ -4334,6 +4345,14 @@ const en: Record<string, string> = {
   'binDesigner.cutoutEditor.checks.island':
     'An island in {a} is only {mm} mm across at the top once clearance and the entry edge are taken off',
   'binDesigner.cutoutEditor.checks.islandFix': 'Remove thin islands',
+  'binDesigner.cutoutEditor.checks.apart':
+    '{a} and {b} are {mm} mm apart, closer than the keep-apart gap',
+  'binDesigner.cutoutEditor.checks.apartOverlap':
+    '{a} and {b} overlap by {mm} mm, more than the keep-apart gap allows',
+  'binDesigner.cutoutEditor.checks.apartWall':
+    '{a} is {mm} mm from the wall, closer than the keep-apart gap',
+  'binDesigner.cutoutEditor.checks.apartWallPast':
+    '{a} reaches {mm} mm past the wall line, more than the keep-apart gap allows',
   'binDesigner.cutoutEditor.checks.more': 'Show {count} more',
   'binDesigner.cutoutEditor.checks.fewer': 'Show fewer',
   'binDesigner.cutoutEditor.offBoardWarning_one': '{count} cutout will be clipped',

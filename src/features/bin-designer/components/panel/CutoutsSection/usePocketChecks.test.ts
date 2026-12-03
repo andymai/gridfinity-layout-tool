@@ -59,6 +59,17 @@ describe('usePocketChecks', () => {
     expect(onUpdate).toHaveBeenCalledWith('a', floor?.fix);
   });
 
+  it('lists the keep-apart issues with the print checks', () => {
+    const spacing = { keepApart: true, gapMm: 3, measureFrom: 'hole' as const };
+    const params = { ...PARAMS, cutoutConfig: { ...PARAMS.cutoutConfig, spacing } };
+    const { result } = renderHook(() =>
+      usePocketChecks([pocket('a'), pocket('b', { x: 42 })], params, BOARD, true, vi.fn(), vi.fn())
+    );
+    expect(result.current.view?.issues).toContainEqual(
+      expect.objectContaining({ kind: 'apart', ids: ['a', 'b'] })
+    );
+  });
+
   it('checks nothing when switched off', () => {
     const { result } = renderHook(() =>
       usePocketChecks([pocket('a'), pocket('b', { x: 41 })], PARAMS, BOARD, false, vi.fn(), vi.fn())

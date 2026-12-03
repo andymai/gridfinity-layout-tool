@@ -9,7 +9,10 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useTranslation } from '@/i18n';
 import { SubHeader } from '@/shared/components/PanelText';
 import { CutoutPlateSettings } from './CutoutPlateSettings';
-import { CutoutFillControls } from '@/features/bin-designer/components/controls';
+import {
+  CutoutFillControls,
+  CutoutSpacingControls,
+} from '@/features/bin-designer/components/controls';
 import { getSegmentClass } from '@/shared/components/segmentedControlClasses';
 
 const GRID_SIZES = [0.25, 0.5, 1, 2, 5] as const;
@@ -22,6 +25,8 @@ interface CutoutBoardSettingsProps {
   readonly binWidth: number;
   readonly binDepth: number;
   readonly cutoutCount: number;
+  /** A lid's holes are not held apart, so its board hides the rule. */
+  readonly throughOnly?: boolean;
 }
 
 function fmt(mm: number): string {
@@ -36,6 +41,7 @@ export function CutoutBoardSettings({
   binWidth,
   binDepth,
   cutoutCount,
+  throughOnly = false,
 }: CutoutBoardSettingsProps) {
   const t = useTranslation();
   return (
@@ -101,6 +107,13 @@ export function CutoutBoardSettings({
         <SubHeader>{t('binDesigner.cutouts.fillLevel')}</SubHeader>
         <CutoutFillControls />
       </div>
+
+      {!throughOnly && (
+        <div className="space-y-3 border-t border-stroke-subtle pt-3">
+          <SubHeader>{t('binDesigner.cutouts.section.spacing')}</SubHeader>
+          <CutoutSpacingControls />
+        </div>
+      )}
 
       <CutoutPlateSettings />
     </div>

@@ -7,7 +7,7 @@ import {
 } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
 import {
   checkPockets,
-  type PocketIssueKind,
+  type PrintIssueKind,
 } from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { binDimensions, cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
@@ -15,7 +15,7 @@ import { holdMeshOutlines, meshAssetOutlines } from '@/shared/generation/meshOut
 import { isMeshAssetRef } from '@/shared/generation/meshAsset';
 import { loadMeshOutlines } from '@/shared/generation/meshRefs';
 
-const CODES: Readonly<Record<PocketIssueKind, CheckCode>> = {
+const CODES: Readonly<Record<PrintIssueKind, CheckCode>> = {
   merge: 'pocketsMeet',
   thin: 'pocketThinWall',
   wall: 'pocketInWall',

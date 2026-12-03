@@ -17,6 +17,7 @@ import { isThroughCut } from '@/shared/utils/cutoutDepth';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { FingerAccessControls } from '../../CutoutWorkspace/FingerAccessControls';
 import { CutoutFitControls } from './CutoutFitControls';
+import { CutoutSpacingChoice } from './CutoutSpacingChoice';
 import { CutoutShapeBadge } from './CutoutShapeBadge';
 import { hasFitControls, formatFitSummary, repeatBlockedReason } from './cutoutSectionVisibility';
 import { CutoutArrayControls } from './CutoutArrayControls';
@@ -217,6 +218,19 @@ export function CutoutPropertyPanel({
             cutout={cutout}
             onUpdate={(patch) => onUpdate(cutout.id, patch)}
             onCueChange={onFitCue}
+            disabled={disabled}
+          />
+        </MoreDisclosure>
+      )}
+
+      {cutout.shape !== 'text' && (
+        <MoreDisclosure
+          label={t('binDesigner.cutouts.section.spacing')}
+          nonDefault={cutout.keepApart !== undefined}
+        >
+          <CutoutSpacingChoice
+            cutout={cutout}
+            onUpdate={(patch) => onUpdate(cutout.id, patch)}
             disabled={disabled}
           />
         </MoreDisclosure>
