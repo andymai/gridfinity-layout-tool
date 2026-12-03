@@ -1,0 +1,35 @@
+src/features/generation/worker/generators/labelTabBuilder.cacheKey.test.ts
+  s_be889b4b0a110f::t_bb905bbfe14335 49-56
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_be889b4b0a110f::t_013f66ca998143 11-13,200-236
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_be889b4b0a110f::t_6d59e36045bb48 43,300,328-330,576,586,645-646,666,679,681,729-730,750,773-775
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_be889b4b0a110f::t_313bde92285754 88-101
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_be889b4b0a110f::t_34f80ff9877dfd 54-67
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_be889b4b0a110f::t_a2b513d35b2fc3 48-49,56
+src/shared/generation/meshPersistence.ts
+  s_be889b4b0a110f::t_2d80bbd1cf48f8 99-100,179
+src/shared/utils/labelTabPlan.test.ts
+  s_be889b4b0a110f::t_c2ea4fbc8cb9df 3,14,199-249
+src/shared/utils/labelTabPlan.ts
+  s_be889b4b0a110f::t_16db0898a515c2 33-35,103-132,286
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f82209ef50e01e5950facc3092bde4bf89494f6",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
