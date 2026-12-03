@@ -1,0 +1,21 @@
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.test.ts
+  s_be889b4b0a110f::t_bba4b2ac2bccab 64-71
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.ts
+  s_be889b4b0a110f::t_7bd3eb6a5b3cb5 146-149,191,199-210
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c7045c7f0cca3be2fbfe665f804b8648c549e47",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
