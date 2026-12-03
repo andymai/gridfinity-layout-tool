@@ -138,7 +138,7 @@ function buildLayoutPayload(seed: SeedLayout): object {
     version: '1.0',
     name: seed.name,
     drawer: seed.drawer,
-    printBedSize: 256,
+    printBedSize: 350,
     gridUnitMm: 42,
     heightUnitMm: 7,
     categories: seed.categories,
