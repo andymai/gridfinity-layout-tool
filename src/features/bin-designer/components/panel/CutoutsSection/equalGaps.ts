@@ -40,6 +40,8 @@ interface Span {
 
 interface Row {
   readonly self: Span;
+  /** Every shape in the row and both walls. */
+  readonly members: readonly Span[];
   /** The closest neighbour on each side, a wall at worst. */
   readonly before: Span;
   readonly after: Span;
@@ -74,9 +76,11 @@ function rowOf(moving: Bounds, spacing: Spacing, axis: 'x' | 'y'): Row {
   const length = axis === 'x' ? spacing.binWidth : spacing.binDepth;
   const start: Span = { lo: -Infinity, hi: 0, crossLo: -Infinity, crossHi: Infinity };
   const end: Span = { lo: length, hi: Infinity, crossLo: -Infinity, crossHi: Infinity };
-  const inRow = (s: Span): boolean =>
-    Math.min(s.crossHi, self.crossHi) - Math.max(s.crossLo, self.crossLo) > SAME_MM;
-  const row = [start, end, ...spacing.boxes.map((b) => spanOf(b, axis)).filter(inRow)];
+  const row = [
+    start,
+    end,
+    ...spacing.boxes.map((b) => spanOf(b, axis)).filter((s) => lane(s, self)),
+  ];
 
   let before = start;
   let after = end;
@@ -85,17 +89,37 @@ function rowOf(moving: Bounds, spacing: Spacing, axis: 'x' | 'y'): Row {
     if (s.lo >= self.hi - SAME_MM && s.lo < after.lo) after = s;
   }
 
+  // A space lies between two shapes that share a lane, and a shape in that
+  // lane between them splits it.
   const pairs: (readonly [Span, Span])[] = [];
   for (const a of row) {
     let b: Span | null = null;
-    for (const s of row) if (s.lo > a.hi + SAME_MM && (b === null || s.lo < b.lo)) b = s;
+    for (const s of row) {
+      if (s.lo > a.hi + SAME_MM && lane(a, s) && (b === null || s.lo < b.lo)) b = s;
+    }
     if (b === null) continue;
     const next = b;
-    const blocked = row.some((c) => c !== a && c !== next && c.lo < next.lo && c.hi > a.hi);
+    const band = {
+      crossLo: Math.max(a.crossLo, next.crossLo),
+      crossHi: Math.min(a.crossHi, next.crossHi),
+    };
+    const blocked = row.some(
+      (c) => c !== a && c !== next && c.lo < next.lo && c.hi > a.hi && lane(c, band)
+    );
     const holdsSelf = self.lo < next.lo && self.hi > a.hi;
     if (!blocked && !holdsSelf) pairs.push([a, next]);
   }
-  return { self, before, after, pairs };
+  return { self, members: row, before, after, pairs };
+}
+
+/** Whether two spans overlap across the axis, so a space between them is visible. */
+function lane(a: Pick<Span, 'crossLo' | 'crossHi'>, b: Pick<Span, 'crossLo' | 'crossHi'>): boolean {
+  return Math.min(a.crossHi, b.crossHi) - Math.max(a.crossLo, b.crossLo) > SAME_MM;
+}
+
+/** Whether a selection from `lo` to `hi` along the axis would overlap a shape or a wall of its row. */
+function covers(members: readonly Span[], lo: number, hi: number): boolean {
+  return members.some((s) => s.lo < hi - SAME_MM && s.hi > lo + SAME_MM);
 }
 
 /**
@@ -109,7 +133,7 @@ export function gapPull(
   axis: 'x' | 'y',
   reachMm: number
 ): number | null {
-  const { self, before, after, pairs } = rowOf(moving, spacing, axis);
+  const { self, members, before, after, pairs } = rowOf(moving, spacing, axis);
   const size = self.hi - self.lo;
   const spots = [(before.hi + after.lo - size) / 2];
   for (const [a, b] of pairs) {
@@ -118,7 +142,7 @@ export function gapPull(
   }
   let best: number | null = null;
   for (const spot of spots) {
-    if (spot < before.hi - SAME_MM || spot + size > after.lo + SAME_MM) continue;
+    if (covers(members, spot, spot + size)) continue;
     const pull = spot - self.lo;
     if (Math.abs(pull) <= reachMm && (best === null || Math.abs(pull) < Math.abs(best))) {
       best = pull;
@@ -128,7 +152,8 @@ export function gapPull(
 }
 
 function axisGaps(moving: Bounds, spacing: Spacing, axis: 'x' | 'y'): GapGuide[] {
-  const { self, before, after, pairs } = rowOf(moving, spacing, axis);
+  const { self, members, before, after, pairs } = rowOf(moving, spacing, axis);
+  if (covers(members, self.lo, self.hi)) return [];
   const lead = self.lo - before.hi;
   const trail = after.lo - self.hi;
   const marks = new Map<string, GapGuide>();
@@ -136,7 +161,7 @@ function axisGaps(moving: Bounds, spacing: Spacing, axis: 'x' | 'y'): GapGuide[]
     const lo = Math.max(a.crossLo, b.crossLo);
     const hi = Math.min(a.crossHi, b.crossHi);
     const guide: GapGuide = { axis, state: 'gap', from: a.hi, to: b.lo, at: (lo + hi) / 2 };
-    marks.set(`${guide.from.toFixed(3)}:${guide.to.toFixed(3)}`, guide);
+    marks.set(`${guide.from.toFixed(3)}:${guide.to.toFixed(3)}:${guide.at.toFixed(3)}`, guide);
   };
   const same = (gap: number, other: number): boolean =>
     gap > SAME_MM && Math.abs(gap - other) <= SAME_MM;
@@ -159,7 +184,6 @@ function axisGaps(moving: Bounds, spacing: Spacing, axis: 'x' | 'y'): GapGuide[]
   return [...marks.values()];
 }
 
-/** The brackets to draw for a selection at `moving`: every space that matches another in its row. */
 export function findGapGuides(moving: Bounds, spacing: Spacing): GapGuide[] {
   return [...axisGaps(moving, spacing, 'x'), ...axisGaps(moving, spacing, 'y')];
 }

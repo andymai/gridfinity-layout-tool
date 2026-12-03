@@ -81,7 +81,8 @@ function bracketsOf(gaps: readonly GapGuide[], tick: number, inset: number): THR
   for (const gap of gaps) {
     const point = (along: number, across: number): number[] =>
       gap.axis === 'x' ? [along, across, Z] : [across, along, Z];
-    const ends = [gap.from + inset, gap.to - inset];
+    const within = Math.min(inset, (gap.to - gap.from) / 4);
+    const ends = [gap.from + within, gap.to - within];
     positions.push(...point(ends[0], gap.at), ...point(ends[1], gap.at));
     for (const end of ends) {
       positions.push(...point(end, gap.at - tick), ...point(end, gap.at + tick));
@@ -166,8 +167,8 @@ export function gapChips(guides: readonly AlignmentGuide[], zoom: number): GapCh
     const mid = (gap.from + gap.to) / 2;
     return {
       key: `${gap.axis}:${gap.from.toFixed(3)}:${gap.to.toFixed(3)}`,
-      // Rounding to 0.01 mm first lets float noise from two subtractions give one label.
-      text: `${(Math.round((gap.to - gap.from) * 100) / 100).toFixed(1)}mm`,
+      // The nudge lets float noise from two subtractions give equal gaps one label.
+      text: `${(Math.round((gap.to - gap.from) * 10 + 1e-6) / 10).toFixed(1)}mm`,
       at: gap.axis === 'x' ? [mid, gap.at + across] : [gap.at + across, mid],
       side: gap.axis === 'x' ? 'above' : 'right',
     };

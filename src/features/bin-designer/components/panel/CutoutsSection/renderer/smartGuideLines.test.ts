@@ -72,6 +72,16 @@ describe('smartGuideLines', () => {
     ]);
   });
 
+  it('keeps a bracket inside a space smaller than its inset at a low zoom', () => {
+    // At zoom 0.5 the 2 px inset is 4 mm, more than half of this 3 mm space.
+    const small: AlignmentGuide = { axis: 'x', state: 'gap', from: 20, to: 23, at: 15 };
+    const [bracket] = smartGuideLines([small], 100, 80, 0.5);
+    const [[start], [end]] = ends(bracket);
+    expect(start).toBeGreaterThan(20);
+    expect(end).toBeLessThan(23);
+    expect(start).toBeLessThan(end);
+  });
+
   it('frees a shared material once', () => {
     const lines = smartGuideLines([aligned], 100, 80, 1);
     let freed = 0;
@@ -96,6 +106,11 @@ describe('gapChips', () => {
     expect(gapChips([along], 4)).toEqual([
       { key: 'y:10.000:22.500', text: '12.5mm', at: [52, 16.25], side: 'right' },
     ]);
+  });
+
+  it('rounds a size to tenths once', () => {
+    const gap: AlignmentGuide = { axis: 'x', state: 'gap', from: 0, to: 10.049, at: 0 };
+    expect(gapChips([gap], 1)[0].text).toBe('10.0mm');
   });
 
   it('gives the same label to equal gaps that float subtraction leaves a hair apart', () => {

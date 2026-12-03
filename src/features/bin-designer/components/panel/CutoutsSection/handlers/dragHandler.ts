@@ -39,7 +39,6 @@ const DEAD_ZONE_MM = 0.5;
 /** Mode state for dragging, derived from the global InteractionMode union. */
 type DraggingMode = Extract<InteractionMode, { type: 'dragging' }>;
 
-/** An edge or centre line wins a tie over an equal gap. */
 const closer = (line: number | null, gap: number | null): number | null =>
   gap === null || (line !== null && Math.abs(line) <= Math.abs(gap)) ? line : gap;
 

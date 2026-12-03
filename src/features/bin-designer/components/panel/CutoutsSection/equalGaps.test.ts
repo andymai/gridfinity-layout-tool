@@ -82,6 +82,12 @@ describe('gapPull', () => {
     expect(gapPull(at(30), spacing, 'x', 1)).toBeCloseTo(0.5, 9);
   });
 
+  it('never snaps onto a shape the selection already covers', () => {
+    // The selection at 34.5 to 44.5 covers the shape at 37 to 38, so the
+    // centre spot at 35 between 20 and 60 is no even spacing.
+    expect(gapPull(at(34.5), row([10, 10], [37, 1], [60, 10]), 'x', 1)).toBeNull();
+  });
+
   it('finds nothing out of reach', () => {
     // The closest spot is 30, where the selection sits 10 mm from its neighbour, as the first shape does from the wall.
     expect(gapPull(at(27), row([10, 10], [60, 10]), 'x', 1)).toBeNull();
@@ -108,6 +114,27 @@ describe('findGapGuides', () => {
         { axis: 'x', state: 'gap', from: 40, to: 50, at: 15 },
       ])
     );
+  });
+
+  it('marks nothing while the selection covers a shape in its row', () => {
+    expect(findGapGuides(at(35), row([10, 10], [37, 1], [60, 10]))).toEqual([]);
+  });
+
+  it('marks equal spaces at the same place along the row in each of its lanes', () => {
+    // Two pairs, one above the other, both overlap the 10 to 30 deep selection.
+    const spacing = spacingOf(
+      [
+        cutout({ id: 'a', x: 10, y: 10, depth: 5 }),
+        cutout({ id: 'b', x: 30, y: 10, depth: 5 }),
+        cutout({ id: 'c', x: 10, y: 22, depth: 5 }),
+        cutout({ id: 'd', x: 30, y: 22, depth: 5 }),
+      ],
+      100,
+      80
+    );
+    const tall: Bounds = { minX: 50, minY: 10, maxX: 60, maxY: 30 };
+    const between = findGapGuides(tall, spacing).filter((g) => g.from === 20 && g.to === 30);
+    expect(between.map((g) => g.at)).toEqual([12.5, 24.5]);
   });
 
   it('marks nothing when no two spaces match', () => {
