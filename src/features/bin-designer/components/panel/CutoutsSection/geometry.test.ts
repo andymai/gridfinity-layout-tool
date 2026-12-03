@@ -300,6 +300,57 @@ describe('geometry', () => {
         expect(still.x).toBeCloseTo(anchor.x, 9);
         expect(still.y).toBeCloseTo(anchor.y, 9);
       });
+
+      it('stops the dragged edge at the wall and keeps the far edge', () => {
+        const start = { x: 10, y: 10, width: 20, depth: 10 };
+        // At 180 degrees the east edge is on the left, 10 mm from the wall.
+        const result = calculateCutoutResize(start, 'e', -40, 15, 50, 50, 'rectangle', 180);
+        expect(result.width).toBeCloseTo(30, 6);
+        expect(result.depth).toBe(10);
+        const bounds = getRotatedBounds({ ...result, rotation: 180, shape: 'rectangle' } as Cutout);
+        expect(bounds.minX).toBeCloseTo(0, 6);
+        expect(bounds.maxX).toBeCloseTo(30, 6);
+      });
+
+      it('keeps a part-turned outline in the bin', () => {
+        const anchor = cornerOf(rect, 30, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y + 10, anchor.x, anchor.y, 30);
+        const result = calculateCutoutResize(
+          rect,
+          'e',
+          cursor.x,
+          cursor.y,
+          60,
+          60,
+          'rectangle',
+          30
+        );
+        const bounds = getRotatedBounds({ ...result, rotation: 30, shape: 'rectangle' } as Cutout);
+        expect(Math.max(bounds.maxX, bounds.maxY)).toBeCloseTo(60, 6);
+        expect(Math.min(bounds.minX, bounds.minY)).toBeGreaterThanOrEqual(-1e-6);
+        const still = cornerOf(result, 30, 0, 0);
+        expect(still.x).toBeCloseTo(anchor.x, 6);
+        expect(still.y).toBeCloseTo(anchor.y, 6);
+      });
+
+      it('keeps the Shift ratio when it snaps the size', () => {
+        const cursor = turn(46.3, 25, 30, 25, 90);
+        const result = calculateCutoutResize(
+          rect,
+          'e',
+          cursor.x,
+          cursor.y,
+          1000,
+          1000,
+          'rectangle',
+          90,
+          true,
+          false,
+          (v: number) => Math.round(v)
+        );
+        expect(result.width).toBe(26);
+        expect(result.depth).toBe(13);
+      });
     });
 
     describe('alt-constrain (resize from center)', () => {
