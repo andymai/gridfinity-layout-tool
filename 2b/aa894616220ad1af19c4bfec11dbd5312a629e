@@ -1,0 +1,171 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.tsx
+  s_be889b4b0a110f::t_e711245d0fd958 25-28,32
+  s_be889b4b0a110f::t_576d4650b809cc 4-5,11,31,36-37
+  s_be889b4b0a110f::t_d008f6e403e08c 6-7,12,14-15,29,39-54
+  s_3c59e95a981c35::t_0d3ce34c88519a 55
+src/i18n/locales/zh-CN.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1222-1223
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
+  s_be889b4b0a110f::t_78dd0ce86beeb4 95,115-116,118
+  s_be889b4b0a110f::t_a3bb56d6c28091 388
+src/i18n/locales/nb.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/panel/CutoutsSection/geometry.ts
+  s_be889b4b0a110f::t_86f5864d4d261b 7-8,48-53,56-58,60
+  s_be889b4b0a110f::t_3b2d7c1d05a538 54-55
+  s_be889b4b0a110f::t_c40820f552f8d6 59,61
+src/i18n/locales/fr.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/i18n/locales/ja.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1222-1223
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
+  s_be889b4b0a110f::t_3b47fb4fa4d5fa 61-62,86-87,108-109,132-133,135,143-152,246-247
+  s_be889b4b0a110f::t_78dd0ce86beeb4 69,116,230,250
+  s_be889b4b0a110f::t_86b4e3e3da7952 266-273,293-303
+  s_be889b4b0a110f::t_7c5e70ca66be09 173-182
+src/i18n/locales/uk.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1294-1295
+src/i18n/locales/de.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/CutoutWorkspace/CutoutBoardSettings.test.tsx
+  s_be889b4b0a110f::t_6eccb1d8c26df8 45
+src/i18n/locales/en.ts
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 3727-3729
+src/features/bin-designer/components/panel/CutoutsSection/geometryAlignment.ts
+  s_be889b4b0a110f::t_86f5864d4d261b 2-4
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.test.tsx
+  s_be889b4b0a110f::t_060460eebc05cb 246-247
+  s_be889b4b0a110f::t_6eccb1d8c26df8 27-30,199,213,215,228-229,234-245
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_be889b4b0a110f::t_78dd0ce86beeb4 153,204,403
+  s_be889b4b0a110f::t_7263c23aa52253 152
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_be889b4b0a110f::t_78dd0ce86beeb4 520,940
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
+  s_be889b4b0a110f::t_c753dfa42adebf 5-6,11-13,21,27-34,56-57,71-74,83,87-89,94-95,108-109
+  s_be889b4b0a110f::t_4502f89604a894 84-86,112-113
+  s_be889b4b0a110f::t_097875d0b9e731 19-20,22,42-45,90,96-107,156-159
+  s_be889b4b0a110f::t_f3e9f93d8c96ac 91-93
+src/features/bin-designer/components/panel/CutoutsSection/CutoutEditor.tsx
+  s_be889b4b0a110f::t_78dd0ce86beeb4 76,184
+src/i18n/locales/nl.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/i18n/locales/ka.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 3004-3005
+src/features/bin-designer/components/panel/CutoutsSection/handlers/types.ts
+  s_be889b4b0a110f::t_7c82f95eefd206 51
+  s_be889b4b0a110f::t_60c4221af93d4d 24-25,46-48,49-50
+src/i18n/locales/pl.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1294-1295
+src/features/bin-designer/components/panel/CutoutsSection/CutoutShapeToolbar.tsx
+  s_be889b4b0a110f::t_1a35f6b80060d9 11,464-465,476-480
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutEditor.ts
+  s_be889b4b0a110f::t_78dd0ce86beeb4 165,537
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_93bfbec410a8dc 65-66
+  s_be889b4b0a110f::t_5806eb25160e1c 67
+  s_be889b4b0a110f::t_cc8e70676f980c 69
+  s_be889b4b0a110f::t_d22de58756eca8 70
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
+  s_be889b4b0a110f::t_0241b59e417d35 1-4,6-8,10-59,75-77,81-84
+  s_be889b4b0a110f::t_28a18cc8523461 78-80
+  s_be889b4b0a110f::t_a2ed5c26ba904e 64,66-71
+  s_be889b4b0a110f::t_b08de18e1264a0 100-106
+  s_be889b4b0a110f::t_42899203cc0bc2 5,9,60-63,65,72-74,85-99
+  s_be889b4b0a110f::t_b7fbcf5f7be188 107
+src/i18n/locales/it.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspacePointer.ts
+  s_be889b4b0a110f::t_86b4e3e3da7952 206-212
+  s_be889b4b0a110f::t_4ec79090294f17 31-37
+src/features/bin-designer/components/panel/CutoutsSection/renderer/sceneContentTypes.ts
+  s_be889b4b0a110f::t_78dd0ce86beeb4 144
+  s_be889b4b0a110f::t_7263c23aa52253 143
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts
+  s_be889b4b0a110f::t_78dd0ce86beeb4 101,388,534
+  s_be889b4b0a110f::t_7263c23aa52253 100,381
+src/i18n/locales/ko.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1222-1223
+src/features/bin-designer/components/CutoutWorkspace/useCutoutWorkspacePointer.test.tsx
+  s_be889b4b0a110f::t_0d2e2fd3d7a0f7 109-146
+src/i18n/locales/pt-BR.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.test.ts
+  s_be889b4b0a110f::t_01bc4796e7dfaf 76-77,122-123
+  s_be889b4b0a110f::t_b9ac9108bddc3f 1-6,7,9-29,31-60,64-75,79-88,90-101,103-121,124-146
+  s_be889b4b0a110f::t_0924a595e923bc 61-63
+  s_be889b4b0a110f::t_4502f89604a894 78,89,102
+  s_be889b4b0a110f::t_4e1901ca36bd9b 8,30
+src/features/bin-designer/components/CutoutWorkspace/CutoutBoardSettings.tsx
+  s_be889b4b0a110f::t_1a35f6b80060d9 7,52-53
+src/features/bin-designer/components/panel/CutoutsSection/alignmentSnap.ts
+  s_be889b4b0a110f::t_7811bd029896ac 1-8,10-15,17-23,26,27-30,31-60,75-82,85-90,93-98,104-107,109-110,126-130,134,137-138,140,143,145-151
+  s_be889b4b0a110f::t_4502f89604a894 91-92,99-103
+  s_be889b4b0a110f::t_3f0f80bca50774 61-74,83-84,108,113,131-133,135-136,141-142,152-156,158-163
+  s_be889b4b0a110f::t_311ad70d750222 114-125
+  s_be889b4b0a110f::t_c40820f552f8d6 9,16,24-25,111-112,139,144,157
+src/i18n/locales/sv.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
+  s_be889b4b0a110f::t_e711245d0fd958 1,3-8,12-14,18,20-34,36-48,49,51-76,95-96,101-107,112-131,133,148-153,177-185
+  s_be889b4b0a110f::t_91fb84795c634e 176
+  s_be889b4b0a110f::t_bdb52b480487ea 169-170
+  s_be889b4b0a110f::t_4e1901ca36bd9b 2,9,11,15-17,19,35,50,80-83,87-94,97-100,108-111,132,134-143,147,154-168,171-175
+  s_be889b4b0a110f::t_a2ed5c26ba904e 10,77-79,84-86,144-146
+src/i18n/locales/cs.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1270-1271
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
+  s_be889b4b0a110f::t_fdfb00467dc9a0 563
+  s_be889b4b0a110f::t_f7082df3f20623 9-15,76-77,127-128,156-157,185-186,213-214,218-220,248-249,253-255,277-278,307-308,382-383,407-408,439-440
+  s_be889b4b0a110f::t_20b91988d54e69 454-534,559-562,564-574
+  s_be889b4b0a110f::t_0924a595e923bc 535-558
+  s_be889b4b0a110f::t_8307d9e27ec9e8 4
+  s_be889b4b0a110f::t_42899203cc0bc2 575-620
+  s_be889b4b0a110f::t_5aa27bb0f39d35 79-84,217,252
+src/i18n/locales/es.json
+  s_be889b4b0a110f::t_b455ab3ba9cc2e 1246-1247
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_17eb88a9db32ca 5-6,10-18,21-28,46-47,68-86,90-91,103-104,108-109,121-125,126,132-141
+  s_be889b4b0a110f::t_51ecb72c8855f8 127-131
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  s_be889b4b0a110f::t_7ffa10d1fb4abe 229
+  s_be889b4b0a110f::t_e174edf37d1db2 6-12,45,54,61-62,91-92,125-126,136-137,138-145,146-228
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
+  s_be889b4b0a110f::t_5dad4445edc6d2 86-87
+  s_be889b4b0a110f::t_4c7e9023318d10 1-85,88-116
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
+  s_be889b4b0a110f::t_379c12bfe972c8 1-165
+src/features/whats-new/latest.ts
+  s_be889b4b0a110f::t_d22de58756eca8 17
+src/features/whats-new/entries.ts
+  s_be889b4b0a110f::t_77d8e0198c35dd 16
+  s_be889b4b0a110f::t_d22de58756eca8 17-25
+apps/docs/reference/shortcuts.md
+  s_be889b4b0a110f::t_232d63c3670453 187
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SmartGuides3D.test.tsx
+  s_be889b4b0a110f::t_118ce2f38fb9d6 1-4,6-20,23-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2baa894616220ad1af19c4bfec11dbd5312a629e",
+  "prompts": {},
+  "sessions": {
+    "s_3c59e95a981c35": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87706eda-7f4c-4ea0-a363-e2f39753aa3e",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
