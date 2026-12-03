@@ -266,4 +266,36 @@ describe('handleResizeMove on a turned shape', () => {
     expect(far.x).toBeCloseTo(anchor.x, 9);
     expect(far.y).toBeCloseTo(anchor.y, 9);
   });
+
+  it('stops a turned path by its outline, which reaches the wall later than its box', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const box: StartRect = { x: 10, y: 10, width: 20, depth: 20 };
+    const diamond = makeCutout({
+      ...box,
+      rotation: 45,
+      shape: 'path',
+      path: [corner(20, 10), corner(30, 20), corner(20, 30), corner(10, 20)],
+    });
+    const widthFor = (cutout: Cutout): number => {
+      const setters = makeSetters();
+      handleResizeMove(
+        makeMode(box, 'e'),
+        { mmX: 200, mmY: -180 },
+        [cutout],
+        { ...bounds, binWidth: 40, binDepth: 40 },
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP
+      );
+      return setters.preview?.get('c-1')?.width ?? NaN;
+    };
+    expect(widthFor(diamond)).toBeGreaterThan(widthFor({ ...diamond, shape: 'rectangle' }) + 1);
+  });
 });

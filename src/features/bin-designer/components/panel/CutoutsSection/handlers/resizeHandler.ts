@@ -98,7 +98,8 @@ export function handleResizeMove(
     // A turned shape's stored box is not where it shows, so its size snaps
     // inside the resize, which keeps the far edge still and the outline in
     // the bin.
-    upright ? undefined : snap
+    upright ? undefined : snap,
+    cutout.path
   );
 
   // Snap x/y first, then constrain w/d to fit — otherwise snappedW > binWidth

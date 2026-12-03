@@ -10,7 +10,7 @@
  * `constrainGroupDrag` is the simpler multi-cutout drag clamp.
  */
 
-import type { Cutout, CutoutShape } from '@/features/bin-designer/types';
+import type { Cutout, CutoutShape, PathPoint } from '@/features/bin-designer/types';
 import type { ResizeHandle } from './useCutoutInteraction';
 import {
   clampToBoardAxis,
@@ -18,6 +18,7 @@ import {
   getRotatedBounds,
   rotatePoint,
 } from './geometryCore';
+import { scalePathPoints, translatePathPoints } from '../../../utils/pathTransforms';
 
 /** Minimum cutout dimension in mm */
 export const MIN_CUTOUT_SIZE = 2;
@@ -50,7 +51,8 @@ export function calculateCutoutResize(
   rotation: number = 0,
   shiftConstrain: boolean = false,
   altConstrain: boolean = false,
-  snapSize?: (mm: number) => number
+  snapSize?: (mm: number) => number,
+  path?: readonly PathPoint[]
 ): { x: number; y: number; width: number; depth: number } {
   // The editor draws a turn clockwise-positive, `rotatePoint(…, -rotation)`
   // from the shape's own frame, so the cursor goes back by `+rotation`.
@@ -169,8 +171,31 @@ export function calculateCutoutResize(
       const centre = rotatePoint(lx + w / 2, ly + d / 2, cx, cy, -rotation);
       return { x: centre.x - w / 2, y: centre.y - d / 2, width: w, depth: d };
     };
+    // A path is measured by its outline, which a resize scales with its box.
+    const outlineBounds = (box: StartRect) => {
+      const points =
+        path && path.length > 0 && start.width > 0 && start.depth > 0
+          ? translatePathPoints(
+              scalePathPoints(
+                path,
+                box.width / start.width,
+                box.depth / start.depth,
+                start.x,
+                start.y
+              ),
+              box.x - start.x,
+              box.y - start.y
+            )
+          : undefined;
+      return getRotatedBounds({
+        ...box,
+        rotation,
+        shape,
+        ...(points ? { path: points } : {}),
+      } as Cutout);
+    };
     const inBin = (box: StartRect): boolean => {
-      const b = getRotatedBounds({ ...box, rotation, shape } as Cutout);
+      const b = outlineBounds(box);
       return (
         b.minX >= -FIT_EPS_MM &&
         b.minY >= -FIT_EPS_MM &&
@@ -180,7 +205,7 @@ export function calculateCutoutResize(
     };
     const target = place(width, depth);
     if (inBin(target) || !inBin(start))
-      return shiftIntoBin(target, rotation, shape, binWidth, binDepth);
+      return shiftIntoBin(target, outlineBounds(target), binWidth, binDepth);
     // The far edge holds, so a wall stops the growth rather than pushing the
     // shape off it; both sides stop together, which keeps Shift's ratio.
     let lo = 0;
@@ -200,28 +225,16 @@ export function calculateCutoutResize(
     );
   }
 
-  // For rotated shapes, ensure the rotated AABB fits in bin
-  if (rotation !== 0) {
-    const testCutout = { x, y, width, depth, rotation, shape } as Cutout;
-    const rBounds = getRotatedBounds(testCutout);
-    // Shift to keep within bounds
-    if (rBounds.minX < 0) x -= rBounds.minX;
-    if (rBounds.minY < 0) y -= rBounds.minY;
-    if (rBounds.maxX > binWidth) x -= rBounds.maxX - binWidth;
-    if (rBounds.maxY > binDepth) y -= rBounds.maxY - binDepth;
-  } else {
-    // Simple axis-aligned clamping
-    if (x < 0) {
-      width += x;
-      x = 0;
-    }
-    if (y < 0) {
-      depth += y;
-      y = 0;
-    }
-    if (x + width > binWidth) width = binWidth - x;
-    if (y + depth > binDepth) depth = binDepth - y;
+  if (x < 0) {
+    width += x;
+    x = 0;
   }
+  if (y < 0) {
+    depth += y;
+    y = 0;
+  }
+  if (x + width > binWidth) width = binWidth - x;
+  if (y + depth > binDepth) depth = binDepth - y;
 
   width = Math.max(MIN_CUTOUT_SIZE, width);
   depth = Math.max(MIN_CUTOUT_SIZE, depth);
@@ -229,16 +242,14 @@ export function calculateCutoutResize(
   return { x, y, width, depth };
 }
 
-/** Slide a turned box whose outline crosses a wall back inside the bin. */
+/** Slide a turned box whose outline (bounded by `b`) crosses a wall back inside the bin. */
 function shiftIntoBin(
   box: StartRect,
-  rotation: number,
-  shape: CutoutShape,
+  b: ReturnType<typeof getRotatedBounds>,
   binWidth: number,
   binDepth: number
 ): StartRect {
   let { x, y } = box;
-  const b = getRotatedBounds({ ...box, rotation, shape } as Cutout);
   if (b.minX < 0) x -= b.minX;
   if (b.minY < 0) y -= b.minY;
   if (b.maxX > binWidth) x -= b.maxX - binWidth;

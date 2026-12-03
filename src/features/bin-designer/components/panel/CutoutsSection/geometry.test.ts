@@ -26,6 +26,7 @@ import {
 } from './geometry';
 import { rectFitsInMask, cutoutFitsInMask } from './maskFit';
 import { translateCutoutPreview } from './cutoutHelpers';
+import { mergeCutoutUpdate } from '../../../store/slices/cutoutSliceHelpers';
 import { getCutoutOutline } from './cutoutOutline';
 import { pointsBounds } from '@/shared/utils/pointsBounds';
 import type { CellMask } from '@/shared/utils/cellMask';
@@ -331,6 +332,42 @@ describe('geometry', () => {
         const still = cornerOf(result, 30, 0, 0);
         expect(still.x).toBeCloseTo(anchor.x, 6);
         expect(still.y).toBeCloseTo(anchor.y, 6);
+      });
+
+      it('lets a turned path grow until its outline, not its box, meets the wall', () => {
+        // A diamond turned 45 degrees is an upright square half as wide as its turned box.
+        const diamond = pathCutout(
+          [
+            [20, 10],
+            [30, 20],
+            [20, 30],
+            [10, 20],
+          ],
+          45
+        );
+        const box = { x: diamond.x, y: diamond.y, width: diamond.width, depth: diamond.depth };
+        const anchor = cornerOf(box, 45, 0, 0);
+        const cursor = turn(anchor.x + 200, anchor.y, anchor.x, anchor.y, 45);
+        const result = calculateCutoutResize(
+          box,
+          'e',
+          cursor.x,
+          cursor.y,
+          40,
+          40,
+          'path',
+          45,
+          false,
+          false,
+          undefined,
+          diamond.path
+        );
+        const grown = mergeCutoutUpdate(diamond, result);
+        const outline = getRotatedBounds(grown);
+        expect(Math.max(outline.maxX, outline.maxY)).toBeCloseTo(40, 6);
+        expect(Math.min(outline.minX, outline.minY)).toBeGreaterThanOrEqual(-1e-6);
+        const asBox = getRotatedBounds({ ...grown, shape: 'rectangle' });
+        expect(Math.max(asBox.maxX, asBox.maxY)).toBeGreaterThan(40);
       });
 
       it('keeps the Shift ratio when it snaps the size', () => {
