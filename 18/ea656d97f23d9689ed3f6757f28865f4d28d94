@@ -1,0 +1,53 @@
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_2915d708596052::t_70cf52de3f5a75 436,466
+  s_2915d708596052::t_9f1f650a080797 428-432,437,447-453
+  s_2915d708596052::t_51c03ba4fc65c8 269,288-290,293,296-302,324-341,353-358,360-361,840,843,847,850
+  s_2915d708596052::t_84a94ad3924951 59-60,419-427,434-435,438-441,443,445-446,455-461,463-465,467-470,514-515
+  s_2915d708596052::t_751604afc514bf 433,442,444,454,462,512-513,1434-1451,1453-1477
+  s_2915d708596052::t_c6e80bcbad7153 516
+src/shared/generation/meshPersistence.ts
+  s_2915d708596052::t_bcb6550a1970b2 99-100,177
+src/features/generation/worker/generators/scenarios/cutoutLean.ts
+  s_2915d708596052::t_bab0ab19a58d5e 3-4,141-153,167-168,177-178,183-186,191-195,197-202,213-224,227-238,240-251,253-265,438,440-444,447-448,451,453-454,457,459-460,484,493-494
+  s_2915d708596052::t_f35654a26b39a0 187-190,196,203-210,226,239,252,445-446
+  s_2915d708596052::t_d0b4523428e789 395,409-417,419-426,435
+  s_2915d708596052::t_3049a30aa0d923 407,431
+  s_2915d708596052::t_c07f9ece8f177a 418
+  s_2915d708596052::t_ac07f5cadffbe0 436-437,439,449-450,452,455-456,458,461-483,485-492,495
+  s_2915d708596052::t_b5c6f7038a4ea1 7,135-140,154-166,169-176,179-182,211-212,225,406,408,427-430,432-434
+src/shared/utils/leanedOpening.ts
+  s_2915d708596052::t_087a6f67d282c1 8,20-21,48,59,75,91-100,109,136-158,160
+  s_2915d708596052::t_c4a151797c485a 159,161
+src/features/generation/worker/generators/cutoutNestedChamfer.kernel.test.ts
+  s_2915d708596052::t_61837a7f268287 339-340,346-348
+src/features/generation/worker/generators/cutoutLeanedEntry.ts
+  s_2915d708596052::t_471227014eb585 1-23,30-45,48-61,64,66,68-75,80,89-92,94-103
+  s_2915d708596052::t_5885c8f4822156 46-47
+  s_2915d708596052::t_b8b42bd7a47fd7 24-29,62-63,67,78,81,83-88
+  s_2915d708596052::t_00cc8f616aa764 65,76-77,79,82
+  s_2915d708596052::t_5a9288b7a55cf8 93
+src/shared/utils/leanedOpening.test.ts
+  s_2915d708596052::t_90d85e438c7597 62,64-98
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
+  s_2915d708596052::t_9b5e6240f80d3b 3-12,17,19
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
+  s_2915d708596052::t_d2839221766d5a 3
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_2915d708596052::t_97e6cc6e0f8ea4 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "18ea656d97f23d9689ed3f6757f28865f4d28d94",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
