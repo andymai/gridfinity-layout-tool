@@ -56,6 +56,8 @@ import {
 } from '@/shared/utils/cutoutOpenSides';
 import type { OpenSideChannel } from '@/shared/utils/cutoutOpenSides';
 import { buildCradlePrism, buildCradleRun } from './cutoutCradleTool';
+import { buildLeanedEntryTool } from './cutoutLeanedEntry';
+import type { LeanedEntrySections } from './cutoutLeanedEntry';
 import { LIP_HEIGHT, CUT_RIM_CLEARANCE, COPLANAR_MARGIN } from './generatorConstants';
 import { isCutoutEngraveMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import {
@@ -69,7 +71,7 @@ import {
   slotCornerRadius,
   clampPolygonSides,
 } from '@/shared/utils/cutoutPolygon';
-import { trapezoidCorners, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
+import { trapezoidBox, trapezoidCorners, trapezoidOutline } from '@/shared/utils/cutoutTrapezoid';
 import type { TrapezoidCorner, TrapezoidSource } from '@/shared/utils/cutoutTrapezoid';
 import { expandCutoutArray, labelledInstances } from '@/shared/utils/cutoutArray';
 import {
@@ -264,9 +266,8 @@ function applyCutoutLean(shape: Shape3D, leanDeg: number, mouthZ: number): Shape
  * rim). `rimReach` is how far the rim reaches along local Y, the axis a lean
  * tips it about.
  */
-interface EntrySections {
+interface EntrySections extends LeanedEntrySections {
   readonly at: (fraction: number, z: number) => Sketch;
-  readonly rimReach: number;
 }
 
 /**
@@ -284,15 +285,22 @@ function profileSections(
   },
   flare: number
 ): EntrySections {
-  const profile = (grow: number, z: number): Sketch =>
-    cutoutProfileDrawing({
+  const outline = (fraction: number, yScale = 1): Drawing => {
+    const grow = fraction * flare;
+    return cutoutProfileDrawing({
       shape: p.shape,
       w: p.w + 2 * grow,
-      d: p.d + 2 * grow,
+      d: p.d + 2 * grow * yScale,
       cornerRadius: p.cornerRadius + grow,
       sides: p.sides,
-    }).sketchOnPlane('XY', z) as Sketch;
-  return { at: (fraction, z) => profile(fraction * flare, z), rimReach: p.d / 2 + flare };
+    });
+  };
+  return {
+    outline,
+    at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
+    rimReach: p.d / 2 + flare,
+    rimHalfWidth: p.w / 2 + flare,
+  };
 }
 
 /** A trapezoid's outline: straight edges, with a true arc at each rounded corner. */
@@ -314,6 +322,23 @@ function trapezoidCornersOrThrow(cutout: TrapezoidSource, grow: number): Trapezo
   return corners;
 }
 
+function scaleCornerGrowth(
+  wall: readonly TrapezoidCorner[],
+  grown: readonly TrapezoidCorner[],
+  yScale: number
+): TrapezoidCorner[] {
+  const move = (from: { x: number; y: number }, to: { x: number; y: number }) => ({
+    x: to.x,
+    y: from.y + (to.y - from.y) * yScale,
+  });
+  return grown.map((corner, i) => ({
+    ...corner,
+    centre: move(wall[i].centre, corner.centre),
+    from: move(wall[i].from, corner.from),
+    to: move(wall[i].to, corner.to),
+  }));
+}
+
 /**
  * A trapezoid's entry-edge outlines. Its clearance is across, like a
  * circle's, so the wall's edges sit half of it out; the rim's sit `flare`
@@ -325,13 +350,17 @@ function trapezoidSections(
   flare: number
 ): EntrySections {
   const wall = clearance / 2;
+  const outline = (fraction: number, yScale = 1): Drawing => {
+    const grown = trapezoidCornersOrThrow(cutout, wall + fraction * flare);
+    return trapezoidDrawing(
+      yScale === 1 ? grown : scaleCornerGrowth(trapezoidCornersOrThrow(cutout, wall), grown, yScale)
+    );
+  };
   return {
-    at: (fraction, z) =>
-      trapezoidDrawing(trapezoidCornersOrThrow(cutout, wall + fraction * flare)).sketchOnPlane(
-        'XY',
-        z
-      ) as Sketch,
+    outline,
+    at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
     rimReach: cutout.depth / 2 + wall + flare,
+    rimHalfWidth: trapezoidBox(cutout, wall + flare).width / 2,
   };
 }
 
@@ -388,6 +417,57 @@ function buildChamferedCutoutShape(p: {
   );
 }
 
+/**
+ * A leaned pocket's tool with its entry edge on the surface (see
+ * {@link buildLeanedEntryTool}), in the tool frame, before it leans. Null when
+ * the pocket does not lean, has islands (their own edge is still cut square to
+ * the axis), or the loft cannot be built: the caller then cuts the edge square
+ * to the axis.
+ */
+function buildLeanedChamferedShape(
+  cutout: Parameters<typeof buildUnrotatedCutoutShape>[0],
+  fit: {
+    readonly clearance: number;
+    readonly w: number;
+    readonly d: number;
+    readonly chamfer: number;
+  }
+): Shape3D | null {
+  const leanDeg = resolveCutoutLeanDeg(cutout);
+  if (leanDeg === 0) return null;
+  const { clearance, w, d, chamfer } = fit;
+  try {
+    let sections: LeanedEntrySections | null;
+    if (cutout.shape === 'path') {
+      if (pathHoleCuts(cutout, clearance, chamfer).length > 0) return null;
+      sections = pathSections(cutout, chamfer, clearance, chamfer);
+    } else if (cutout.shape === 'trapezoid') {
+      sections = trapezoidSections(cutout, clearance, chamfer);
+    } else {
+      sections = profileSections(
+        {
+          shape: cutout.shape,
+          w,
+          d,
+          cornerRadius: cutout.cornerRadius,
+          sides: cutout.sides,
+        },
+        chamfer
+      );
+    }
+    if (!sections) return null;
+    return buildLeanedEntryTool({
+      sections,
+      leanDeg,
+      cutDepth: cutout.cutDepth,
+      flare: chamfer,
+      profile: cutoutEntryProfile(cutout),
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** Create an extruded cutout shape centered at origin, **without rotation**.
  *  Splitting out rotation lets callers apply axis-aware fillets in the
  *  cutout's canonical local frame (W along X, D along Y) before rotating.
@@ -428,6 +508,11 @@ function buildUnrotatedCutoutShape(
     2 * rimReach(cutout, clearance, chamfer, d)
   );
   const fullDepth = cutout.cutDepth + topExt;
+
+  if (chamfer > MIN_LOFTED_CHAMFER && !sunk) {
+    const leaned = buildLeanedChamferedShape(cutout, { clearance, w, d, chamfer });
+    if (leaned) return leaned;
+  }
 
   if (chamfer > MIN_LOFTED_CHAMFER) {
     if (cutout.shape === 'path') {
@@ -751,19 +836,25 @@ function entrySections(cut: PathCutoutSections, chamfer: number, flare: number):
           y: p.y + (cut.rim[i].y - p.y) * t,
         }));
   let rimReach = 0;
-  for (const q of rim) rimReach = Math.max(rimReach, Math.abs(q.y));
-  const between = (fraction: number): readonly Pt[] =>
+  let rimHalfWidth = 0;
+  for (const q of rim) {
+    rimReach = Math.max(rimReach, Math.abs(q.y));
+    rimHalfWidth = Math.max(rimHalfWidth, Math.abs(q.x));
+  }
+  const between = (fraction: number, yScale = 1): readonly Pt[] =>
     fraction <= 0
       ? base
-      : fraction >= 1
+      : fraction >= 1 && yScale === 1
         ? rim
         : base.map((p, i) => ({
             x: p.x + (rim[i].x - p.x) * fraction,
-            y: p.y + (rim[i].y - p.y) * fraction,
+            y: p.y + (rim[i].y - p.y) * fraction * yScale,
           }));
   return {
+    outline: (fraction, yScale = 1) => pathWire(between(fraction, yScale)),
     at: (fraction, z) => pathWire(between(fraction)).sketchOnPlane('XY', z) as Sketch,
     rimReach,
+    rimHalfWidth,
   };
 }
 
@@ -1345,30 +1436,49 @@ function buildNestedEntryFlare(
         : profileSections({ ...pocket, w, d }, flare);
   if (!sections) return null;
 
-  // A leaned rim is square to the axis, so its low side dips below the mouth
-  // and the rim has to carry on further for all of it to clear `rise`.
-  const tilt = (lean * Math.PI) / 180;
-  const mouthZ = pocket.cutDepth - floorDepth / Math.cos(tilt);
-  const carry = (rise + sections.rimReach * Math.abs(Math.sin(tilt))) / Math.cos(tilt);
-  const topZ = Math.min(
-    mouthZ + carry,
-    pocket.cutDepth + leanTopExtension(lean, 2 * sections.rimReach)
-  );
-  let shape: Shape3D;
-  try {
-    shape = loftEntry(sections, mouthZ, flare, topZ, cutoutEntryProfile(pocket));
-  } catch {
-    return null;
+  const islands = pocket.shape === 'path' ? pathHoleCuts(pocket, clearance, chamfer) : [];
+  let shape: Shape3D | null = null;
+  if (lean !== 0 && islands.length === 0) {
+    try {
+      shape = buildLeanedEntryTool({
+        sections,
+        leanDeg: lean,
+        cutDepth: pocket.cutDepth,
+        flare,
+        openingDepth: floorDepth,
+        carry: rise,
+        bandOnly: true,
+        profile: cutoutEntryProfile(pocket),
+      });
+    } catch {
+      shape = null;
+    }
   }
-  // This flare cuts on its own, so it has to leave the pocket's islands standing too.
-  if (pocket.shape === 'path') {
-    shape = withIslands(shape, pathHoleCuts(pocket, clearance, chamfer), {
-      chamfer,
-      flare,
-      mouthZ,
-      topZ,
-      profile: cutoutEntryProfile(pocket),
-    });
+  if (!shape) {
+    // A leaned rim is square to the axis, so its low side dips below the mouth
+    // and the rim has to carry on further for all of it to clear `rise`.
+    const tilt = (lean * Math.PI) / 180;
+    const mouthZ = pocket.cutDepth - floorDepth / Math.cos(tilt);
+    const carry = (rise + sections.rimReach * Math.abs(Math.sin(tilt))) / Math.cos(tilt);
+    const topZ = Math.min(
+      mouthZ + carry,
+      pocket.cutDepth + leanTopExtension(lean, 2 * sections.rimReach)
+    );
+    try {
+      shape = loftEntry(sections, mouthZ, flare, topZ, cutoutEntryProfile(pocket));
+    } catch {
+      return null;
+    }
+    // This flare cuts on its own, so it has to leave the pocket's islands standing too.
+    if (pocket.shape === 'path') {
+      shape = withIslands(shape, islands, {
+        chamfer,
+        flare,
+        mouthZ,
+        topZ,
+        profile: cutoutEntryProfile(pocket),
+      });
+    }
   }
   shape = applyCutoutLean(shape, lean, pocket.cutDepth);
   if (pocket.rotation !== 0) {
