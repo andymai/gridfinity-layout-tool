@@ -1,0 +1,34 @@
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_2915d708596052::t_50c712bdddb8a4 7,151-155,182,221-255
+src/features/baseplate/utils/connectorKeys.ts
+  s_2915d708596052::t_0491a7e854f07f 89-104
+apps/docs/baseplates/splitting.md
+  s_2915d708596052::t_776f65d74f09b8 84
+src/shared/generation/meshPersistence.ts
+  s_2915d708596052::t_50c712bdddb8a4 92
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_2915d708596052::t_0491a7e854f07f 61,187-189,191-195,205
+src/features/generation/worker/generators/baseplateCenterSeamConnector.test.ts
+  s_2915d708596052::t_50c712bdddb8a4 84-85,88
+src/features/baseplate/utils/connectorKeys.test.ts
+  s_2915d708596052::t_74490348d05120 2-7,360-388
+  s_2915d708596052::t_fb2be7bbadc935 389
+src/features/generation/worker/generators/baseplateConnectors.seamLength.test.ts
+  s_2915d708596052::t_50c712bdddb8a4 84-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aa243bce626762ef27bca8821a44b048f63f7b63",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
