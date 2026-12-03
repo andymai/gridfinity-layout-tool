@@ -1,0 +1,35 @@
+src/features/generation/worker/generators/scenarios/interiorFilletScoops.ts
+  s_1656c38c3f3630::t_ae10f20b0da9c2 140-141,148
+src/shared/utils/scoopCalculations.ts
+  s_1656c38c3f3630::t_a9d12748ce4d1a 241,286-288
+src/features/generation/worker/generators/scoopRampPlan.test.ts
+  s_1656c38c3f3630::t_563a8a7c57f366 31-45
+apps/docs/designer/getting-things-out.md
+  s_1656c38c3f3630::t_9b3ecd86a01012 41
+src/features/bin-designer/components/panel/ScoopSection/useScoopSection.ts
+  s_1656c38c3f3630::t_484664b12fb364 118
+src/shared/utils/scoopCalculations.test.ts
+  s_1656c38c3f3630::t_fa7be3b914531d 32,40,47,59,64,69,78,85,92,97
+  s_1656c38c3f3630::t_9b3ecd86a01012 53,175,182
+  s_1656c38c3f3630::t_563a8a7c57f366 30-31,46,90
+src/features/generation/worker/generators/scoopRampPlan.ts
+  s_1656c38c3f3630::t_7fafba85279f8a 107
+src/shared/generation/meshPersistence.ts
+  s_1656c38c3f3630::t_9b3ecd86a01012 47-48,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9edce8f03b65be4d284a39c19d683d772fb81550",
+  "prompts": {},
+  "sessions": {
+    "s_1656c38c3f3630": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0dc82d0c-1a5c-423f-ad61-159b60d156ff",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
