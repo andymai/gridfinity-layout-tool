@@ -77,14 +77,15 @@ function dimensionGeometry(frame: DimensionFrame, id: number) {
   const autoHeight = calculateDividerHeight({ height: 'auto' }, wallHeight, stackingLip);
   const dividerH = resolveCompartmentDividerHeight(compartments.dividerHeight, autoHeight);
   const topZ = floorZ + dividerH;
-  const midZ = floorZ + dividerH / 2;
   // Seen from above, the height line is a point at the corner. The label
   // takes the row behind the width label, right of the depth label's
   // column; a narrow cavity has no room there, so it sits in front of
-  // the opening, clear of both labels inside.
+  // the opening, clear of both labels inside. It lies in the plane of the
+  // other two: lower down, it slides onto the width label as the camera
+  // tips toward the front.
   const heightLabelPos: Vec3 = narrow
-    ? [cx, yFront - LABEL_GAP, midZ]
-    : [xLeft + LABEL_GAP + FONT_SIZE, yFront + LABEL_GAP + LINE_STEP, midZ];
+    ? [cx, yFront - LABEL_GAP, topZ]
+    : [xLeft + LABEL_GAP + FONT_SIZE, yFront + LABEL_GAP + LINE_STEP, topZ];
 
   // All three measurement lines meet at the compartment's front-left-top
   // corner (the near corner from the default camera). Labels and end-caps sit
