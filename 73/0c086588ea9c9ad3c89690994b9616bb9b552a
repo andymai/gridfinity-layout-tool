@@ -1,0 +1,54 @@
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_6ab95d89990a9a 111
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.tsx
+  s_be889b4b0a110f::t_7da24630c6c6ca 1-61
+src/features/bin-designer/components/panel/CutoutsSection/renderer/sceneContentTypes.ts
+  s_be889b4b0a110f::t_38613d9539935a 63
+  s_be889b4b0a110f::t_f893218b0e77ae 64
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.ts
+  s_be889b4b0a110f::t_7c7b588642ba9e 52-54
+  s_be889b4b0a110f::t_c6f59cc2a02945 1-51,55-93
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.ts
+  s_be889b4b0a110f::t_7da24630c6c6ca 18-19,93
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SceneContent.tsx
+  s_be889b4b0a110f::t_7da24630c6c6ca 23,387
+  s_be889b4b0a110f::t_f893218b0e77ae 56
+src/features/bin-designer/components/panel/CutoutsSection/renderer/CutoutCanvas3D.tsx
+  s_be889b4b0a110f::t_f893218b0e77ae 77-78,170,364
+src/features/bin-designer/components/panel/CutoutsSection/renderer/constants.test.ts
+  s_be889b4b0a110f::t_1cdabe7aeec18f 44
+src/features/bin-designer/components/panel/CutoutsSection/renderer/SurfaceOpenings3D.test.tsx
+  s_be889b4b0a110f::t_1cdabe7aeec18f 1-14
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_be889b4b0a110f::t_b952eeda37d3d5 4-9,18,20-27,29,33,36-46,48-108,121
+  s_be889b4b0a110f::t_504ab36a4b04cc 13,28,31-32,34-35,47
+  s_be889b4b0a110f::t_38613d9539935a 30
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_be889b4b0a110f::t_f893218b0e77ae 179,906
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_be889b4b0a110f::t_407fed1980c1d1 189
+  s_be889b4b0a110f::t_5aec91654f1313 3-141,143-185,191-214
+  s_be889b4b0a110f::t_d403cfbaaac242 186-188,190
+  s_be889b4b0a110f::t_bbc0dc5ed982c3 142
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.test.ts
+  s_be889b4b0a110f::t_407fed1980c1d1 38-46,79,126-136
+  s_be889b4b0a110f::t_ee29c4ef8cabb0 1-37,47-78,80-125,137-138
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_6ab95d89990a9a 91-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "730c086588ea9c9ad3c89690994b9616bb9b552a",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
