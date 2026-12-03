@@ -1,0 +1,25 @@
+src/features/bin-designer/components/panel/CutoutsSection/geometryResize.ts
+  s_be889b4b0a110f::t_21f8aaecf49c0e 72-77
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  s_be889b4b0a110f::t_251e1f0fa80fed 449-472
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_f1bbb788d9c40c 58
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  s_be889b4b0a110f::t_ffeeba7dbed66d 335-336,341-344,364-365,369-372,382,399-410,413-414
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3de03a6d99a0b5f31067473624c6e3dbea6d8ac9",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
