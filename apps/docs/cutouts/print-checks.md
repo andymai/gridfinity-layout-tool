@@ -51,6 +51,8 @@ Select a warning to select its cutouts on the board. Two warnings come with a fi
 
 The checks skip cutouts that you drew to overlap, such as a cutout and its finger access.
 
+When the bin [keeps cutouts apart](./arranging#keep-cutouts-apart), the list also shows each cutout that is closer than the gap to another cutout or to a wall.
+
 ::: warning
 Look at the 3D preview when two cutouts lean toward each other. The checks measure at the top surface, so they don't see two cutouts that meet lower down.
 :::

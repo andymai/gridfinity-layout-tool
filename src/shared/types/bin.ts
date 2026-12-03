@@ -55,6 +55,7 @@ export type {
   CutoutDepthMode,
   CutoutEntryProfile,
   CutoutConfig,
+  CutoutSpacing,
   CutoutArrayConfig,
   CutoutScoopEdges,
   CutoutOpenSide,

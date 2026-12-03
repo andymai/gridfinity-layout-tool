@@ -19,7 +19,10 @@ import { AlignmentToolbar } from './AlignmentToolbar';
 import { CutoutContextMenu } from './CutoutContextMenu';
 import { CutoutEmptyState } from './CutoutEmptyState';
 import { showsEmptyBoardHint } from './cutoutSectionVisibility';
-import { CutoutFillControls } from '@/features/bin-designer/components/controls';
+import {
+  CutoutFillControls,
+  CutoutSpacingControls,
+} from '@/features/bin-designer/components/controls';
 import { useCutoutEditor } from './useCutoutEditor';
 import { groupDisplayNames } from './toolSets/toolSetName';
 import { CANVAS_WIDTH } from './useCutoutEditor';
@@ -129,6 +132,9 @@ export function CutoutEditor() {
       {/* Fill level: shared with the workspace inspector so the two agree */}
       <div className="rounded border border-stroke-subtle bg-surface-elevated p-3">
         <CutoutFillControls />
+      </div>
+      <div className="rounded border border-stroke-subtle bg-surface-elevated p-3">
+        <CutoutSpacingControls />
       </div>
 
       {/* Which level of the group tree the canvas below is working at. Renders

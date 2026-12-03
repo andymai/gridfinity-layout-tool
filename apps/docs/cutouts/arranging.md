@@ -12,6 +12,9 @@ sources:
   - src/features/bin-designer/components/CutoutWorkspace/BinSizeSection.tsx
   - src/features/bin-designer/components/panel/CutoutsSection/CutoutArrayControls.tsx
   - src/features/bin-designer/components/panel/CutoutsSection/autoArrange.ts
+  - src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  - src/features/bin-designer/components/panel/CutoutsSection/CutoutSpacingChoice.tsx
+  - src/features/bin-designer/components/controls/CutoutSpacingControls/CutoutSpacingControls.tsx
   - src/features/bin-designer/utils/cutoutHierarchy.ts
   - src/features/bin-designer/components/panel/CutoutsSection/handlers/rulerHandler.ts
   - src/features/bin-designer/components/panel/CutoutsSection/cutoutSectionVisibility.ts
@@ -127,6 +130,27 @@ Traced a pile of tools at odd angles? Auto-arrange packs them neatly.
 <Screenshot id="cutouts-arranging-auto-arrange" alt="Pressing Ctrl A selects four tools that lie at odd angles. In the toolbar, Auto-arrange opens a box with Gap, Stagger rows and Turn shapes to fit. Clicking Auto-arrange in the box packs the tools square and tight." spec="Cut editor at 1440 x 570, 4x2 bin, two rectangles and two slots at different angles. Press Ctrl+A, click Auto-arrange in the toolbar, then Auto-arrange in its box. End on the packed board." />
 
 <Ui k="binDesigner.cutouts.turnToFit" /> is on at the start. It turns each shape to take the least room, so a tool traced at an angle lies square. Groups move as one and keep their angle.
+
+## Keep cutouts apart
+
+Want a firm wall of plastic between each pocket and the next? Give the bin a keep-apart gap.
+
+1. Click an empty part of the board to clear the selection.
+2. Under <Ui k="binDesigner.cutouts.section.spacing" />, turn on <Ui k="binDesigner.cutouts.keepApart" />.
+3. Set the <Ui k="binDesigner.cutouts.spacingGap" />. It starts at 1.2 mm.
+4. Under <Ui k="binDesigner.cutouts.spacingMeasureFrom" />, pick <Ui k="binDesigner.cutouts.spacingFeatureEdge" /> to measure from the outer edge of the entry chamfer or round. Pick <Ui k="binDesigner.cutouts.spacingHoleEdge" /> to measure from the hole, clearance included.
+
+The [pocket checks](./print-checks#pocket-checks) then show each cutout that is closer than the gap to another cutout or to a wall. A negative gap lets cutouts overlap by that much, and reach that far past the wall line.
+
+To set one cutout on its own, select it and open <Ui k="binDesigner.cutouts.section.spacing" /> in its properties:
+
+| Choice                                           | What it does                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------- |
+| <Ui k="binDesigner.cutouts.spacingBinDefault" /> | The cutout follows the bin setting.                            |
+| <Ui k="binDesigner.cutouts.spacingKeepApart" />  | The cutout keeps apart, also when the bin setting is off.      |
+| <Ui k="binDesigner.cutouts.spacingCanOverlap" /> | The cutout can sit close to any other cutout and to the walls. |
+
+Cutouts in one group never limit each other, so a finger access cut stays at its pocket. The copies of one repeat never limit each other, and the gap never applies to text.
 
 ## Bring back a cutout that is off the board
 

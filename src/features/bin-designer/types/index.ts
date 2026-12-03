@@ -237,6 +237,8 @@ export type {
   CutoutToggleProperties,
   CutoutConfig,
   CutoutFillReference,
+  CutoutSpacing,
+  CutoutSpacingEdge,
   Cutout,
   CutoutColorScope,
   CutoutDepthMode,
@@ -253,6 +255,11 @@ export type {
 } from './cutout';
 export {
   CUTOUT_FILL_REFERENCES,
+  CUTOUT_SPACING_EDGES,
+  DEFAULT_CUTOUT_GAP_MM,
+  DEFAULT_CUTOUT_SPACING,
+  MIN_CUTOUT_GAP_MM,
+  MAX_CUTOUT_GAP_MM,
   CUTOUT_DEPTH_MODES,
   CUTOUT_ENTRY_PROFILES,
   CUTOUT_FINGER_BOTTOMS,

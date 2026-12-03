@@ -19,6 +19,23 @@ const MIN_OPEN_SIDE_WIDTH_MM = 1;
 
 export const VALID_CUTOUT_FILL_REFERENCES = ['rim', 'floor'] as const;
 
+/** Cross-boundary contract: MUST match `CUTOUT_SPACING_EDGES`. */
+export const VALID_CUTOUT_SPACING_EDGES = ['feature', 'hole'] as const;
+
+function validateCutoutSpacing(value: unknown): string | null {
+  if (!isObject(value)) return 'cutoutConfig.spacing must be an object';
+  if (typeof value.keepApart !== 'boolean')
+    return 'cutoutConfig.spacing.keepApart must be a boolean';
+  const { MIN_CUTOUT_GAP_MM: min, MAX_CUTOUT_GAP_MM: max } = CONSTRAINTS;
+  if (!isNumber(value.gapMm) || !inRange(value.gapMm, min, max)) {
+    return `cutoutConfig.spacing.gapMm must be ${min}-${max}`;
+  }
+  if (!VALID_CUTOUT_SPACING_EDGES.includes(value.measureFrom as never)) {
+    return `cutoutConfig.spacing.measureFrom must be one of: ${VALID_CUTOUT_SPACING_EDGES.join(', ')}`;
+  }
+  return null;
+}
+
 /**
  * Cross-boundary contract: MUST match `CUTOUT_LABEL_MODES` in
  * `src/features/bin-designer/types/cutout.ts`.
@@ -108,7 +125,7 @@ export function validateCutoutConfig(value: unknown): string | null {
   ) {
     return `cutoutConfig.fillReference must be one of: ${VALID_CUTOUT_FILL_REFERENCES.join(', ')}`;
   }
-  return null;
+  return value.spacing === undefined ? null : validateCutoutSpacing(value.spacing);
 }
 
 /**
@@ -149,6 +166,9 @@ export function validateCutouts(value: unknown): string | null {
     if (c.textStyle !== undefined) {
       const styleErr = validateTextStyleOverride(c.textStyle, `cutouts[${i}].textStyle`);
       if (styleErr) return styleErr;
+    }
+    if (c.keepApart !== undefined && typeof c.keepApart !== 'boolean') {
+      return `cutouts[${i}].keepApart must be a boolean`;
     }
     // Lean feeds tan() in the generator's tool-extension math, so a NaN or an
     // absurd angle must stop here (same reasoning as cutoutConfig.topOffset).

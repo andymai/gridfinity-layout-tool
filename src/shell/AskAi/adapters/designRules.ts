@@ -180,6 +180,7 @@ export const OBJECT_DEFS: ReadonlyMap<string, DefName> = new Map<string, DefName
   ['slotConfig.customGrid', 'CompartmentGrid'],
   ['dividerPieces', 'DividerPieceConfig'],
   ['cutoutConfig', 'CutoutConfig'],
+  ['cutoutConfig.spacing', 'CutoutSpacing'],
   ['wallPattern', 'WallPatternConfig'],
   ['wallPattern.sides', 'WallPatternSides'],
   ['floorPattern', 'FloorPatternConfig'],

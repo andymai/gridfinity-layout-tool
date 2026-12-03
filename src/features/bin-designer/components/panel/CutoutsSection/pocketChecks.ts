@@ -32,16 +32,20 @@ import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { placedMeshRings } from './meshOpeningRings';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
 import { placedCopies, type PlacedCopy } from './placedCopies';
+import { boxGap, boxOf, nested, ringsGap, pointInRing, type Box, type Pt } from './ringDistance';
 
 /** Three 0.4 mm perimeters: less than this between two cuts prints weak. */
 export const MIN_MATERIAL_MM = 1.2;
 /** Six 0.2 mm layers: a thinner floor flexes and can show light. */
 export const MIN_FLOOR_MM = 1.2;
 
-export type PocketIssueKind = 'merge' | 'wall' | 'lip' | 'thin' | 'island' | 'floor';
+/** What the print checks find; the keep-apart rule adds its own kinds. */
+export type PrintIssueKind = 'merge' | 'wall' | 'lip' | 'thin' | 'island' | 'floor';
 
-export interface PocketIssue {
-  readonly kind: PocketIssueKind;
+export type PocketIssueKind = PrintIssueKind | 'apart' | 'apartWall';
+
+export interface PocketIssue<K extends PocketIssueKind = PocketIssueKind> {
+  readonly kind: K;
   /** The cutouts involved, as stored: a repeat by its master. */
   readonly ids: readonly string[];
   /** The placed copies involved, for highlighting on the board. */
@@ -50,7 +54,9 @@ export interface PocketIssue {
    * Plastic left, in mm: between the cuts for `merge` and `thin` (zero or
    * less once they merge), in the wall for `wall` (negative once the cut
    * breaks through), under the floor for `floor`, across the narrowest island's
-   * top for `island`. For `lip`, how far the cut reaches under the lip.
+   * top for `island`. For `lip`, how far the cut reaches under the lip. For
+   * `apart` and `apartWall`, the gap the keep-apart rule measures, negative
+   * where the outline reaches into its neighbour or past the wall line.
    */
   readonly mm: number;
   /**
@@ -58,18 +64,6 @@ export interface PocketIssue {
    * `island` the islands too thin to keep removed.
    */
   readonly fix?: Partial<Cutout>;
-}
-
-interface Pt {
-  readonly x: number;
-  readonly y: number;
-}
-
-interface Box {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
 }
 
 interface Placed extends PlacedCopy {
@@ -92,127 +86,7 @@ interface Placed extends PlacedCopy {
   readonly clipped: readonly (readonly Pt[])[];
 }
 
-const KIND_ORDER: readonly PocketIssueKind[] = ['merge', 'wall', 'lip', 'thin', 'island', 'floor'];
-
-function boxOf(rings: readonly (readonly Pt[])[]): Box {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (const ring of rings) {
-    for (const p of ring) {
-      minX = Math.min(minX, p.x);
-      minY = Math.min(minY, p.y);
-      maxX = Math.max(maxX, p.x);
-      maxY = Math.max(maxY, p.y);
-    }
-  }
-  return { minX, minY, maxX, maxY };
-}
-
-function boxGap(a: Box, b: Box): number {
-  const dx = Math.max(0, a.minX - b.maxX, b.minX - a.maxX);
-  const dy = Math.max(0, a.minY - b.maxY, b.minY - a.maxY);
-  return Math.hypot(dx, dy);
-}
-
-function pointToSegment(p: Pt, a: Pt, b: Pt): number {
-  const ex = b.x - a.x;
-  const ey = b.y - a.y;
-  const len2 = ex * ex + ey * ey;
-  const k = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * ex + (p.y - a.y) * ey) / len2));
-  return Math.hypot(p.x - (a.x + ex * k), p.y - (a.y + ey * k));
-}
-
-function cross(o: Pt, a: Pt, b: Pt): number {
-  return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-}
-
-/** Distance between two segments; zero when they cross or touch. */
-function segmentGap(a1: Pt, a2: Pt, b1: Pt, b2: Pt): number {
-  const d1 = cross(a1, a2, b1);
-  const d2 = cross(a1, a2, b2);
-  const d3 = cross(b1, b2, a1);
-  const d4 = cross(b1, b2, a2);
-  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
-    return 0;
-  }
-  return Math.min(
-    pointToSegment(a1, b1, b2),
-    pointToSegment(a2, b1, b2),
-    pointToSegment(b1, a1, a2),
-    pointToSegment(b2, a1, a2)
-  );
-}
-
-function segmentBox(a: Pt, b: Pt): Box {
-  return {
-    minX: Math.min(a.x, b.x),
-    minY: Math.min(a.y, b.y),
-    maxX: Math.max(a.x, b.x),
-    maxY: Math.max(a.y, b.y),
-  };
-}
-
-/**
- * The least distance between two sets of closed rings, looking only at edges
- * within `reach` of the other set: zero when any edges cross or touch, and
- * Infinity when nothing is that close.
- */
-function ringsGap(
-  a: readonly (readonly Pt[])[],
-  aBox: Box,
-  b: readonly (readonly Pt[])[],
-  bBox: Box,
-  reach: number
-): number {
-  const near = (rings: readonly (readonly Pt[])[], other: Box) => {
-    const out: (readonly [Pt, Pt, Box])[] = [];
-    for (const ring of rings) {
-      for (let i = 0; i < ring.length; i++) {
-        const p = ring[i];
-        const q = ring[(i + 1) % ring.length];
-        const box = segmentBox(p, q);
-        if (boxGap(box, other) <= reach) out.push([p, q, box]);
-      }
-    }
-    return out;
-  };
-  const sa = near(a, bBox);
-  const sb = near(b, aBox);
-  let best = Infinity;
-  for (const [a1, a2, ab] of sa) {
-    for (const [b1, b2, bb] of sb) {
-      if (boxGap(ab, bb) >= best) continue;
-      best = Math.min(best, segmentGap(a1, a2, b1, b2));
-      if (best === 0) return 0;
-    }
-  }
-  return best;
-}
-
-function pointInRing(ring: readonly Pt[], p: Pt): boolean {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[i];
-    const b = ring[j];
-    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) {
-      inside = !inside;
-    }
-  }
-  return inside;
-}
-
-/** Whether one set of rings lies inside the other, given that no edges cross. */
-function nested(a: readonly (readonly Pt[])[], b: readonly (readonly Pt[])[]): boolean {
-  const first = (rings: readonly (readonly Pt[])[]) => rings.find((r) => r.length > 0)?.[0];
-  const pa = first(a);
-  const pb = first(b);
-  return (
-    (pa !== undefined && b.some((ring) => pointInRing(ring, pa))) ||
-    (pb !== undefined && a.some((ring) => pointInRing(ring, pb)))
-  );
-}
+const KIND_ORDER: readonly PrintIssueKind[] = ['merge', 'wall', 'lip', 'thin', 'island', 'floor'];
 
 function meshRingsOf(c: Cutout, board: CutoutBoard, frame?: Frame) {
   const placed = placedMeshRings(c, board.meshAssets?.[c.meshId ?? ''], frame);
@@ -304,21 +178,24 @@ function placePockets(cutouts: readonly Cutout[], board: CutoutBoard, frame?: Fr
   });
 }
 
-function interiorCornerRadius(params: BinParams, board: CutoutBoard): number {
+export function interiorCornerRadius(params: BinParams, board: CutoutBoard): number {
   return Math.max(0, Math.min(cavityCornerRadiusMm(params), board.width / 2, board.depth / 2));
 }
 
 /** Which of two readings of the same issue is worse: less plastic, or deeper under the lip. */
-function worse(kind: PocketIssueKind, mm: number, than: number): boolean {
+function worse(kind: PrintIssueKind, mm: number, than: number): boolean {
   return kind === 'lip' ? mm > than : mm < than;
 }
 
 /** One issue per kind and set of cutouts, holding the worst copy's reading. */
 class IssueBook {
-  private readonly byKey = new Map<string, { issue: PocketIssue; copies: Set<string> }>();
+  private readonly byKey = new Map<
+    string,
+    { issue: PocketIssue<PrintIssueKind>; copies: Set<string> }
+  >();
 
   note(
-    kind: PocketIssueKind,
+    kind: PrintIssueKind,
     ids: readonly string[],
     copies: readonly string[],
     mm: number,
@@ -326,7 +203,13 @@ class IssueBook {
   ): void {
     const key = `${kind}|${ids.join('|')}`;
     const held = this.byKey.get(key);
-    const issue: PocketIssue = { kind, ids, instanceIds: [], mm, ...(fix ? { fix } : {}) };
+    const issue: PocketIssue<PrintIssueKind> = {
+      kind,
+      ids,
+      instanceIds: [],
+      mm,
+      ...(fix ? { fix } : {}),
+    };
     if (!held) {
       this.byKey.set(key, { issue, copies: new Set(copies) });
       return;
@@ -335,7 +218,7 @@ class IssueBook {
     if (worse(kind, mm, held.issue.mm)) held.issue = issue;
   }
 
-  all(): PocketIssue[] {
+  all(): PocketIssue<PrintIssueKind>[] {
     return [...this.byKey.values()]
       .map(({ issue, copies }) => ({ ...issue, instanceIds: [...copies] }))
       .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) || a.mm - b.mm);
@@ -594,7 +477,7 @@ export function checkPockets(
   cutouts: readonly Cutout[],
   params: BinParams,
   board: CutoutBoard
-): PocketIssue[] {
+): PocketIssue<PrintIssueKind>[] {
   const pockets = placePockets(cutouts, board, cutoutDepthFrame(params));
   const book = new IssueBook();
   checkPairs(pockets, book);

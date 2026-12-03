@@ -832,6 +832,10 @@
           "type": "boolean",
           "description": "Hide from the preview without deleting."
         },
+        "keepApart": {
+          "type": "boolean",
+          "description": "true keeps this cutout apart from others and the walls, false lets it overlap. Absent follows cutoutConfig.spacing."
+        },
         "zIndex": {
           "type": "number",
           "description": "Stacking order in the 2D editor."
@@ -1163,6 +1167,33 @@
           "enum": ["rim", "floor"],
           "default": "rim",
           "description": "Which end topOffset is held against when the bin's wall height changes."
+        },
+        "spacing": {
+          "$ref": "#/$defs/CutoutSpacing",
+          "description": "The keep-apart rule for this bin's cutouts. Absent keeps no cutout apart."
+        }
+      }
+    },
+    "CutoutSpacing": {
+      "type": "object",
+      "description": "How far apart the board keeps its cutouts. Absent keeps no cutout apart.",
+      "required": ["keepApart", "gapMm", "measureFrom"],
+      "properties": {
+        "keepApart": {
+          "type": "boolean",
+          "description": "Whether a cutout that sets no keepApart of its own keeps apart."
+        },
+        "gapMm": {
+          "type": "number",
+          "minimum": -5,
+          "maximum": 20,
+          "x-constant": { "minimum": "MIN_CUTOUT_GAP_MM", "maximum": "MAX_CUTOUT_GAP_MM" },
+          "description": "The gap in mm between kept-apart cutouts, and between one and the walls. A negative gap lets a cutout reach that far into a neighbour or past the wall line."
+        },
+        "measureFrom": {
+          "enum": ["feature", "hole"],
+          "x-constant": { "enum": "CUTOUT_SPACING_EDGES" },
+          "description": "Where the gap starts: the outer edge of the entry chamfer or round, or the hole as cut with its fit clearance."
         }
       }
     },

@@ -25,6 +25,7 @@ import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { CutoutDepthControl } from '../panel/CutoutsSection/CutoutDepthControl';
 import { isThroughCut } from '@/shared/utils/cutoutDepth';
 import { CutoutShapeControls } from '../panel/CutoutsSection/CutoutShapeControls';
+import { CutoutSpacingChoice } from '../panel/CutoutsSection/CutoutSpacingChoice';
 import { CutoutFitControls } from '../panel/CutoutsSection/CutoutFitControls';
 import { CutoutShapeBadge } from '../panel/CutoutsSection/CutoutShapeBadge';
 import {
@@ -434,6 +435,19 @@ export function SingleCutoutInspector({
               cutout={cutout}
               onUpdate={(patch) => onUpdate(cutout.id, patch)}
               onCueChange={onFitCue}
+              disabled={disabled}
+            />
+          </Collapsible>
+        </div>
+      )}
+
+      {/* Lid holes are not held apart: the rule measures a bin's surface. */}
+      {!throughOnly && cutout.shape !== 'text' && (
+        <div className="-mx-4 border-b border-stroke-subtle px-4 pt-2 pb-3">
+          <Collapsible title={t('binDesigner.cutouts.section.spacing')} size="sm">
+            <CutoutSpacingChoice
+              cutout={cutout}
+              onUpdate={(patch) => onUpdate(cutout.id, patch)}
               disabled={disabled}
             />
           </Collapsible>

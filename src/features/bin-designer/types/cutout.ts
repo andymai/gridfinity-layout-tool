@@ -539,6 +539,37 @@ export type CutoutFillReference = 'rim' | 'floor';
 
 export const CUTOUT_FILL_REFERENCES: readonly CutoutFillReference[] = ['rim', 'floor'];
 
+/**
+ * Where a kept-apart cutout's gap starts: the outer edge of its entry chamfer
+ * or round, or the hole as cut, its fit clearance included.
+ */
+export type CutoutSpacingEdge = 'feature' | 'hole';
+
+export const CUTOUT_SPACING_EDGES: readonly CutoutSpacingEdge[] = ['feature', 'hole'];
+
+/** Three 0.4 mm perimeters, the plastic the print checks ask for between two cuts. */
+export const DEFAULT_CUTOUT_GAP_MM = 1.2;
+/** A negative gap lets a cutout reach that far into a neighbour or past the wall line. */
+export const MIN_CUTOUT_GAP_MM = -5;
+export const MAX_CUTOUT_GAP_MM = 20;
+
+/**
+ * How far apart the board keeps its cutouts. `keepApart` is the default for a
+ * cutout that sets none; a cutout that keeps apart uses `gapMm` either way.
+ */
+export interface CutoutSpacing {
+  readonly keepApart: boolean;
+  readonly gapMm: number;
+  readonly measureFrom: CutoutSpacingEdge;
+}
+
+/** What a bin with no stored spacing reads as: no cutout kept apart by default. */
+export const DEFAULT_CUTOUT_SPACING: CutoutSpacing = {
+  keepApart: false,
+  gapMm: DEFAULT_CUTOUT_GAP_MM,
+  measureFrom: 'feature',
+};
+
 /** Global cutout configuration for solid bins */
 export interface CutoutConfig {
   /** Global top offset: lowers the solid fill surface below the rim (0 = flush with rim) */
@@ -549,6 +580,8 @@ export interface CutoutConfig {
    * option existed.
    */
   readonly fillReference?: CutoutFillReference;
+  /** Absent keeps no cutout apart, as before the option existed. */
+  readonly spacing?: CutoutSpacing;
 }
 
 /** A positioned cutout instance on the bin top surface */
@@ -649,6 +682,11 @@ export interface Cutout {
   readonly locked?: boolean;
   /** When true, the cutout is not rendered or selectable (faint ghost only) */
   readonly hidden?: boolean;
+  /**
+   * `true` keeps the cutout apart from others and the walls, `false` lets it
+   * overlap whatever the bin says. Absent follows the bin's spacing.
+   */
+  readonly keepApart?: boolean;
   /**
    * Z-order: higher draws on top and wins the click on overlap. Also orders
    * boolean ops within a group (`cutoutGroupOps.ts`). Absent = 0; the editor
