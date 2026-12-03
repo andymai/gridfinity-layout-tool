@@ -1,0 +1,64 @@
+src/shared/hooks/useMeshOutlines.test.ts
+  s_be889b4b0a110f::t_7777f001e513e5 2,12,110-117
+  s_be889b4b0a110f::t_f9b5d7365dd0d4 118-120
+src/shared/generation/meshToolShapes.test.ts
+  s_be889b4b0a110f::t_a5b7bd86429fa3 1-68
+src/shared/utils/cutoutOutline.ts
+  s_be889b4b0a110f::t_34f70bfe2304db 11,161-165
+src/features/bin-designer/components/panel/CutoutsSection/meshOpeningRings.test.ts
+  s_be889b4b0a110f::t_2d02ba06915190 1
+  s_be889b4b0a110f::t_a5b7bd86429fa3 2-57
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_be889b4b0a110f::t_2d02ba06915190 1
+  s_be889b4b0a110f::t_a5daa642335523 305-306,314
+  s_be889b4b0a110f::t_c5a025afabd143 303-304,312-313
+  s_be889b4b0a110f::t_bc2a19557854d5 2,9-13,299-302,307-311,315-316
+  s_be889b4b0a110f::t_f0fae78d0439ef 317
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.test.ts
+  s_be889b4b0a110f::t_bc2a19557854d5 2,5-9,255-276
+  s_be889b4b0a110f::t_2d02ba06915190 1
+  s_be889b4b0a110f::t_114f9e04bf3f0a 277
+src/features/bin-designer/components/panel/CutoutsSection/placedCopies.ts
+  s_be889b4b0a110f::t_f21c09f801542a 1-41
+src/features/bin-designer/components/panel/CutoutsSection/roundDilation.ts
+  s_be889b4b0a110f::t_1d8c68ab3b0128 89-90,92,101-127
+src/shared/generation/meshSection.test.ts
+  s_be889b4b0a110f::t_699c8a8552b9ca 2
+src/shared/generation/meshToolShapes.ts
+  s_be889b4b0a110f::t_75ceae6bbbcdf9 64-70,75-82
+  s_be889b4b0a110f::t_e690855c7f6def 1-63,71-74,83-122
+src/features/generation/worker/meshFiles.ts
+  s_be889b4b0a110f::t_dbf09a3f4e6988 75
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_be889b4b0a110f::t_f21c09f801542a 15,21,25,32,34,217-222,239,247-248,279
+  s_be889b4b0a110f::t_34f70bfe2304db 232-233,238,283,592
+src/shared/hooks/useMeshOutlines.ts
+  s_be889b4b0a110f::t_e174f2719b8d78 19-24,55-69,71-72,77-88,90-91,93
+src/test/meshFixtures.ts
+  s_be889b4b0a110f::t_699c8a8552b9ca 1-50
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_be889b4b0a110f::t_b7cf604f21ecba 13,44,48-50,54,57-58,60,110
+src/features/bin-designer/components/panel/CutoutsSection/renderer/IssueFrames3D.tsx
+  s_be889b4b0a110f::t_f21c09f801542a 5
+src/shared/generation/meshAsset.ts
+  s_be889b4b0a110f::t_dbf09a3f4e6988 71-79
+src/features/bin-designer/components/panel/CutoutsSection/meshOpeningRings.ts
+  s_be889b4b0a110f::t_f21c09f801542a 7-8,45-59
+  s_be889b4b0a110f::t_d1bfdb1188eb2e 1-6,9-44,60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61e372b8b98cee8fa6d35d5b9253d116d5e35e08",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
