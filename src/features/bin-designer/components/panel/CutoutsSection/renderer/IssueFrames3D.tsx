@@ -2,7 +2,7 @@ import type { Cutout } from '@/features/bin-designer/types';
 import type { PreviewMap } from '../useCutoutInteraction';
 import { getRotatedBounds } from '../geometryCore';
 import { translateCutoutPreview } from '../cutoutHelpers';
-import { placedCopies } from '../pocketChecks';
+import { placedCopies } from '../placedCopies';
 import { ISSUE_COLOR } from './constants';
 import { OffBoardBounds3D } from './OffBoardBounds3D';
 

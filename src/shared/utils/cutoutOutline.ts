@@ -8,7 +8,7 @@
  */
 
 import type { Cutout } from '@/shared/types/bin';
-import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
+import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { DEFAULT_POLYGON_SIDES, MIN_PATH_POINTS } from '@/shared/types/bin';
 import { clampPolygonSides, regularPolygonPoints, slotCornerRadius } from './cutoutPolygon';
@@ -151,15 +151,20 @@ export function cutoutOutlineRing(c: Cutout): OutlineRing | null {
 }
 
 /**
- * A mesh cutout's silhouette rings in the interior frame: the asset's rings
- * live in its own lay-flat frame spanning [0..sizeX]×[0..sizeY], so each is
- * centred on the footprint, turned by the cutout's rotation (clockwise
+ * A mesh cutout's rings in the interior frame. `outlines` are in the asset's
+ * own lay-flat frame spanning [0..sizeX]×[0..sizeY]: the silhouette when left
+ * out, or a caller's own set, such as the opening the editor slices from the
+ * tool, which then carries whatever clearance the caller put in it. Each ring
+ * is centred on the footprint, turned by the cutout's rotation (clockwise
  * positive, the same `-rotation` the worker and `MeshFootprintMesh` apply)
  * and moved to the instance. Empty when the asset is missing or its file has
  * not arrived.
  */
-export function meshOutlineRings(c: Cutout, asset: MeshAssetEntry | undefined): OutlineRing[] {
-  const outlines = meshAssetOutlines(asset);
+export function meshOutlineRings(
+  c: Cutout,
+  asset: MeshAssetEntry | undefined,
+  outlines: readonly (readonly MeshOutlinePoint[])[] | undefined = meshAssetOutlines(asset)
+): OutlineRing[] {
   if (!asset || !outlines) return [];
   const cx = c.x + c.width / 2;
   const cy = c.y + c.depth / 2;

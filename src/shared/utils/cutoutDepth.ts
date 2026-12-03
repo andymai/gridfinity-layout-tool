@@ -52,6 +52,11 @@ export interface CutoutDepthFrame {
    * detachable-foot bases), so the floor is the body's own plastic.
    */
   readonly baseMm: number;
+  /**
+   * Height of the fill's top above the bin's underside, as the worker cuts a
+   * mesh imprint from it: a mesh cut may reach down through any base.
+   */
+  readonly solidTopMm: number;
 }
 
 export interface CutoutFloorRange {
@@ -76,11 +81,13 @@ function solidBaseMm(params: BinParams): number {
 }
 
 export function cutoutDepthFrame(params: BinParams): CutoutDepthFrame {
-  const fillDepthMm = Math.max(
-    0,
-    binDimensions(params).wallHeight - Math.max(0, params.cutoutConfig.topOffset)
-  );
-  return { fillDepthMm, baseMm: solidBaseMm(params) };
+  const { wallHeight, floorZ } = binDimensions(params);
+  const { topOffset } = params.cutoutConfig;
+  return {
+    fillDepthMm: Math.max(0, wallHeight - Math.max(0, topOffset)),
+    baseMm: solidBaseMm(params),
+    solidTopMm: floorZ + wallHeight - topOffset,
+  };
 }
 
 export function cutoutFloorRange(frame: CutoutDepthFrame): CutoutFloorRange {

@@ -1,10 +1,16 @@
-import { describe, it, expect } from 'vitest';
+// @vitest-environment node
+import { afterEach, describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
+import {
+  __clearMeshToolShapesForTests,
+  loadMeshToolShapes,
+} from '@/shared/generation/meshToolShapes';
+import { squareFrustumAsset } from '@/test/meshFixtures';
 import { checkPockets, drawnOverlaps, MIN_FLOOR_MM, type PocketIssue } from './pocketChecks';
 
 const FLAT = {
@@ -289,6 +295,28 @@ describe('checkPockets on a mesh imprint', () => {
     const near = imprint({ x: 0.5, y: 20, clearance: 3 });
     const [through] = checkPockets([near], bin({ wallThickness: 2 }), board);
     expect(through).toMatchObject({ kind: 'wall', mm: expect.closeTo(-0.5, 6) });
+  });
+
+  describe('once its tool is decoded', () => {
+    afterEach(() => __clearMeshToolShapesForTests());
+
+    // The tool is 10 mm across at the bottom and 20 mm at its 10 mm top. A
+    // clearance copy moved 3 / sqrt(2) down and out shows the section 6.11 mm
+    // up, 2.12 mm further out: a 4 mm cut opens 20.35 mm across, 0.18 mm past
+    // the silhouette. From the fill height, 10 + 3 - 1 = 12 mm, it opens the
+    // whole silhouette grown by the clearance.
+    it('measures a shallow cut from the narrower outline it opens', async () => {
+      const flared = await squareFrustumAsset(10, 20, 10);
+      await loadMeshToolShapes([flared]);
+      const flaredBoard = { ...BOARD, meshAssets: { m: flared } };
+      const near = (cutDepth: number) => [imprint({ x: 0.1, y: 20, clearance: 3, cutDepth })];
+      const past = (20.354 - 20) / 2;
+      const walled = bin({ wallThickness: 1.2 });
+      const [thin] = checkPockets(near(4), walled, flaredBoard);
+      expect(thin).toMatchObject({ kind: 'wall', mm: expect.closeTo(1.2 - (past - 0.1), 2) });
+      const [through] = checkPockets(near(12.5), walled, flaredBoard);
+      expect(through).toMatchObject({ kind: 'wall', mm: expect.closeTo(1.2 - 2.9, 6) });
+    });
   });
 });
 

@@ -42,11 +42,11 @@ import {
   frameFromDimensions,
   instanceBounds,
   boundsOverlap,
-  minTopShoulder,
   buildInstanceTool,
   buildChannelTool,
   channelBounds,
 } from './meshImprintTools';
+import { minTopShoulder } from '@/shared/generation/meshSection';
 import type { PreparedTool, ImprintFrame, Bounds2D } from './meshImprintTools';
 
 /** FeatureTag.UNKNOWN — faces with no recorded provenance. */

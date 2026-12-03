@@ -2,7 +2,6 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { DEFAULT_GROUP_OP, resolveCutoutLeanDeg } from '@/features/bin-designer/types';
 import { mergeCutoutUpdate } from '@/features/bin-designer/store/slices/cutoutSliceHelpers';
 import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
-import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import { resolveCutoutDepth, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from '@/shared/utils/cutoutFit';
@@ -11,6 +10,7 @@ import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { surfaceOpening } from '@/shared/utils/leanedOpening';
 import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
 import type { PreviewMap } from './cutoutInteractionTypes';
+import { meshCutDepth, meshOpeningRings } from './meshOpeningRings';
 import { dilateRings } from './roundDilation';
 
 interface Point2D {
@@ -41,23 +41,27 @@ function dilateSilhouette(outlines: MeshOutlinePoint[][], by: number): MultiPoly
  * base as well as the fill, and bevels as deep as that cut.
  */
 function meshEntry(c: Cutout, frame: CutoutDepthFrame): number {
-  const depth = Math.min(Math.max(0, c.cutDepth), frame.fillDepthMm + frame.baseMm);
-  return Math.min(Math.max(0, c.chamferWidth ?? 0), depth);
+  return Math.min(Math.max(0, c.chamferWidth ?? 0), meshCutDepth(c, frame));
+}
+
+/** The outline a mesh imprint's tool opens in the surface, with the growth it still owes. */
+function toolOpening(c: Cutout, frame: CutoutDepthFrame, asset: MeshAssetEntry | undefined) {
+  return meshOpeningRings(asset, meshCutDepth(c, frame), clearedProfile(c).clearance);
 }
 
 /**
- * A mesh imprint's hole in the surface: its silhouette grown round by the
- * clearance and the entry edge. Null while the mesh file has not reached this
- * device.
+ * A mesh imprint's hole in the surface: the outline its tool opens there,
+ * grown round by the entry edge and any clearance the outline does not carry
+ * yet. Null while the mesh file has not reached this device.
  */
 function meshOpening(
   c: Cutout,
-  entry: number,
+  frame: CutoutDepthFrame,
   asset: MeshAssetEntry | undefined
 ): MultiPolygon | null {
-  const outlines = meshAssetOutlines(asset);
-  if (!asset || !outlines) return null;
-  const grown = dilateSilhouette(outlines, clearedProfile(c).clearance + entry);
+  const opening = toolOpening(c, frame, asset);
+  if (!asset || !opening) return null;
+  const grown = dilateSilhouette(opening.rings, opening.pad + meshEntry(c, frame));
   if (!grown) return null;
   const cx = c.x + c.width / 2;
   const cy = c.y + c.depth / 2;
@@ -100,19 +104,16 @@ export function placeSurfaceOpenings(
       return asCut(patch ? mergeCutoutUpdate(c, patch) : c);
     })
     .filter((c) => c.hidden !== true);
+  const assetOf = (c: Cutout) => (c.meshId === undefined ? undefined : meshAssets?.[c.meshId]);
+  // A shallow imprint opens where its tool crosses the surface, which the
+  // drawn silhouette does not show even without an entry edge.
   const widens = (c: Cutout): boolean =>
     c.shape === 'mesh'
-      ? meshEntry(c, frame) > 0
+      ? meshEntry(c, frame) > 0 || toolOpening(c, frame, assetOf(c))?.sliced === true
       : resolveCutoutLeanDeg(c) !== 0 ||
         entryChamferWidth({ ...c, cutDepth: depthOf(c) }) > MIN_LOFTED_CHAMFER;
   const openingOf = (c: Cutout): MultiPolygon | null =>
-    c.shape === 'mesh'
-      ? meshOpening(
-          c,
-          meshEntry(c, frame),
-          c.meshId === undefined ? undefined : meshAssets?.[c.meshId]
-        )
-      : surfaceOpening(c, depthOf(c));
+    c.shape === 'mesh' ? meshOpening(c, frame, assetOf(c)) : surfaceOpening(c, depthOf(c));
 
   const placed: PlacedSurfaceOpening[] = [];
   const add = (key: string, region: MultiPolygon | null): void => {

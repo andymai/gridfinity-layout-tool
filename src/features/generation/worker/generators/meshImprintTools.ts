@@ -24,6 +24,12 @@ import type { BinParams, Cutout, CutoutEntryProfile } from '@/shared/types/bin';
 import { cutoutEntryProfile, entryEdgeStations } from '@/shared/utils/cutoutFit';
 import { isSlideLid, shouldGenerateLid, slideLidPlanForParams } from '@/shared/types/bin';
 import type { MeshAsset } from '@/shared/generation/meshAsset';
+import {
+  DILATION_DIRECTIONS,
+  DILATION_SIMPLIFY_MM,
+  OPENING_PROBE_MM,
+  shoulderFillHeight,
+} from '@/shared/generation/meshSection';
 import type { BinDimensions } from './pipeline/types';
 
 /** Facets on the cone each opening edge is swept with for the entry chamfer;
@@ -38,10 +44,6 @@ const CHAMFER_CONE_SEGMENTS = 16;
  */
 const MESH_ROUND_ENTRY_SEGMENTS = 4;
 
-/** The opening is read this far under the surface, so a tool face lying in
- *  the surface plane cannot make the section ambiguous. */
-const OPENING_PROBE_MM = 0.01;
-
 /** The opening is simplified to this tolerance before the sweep (one hull per
  *  edge), doubling until the edge budget is met: a scanned rim carries
  *  thousands of edges that print identically. */
@@ -49,40 +51,12 @@ const OPENING_SIMPLIFY_MM = 0.05;
 
 const MAX_CHAMFER_EDGES = 600;
 
-/** Clearance grows the tool along these 26 unit directions (cube faces, edges
- *  and corners). The union of the translated copies approximates the Minkowski
- *  sum with a ball at a fraction of its cost: exact along the axes, within
- *  cos 20° between them. */
-const DILATION_DIRECTIONS: readonly Vec3[] = [-1, 0, 1].flatMap((x) =>
-  [-1, 0, 1].flatMap((y) =>
-    [-1, 0, 1]
-      .filter((z) => x !== 0 || y !== 0 || z !== 0)
-      .map((z): Vec3 => {
-        const len = Math.hypot(x, y, z);
-        return [x / len, y / len, z / len];
-      })
-  )
-);
-
-/** The copies come from a decimated tool (never coarser than a quarter of the
- *  clearance) unioned with the exact one, so a fine mesh pays for one copy. */
-const DILATION_SIMPLIFY_MM = 0.05;
-
 /** Dilated tools kept per prepared asset, keyed by clearance. */
 const MAX_DILATIONS_PER_TOOL = 4;
 
 /** Tools extend this far above the solid surface so the cut never leaves a
  *  coplanar skin film at the opening. */
 const TOP_OVERSHOOT_MM = 0.5;
-
-/** The contoured pocket preserves relief BELOW the tool's lowest top-shoulder
- *  and flattens the silhouette above it (a top-face recess can't survive in a
- *  straight-up-removable pocket without stranding a floating boss). The shoulder
- *  is sampled on a grid this many cells across each axis; the margin drops the
- *  fill line below it so sampling slop never raises it into a roof. */
-const SHOULDER_GRID = 72;
-
-const SHOULDER_MARGIN_MM = 1;
 
 export interface PreparedTool {
   /** null = asset failed to decode/build — imprint falls back to a flat
@@ -241,92 +215,6 @@ type ToolSilhouette = Pick<MeshAsset, 'sizeMm' | 'outlines'>;
 
 function outlinesToPolygons(asset: ToolSilhouette): Vec2[][] {
   return asset.outlines.map((ring) => ring.map((p): Vec2 => [p.x, p.y]));
-}
-
-/**
- * The tool's lowest top-shoulder (mm): the minimum over the footprint of the
- * top-surface height, sampled on a {@link SHOULDER_GRID} raster. Filling the
- * silhouette from this height up removes every roof — nothing above a shoulder
- * can strand a floating boss — while the contoured relief BELOW it (the part a
- * straight-up lift actually clears) is preserved. Returns 0 when no cell is
- * sampled (degenerate mesh), which fills the whole pocket flat (safe).
- *
- * The mesh is origin-normalized by the importer, so z spans [0, sizeZ].
- */
-export function minTopShoulder(positions: Float32Array, indices: Uint32Array): number {
-  const N = SHOULDER_GRID;
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  for (let i = 0; i < positions.length; i += 3) {
-    minX = Math.min(minX, positions[i]);
-    maxX = Math.max(maxX, positions[i]);
-    minY = Math.min(minY, positions[i + 1]);
-    maxY = Math.max(maxY, positions[i + 1]);
-  }
-  const spanX = maxX - minX || 1;
-  const spanY = maxY - minY || 1;
-  const cellTop = new Float32Array(N * N).fill(-Infinity);
-  // `| 0` truncates toward zero; (v - m) is always ≥ 0 here, so it equals floor.
-  const cellIndex = (v: number, s: number, m: number): number =>
-    Math.max(0, (((v - m) / s) * N) | 0);
-  for (let t = 0; t < indices.length; t += 3) {
-    const a = indices[t] * 3;
-    const b = indices[t + 1] * 3;
-    const c = indices[t + 2] * 3;
-    // Sample every grid centre inside the triangle's XY bounds, keeping the
-    // highest interpolated surface height per cell (the top there).
-    const cx0 = cellIndex(Math.min(positions[a], positions[b], positions[c]), spanX, minX);
-    const cx1 = Math.min(
-      N - 1,
-      cellIndex(Math.max(positions[a], positions[b], positions[c]), spanX, minX)
-    );
-    const cy0 = cellIndex(
-      Math.min(positions[a + 1], positions[b + 1], positions[c + 1]),
-      spanY,
-      minY
-    );
-    const cy1 = Math.min(
-      N - 1,
-      cellIndex(Math.max(positions[a + 1], positions[b + 1], positions[c + 1]), spanY, minY)
-    );
-    for (let cy = cy0; cy <= cy1; cy++) {
-      const py = minY + ((cy + 0.5) / N) * spanY;
-      for (let cx = cx0; cx <= cx1; cx++) {
-        const px = minX + ((cx + 0.5) / N) * spanX;
-        const z = triangleTopZ(px, py, positions, a, b, c);
-        if (!Number.isNaN(z)) {
-          const idx = cy * N + cx;
-          if (z > cellTop[idx]) cellTop[idx] = z;
-        }
-      }
-    }
-  }
-  let shoulder = Infinity;
-  for (let i = 0; i < cellTop.length; i++) {
-    if (cellTop[i] > -Infinity && cellTop[i] < shoulder) shoulder = cellTop[i];
-  }
-  return Number.isFinite(shoulder) ? shoulder : 0;
-}
-
-/** Barycentric-interpolated surface z at (px,py) inside triangle (a,b,c), or
- *  NaN when the point falls outside it. */
-function triangleTopZ(
-  px: number,
-  py: number,
-  p: Float32Array,
-  a: number,
-  b: number,
-  c: number
-): number {
-  const d = (p[b + 1] - p[c + 1]) * (p[a] - p[c]) + (p[c] - p[b]) * (p[a + 1] - p[c + 1]);
-  if (d === 0) return NaN;
-  const l1 = ((p[b + 1] - p[c + 1]) * (px - p[c]) + (p[c] - p[b]) * (py - p[c + 1])) / d;
-  const l2 = ((p[c + 1] - p[a + 1]) * (px - p[c]) + (p[a] - p[c]) * (py - p[c + 1])) / d;
-  const l3 = 1 - l1 - l2;
-  if (l1 < -0.001 || l2 < -0.001 || l3 < -0.001) return NaN;
-  return l1 * p[a + 2] + l2 * p[b + 2] + l3 * p[c + 2];
 }
 
 /**
@@ -493,10 +381,7 @@ export function buildInstanceTool(
       // relief below survives. The cap reaches the surface even when the
       // pocket is deeper than the tool is tall, so a buried tool never roofs.
       const sizeZ = asset.sizeMm.z + clearance;
-      const fillFrom = Math.max(
-        0,
-        Math.min(prepared.topShoulder + clearance - SHOULDER_MARGIN_MM, sizeZ)
-      );
+      const fillFrom = shoulderFillHeight(prepared.topShoulder, asset.sizeMm.z, clearance);
       const capTop = Math.max(sizeZ, cutDepth) + TOP_OVERSHOOT_MM;
       const cap = track(module.Manifold.extrude(opening, capTop - fillFrom));
       const filled = track(cap.translate([0, 0, fillFrom]));
