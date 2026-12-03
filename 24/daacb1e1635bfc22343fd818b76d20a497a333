@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_be889b4b0a110f::t_1421898d246575 287-289,293,300-302
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_be889b4b0a110f::t_42c54822d265c8 102-122
+src/shared/utils/labelTabCaption.test.ts
+  s_be889b4b0a110f::t_27dbd0ce00caee 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "24daacb1e1635bfc22343fd818b76d20a497a333",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
