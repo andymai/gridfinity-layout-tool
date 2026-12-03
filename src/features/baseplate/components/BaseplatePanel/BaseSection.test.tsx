@@ -253,15 +253,45 @@ describe('BaseSection', () => {
     });
 
     it('warns, and keeps the key, when only some seams are one cell long', () => {
-      rowOfTwo(1, { connectorNubs: true, connectorStyle: 'dovetailKey' });
-      // A1 also joins a piece behind it along its five cells, where a key fits.
-      const tiling = useBaseplatePageStore.getState().tiling;
-      if (!tiling) throw new Error('no tiling');
-      const [a1, b1] = tiling.pieces;
-      if (!a1 || !b1) throw new Error('no pieces');
+      // Rows of 3 and 1: the front row's side seam is one cell long, and the
+      // back row's side seam and the seams between the rows are longer.
+      const piece = (label: string, col: number, row: number): BaseplatePiece =>
+        makePiece({
+          label,
+          col,
+          row,
+          widthUnits: 5,
+          depthUnits: row === 0 ? 1 : 3,
+          gridOffsetX: col * 5,
+          gridOffsetY: row === 0 ? 0 : 1,
+          edges: {
+            left: col === 0 ? 'exterior' : 'join',
+            right: col === 0 ? 'join' : 'exterior',
+            front: row === 0 ? 'exterior' : 'join',
+            back: row === 0 ? 'join' : 'exterior',
+          },
+        });
       useBaseplatePageStore.getState().setTiling({
-        ...tiling,
-        pieces: [{ ...a1, edges: { ...a1.edges, back: 'join' } }, b1],
+        isSplit: true,
+        cols: 2,
+        rows: 2,
+        pieces: [piece('A1', 0, 0), piece('B1', 1, 0), piece('A2', 0, 1), piece('B2', 1, 1)],
+        margins: [],
+        colSizes: [5, 5],
+        rowSizes: [1, 3],
+        totalWidthUnits: 10,
+        totalDepthUnits: 4,
+        stackCount: 1,
+        stackSeparatorThickness: 0,
+        bedLoads: 1,
+        paddingReductionHint: null,
+        isCustomSplit: true,
+        bedOverages: [],
+      });
+      useLayoutStore.getState().setBaseplateParams({
+        ...DEFAULT_BASEPLATE_PARAMS,
+        connectorNubs: true,
+        connectorStyle: 'dovetailKey',
       });
       render(<BaseSection />);
       expect(option('dovetailKey')).toBeEnabled();
