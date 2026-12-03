@@ -5,6 +5,7 @@ import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
 import { frameFromDimensions } from '@/features/generation/worker/generators/meshImprintTools';
 import {
+  cutterDepth,
   cutoutDepthFrame,
   cutoutFloorRange,
   floorUnderCutout,
@@ -182,6 +183,15 @@ describe('resolveCutoutDepth', () => {
     expect(floorUnderCutout({ ...path, cutDepth: cut }, FLAT)).toBeCloseTo(8, 1);
   });
 
+  // 70° on a 4mm-deep pocket: (20 - 2·sin 70°) / cos 70° ≈ 53mm along the lean,
+  // past the 21mm of fill, and the low edge still lands on the 1mm floor.
+  it('runs a steep floor-mode pocket past the fill along its lean', () => {
+    const steep = pocket({ depth: 4, leanDeg: 70, depthMode: 'floor', floorMm: 1 });
+    const cut = resolveCutoutDepth(steep, FLAT);
+    expect(cut).toBeGreaterThan(FLAT.fillDepthMm);
+    expect(floorUnderCutout({ ...steep, cutDepth: cut }, FLAT)).toBeCloseTo(1, 1);
+  });
+
   it('reads the floor under a leaning pocket from its low edge', () => {
     const leaning = pocket({ depth: 20, leanDeg: -30, cutDepth: 10 });
     expect(floorUnderCutout(leaning, FLAT)).toBeCloseTo(21 - (10 * Math.cos(Math.PI / 6) + 5), 2);
@@ -190,6 +200,21 @@ describe('resolveCutoutDepth', () => {
   it.each(['mesh', 'knifeSlot', 'text'] as const)('ignores a mode on a %s cutout', (shape) => {
     expect(resolveCutoutDepth(pocket({ shape, depthMode: 'through' }), SOCKETED)).toBe(5);
     expect(isThroughCut(pocket({ shape, depthMode: 'through' }), bin())).toBe(false);
+  });
+});
+
+describe('cutterDepth', () => {
+  it('holds an upright cutter to the fill', () => {
+    expect(cutterDepth(pocket(), 30, 21)).toBe(21);
+    expect(cutterDepth(pocket(), 8, 21)).toBe(8);
+  });
+
+  it('keeps a leaning cutter at its full length, for the floor to clip', () => {
+    expect(cutterDepth(pocket({ leanDeg: 45 }), 30, 21)).toBe(30);
+  });
+
+  it('holds a lean the builder never tilts to the fill', () => {
+    expect(cutterDepth(pocket({ shape: 'knifeSlot', leanDeg: 45 }), 30, 21)).toBe(21);
   });
 });
 

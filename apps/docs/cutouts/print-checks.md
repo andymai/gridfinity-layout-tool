@@ -27,7 +27,7 @@ The warnings show at the top of the <Ui k="binDesigner.shapeList.tabProperties" 
 
 ## Cutouts that are too deep
 
-A cutout can't go deeper than the plastic that the bin has under the top surface. When you ask for more, the Layout Tool cuts the cutout shallower.
+A cutout can't go deeper than the plastic that the bin has under the top surface. When you ask for more, the Layout Tool cuts the cutout shallower. A leaning cutout keeps its length, and the floor of the bin cuts off its end.
 
 - The panel shows how many cutouts the Layout Tool will cut shallower than you asked.
 - Select one of them. Under <Ui k="binDesigner.cutouts.cutDepth" />, a line gives the depth that the bin has room for.

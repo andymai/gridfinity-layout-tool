@@ -90,9 +90,11 @@ describe('placeSurfaceOpenings on leaned pockets', () => {
     expect(placeSurfaceOpenings([a, b], new Map(), FRAME)).toHaveLength(1);
   });
 
-  it('cuts no deeper than the fill', () => {
-    const ring = (c: Cutout) => placeSurfaceOpenings([c], new Map(), FRAME)[0].ring;
-    expect(ring(rect({ cutDepth: 200 }))).toEqual(ring(rect({ cutDepth: FRAME.fillDepthMm })));
+  it('opens as far along the lean as the whole cutter reaches, past the fill', () => {
+    // At 80° the end of the opening lies depth / sin 80° from the axis, well
+    // inside the stretched wall, so a cutter held to the 30mm fill opens shorter.
+    const [placed] = placeSurfaceOpenings([rect({ leanDeg: 80, cutDepth: 45 })], new Map(), FRAME);
+    expect(boxOf(placed.ring).maxY).toBeCloseTo(10 + 45 / Math.sin((80 * Math.PI) / 180), 6);
   });
 });
 

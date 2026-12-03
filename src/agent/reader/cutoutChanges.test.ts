@@ -254,6 +254,13 @@ describe('prepareCutoutChanges', () => {
     });
   });
 
+  it('lets a leaning pocket run past the fill, as the floor clips it', () => {
+    const leaning: Settings = {
+      cutouts: [{ ...(open.cutouts as Pocket[])[0], width: 10, depth: 10, leanDeg: 45 }],
+    };
+    expect(run([{ path: 'p1.cutDepth', value: 40 }], leaning)).toMatchObject({ kind: 'preview' });
+  });
+
   it("refuses a place that the editor's own update moves off the floor, as a caption recentres", () => {
     // A rule whose update shifts the pocket, as withTextFootprint recentres a longer caption.
     const shifting: CutoutRules = {

@@ -7,7 +7,11 @@
 
 import { useMemo } from 'react';
 import type { Cutout, CutoutDepthMode } from '@/features/bin-designer/types';
-import { CUTOUT_DEPTH_MODES } from '@/features/bin-designer/types';
+import {
+  CUTOUT_DEPTH_MODES,
+  MAX_LEANED_CUT_DEPTH_MM,
+  resolveCutoutLeanDeg,
+} from '@/features/bin-designer/types';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { Button, NumberField, SliderInput } from '@/design-system';
 import { getSegmentClass, SEGMENT_GROUP_CLASS } from '@/shared/components/segmentedControlClasses';
@@ -61,6 +65,8 @@ export function CutoutDepthControl({
   const blocked = cutouts.map((c) => throughBlockedReason(c, params)).find((r) => r !== null);
   const depth = sharedNumber(cutouts.map((c) => c.cutDepth));
   const floor = sharedNumber(cutouts.map((c) => c.floorMm ?? range.initial));
+  // A leaning cutter keeps its length and the floor clips it, so the bin does not limit it.
+  const leaned = cutouts.length > 0 && cutouts.every((c) => resolveCutoutLeanDeg(c) !== 0);
 
   const writeAll = (patch: (c: Cutout) => Partial<Cutout>): void => {
     onUpdate(new Map(cutouts.map((c) => [c.id, patch(c)])));
@@ -92,7 +98,7 @@ export function CutoutDepthControl({
       indeterminate={depth === null}
       onChange={(cutDepth) => writeAll(() => ({ cutDepth }))}
       min={0.5}
-      max={maxCutDepth}
+      max={leaned ? MAX_LEANED_CUT_DEPTH_MM : maxCutDepth}
       disabled={disabled}
     />
   );

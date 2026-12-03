@@ -281,6 +281,7 @@ export {
   MAX_CUTOUT_FLOOR_MM,
   CHAMFER_SHAPES,
   MAX_CUTOUT_LEAN_DEG,
+  MAX_LEANED_CUT_DEPTH_MM,
   LEAN_SHAPES,
   resolveCutoutLeanDeg,
   isCradle,

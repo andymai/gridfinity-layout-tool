@@ -105,6 +105,24 @@ describe('CutoutDepthControl', () => {
     );
   });
 
+  it('lets a leaning pocket take a depth past the fill, as the floor clips it', () => {
+    const onUpdate = renderControl([pocket({ leanDeg: 45 })]);
+    const field = screen.getByRole('spinbutton');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: '40' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onUpdate).toHaveBeenLastCalledWith(new Map([['p1', { cutDepth: 40 }]]));
+  });
+
+  it('holds an upright pocket to the fill', () => {
+    const onUpdate = renderControl([pocket()]);
+    const field = screen.getByRole('spinbutton');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: '40' } });
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onUpdate).toHaveBeenLastCalledWith(new Map([['p1', { cutDepth: 16.25 }]]));
+  });
+
   it('keeps a plain depth field for shapes whose depth has no mode', () => {
     renderControl([pocket({ shape: 'knifeSlot' })]);
     expect(screen.queryByRole('button', { name: 'Through' })).not.toBeInTheDocument();

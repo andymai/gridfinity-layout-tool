@@ -4,6 +4,13 @@ import { render } from '@testing-library/react';
 import { useDesignerStore, useCutoutSelection } from '@/features/bin-designer/store';
 import { DEFAULT_BIN_PARAMS, DEFAULT_GENERATION_STATE } from '@/features/bin-designer/constants';
 import { GhostCutouts } from './GhostCutouts';
+import { buildCutoutGeometry } from './ghostCutoutGeometry';
+import type * as GhostGeometry from './ghostCutoutGeometry';
+
+vi.mock('./ghostCutoutGeometry', async (importOriginal) => {
+  const actual = await importOriginal<typeof GhostGeometry>();
+  return { ...actual, buildCutoutGeometry: vi.fn(actual.buildCutoutGeometry) };
+});
 
 vi.mock('@react-three/fiber', () => ({
   Canvas: ({ children }: { children: ReactNode }) => <div data-testid="r3f-canvas">{children}</div>,
@@ -148,6 +155,24 @@ describe('GhostCutouts', () => {
     });
     const { container } = render(<GhostCutouts />);
     expect(container.firstChild).not.toBeNull();
+  });
+
+  it('draws a leaning cutter at its full length and holds an upright one to the fill', () => {
+    const deep = { ...SOLID_CUTOUT, cutDepth: 100 };
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+        cutouts: [
+          { ...deep, leanDeg: 45 },
+          { ...deep, id: 'c2' },
+        ],
+      },
+      generation: { ...DEFAULT_GENERATION_STATE, status: 'generating', mesh: null },
+    });
+    render(<GhostCutouts />);
+    const drawn = vi.mocked(buildCutoutGeometry).mock.lastCall?.[0] ?? [];
+    expect(drawn.map((c) => c.cutDepth)).toEqual([100, 16.25]);
   });
 
   it('renders when a cutout is selected even without generating', () => {

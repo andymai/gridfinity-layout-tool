@@ -243,6 +243,13 @@ export const CHAMFER_SHAPES: readonly CutoutShape[] = [
 export const MAX_CUTOUT_LEAN_DEG = 80;
 
 /**
+ * Longest a leaning pocket's cutter may be set (mm). The fill's floor clips
+ * one longer than the bin holds, so this only stops absurd values. An upright
+ * pocket stops at its fill instead.
+ */
+export const MAX_LEANED_CUT_DEPTH_MM = 500;
+
+/**
  * Shapes that accept a {@link Cutout.leanDeg} tilt. Mesh imprints are cut in
  * the mesh domain (no BREP tool to tilt); knife slots anchor a horizontal
  * breach channel and a rest saddle that both assume a vertical slot.
