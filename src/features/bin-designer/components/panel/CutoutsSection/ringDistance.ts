@@ -143,9 +143,10 @@ export function insideRings(rings: readonly (readonly Pt[])[], p: Pt): boolean {
 // The distance to an edge changes by at most the distance moved, so sampling
 // every quarter millimetre reads the deepest point to within an eighth.
 const SAMPLES_PER_MM = 4;
-// A stored cutout has no size limit, so a crafted outline could ask for
-// millions of samples. A bin's board stays well inside this many quarters.
-const MAX_EDGE_SAMPLES = 4096;
+// A stored cutout has no size or point limit here, so a crafted outline could
+// ask for millions of samples. One call shares this budget across its edges,
+// which holds the quarter-millimetre spacing up to 2 m of crossing edge.
+const MAX_SAMPLES = 8192;
 
 /** The part of segment p to q inside the box, as [from, to] along it, or null. */
 function clipToBox(p: Pt, q: Pt, box: Box): readonly [number, number] | null {
@@ -187,7 +188,7 @@ export function reachInto(a: readonly (readonly Pt[])[], b: readonly (readonly P
     return least;
   };
   const box = boxOf(b);
-  let deepest = 0;
+  const spans: { p: Pt; q: Pt; from: number; to: number; length: number }[] = [];
   for (const ring of a) {
     for (let i = 0; i < ring.length; i++) {
       const p = ring[i];
@@ -195,13 +196,18 @@ export function reachInto(a: readonly (readonly Pt[])[], b: readonly (readonly P
       const span = clipToBox(p, q, box);
       if (!span) continue;
       const [from, to] = span;
-      const length = Math.hypot(q.x - p.x, q.y - p.y) * (to - from);
-      const steps = Math.min(MAX_EDGE_SAMPLES, Math.max(1, Math.ceil(length * SAMPLES_PER_MM)));
-      for (let k = 0; k < steps; k++) {
-        const t = from + ((to - from) * k) / steps;
-        const at = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
-        if (insideRings(b, at)) deepest = Math.max(deepest, toEdge(at));
-      }
+      spans.push({ p, q, from, to, length: Math.hypot(q.x - p.x, q.y - p.y) * (to - from) });
+    }
+  }
+  const total = spans.reduce((sum, span) => sum + span.length, 0);
+  const spacing = Math.max(1 / SAMPLES_PER_MM, total / MAX_SAMPLES);
+  let deepest = 0;
+  for (const { p, q, from, to, length } of spans) {
+    const steps = Math.max(1, Math.ceil(length / spacing));
+    for (let k = 0; k < steps; k++) {
+      const t = from + ((to - from) * k) / steps;
+      const at = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+      if (insideRings(b, at)) deepest = Math.max(deepest, toEdge(at));
     }
   }
   return deepest;

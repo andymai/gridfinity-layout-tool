@@ -61,4 +61,12 @@ describe('reachInto', () => {
     expect(reachInto([square(-far, -far, 2 * far)], [square(15, 2, 10)])).toBe(0);
     expect(performance.now() - started).toBeLessThan(timeBudget(200));
   });
+
+  it('shares one sample budget across every edge, so many crossing edges stay cheap', () => {
+    const zigzag: Pt[] = [];
+    for (let i = 0; i < 8000; i++) zigzag.push({ x: i % 2 === 0 ? -1e6 : 1e6, y: i * 0.001 });
+    const started = performance.now();
+    expect(reachInto([zigzag], [square(-1e6, -1, 2e6)])).toBeGreaterThan(0);
+    expect(performance.now() - started).toBeLessThan(timeBudget(300));
+  });
 });
