@@ -301,7 +301,7 @@ describe('checkPockets on a mesh imprint', () => {
     afterEach(() => __clearMeshToolShapesForTests());
 
     // The tool is 10 mm across at the bottom and 20 mm at its 10 mm top. A
-    // clearance copy moved 3 / sqrt(2) up and out shows the section 6.11 mm
+    // clearance copy moved 3 / sqrt(2) down and out shows the section 6.11 mm
     // up, 2.12 mm further out: a 4 mm cut opens 20.35 mm across, 0.18 mm past
     // the silhouette. From the fill height, 10 + 3 - 1 = 12 mm, it opens the
     // whole silhouette grown by the clearance.

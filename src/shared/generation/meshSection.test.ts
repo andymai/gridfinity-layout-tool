@@ -60,7 +60,7 @@ describe('openingLevels', () => {
   });
 
   it('moves each section only as far sideways as its copies move', () => {
-    // A copy moved up and out by 3 / sqrt(2) shows the 16.1 mm section 2.1 mm
+    // A copy moved down and out by 3 / sqrt(2) shows the 16.1 mm section 2.1 mm
     // further out: 20.35 mm, where a full 3 mm on the widest section is 23.
     const [minX, , maxX] = span(moved(openingLevels(tool, 4, 3)));
     const section = 14 - 0.01 + 3 / Math.SQRT2;

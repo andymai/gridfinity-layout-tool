@@ -99,7 +99,9 @@ describe('meshOpeningRings against the worker', () => {
         breachTopZ: 30,
       }
     );
-    const box = tool?.slice(solidTopZ - OPENING_PROBE_MM).bounds();
+    const section = tool?.slice(solidTopZ - OPENING_PROBE_MM);
+    const box = section?.bounds();
+    section?.delete();
     tool?.delete();
     manifold.delete();
     return box ? box.max[0] - box.min[0] : 0;
