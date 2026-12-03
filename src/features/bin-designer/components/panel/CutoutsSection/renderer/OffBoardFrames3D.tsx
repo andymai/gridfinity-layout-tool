@@ -18,7 +18,7 @@ import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import type { PreviewMap } from '../useCutoutInteraction';
 import { isCutoutOffBoard } from '../offBoardCutouts';
 import { getRotatedBounds } from '../geometryCore';
-import { translateCutoutPreview } from '../cutoutHelpers';
+import { applyCutoutPreview } from '../cutoutHelpers';
 import { OffBoardBounds3D } from './OffBoardBounds3D';
 
 interface OffBoardFrames3DProps {
@@ -62,7 +62,7 @@ export function OffBoardFrames3D({
       {cutouts
         .filter((c) => offBoardIds.has(c.id) && !c.hidden)
         .flatMap((c) =>
-          expandCutoutArray(translateCutoutPreview(c, preview.get(c.id) ?? {}))
+          expandCutoutArray(applyCutoutPreview(c, preview.get(c.id) ?? {}))
             .filter((inst) => isCutoutOffBoard(inst, board))
             .map((inst) => (
               <OffBoardBounds3D key={`offboard-${inst.id}`} bounds={getRotatedBounds(inst)} />

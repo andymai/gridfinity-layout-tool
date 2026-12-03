@@ -13,6 +13,7 @@
 
 import type { Cutout } from '@/features/bin-designer/types';
 import { rotatePoint } from '../geometry';
+import { applyCutoutPreview } from '../cutoutHelpers';
 import { cutoutFitsInMask } from '../maskFit';
 import type { InteractionMode } from '../useCutoutInteraction';
 import type { PointerMoveEvent, BinBounds, PreviewSetters, DeadZoneRef } from './types';
@@ -65,7 +66,7 @@ export function handleGroupRotateMove(
     for (const [id, patch] of nextPreview) {
       const orig = cutouts.find((c) => c.id === id);
       if (!orig) continue;
-      const candidate = { ...orig, ...patch };
+      const candidate = applyCutoutPreview(orig, patch);
       if (!cutoutFitsInMask(candidate, bounds.cellMask, bounds.maskCellSize, bounds.meshAssets))
         return;
     }

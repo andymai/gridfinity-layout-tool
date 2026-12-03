@@ -7,7 +7,7 @@ import {
   flattenCutoutArray,
   applyFlattenArray,
   flattenCutoutGroupArray,
-  translateCutoutPreview,
+  applyCutoutPreview,
   cloneCutoutsWithGroups,
   clampedOffset,
 } from './cutoutHelpers';
@@ -386,7 +386,7 @@ describe('applyFlattenArray', () => {
   });
 });
 
-describe('translateCutoutPreview', () => {
+describe('applyCutoutPreview', () => {
   const pathCutout: Cutout = {
     id: 'p',
     shape: 'path',
@@ -407,7 +407,7 @@ describe('translateCutoutPreview', () => {
   };
 
   it('carries absolute path vertices along with an x/y patch', () => {
-    const moved = translateCutoutPreview(pathCutout, { x: 15, y: 40 });
+    const moved = applyCutoutPreview(pathCutout, { x: 15, y: 40 });
     expect(moved.path?.map((pt) => [pt.x, pt.y])).toEqual([
       [15, 40],
       [35, 40],
@@ -426,7 +426,7 @@ describe('translateCutoutPreview', () => {
         ],
       ],
     };
-    const moved = translateCutoutPreview(withIsland, { x: 15, y: 40 });
+    const moved = applyCutoutPreview(withIsland, { x: 15, y: 40 });
     expect(moved.holes?.[0].map((pt) => [pt.x, pt.y])).toEqual([
       [20, 45],
       [25, 45],
@@ -446,15 +446,24 @@ describe('translateCutoutPreview', () => {
     expect(clone.holes?.[0][0]).toMatchObject({ x: 22, y: 18 });
   });
 
+  it('scales path vertices to a resized box, as the store commits them', () => {
+    const resized = applyCutoutPreview(pathCutout, { x: 0, width: 40 });
+    expect(resized.path?.map((pt) => [pt.x, pt.y])).toEqual([
+      [0, 10],
+      [40, 10],
+      [40, 30],
+    ]);
+  });
+
   it('leaves the path alone when the patch does not move the cutout', () => {
-    const moved = translateCutoutPreview(pathCutout, { rotation: 45 });
+    const moved = applyCutoutPreview(pathCutout, { rotation: 45 });
     expect(moved.path).toBe(pathCutout.path);
     expect(moved.rotation).toBe(45);
   });
 
   it('passes non-path shapes straight through', () => {
     const rect = { ...pathCutout, shape: 'rectangle' as const, path: undefined };
-    expect(translateCutoutPreview(rect, { x: 99 })).toEqual({ ...rect, x: 99 });
+    expect(applyCutoutPreview(rect, { x: 99 })).toEqual({ ...rect, x: 99 });
   });
 });
 
