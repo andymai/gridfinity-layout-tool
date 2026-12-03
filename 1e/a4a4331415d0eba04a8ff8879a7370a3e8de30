@@ -1,0 +1,29 @@
+apps/docs/cutouts/arranging.md
+  s_be889b4b0a110f::t_551617130a1b38 145
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.test.ts
+  s_be889b4b0a110f::t_acf9529e61f9aa 188-192
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_be889b4b0a110f::t_d969e751514ede 12,253
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.test.ts
+  s_be889b4b0a110f::t_1ac8b2fe81e934 53-61
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  s_be889b4b0a110f::t_ef5784b3442702 8,41,142-146
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutEditor.ts
+  s_be889b4b0a110f::t_a7682372288954 263-264
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ea4a4331415d0eba04a8ff8879a7370a3e8de30",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
