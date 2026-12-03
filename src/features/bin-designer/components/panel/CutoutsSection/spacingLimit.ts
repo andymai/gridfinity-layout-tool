@@ -332,11 +332,16 @@ export interface ResizeField {
    */
   readonly measured: readonly Cutout[];
   readonly fixed: readonly MeasuredCopy[];
+  /** The cutout's box where the resize starts. */
+  readonly start: Rect;
   /** The pairs and walls that already break the gap where the resize starts. */
   readonly exempt: ReadonlySet<string>;
 }
 
-function resizedCopies(field: Omit<ResizeField, 'exempt'>, rect: Partial<Rect>): MeasuredCopy[] {
+function resizedCopies(
+  field: Pick<ResizeField, 'rule' | 'id' | 'measured'>,
+  rect: Partial<Rect>
+): MeasuredCopy[] {
   const { spacing, frame, meshAssets } = field.rule;
   const cutouts = field.measured.map((c) => (c.id === field.id ? applyCutoutPreview(c, rect) : c));
   return measureCopies(cutouts, spacing, frame, meshAssets);
@@ -356,10 +361,15 @@ export function resizeField(
     (c) => !ids.has(c.owner)
   );
   const field = { rule, id, measured, fixed };
-  return { ...field, exempt: new Set(breaches(rule, resizedCopies(field, {}), fixed)) };
+  const start = { x: cutout.x, y: cutout.y, width: cutout.width, depth: cutout.depth };
+  return { ...field, start, exempt: new Set(breaches(rule, resizedCopies(field, {}), fixed)) };
 }
 
 const SIDES = [[0], [1]];
+const ON_PATH_MM = 1e-6;
+
+const sameRatio = (a: Rect, b: Rect): boolean =>
+  Math.abs(a.width * b.depth - a.depth * b.width) <= 1e-6 * a.width * b.depth;
 
 /**
  * Where a resize from `from` toward `to` ends under the rule. It walks the
@@ -369,7 +379,7 @@ const SIDES = [[0], [1]];
  */
 export function limitResize(
   field: ResizeField,
-  from: Rect,
+  last: Rect,
   to: Rect,
   place: (width: number, depth: number) => Rect,
   keepAspect = false
@@ -386,7 +396,20 @@ export function limitResize(
       field.exempt.has(k)
     );
   const size = (r: Rect): Vec => [r.width, r.depth];
+  const onPath = (r: Rect): boolean => {
+    const at = rectAt(size(r));
+    return (
+      Math.abs(at.x - r.x) <= ON_PATH_MM &&
+      Math.abs(at.y - r.y) <= ON_PATH_MM &&
+      (!keepAspect || sameRatio(r, field.start))
+    );
+  };
+  // `last` is where the handle put the cutout on an earlier move. Alt moves
+  // the anchor and Shift sets the ratio, so once either changes, `last` is off
+  // the path that `place` gives, and its size placed there could break the gap.
+  const from = onPath(last) ? last : field.start;
   const step = stepFor(field.rule.spacing);
   const end = limitPath(clears, size(from), size(to), keepAspect ? [] : SIDES, step);
-  return end[0] === to.width && end[1] === to.depth ? to : rectAt(end);
+  if (end[0] === to.width && end[1] === to.depth) return to;
+  return rectAt(end);
 }

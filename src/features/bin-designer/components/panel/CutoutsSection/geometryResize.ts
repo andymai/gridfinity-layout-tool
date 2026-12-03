@@ -34,12 +34,6 @@ export interface StartRect {
   readonly depth: number;
 }
 
-/**
- * Calculate new cutout dimensions from a resize handle drag.
- *
- * Resizes along the cutout's local axes (handles rotate with the shape).
- * When `shiftConstrain` is true, the aspect ratio from `start` is preserved.
- */
 // Where an edge sits once a side takes a new size: the dragged edge moves,
 // the far one stays, and an Alt resize or a centred Shift side grows both.
 const keepEdge = (
@@ -75,6 +69,12 @@ export function resizeAnchor(
   };
 }
 
+/**
+ * Calculate new cutout dimensions from a resize handle drag.
+ *
+ * Resizes along the cutout's local axes (handles rotate with the shape).
+ * When `shiftConstrain` is true, the aspect ratio from `start` is preserved.
+ */
 export function calculateCutoutResize(
   start: StartRect,
   handle: ResizeHandle,

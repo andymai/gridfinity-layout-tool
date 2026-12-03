@@ -446,6 +446,30 @@ describe('handleResizeMove keep-apart stop', () => {
     expect(size(true)).toEqual([expect.closeTo(23, 3), expect.closeTo(23, 3)]);
   });
 
+  it('resizes from the fixed edge again when Alt comes off after a stop', () => {
+    const tall = [cutouts[0], makeCutout({ id: 'b', x: 45, y: 0, depth: 80, chamferWidth: 0 })];
+    const mode = makeMode(start, 'e');
+    const ref: SpacingResizeRef = { current: null };
+    const setters = makeSetters();
+    const box = (altKey: boolean): number[] => {
+      handleResizeMove(
+        mode,
+        { mmX: 50, mmY: 30, altKey },
+        tall,
+        bounds,
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP,
+        ref
+      );
+      const rect = setters.preview?.get('c-1');
+      return [rect?.x ?? NaN, rect?.width ?? NaN];
+    };
+    expect(box(true)).toEqual([expect.closeTo(17, 3), expect.closeTo(26, 3)]);
+    expect(box(false)).toEqual([expect.closeTo(20, 3), expect.closeTo(23, 3)]);
+  });
+
   it('lets Ctrl free the resize, then holds the size until it is clear again', () => {
     const { to } = resize();
     expect(to(45, true)).toBeCloseTo(25, 6);
