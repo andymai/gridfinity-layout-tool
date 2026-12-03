@@ -1,0 +1,27 @@
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.test.ts
+  s_be889b4b0a110f::t_5bb8798ea4f8f0 111-115
+  s_be889b4b0a110f::t_36dbb8cdf79cc0 75-84
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.ts
+  s_be889b4b0a110f::t_e88eff2b9977b1 43-44,79-83,92-93,97-99,102-108,112-122,136,145,155-156,164
+src/features/bin-designer/components/panel/CutoutsSection/equalGaps.test.ts
+  s_be889b4b0a110f::t_5bb8798ea4f8f0 85-90,119-138
+  s_be889b4b0a110f::t_1e8f449c395b41 139
+src/features/bin-designer/components/panel/CutoutsSection/renderer/smartGuideLines.ts
+  s_be889b4b0a110f::t_e88eff2b9977b1 84-85,170-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "74eaa3b0de7a06b1f9cab76d20e9d3e35a2405c2",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
