@@ -28,6 +28,21 @@ function planFor(p: BinParams, floorRaiseFor: (id: number) => number = () => 0):
 }
 
 describe('planScoopRamps', () => {
+  it('gives compartments that differ only in width the same auto ramp', () => {
+    const plans = planFor(
+      params({
+        width: 3,
+        compartments: { cols: 3, rows: 1, cells: [0, 0, 1], thickness: 1.2 },
+        scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, radius: 'auto', sides: ['front'] },
+      })
+    );
+    expect(plans).toHaveLength(2);
+    const [wide, narrow] = [0, 1].map((id) => plans.find((p) => p.compId === id));
+    expect(wide?.placement.span).toBeGreaterThan(2 * (narrow?.placement.span ?? 0) - 1);
+    expect(narrow?.height).toBeCloseTo(wide?.height ?? 0, 9);
+    expect(narrow?.run).toBeCloseTo(wide?.run ?? 0, 9);
+  });
+
   it('stops a ramp that starts on a divider face short of the opposite wall', () => {
     const plans = planFor(
       params({

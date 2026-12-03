@@ -324,7 +324,6 @@ describe('scoop ramps keep their full rise against a tapered wall', () => {
     const frame = scoopFrameHeights(wallHeight, wallHeight, floorZ);
     const profile = resolveScoopProfile(
       params.scoop,
-      innerD,
       innerW,
       true,
       false,

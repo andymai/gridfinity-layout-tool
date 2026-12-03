@@ -150,7 +150,6 @@ describe('overhang with interior features', () => {
     );
     const profile = resolveScoopProfile(
       params.scoop,
-      dim.innerW,
       dim.innerD,
       true,
       dim.hasLip,

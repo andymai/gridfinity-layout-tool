@@ -115,7 +115,7 @@ export function useScoopSection() {
         // Every selected wall contributes, so the readout's range covers what
         // the whole scoop actually builds rather than one wall of it.
         for (const side of sides) {
-          const { span, depth, isOuter } = resolveScoopPlacement(
+          const { depth, isOuter } = resolveScoopPlacement(
             side,
             compBounds,
             { cols: compartments.cols, rows: compartments.rows, innerW, innerD },
@@ -125,7 +125,6 @@ export function useScoopSection() {
 
           const profile = resolveScoopProfile(
             scoop,
-            span,
             depth,
             isOuter,
             hasLip,

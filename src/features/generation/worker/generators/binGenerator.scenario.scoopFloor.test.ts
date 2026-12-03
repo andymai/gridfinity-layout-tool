@@ -66,7 +66,6 @@ describe('finger scoop on the floor through the real kernel', () => {
       );
       const profile = resolveScoopProfile(
         params.scoop,
-        dim.innerW,
         dim.innerD,
         true,
         dim.hasLip,
