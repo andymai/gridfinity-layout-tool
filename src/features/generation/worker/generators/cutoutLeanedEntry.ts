@@ -10,8 +10,7 @@ import { entryEdgeStations } from '@/shared/utils/cutoutFit';
  * on every side of its opening once that opening is stretched by 1/cos.
  *
  * On a curved wall that holds on the two axes only. Between them the edge is
- * narrower than its width: by 0.1mm at 60° and 0.5mm at 80°, for a 16mm circle
- * with a 2mm edge.
+ * narrower than its width, and the more so the steeper the lean.
  */
 export interface LeanedEntrySections {
   readonly outline: (fraction: number, yScale?: number) => Drawing;
