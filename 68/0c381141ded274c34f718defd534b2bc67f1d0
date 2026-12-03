@@ -1,0 +1,21 @@
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.test.ts
+  s_be889b4b0a110f::t_30b7935c2fc48f 129-175
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  s_be889b4b0a110f::t_6ee0de6c85cef7 21,71-72,134-137,139-141,144,148-155,159,163-174,203,205,212
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "680c381141ded274c34f718defd534b2bc67f1d0",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
