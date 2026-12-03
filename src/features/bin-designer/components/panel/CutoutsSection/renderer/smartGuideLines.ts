@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { AlignmentGuide, GapGuide, LineGuide } from '../geometry';
+import { SAME_MM } from '../equalGaps';
 import { RENDER_ORDER, ACCENT_COLOR_HEX } from './constants';
 
 const ACCENT_COLOR = new THREE.Color(ACCENT_COLOR_HEX);
@@ -163,12 +164,22 @@ export interface GapChip {
 /** The size label of each equal gap, just past the middle of its bracket, at a camera zoom. */
 export function gapChips(guides: readonly AlignmentGuide[], zoom: number): GapChip[] {
   const across = (TICK_PX + CHIP_GAP_PX) / zoom;
+  // Gaps the snap takes as equal can sit either side of a tenth, so each
+  // takes its label from the first gap of its size.
+  const sizes: number[] = [];
+  const labelSize = (size: number): number => {
+    const seen = sizes.find((s) => Math.abs(s - size) <= SAME_MM);
+    if (seen !== undefined) return seen;
+    sizes.push(size);
+    return size;
+  };
   return guides.filter(isGap).map((gap) => {
     const mid = (gap.from + gap.to) / 2;
     return {
-      key: `${gap.axis}:${gap.from.toFixed(3)}:${gap.to.toFixed(3)}`,
-      // The nudge lets float noise from two subtractions give equal gaps one label.
-      text: `${(Math.round((gap.to - gap.from) * 10 + 1e-6) / 10).toFixed(1)}mm`,
+      key: `${gap.axis}:${gap.from.toFixed(3)}:${gap.to.toFixed(3)}:${gap.at.toFixed(3)}`,
+      // A half tenth such as 45.55 - 30 can come out as 15.5499..., so a nudge
+      // rounds it up as written.
+      text: `${(Math.round(labelSize(gap.to - gap.from) * 10 + 1e-6) / 10).toFixed(1)}mm`,
       at: gap.axis === 'x' ? [mid, gap.at + across] : [gap.at + across, mid],
       side: gap.axis === 'x' ? 'above' : 'right',
     };

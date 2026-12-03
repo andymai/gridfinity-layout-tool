@@ -97,15 +97,34 @@ describe('gapChips', () => {
   it('labels a gap along X with its size, above the middle of its bracket', () => {
     // 8 px past the line at zoom 2 is 4 mm.
     expect(gapChips([near, gap], 2)).toEqual([
-      { key: 'x:20.000:35.000', text: '15.0mm', at: [27.5, 19], side: 'above' },
+      { key: 'x:20.000:35.000:15.000', text: '15.0mm', at: [27.5, 19], side: 'above' },
     ]);
   });
 
   it('labels a gap along Y to the right of its bracket', () => {
     const along: AlignmentGuide = { axis: 'y', state: 'gap', from: 10, to: 22.5, at: 50 };
     expect(gapChips([along], 4)).toEqual([
-      { key: 'y:10.000:22.500', text: '12.5mm', at: [52, 16.25], side: 'right' },
+      { key: 'y:10.000:22.500:50.000', text: '12.5mm', at: [52, 16.25], side: 'right' },
     ]);
+  });
+
+  it('gives equal gaps either side of a tenth one label', () => {
+    const below: AlignmentGuide = { axis: 'x', state: 'gap', from: 0, to: 15.5496, at: 0 };
+    const above: AlignmentGuide = { axis: 'x', state: 'gap', from: 30, to: 45.5505, at: 0 };
+    const [first, second] = gapChips([below, above], 1).map((chip) => chip.text);
+    expect(second).toBe(first);
+  });
+
+  it('keys gaps with the same span in two lanes apart', () => {
+    const lane = (at: number): AlignmentGuide => ({
+      axis: 'x',
+      state: 'gap',
+      from: 20,
+      to: 30,
+      at,
+    });
+    const keys = gapChips([lane(12.5), lane(24.5)], 1).map((chip) => chip.key);
+    expect(new Set(keys).size).toBe(2);
   });
 
   it('rounds a size to tenths once', () => {

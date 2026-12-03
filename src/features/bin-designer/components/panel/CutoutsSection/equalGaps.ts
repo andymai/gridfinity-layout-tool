@@ -28,7 +28,7 @@ export interface Spacing {
 }
 
 /** Spaces closer than this in size are equal (mm): float noise, not a difference anyone could print. */
-const SAME_MM = 1e-3;
+export const SAME_MM = 1e-3;
 
 /** A neighbour's extent along an axis and across it. A wall runs endlessly across. */
 interface Span {
