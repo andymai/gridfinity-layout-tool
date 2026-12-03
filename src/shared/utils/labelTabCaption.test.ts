@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants';
-import type { BinParams, LabelTabConfig } from '@/features/bin-designer/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import type { BinParams, LabelTabConfig } from '@/shared/types/bin';
 import { LIP_TAPER_WIDTH } from '@/shared/generation/generatorConstants';
 import { planLabelTabLayout } from './labelTabPlan';
 import { DEFAULT_PULL_TAB, pullTabWallInset } from './pullTabPlan';

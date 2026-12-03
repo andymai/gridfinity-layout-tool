@@ -284,22 +284,22 @@ export function planTabTextOverflow(
   const scope: LabelTextOverflow['scope'] = spansRows ? 'row' : 'compartment';
   const style = { ...params.textDefaults, ...params.label.textStyle };
 
-  // `edges: 'both'` plans the same compartment at two anchors with identical
-  // widths, so the second visit would report a duplicate overflow.
-  const seen = new Set<number>();
+  // `edges: 'both'` plans a compartment at two anchors, and a lip or a divider
+  // can hide more of one shelf, so each is fitted and the compartment reported once.
+  const reported = new Set<number>();
   const overflows: LabelTextOverflow[] = [];
   for (const planned of plannedRows) {
     for (const slot of planned.slots) {
-      if (!slot.text.trim()) continue;
-      if (seen.has(slot.cellId)) continue;
-      seen.add(slot.cellId);
+      if (!slot.text.trim() || reported.has(slot.cellId)) continue;
       const fitted = fitTextSize({
         text: slot.text,
         style,
         availW: slot.tabWidth,
         availD: dims.tabDepth - planned.textInset,
       });
-      if (fitted === null) overflows.push({ scope, index: slot.cellId });
+      if (fitted !== null) continue;
+      reported.add(slot.cellId);
+      overflows.push({ scope, index: slot.cellId });
     }
   }
   return overflows;

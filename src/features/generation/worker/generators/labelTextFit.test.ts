@@ -99,6 +99,27 @@ describe('planLabelTextOverflow', () => {
     expect(shallow(true)).toEqual([{ scope: 'compartment', index: 0 }]);
   });
 
+  it('reports a caption that fits the shelf on the divider but not the one under the lip', () => {
+    // Row 0's back shelf hangs from the divider and the lip covers more of its front shelf.
+    const twoRows = (edges: 'back' | 'front' | 'both') =>
+      planLabelTextOverflow(
+        params({
+          depth: 3,
+          compartments: {
+            cols: 1,
+            rows: 2,
+            thickness: 1.2,
+            cells: [0, 1],
+            compartmentTexts: ['M3', ''],
+          },
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, depth: 7, edges },
+        })
+      );
+    expect(twoRows('back')).toEqual([]);
+    expect(twoRows('front')).toEqual([{ scope: 'compartment', index: 0 }]);
+    expect(twoRows('both')).toEqual([{ scope: 'compartment', index: 0 }]);
+  });
+
   it('does not report a caption that wraps to fit, which used to print blank', () => {
     // The same caption with spaces in it: auto-wrap breaks it across lines
     // rather than dropping it, so there is nothing to report. Before wrapping
