@@ -306,6 +306,11 @@ describe('the read follows the generator', () => {
 });
 
 describe('cut facts in the read', () => {
+  it('reports a leaning pocket past the fill at its full depth, with no split', () => {
+    const data = readCutouts(open([pocket('l', { leanDeg: 45, cutDepth: 80 })]));
+    expect(data.cutouts?.pockets[0]).toMatchObject({ cutDepth: 80, splitDepth: null });
+  });
+
   it('names the fill depth, a split depth, the fit clearance and how an exclude group cuts', () => {
     const text = formatReadMyCutouts(
       readCutouts(

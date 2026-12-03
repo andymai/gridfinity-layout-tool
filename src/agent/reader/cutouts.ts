@@ -14,7 +14,7 @@ import {
   unitCopies,
 } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
-import { cutoutDepthFrame, cutoutDepthMode } from '@/shared/utils/cutoutDepth';
+import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { resolveTrapezoidTaper } from '@/shared/utils/cutoutTrapezoid';
@@ -83,7 +83,7 @@ function depthsOf(copy: Cutout, facts: Facts): { deep: number; shallow: number }
     return { deep, shallow: deep };
   }
   if (facts.through) return { deep: fill, shallow: fill };
-  return { deep: cutToolDepth(copy, fill), shallow: Math.min(shallowerDepth(copy), fill) };
+  return { deep: cutToolDepth(copy, fill), shallow: cutterDepth(copy, shallowerDepth(copy), fill) };
 }
 
 function pocketOf(copy: Cutout, facts: Facts): PocketSummary {

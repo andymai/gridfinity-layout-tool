@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { DEFAULT_TRAY_BOTTOM } from '@/shared/types/bin';
+import { DEFAULT_TRAY_BOTTOM, MAX_LEANED_CUT_DEPTH_MM } from '@/shared/types/bin';
 import { createInitialContext } from '@/features/generation/worker/generators/pipeline/context';
 import { frameFromDimensions } from '@/features/generation/worker/generators/meshImprintTools';
 import {
@@ -190,6 +190,13 @@ describe('resolveCutoutDepth', () => {
     const cut = resolveCutoutDepth(steep, FLAT);
     expect(cut).toBeGreaterThan(FLAT.fillDepthMm);
     expect(floorUnderCutout({ ...steep, cutDepth: cut }, FLAT)).toBeCloseTo(1, 1);
+  });
+
+  // 80° in 300mm of fill would reach the floor about 1.7m along the lean.
+  it('holds a steep floor-mode pocket in a deep bin to the longest leaning depth', () => {
+    const steep = pocket({ depth: 4, leanDeg: 80, depthMode: 'floor', floorMm: 1 });
+    const deep = { fillDepthMm: 300, baseMm: 0, solidTopMm: 300 };
+    expect(resolveCutoutDepth(steep, deep)).toBe(MAX_LEANED_CUT_DEPTH_MM);
   });
 
   it('reads the floor under a leaning pocket from its low edge', () => {

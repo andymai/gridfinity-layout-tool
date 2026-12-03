@@ -16,6 +16,7 @@ import {
   hasDetachableFeet,
   isCradle,
   MAX_CUTOUT_FLOOR_MM,
+  MAX_LEANED_CUT_DEPTH_MM,
   resolveCutoutLeanDeg,
 } from '@/shared/types/bin';
 import { socketHeightMm } from '@/shared/printSettings/gridfinityGeometry';
@@ -169,7 +170,8 @@ export function resolveCutoutDepth(cutout: DepthCutout, frame: CutoutDepthFrame)
       const { cos, sweep } = leanTerms(cutout);
       const depth = (drop - sweep) / cos;
       const shallowest = Math.min(MIN_FLOORED_DEPTH_MM, frame.fillDepthMm);
-      return round2(cutterDepth(cutout, Math.max(shallowest, depth), frame.fillDepthMm));
+      const reach = cutterDepth(cutout, Math.max(shallowest, depth), frame.fillDepthMm);
+      return round2(Math.min(MAX_LEANED_CUT_DEPTH_MM, reach));
     }
   }
 }

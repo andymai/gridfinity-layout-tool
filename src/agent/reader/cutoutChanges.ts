@@ -178,8 +178,8 @@ type Floor = ReturnType<CutoutRules['floor']>;
 
 /**
  * Each way that a pocket cannot stand, with the fields that decide it: a
- * pocket that starts off the floor, cuts below the fill, or turns a knife slot
- * off the walls, which the editor's quarter turns keep it from.
+ * pocket that starts off the floor, an upright one that cuts below the fill, or
+ * a knife slot turned off the walls, which the editor's quarter turns prevent.
  */
 const PLACE_RULES: readonly {
   readonly fields: readonly (keyof Cutout)[];
