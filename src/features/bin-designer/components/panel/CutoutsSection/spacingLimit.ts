@@ -247,20 +247,20 @@ const lerp = (a: Vec, b: Vec, t: number): number[] => a.map((v, i) => v + (b[i] 
 
 const stepFor = (spacing: CutoutSpacing): number => (spacing.gapMm < 0 ? OVERLAP_STEP_MM : STEP_MM);
 
-function walk(clears: Clears, from: Vec, to: Vec, step: number): Vec {
+function walk(clears: Clears, from: Vec, to: Vec, step: number, slack: number | undefined): Vec {
   const length = Math.hypot(...from.map((v, i) => to[i] - v));
   if (length === 0) return from;
   const steps = Math.ceil(length / step);
   let clear = 0;
   for (let i = 1; i <= steps; i++) {
     let blocked = i / steps;
-    if (clears(lerp(from, to, blocked), AT_GAP)) {
+    if (clears(lerp(from, to, blocked), slack)) {
       clear = blocked;
       continue;
     }
     for (let j = 0; j < BISECTIONS; j++) {
       const mid = (clear + blocked) / 2;
-      if (clears(lerp(from, to, mid), AT_GAP)) clear = mid;
+      if (clears(lerp(from, to, mid), slack)) clear = mid;
       else blocked = mid;
     }
     return lerp(from, to, clear);
@@ -286,14 +286,18 @@ function limitPath(
   step: number
 ): Vec {
   if (!clears(from)) return clears(to, AT_GAP) ? to : from;
-  let at = walk(clears, from, to, step);
+  // A start inside the checks' slack, as a typed position can be, breaks the
+  // gap itself at every step, so it walks with the slack.
+  const slack = clears(from, AT_GAP) ? AT_GAP : undefined;
+  let at = walk(clears, from, to, step, slack);
   for (let round = 0; round < SLIDE_ROUNDS && axes.length > 1; round++) {
     for (const axis of axes) {
       at = walk(
         clears,
         at,
         at.map((v, i) => (axis.includes(i) ? to[i] : v)),
-        step
+        step,
+        slack
       );
     }
   }
@@ -355,22 +359,34 @@ export function resizeField(
   return { ...field, exempt: new Set(breaches(rule, resizedCopies(field, {}), fixed)) };
 }
 
-const rectOf = ([x, y, width, depth]: Vec): Rect => ({ x, y, width, depth });
-const vecOf = (r: Rect): Vec => [r.x, r.y, r.width, r.depth];
-const SIDES = [
-  [0, 2],
-  [1, 3],
-];
+const SIDES = [[0], [1]];
 
 /**
- * Where a resize from `from` toward `to` ends under the rule. Each side slides
- * on alone once the other stops, unless `keepAspect` holds the two together.
+ * Where a resize from `from` toward `to` ends under the rule. It walks the
+ * size alone, and `place` puts each size where the handle would, so the edges
+ * that do not move stay still, on a turned cutout too. Each side slides on
+ * alone once the other stops, unless `keepAspect` holds the two together.
  */
-export function limitResize(field: ResizeField, from: Rect, to: Rect, keepAspect = false): Rect {
+export function limitResize(
+  field: ResizeField,
+  from: Rect,
+  to: Rect,
+  place: (width: number, depth: number) => Rect,
+  keepAspect = false
+): Rect {
+  // Each size is placed relative to `to`, so a target that the handler
+  // snapped or kept in the bin comes back as it is when nothing stops it.
+  const anchor = place(to.width, to.depth);
+  const rectAt = ([width, depth]: Vec): Rect => {
+    const at = place(width, depth);
+    return { x: to.x + at.x - anchor.x, y: to.y + at.y - anchor.y, width, depth };
+  };
   const clears: Clears = (at, slack) =>
-    breaches(field.rule, resizedCopies(field, rectOf(at)), field.fixed, slack).every((k) =>
+    breaches(field.rule, resizedCopies(field, rectAt(at)), field.fixed, slack).every((k) =>
       field.exempt.has(k)
     );
+  const size = (r: Rect): Vec => [r.width, r.depth];
   const step = stepFor(field.rule.spacing);
-  return rectOf(limitPath(clears, vecOf(from), vecOf(to), keepAspect ? [] : SIDES, step));
+  const end = limitPath(clears, size(from), size(to), keepAspect ? [] : SIDES, step);
+  return end[0] === to.width && end[1] === to.depth ? to : rectAt(end);
 }

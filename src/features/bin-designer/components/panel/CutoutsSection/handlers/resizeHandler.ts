@@ -13,6 +13,7 @@ import {
   alignmentTargets,
   calculateCutoutResize,
   guidesAt,
+  resizeAnchor,
   nearestTarget,
   MIN_CUTOUT_SIZE,
 } from '../geometry';
@@ -36,10 +37,14 @@ const DEAD_ZONE_MM = 0.5;
 /** Mode state for resizing, derived from the global InteractionMode union. */
 type ResizingMode = Extract<InteractionMode, { type: 'resizing' }>;
 
+const sameRatio = (a: Rect, b: Rect): boolean =>
+  Math.abs(a.width * b.depth - a.depth * b.width) <= 1e-6 * a.width * b.depth;
+
 /** The size the keep-apart rule allows this move. Ctrl or ⌘ frees the resize. */
 function limitBySpacing(
   mode: ResizingMode,
   event: PointerMoveEvent,
+  cutout: Cutout,
   cutouts: readonly Cutout[],
   bounds: BinBounds,
   ref: SpacingResizeRef | undefined,
@@ -51,9 +56,12 @@ function limitBySpacing(
     ref.current = { mode, field, last: mode.startRect };
   }
   const { field, last } = ref.current;
-  return field && event.noSnap !== true
-    ? limitResize(field, last, to, event.shiftKey === true)
-    : to;
+  if (!field || event.noSnap === true) return to;
+  const keepAspect = event.shiftKey === true;
+  const place = resizeAnchor(mode.startRect, mode.handle, cutout.rotation, event.altKey === true);
+  // A side that stopped alone leaves the start's ratio, which Shift holds.
+  const from = keepAspect && !sameRatio(last, mode.startRect) ? mode.startRect : last;
+  return limitResize(field, from, to, place, keepAspect);
 }
 
 /**
@@ -145,7 +153,7 @@ export function handleResizeMove(
         ),
       }
     : resized;
-  const nextPatch = limitBySpacing(mode, event, cutouts, bounds, spacingRef, sized);
+  const nextPatch = limitBySpacing(mode, event, cutout, cutouts, bounds, spacingRef, sized);
 
   // Polygon mask: hard-reject resizes that would overhang the polygon.
   if (bounds.cellMask && bounds.maskCellSize) {

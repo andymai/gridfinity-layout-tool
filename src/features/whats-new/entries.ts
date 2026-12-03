@@ -20,7 +20,7 @@ export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
     featured: true,
     title: { en: 'Keep cutouts a set gap apart' },
     body: {
-      en: 'Want a firm wall of plastic between pockets? In the cutout editor, turn on Keep cutouts apart under Spacing and set the gap. A cutout then stops at the gap when you drag, resize or nudge it, and the pocket checks flag any cutout that comes closer. Each cutout can follow the bin default, keep apart, or overlap. Hold Ctrl (⌘ on a Mac) to place one past the gap.',
+      en: 'Want a firm wall of plastic between pockets? In the cutout editor, turn on Keep cutouts apart under Spacing and set the gap. Each cutout can follow the bin default, keep apart, or overlap. A cutout that keeps apart stops at the gap when you drag, resize or nudge it, and the pocket checks flag it when it comes closer. Hold Ctrl (⌘ on a Mac) to place one past the gap.',
     },
     action: { kind: 'openTool', tool: 'designer' },
   },

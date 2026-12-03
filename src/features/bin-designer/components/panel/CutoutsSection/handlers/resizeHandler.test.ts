@@ -422,6 +422,30 @@ describe('handleResizeMove keep-apart stop', () => {
     expect(to(50)).toBeCloseTo(23, 6);
   });
 
+  it('holds the start ratio when Shift comes on after one side stopped', () => {
+    const tall = [cutouts[0], makeCutout({ id: 'b', x: 45, y: 0, depth: 80, chamferWidth: 0 })];
+    const mode = makeMode(start, 'ne');
+    const ref: SpacingResizeRef = { current: null };
+    const setters = makeSetters();
+    const size = (shiftKey: boolean): (number | undefined)[] => {
+      handleResizeMove(
+        mode,
+        { mmX: 50, mmY: 50, shiftKey },
+        tall,
+        bounds,
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP,
+        ref
+      );
+      const rect = setters.preview?.get('c-1');
+      return [rect?.width, rect?.depth];
+    };
+    expect(size(false)).toEqual([expect.closeTo(23, 3), expect.closeTo(30, 3)]);
+    expect(size(true)).toEqual([expect.closeTo(23, 3), expect.closeTo(23, 3)]);
+  });
+
   it('lets Ctrl free the resize, then holds the size until it is clear again', () => {
     const { to } = resize();
     expect(to(45, true)).toBeCloseTo(25, 6);
