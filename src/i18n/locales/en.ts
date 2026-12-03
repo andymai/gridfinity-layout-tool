@@ -3809,7 +3809,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.spacingFeatureEdge': 'Feature edge',
   'binDesigner.cutouts.spacingHoleEdge': 'Hole edge',
   'binDesigner.cutouts.spacingHint':
-    'The print checks flag a cutout set to keep apart when it comes closer than the gap to another cutout or a wall. A negative gap lets it reach that far in. A drag or an arrow key stops it at the gap. Hold Ctrl (Cmd on a Mac) to drag it past.',
+    'The print checks flag a cutout set to keep apart when it comes closer than the gap to another cutout or a wall. A negative gap lets it reach that far in. A drag, a resize or an arrow key stops it at the gap. Hold Ctrl (Cmd on a Mac) to drag or resize it past.',
   'binDesigner.cutouts.spacingBinDefault': 'Bin default',
   'binDesigner.cutouts.spacingKeepApart': 'Keep apart',
   'binDesigner.cutouts.spacingCanOverlap': 'Can overlap',

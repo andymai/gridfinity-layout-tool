@@ -1361,7 +1361,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Відлік від",
   "binDesigner.cutouts.spacingFeatureEdge": "Край елемента",
   "binDesigner.cutouts.spacingHoleEdge": "Край отвору",
-  "binDesigner.cutouts.spacingHint": "Перевірки друку позначають виріз із відступом, коли він підходить до іншого вирізу або стінки ближче за відступ. Відʼємний відступ дає йому зайти настільки всередину. Під час перетягування або зсуву стрілками виріз зупиняється на відступі. Утримуйте Ctrl (Cmd на Mac), щоб перетягнути його далі.",
+  "binDesigner.cutouts.spacingHint": "Перевірки друку позначають виріз із відступом, коли він підходить до іншого вирізу або стінки ближче за відступ. Відʼємний відступ дає йому зайти настільки всередину. Під час перетягування, зміни розміру або зсуву стрілками виріз зупиняється на відступі. Утримуйте Ctrl (Cmd на Mac), щоб перетягнути або збільшити його далі.",
   "binDesigner.cutouts.spacingBinDefault": "Типово для bin",
   "binDesigner.cutouts.spacingKeepApart": "Тримати відступ",
   "binDesigner.cutouts.spacingCanOverlap": "Може перекриватися",

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { MIN_CUTOUT_SIZE, rotatePoint, type StartRect } from '../geometry';
+import { spacingRule } from '../spacingLimit';
 import { handleResizeMove } from './resizeHandler';
 import type { InteractionMode, ResizeHandle } from '../useCutoutInteraction';
 import type {
@@ -9,6 +11,7 @@ import type {
   PreviewSetters,
   DeadZoneRef,
   GuideOptions,
+  SpacingResizeRef,
 } from './types';
 
 type ResizingMode = Extract<InteractionMode, { type: 'resizing' }>;
@@ -367,5 +370,62 @@ describe('handleResizeMove polygon-mask rejection', () => {
     );
 
     expect(setters.preview?.get('c-1')).toMatchObject({ width: 40, depth: 40 });
+  });
+});
+
+describe('handleResizeMove keep-apart stop', () => {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    style: 'solid',
+    base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', solid: true, stackingLip: false },
+    wallThickness: 1.2,
+    cutoutConfig: {
+      ...DEFAULT_BIN_PARAMS.cutoutConfig,
+      spacing: { keepApart: true, gapMm: 2, measureFrom: 'hole' },
+    },
+  };
+  const bounds: BinBounds = {
+    binWidth: 100,
+    binDepth: 100,
+    spacing: spacingRule(params, { width: 100, depth: 100 }),
+  };
+  const start = { x: 20, y: 20, width: 20, depth: 20 };
+  const cutouts = [
+    makeCutout({ ...start, chamferWidth: 0 }),
+    makeCutout({ id: 'b', x: 45, y: 20, width: 20, depth: 20, chamferWidth: 0 }),
+  ];
+
+  function resize() {
+    const mode = makeMode(start, 'e');
+    const ref: SpacingResizeRef = { current: null };
+    const setters = makeSetters();
+    const to = (mmX: number, noSnap = false): number | undefined => {
+      handleResizeMove(
+        mode,
+        { mmX, mmY: 30, noSnap },
+        cutouts,
+        bounds,
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP,
+        ref
+      );
+      return setters.preview?.get('c-1')?.width;
+    };
+    return { to };
+  }
+
+  it('stops the moving side at the gap from a neighbour', () => {
+    const { to } = resize();
+    expect(to(42)).toBeCloseTo(22, 6);
+    expect(to(50)).toBeCloseTo(23, 6);
+  });
+
+  it('lets Ctrl free the resize, then holds the size until it is clear again', () => {
+    const { to } = resize();
+    expect(to(45, true)).toBeCloseTo(25, 6);
+    expect(to(46)).toBeCloseTo(25, 6);
+    expect(to(42)).toBeCloseTo(22, 6);
   });
 });

@@ -18,7 +18,7 @@ import {
   wallGap,
   type MeasuredCopy,
 } from './cutoutSpacing';
-import { translateCutout } from './cutoutHelpers';
+import { applyCutoutPreview, translateCutout } from './cutoutHelpers';
 import type { CutoutBoard } from './offBoardCutouts';
 import { interiorCornerRadius } from './pocketChecks';
 import { enclosed, overlapDepth, ringsGap, type Box, type Pt } from './ringDistance';
@@ -334,7 +334,7 @@ export interface ResizeField {
 
 function resizedCopies(field: Omit<ResizeField, 'exempt'>, rect: Partial<Rect>): MeasuredCopy[] {
   const { spacing, frame, meshAssets } = field.rule;
-  const cutouts = field.measured.map((c) => (c.id === field.id ? { ...c, ...rect } : c));
+  const cutouts = field.measured.map((c) => (c.id === field.id ? applyCutoutPreview(c, rect) : c));
   return measureCopies(cutouts, spacing, frame, meshAssets);
 }
 

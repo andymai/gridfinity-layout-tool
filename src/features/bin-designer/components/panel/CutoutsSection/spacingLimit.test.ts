@@ -241,6 +241,20 @@ describe('limitResize', () => {
     expectRect(limitResize(field, A, to, true), 20, 20, 23, 23);
   });
 
+  it('measures a path at the size it is resized to', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const path = [corner(20, 20), corner(40, 20), corner(40, 40), corner(20, 40)];
+    const field = resizeFor([pocket('a', { shape: 'path', path }), pocket('b', { x: 45 })]);
+    if (!field) throw new Error('expected a field');
+    expectRect(limitResize(field, A, { ...A, width: 30 }), 20, 20, 23, 20);
+  });
+
   it('lets a size grow on into a neighbour that already breaks the gap', () => {
     const field = resizeFor([pocket('a'), pocket('b', { x: 41 })]);
     if (!field) throw new Error('expected a field');
