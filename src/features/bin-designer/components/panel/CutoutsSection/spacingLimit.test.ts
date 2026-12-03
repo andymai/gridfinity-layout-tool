@@ -2,7 +2,16 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
-import { clearsSpacing, limitMove, spacingField, spacingRule, type Offset } from './spacingLimit';
+import {
+  clearsSpacing,
+  limitMove,
+  limitResize,
+  resizeField,
+  spacingField,
+  spacingRule,
+  type Offset,
+  type Rect,
+} from './spacingLimit';
 
 const FLAT = {
   ...DEFAULT_BIN_PARAMS.base,
@@ -201,5 +210,52 @@ describe('limitMove', () => {
     const field = fieldFor(grouped);
     if (!field) throw new Error('the walls still limit a grouped cutout');
     expectAt(limitMove(field, START, { dx: 10, dy: 0 }), 10, 0);
+  });
+});
+
+describe('limitResize', () => {
+  const A: Rect = { x: 20, y: 20, width: 20, depth: 20 };
+  const resizeFor = (cutouts: Cutout[], params = bin()) =>
+    resizeField(cutouts, 'a', spacingRule(params, BOARD));
+  const expectRect = (at: Rect, x: number, y: number, width: number, depth: number): void => {
+    expect([at.x, at.y, at.width, at.depth].map((v) => Math.round(v * 100) / 100)).toEqual([
+      x,
+      y,
+      width,
+      depth,
+    ]);
+  };
+
+  it('stops a side at the gap from a neighbour and from the wall', () => {
+    const field = resizeFor([pocket('a'), pocket('b', { x: 45 })]);
+    if (!field) throw new Error('expected a field');
+    expectRect(limitResize(field, A, { ...A, width: 30 }), 20, 20, 23, 20);
+    expectRect(limitResize(field, A, { ...A, x: 0, width: 40 }), 2, 20, 38, 20);
+  });
+
+  it('lets the other side grow on, unless the aspect is held', () => {
+    const field = resizeFor([pocket('a'), pocket('b', { x: 45, depth: 60 })]);
+    if (!field) throw new Error('expected a field');
+    const to = { ...A, width: 30, depth: 30 };
+    expectRect(limitResize(field, A, to), 20, 20, 23, 30);
+    expectRect(limitResize(field, A, to, true), 20, 20, 23, 23);
+  });
+
+  it('lets a size grow on into a neighbour that already breaks the gap', () => {
+    const field = resizeFor([pocket('a'), pocket('b', { x: 41 })]);
+    if (!field) throw new Error('expected a field');
+    expectRect(limitResize(field, A, { ...A, width: 25 }), 20, 20, 25, 20);
+  });
+
+  it('holds a cutout to the gap that only another member of its group breaks', () => {
+    const cutouts = [
+      pocket('a', { groupId: 'g' }),
+      pocket('c', { y: 60, groupId: 'g' }),
+      pocket('b', { x: 41.5, y: 55, width: 10, depth: 30 }),
+    ];
+    const field = resizeFor(cutouts);
+    if (!field) throw new Error('expected a field');
+    const top = limitResize(field, A, { ...A, depth: 40 });
+    expect(top.depth).toBeCloseTo(55 - Math.sqrt(4 - 1.5 ** 2) - 20, 2);
   });
 });

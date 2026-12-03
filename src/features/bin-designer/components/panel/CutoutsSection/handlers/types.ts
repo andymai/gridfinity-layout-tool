@@ -11,7 +11,7 @@ import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { AlignmentGuide } from '../geometry';
 import type { MaskCellSize } from '../maskFit';
-import type { Offset, SpacingField, SpacingRule } from '../spacingLimit';
+import type { Offset, Rect, ResizeField, SpacingField, SpacingRule } from '../spacingLimit';
 import type { InteractionMode } from '../useCutoutInteraction';
 
 // ── Pointer event context shared by all move handlers ────────────────────────
@@ -89,6 +89,17 @@ export interface SpacingDrag {
 
 export interface SpacingDragRef {
   current: SpacingDrag | null;
+}
+
+/** What limits the resize under way, built on its first move, and the size it last allowed. */
+export interface SpacingResize {
+  readonly mode: object;
+  readonly field: ResizeField | null;
+  readonly last: Rect;
+}
+
+export interface SpacingResizeRef {
+  current: SpacingResize | null;
 }
 
 // ── Mode transition ──────────────────────────────────────────────────────────
