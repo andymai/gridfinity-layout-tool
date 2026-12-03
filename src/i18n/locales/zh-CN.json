@@ -1283,7 +1283,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "测量基准",
   "binDesigner.cutouts.spacingFeatureEdge": "特征边缘",
   "binDesigner.cutouts.spacingHoleEdge": "孔边缘",
-  "binDesigner.cutouts.spacingHint": "设为保持间距的挖槽离另一个挖槽或侧壁近于最小间距时，打印检查会标出。负间距允许它伸入这么多。",
+  "binDesigner.cutouts.spacingHint": "设为保持间距的挖槽离另一个挖槽或侧壁近于最小间距时，打印检查会标出。负间距允许它伸入这么多。拖动或用方向键移动时，它会停在间距处。按住 Ctrl（Mac 上为 Cmd）可继续拖过去。",
   "binDesigner.cutouts.spacingBinDefault": "收纳盒默认值",
   "binDesigner.cutouts.spacingKeepApart": "保持间距",
   "binDesigner.cutouts.spacingCanOverlap": "允许重叠",

@@ -184,7 +184,7 @@ The <Ui k="binDesigner.cutoutEditor.title" /> has its own keys. Some letters do 
 | Hold <kbd>Shift</kbd> while you draw a shape         | Same                                  | Keep the width and the depth equal               |
 | Hold <kbd>Alt</kbd> while you draw a shape           | Hold <kbd>Option</kbd>                | Draw out from the center                         |
 | Hold <kbd>Shift</kbd> while you drag                 | Same                                  | Move along one axis only                         |
-| Hold <kbd>Ctrl</kbd> while you drag or resize        | Hold <kbd>Cmd</kbd>                   | Place or size the cutout freely, with no snap    |
+| Hold <kbd>Ctrl</kbd> while you drag or resize        | Hold <kbd>Cmd</kbd>                   | Ignore the snap and the keep-apart gap           |
 | Hold <kbd>Shift</kbd> while you rotate               | Same                                  | Turn in 15 degree steps                          |
 | <kbd>Alt</kbd>+drag a cutout                         | <kbd>Option</kbd>+drag a cutout       | Duplicate the cutout and move the copy           |
 

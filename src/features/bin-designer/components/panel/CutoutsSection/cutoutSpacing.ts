@@ -9,6 +9,7 @@ import { DEFAULT_CUTOUT_SPACING, DEFAULT_GROUP_OP } from '@/features/bin-designe
 import { groupChain } from '@/features/bin-designer/utils/cutoutHierarchy';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDepthFrame, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
 import { combineGroupPolygons, type MultiPolygon } from './booleanGeometry';
@@ -201,9 +202,9 @@ export function measureCopies(
   return [...placed, ...shapedGroupCopies(cutouts, spacing, frame, meshAssets)];
 }
 
-/** Whether a gap reading breaks the rule: a flush edge passes. */
-export function breaksGap(gap: number, spacing: CutoutSpacing): boolean {
-  return gap < spacing.gapMm - SLACK_MM;
+/** Whether a gap reading breaks the rule: by default a flush edge passes. */
+export function breaksGap(gap: number, spacing: CutoutSpacing, slack = SLACK_MM): boolean {
+  return gap < spacing.gapMm - slack;
 }
 
 /** Whether two boxes sit far enough apart that their outlines must too. */
@@ -249,7 +250,7 @@ export function checkSpacing(
     }
   }
 
-  if (!board.mask) {
+  if (!isPartialMask(board.mask)) {
     const radius = interiorCornerRadius(params, board);
     for (const p of measured) {
       if (!keepsApart(p.cutout, spacing) || isCutoutOffBoard(p.cutout, board)) continue;

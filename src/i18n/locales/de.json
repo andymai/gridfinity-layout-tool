@@ -1309,7 +1309,7 @@
   "binDesigner.cutouts.spacingMeasureFrom": "Gemessen ab",
   "binDesigner.cutouts.spacingFeatureEdge": "Außenkante",
   "binDesigner.cutouts.spacingHoleEdge": "Lochkante",
-  "binDesigner.cutouts.spacingHint": "Die Druckprüfungen markieren eine auf Abstand zu haltende Aussparung, wenn sie einer anderen Aussparung oder einer Wand näher kommt als der Mindestabstand. Ein negativer Wert lässt sie so weit hineinreichen.",
+  "binDesigner.cutouts.spacingHint": "Die Druckprüfungen markieren eine auf Abstand zu haltende Aussparung, wenn sie einer anderen Aussparung oder einer Wand näher kommt als der Mindestabstand. Ein negativer Wert lässt sie so weit hineinreichen. Beim Ziehen oder beim Verschieben mit den Pfeiltasten hält sie am Mindestabstand an. Halten Sie Strg (auf dem Mac Cmd), um sie weiter zu ziehen.",
   "binDesigner.cutouts.spacingBinDefault": "Bin-Standard",
   "binDesigner.cutouts.spacingKeepApart": "Abstand halten",
   "binDesigner.cutouts.spacingCanOverlap": "Darf überlappen",

@@ -1,6 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
-import type { Cutout } from '@/features/bin-designer/types';
+import type { BinParams, Cutout } from '@/features/bin-designer/types';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { handleDragMove } from './dragHandler';
+import { spacingRule } from '../spacingLimit';
 import { getRotatedBounds, type AlignmentGuide } from '../geometry';
 import { applyCutoutPreview } from '../cutoutHelpers';
 import { getCutoutOutline } from '../cutoutOutline';
@@ -12,6 +14,7 @@ import type {
   PreviewSetters,
   DeadZoneRef,
   GuideOptions,
+  SpacingDragRef,
 } from './types';
 
 type DraggingMode = Extract<InteractionMode, { type: 'dragging' }>;
@@ -616,5 +619,63 @@ describe('handleDragMove equal gaps', () => {
   it('leaves the shape where it is with snapping off', () => {
     const { patch } = dragTo(46, { zoom: 5, snapToShapes: false });
     expect(patch?.x).toBeCloseTo(36, 9);
+  });
+});
+
+describe('handleDragMove keep-apart stop', () => {
+  const params: BinParams = {
+    ...DEFAULT_BIN_PARAMS,
+    style: 'solid',
+    base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', solid: true, stackingLip: false },
+    wallThickness: 1.2,
+    cutoutConfig: {
+      ...DEFAULT_BIN_PARAMS.cutoutConfig,
+      spacing: { keepApart: true, gapMm: 2, measureFrom: 'hole' },
+    },
+  };
+  const bounds: BinBounds = {
+    binWidth: 100,
+    binDepth: 100,
+    spacing: spacingRule(params, { width: 100, depth: 100 }),
+  };
+  // A 1 mm wide neighbour, so a pointer that jumps past it lands clear on the far side.
+  const cutouts = [
+    makeCutout({ id: 'a', x: 20, y: 20, chamferWidth: 0 }),
+    makeCutout({ id: 'b', x: 45, y: 20, width: 1, chamferWidth: 0 }),
+  ];
+
+  function drag() {
+    const mode = makeMode(30, 30, [['a', -10, -10]]);
+    const ref: SpacingDragRef = { current: null };
+    const setters = makeSetters();
+    const to = (mmX: number, noSnap = false): number | undefined => {
+      handleDragMove(
+        mode,
+        { mmX, mmY: 30, noSnap },
+        cutouts,
+        bounds,
+        noopSnap,
+        NO_DEAD_ZONE,
+        setters as unknown as PreviewSetters,
+        NO_SHAPE_SNAP,
+        ref
+      );
+      return setters.preview?.get('a')?.x;
+    };
+    return { to };
+  }
+
+  it('stops at the gap, and stays there when the pointer jumps past the neighbour', () => {
+    const { to } = drag();
+    expect(to(32)).toBeCloseTo(22, 6);
+    expect(to(40)).toBeCloseTo(23, 6);
+    expect(to(70)).toBeCloseTo(23, 6);
+  });
+
+  it('lets Ctrl free the drag, then holds the cutout until it is clear again', () => {
+    const { to } = drag();
+    expect(to(35, true)).toBeCloseTo(25, 6);
+    expect(to(36)).toBeCloseTo(25, 6);
+    expect(to(31)).toBeCloseTo(21, 6);
   });
 });

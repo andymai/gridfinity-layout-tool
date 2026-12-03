@@ -11,6 +11,7 @@ import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { AlignmentGuide } from '../geometry';
 import type { MaskCellSize } from '../maskFit';
+import type { Offset, SpacingField, SpacingRule } from '../spacingLimit';
 import type { InteractionMode } from '../useCutoutInteraction';
 
 // ── Pointer event context shared by all move handlers ────────────────────────
@@ -38,6 +39,8 @@ export interface BinBounds {
   /** Mesh imprint silhouettes, so `mesh` cutouts validate against their outline
    *  rather than their footprint box on a custom footprint. */
   readonly meshAssets?: Readonly<Record<string, MeshAssetEntry>>;
+  /** The keep-apart rule a move stops at; absent where it does not apply, as on a lid. */
+  readonly spacing?: SpacingRule;
 }
 
 /** Snap function that respects the current snap-enabled state. */
@@ -75,6 +78,17 @@ export interface PreviewSetters {
 /** Mutable ref tracking whether the dead zone has been exceeded. */
 export interface DeadZoneRef {
   current: boolean;
+}
+
+/** What limits the drag under way, built on its first move, and where it last let it go. */
+export interface SpacingDrag {
+  readonly mode: object;
+  readonly field: SpacingField | null;
+  readonly last: Offset;
+}
+
+export interface SpacingDragRef {
+  current: SpacingDrag | null;
 }
 
 // ── Mode transition ──────────────────────────────────────────────────────────
