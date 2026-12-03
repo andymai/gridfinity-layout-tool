@@ -1,0 +1,45 @@
+src/features/bin-designer/components/panel/CutoutsSection/geometry.test.ts
+  s_be889b4b0a110f::t_275d0d10a09234 29,233-481
+src/features/bin-designer/components/panel/CutoutsSection/geometryResize.ts
+  s_be889b4b0a110f::t_1a2f823600e77a 13,21,26-28,53-55,57-58,61,107-108,117,132,137,144-160,164-222,224-227,230-240,247-261
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.test.ts
+  s_be889b4b0a110f::t_0497bf16582098 3,230-301
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_19127f69dcda93 97-102,110-123
+src/features/generation/worker/generators/labelTabBuilder.cacheKey.test.ts
+  s_be889b4b0a110f::t_6cb4e582e56f35 49-56
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_be889b4b0a110f::t_43385aeac93e4f 11-13,200-236
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_be889b4b0a110f::t_40ee200fa72b9d 43,287-289,293,298,300-302,328-330,576,586,645-646,666,679,681,729-730,750,773-775
+src/features/generation/worker/generators/labelTextFit.test.ts
+  s_be889b4b0a110f::t_5fed30ebcb5340 88-122
+src/features/generation/worker/generators/typeStemGuard.test.ts
+  s_be889b4b0a110f::t_ea9945a120f75f 54-67
+src/features/generation/worker/generators/typeStemGuard.ts
+  s_be889b4b0a110f::t_888de579f9cc40 48-49,56
+src/shared/generation/meshPersistence.ts
+  s_be889b4b0a110f::t_40952d531f96c8 101-102
+src/shared/utils/labelTabCaption.test.ts
+  s_be889b4b0a110f::t_269f1f9b1621b8 1-68
+src/shared/utils/labelTabCaption.ts
+  s_be889b4b0a110f::t_a9dd5031ff2d51 1-32
+src/shared/utils/labelTabPlan.ts
+  s_be889b4b0a110f::t_68cd315d759789 33,101-102,256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f36643d02fa8ca8da36589a800d679fdaaed283",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
