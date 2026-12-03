@@ -2,14 +2,30 @@
  * Handler for the 'resizing' interaction mode.
  *
  * Manages dead-zone detection, delegating to the geometry-level
- * resize calculation, snapping, and clamping to bin bounds.
+ * resize calculation, snapping to the grid and onto other shapes and the bin,
+ * clamping to bin bounds, and the guides for the edges that move.
  */
 
 import type { Cutout } from '@/features/bin-designer/types';
-import { calculateCutoutResize, MIN_CUTOUT_SIZE } from '../geometry';
+import {
+  GUIDE_NEAR_PX,
+  GUIDE_SNAP_PX,
+  alignmentTargets,
+  calculateCutoutResize,
+  guidesAt,
+  nearestTarget,
+  MIN_CUTOUT_SIZE,
+} from '../geometry';
 import { cutoutFitsInMask } from '../maskFit';
 import type { InteractionMode } from '../useCutoutInteraction';
-import type { PointerMoveEvent, BinBounds, SnapFn, PreviewSetters, DeadZoneRef } from './types';
+import type {
+  PointerMoveEvent,
+  BinBounds,
+  SnapFn,
+  PreviewSetters,
+  DeadZoneRef,
+  GuideOptions,
+} from './types';
 
 /** Dead zone in mm before resize starts updating preview. */
 const DEAD_ZONE_MM = 0.5;
@@ -27,7 +43,8 @@ export function handleResizeMove(
   bounds: BinBounds,
   snap: SnapFn,
   deadZoneRef: DeadZoneRef,
-  setters: Pick<PreviewSetters, 'setPreview'>
+  setters: Pick<PreviewSetters, 'setPreview' | 'setActiveGuides'>,
+  guides: GuideOptions
 ): void {
   // Dead zone check
   if (!deadZoneRef.current) {
@@ -48,11 +65,30 @@ export function handleResizeMove(
   const cutout = cutouts.find((c) => c.id === mode.cutoutId);
   if (!cutout) return;
 
+  // A handle puts the edge it moves on the cursor, so pulling the cursor onto
+  // a target pulls the edge. Only an upright shape's edges run along the
+  // board's axes, and Shift's aspect lock moves the other edge too.
+  const targets = alignmentTargets(
+    cutouts.filter((c) => c.id !== mode.cutoutId),
+    bounds.binWidth,
+    bounds.binDepth
+  );
+  const upright = ((cutout.rotation % 360) + 360) % 360 === 0;
+  const movesX = mode.handle.includes('e') || mode.handle.includes('w');
+  const movesY = mode.handle.includes('n') || mode.handle.includes('s');
+  const pulls = guides.snapToShapes && event.noSnap !== true && upright && event.shiftKey !== true;
+  const reach = GUIDE_SNAP_PX / guides.zoom;
+  const onX = pulls && movesX ? nearestTarget(event.mmX, targets.x, reach) : null;
+  const onY = pulls && movesY ? nearestTarget(event.mmY, targets.y, reach) : null;
+  // An edge on a target stays there: the grid would pull it off again.
+  const snapX = onX === null ? snap : (v: number) => v;
+  const snapY = onY === null ? snap : (v: number) => v;
+
   const resized = calculateCutoutResize(
     mode.startRect,
     mode.handle,
-    event.mmX,
-    event.mmY,
+    onX ?? event.mmX,
+    onY ?? event.mmY,
     bounds.binWidth,
     bounds.binDepth,
     cutout.shape,
@@ -64,13 +100,13 @@ export function handleResizeMove(
   // Snap x/y first, then constrain w/d to fit — otherwise snappedW > binWidth
   // (small bins, big snap step) leaves x clamped at 0 with the original
   // snappedW, producing a cutout whose AABB exits the bin.
-  const snappedX = Math.max(0, Math.min(snap(resized.x), bounds.binWidth - MIN_CUTOUT_SIZE));
-  const snappedY = Math.max(0, Math.min(snap(resized.y), bounds.binDepth - MIN_CUTOUT_SIZE));
+  const snappedX = Math.max(0, Math.min(snapX(resized.x), bounds.binWidth - MIN_CUTOUT_SIZE));
+  const snappedY = Math.max(0, Math.min(snapY(resized.y), bounds.binDepth - MIN_CUTOUT_SIZE));
   const nextPatch = {
     x: snappedX,
     y: snappedY,
-    width: Math.max(MIN_CUTOUT_SIZE, Math.min(snap(resized.width), bounds.binWidth - snappedX)),
-    depth: Math.max(MIN_CUTOUT_SIZE, Math.min(snap(resized.depth), bounds.binDepth - snappedY)),
+    width: Math.max(MIN_CUTOUT_SIZE, Math.min(snapX(resized.width), bounds.binWidth - snappedX)),
+    depth: Math.max(MIN_CUTOUT_SIZE, Math.min(snapY(resized.depth), bounds.binDepth - snappedY)),
   };
 
   // Polygon mask: hard-reject resizes that would overhang the polygon.
@@ -82,4 +118,26 @@ export function handleResizeMove(
   }
 
   setters.setPreview(new Map([[mode.cutoutId, nextPatch]]));
+
+  if (!upright) {
+    setters.setActiveGuides([]);
+    return;
+  }
+  // Alt resizes about the centre, so both edges on an axis move.
+  const { x, y, width, depth } = nextPatch;
+  const moving = (lo: number, hi: number, low: boolean, high: boolean): number[] => {
+    if (!low && !high) return [];
+    if (event.altKey === true) return [lo, hi];
+    return [...(low ? [lo] : []), ...(high ? [hi] : [])];
+  };
+  setters.setActiveGuides(
+    guidesAt(
+      {
+        x: moving(x, x + width, mode.handle.includes('w'), mode.handle.includes('e')),
+        y: moving(y, y + depth, mode.handle.includes('s'), mode.handle.includes('n')),
+      },
+      targets,
+      GUIDE_NEAR_PX / guides.zoom
+    )
+  );
 }

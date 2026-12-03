@@ -51,6 +51,8 @@ export {
   alignmentTargets,
   snapToTargets,
   findAlignmentGuides,
+  guidesAt,
+  nearestTarget,
   type AlignmentGuide,
   type AlignmentTargets,
   type GuideState,

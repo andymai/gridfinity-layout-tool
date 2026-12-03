@@ -170,9 +170,16 @@ export function useCutoutPointerHandlers(
         }
 
         case 'resizing':
-          handleResizeMove(mode, event, cutouts, bounds, snap, pastDeadZoneRef, {
-            setPreview,
-          });
+          handleResizeMove(
+            mode,
+            event,
+            cutouts,
+            bounds,
+            snap,
+            pastDeadZoneRef,
+            { setPreview, setActiveGuides },
+            { zoom: zoomRef.current, snapToShapes: snapEnabled }
+          );
           break;
 
         case 'rotating':

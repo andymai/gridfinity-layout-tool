@@ -3,7 +3,13 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { MIN_CUTOUT_SIZE, type StartRect } from '../geometry';
 import { handleResizeMove } from './resizeHandler';
 import type { InteractionMode, ResizeHandle } from '../useCutoutInteraction';
-import type { BinBounds, PointerMoveEvent, PreviewSetters, DeadZoneRef } from './types';
+import type {
+  BinBounds,
+  PointerMoveEvent,
+  PreviewSetters,
+  DeadZoneRef,
+  GuideOptions,
+} from './types';
 
 type ResizingMode = Extract<InteractionMode, { type: 'resizing' }>;
 
@@ -36,6 +42,7 @@ const noopSnap = (n: number): number => n;
 
 function makeSetters(): {
   setPreview: ReturnType<typeof vi.fn>;
+  setActiveGuides: ReturnType<typeof vi.fn>;
   preview: Map<string, Partial<Cutout>> | null;
 } {
   let preview: Map<string, Partial<Cutout>> | null = null;
@@ -44,11 +51,14 @@ function makeSetters(): {
   });
   return {
     setPreview,
+    setActiveGuides: vi.fn(),
     get preview() {
       return preview;
     },
   };
 }
+
+const NO_SHAPE_SNAP: GuideOptions = { zoom: 1e6, snapToShapes: false };
 
 const NO_DEAD_ZONE: DeadZoneRef = { current: true };
 
@@ -78,7 +88,8 @@ describe('handleResizeMove joint-constraint clamping', () => {
       bounds,
       snapTo30,
       NO_DEAD_ZONE,
-      setters as unknown as PreviewSetters
+      setters as unknown as PreviewSetters,
+      NO_SHAPE_SNAP
     );
 
     expect(setters.setPreview).toHaveBeenCalled();
@@ -111,7 +122,8 @@ describe('handleResizeMove joint-constraint clamping', () => {
       bounds,
       noopSnap,
       NO_DEAD_ZONE,
-      setters as unknown as PreviewSetters
+      setters as unknown as PreviewSetters,
+      NO_SHAPE_SNAP
     );
 
     const patch = setters.preview?.get('c-1');
@@ -119,5 +131,101 @@ describe('handleResizeMove joint-constraint clamping', () => {
       expect(patch.width as number).toBeGreaterThanOrEqual(MIN_CUTOUT_SIZE);
       expect(patch.depth as number).toBeGreaterThanOrEqual(MIN_CUTOUT_SIZE);
     }
+  });
+});
+
+describe('handleResizeMove snapping onto shapes and the bin', () => {
+  // At 5 px/mm the pull reaches 1.2 mm and a faint guide shows within 2.4 mm.
+  const SHAPES: GuideOptions = { zoom: 5, snapToShapes: true };
+  const BIN: BinBounds = {
+    binWidth: 100,
+    binDepth: 80,
+    cellMask: undefined,
+    maskCellSize: undefined,
+  };
+  const toHalf = (n: number): number => Math.round(n * 2) / 2;
+  // Its edges sit off the half-millimetre grid: 40.3, 50.3 and 60.3 across.
+  const still = makeCutout({ id: 'still', x: 40.3, y: 10, width: 20, depth: 15 });
+
+  function resize(
+    rect: StartRect,
+    handle: ResizeHandle,
+    event: Partial<PointerMoveEvent> & { mmX: number; mmY: number },
+    options: { guides?: GuideOptions; snap?: (n: number) => number; rotation?: number } = {}
+  ) {
+    const moving = makeCutout({ ...rect, rotation: options.rotation ?? 0 });
+    const setters = makeSetters();
+    handleResizeMove(
+      makeMode(rect, handle),
+      { shiftKey: false, altKey: false, ...event },
+      [moving, still],
+      BIN,
+      options.snap ?? toHalf,
+      NO_DEAD_ZONE,
+      setters as unknown as PreviewSetters,
+      options.guides ?? SHAPES
+    );
+    const guides = setters.setActiveGuides.mock.calls.at(-1)?.[0] as unknown;
+    return { patch: setters.preview?.get('c-1'), guides };
+  }
+
+  const rect: StartRect = { x: 5, y: 30, width: 20, depth: 10 };
+
+  it('pulls the edge it moves onto a shape edge, off the grid', () => {
+    const { patch, guides } = resize(rect, 'e', { mmX: 39.6, mmY: 35 });
+    expect(patch?.x).toBe(5);
+    expect(patch?.width).toBeCloseTo(35.3, 9);
+    expect(guides).toEqual([{ axis: 'x', position: 40.3, state: 'aligned' }]);
+  });
+
+  it('keeps to the grid with snapping off', () => {
+    const { patch } = resize(rect, 'e', { mmX: 39.6, mmY: 35 }, { guides: NO_SHAPE_SNAP });
+    expect(patch?.width).toBe(34.5);
+  });
+
+  it('skips the pull while Ctrl or Cmd is held', () => {
+    const { patch } = resize(rect, 'e', { mmX: 39.6, mmY: 35, noSnap: true }, { snap: noopSnap });
+    expect(patch?.width).toBeCloseTo(34.6, 9);
+  });
+
+  it('skips the pull while Shift keeps the aspect', () => {
+    const { patch } = resize(rect, 'e', { mmX: 39.6, mmY: 35, shiftKey: true }, { snap: noopSnap });
+    expect(patch?.width).toBeCloseTo(34.6, 9);
+  });
+
+  it('pulls a corner onto a target on each axis', () => {
+    // The top edge comes 1 mm short of the bin's centre line at 40.
+    const { patch, guides } = resize(rect, 'ne', { mmX: 39.6, mmY: 41 });
+    expect(patch?.width).toBeCloseTo(35.3, 9);
+    expect(patch?.depth).toBe(10);
+    expect(guides).toEqual([
+      { axis: 'x', position: 40.3, state: 'aligned' },
+      { axis: 'y', position: 40, state: 'aligned' },
+    ]);
+  });
+
+  it('marks a near line for the moving edge only', () => {
+    // The left edge sits 1 mm from the wall but stays put, so it gets no line.
+    const nearWall: StartRect = { x: 1, y: 30, width: 20, depth: 10 };
+    const { patch, guides } = resize(nearWall, 'e', { mmX: 42, mmY: 35 });
+    expect(patch?.width).toBe(41);
+    expect(guides).toEqual([{ axis: 'x', position: 40.3, state: 'near' }]);
+  });
+
+  it('lines up both edges when Alt resizes about the centre', () => {
+    // Centre at 20.15, so pulling the right edge onto 40.3 puts the left one on the wall.
+    const centred: StartRect = { x: 10.15, y: 30, width: 20, depth: 10 };
+    const { patch, guides } = resize(centred, 'e', { mmX: 39.6, mmY: 35, altKey: true });
+    expect(patch?.x).toBeCloseTo(0, 9);
+    expect(patch?.width).toBeCloseTo(40.3, 9);
+    expect(guides).toEqual([
+      { axis: 'x', position: 0, state: 'aligned' },
+      { axis: 'x', position: 40.3, state: 'aligned' },
+    ]);
+  });
+
+  it('neither pulls nor marks a turned shape', () => {
+    const { guides } = resize(rect, 'e', { mmX: 39.6, mmY: 35 }, { rotation: 30 });
+    expect(guides).toEqual([]);
   });
 });

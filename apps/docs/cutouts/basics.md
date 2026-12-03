@@ -64,7 +64,7 @@ A trapezoid has a <Ui k="binDesigner.cutouts.topWidth" /> and a <Ui k="binDesign
 
 To nudge a cutout, use the arrow keys: each press moves it 0.5 mm, or 5 mm with <kbd>Shift</kbd>.
 
-<Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
+<Ui k="binDesigner.cutouts.snap" /> in the toolbar lines cutouts up while you drag or resize them. A cutout snaps to the grid, and its edges and center snap to the edges and centers of other cutouts and of the bin. When you resize a cutout with no rotation, the edge you drag snaps the same way. A faint dashed line shows when an edge or center comes near a line. The line turns solid, with a small circle at each end, when the edge or center is on it. To place or size a cutout freely, hold <kbd>Ctrl</kbd> (<kbd>⌘</kbd> on a Mac) while you drag.
 
 ## Set the depth
 
