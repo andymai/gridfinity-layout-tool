@@ -1,0 +1,212 @@
+src/features/bin-designer/components/CutoutWorkspace/InspectorContent.tsx
+  s_be889b4b0a110f::t_36bb1aef40b164 283
+src/features/bin-designer/constants/paramMigrationCutouts.ts
+  s_be889b4b0a110f::t_3922e954dc500f 136-138,169-175
+src/i18n/locales/ko.json
+  s_be889b4b0a110f::t_bdbd476e5dfc30 731-734,1208,1281-1285,1288-1289
+  s_be889b4b0a110f::t_48cbeb59d02ebd 1287
+  s_be889b4b0a110f::t_f0f3d98e591485 1286
+src/features/bin-designer/components/controls/CutoutSpacingControls/CutoutSpacingControls.test.tsx
+  s_be889b4b0a110f::t_8c9b11045c4dad 1-45
+src/features/bin-designer/components/panel/CutoutsSection/CutoutPropertyPanel.tsx
+  s_be889b4b0a110f::t_3d57f60ec7bf8e 20,226,231-238
+  s_be889b4b0a110f::t_cd30b8a7d14feb 227-230
+src/i18n/locales/sv.json
+  s_be889b4b0a110f::t_534892418e74e4 750-753,1232,1307-1311,1313-1315
+  s_be889b4b0a110f::t_52c5b417ad73ab 1312
+src/features/bin-designer/components/panel/CutoutsSection/usePocketChecks.test.ts
+  s_be889b4b0a110f::t_8387613aa2bd36 62-72
+src/i18n/locales/uk.json
+  s_be889b4b0a110f::t_40dce9d3dc8942 788-791,1280,1359-1363,1365-1367
+  s_be889b4b0a110f::t_d92ae12a21dfe4 1364
+src/features/bin-designer/constants/paramMigration.ts
+  s_be889b4b0a110f::t_16f679520ed937 65,368,391
+src/i18n/locales/ja.json
+  s_be889b4b0a110f::t_d6f3df8bbcc3ed 731-734,1208,1281-1285,1288-1289
+  s_be889b4b0a110f::t_cbe46156ccfdef 1287
+  s_be889b4b0a110f::t_fffbde96682cd3 1286
+src/features/bin-designer/components/panel/CutoutsSection/CutoutEditor.tsx
+  s_be889b4b0a110f::t_3a569fd375ac96 22-25,136-138
+apps/docs/cutouts/print-checks.md
+  s_be889b4b0a110f::t_837df4d54fb1d2 55
+  s_be889b4b0a110f::t_de26ed6132079c 54
+src/i18n/locales/es.json
+  s_be889b4b0a110f::t_584c60aaeee3a8 750-753,1232,1307-1311,1313-1315
+  s_be889b4b0a110f::t_dd9c46ace9ac57 1312
+src/features/bin-designer/components/panel/CutoutsSection/CutoutSpacingChoice.tsx
+  s_be889b4b0a110f::t_8384c19beb6e3d 1-46
+src/features/bin-designer/components/CutoutWorkspace/SingleCutoutInspector.tsx
+  s_be889b4b0a110f::t_9d19520634c0c8 28,444-456
+src/i18n/locales/pl.json
+  s_be889b4b0a110f::t_6b2586564ca51b 788-791,1280,1359-1363,1366
+  s_be889b4b0a110f::t_b2aca2dba187d1 1365,1367
+  s_be889b4b0a110f::t_0eddbd602c673a 1364
+api/lib/designerValidation.test.ts
+  s_be889b4b0a110f::t_6f622179cb6eee 3063-3078,3080-3094
+  s_be889b4b0a110f::t_66d549b3ff43f0 3079
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.test.ts
+  s_be889b4b0a110f::t_b25299fffd8d3d 1-3,5-20,27-28,31-32,59-60,70,91-92,95-97
+  s_be889b4b0a110f::t_bba4b2ac2bccab 82,92,96
+  s_be889b4b0a110f::t_0cb032a7260dc4 4,21-26,29-30,40,42-58,61-69,71-75,78-79
+  s_be889b4b0a110f::t_34c8effcf42f84 82-96
+api/lib/designerValidation.ts
+  s_be889b4b0a110f::t_bcded6d107ab1d 68
+src/shared/schema/keys.ts
+  s_be889b4b0a110f::t_95eba4090c6230 75,254
+src/features/bin-designer/components/panel/CutoutsSection/PocketIssueList.test.tsx
+  s_be889b4b0a110f::t_f0bdacb4c1d0ba 92-93,94,104-109
+src/features/bin-designer/components/panel/CutoutsSection/CutoutSpacingChoice.test.tsx
+  s_be889b4b0a110f::t_07fd2c260065a2 1-43
+api/lib/designerCutoutValidation.ts
+  s_be889b4b0a110f::t_6022bd6395ac68 22-38,128,170-172
+src/features/bin-designer/constants/paramMigrationHelpers.ts
+  s_be889b4b0a110f::t_0bca3f64740680 3-10,28-36,38-52
+  s_be889b4b0a110f::t_d55f06aba8b56b 37
+src/features/bin-designer/components/controls/CutoutSpacingControls/index.ts
+  s_be889b4b0a110f::t_ace0871713f151 1
+apps/docs/cutouts/arranging.md
+  s_be889b4b0a110f::t_dcce4e4ee4e233 15-17,134-142,146-156
+  s_be889b4b0a110f::t_dcbd8e68e2113c 143
+  s_be889b4b0a110f::t_3cece9b3c26611 146
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.ts
+  s_be889b4b0a110f::t_d2e236fc34c9a6 257
+  s_be889b4b0a110f::t_3fde2dea2b5019 1-7,9-10,13-14,16-18,20-47,61-63,66-72,77-80,83-91,94-136,138-141,216-229,231-238,239-243,245-246,248-252,254-256,259-260,262
+  s_be889b4b0a110f::t_eabf5ef4d4f765 263
+  s_be889b4b0a110f::t_60d142e2e5061b 261
+  s_be889b4b0a110f::t_1d0690712afa63 8,11,15,19,48-60,64-65,73-76,81-82,92-93,137,142-191,192-204,208-215,230,244,247,258
+  s_be889b4b0a110f::t_a757ee2a30d852 205-207
+src/features/bin-designer/components/panel/CutoutsSection/PocketIssueList.tsx
+  s_be889b4b0a110f::t_20985c20f2c517 45-48,69-76
+src/features/bin-designer/components/panel/CutoutsSection/surfaceOpenings.ts
+  s_be889b4b0a110f::t_c00cc66f764429 77-107,125,135,153-155,161
+src/features/bin-designer/types/cutout.ts
+  s_be889b4b0a110f::t_3d5b2cd751a512 542-551,553-572,583-584,685-689
+  s_be889b4b0a110f::t_b10eca3787c189 552
+src/shell/AskAi/adapters/designRules.ts
+  s_be889b4b0a110f::t_4b98a529f3edea 183
+src/i18n/locales/en.ts
+  s_be889b4b0a110f::t_f3e24b2d3b13dc 3663,3806-3811,3813-3815,4348-4355
+  s_be889b4b0a110f::t_d2a464742973dd 3812
+src/features/bin-designer/components/panel/CutoutsSection/ringDistance.ts
+  s_be889b4b0a110f::t_f5b01c2dd807c6 1-142,162,163,232-234,242,261,279,281
+  s_be889b4b0a110f::t_7bd3eb6a5b3cb5 176,270
+  s_be889b4b0a110f::t_5f40828a696f1a 143,150-151,155-175,177-227,229-230,235-241,243-249,251-260,262,271-278,280
+  s_be889b4b0a110f::t_652ba8fc0f97c9 250,263-269
+src/i18n/locales/de.json
+  s_be889b4b0a110f::t_26082bf9c91b2a 750-753,1232,1307-1311,1313-1315
+  s_be889b4b0a110f::t_36f06e9fa7f3aa 1312
+docs/schemas/constraints.md
+  s_be889b4b0a110f::t_6fe85146b5c2aa 136,184,195
+src/features/bin-designer/components/controls/CutoutSpacingControls/CutoutSpacingControls.tsx
+  s_be889b4b0a110f::t_a1f6e8e0e62150 1-51,53-79
+  s_be889b4b0a110f::t_341197bb58c3d6 52
+src/i18n/locales/nb.json
+  s_be889b4b0a110f::t_ca579d74e301d9 750-753,1232,1307-1311,1313-1315
+  s_be889b4b0a110f::t_611dd19cf80679 1312
+docs/schemas/bin-design.md
+  s_be889b4b0a110f::t_520c14a0ec7abe 497-511,552
+src/shared/types/bin.ts
+  s_be889b4b0a110f::t_bca36ef6b6fb78 58
+src/shell/AskAi/adapters/pocketFindings.ts
+  s_be889b4b0a110f::t_aef5689cde427b 10,18
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_be889b4b0a110f::t_6b40d2b57dcea9 2098-2123,2125-2149
+  s_be889b4b0a110f::t_3f0d81044bd4e8 2124
+src/i18n/locales/ka.json
+  s_be889b4b0a110f::t_c3d379abe2238c 2950,3073-3077,3080-3081,3478-3481
+  s_be889b4b0a110f::t_de1ceef3429703 3079
+  s_be889b4b0a110f::t_ad06687df6697e 3078
+src/i18n/locales/pt-BR.json
+  s_be889b4b0a110f::t_15931654c91007 750-753,1232,1307-1311,1313-1315
+src/features/bin-designer/components/controls/index.ts
+  s_be889b4b0a110f::t_353f3f3255c0b7 2
+src/i18n/locales/zh-CN.json
+  s_be889b4b0a110f::t_c42a3c8ff846d4 731-734,1208,1281-1285,1288-1289
+  s_be889b4b0a110f::t_b02d8f65190eb0 1286
+api/lib/designerValidationConstants.ts
+  s_be889b4b0a110f::t_584c7ffdba6935 40-42
+src/i18n/locales/fr.json
+  s_be889b4b0a110f::t_2e0aa7b8751f04 750-753,1232,1307-1311,1313-1314
+  s_be889b4b0a110f::t_46d8604c71f48c 1312
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_be889b4b0a110f::t_9c5e00c3da979f 35,42-43,45-48,57-59,89,181,186,192-195,198,206-212,221,480
+src/i18n/locales/it.json
+  s_be889b4b0a110f::t_06a04128db8938 750-753,1232,1307-1311,1313-1315
+src/features/bin-designer/components/CutoutWorkspace/CutoutBoardSettings.tsx
+  s_be889b4b0a110f::t_01fd67fd5fb35d 12-15,28-29,44,111-117
+src/features/bin-designer/types/index.ts
+  s_be889b4b0a110f::t_717b0339eb72d4 240-241,258-262
+src/features/bin-designer/components/panel/CutoutsSection/usePocketChecks.ts
+  s_be889b4b0a110f::t_638d0038f8e1c4 5,30-33
+src/i18n/locales/cs.json
+  s_be889b4b0a110f::t_0e2cb988701ea6 769-772,1256,1333-1337,1339-1341
+  s_be889b4b0a110f::t_68144abc31572c 1338
+scripts/schema/bounds.test.ts
+  s_be889b4b0a110f::t_13b646f4df0f57 101-103,187-189,340
+public/schema/bin-design.schema.json
+  s_be889b4b0a110f::t_e1afdac1c4cd6b 835-838,1170-1172,1174-1178,1180-1182,1184-1190,1193-1196,1198
+  s_be889b4b0a110f::t_d90edd4b79dfa4 1183,1191,1197
+src/features/bin-designer/components/panel/CutoutsSection/cutoutSpacing.test.ts
+  s_be889b4b0a110f::t_439f3955d34144 187,193-194,214-218
+  s_be889b4b0a110f::t_350e07be10bb93 1-96,98-101,103-154,162-186
+  s_be889b4b0a110f::t_94fb58cc312826 97,102,155-161,195-213
+src/shared/schema/binContentKeys.ts
+  s_be889b4b0a110f::t_178350111ec1c4 19,182,187-191,215
+api/lib/designerValidation.crossBoundary.test.ts
+  s_be889b4b0a110f::t_81daea6b303212 23,78-80,192-196,332-333
+src/i18n/locales/nl.json
+  s_be889b4b0a110f::t_464a9dcd84449b 750-753,1232,1307-1311,1313-1315
+  s_be889b4b0a110f::t_f34218fedbe9a3 1312
+src/features/bin-designer/components/panel/CutoutsSection/handlers/nudgeHandler.test.ts
+  s_be889b4b0a110f::t_f4ccaf85451d65 1-68
+src/features/bin-designer/components/panel/CutoutsSection/handlers/nudgeHandler.ts
+  s_be889b4b0a110f::t_87e4f7f29bd629 1,3-43,48-53
+apps/docs/reference/shortcuts.md
+  s_be889b4b0a110f::t_c829c4d0a1844e 187
+src/features/bin-designer/components/CutoutWorkspace/CutoutWorkspace.tsx
+  s_be889b4b0a110f::t_beff28e86a2cba 33,220,551
+src/features/bin-designer/components/panel/CutoutsSection/cutoutInteractionTypes.ts
+  s_be889b4b0a110f::t_154d57ebb823d1 15,152-153
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.test.ts
+  s_be889b4b0a110f::t_248670bc49507d 2-3,5,17,624-681
+src/features/bin-designer/components/panel/CutoutsSection/handlers/dragHandler.ts
+  s_be889b4b0a110f::t_45b6d1f5050bf6 26,35,47-68,80-81,134-140,170
+src/features/bin-designer/components/panel/CutoutsSection/handlers/types.ts
+  s_be889b4b0a110f::t_1fa564b3e03b6c 42-43,83-93
+  s_be889b4b0a110f::t_bce3f61bea0cf9 14,94-104
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.test.ts
+  s_be889b4b0a110f::t_ee5152b7c9f2f7 1-4,15-61,71-113,185-214
+  s_be889b4b0a110f::t_c9d7a0741b808e 5-14,215-261
+src/features/bin-designer/components/panel/CutoutsSection/spacingLimit.ts
+  s_be889b4b0a110f::t_83976d716e010e 1-6,8,10-20,22-25,26-41,43-53,54-58,76-106,113-114,116-119,175-186,191-192,194-201,213-222,225-231,237,239-241,247,252,254-256,258-262,264-275,280,299-301
+  s_be889b4b0a110f::t_4bcfb62b015f70 107-112,115,242-246,251,257,263,276-279,288,290-294,297-298,302-307,310-340,341-354,356-370,376
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutEditor.ts
+  s_be889b4b0a110f::t_c406c17a27f7ec 28,125-126,190
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutInteraction.ts
+  s_be889b4b0a110f::t_fb104c0aaf5268 14,21,23,68,231-233,252,366
+src/features/bin-designer/components/panel/CutoutsSection/useCutoutPointerHandlers.ts
+  s_be889b4b0a110f::t_161293b529a880 34,70,118,129,140,157-158,254
+  s_be889b4b0a110f::t_2ffc7ef259f8c8 29,130,188-189
+src/features/bin-designer/components/panel/CutoutsSection/useSpacingRule.test.ts
+  s_be889b4b0a110f::t_e8fc420d152396 1-35
+src/features/bin-designer/components/panel/CutoutsSection/useSpacingRule.ts
+  s_be889b4b0a110f::t_bcd33ce475691e 1-21
+src/features/bin-designer/components/panel/CutoutsSection/handlers/resizeHandler.ts
+  s_be889b4b0a110f::t_e170b044a78955 21,30,39-58,70-71,134,148,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7cdac886f790ed63de68ead99386b7962a2ee0bc",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
