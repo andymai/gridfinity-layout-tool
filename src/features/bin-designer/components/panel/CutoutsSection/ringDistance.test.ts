@@ -71,4 +71,19 @@ describe('overlapDepth', () => {
     near(overlapDepth([square(-far, -far, 2 * far)], [square(-far, -far, 2 * far)]), 2 * far);
     expect(performance.now() - started).toBeLessThan(timeBudget(200));
   });
+
+  it('ends far from the origin, where a small step is lost to rounding', () => {
+    // At 1e17 a double steps by 16, so a strip 32 wide and 1 deep spans two
+    // steps while its first cells are 1 wide.
+    const strip: Pt[] = [
+      { x: 1e17, y: 0 },
+      { x: 1e17 + 32, y: 0 },
+      { x: 1e17 + 32, y: 1 },
+      { x: 1e17, y: 1 },
+    ];
+    const started = performance.now();
+    expect(overlapDepth([strip], [strip])).toBeGreaterThanOrEqual(0);
+    expect(overlapDepth([square(0, 0, Infinity)], [square(0, 0, Infinity)])).toBe(0);
+    expect(performance.now() - started).toBeLessThan(timeBudget(200));
+  });
 });

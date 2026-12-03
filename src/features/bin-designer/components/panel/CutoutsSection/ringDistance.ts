@@ -245,7 +245,7 @@ export function overlapDepth(a: readonly (readonly Pt[])[], b: readonly (readonl
   const minY = Math.max(boxA.minY, boxB.minY);
   const width = Math.min(boxA.maxX, boxB.maxX) - minX;
   const height = Math.min(boxA.maxY, boxB.maxY) - minY;
-  if (!(width > 0 && height > 0)) return 0;
+  if (!(width > 0 && height > 0) || !Number.isFinite(width + height)) return 0;
 
   let probes = 0;
   let best = -Infinity;
@@ -258,8 +258,13 @@ export function overlapDepth(a: readonly (readonly Pt[])[], b: readonly (readonl
     heap.push({ x, y, h, bound: r + h * Math.SQRT2 });
   };
   const side = Math.max(Math.min(width, height), Math.max(width, height) / MAX_GRID_CELLS);
-  for (let x = minX; x < minX + width; x += side) {
-    for (let y = minY; y < minY + height; y += side) probe(x + side / 2, y + side / 2, side / 2);
+  // Counted, not stepped: far from the origin, adding a small side to a
+  // coordinate can round back to the same value.
+  const cols = Math.min(MAX_GRID_CELLS, Math.ceil(width / side));
+  const rows = Math.min(MAX_GRID_CELLS, Math.ceil(height / side));
+  for (let i = 0; i < cols; i++) {
+    for (let j = 0; j < rows; j++)
+      probe(minX + (i + 0.5) * side, minY + (j + 0.5) * side, side / 2);
   }
   probe(minX + width / 2, minY + height / 2, 0);
   for (let next = heap.pop(); next && probes < MAX_PROBES; next = heap.pop()) {
