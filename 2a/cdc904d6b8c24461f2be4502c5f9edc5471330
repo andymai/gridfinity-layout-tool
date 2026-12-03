@@ -1,0 +1,30 @@
+src/features/baseplate/utils/connectorKeys.test.ts
+  s_2915d708596052::t_60d512984d6b8a 2,7,392-414
+  s_2915d708596052::t_2a6c24ecac10c8 415
+apps/docs/baseplates/splitting.md
+  s_2915d708596052::t_337b5e36a91f0a 84
+src/features/baseplate/utils/connectorKeys.ts
+  s_2915d708596052::t_337de6b39e31cf 16
+  s_2915d708596052::t_a222a02f4cb847 63-76,85-94
+src/features/baseplate/components/BaseplatePanel/BaseSection.tsx
+  s_2915d708596052::t_337de6b39e31cf 61-65
+  s_2915d708596052::t_60d512984d6b8a 212-213,215-216
+src/features/baseplate/components/BaseplatePanel/BaseSection.test.tsx
+  s_2915d708596052::t_60d512984d6b8a 255-270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2acdc904d6b8c24461f2be4502c5f9edc5471330",
+  "prompts": {},
+  "sessions": {
+    "s_2915d708596052": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80a65407-d4fc-47f5-8af4-655de02551c5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
