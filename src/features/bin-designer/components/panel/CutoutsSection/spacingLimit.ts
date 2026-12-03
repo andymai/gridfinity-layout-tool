@@ -5,6 +5,7 @@
 
 import type { BinParams, Cutout, CutoutSpacing } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutDepthFrame, type CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import {
   boxesClear,
@@ -37,7 +38,7 @@ export function spacingRule(params: BinParams, board: CutoutBoard): SpacingRule 
   return {
     spacing: cutoutSpacing(params),
     frame: cutoutDepthFrame(params),
-    walls: board.mask
+    walls: isPartialMask(board.mask)
       ? null
       : { width: board.width, depth: board.depth, radius: interiorCornerRadius(params, board) },
     meshAssets: board.meshAssets,
@@ -138,8 +139,11 @@ export function clearsSpacing(field: SpacingField, by: Offset, slack?: number): 
 // the gap moves nothing rather than a few microns each time.
 const AT_GAP = 0;
 
-// A move is walked in steps no longer than this, so it cannot pass through a
-// neighbour whose blocked zone is narrower than a step.
+// A move is walked in steps no longer than this, so it stops at any blocked
+// zone at least a step across. With a gap of 0.25 mm or more, a neighbour's
+// zone spans it, 2 mm at least, and the gap on each side; only a path that
+// grazes a round edge, or a negative gap near a neighbour's width, crosses a
+// narrower one. The end of a move is always tested.
 const STEP_MM = 0.5;
 // Halving a step this many times places the stop to well under a micron.
 const BISECTIONS = 12;

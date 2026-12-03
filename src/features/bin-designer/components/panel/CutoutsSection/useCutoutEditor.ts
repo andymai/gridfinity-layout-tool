@@ -260,7 +260,8 @@ export function useCutoutEditor() {
         mode.type === 'vertex-editing' ||
         mode.type === 'measuring'
       ) {
-        handlePointerMove(worldX, worldY, nativeEvent.shiftKey, nativeEvent.altKey);
+        const noSnap = nativeEvent.ctrlKey || nativeEvent.metaKey;
+        handlePointerMove(worldX, worldY, nativeEvent.shiftKey, nativeEvent.altKey, noSnap);
         return;
       }
 

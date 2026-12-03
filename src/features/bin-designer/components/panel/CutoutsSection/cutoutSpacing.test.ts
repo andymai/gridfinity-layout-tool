@@ -185,9 +185,11 @@ describe('checkSpacing', () => {
     const [issue] = checkSpacing(near, bin(KEEP), BOARD);
     expect(issue).toMatchObject({ kind: 'apartWall', ids: ['a'] });
     expect(issue.mm).toBeCloseTo(1);
-    const mask = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
-    const shaped = { ...BOARD, mask, cellSize: { cellMmX: 20, cellMmY: 20 } };
-    expect(checkSpacing(near, bin(KEEP), shaped)).toEqual([]);
+    const full = { cols: 4, rows: 4, cells: Array<0 | 1>(16).fill(1) };
+    const cellSize = { cellMmX: 20, cellMmY: 20 };
+    expect(checkSpacing(near, bin(KEEP), { ...BOARD, mask: full, cellSize })).toHaveLength(1);
+    const notched = { ...full, cells: full.cells.map((c, i) => (i === 15 ? 0 : c)) };
+    expect(checkSpacing(near, bin(KEEP), { ...BOARD, mask: notched, cellSize })).toEqual([]);
   });
 
   it('measures a subtract group by the opening its members cut together', () => {

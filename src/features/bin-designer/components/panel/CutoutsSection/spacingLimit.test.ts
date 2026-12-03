@@ -50,6 +50,15 @@ const expectAt = (at: Offset, dx: number, dy: number): void => {
   expect(at.dy).toBeCloseTo(dy, 2);
 };
 
+describe('spacingRule', () => {
+  it('keeps the walls of a board whose mask fills every cell, and drops a shaped one', () => {
+    const full = { cols: 2, rows: 2, cells: Array<0 | 1>(4).fill(1) };
+    expect(spacingRule(bin(), { ...BOARD, mask: full }).walls).not.toBeNull();
+    const notched = { ...full, cells: [1, 1, 1, 0] as (0 | 1)[] };
+    expect(spacingRule(bin(), { ...BOARD, mask: notched }).walls).toBeNull();
+  });
+});
+
 describe('spacingField', () => {
   it('limits nothing when no cutout keeps apart', () => {
     const cutouts = [pocket('a'), pocket('b', { x: 45 })];
