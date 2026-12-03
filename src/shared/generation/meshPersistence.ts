@@ -44,8 +44,6 @@ const META_STORE = 'binMeshMeta';
  * instead, so the other kernel's users keep their warm cache; for one that
  * only moves bins, bump {@link BIN_MESH_REVISION}.
  *
- * `v32`: an auto scoop no longer shrinks with the compartment's width along
- * its wall, so a narrow compartment builds a larger ramp.
  * `v31`: a detached margin rail rounds its owned corner up to its whole band,
  * where it stopped at half, so the rail matches the integral plate's corner.
  * `v30`: a baseplate with a solid floor gets the magnet-hole chamfer that it
@@ -91,13 +89,15 @@ const META_STORE = 'binMeshMeta';
  * without regenerating, so without this bump a linked design in the layout
  * planner would render its pre-fix bin until the entry was evicted.
  */
-const MESH_CACHE_VERSION = 'v32';
+const MESH_CACHE_VERSION = 'v31';
 
 /**
  * Bumped when only BIN output moves for unchanged params, so the persisted
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin40`: an auto scoop no longer shrinks with the compartment's width along
+ * its wall, so a narrow compartment builds a larger ramp.
  * `bin39`: a moved divider gets the walls that join it to the walls at its
  * ends, and a compartment beside a wall moved straight keeps its scoop.
  * `bin38`: a slide tray's preview mesh carries the X and Y of its rail, which
@@ -172,7 +172,7 @@ const MESH_CACHE_VERSION = 'v32';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin39';
+const BIN_MESH_REVISION = 'bin40';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
