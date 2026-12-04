@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_d73cce83ac2eee 53-60,75-76
+src/features/bin-designer/utils/openDesignLink.ts
+  s_bc85724adbd064::t_4ae204bae3116a 1,10,12,15-32,69,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "399dbecef182347d0e6e5017b11eb9922da6259a",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
