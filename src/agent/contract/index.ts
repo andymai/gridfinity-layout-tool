@@ -140,3 +140,5 @@ export type {
   PrintEstimateData,
   SplitPlanData,
 } from './results';
+export { designBinData, designBinInput } from './designBin';
+export type { DesignBinData, DesignBinInput } from './designBin';

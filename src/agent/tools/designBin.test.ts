@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import { designBinData } from '@/agent/contract';
+import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
+import { readDesignFile } from '@/features/bin-designer/domain';
+import { DESIGN_HASH_PREFIX, decodeDesignLink } from '@/shared/plan/designLink';
+import { expectOk } from '@/test/testUtils';
+import { runDesignBin } from './designBin';
+
+const context = { origin: 'https://example.test' };
+const tray = {
+  name: 'Screw tray',
+  set: [
+    { path: 'width', value: 3 },
+    { path: 'depth', value: 2 },
+    { path: 'height', value: 4 },
+    { path: 'compartments.cols', value: 3 },
+  ],
+};
+
+async function designIn(link: string): Promise<{ name: string; params: Record<string, unknown> }> {
+  const value = link.slice(link.indexOf(DESIGN_HASH_PREFIX) + DESIGN_HASH_PREFIX.length);
+  const design = readDesignFile(expectOk(await decodeDesignLink(value)));
+  if (design === null) throw new Error('The link holds no design that the designer opens.');
+  return design;
+}
+
+describe('runDesignBin', () => {
+  it('designs a bin from the defaults and gives a link that holds it', async () => {
+    const output = await runDesignBin(tray, context);
+    expect(output.isError).toBe(false);
+    const data = designBinData.strict().parse(output.data);
+    expect(data.size).toEqual({
+      width: 3,
+      depth: 2,
+      height: 4,
+      widthMm: 126,
+      depthMm: 84,
+      heightMm: 28,
+    });
+    expect(data.changes.map((change) => change.path)).toEqual(
+      expect.arrayContaining(['width', 'height', 'compartments.cols'])
+    );
+    expect(data.link).toMatch(/^https:\/\/example\.test\/designer#design=v1\./);
+    const design = await designIn(data.link);
+    expect(design.name).toBe('Screw tray');
+    expect(design.params).toEqual(data.settings);
+    expect(output.content).toContain('3 x 2 units, 4u tall (126 x 84 x 28 mm');
+    expect(output.content).toContain(data.link);
+  });
+
+  it('changes an earlier design through its link, and keeps what the call does not name', async () => {
+    const first = await runDesignBin(tray, context);
+    const second = await runDesignBin(
+      { name: 'Screw tray, tall', set: [{ path: 'height', value: 6 }], base: first.data?.link },
+      context
+    );
+    expect(second.isError).toBe(false);
+    expect(second.data?.size).toMatchObject({ width: 3, depth: 2, height: 6 });
+    expect(second.data?.changes.map((change) => change.path)).toContain('height');
+    expect((second.data?.settings.compartments as { cols: number }).cols).toBe(3);
+    expect((await designIn(second.data?.link ?? '')).name).toBe('Screw tray, tall');
+  });
+
+  it('gives the same bytes on a second run', async () => {
+    expect(JSON.stringify(await runDesignBin(tray, context))).toBe(
+      JSON.stringify(await runDesignBin(tray, context))
+    );
+  });
+
+  it.each([
+    ['a size past what the designer makes', { path: 'width', value: 400 }, 'width'],
+    ['a setting that does not exist', { path: 'turboMode', value: true }, 'turboMode'],
+    ['a setting that follows the layout', { path: 'gridUnitMm', value: 50 }, 'gridUnitMm'],
+    ['a value of the wrong kind', { path: 'compartments.cols', value: 'three' }, 'compartments'],
+  ])('refuses %s and names the setting', async (_name, change, named) => {
+    const output = await runDesignBin({ name: 'Bad', set: [change] }, context);
+    expect(output.isError).toBe(true);
+    expect(output.data).toBeUndefined();
+    expect(output.content).toContain(named);
+  });
+
+  it.each([
+    ['a link with no design', 'https://example.test/designer#design=v1.AAAA'],
+    ['a link from a newer version', 'https://example.test/designer#design=v2.AAAA'],
+  ])('refuses %s as the base', async (_name, base) => {
+    const output = await runDesignBin({ ...tray, base }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toContain('base link');
+  });
+});
+
+describe('readDesignFile', () => {
+  const file = (params: unknown, type = 'gridfinity-bin-design'): string =>
+    JSON.stringify({ type, version: '1.0', name: 'A bin', params });
+
+  it('reads a design file as the designer loads it', () => {
+    expect(readDesignFile(file(DEFAULT_BIN_PARAMS))?.params.width).toBe(DEFAULT_BIN_PARAMS.width);
+  });
+
+  it.each([
+    ['text that is not JSON', 'nope'],
+    ['another type of file', file(DEFAULT_BIN_PARAMS, 'layout')],
+    ['a size past what the designer makes', file({ ...DEFAULT_BIN_PARAMS, width: 400 })],
+    ['settings with no structure', file({ width: 1 })],
+  ])('refuses %s', (_name, json) => {
+    expect(readDesignFile(json)).toBeNull();
+  });
+});

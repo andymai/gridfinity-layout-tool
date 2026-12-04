@@ -1,6 +1,15 @@
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { PrintSettings } from '@/shared/printSettings';
+import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import type { PreparedDesign } from '@/agent/reader/designChanges';
+import { isOk } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
+import { migrateParams } from './constants/paramMigration';
+import type { BinParams } from './types';
+import { designRules } from './utils/designRules';
+import { validateImportedBinParams } from './utils/importedParams';
+import type { Translate } from './utils/importedParams';
+import { validateBinParams } from './utils/validation';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
 
@@ -21,6 +30,57 @@ export function estimateStandardBin(
   );
 }
 
-export { DEFAULT_BIN_PARAMS } from './constants/defaults';
-export { FILL_PATHS, designRules } from './utils/designRules';
-export type { Translate } from './utils/importedParams';
+export type { PreparedDesign } from '@/agent/reader/designChanges';
+
+type Settings = Record<string, unknown>;
+
+// The app words the import errors through its locale files, which the server
+// does not load. They name a structure fault that a setting change cannot
+// make, so the key's last part is enough for the rare case.
+const plain: Translate = (key, vars) =>
+  `${key.split('.').pop() ?? key}${vars ? ` ${JSON.stringify(vars)}` : ''}`;
+
+const RULES = designRules({
+  defaults: () => ({ ...DEFAULT_BIN_PARAMS }),
+  t: plain,
+});
+
+/**
+ * Runs setting changes on a design, or on the designer defaults when `base`
+ * is null, with the checks that the bin designer runs on an Ask AI change.
+ */
+export function prepareBinDesign(base: Settings | null, input: unknown): PreparedDesign {
+  return prepareDesignChanges(base, input, RULES);
+}
+
+/**
+ * The design in a design file, as the designer loads it: checked, migrated
+ * and inside the designer's ranges. Null for a file that the designer refuses.
+ */
+export function readDesignFile(json: string): { name: string; params: Settings } | null {
+  let file: unknown;
+  try {
+    file = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  if (typeof file !== 'object' || file === null) return null;
+  const { type, name, params } = file as Record<string, unknown>;
+  if (type !== 'gridfinity-bin-design' || typeof name !== 'string' || name.trim() === '') {
+    return null;
+  }
+  if (!validateImportedBinParams(params, plain).valid) return null;
+  let migrated: BinParams;
+  try {
+    migrated = migrateParams(params as Partial<BinParams>);
+  } catch {
+    return null;
+  }
+  if (
+    !isOk(validateBinParams(migrated)) ||
+    RULES.limits(migrated as unknown as Settings) !== null
+  ) {
+    return null;
+  }
+  return { name: name.trim().slice(0, 64), params: migrated as unknown as Settings };
+}
