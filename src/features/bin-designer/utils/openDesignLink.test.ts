@@ -1,0 +1,157 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { err, ok } from '@/core/result';
+import { useToastStore } from '@/core/store/toast';
+import { designId } from '@/core/types';
+import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorage';
+import { useDesignerStore } from '@/features/bin-designer/store';
+import { _resetDesignSaveGate } from '@/features/bin-designer/hooks/designSaveGate';
+import { encodeDesignLink } from '@/shared/plan/designLink';
+import { expectOk, resetAllStores } from '@/test/testUtils';
+import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
+import { openDesignLink } from './openDesignLink';
+
+vi.mock('@/features/bin-designer/storage/DesignerStorage');
+
+const t = (key: string): string => key;
+const link = (params: object = { ...DEFAULT_BIN_PARAMS, width: 3 }): string =>
+  expectOk(encodeDesignLink({ name: 'Screw tray', params }));
+const toasts = (): string[] => useToastStore.getState().toasts.map((toast) => toast.message);
+
+describe('openDesignLink', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetAllStores();
+    _resetDesignSaveGate();
+    useToastStore.setState({ toasts: [] });
+    useDesignerStore.setState({ currentDesignId: 'open' });
+    window.history.replaceState({}, '', '/designer#design=x');
+    vi.mocked(DesignerStorage.saveDesign).mockImplementation((design) =>
+      Promise.resolve(
+        ok({
+          ...design,
+          id: designId('made'),
+          createdAt: '2026-12-04T00:00:00.000Z',
+          updatedAt: '2026-12-04T00:00:00.000Z',
+        })
+      )
+    );
+  });
+
+  it('saves the design as a new one, opens it and leaves the link', async () => {
+    await openDesignLink(link(), t);
+    const [saved] = vi.mocked(DesignerStorage.saveDesign).mock.calls[0];
+    expect(saved.name).toBe('Screw tray');
+    expect(saved.params?.width).toBe(3);
+    expect(saved).not.toHaveProperty('id');
+    expect(useDesignerStore.getState().currentDesignId).toBe('made');
+    expect(DesignerStorage.setActiveDesignId).toHaveBeenCalledWith('made');
+    expect(window.location.search).toBe('?id=made');
+    expect(window.location.hash).toBe('');
+    expect(toasts()).toEqual(['binDesigner.importDesignSuccess']);
+  });
+
+  it('cuts a name that is too long', async () => {
+    await openDesignLink(
+      expectOk(encodeDesignLink({ name: 'x'.repeat(500), params: DEFAULT_BIN_PARAMS })),
+      t
+    );
+    expect(vi.mocked(DesignerStorage.saveDesign).mock.calls[0][0].name).toHaveLength(64);
+  });
+
+  it('waits for the startup load before it opens the link', async () => {
+    useDesignerStore.setState({ currentDesignId: null });
+    const opening = openDesignLink(link(), t);
+    // Past the decode, so the opener stands at its wait.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+    useDesignerStore.setState({ currentDesignId: 'remembered' });
+    await opening;
+    expect(DesignerStorage.saveDesign).toHaveBeenCalledTimes(1);
+    expect(useDesignerStore.getState().currentDesignId).toBe('made');
+  });
+
+  it.each([
+    ['a damaged link', 'v1.AAAA'],
+    ['a link from a newer app', 'v2.AAAA'],
+    ['settings that a file import refuses', link({ width: -1 })],
+    ['a size past what the designer makes', link({ ...DEFAULT_BIN_PARAMS, width: 400 })],
+    ['settings that the migration throws on', link({ ...DEFAULT_BIN_PARAMS, cutouts: {} })],
+    [
+      'a mesh that only another device holds',
+      link({
+        ...DEFAULT_BIN_PARAMS,
+        cutouts: [
+          {
+            id: 'c1',
+            shape: 'mesh',
+            meshId: 'tool',
+            x: 5,
+            y: 5,
+            width: 30,
+            depth: 30,
+            cutDepth: 10,
+          },
+        ],
+        meshAssets: {
+          tool: {
+            name: 'Tool',
+            hash: 'abc',
+            triangleCount: 12,
+            sizeMm: { x: 30, y: 30, z: 10 },
+            bytes: 684,
+          },
+        },
+      }),
+    ],
+    ['a grid unit past what the app takes', link({ ...DEFAULT_BIN_PARAMS, gridUnitMm: 5000 })],
+  ])('keeps the open design for %s', async (_name, value) => {
+    await openDesignLink(value, t);
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+    expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(window.location.search).toBe('?id=open');
+    expect(window.location.hash).toBe('');
+    expect(toasts()).toEqual(['binDesigner.invalidDesignFile']);
+  });
+
+  it('opens a low-profile design with standard feet, as a design file does', async () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, lowProfile: true };
+    await openDesignLink(link({ ...DEFAULT_BIN_PARAMS, base }), t);
+    const [saved] = vi.mocked(DesignerStorage.saveDesign).mock.calls[0];
+    expect(saved.params?.base).not.toHaveProperty('lowProfile');
+  });
+
+  it('changes nothing when the designer closed before the save', async () => {
+    await openDesignLink(link(), t, () => false);
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#design=x');
+    expect(toasts()).toEqual([]);
+  });
+
+  it('keeps the editor and the address when the designer closes during the save', async () => {
+    let current = true;
+    vi.mocked(DesignerStorage.saveDesign).mockImplementation((design) => {
+      current = false;
+      return Promise.resolve(ok({ ...design, id: designId('made'), createdAt: '', updatedAt: '' }));
+    });
+    await openDesignLink(link(), t, () => current);
+    expect(DesignerStorage.saveDesign).toHaveBeenCalledTimes(1);
+    expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();
+    // The link left before the save, so a visit to this address saves no copy.
+    expect(window.location.search).toBe('?id=open');
+    expect(window.location.hash).toBe('');
+    expect(toasts()).toEqual([]);
+  });
+
+  it('keeps the open design when the save fails', async () => {
+    vi.mocked(DesignerStorage.saveDesign).mockResolvedValue(
+      err({ code: 'QUOTA_EXCEEDED', message: 'full' } as never)
+    );
+    await openDesignLink(link(), t);
+    expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(window.location.search).toBe('?id=open');
+    expect(window.location.hash).toBe('');
+    expect(toasts()).toEqual(['header.saveFailed']);
+  });
+});
