@@ -5,6 +5,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { SkillsClient } from '@modelcontextprotocol/client/ext/skills';
 import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
@@ -176,6 +177,15 @@ describe('the MCP server', () => {
       client: 'test-client/1.0.0',
       protocol: '2026-07-28',
     });
+  });
+
+  it('serves the Agent Skill over HTTP, with files that pass the digest check', async () => {
+    const client = await connect();
+    const skills = new SkillsClient(client);
+    const { skills: entries } = await skills.list();
+    expect(entries.map((entry) => entry.frontmatter.name)).toEqual(['gridfinity-layout-tool']);
+    expect((await skills.read(entries[0])).verified).toBe(true);
+    await client.close();
   });
 
   it('answers server/discover with the 2026-07-28 revision', async () => {

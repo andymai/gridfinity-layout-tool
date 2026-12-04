@@ -83,6 +83,8 @@ Any assistant that can add a remote MCP server over HTTP can use the same addres
 
 The connector gives the assistant the tools. The Agent Skill teaches it the steps: measure the drawer, size the bins, plan, then split the baseplate. It also tells the assistant where these docs are.
 
+The server also gives the Skill to a client that reads skills from an MCP server. For other clients, add it by hand.
+
 [Download the Agent Skill](/gridfinity-layout-tool-skill.zip) as a ZIP file.
 
 - **Claude apps:** open **Customize**, then **Skills**. Click **+**, then **Create skill**, then **Upload a skill**, and choose the ZIP file. Code execution must be on.

@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { appOrigin } from './lib/docsAsk/origin.js';
 import { logger } from './lib/logger.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './lib/mcp/server.js';
+import { attachSkills } from './lib/mcp/skills.js';
 import { clientOf, outcomeOf, protocolVersion, toolCallIn } from './lib/mcp/telemetry.js';
 import { capFromEnv, countToday } from './lib/dailyCount.js';
 import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
@@ -41,7 +42,11 @@ function bodyBytes(req: VercelRequest): number {
 // One JSON body for each request: a function has no stream to hold open, and
 // the tools send no progress.
 const mcp = createMcpHandler(
-  () => createMcpServer(appOrigin(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'),
+  () =>
+    attachSkills(
+      createMcpServer(appOrigin(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'),
+      (error) => logger.error('MCP skills not served', { error: error.message })
+    ),
   {
     responseMode: 'json',
     onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
