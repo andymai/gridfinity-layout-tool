@@ -1,0 +1,37 @@
+.claude/skills/bin-designer/SKILL.md
+  s_bc85724adbd064::t_86c1a96f7fd05f 25
+scripts/doc-budget.json
+  s_bc85724adbd064::t_63dae3687f0ad8 8
+src/features/bin-designer/hooks/useDesignLink.test.ts
+  s_bc85724adbd064::t_c5f4f49b272a1d 3,9-19,21-24,30-31,38,41-79
+src/features/bin-designer/hooks/useDesignLink.ts
+  s_bc85724adbd064::t_babf9eccac3471 1-2,4,7-13,15,18-43
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_bc85724adbd064::t_51349923838755 64-83
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_bc85724adbd064::t_a9a52ce136b4a4 149-150
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_1bbe5a86a353f1 10,24,65-67,79-106,117-144
+src/features/bin-designer/utils/openDesignLink.ts
+  s_bc85724adbd064::t_39362b1429cd9f 9-10,36-50,76-77,79-83,89,91,93,98-100,106-107,111
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_964efff11f8621 40-44
+src/shared/plan/designLink.ts
+  s_bc85724adbd064::t_30149975acd135 4,38-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2aa43954a4c0ecb32d9d1c1ea46b2ae8352088b4",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
