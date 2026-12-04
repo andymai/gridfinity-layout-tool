@@ -1,0 +1,78 @@
+src/shared/utils/leanedOpening.test.ts
+  s_be889b4b0a110f::t_4cd112f90e9eed 120,133-139
+  s_be889b4b0a110f::t_aeb3e4870817d9 32-41,84-119,121-132,140
+  s_be889b4b0a110f::t_13edad7098dcb0 141
+src/features/generation/worker/generators/cutoutEntryContour.ts
+  s_be889b4b0a110f::t_d365439504afb2 43-47,61
+  s_be889b4b0a110f::t_2660b698ff02f1 1-42,48-60,62-99
+src/features/generation/worker/generators/cutoutLeanedEntry.test.ts
+  s_be889b4b0a110f::t_b39ca0cc3d0573 3
+  s_be889b4b0a110f::t_48ae2f4d4b9c14 7-8,59-89,137-193
+  s_be889b4b0a110f::t_2b89baf19debd9 22,24
+  s_be889b4b0a110f::t_9bec3f1e74af13 194-195,197-218
+  s_be889b4b0a110f::t_eac77236c66001 196
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_fc63cf1f403634 109
+src/shared/utils/leanedOpening.ts
+  s_be889b4b0a110f::t_e21ff7eb0b50ca 9,159-161,163-166
+  s_be889b4b0a110f::t_b39ca0cc3d0573 162
+  s_be889b4b0a110f::t_e4f75408b514e5 8
+  s_be889b4b0a110f::t_0bb5a0af77e6f3 108-114
+src/features/generation/worker/generators/cutoutEntryContour.test.ts
+  s_be889b4b0a110f::t_0c886e4ec4aad7 1-83
+src/features/generation/worker/generators/cutoutLeanedEntry.ts
+  s_be889b4b0a110f::t_1f0f88ed0639f7 1-13,268-271
+  s_be889b4b0a110f::t_e818b4919eda1e 113-114,188
+  s_be889b4b0a110f::t_ab8eaea8193b2e 115-120,124-129,148-149,151-157
+  s_be889b4b0a110f::t_9af4b1496d4317 59,64,180,227-232,267
+  s_be889b4b0a110f::t_2fcba72536277a 74-81,83-84
+  s_be889b4b0a110f::t_ca4c94015bae8b 91-92,96-97,260-263,330-333,335-338
+  s_be889b4b0a110f::t_b376cd5e347b0e 121-123,130-147,150,158-167,187,190,192,194-195
+  s_be889b4b0a110f::t_b225566df0e2b1 177,189,191
+  s_be889b4b0a110f::t_9bec3f1e74af13 334
+  s_be889b4b0a110f::t_8f4537cda0c9b6 266
+  s_be889b4b0a110f::t_e4f75408b514e5 17
+  s_be889b4b0a110f::t_69b6886a1985f3 14,18,22-25,31,55-58,60-63,65-73,82,85-90,93-95,98-112,168-176,178-179,181-186,193,196-200,202-212,215-224,233-253,255-259,264-265,272-273,276-278,295-298,309-314,322-328,339-343,347,349
+  s_be889b4b0a110f::t_8211ff5cf0facd 201,213,225-226,254,275
+  s_be889b4b0a110f::t_51077c00da674c 214,274
+src/shared/utils/sweptOutline.ts
+  s_be889b4b0a110f::t_e4f75408b514e5 126-128,176-179,181-208,210-211,213-215
+  s_be889b4b0a110f::t_81646423b33e57 1-125,129-175,180,209,212,216
+src/features/generation/worker/generators/cutoutBuilder.ts
+  s_be889b4b0a110f::t_7ebc5381394a2d 61,160-166,169,204-208,213-258,330,332,338,341,395,397-399,402,896
+  s_be889b4b0a110f::t_42c97c1b8d996a 62
+  s_be889b4b0a110f::t_b39ca0cc3d0573 342,403
+src/shared/utils/sweptOutline.test.ts
+  s_be889b4b0a110f::t_e76ed986e7e5a9 1-150
+  s_e620ea7d6bc444::t_e0941b6a494ce2 151-161
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.cutoutLean.test.ts.snap
+  s_be889b4b0a110f::t_97a140a79f2cf0 5,7,9,11,15,21,23
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.nestedChamfers.test.ts.snap
+  s_be889b4b0a110f::t_55832fde1beb7c 3
+src/features/generation/worker/generators/__snapshots__/binGenerator.scenario.trapezoidCutouts.test.ts.snap
+  s_be889b4b0a110f::t_eba4b6c433c35f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "90ba15cf9099d84967e771990f51740bc476ed1a",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    },
+    "s_e620ea7d6bc444": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4740ffaf-dcda-42c9-a44c-2b540ee637d4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
