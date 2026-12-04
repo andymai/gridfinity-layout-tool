@@ -9,7 +9,6 @@ import { _resetDesignSaveGate } from '@/features/bin-designer/hooks/designSaveGa
 import { encodeDesignLink } from '@/shared/plan/designLink';
 import { expectOk } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import type { SavedDesign } from '../types';
 import { openDesignLink } from './openDesignLink';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
@@ -51,6 +50,14 @@ describe('openDesignLink', () => {
     expect(toasts()).toEqual(['binDesigner.importDesignSuccess']);
   });
 
+  it('cuts a name that is too long', async () => {
+    await openDesignLink(
+      expectOk(encodeDesignLink({ name: 'x'.repeat(500), params: DEFAULT_BIN_PARAMS })),
+      t
+    );
+    expect(vi.mocked(DesignerStorage.saveDesign).mock.calls[0][0].name).toHaveLength(64);
+  });
+
   it('waits for the startup load before it opens the link', async () => {
     useDesignerStore.setState({ currentDesignId: null });
     const opening = openDesignLink(link(), t);
@@ -65,6 +72,8 @@ describe('openDesignLink', () => {
     ['a damaged link', 'v1.AAAA'],
     ['a link from a newer app', 'v2.AAAA'],
     ['settings that a file import refuses', link({ width: -1 })],
+    ['a size past what the designer makes', link({ ...DEFAULT_BIN_PARAMS, width: 400 })],
+    ['a grid unit past what the app takes', link({ ...DEFAULT_BIN_PARAMS, gridUnitMm: 5000 })],
   ])('keeps the open design for %s', async (_name, value) => {
     await openDesignLink(value, t);
     expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
