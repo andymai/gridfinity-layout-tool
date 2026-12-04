@@ -1,0 +1,39 @@
+api/README.md
+  s_bc85724adbd064::t_5dbab01eba914f 102
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_9cc81dc0edb324 1-2
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_f7ea871f5615ac 1-2,33-36,55-58
+api/lib/mcp/telemetry.test.ts
+  s_bc85724adbd064::t_6eab0cbe8cca77 2,5,7,9,12-16,19-23,25,27-44,49-75,79-91
+api/lib/mcp/telemetry.ts
+  s_bc85724adbd064::t_4e4a0aa2b38e55 3,10-20,24-25,27-32,34-43,52-71
+api/mcp.test.ts
+  s_bc85724adbd064::t_46b4e6a21dac8a 7-9,88-91,96-102,171-222
+api/mcp.ts
+  s_bc85724adbd064::t_ed2c57aaa61fae 1,6,41-61,64-66,90-103,105-107,119-137
+package.json
+  s_bc85724adbd064::t_fe81f6e639b1f3 142,191-192
+pnpm-lock.yaml
+  s_bc85724adbd064::t_e78db98a103cc9 96-98,208-213,1539-1546,1557-1560,8260-8273,8296-8300
+scripts/build-agent-skill.ts
+  s_bc85724adbd064::t_2d040d80f74f9b 11-13
+vercel.json
+  s_bc85724adbd064::t_faf4e366d831bd 82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9bc341a9a4e1390988e1908dcebccfecd1df0f99",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
