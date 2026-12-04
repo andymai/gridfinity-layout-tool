@@ -426,7 +426,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "description": "The room that the plan leaves on layer 1.",
           "properties": {
             "cells": {
-              "description": "The free area on layer 1, in grid cells of 42 x 42 mm.",
+              "description": "The free area on layer 1, in square grid units. A half-unit plan can give a fraction.",
               "type": "number",
             },
             "largest": {
@@ -456,7 +456,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "description": "The largest free rectangle on layer 1. Null when layer 1 is full.",
             },
             "totalCells": {
-              "description": "The whole area of layer 1, in grid cells of 42 x 42 mm.",
+              "description": "The whole area of layer 1, in square grid units. One is 42 x 42 mm.",
               "type": "number",
             },
           },

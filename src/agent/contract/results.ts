@@ -65,8 +65,14 @@ export const planLayoutData = z.object({
   halfGrid: z.boolean().describe('True when the plan uses half units.'),
   free: z
     .object({
-      cells: gridUnits.describe('The free area on layer 1, in grid cells of 42 x 42 mm.'),
-      totalCells: gridUnits.describe('The whole area of layer 1, in grid cells of 42 x 42 mm.'),
+      cells: z
+        .number()
+        .describe(
+          'The free area on layer 1, in square grid units. A half-unit plan can give a fraction.'
+        ),
+      totalCells: z
+        .number()
+        .describe('The whole area of layer 1, in square grid units. One is 42 x 42 mm.'),
       largest: z
         .object({ width: gridUnits, depth: gridUnits })
         .nullable()
