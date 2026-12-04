@@ -1040,5 +1040,121 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "type": "object",
     },
   },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "query": {
+          "description": "Words to find, in English.",
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "query",
+      ],
+      "type": "object",
+    },
+    "name": "docs_search",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "hits": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "link": {
+                "description": "The page link. Pass it to docs_read.",
+                "type": "string",
+              },
+              "page": {
+                "description": "The page title.",
+                "type": "string",
+              },
+              "section": {
+                "description": "The heading of the matched section.",
+                "type": [
+                  "string",
+                  "null",
+                ],
+              },
+              "snippet": {
+                "type": "string",
+              },
+              "url": {
+                "description": "The address of the section on the docs site.",
+                "type": "string",
+              },
+            },
+            "required": [
+              "link",
+              "page",
+              "section",
+              "url",
+              "snippet",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "hits",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "link": {
+          "description": "A page link from docs_search or from the docs index.",
+          "maxLength": 200,
+          "type": "string",
+        },
+      },
+      "required": [
+        "link",
+      ],
+      "type": "object",
+    },
+    "name": "docs_read",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "group": {
+          "description": "The part of the docs that holds the page.",
+          "type": "string",
+        },
+        "link": {
+          "type": "string",
+        },
+        "markdown": {
+          "type": "string",
+        },
+        "title": {
+          "type": "string",
+        },
+        "url": {
+          "description": "The address of the page on the docs site.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "link",
+        "group",
+        "title",
+        "url",
+        "markdown",
+      ],
+      "type": "object",
+    },
+  },
 ]
 `;

@@ -289,7 +289,7 @@ function labelTable(page: AskPage, locale: string, labels: AskLabels, english: A
 
 const searches = new WeakMap<AskCorpus, ReturnType<typeof createSearch>>();
 
-function searchFor(corpus: AskCorpus): ReturnType<typeof createSearch> {
+export function searchFor(corpus: AskCorpus): ReturnType<typeof createSearch> {
   let search = searches.get(corpus);
   if (!search) {
     search = createSearch(

@@ -101,11 +101,13 @@ async function connectLegacy(): Promise<LegacyClient> {
 }
 
 describe('the MCP server', () => {
-  it('lists the five compute tools, each read-only, with instructions', async () => {
+  it('lists the tools, each read-only, with instructions', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'bin_size_for',
+      'docs_read',
+      'docs_search',
       'drawer_fit',
       'plan_layout',
       'print_estimate',
@@ -211,7 +213,7 @@ describe('the MCP server', () => {
     expect(client.getServerVersion()?.name).toBe('gridfinity-layout-tool');
     expect(client.getInstructions()).toContain('plan_layout');
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(5);
+    expect(tools).toHaveLength(7);
     const fit = await client.callTool({
       name: 'drawer_fit',
       arguments: { widthMm: 300, depthMm: 200 },

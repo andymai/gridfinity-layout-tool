@@ -27,10 +27,14 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | `split_plan`     | Splits a baseplate into pieces that fit your print bed                                |
 | `bin_size_for`   | Gives the bin size that makers most often use for a label, such as "M3 screws"        |
 | `print_estimate` | Estimates filament, print time and cost for standard bins                             |
+| `docs_search`    | Searches these docs for a question about the app                                      |
+| `docs_read`      | Reads one page of these docs                                                          |
 
 The assistant chooses the bin sizes in a plan, so treat them as a starting point. The other numbers come from the same code that the app runs.
 
 Each tool gives a result as text and as structured data with a schema. A program that calls the server can read the numbers with no need to parse the text. When a tool refuses a request, it gives the reason as text only.
+
+The server also gives two starter prompts, **Plan a drawer** and **Split a baseplate**. It gives the docs index and the JSON Schemas of the layout and bin design files as resources. Where a client shows prompts and resources, you find them in its menu.
 
 Where it fits, a plan keeps each category together in its own block of straight rows. Tell the assistant what you use every day, and the plan tries to put those bins nearer the front of the drawer.
 

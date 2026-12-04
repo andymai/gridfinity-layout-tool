@@ -12,6 +12,22 @@ Look up the bin size that makers most often gave bins with each label in the Lay
 | -------- | ----------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
 | `labels` | string list | yes      | What each bin holds, as a maker would label it, such as "M3 screws". 1 to 20 items. Each item: up to 24 characters. |
 
+## `docs_read`: Read a docs page
+
+Read one page of the Layout Tool's docs as Markdown. Give a link from docs_search or from the docs index resource. Control names are in bold, as the app shows them in English.
+
+| Input  | Type   | Required | Notes                                                                      |
+| ------ | ------ | -------- | -------------------------------------------------------------------------- |
+| `link` | string | yes      | A page link from docs_search or from the docs index. Up to 200 characters. |
+
+## `docs_search`: Search the docs
+
+Search the Layout Tool's docs: how each part of the app works, step by step. Returns the best sections with a snippet, a link for docs_read and the address on the docs site. Use it for a question about the app that the calculators do not answer.
+
+| Input   | Type   | Required | Notes                                            |
+| ------- | ------ | -------- | ------------------------------------------------ |
+| `query` | string | yes      | Words to find, in English. Up to 200 characters. |
+
 ## `drawer_fit`: Fit a drawer
 
 Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and, when a whole-unit grid fits, a link that opens the layout editor at that size.
