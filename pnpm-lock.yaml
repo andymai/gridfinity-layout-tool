@@ -28,7 +28,7 @@ overrides:
   workbox-build>glob: ^14.0.6
   '@vercel/nft>glob': ^14.0.6
   flatted@>=3.0.0 <3.4.2: ^3.4.2
-  dompurify@>=3.0.0 <3.4.16: ^3.4.16
+  dompurify@>=3.0.0 <3.5.0: ^3.5.0
   '@babel/core@>=7.0.0 <7.29.6': ^7.29.6
   js-yaml@>=4.0.0 <4.3.1: ^4.3.1
   js-yaml@>=3.0.0 <3.15.1: ^3.15.1
@@ -4210,9 +4210,6 @@ packages:
   dom-accessibility-api@0.6.3:
     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
 
-  dompurify@3.4.17:
-    resolution: {integrity: sha512-B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==}
-
   dompurify@3.5.0:
     resolution: {integrity: sha512-LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==}
 
@@ -7791,7 +7788,7 @@ snapshots:
       '@zip.js/zip.js': 2.8.34
       autolinker: 4.1.5
       bitmap-sdf: 1.0.4
-      dompurify: 3.4.17
+      dompurify: 3.5.0
       draco3d: 1.5.7
       earcut: 3.0.2
       grapheme-splitter: 1.0.4
@@ -10408,10 +10405,6 @@ snapshots:
   dom-accessibility-api@0.5.16: {}
 
   dom-accessibility-api@0.6.3: {}
-
-  dompurify@3.4.17:
-    optionalDependencies:
-      '@types/trusted-types': 2.0.7
 
   dompurify@3.5.0:
     optionalDependencies:
