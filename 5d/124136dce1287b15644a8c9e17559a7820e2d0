@@ -1,0 +1,21 @@
+api/lib/mcp/telemetry.test.ts
+  s_bc85724adbd064::t_47cf967a9f6a76 23-25,95-99
+api/lib/mcp/telemetry.ts
+  s_bc85724adbd064::t_c549e65745dbf6 29-30,71-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d124136dce1287b15644a8c9e17559a7820e2d0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
