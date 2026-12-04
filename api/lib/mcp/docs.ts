@@ -22,9 +22,20 @@ const UNAVAILABLE = 'The docs are not available now. Read them at the docs site.
  * chips, `[[capture:id]]` pictures and `{#anchor}` heading ids. An MCP client
  * draws none of them, so a page leaves as plain Markdown.
  */
+// A label inside text that is bold already stays plain: a second pair of
+// marks there would end the bold span.
+function boldLabels(line: string): string {
+  return line.replace(/\[\[ui:([^\]]+)\]\]/g, (_, label: string, at: number) => {
+    const marksBefore = line.slice(0, at).split('**').length - 1;
+    return marksBefore % 2 === 1 ? label : `**${label}**`;
+  });
+}
+
 export function plainMarkdown(markdown: string): string {
   return markdown
-    .replace(/\[\[ui:([^\]]+)\]\]/g, '**$1**')
+    .split('\n')
+    .map(boldLabels)
+    .join('\n')
     .replace(/\[\[capture:[^\]]+\]\] ?/g, '')
     .replace(/^(#{1,6} .*?)\s+\{#[^}]+\}$/gm, '$1');
 }

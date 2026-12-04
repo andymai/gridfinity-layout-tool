@@ -19,9 +19,11 @@ export function registerPrompts(server: McpServer): void {
       argsSchema: z.object({
         drawer: z
           .string()
+          .trim()
+          .min(1)
           .max(100)
           .describe('The inside size of the drawer, such as "400 x 300 x 80 mm".'),
-        contents: z.string().max(1000).optional().describe('What the drawer holds.'),
+        contents: z.string().trim().max(1000).optional().describe('What the drawer holds.'),
       }),
     },
     ({ drawer, contents }) =>
@@ -32,7 +34,7 @@ export function registerPrompts(server: McpServer): void {
             ? `It holds: ${contents}.`
             : 'Ask me what the drawer holds before you plan the bins.',
           'Use the Gridfinity Layout Tool tools in this order:',
-          '1. drawer_fit, for the grid and the tallest bins.',
+          '1. drawer_fit, for the grid and the tallest bins. When I gave a height, keep each bin at or under the tallest height that drawer_fit names.',
           '2. bin_size_for, for the size that makers often give each kind of thing. Check each size against the thing.',
           '3. plan_layout, with the drawer size and one bin for each kind of thing.',
           'Then tell me what the plan holds and what went to the stash, and give me the link from plan_layout.',
@@ -49,10 +51,14 @@ export function registerPrompts(server: McpServer): void {
       argsSchema: z.object({
         grid: z
           .string()
+          .trim()
+          .min(1)
           .max(100)
           .describe('The grid in units, such as "9 x 7", or the drawer size.'),
         bed: z
           .string()
+          .trim()
+          .min(1)
           .max(100)
           .describe('The print bed size, such as "256 mm" or "220 x 220 mm".'),
       }),
@@ -60,9 +66,9 @@ export function registerPrompts(server: McpServer): void {
     ({ grid, bed }) =>
       user(
         [
-          `Split a Gridfinity baseplate for my print bed. The baseplate is ${grid}. The bed is ${bed}.`,
+          `Split a Gridfinity baseplate for my print bed. The grid of the baseplate, or the size of the drawer, is ${grid}. The bed is ${bed}.`,
           'Use the Gridfinity Layout Tool tools:',
-          '1. When I gave a drawer size and not a grid, call drawer_fit first for the grid.',
+          '1. When that is a drawer size in mm or inches and not a grid in units, call drawer_fit first for the grid.',
           '2. Call split_plan with the grid and the bed.',
           'Then tell me the pieces, how many bed loads they take, and where the docs explain how the pieces join (docs_search).',
         ].join('\n')

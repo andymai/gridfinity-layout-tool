@@ -40,6 +40,12 @@ describe('plainMarkdown', () => {
       '# Split for your print bed\n\nThe split panel.\n\nClick **Split plate**.\n\n## Lock the pieces\n\nConnector keys hold the pieces.'
     );
   });
+
+  it('keeps a label plain inside text that is bold already', () => {
+    expect(plainMarkdown('**[[ui:Font]]:** pick one, then click [[ui:Apply]].')).toBe(
+      '**Font:** pick one, then click **Apply**.'
+    );
+  });
 });
 
 describe('docs tools', () => {
@@ -122,8 +128,12 @@ describe('resources', () => {
       const { contents } = await client.readResource({
         uri: `https://example.test/schema/${file}.schema.json`,
       });
-      const schema = JSON.parse((contents[0] as { text: string }).text) as { $schema?: string };
+      const schema = JSON.parse((contents[0] as { text: string }).text) as {
+        $schema?: string;
+        $id?: string;
+      };
       expect(schema.$schema, file).toContain('json-schema.org');
+      expect(schema.$id, file).toMatch(new RegExp(`/schema/${file}\\.schema\\.json$`));
     }
     await client.close();
   });
@@ -138,6 +148,19 @@ describe('prompts', () => {
     for (const prompt of prompts) expect(prompt.title, prompt.name).toBeTruthy();
   });
 
+  it('refuses a prompt with an empty argument', async () => {
+    const client = await connect();
+    await expect(
+      client.getPrompt({ name: 'plan_drawer', arguments: { drawer: '   ' } })
+    ).rejects.toThrow();
+    const blank = await client.getPrompt({
+      name: 'plan_drawer',
+      arguments: { drawer: '400 x 300 mm', contents: '   ' },
+    });
+    await client.close();
+    expect(JSON.stringify(blank.messages)).toContain('Ask me what the drawer holds');
+  });
+
   it('names only tools that the server has', async () => {
     const client = await connect();
     const names = new Set((await client.listTools()).tools.map((tool) => tool.name));
@@ -150,9 +173,15 @@ describe('prompts', () => {
       arguments: { grid: '9 x 7', bed: '256 mm' },
     });
     await client.close();
-    const said = JSON.stringify([plan.messages, split.messages]);
-    expect(said).toContain('400 x 300 mm');
-    expect(said).toContain('Ask me what the drawer holds');
+    const planSaid = JSON.stringify(plan.messages);
+    const splitSaid = JSON.stringify(split.messages);
+    for (const part of ['400 x 300 mm', 'Ask me what the drawer holds', 'plan_layout']) {
+      expect(planSaid, part).toContain(part);
+    }
+    for (const part of ['9 x 7', '256 mm', 'split_plan', 'docs_search']) {
+      expect(splitSaid, part).toContain(part);
+    }
+    const said = planSaid + splitSaid;
     for (const word of said.match(/\b[a-z]+_[a-z_]+\b/g) ?? []) expect(names, word).toContain(word);
   });
 });

@@ -102,7 +102,7 @@ export function renderToolReference(tools: readonly Tool[]): string {
     '',
     '# Tool reference',
     '',
-    'Every tool of the Gridfinity Layout Tool MCP server, with its inputs. All the tools only compute from their input: they read and change nothing.',
+    'Every tool of the Gridfinity Layout Tool MCP server, with its inputs. The calculator tools only compute from their input. The docs tools read the public docs. No tool reads or changes the data of a person.',
     '',
     ...sections.flatMap((section) => [section, '']),
   ].join('\n');
