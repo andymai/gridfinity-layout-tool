@@ -139,7 +139,7 @@
     "@liveblocks/node": "^3.25.2",
     "@liveblocks/react": "^3.25.2",
     "@mediapipe/tasks-vision": "1.2.3",
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/server": "2.4.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@vercel/analytics": "^2.0.1",
@@ -188,6 +188,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@playwright/experimental-ct-react": "^1.61.0",
     "@playwright/test": "^1.61.0",
     "@posthog/cli": "~0.20.1",

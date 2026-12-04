@@ -4,8 +4,9 @@
  */
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import { Client as LegacyClient } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport as LegacyTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,8 +85,18 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 async function connect(): Promise<Client> {
-  const client = new Client({ name: 'test-client', version: '1.0.0' });
+  const client = new Client(
+    { name: 'test-client', version: '1.0.0' },
+    { versionNegotiation: { mode: 'auto' } }
+  );
   await client.connect(new StreamableHTTPClientTransport(url));
+  return client;
+}
+
+// The v1 SDK client: it opens with `initialize` and speaks 2025-11-25.
+async function connectLegacy(): Promise<LegacyClient> {
+  const client = new LegacyClient({ name: 'legacy-client', version: '1.0.0' });
+  await client.connect(new LegacyTransport(url));
   return client;
 }
 
@@ -157,7 +168,58 @@ describe('the MCP server', () => {
     expect(mocks.events.map((e) => [e.event, e.properties.tool, e.properties.outcome])).toEqual([
       ['mcp_tool_called', 'drawer_fit', 'ok'],
       ['mcp_tool_called', 'split_plan', 'input_error'],
-      ['mcp_tool_called', 'unknown', 'tool_error'],
+      ['mcp_tool_called', 'unknown', 'protocol_error'],
+    ]);
+    expect(mocks.events[0].properties).toMatchObject({
+      client: 'test-client/1.0.0',
+      protocol: '2026-07-28',
+    });
+  });
+
+  it('answers server/discover with the 2026-07-28 revision', async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        'Mcp-Protocol-Version': '2026-07-28',
+        'Mcp-Method': 'server/discover',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'server/discover',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    });
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      result: { supportedVersions: string[]; ttlMs: number; cacheScope: string };
+    };
+    expect(body.result.supportedVersions).toEqual(['2026-07-28']);
+    expect(body.result).toMatchObject({ ttlMs: 3_600_000, cacheScope: 'public' });
+  });
+
+  // Hosted clients move to a new revision on their own schedule.
+  it('serves a 2025-era client that opens with initialize', async () => {
+    const client = await connectLegacy();
+    expect(client.getServerVersion()?.name).toBe('gridfinity-layout-tool');
+    expect(client.getInstructions()).toContain('plan_layout');
+    const { tools } = await client.listTools();
+    expect(tools).toHaveLength(5);
+    const fit = await client.callTool({
+      name: 'drawer_fit',
+      arguments: { widthMm: 300, depthMm: 200 },
+    });
+    expect(JSON.stringify(fit.content)).toContain('?drawer=300x200');
+    await client.close();
+    expect(mocks.events.map((e) => [e.properties.tool, e.properties.outcome])).toEqual([
+      ['drawer_fit', 'ok'],
     ]);
     expect(mocks.events[0].properties).toMatchObject({ client: 'node', protocol: '2025-11-25' });
   });
