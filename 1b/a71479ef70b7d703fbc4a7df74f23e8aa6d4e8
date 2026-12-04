@@ -1,0 +1,43 @@
+scripts/docs-ask-eval/appFixtures.ts
+  s_bc85724adbd064::t_7d6c63110ec4e9 95
+scripts/schema/examples.test.ts
+  s_bc85724adbd064::t_30bcb25285a833 18
+scripts/validate-schema-json.ts
+  s_bc85724adbd064::t_280c773c8c9a27 20
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_e9c1a55a2664ac 23-26
+src/features/bin-designer/library/libraryFile.ts
+  s_bc85724adbd064::t_500c995e5bbd72 23
+src/features/bin-designer/utils/designJson.test.ts
+  s_bc85724adbd064::t_bae3b996d5eb08 3
+src/features/bin-designer/utils/designJson.ts
+  s_bc85724adbd064::t_c5978020e40a4c 13
+src/features/bin-designer/utils/designRules.ts
+  s_bc85724adbd064::t_3f668d429ff2d2 9-10,22,49,152,269,335
+src/features/bin-designer/utils/importedParams.test.ts
+  s_bc85724adbd064::t_0f6f05392400ae 1-206
+src/features/bin-designer/utils/importedParams.ts
+  s_bc85724adbd064::t_cc701bb4d56794 1-139
+src/shared/schema/binSchemaKeys.ts
+  s_bc85724adbd064::t_d94ca14dbbd318 1-130
+src/shared/schema/keys.ts
+  s_bc85724adbd064::t_6d6dc0df0ce76c 18,42,189
+src/shell/AskAi/adapters/designerChanges.ts
+  s_bc85724adbd064::t_6c4d43b600194e 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1ba71479ef70b7d703fbc4a7df74f23e8aa6d4e8",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
