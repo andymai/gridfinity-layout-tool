@@ -1,0 +1,22 @@
+apps/docs/cutouts/basics.md
+  s_be889b4b0a110f::t_07a3840077cd07 109
+src/features/generation/worker/generators/cutoutEntryContour.test.ts
+  s_be889b4b0a110f::t_07a3840077cd07 19-30,52,64,67-68,80-81
+  s_be889b4b0a110f::t_b076d5b9184c38 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bde28f4d80663ef02c1dbc57a0b9f8cf53ea25ba",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
