@@ -32,7 +32,7 @@
       "includeFiles": "dist/docs/ask/**"
     },
     "api/mcp.ts": {
-      "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json}"
+      "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**}"
     }
   },
   "headers": [
