@@ -25,6 +25,8 @@ interface SchemaNode {
   readonly description?: string;
   readonly properties?: Record<string, SchemaNode>;
   readonly items?: SchemaNode;
+  readonly anyOf?: readonly SchemaNode[];
+  readonly oneOf?: readonly SchemaNode[];
 }
 
 /** Number fields that neither they nor their parent property describe. */
@@ -39,7 +41,11 @@ function bareNumbers(node: SchemaNode, path: string, parentDescribed: boolean): 
     ];
   });
   const items = node.items ? bareNumbers(node.items, `${path}[]`, parentDescribed) : [];
-  return [...fields, ...items];
+  // A nullable object is an `anyOf` of the object and null.
+  const branches = [...(node.anyOf ?? []), ...(node.oneOf ?? [])].flatMap((branch) =>
+    bareNumbers(branch, path, parentDescribed)
+  );
+  return [...fields, ...items, ...branches];
 }
 
 describe('createMcpServer', () => {
@@ -77,6 +83,18 @@ describe('createMcpServer', () => {
       outputSchema,
     }));
     expect(schemas).toMatchSnapshot();
+  });
+
+  it('finds a number with no unit inside a nullable object', () => {
+    const nullable: SchemaNode = {
+      type: 'object',
+      properties: {
+        grid: {
+          anyOf: [{ type: 'object', properties: { width: { type: 'number' } } }, { type: 'null' }],
+        },
+      },
+    };
+    expect(bareNumbers(nullable, 'tool', false)).toEqual(['tool.grid.width']);
   });
 
   it('gives every number in a result its unit, on itself or its parent', async () => {
@@ -127,6 +145,29 @@ describe('createMcpServer', () => {
       grid: { width: 9, depth: 7 },
       link: 'https://example.test/?drawer=400x300x80',
     });
+
+    const sizes = await client.callTool({
+      name: 'bin_size_for',
+      arguments: { labels: ['zzqx no such thing'] },
+    });
+    expect(sizes.structuredContent).toEqual({
+      sizes: [{ label: 'zzqx no such thing', common: null }],
+    });
+    expect(JSON.stringify(sizes.content)).toContain('no common size');
+
+    const estimate = await client.callTool({
+      name: 'print_estimate',
+      arguments: { bins: [{ label: 'M3', width: 1, depth: 1, height: 3, count: 4 }] },
+    });
+    const { bins, total } = estimate.structuredContent as {
+      bins: { count: number; gramsEach: number }[];
+      total: { bins: number; grams: number; meters: number };
+    };
+    expect(bins).toHaveLength(1);
+    expect(total.bins).toBe(4);
+    expect(JSON.stringify(estimate.content)).toContain(
+      `Total for 4 bins: ${total.grams} g, ${total.meters} m`
+    );
     await client.close();
   });
 

@@ -101,5 +101,8 @@ describe('structured tool results', () => {
     const output = RUNS[2].run();
     expect(output.data?.bins.map((bin) => bin.label)).toEqual(['M3', 'M3']);
     expect(output.data?.stashed.map((bin) => bin.label)).toEqual(['Too big']);
+    expect(output.data?.free).toEqual({ cells: 4, totalCells: 6, largest: { width: 2, depth: 2 } });
+    expect(output.content).toContain('Free on layer 1: 4 of 6 grid cells');
+    expect(output.data?.splits).toEqual([]);
   });
 });

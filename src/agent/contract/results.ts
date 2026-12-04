@@ -62,6 +62,29 @@ export const planLayoutData = z.object({
   stashed: z
     .array(z.object({ label: z.string(), reason: z.string() }))
     .describe('The bins that did not fit. They open in the stash.'),
+  halfGrid: z.boolean().describe('True when the plan uses half units.'),
+  free: z
+    .object({
+      cells: gridUnits.describe('The free area on layer 1, in grid cells of 42 x 42 mm.'),
+      totalCells: gridUnits.describe('The whole area of layer 1, in grid cells of 42 x 42 mm.'),
+      largest: z
+        .object({ width: gridUnits, depth: gridUnits })
+        .nullable()
+        .describe('The largest free rectangle on layer 1. Null when layer 1 is full.'),
+    })
+    .describe('The room that the plan leaves on layer 1.'),
+  splits: z
+    .array(
+      z.object({
+        category: z.string().nullable().describe('Null when the plan names no categories.'),
+        layer: z.number().int().describe('1 is the bottom layer.'),
+        blocks: z.number().int().describe('How many blocks hold the bins.'),
+      })
+    )
+    .describe('The groups of bins that no single block held. Empty when each group has one block.'),
+  largestFirst: z
+    .boolean()
+    .describe('True when the plan places the largest bins first, not in category blocks.'),
   link: z.string().describe('Opens the plan in the layout editor.'),
 });
 export type PlanLayoutData = z.infer<typeof planLayoutData>;

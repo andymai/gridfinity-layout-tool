@@ -421,6 +421,52 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           },
           "type": "array",
         },
+        "free": {
+          "additionalProperties": false,
+          "description": "The room that the plan leaves on layer 1.",
+          "properties": {
+            "cells": {
+              "description": "The free area on layer 1, in grid cells of 42 x 42 mm.",
+              "type": "number",
+            },
+            "largest": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "depth": {
+                      "description": "In grid units of 42 mm.",
+                      "type": "number",
+                    },
+                    "width": {
+                      "description": "In grid units of 42 mm.",
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "width",
+                    "depth",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "The largest free rectangle on layer 1. Null when layer 1 is full.",
+            },
+            "totalCells": {
+              "description": "The whole area of layer 1, in grid cells of 42 x 42 mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "cells",
+            "totalCells",
+            "largest",
+          ],
+          "type": "object",
+        },
         "grid": {
           "additionalProperties": false,
           "properties": {
@@ -439,9 +485,51 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           ],
           "type": "object",
         },
+        "halfGrid": {
+          "description": "True when the plan uses half units.",
+          "type": "boolean",
+        },
+        "largestFirst": {
+          "description": "True when the plan places the largest bins first, not in category blocks.",
+          "type": "boolean",
+        },
         "link": {
           "description": "Opens the plan in the layout editor.",
           "type": "string",
+        },
+        "splits": {
+          "description": "The groups of bins that no single block held. Empty when each group has one block.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "blocks": {
+                "description": "How many blocks hold the bins.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "category": {
+                "description": "Null when the plan names no categories.",
+                "type": [
+                  "string",
+                  "null",
+                ],
+              },
+              "layer": {
+                "description": "1 is the bottom layer.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "category",
+              "layer",
+              "blocks",
+            ],
+            "type": "object",
+          },
+          "type": "array",
         },
         "stashed": {
           "description": "The bins that did not fit. They open in the stash.",
@@ -472,6 +560,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         "grid",
         "bins",
         "stashed",
+        "halfGrid",
+        "free",
+        "splits",
+        "largestFirst",
         "link",
       ],
       "type": "object",
