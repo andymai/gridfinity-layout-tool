@@ -106,7 +106,7 @@ To round the floor edges, set <Ui k="binDesigner.cutouts.scoopRadius" /> in <Ui 
 
 A steep lean lets a long tool lie in a shallow bin. The hole in the top gets longer as the lean gets steeper: at 80°, it is almost 6 times the length of the shape you draw. A dashed outline on the board shows the real hole.
 
-With an <Ui k="binDesigner.cutouts.entryProfile" />, the wall on the side that the cutout leans toward stands straight up for the size of the edge. The edge then meets a square corner on that side, as on a cutout with no lean. So the plastic over the item has no thin, sharp lip. This makes that side of the hole wider: by the size of the edge at 45°, and by about 1.7 times that size at 60°.
+With an <Ui k="binDesigner.cutouts.entryProfile" />, the wall on the side that the cutout leans toward stands straight up for the size of the edge. The edge then meets a square corner on that side, as on a cutout with no lean. So the plastic over the item has no thin, sharp lip. This makes that side of the hole wider: by the size of the edge at 45°, and by about 1.7 times that size at 60°. An outline from the pen, an import or a scan can have a narrow gap across the lean. If the wider hole closes that gap, the outline keeps the thin lip.
 
 A leaning cutout keeps the depth that you set, so you can set it to the length of the tool. When the bin is not deep enough for all of it, the floor of the bin cuts off its end at the slope. On a flat base, that end can open through the bottom. The [print checks](./print-checks#cutouts-that-are-too-deep) show how much of it the bin has room for.
 

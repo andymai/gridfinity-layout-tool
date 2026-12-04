@@ -5,6 +5,8 @@ import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from './cutoutF
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
+import { counterClockwise, runsPair, sweptOutline } from './sweptOutline';
+import type { OutlinePoint } from './sweptOutline';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -103,10 +105,13 @@ const band = (y0: number, y1: number): Polygon => [
  * wall's outline stretches by 1/cos across the lean, and the tilted floor ends
  * the opening `depth / sin(lean)` from the axis. An entry edge grows that
  * outline by its own width along both axes, as the worker cuts it on the
- * surface itself. On the side the floor travels toward, the wall stands upright
- * under the edge, so that side opens a further `edge * tan(lean)`. Its slope
- * between wall and rim is left out, which misplaces the outline by less than
- * the edge's width.
+ * surface itself. Its slope between wall and rim is left out, which misplaces
+ * the outline by less than the edge's width.
+ *
+ * On the side the floor travels toward, the wall stands upright under the edge,
+ * so the rim is swept a further `edge * tan(lean)` that way. A path whose rim
+ * cannot be swept keeps a knife edge there, by the same test the worker runs
+ * (see `buildLeanedEntryTool`).
  *
  * A path with islands still has its entry edge cut square to the axis, so on
  * the side the floor tips away from, the surface meets the cutter above the
@@ -151,15 +156,14 @@ function surfaceEdgeOpening(cutout: Cutout, depth: number, lean: number): MultiP
   const s = sections(cutout, depth, Math.cos(lean));
   if (!s) return null;
 
-  const outline = s.rim.map(([x, y]): [number, number] => [x, y / Math.cos(lean)]);
-  const stand = s.chamfer * Math.tan(lean);
-  const rim: MultiPolygon =
-    stand === 0
-      ? [[snap(outline)]]
-      : polygonClipping.union(
-          [snap(outline)],
-          [snap(outline.map(([x, y]): [number, number] => [x, y + stand]))]
-        );
+  const stretched = (ring: Ring): OutlinePoint[] =>
+    ring.map(([x, y]) => ({ x, y: y / Math.cos(lean) }));
+  const outline = stretched(s.rim);
+  const stands = cutout.shape !== 'path' || runsPair(stretched(s.wall), outline, lean > 0 ? 1 : -1);
+  const swept =
+    (stands ? sweptOutline(outline, s.chamfer * Math.tan(lean)) : null) ??
+    counterClockwise(outline);
+  const rim: MultiPolygon = [[snap(swept.map((p): [number, number] => [p.x, p.y]))]];
   const reach = depth / Math.sin(Math.abs(lean));
   const open = lean > 0 ? band(-FAR_MM, reach) : band(-reach, FAR_MM);
   const region = polygonClipping.intersection(rim, open);

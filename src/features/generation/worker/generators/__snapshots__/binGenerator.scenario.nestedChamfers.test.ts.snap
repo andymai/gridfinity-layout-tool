@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`nested chamfers > 2×2 solid, leaned slot nested in a tray 1`] = `3312`;
+exports[`nested chamfers > 2×2 solid, leaned slot nested in a tray 1`] = `3272`;
 
 exports[`nested chamfers > 2×2 solid, repeated slots and a union member nested at the floor 1`] = `3480`;
 

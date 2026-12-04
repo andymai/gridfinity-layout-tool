@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`trapezoid cutouts > 2×2 solid with a leaning trapezoid 1`] = `2248`;
+exports[`trapezoid cutouts > 2×2 solid with a leaning trapezoid 1`] = `2244`;
 
 exports[`trapezoid cutouts > 2×2 solid with a repeated trapezoid 1`] = `2732`;
 

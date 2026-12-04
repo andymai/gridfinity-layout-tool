@@ -29,6 +29,16 @@ const bounds = (c: Cutout, depth = c.cutDepth) => {
   };
 };
 
+/** Whether (x, y) falls inside a ring, by the crossings of a ray along +X. */
+const inside = (ring: readonly (readonly number[])[], x: number, y: number): boolean => {
+  let crossings = 0;
+  ring.forEach(([ax, ay], i) => {
+    const [bx, by] = ring[(i + 1) % ring.length];
+    if (ay > y !== by > y && x < ax + ((y - ay) * (bx - ax)) / (by - ay)) crossings++;
+  });
+  return crossings % 2 === 1;
+};
+
 const cos80 = Math.cos((80 * Math.PI) / 180);
 const tan80 = Math.tan((80 * Math.PI) / 180);
 
@@ -69,6 +79,64 @@ describe('surfaceOpening', () => {
     const back = bounds(rect({ leanDeg: -80, chamferWidth: 1 }));
     expect(back.minY).toBeCloseTo(3 - 3 / cos80 - tan80 - 1, 6);
     expect(back.maxY).toBeCloseTo(3 + 3 / cos80 + 1, 6);
+  });
+
+  it('opens one hole when the upright wall stands farther along the lean than the rim reaches', () => {
+    // The rim reaches 21.5 mm across the lean, and the wall stands 28.4 mm along it.
+    const narrow = rect({ width: 20, depth: 2, leanDeg: 80, chamferWidth: 5 });
+    expect(surfaceOpening(narrow, narrow.cutDepth)).toHaveLength(1);
+    const b = bounds(narrow);
+    expect(b.minY).toBeCloseTo(1 - 1 / cos80 - 5, 4);
+    expect(b.maxY).toBeCloseTo(1 + 1 / cos80 + 5 + 5 * tan80, 4);
+  });
+
+  it('leaves no fin where the rim comes to a point across the lean', () => {
+    const hexagon = rect({
+      shape: 'polygon',
+      sides: 6,
+      width: 20,
+      depth: 17.32,
+      leanDeg: 45,
+      chamferWidth: 2,
+    });
+    const ring = surfaceOpening(hexagon, hexagon.cutDepth)?.[0][0] ?? [];
+    // 0.2 mm in from the point, halfway along the 2 mm the wall stands.
+    expect(inside(ring, 10 + 12 - 0.2, 17.32 / 2 + 1)).toBe(true);
+  });
+
+  it('keeps a knife edge on a path whose rim would cross itself when swept', () => {
+    const corner = (x: number, y: number) => ({
+      x,
+      y,
+      handleIn: null,
+      handleOut: null,
+      symmetric: false,
+    });
+    const slotted = (gap: number): Cutout =>
+      rect({
+        shape: 'path',
+        width: 20,
+        depth: 20,
+        leanDeg: 27,
+        chamferWidth: 1,
+        path: [
+          corner(0, 0),
+          corner(20, 0),
+          corner(20, 10 - gap / 2),
+          corner(5, 10 - gap / 2),
+          corner(5, 10 + gap / 2),
+          corner(20, 10 + gap / 2),
+          corner(20, 20),
+          corner(0, 20),
+        ],
+      });
+    // Under a 27° lean the wall stands 0.51 mm along it. A 2.1 mm slot is 2.36 mm
+    // across once stretched, and the 1 mm edge leaves 0.36 mm of it at the rim,
+    // so its lower jaw would stand up past the upper one. A 6 mm slot keeps 4.7 mm.
+    const cos27 = Math.cos((27 * Math.PI) / 180);
+    const tan27 = Math.tan((27 * Math.PI) / 180);
+    expect(bounds(slotted(2.1)).maxY).toBeCloseTo(10 + 10 / cos27 + 1, 4);
+    expect(bounds(slotted(6)).maxY).toBeCloseTo(10 + 10 / cos27 + 1 + tan27, 4);
   });
 
   it('grows a circle by the edge along both of its axes', () => {

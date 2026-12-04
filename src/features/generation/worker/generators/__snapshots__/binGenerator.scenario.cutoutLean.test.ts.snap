@@ -2,25 +2,25 @@
 
 exports[`cutout lean > 2×2 solid, a group member longer than the fill runs on to the floor 1`] = `168`;
 
-exports[`cutout lean > 2×2 solid, a leaned circle with a round entry 1`] = `1196`;
+exports[`cutout lean > 2×2 solid, a leaned circle with a round entry 1`] = `1172`;
 
-exports[`cutout lean > 2×2 solid, a leaned freeform path with an entry chamfer 1`] = `156`;
+exports[`cutout lean > 2×2 solid, a leaned freeform path with an entry chamfer 1`] = `152`;
 
-exports[`cutout lean > 2×2 solid, a leaned group member with an entry chamfer 1`] = `368`;
+exports[`cutout lean > 2×2 solid, a leaned group member with an entry chamfer 1`] = `344`;
 
-exports[`cutout lean > 2×2 solid, a leaned trapezoid with an entry chamfer 1`] = `668`;
+exports[`cutout lean > 2×2 solid, a leaned trapezoid with an entry chamfer 1`] = `644`;
 
 exports[`cutout lean > 2×2 solid, a pocket longer than the fill runs on to the floor 1`] = `144`;
 
-exports[`cutout lean > 2×2 solid, a turned negative lean with a round entry 1`] = `656`;
+exports[`cutout lean > 2×2 solid, a turned negative lean with a round entry 1`] = `600`;
 
 exports[`cutout lean > 2×2 solid, an 80° path with clearance opens at its offset 1`] = `140`;
 
 exports[`cutout lean > 2×2 solid, an 80° slot runs long and shallow 1`] = `140`;
 
-exports[`cutout lean > 2×2 solid, an 80° slot with an entry edge opens at its rim 1`] = `388`;
+exports[`cutout lean > 2×2 solid, an 80° slot with an entry edge opens at its rim 1`] = `624`;
 
-exports[`cutout lean > 2×2 solid, lean composes with entry chamfer 1`] = `332`;
+exports[`cutout lean > 2×2 solid, lean composes with entry chamfer 1`] = `304`;
 
 exports[`cutout lean > 2×2 solid, lean composes with scoop fillet 1`] = `212`;
 
