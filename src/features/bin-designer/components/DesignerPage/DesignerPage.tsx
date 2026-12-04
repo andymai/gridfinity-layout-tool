@@ -17,6 +17,7 @@ import { useGeneration } from '@/features/bin-designer/hooks/useGeneration';
 import { useSyncPhysicalUnits } from '@/features/bin-designer/hooks/useSyncPhysicalUnits';
 import { useDesignerInit } from '@/features/bin-designer/hooks/useDesignerInit';
 import { useCreateFromBin } from '@/features/bin-designer/hooks/useCreateFromBin';
+import { useDesignLink } from '@/features/bin-designer/hooks/useDesignLink';
 import { useAutoSave } from '@/features/bin-designer/hooks/useAutoSave';
 import { useImportedDesignAutoSave } from '@/features/bin-designer/hooks/useImportedDesignAutoSave';
 import { useWorkshopAutoSave } from '@/features/bin-designer/hooks/useWorkshopAutoSave';
@@ -59,6 +60,7 @@ export function DesignerPage({ AskAiButton, askAiDock }: AskAiSlots = {}) {
 
   // Handle createFrom=bin URL params (must run after init, before generation)
   useCreateFromBin();
+  useDesignLink();
 
   // Sync physical units (gridUnitMm, heightUnitMm) from layout store into designer params
   useSyncPhysicalUnits();
