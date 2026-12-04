@@ -1909,6 +1909,7 @@
   "binDesigner.tabEdges.both": "ორივე",
   "binDesigner.tabInset": "ჩანართის შეწევა",
   "binDesigner.tabBothCollisionWarning": "ამ განყოფილებაში ორივე ჩანართისთვის სიღრმე საკმარისი არ არის. შეამცირეთ სიღრმე ან შეწევა.",
+  "binDesigner.tabTooHighWarning": "ჩანართის სიმაღლე bin-ის ზედა კიდეს აღემატება, ამიტომ bin-ს ჩანართები არ აქვს. შეამცირეთ ჩანართის სიმაღლე.",
   "binDesigner.tabAutoFix": "ავტომატური გამოსწორება",
   "binDesigner.alignment.left": "მარცხნივ",
   "binDesigner.alignment.center": "ცენტრში",

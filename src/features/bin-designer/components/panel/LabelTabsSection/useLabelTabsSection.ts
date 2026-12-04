@@ -433,7 +433,7 @@ export function useLabelTabsSection() {
     return { minAny, minBothAnchored };
   }, [compartments, innerD]);
 
-  const tabsWillSilentlyDrop = useMemo(() => {
+  const tabsTooDeep = useMemo(() => {
     const inset = label.inset ?? 0;
     const depth = label.depth;
     // Global bridge: tab body would punch the opposite outer wall.
@@ -450,22 +450,15 @@ export function useLabelTabsSection() {
     ) {
       return true;
     }
-    // Height guards, mirroring the builder exactly: the resolved shelf top
-    // must clear the interior ceiling, and the tab envelope (height = depth)
-    // must fit strictly below the shelf top.
+    // The tab envelope (height = depth) must fit strictly below the shelf top.
     if (depth <= 0) return true;
     if (depth >= tabHeightMm) return true;
-    if (tabHeightMm > shelfCeilingMm) return true;
     return false;
-  }, [
-    label.depth,
-    label.inset,
-    edgesValue,
-    innerD,
-    compartmentDepths,
-    tabHeightMm,
-    shelfCeilingMm,
-  ]);
+  }, [label.depth, label.inset, edgesValue, innerD, compartmentDepths, tabHeightMm]);
+  // The builder's other height guard: the resolved shelf top must clear the
+  // interior ceiling. A stored height can pass it when the bin gets shorter.
+  const tabTooHigh = tabHeightMm > shelfCeilingMm;
+  const tabsWillSilentlyDrop = tabsTooDeep || tabTooHigh;
 
   // Auto-fix: walk the priority order inset → depth → height → edges → mode,
   // applying the smallest change(s) that get the geometry to generate. Goal
@@ -793,11 +786,20 @@ export function useLabelTabsSection() {
   // come with a fix the user would otherwise have to find for themselves.
   const warnings = useMemo<LabelWarning[]>(() => {
     const list: LabelWarning[] = [];
-    if (tabsWillSilentlyDrop) {
+    if (tabsTooDeep) {
       list.push({
         id: 'edges-collision',
         group: 'placement',
         message: t('binDesigner.tabBothCollisionWarning'),
+        fixLabel: t('binDesigner.tabAutoFix'),
+        onFix: autoFixDimensions,
+      });
+    }
+    if (tabTooHigh) {
+      list.push({
+        id: 'tab-too-high',
+        group: 'shape',
+        message: t('binDesigner.tabTooHighWarning'),
         fixLabel: t('binDesigner.tabAutoFix'),
         onFix: autoFixDimensions,
       });
@@ -812,7 +814,7 @@ export function useLabelTabsSection() {
       });
     }
     return list;
-  }, [tabsWillSilentlyDrop, lipWontFit, autoFixDimensions, autoFixLip, t]);
+  }, [tabsTooDeep, tabTooHigh, lipWontFit, autoFixDimensions, autoFixLip, t]);
 
   return {
     state: {
@@ -835,6 +837,8 @@ export function useLabelTabsSection() {
       tabDepthMax,
       tabInsetMax,
       tabsWillSilentlyDrop,
+      tabsTooDeep,
+      tabTooHigh,
       lipAvailable,
       lipEnabled,
       lipHeightMm,

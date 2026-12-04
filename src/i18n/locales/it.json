@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Dove si posiziona la linguetta all'interno dello scomparto quando è più stretta della larghezza totale.",
   "binDesigner.tabAutoFix": "Correzione automatica",
   "binDesigner.tabBothCollisionWarning": "Profondità insufficiente per entrambe le linguette in questo scomparto. Riduci Profondità o Rientro.",
+  "binDesigner.tabTooHighWarning": "L'altezza linguetta supera la parte superiore del bin, quindi il bin non ha linguette. Riduci Altezza linguetta.",
   "binDesigner.tabDepth": "Profondità linguetta",
   "binDesigner.tabEdges": "Bordi linguetta",
   "binDesigner.tabEdges.back": "Retro",

@@ -2239,6 +2239,7 @@
   "binDesigner.tabAlignmentHint": "当标签片窄于整宽时，它在隔间中的位置。",
   "binDesigner.tabAutoFix": "自动修正",
   "binDesigner.tabBothCollisionWarning": "此隔间的深度不足以容纳两个标签片。请减小深度或内缩量。",
+  "binDesigner.tabTooHighWarning": "标签片高度超出了 bin 的顶部，因此 bin 没有标签片。请减小标签片高度。",
   "binDesigner.tabDepth": "标签片深度",
   "binDesigner.tabEdges": "标签片边",
   "binDesigner.tabEdges.back": "后",

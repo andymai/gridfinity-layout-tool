@@ -2303,6 +2303,7 @@
   "binDesigner.tabAlignmentHint": "Kde jazýček sedí v přihrádce, když je užší než celá šířka.",
   "binDesigner.tabAutoFix": "Automaticky opravit",
   "binDesigner.tabBothCollisionWarning": "V této přihrádce není dost hloubky pro oba jazýčky. Sniž hloubku nebo odsazení.",
+  "binDesigner.tabTooHighWarning": "Výška jazýčku sahá nad horní okraj binu, takže bin nemá žádné jazýčky. Sniž výšku jazýčku.",
   "binDesigner.tabDepth": "Hloubka jazýčku",
   "binDesigner.tabEdges": "Hrany jazýčku",
   "binDesigner.tabEdges.back": "Zadní",

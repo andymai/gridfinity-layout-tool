@@ -2409,6 +2409,8 @@ const en: Record<string, string> = {
   'binDesigner.tabInset': 'Tab inset',
   'binDesigner.tabBothCollisionWarning':
     'Not enough depth for both tabs in this compartment. Reduce Depth or Inset.',
+  'binDesigner.tabTooHighWarning':
+    'Tab height is above the top of this bin, so the bin has no tabs. Reduce Tab height.',
   'binDesigner.tabAutoFix': 'Auto-fix',
   'binDesigner.alignment.left': 'Left',
   'binDesigner.alignment.center': 'Center',

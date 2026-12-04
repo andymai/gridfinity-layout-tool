@@ -335,7 +335,7 @@ export function LabelTabsSection() {
                     );
                   })}
                 </div>
-                {state.tabsWillSilentlyDrop && (
+                {state.tabsTooDeep && (
                   <div className="mt-1 flex items-start gap-2 text-xs text-warning">
                     <InfoIcon size="xs" className="mt-0.5 shrink-0" />
                     <span className="flex-1">{t('binDesigner.tabBothCollisionWarning')}</span>

@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Hvor fanen sitter i rommet når den er smalere enn full bredde.",
   "binDesigner.tabAutoFix": "Auto-fiks",
   "binDesigner.tabBothCollisionWarning": "Ikke nok dybde for begge faner i dette rommet. Reduser dybde eller innrykk.",
+  "binDesigner.tabTooHighWarning": "Fanehøyden er over toppen av bin-en, så bin-en får ingen faner. Reduser fanehøyden.",
   "binDesigner.tabDepth": "Fanedybde",
   "binDesigner.tabEdges": "Fanekanter",
   "binDesigner.tabEdges.back": "Bak",

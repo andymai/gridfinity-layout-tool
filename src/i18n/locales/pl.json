@@ -2335,6 +2335,7 @@
   "binDesigner.tabAlignmentHint": "Gdzie zakładka spoczywa w przegrodzie, gdy jest węższa niż pełna szerokość.",
   "binDesigner.tabAutoFix": "Napraw automatycznie",
   "binDesigner.tabBothCollisionWarning": "Za mało głębokości na obie zakładki w tej przegrodzie. Zmniejsz głębokość lub wcięcie.",
+  "binDesigner.tabTooHighWarning": "Wysokość zakładki przekracza górną krawędź bina, więc bin nie ma zakładek. Zmniejsz wysokość zakładki.",
   "binDesigner.tabDepth": "Głębokość zakładki",
   "binDesigner.tabEdges": "Krawędzie zakładki",
   "binDesigner.tabEdges.back": "Tył",
