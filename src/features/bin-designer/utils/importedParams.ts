@@ -1,4 +1,4 @@
-import { BIN_STYLES } from '../types';
+import { BIN_STYLES } from '../types/base';
 import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
 
 /**
