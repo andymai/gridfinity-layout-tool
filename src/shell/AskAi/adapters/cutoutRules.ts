@@ -1,6 +1,6 @@
 import type { NewPocket } from '@/agent/contract';
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
-import type { DesignRules } from '@/agent/reader/designChanges';
+import type { DesignRules } from '@/agent/changes/designChanges';
 import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { dissolveSingletonGroups } from '@/features/bin-designer/store/helpers';
 import {

@@ -1,8 +1,8 @@
 import { BIN_PARAMS_KEYS } from '@/shared/schema/binDesignKeys';
 import { proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
-import type { SettingDiff } from './baseplateChanges';
 import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+import type { SettingDiff } from './settingsPatch';
 
 type Settings = Record<string, unknown>;
 

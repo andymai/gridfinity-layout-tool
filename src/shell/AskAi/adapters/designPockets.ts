@@ -1,10 +1,10 @@
 import type { ProposeDesignChangesData } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import type { CutoutRules, PocketRow, PreparedCutouts } from '@/agent/reader/cutoutChanges';
-import type { DesignRules } from '@/agent/reader/designChanges';
+import type { DesignRules } from '@/agent/changes/designChanges';
 import { clearGhostPockets, showGhostPockets } from '@/features/bin-designer';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
-import { pocketPath } from '@/agent/reader/settingsPatch';
+import { pocketPath } from '@/agent/changes/settingsPatch';
 import type { Settings } from './designCallShared';
 import { cutoutRules } from './cutoutRules';
 import { stablePocketIds } from './pocketIds';

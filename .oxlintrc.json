@@ -63,6 +63,12 @@
         "type": "agent-reader",
         "pattern": ["src/agent/reader"]
       },
+      // The engines that check a set of setting changes. They hold no data and read
+      // none, so the browser handlers and the server tools both load them.
+      {
+        "type": "agent-changes",
+        "pattern": ["src/agent/changes"]
+      },
       {
         "type": "agent",
         "pattern": ["src/agent"]
@@ -684,6 +690,80 @@
                         "type": "agent"
                       }
                     }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-changes"
+                      }
+                    }
+                  }
+                ]
+              },
+              // The change engines go into the server bundle, so they reach no feature and no
+              // browser handler. A feature's rules come in as an argument.
+              {
+                "from": {
+                  "element": {
+                    "type": "agent-changes"
+                  }
+                },
+                "disallow": [
+                  {
+                    "to": {
+                      "element": {
+                        "type": "feature"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "shell"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "design-system"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "i18n"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-tools"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-client"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-reader"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent"
+                      }
+                    }
                   }
                 ]
               },
@@ -947,6 +1027,13 @@
                         "type": "agent"
                       }
                     }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-changes"
+                      }
+                    }
                   }
                 ]
               },
@@ -1042,6 +1129,13 @@
                         "type": "agent"
                       }
                     }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-changes"
+                      }
+                    }
                   }
                 ]
               },
@@ -1084,6 +1178,13 @@
                     "to": {
                       "element": {
                         "type": "agent"
+                      }
+                    }
+                  },
+                  {
+                    "to": {
+                      "element": {
+                        "type": "agent-changes"
                       }
                     }
                   }

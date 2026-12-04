@@ -17,7 +17,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { validateImport } from '../src/shared/utils/validation.ts';
 import { hasOversizedMeshAsset } from '../src/shared/generation/meshAsset.ts';
-import { validateImportedBinParams } from '../src/features/bin-designer/utils/designJson.ts';
+import { validateImportedBinParams } from '../src/features/bin-designer/utils/importedParams.ts';
 import { parseLibraryFileJSON } from '../src/features/bin-designer/library/libraryFile.ts';
 import type { DocumentFormat } from './schema/loadSchemas.ts';
 import { createValidators, detectFormat, formatErrors } from './schema/loadSchemas.ts';

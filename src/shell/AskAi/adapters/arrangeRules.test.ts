@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import type { ArrangeOp } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';

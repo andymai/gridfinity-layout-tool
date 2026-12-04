@@ -30,7 +30,7 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { baseplateAdapter } from './baseplateAdapter';
 import { applyDesignCall, prepareDesignCall, previewDesignCall } from './designerChanges';
 import { applyCutoutCall, prepareCutoutCall, previewCutoutCall } from './cutoutChanges';
-import { pocketPath } from '@/agent/reader/settingsPatch';
+import { pocketPath } from '@/agent/changes/settingsPatch';
 import type * as DesignPreview from '@/features/bin-designer/utils/designPreview';
 import type * as BinDesigner from '@/features/bin-designer';
 

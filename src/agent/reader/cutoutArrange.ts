@@ -8,7 +8,7 @@ import type {
   SmoothOp,
 } from '@/agent/contract';
 import type { Cutout } from '@/shared/types/bin';
-import type { DesignRules } from './designChanges';
+import type { DesignRules } from '@/agent/changes/designChanges';
 
 type Settings = Record<string, unknown>;
 

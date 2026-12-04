@@ -12,7 +12,7 @@ import {
   startDesignPreview,
 } from '@/features/bin-designer/utils/designPreview';
 import type { BinParams } from '@/features/bin-designer/types';
-import { sameSettings } from '@/agent/reader/settingsPatch';
+import { sameSettings } from '@/agent/changes/settingsPatch';
 import { useLayoutStore } from '@/core/store/layout';
 import { meshOutlinesRevision } from '@/shared/generation/meshOutlines';
 import { cutoutRules } from './cutoutRules';

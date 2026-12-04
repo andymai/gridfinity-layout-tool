@@ -4,7 +4,14 @@ import type { Drawer, StoredBaseplateParams } from '@/core/types';
 import { normalizeSplitOverride } from '@/shared/utils/splitOverrideShape';
 import { proposeBaseplateChangesInput } from '@/agent/contract';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import { issueRefusal, pathFits, sameSettings, valueAt, withValueAt } from './settingsPatch';
+import {
+  issueRefusal,
+  pathFits,
+  sameSettings,
+  valueAt,
+  withValueAt,
+} from '@/agent/changes/settingsPatch';
+import type { SettingDiff } from '@/agent/changes/settingsPatch';
 
 // The most items a list in the baseplate settings may hold, such as split columns.
 const MAX_LIST_ITEMS = 100;
@@ -53,12 +60,7 @@ export const BASEPLATE_KEYS: readonly (keyof StoredBaseplateParams)[] = [
 
 const KEYS: ReadonlySet<string> = new Set(BASEPLATE_KEYS);
 
-/** One setting that a change set moves, as the card lists it. */
-export interface SettingDiff {
-  readonly path: string;
-  readonly from: unknown;
-  readonly to: unknown;
-}
+export type { SettingDiff };
 
 export type PreparedBaseplate =
   | {

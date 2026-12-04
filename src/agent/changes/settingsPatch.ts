@@ -110,3 +110,10 @@ export function issueRefusal(
 /** Whether two settings hold the same values, whatever the order of their keys. */
 export const sameSettings = (a: unknown, b: unknown): boolean =>
   JSON.stringify(stable(a)) === JSON.stringify(stable(b));
+
+/** One setting that a change set moves, as the card lists it. */
+export interface SettingDiff {
+  readonly path: string;
+  readonly from: unknown;
+  readonly to: unknown;
+}
