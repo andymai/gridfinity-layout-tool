@@ -1,0 +1,63 @@
+src/features/bin-designer/components/DesignerPage/DesignerPage.tsx
+  s_bc85724adbd064::t_23b62d8c4310ea 20,63
+src/features/bin-designer/hooks/useDesignLink.ts
+  s_bc85724adbd064::t_a415db9e5be668 3,5-6,14,16-17,45-46
+  s_bc85724adbd064::t_babf9eccac3471 1-2,4,7-11,13,15,18-21,23-24,26-44
+  s_bc85724adbd064::t_0381662a88e7ea 12,22,25
+src/features/bin-designer/utils/openDesignLink.ts
+  s_bc85724adbd064::t_b0cf59a5ad313d 2-8,11,13,15-16,50-75,78,84-88,90,92,94-97,101-104,108,111-113,115,116-123
+  s_bc85724adbd064::t_4ae204bae3116a 1,12,14,17-34
+  s_bc85724adbd064::t_39362b1429cd9f 9-10,36-50,77,79-83,89,91,93,98-100,109-110,114
+  s_bc85724adbd064::t_a5375ce930476d 76,105-107
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_072289025714b6 1-39,45-56
+  s_bc85724adbd064::t_964efff11f8621 40-44
+src/shared/plan/designLink.ts
+  s_bc85724adbd064::t_d885f36fd4d0c6 1-3,5-7,8-37,43-68
+  s_bc85724adbd064::t_30149975acd135 4,38-42
+src/features/bin-designer/hooks/useDesignLink.test.ts
+  s_bc85724adbd064::t_7078cedc54aa1e 1-2,4-8,20,25-29,33-38,40-41,87
+  s_bc85724adbd064::t_c5f4f49b272a1d 3,9-19,21-24,31-32,39,42-46,48-53,55-66,68-71,80-83,85,86
+  s_bc85724adbd064::t_a6e4d2ab7b3f69 30,47,54,67,72-79,84
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_d73cce83ac2eee 54-61,78,107
+  s_bc85724adbd064::t_1bbe5a86a353f1 10,24,65-67,79-106,117-140,144-146
+  s_bc85724adbd064::t_f05b29d1f34880 141-143,153-154
+src/features/bin-designer/hooks/useDesignerInit.test.ts
+  s_bc85724adbd064::t_51349923838755 64-81,83-84
+  s_bc85724adbd064::t_85895abddc08f3 82
+.claude/skills/bin-designer/SKILL.md
+  s_bc85724adbd064::t_bd657576ae2093 25
+scripts/doc-budget.json
+  s_bc85724adbd064::t_05095ce56f5b07 8
+src/features/bin-designer/hooks/useDesignerInit.ts
+  s_bc85724adbd064::t_9d7c2b51ba06cd 23,150-154
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_d583cb5239d9bd 1-60
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_49ca6f59831280 143-144
+src/agent/server.ts
+  s_bc85724adbd064::t_37ceaad8961717 123-125
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_456c86d6572456 1-108
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_beda55256d665a 1-90
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_338f5d2b211034 3-5,7-12,33-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a20e0c9c9f1303b1f769504beb427a7cf331c82b",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
