@@ -47,9 +47,9 @@ export async function runDesignBin(
     set: input.set,
   });
   if (prepared.kind === 'refused') {
-    const { reason } = prepared.data as { reason?: string };
-    const path = (prepared.data as { path?: string | null }).path;
-    return refused(`${path ? `${path}: ` : ''}${reason ?? 'The designer refused these settings.'}`);
+    const { data } = prepared;
+    if (data.outcome !== 'refused') return refused('The designer refused these settings.');
+    return refused(`${data.path === null ? '' : `${data.path}: `}${data.reason}`);
   }
   const settings = prepared.params;
   const url = designLinkUrl(context.origin, { name: input.name, params: settings });

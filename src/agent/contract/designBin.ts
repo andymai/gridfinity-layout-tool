@@ -2,16 +2,23 @@ import { z } from 'zod';
 import { DESIGN_HASH_PREFIX, DESIGN_LINK_MAX_CHARS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
 
+const designSetting = settingChange.extend({
+  path: settingChange.shape.path.describe(
+    'The setting, as the BinParams part of the bin design JSON Schema names it: a key such as width, or a dotted path into an object such as compartments.cols.'
+  ),
+  value: settingChange.shape.value.describe(
+    'The new value, in the units that the schema names. null removes an optional setting, so it goes back to its default.'
+  ),
+});
+
 export const designBinInput = z
   .object({
     name: z.string().trim().min(1).max(64).describe('The name of the design.'),
     set: z
-      .array(settingChange)
+      .array(designSetting)
       .min(1)
       .max(40)
-      .describe(
-        'The settings to change, in order. A later change sees the earlier ones. Each path names a setting of BinParams in the bin design JSON Schema: a key such as width, or a dotted path such as compartments.cols.'
-      ),
+      .describe('The settings to change, in order. A later change sees the earlier ones.'),
     base: z
       .string()
       .max(DESIGN_LINK_MAX_CHARS + 200)

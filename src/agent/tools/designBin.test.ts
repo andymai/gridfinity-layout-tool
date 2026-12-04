@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { designBinData } from '@/agent/contract';
+import { z } from 'zod';
+import { designBinData, designBinInput } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readDesignFile } from '@/features/bin-designer/domain';
 import { DESIGN_HASH_PREFIX, decodeDesignLink } from '@/shared/plan/designLink';
@@ -86,6 +87,15 @@ describe('runDesignBin', () => {
     const output = await runDesignBin({ ...tray, base }, context);
     expect(output.isError).toBe(true);
     expect(output.content).toContain('base link');
+  });
+});
+
+describe('designBinInput', () => {
+  it('names no tool of the app panel, and keeps each change strict', () => {
+    expect(JSON.stringify(z.toJSONSchema(designBinInput))).not.toContain('read_my');
+    const extra = { name: 'A', set: [{ path: 'width', value: 2, note: 'x' }] };
+    expect(designBinInput.safeParse(extra).success).toBe(false);
+    expect(designBinInput.safeParse({ name: 'A', set: [{ path: 'width' }] }).success).toBe(false);
   });
 });
 
