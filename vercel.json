@@ -30,6 +30,9 @@
     "api/docs-ask.ts": {
       "maxDuration": 120,
       "includeFiles": "dist/docs/ask/**"
+    },
+    "api/mcp.ts": {
+      "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json}"
     }
   },
   "headers": [

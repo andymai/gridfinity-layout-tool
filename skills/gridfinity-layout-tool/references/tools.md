@@ -2,7 +2,7 @@
 
 # Tool reference
 
-Every tool of the Gridfinity Layout Tool MCP server, with its inputs. All the tools only compute from their input: they read and change nothing.
+Every tool of the Gridfinity Layout Tool MCP server, with its inputs. The calculator tools only compute from their input. The docs tools read the public docs. No tool reads or changes the data of a person.
 
 ## `bin_size_for`: Common bin sizes
 
@@ -11,6 +11,22 @@ Look up the bin size that makers most often gave bins with each label in the Lay
 | Input    | Type        | Required | Notes                                                                                                               |
 | -------- | ----------- | -------- | ------------------------------------------------------------------------------------------------------------------- |
 | `labels` | string list | yes      | What each bin holds, as a maker would label it, such as "M3 screws". 1 to 20 items. Each item: up to 24 characters. |
+
+## `docs_read`: Read a docs page
+
+Read one page of the Layout Tool's docs as Markdown. Give a link from docs_search or from the docs index resource. Control names are in bold, as the app shows them in English.
+
+| Input  | Type   | Required | Notes                                                                      |
+| ------ | ------ | -------- | -------------------------------------------------------------------------- |
+| `link` | string | yes      | A page link from docs_search or from the docs index. Up to 200 characters. |
+
+## `docs_search`: Search the docs
+
+Search the Layout Tool's docs: how each part of the app works, step by step. Returns the best sections with a snippet, a link for docs_read and the address on the docs site. Use it for a question about the app that the calculators do not answer.
+
+| Input   | Type   | Required | Notes                                            |
+| ------- | ------ | -------- | ------------------------------------------------ |
+| `query` | string | yes      | Words to find, in English. Up to 200 characters. |
 
 ## `drawer_fit`: Fit a drawer
 

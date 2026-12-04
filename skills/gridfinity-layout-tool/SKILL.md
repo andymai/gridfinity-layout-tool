@@ -41,5 +41,5 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 
 - Use the tools for every number that they compute: grids, spare room, heights, pieces, grams and hours. The bin sizes are the only numbers that you choose.
 - When a tool returns an error, read it, correct the input and call the tool again.
-- For questions about the app itself, read its docs. https://gridfinitylayouttool.com/docs/llms.txt lists every page as Markdown.
+- For a question about how the app works, use the docs and not a calculator. Call `docs_search`, then `docs_read` with a link from its result, answer from the page, and give its address. When the search finds no section or the docs tools refuse, say so, and point the person to https://gridfinitylayouttool.com/docs/llms.txt, which lists every page as Markdown.
 - [references/tools.md](references/tools.md) lists every tool with its inputs and limits.
