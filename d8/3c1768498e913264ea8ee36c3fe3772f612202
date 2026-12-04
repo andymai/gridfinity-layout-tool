@@ -1,0 +1,27 @@
+apps/docs/designer/labels-and-text.md
+  s_be889b4b0a110f::t_8cf23cfcfeab2b 98
+src/features/generation/worker/generators/labelTabBuilder.ts
+  s_be889b4b0a110f::t_10e2d4e971260a 408-410
+  s_be889b4b0a110f::t_76dec4504be8d7 400
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_be889b4b0a110f::t_8763f6aa732c6d 537-544,549-550,613-629
+  s_be889b4b0a110f::t_ba8b6c609cce03 630-631
+src/features/generation/README.md
+  s_be889b4b0a110f::t_76dec4504be8d7 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d83c1768498e913264ea8ee36c3fe3772f612202",
+  "prompts": {},
+  "sessions": {
+    "s_be889b4b0a110f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2057af74-4d2c-42c4-a8f6-6bda83b7e064",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
