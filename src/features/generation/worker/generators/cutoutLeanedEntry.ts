@@ -1,4 +1,4 @@
-import { box, intersect, rotate, unwrap } from 'brepjs';
+import { box, fuse, intersect, rotate, unwrap } from 'brepjs';
 import type { Drawing, Shape3D, Sketch } from 'brepjs';
 import type { CutoutEntryProfile } from '@/shared/types/bin';
 import { entryEdgeStations } from '@/shared/utils/cutoutFit';
@@ -51,6 +51,12 @@ const BOX_MARGIN_MM = 10;
  * into the tool frame and trimmed at the floor, which is what a leaned pocket
  * ends at; the caller then leans it like any other tool.
  *
+ * On the side the pocket leans toward, the wall overhangs the opening at 90°
+ * less the lean, and an edge there could only round a knife edge. So that wall
+ * stands upright for the edge's own depth, as the same band built where it
+ * meets the wall. The edge then cuts a square corner there, as on a straight
+ * pocket, and the opening is `flare * tan(lean)` wider on that side.
+ *
  * Returns the tool in the tool frame, its mouth at `cutDepth`, its floor at 0.
  */
 export function buildLeanedEntryTool(tool: LeanedEntryTool): Shape3D {
@@ -61,9 +67,9 @@ export function buildLeanedEntryTool(tool: LeanedEntryTool): Shape3D {
   const opening = tool.openingDepth ?? 0;
   const carry = Math.max(tool.carry ?? 0, ABOVE_SURFACE_MM);
 
-  // `depth` is measured down from the mouth; the rim above the opening stays upright.
-  const slice = (fraction: number, depth: number): Sketch => {
-    const shift = Math.max(depth, opening) * tan;
+  // `depth` is measured down from the mouth; above `upright` the wall stays upright.
+  const slice = (fraction: number, depth: number, upright = opening): Sketch => {
+    const shift = Math.max(depth, upright) * tan;
     return tool.sections
       .outline(fraction, cos)
       .stretch(1 / cos, [0, 1], [0, 0])
@@ -76,15 +82,21 @@ export function buildLeanedEntryTool(tool: LeanedEntryTool): Shape3D {
     reach * Math.abs(Math.sin(tilt)) + tool.cutDepth * cos + 1,
     opening + tool.flare + 1
   );
-  const stations = entryEdgeStations(tool.profile).map(({ grow, rise }) =>
-    slice(grow, opening + tool.flare * (1 - rise))
-  );
-  const [first, ...rest] = [
-    ...(tool.bandOnly ? [] : [slice(0, bottomDepth)]),
-    ...stations,
-    slice(1, opening - carry),
+  const band = (upright: number): Sketch[] => [
+    ...entryEdgeStations(tool.profile).map(({ grow, rise }) =>
+      slice(grow, opening + tool.flare * (1 - rise), upright)
+    ),
+    slice(1, opening - carry, upright),
   ];
-  const upright = first.loftWith(rest, { ruled: true });
+  const [first, ...rest] = [...(tool.bandOnly ? [] : [slice(0, bottomDepth)]), ...band(opening)];
+  const [standFirst, ...standRest] = band(opening + tool.flare);
+  const sloped = first.loftWith(rest, { ruled: true });
+  const standing = standFirst.loftWith(standRest, { ruled: true });
+  const joined = fuse(sloped, standing);
+  standing.delete();
+  // Without the upright band the tool still cuts its edge, as a knife edge on that side.
+  const upright = joined.ok ? joined.value : sloped;
+  if (joined.ok) sloped.delete();
 
   const leaned = rotate(upright, -tool.leanDeg, { at: [0, 0, tool.cutDepth], axis: [1, 0, 0] });
   upright.delete();

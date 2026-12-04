@@ -73,8 +73,37 @@ describe('buildLeanedEntryTool', () => {
       const b = sliceAt(built, lean, CUT_DEPTH);
       expect(b.xMax).toBeCloseTo(RIM_X, 1);
       expect(b.xMin).toBeCloseTo(-RIM_X, 1);
-      expect(b.yMax).toBeCloseTo(DEPTH / 2 / cos + FLARE, 1);
+      expect(b.yMax).toBeCloseTo(DEPTH / 2 / cos + FLARE * tan + FLARE, 1);
       expect(b.yMin).toBeCloseTo(-(DEPTH / 2 / cos + FLARE), 1);
+    } finally {
+      built.delete();
+    }
+  });
+
+  it('stands the wall upright under the edge on the side it leans toward', () => {
+    // The overhang there meets the surface at 90° less the lean. Upright for
+    // one edge width, it meets it square, so the edge cuts a corner that a
+    // straight pocket would have. The other side keeps the lean.
+    const built = buildLeanedEntryTool(tool());
+    try {
+      for (const below of [0.5, 1, 1.5]) {
+        const b = sliceAt(built, lean, CUT_DEPTH - below);
+        expect(b.yMax).toBeCloseTo(DEPTH / 2 / cos + FLARE * tan + FLARE - below, 1);
+        expect(b.yMin).toBeCloseTo(-(DEPTH / 2 / cos) + below * tan - (FLARE - below), 1);
+      }
+      const wall = sliceAt(built, lean, CUT_DEPTH - 3);
+      expect(wall.yMax).toBeCloseTo(DEPTH / 2 / cos + 3 * tan, 1);
+    } finally {
+      built.delete();
+    }
+  });
+
+  it('stands it up on the other side for a lean the other way', () => {
+    const built = buildLeanedEntryTool(tool({ leanDeg: -lean }));
+    try {
+      const b = sliceAt(built, -lean, CUT_DEPTH - 1);
+      expect(b.yMin).toBeCloseTo(-(DEPTH / 2 / cos + FLARE * tan + FLARE - 1), 1);
+      expect(b.yMax).toBeCloseTo(DEPTH / 2 / cos - tan + (FLARE - 1), 1);
     } finally {
       built.delete();
     }
@@ -106,7 +135,8 @@ describe('buildLeanedEntryTool', () => {
     const built = buildLeanedEntryTool(tool({ openingDepth, carry: 1, bandOnly: true }));
     try {
       const b = sliceAt(built, lean, CUT_DEPTH - openingDepth);
-      expect((b.yMin + b.yMax) / 2).toBeCloseTo(openingDepth * tan, 1);
+      expect(b.yMin).toBeCloseTo(openingDepth * tan - (DEPTH / 2 / cos + FLARE), 1);
+      expect(b.yMax).toBeCloseTo((openingDepth + FLARE) * tan + DEPTH / 2 / cos + FLARE, 1);
       expect(b.xMax).toBeCloseTo(RIM_X, 1);
     } finally {
       built.delete();

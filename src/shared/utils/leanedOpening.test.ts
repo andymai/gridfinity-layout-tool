@@ -60,12 +60,15 @@ describe('surfaceOpening', () => {
     expect(b.maxY - b.minY).toBeCloseTo(8 / cos80, 6);
   });
 
-  it('grows by the entry edge on every side of the stretched wall', () => {
+  it('grows by the entry edge on every side, and past the upright wall on the lean side', () => {
     const b = bounds(rect({ leanDeg: 80, chamferWidth: 1 }));
     expect(b.minX).toBeCloseTo(-1, 6);
     expect(b.maxX).toBeCloseTo(13, 6);
     expect(b.minY).toBeCloseTo(3 - 3 / cos80 - 1, 6);
-    expect(b.maxY).toBeCloseTo(3 + 3 / cos80 + 1, 6);
+    expect(b.maxY).toBeCloseTo(3 + 3 / cos80 + tan80 + 1, 6);
+    const back = bounds(rect({ leanDeg: -80, chamferWidth: 1 }));
+    expect(back.minY).toBeCloseTo(3 - 3 / cos80 - tan80 - 1, 6);
+    expect(back.maxY).toBeCloseTo(3 + 3 / cos80 + 1, 6);
   });
 
   it('grows a circle by the edge along both of its axes', () => {
@@ -79,7 +82,7 @@ describe('surfaceOpening', () => {
     const b = bounds(circle);
     const cos60 = Math.cos((60 * Math.PI) / 180);
     expect(b.maxX - b.minX).toBeCloseTo(16 + 4, 1);
-    expect(b.maxY - b.minY).toBeCloseTo(16 / cos60 + 4, 1);
+    expect(b.maxY - b.minY).toBeCloseTo(16 / cos60 + 2 * Math.tan((60 * Math.PI) / 180) + 4, 1);
   });
 
   it('opens a trapezoid as wide as its rim is cut', () => {
@@ -95,7 +98,7 @@ describe('surfaceOpening', () => {
     const b = bounds(trapezoid);
     const cos30 = Math.cos((30 * Math.PI) / 180);
     expect(b.maxX - b.minX).toBeCloseTo(trapezoidBox(trapezoid, 1.5).width, 1);
-    expect(b.maxY - b.minY).toBeCloseTo(30 / cos30 + 3, 1);
+    expect(b.maxY - b.minY).toBeCloseTo(30 / cos30 + 1.5 * Math.tan((30 * Math.PI) / 180) + 3, 1);
   });
 
   it('still ends at the floor of a shallow pocket with an entry edge', () => {
