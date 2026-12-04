@@ -122,8 +122,8 @@ overrides:
   '@vercel/nft>glob': '^14.0.6'
   'flatted@>=3.0.0 <3.4.2': '^3.4.2'
   # posthog-js (^3.3.2) and @cesium/engine (^3.3.0) both sit on 3.x.
-  # 3.4.16 fixes GHSA-p98j-92pf-mc4p.
-  'dompurify@>=3.0.0 <3.4.16': '^3.4.16'
+  # 3.5.0 fixes GHSA-hrxw-jjj6-2g2j; GHSA-qm7q-q8h9-jg8q is fixed at 3.4.18.
+  'dompurify@>=3.0.0 <3.5.0': '^3.5.0'
   '@babel/core@>=7.0.0 <7.29.6': '^7.29.6'
   # GHSA-5p4m-2wfm-xmqj (quadratic CPU in !!omap resolution) is fixed in 4.3.1
   # on the 4.x line and 3.15.1 on 3.x, with no single version covering both.
