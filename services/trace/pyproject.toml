@@ -20,6 +20,10 @@ models = [
 ]
 server = [
   "fastapi>=0.115",
+  # fastapi 0.165.1 passes get_logger's version and provider by position, and
+  # opentelemetry-api 1.46.0 takes them by keyword only, so every request raises.
+  # TODO: drop this cap when a fastapi release calls get_logger by keyword.
+  "opentelemetry-api<1.46",
   "python-multipart>=0.0.9",
   "uvicorn>=0.30",
 ]
