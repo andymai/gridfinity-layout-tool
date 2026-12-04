@@ -2271,7 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Var fliken sitter i facket när den är smalare än full bredd.",
   "binDesigner.tabAutoFix": "Korrigera automatiskt",
   "binDesigner.tabBothCollisionWarning": "Inte tillräckligt djup för båda flikarna i detta fack. Minska djup eller indrag.",
-  "binDesigner.tabTooHighWarning": "Flikhöjden ligger över binens överkant, så binen får inga flikar. Minska flikhöjden.",
+  "binDesigner.tabTooHighWarning": "Flikhöjden ligger över lådans överkant, så lådan får inga flikar. Minska flikhöjden.",
   "binDesigner.tabDepth": "Flikdjup",
   "binDesigner.tabEdges": "Flikkanter",
   "binDesigner.tabEdges.back": "Bak",

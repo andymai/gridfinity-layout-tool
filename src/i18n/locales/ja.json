@@ -2239,7 +2239,7 @@
   "binDesigner.tabAlignmentHint": "タブが全幅より狭いときに区画内のどこに配置されるか。",
   "binDesigner.tabAutoFix": "自動修正",
   "binDesigner.tabBothCollisionWarning": "この区画には両方のタブを配置するための深さが不足しています。深さまたはインセットを減らしてください。",
-  "binDesigner.tabTooHighWarning": "タブの高さが bin の上端を超えているため、bin にタブが作られません。タブの高さを下げてください。",
+  "binDesigner.tabTooHighWarning": "タブの高さがビンの上端を超えているため、ビンにタブが作られません。タブの高さを下げてください。",
   "binDesigner.tabDepth": "タブの奥行き",
   "binDesigner.tabEdges": "タブの端",
   "binDesigner.tabEdges.back": "奥",
