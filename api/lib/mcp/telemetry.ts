@@ -26,7 +26,8 @@ function requestMeta(body: unknown): Record<string, unknown> | null {
  */
 export function toolCallIn(body: unknown, knownTools: ReadonlySet<string>): ToolCall | null {
   const message = record(body);
-  if (message?.method !== 'tools/call' || message.id === undefined) return null;
+  if (message?.jsonrpc !== '2.0' || message.method !== 'tools/call' || message.id === undefined)
+    return null;
   const name = record(message.params)?.name;
   return { tool: typeof name === 'string' && knownTools.has(name) ? name : 'unknown' };
 }
@@ -67,7 +68,9 @@ export function protocolVersion(
   header: string | string[] | undefined
 ): string | null {
   const fromBody = requestMeta(body)?.[PROTOCOL_VERSION_KEY];
-  const value =
-    typeof fromBody === 'string' ? fromBody : Array.isArray(header) ? header[0] : header;
-  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
+  const isDate = (value: unknown): value is string =>
+    typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const fromHeader = Array.isArray(header) ? header[0] : header;
+  if (isDate(fromBody)) return fromBody;
+  return isDate(fromHeader) ? fromHeader : null;
 }

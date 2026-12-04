@@ -20,6 +20,9 @@ describe('toolCallIn', () => {
     expect(toolCallIn({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, KNOWN)).toBeNull();
     expect(toolCallIn({ jsonrpc: '2.0', method: 'tools/call' }, KNOWN)).toBeNull();
     expect(toolCallIn(null, KNOWN)).toBeNull();
+    expect(
+      toolCallIn({ id: 1, method: 'tools/call', params: { name: 'drawer_fit' } }, KNOWN)
+    ).toBeNull();
     expect(toolCallIn([call('drawer_fit')], KNOWN)).toBeNull();
   });
 });
@@ -89,5 +92,10 @@ describe('protocolVersion', () => {
   it('accepts the date form only', () => {
     expect(protocolVersion(call('drawer_fit'), 'latest; drop table')).toBeNull();
     expect(protocolVersion(call('drawer_fit'), undefined)).toBeNull();
+    const draft = {
+      ...call('drawer_fit'),
+      params: { name: 'drawer_fit', _meta: { 'io.modelcontextprotocol/protocolVersion': 'draft' } },
+    };
+    expect(protocolVersion(draft, '2026-07-28')).toBe('2026-07-28');
   });
 });
