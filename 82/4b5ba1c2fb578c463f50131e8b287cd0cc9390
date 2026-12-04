@@ -1,0 +1,39 @@
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_61e9ab801bef1d 1137,1144,1152,1160
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_bbd04182a32a48 197-203,229
+apps/docs/introduction/your-data.md
+  s_bc85724adbd064::t_34343f73d250bc 192
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_ff1e1fe6a8b61f 102
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_edf61e9d3575b5 46-50,52
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_f1b2b6d961c1d4 4,40,49,66-85,96-100,154-167
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_5e150b5e286586 4,31-32,80,85-87,95
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_48f98878e6ac15 2,60-77,90,94
+src/features/bin-designer/utils/designRules.ts
+  s_bc85724adbd064::t_3aed76e595f59d 25,107-108
+src/features/bin-designer/utils/linkedParams.test.ts
+  s_bc85724adbd064::t_bf39ee28b46ae0 22-31,39-41,57-58
+src/features/bin-designer/utils/linkedParams.ts
+  s_bc85724adbd064::t_48365d19536da2 4,11-13,15,19-20,33-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "824b5ba1c2fb578c463f50131e8b287cd0cc9390",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
