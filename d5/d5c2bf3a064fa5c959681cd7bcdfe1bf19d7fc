@@ -1,0 +1,33 @@
+api/lib/mcp/docs.test.ts
+  s_bc85724adbd064::t_7c1dac61a7a22a 43-48,131-134,136,151-163,176-184
+api/lib/mcp/docs.ts
+  s_bc85724adbd064::t_900bc32b261517 25-33,36-38
+api/lib/mcp/prompts.ts
+  s_bc85724adbd064::t_0317ee1a4cf0d8 22-23,26,37,54-55,60-61,69,71
+apps/docs/introduction/your-data.md
+  s_bc85724adbd064::t_8d1dbd44309c87 192
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_a57ff460b9ee11 99
+scripts/build-agent-skill.ts
+  s_bc85724adbd064::t_0cdeeb3f5d2048 105
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_d2561befad8154 44
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_6b79261cb86ae9 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d5d5c2bf3a064fa5c959681cd7bcdfe1bf19d7fc",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
