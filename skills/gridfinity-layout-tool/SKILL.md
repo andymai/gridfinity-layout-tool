@@ -29,6 +29,13 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 9. Give the person the link from the result, unchanged. It opens the plan in the layout editor. To keep the plan, they click **Save to My Layouts** in the banner at the top.
 10. Say that you chose the bin sizes, and that they are a starting point. The person can change them in the app.
 
+## Design a bin
+
+- For a bin that the standard sizes do not cover, call `design_bin` with a name and the settings to change. It starts from the default bin: 2 x 2 grid units, 3 height units, one compartment.
+- Set `width`, `depth` and `height` first, then `compartments.cols` and `compartments.rows`, `label.enabled` or `scoop.enabled` where they help. The result lists every setting by name.
+- To change the same design again, give the link from the result as `base`.
+- Give the person the link, unchanged. It opens the bin designer and saves the design as a new one.
+
 ## Baseplate and filament
 
 - To print the baseplate, call `split_plan` with the grid and the print bed size. It says whether the plate prints in one piece, or how it splits.

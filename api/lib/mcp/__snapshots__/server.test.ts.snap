@@ -1045,6 +1045,148 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "base": {
+          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults.",
+          "maxLength": 8392,
+          "type": "string",
+        },
+        "name": {
+          "description": "The name of the design.",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string",
+        },
+        "set": {
+          "description": "The settings to change, in order. A later change sees the earlier ones.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "description": "The setting, as the BinParams part of the bin design JSON Schema names it: a key such as width, or a dotted path into an object such as compartments.cols.",
+                "maxLength": 120,
+                "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z0-9]+)*$",
+                "type": "string",
+              },
+              "value": {
+                "description": "The new value, in the units that the schema names. null removes an optional setting, so it goes back to its default.",
+              },
+            },
+            "required": [
+              "path",
+              "value",
+            ],
+            "type": "object",
+          },
+          "maxItems": 40,
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "name",
+        "set",
+      ],
+      "type": "object",
+    },
+    "name": "design_bin",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "changes": {
+          "description": "Each setting that moved, with the ones that the designer moved to fit.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {
+                "description": "The value before, or null for a setting that was not set.",
+              },
+              "path": {
+                "type": "string",
+              },
+              "to": {
+                "description": "The value after, or null for a setting that the change removed.",
+              },
+            },
+            "required": [
+              "path",
+              "from",
+              "to",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "link": {
+          "description": "Opens the design in the bin designer as a new design.",
+          "type": "string",
+        },
+        "name": {
+          "type": "string",
+        },
+        "settings": {
+          "additionalProperties": {},
+          "description": "The full settings of the design, as the bin designer stores them. Use these names as paths in a later call.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+        "size": {
+          "additionalProperties": false,
+          "description": "The outside size of the bin.",
+          "properties": {
+            "depth": {
+              "description": "In grid units.",
+              "type": "number",
+            },
+            "depthMm": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "height": {
+              "description": "In height units.",
+              "type": "number",
+            },
+            "heightMm": {
+              "description": "The body height in mm, with no stacking lip.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In grid units.",
+              "type": "number",
+            },
+            "widthMm": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+            "height",
+            "widthMm",
+            "depthMm",
+            "heightMm",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "name",
+        "size",
+        "changes",
+        "settings",
+        "link",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
         "query": {
           "description": "Words to find, in English.",
           "maxLength": 200,

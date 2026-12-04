@@ -86,8 +86,8 @@ export async function runDesignBin(
   };
   const changes = prepared.changes.map((change) => ({
     path: change.path,
-    from: change.from,
-    to: change.to,
+    from: change.from ?? null,
+    to: change.to ?? null,
   }));
   const lines = [
     `Bin design ${JSON.stringify(input.name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm, with no stacking lip).`,

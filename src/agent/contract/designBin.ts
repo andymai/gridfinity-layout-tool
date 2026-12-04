@@ -52,8 +52,8 @@ export const designBinData = z.object({
     .array(
       z.object({
         path: z.string(),
-        from: z.unknown().describe('The value before. Absent for a setting that was not set.'),
-        to: z.unknown().describe('The value after.'),
+        from: z.unknown().describe('The value before, or null for a setting that was not set.'),
+        to: z.unknown().describe('The value after, or null for a setting that the change removed.'),
       })
     )
     .describe('Each setting that moved, with the ones that the designer moved to fit.'),
