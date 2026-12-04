@@ -29,7 +29,6 @@ const bounds = (c: Cutout, depth = c.cutDepth) => {
   };
 };
 
-/** Whether (x, y) falls inside a ring, by the crossings of a ray along +X. */
 const inside = (ring: readonly (readonly number[])[], x: number, y: number): boolean => {
   let crossings = 0;
   ring.forEach(([ax, ay], i) => {
@@ -82,7 +81,6 @@ describe('surfaceOpening', () => {
   });
 
   it('opens one hole when the upright wall stands farther along the lean than the rim reaches', () => {
-    // The rim reaches 21.5 mm across the lean, and the wall stands 28.4 mm along it.
     const narrow = rect({ width: 20, depth: 2, leanDeg: 80, chamferWidth: 5 });
     expect(surfaceOpening(narrow, narrow.cutDepth)).toHaveLength(1);
     const b = bounds(narrow);
@@ -100,8 +98,9 @@ describe('surfaceOpening', () => {
       chamferWidth: 2,
     });
     const ring = surfaceOpening(hexagon, hexagon.cutDepth)?.[0][0] ?? [];
-    // 0.2 mm in from the point, halfway along the 2 mm the wall stands.
-    expect(inside(ring, 10 + 12 - 0.2, 17.32 / 2 + 1)).toBe(true);
+    const tip = 20 + 2;
+    const halfStand = (2 * Math.tan(Math.PI / 4)) / 2;
+    expect(inside(ring, tip - 0.2, 17.32 / 2 + halfStand)).toBe(true);
   });
 
   it('keeps a knife edge on a path whose rim would cross itself when swept', () => {
@@ -130,9 +129,6 @@ describe('surfaceOpening', () => {
           corner(0, 20),
         ],
       });
-    // Under a 27° lean the wall stands 0.51 mm along it. A 2.1 mm slot is 2.36 mm
-    // across once stretched, and the 1 mm edge leaves 0.36 mm of it at the rim,
-    // so its lower jaw would stand up past the upper one. A 6 mm slot keeps 4.7 mm.
     const cos27 = Math.cos((27 * Math.PI) / 180);
     const tan27 = Math.tan((27 * Math.PI) / 180);
     expect(bounds(slotted(2.1)).maxY).toBeCloseTo(10 + 10 / cos27 + 1, 4);

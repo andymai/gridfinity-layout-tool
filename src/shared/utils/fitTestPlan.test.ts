@@ -216,7 +216,6 @@ describe('fitTestCutoutSpans', () => {
         ])
       ).y[0];
     const width = (s: { min: number; max: number }) => s.max - s.min;
-    // Reserved on both sides, as the lean's travel is.
     const rad = (30 * Math.PI) / 180;
     const perSide = 2 / Math.cos(rad) + 2 * Math.tan(rad);
     expect(width(spanFor(2))).toBeCloseTo(width(spanFor(0)) + 2 * perSide, 5);

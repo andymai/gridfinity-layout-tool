@@ -5,22 +5,18 @@ import { polylineContour, roundedRectContour, trapezoidContour } from './cutoutE
 
 const near = (a: OutlinePoint, b: OutlinePoint): number => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** Each piece ends where the next starts, and the last where the first starts. */
 const closed = (contour: readonly OutlinePiece[]): boolean =>
   contour.every((piece, i) => near(piece.to, contour[(i + 1) % contour.length].from) < 1e-9);
 
-/** No arc turns through vertical, so each piece runs one way along X. */
 const oneWayAlongX = (contour: readonly OutlinePiece[]): boolean =>
   contour.every(
     (piece) =>
       piece.via === undefined || (piece.via.x - piece.from.x) * (piece.to.x - piece.via.x) >= -1e-12
   );
 
-/** Twice the area the pieces' ends enclose: positive when counter-clockwise. */
 const area2 = (contour: readonly OutlinePiece[]): number =>
   contour.reduce((sum, { from, to }) => sum + from.x * to.y - to.x * from.y, 0);
 
-/** The arcs that follow a straight side: one per rounded corner. */
 const arcStarts = (contour: readonly OutlinePiece[]): number =>
   contour.filter(
     (piece, i) =>
@@ -28,7 +24,6 @@ const arcStarts = (contour: readonly OutlinePiece[]): number =>
       contour[(i + contour.length - 1) % contour.length].via === undefined
   ).length;
 
-/** The centre of the circle through three points. */
 function circumcentre(a: OutlinePoint, b: OutlinePoint, c: OutlinePoint): OutlinePoint {
   const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
   const a2 = a.x * a.x + a.y * a.y;

@@ -25,7 +25,6 @@ const area = (ring: readonly OutlinePoint[]): number =>
     return sum + (a.x * b.y - b.x * a.y) / 2;
   }, 0);
 
-/** A C open on +X: a 2 mm slot cut 8 mm into a 10 mm square. */
 const slotted = (gap: number): OutlinePoint[] => [
   { x: 0, y: 0 },
   { x: 10, y: 0 },
