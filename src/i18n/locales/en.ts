@@ -13,8 +13,9 @@
  *   'layers.binCount_one': '{count} bin', 'layers.binCount_other': '{count} bins'
  *   → t('layers.binCount', { count })
  *
- * NOTE: Each locale has its own word for a bin (fr "bac", ja "ビン"). Use the term
- *   the locale already uses for a domain word. "Gridfinity" stays in English.
+ * NOTE: Use the term a locale already uses for a domain word. Most locales have
+ *   their own word for a bin (fr "bac", ja "ビン"), and some keep "bin" (cs).
+ *   "Gridfinity" stays in English.
  */
 
 const en: Record<string, string> = {
