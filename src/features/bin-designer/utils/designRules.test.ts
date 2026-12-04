@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
 import { WALL_TEXT_SIDES } from '@/features/bin-designer/types/text';

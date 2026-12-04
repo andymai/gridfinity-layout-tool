@@ -12,7 +12,7 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { CUTOUT_CHANGE_LIMITS, PROPOSE_CUTOUT_CHANGES, type SmoothOp } from '@/agent/contract';
 import { resetAllStores } from '@/test/testUtils';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
-import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { TYPE_BOUNDS } from '@/features/bin-designer/components/panel/TypeSection/useTypeSection';
 import { validateCutouts } from '../../../../api/lib/designerCutoutValidation.js';
 import {

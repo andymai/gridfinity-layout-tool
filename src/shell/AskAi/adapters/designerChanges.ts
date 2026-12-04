@@ -1,10 +1,10 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES, proposeDesignChangesInput } from '@/agent/contract';
 import type { ProposeDesignChangesData } from '@/agent/contract';
-import { prepareDesignChanges } from '@/agent/reader/designChanges';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import { identityOf, openBin, sameDesign, summaryOf, undos, variantsOf } from './designCallShared';
 import type { Settings } from './designCallShared';
-import type { PreparedDesign } from '@/agent/reader/designChanges';
+import type { PreparedDesign } from '@/agent/changes/designChanges';
 import { batch } from '@/core/cqrs';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { isOk } from '@/core/result';
@@ -48,7 +48,7 @@ import { resolveCollabMode } from '@/shared/hooks/useCollabMode';
 import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
-import { sameSettings } from '@/agent/reader/settingsPatch';
+import { sameSettings } from '@/agent/changes/settingsPatch';
 import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import * as Pockets from './designPockets';
 

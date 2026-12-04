@@ -33,8 +33,8 @@ import {
   smoothProblem,
   type PocketSmooth,
 } from './cutoutSmooth';
-import type { DesignRules } from './designChanges';
-import { issueRefusal, sameSettings } from './settingsPatch';
+import type { DesignRules } from '@/agent/changes/designChanges';
+import { issueRefusal, sameSettings } from '@/agent/changes/settingsPatch';
 
 type Settings = Record<string, unknown>;
 type Field = (typeof POCKET_FIELDS)[number];

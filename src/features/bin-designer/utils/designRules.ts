@@ -1,5 +1,5 @@
-import type { DesignRules, SettingShape } from '@/agent/reader/designChanges';
-import { valueAt } from '@/agent/reader/settingsPatch';
+import type { DesignRules, SettingShape } from '@/agent/changes/designChanges';
+import { valueAt } from '@/agent/changes/settingsPatch';
 import { isErr, isOk } from '@/core/result';
 import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
