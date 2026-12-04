@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Dónde se sitúa la pestaña dentro del compartimento cuando es más estrecha que el ancho completo.",
   "binDesigner.tabAutoFix": "Corregir automáticamente",
   "binDesigner.tabBothCollisionWarning": "No hay suficiente profundidad para ambas pestañas en este compartimento. Reduce Profundidad o Sangría.",
+  "binDesigner.tabTooHighWarning": "La altura de pestaña supera la parte superior del contenedor, así que el contenedor no tiene pestañas. Reduce Altura de pestaña.",
   "binDesigner.tabDepth": "Profundidad de pestaña",
   "binDesigner.tabEdges": "Bordes de pestaña",
   "binDesigner.tabEdges.back": "Atrás",

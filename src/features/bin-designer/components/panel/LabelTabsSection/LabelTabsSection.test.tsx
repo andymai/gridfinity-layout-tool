@@ -42,6 +42,19 @@ describe('LabelTabsSection', () => {
     expect(useDesignerStore.getState().params.compartments.compartmentTexts).toEqual(['SCREWS']);
   });
 
+  it('names the tab height when the shelf sits above the ceiling', () => {
+    useDesignerStore.setState((s) => ({
+      params: { ...s.params, label: { ...s.params.label, edges: 'back', depth: 10, height: 15.8 } },
+    }));
+    const shown = (text: string): number =>
+      screen.queryAllByText(text).filter((el) => !el.closest('[aria-hidden="true"]')).length;
+    render(<LabelTabsSection />);
+    expect(shown(en['binDesigner.tabTooHighWarning'])).toBe(1);
+    expect(shown(en['binDesigner.tabBothCollisionWarning'])).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: /Tab shape/, expanded: false }));
+    expect(shown(en['binDesigner.tabTooHighWarning'])).toBe(1);
+  });
+
   it('exposes aria-pressed on the support picker reflecting the active option', () => {
     render(<LabelTabsSection />);
     // Support lives inside the collapsed "Tab shape & size" group.

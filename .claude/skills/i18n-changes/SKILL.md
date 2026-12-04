@@ -19,7 +19,7 @@ description: Adding/renaming/removing translation keys in src/i18n/locales/en.ts
 - All four check scripts parse en.ts with **regex, never import it**. Keep en.ts regex-parseable: single-quoted keys, plain quoted string values, no template literals, no concatenation, no escaped quotes (use double-quoted values for apostrophes). A value the regex can't match silently disappears from every check.
 - Runtime interpolation (`interpolate()` in `src/i18n/context.tsx`) is literal `{name}` replaceAll. **ICU is never evaluated** even though the interpolation check tolerates its syntax. Plurals are key families picked by `count` (recipe step 4).
 - `t()` fallback is `translations[key] || _loadedEn?.[key] || key` — empty string counts as missing; you cannot intentionally blank a string per-locale.
-- Gridfinity domain terms stay in English in all locales: bin, drawer, layer, staging/stash, grid unit, height unit, print bed, Gridfinity (see the en.ts header comment).
+- Use the term a locale already uses for a domain word. Most locales have their own word for a bin (fr `bac`, ja `ビン`), and some keep `bin` (cs), so read the locale's existing strings before you write the term. "Gridfinity" stays in English.
 
 ## Recipe: add a string
 

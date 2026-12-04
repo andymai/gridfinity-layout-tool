@@ -2239,6 +2239,7 @@
   "binDesigner.tabAlignmentHint": "탭이 전체 너비보다 좁을 때 칸 안에서 놓이는 위치입니다.",
   "binDesigner.tabAutoFix": "자동 수정",
   "binDesigner.tabBothCollisionWarning": "이 칸에 양쪽 탭을 넣을 깊이가 부족합니다. 깊이 또는 안쪽 여백을 줄이세요.",
+  "binDesigner.tabTooHighWarning": "탭 높이가 빈 윗면보다 높아서 빈에 탭이 만들어지지 않습니다. 탭 높이를 줄이세요.",
   "binDesigner.tabDepth": "탭 깊이",
   "binDesigner.tabEdges": "탭 가장자리",
   "binDesigner.tabEdges.back": "뒤",

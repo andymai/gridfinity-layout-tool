@@ -161,6 +161,22 @@ export function LabelTabShapeControls({
             />
           </div>
         </div>
+        {state.tabTooHigh && (
+          <div className="flex items-start gap-2 text-xs text-warning">
+            <InfoIcon size="xs" className="mt-0.5 shrink-0" />
+            <span className="flex-1">{t('binDesigner.tabTooHighWarning')}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              touchTarget={false}
+              onClick={handlers.autoFixDimensions}
+              className="shrink-0 px-0 font-medium text-accent hover:bg-transparent hover:text-accent/80"
+            >
+              {t('binDesigner.tabAutoFix')}
+            </Button>
+          </div>
+        )}
         {/* Label lip: raised rim to retain loose labels (#2971).
               Text-mode only — socket plates retain themselves. */}
         {state.lipAvailable && (

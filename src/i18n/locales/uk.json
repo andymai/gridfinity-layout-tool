@@ -2335,6 +2335,7 @@
   "binDesigner.tabAlignmentHint": "Де виступ розташовується у відсіку, коли він вужчий за повну ширину.",
   "binDesigner.tabAutoFix": "Авто-виправити",
   "binDesigner.tabBothCollisionWarning": "Недостатньо глибини для обох виступів у цьому відсіку. Зменшіть глибину або відступ.",
+  "binDesigner.tabTooHighWarning": "Висота виступу перевищує верх контейнера, тому контейнер не має виступів. Зменшіть висоту виступу.",
   "binDesigner.tabDepth": "Глибина виступу",
   "binDesigner.tabEdges": "Краї виступу",
   "binDesigner.tabEdges.back": "Задній",

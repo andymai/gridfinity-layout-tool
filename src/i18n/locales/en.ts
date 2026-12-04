@@ -13,8 +13,9 @@
  *   'layers.binCount_one': '{count} bin', 'layers.binCount_other': '{count} bins'
  *   → t('layers.binCount', { count })
  *
- * NOTE: Gridfinity-specific terms stay in English across all locales:
- *   bin, drawer, layer, staging/stash, grid unit, height unit, print bed, Gridfinity
+ * NOTE: Use the term a locale already uses for a domain word. Most locales have
+ *   their own word for a bin (fr "bac", ja "ビン"), and some keep "bin" (cs).
+ *   "Gridfinity" stays in English.
  */
 
 const en: Record<string, string> = {
@@ -2409,6 +2410,8 @@ const en: Record<string, string> = {
   'binDesigner.tabInset': 'Tab inset',
   'binDesigner.tabBothCollisionWarning':
     'Not enough depth for both tabs in this compartment. Reduce Depth or Inset.',
+  'binDesigner.tabTooHighWarning':
+    'Tab height is above the top of this bin, so the bin has no tabs. Reduce Tab height.',
   'binDesigner.tabAutoFix': 'Auto-fix',
   'binDesigner.alignment.left': 'Left',
   'binDesigner.alignment.center': 'Center',

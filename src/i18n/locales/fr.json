@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Où l'onglet se place dans le compartiment lorsqu'il est plus étroit que la largeur totale.",
   "binDesigner.tabAutoFix": "Corriger auto",
   "binDesigner.tabBothCollisionWarning": "Pas assez de profondeur pour les deux onglets dans ce compartiment. Réduisez la profondeur ou le retrait.",
+  "binDesigner.tabTooHighWarning": "La hauteur d'onglet dépasse le haut du bac, le bac n'a donc aucun onglet. Réduisez la hauteur d'onglet.",
   "binDesigner.tabDepth": "Profondeur d'onglet",
   "binDesigner.tabEdges": "Bords d'onglet",
   "binDesigner.tabEdges.back": "Arrière",

@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Onde a aba fica dentro do compartimento quando é mais estreita que a largura total.",
   "binDesigner.tabAutoFix": "Corrigir auto",
   "binDesigner.tabBothCollisionWarning": "Profundidade insuficiente para ambas as abas neste compartimento. Reduza a profundidade ou o recuo.",
+  "binDesigner.tabTooHighWarning": "A altura da aba passa do topo do bin, então o bin fica sem abas. Reduza a altura da aba.",
   "binDesigner.tabDepth": "Profundidade da aba",
   "binDesigner.tabEdges": "Bordas da aba",
   "binDesigner.tabEdges.back": "Trás",

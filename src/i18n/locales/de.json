@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Wo der Halter im Fach sitzt, wenn er schmaler als die volle Breite ist.",
   "binDesigner.tabAutoFix": "Automatisch korrigieren",
   "binDesigner.tabBothCollisionWarning": "Nicht genug Tiefe für beide Halter in diesem Fach. Tiefe oder Versatz reduzieren.",
+  "binDesigner.tabTooHighWarning": "Die Halterhöhe liegt über der Oberkante des Bins, daher hat der Bin keine Halter. Halterhöhe reduzieren.",
   "binDesigner.tabDepth": "Haltertiefe",
   "binDesigner.tabEdges": "Halterkanten",
   "binDesigner.tabEdges.back": "Hinten",

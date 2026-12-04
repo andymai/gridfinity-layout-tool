@@ -8,6 +8,7 @@ import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtil
 import { DEFAULT_BIN_PARAMS, DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { LABEL_SOCKET_STACK_RELIEF_MM } from '@/shared/constants/labelPlates';
+import en from '@/i18n/locales/en';
 
 /**
  * Default 3u lipped socketed bin's interior ceiling: wall (3×7 − SOCKET_HEIGHT)
@@ -589,6 +590,35 @@ describe('useLabelTabsSection', () => {
       });
       const { result } = renderHook(() => useLabelTabsSection());
       expect(result.current.state.tabsWillSilentlyDrop).toBe(true);
+    });
+
+    it('blames the tab height, under Tab shape, for a shelf above the ceiling', () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          label: { ...DEFAULT_BIN_PARAMS.label, edges: 'back', depth: 10, height: 15.8 },
+        },
+      });
+      const { result } = renderHook(() => useLabelTabsSection());
+      const { warnings } = result.current.state;
+      expect(warnings.map((w) => [w.id, w.group])).toEqual([['tab-too-high', 'shape']]);
+      expect(warnings[0].message).toBe(en['binDesigner.tabTooHighWarning']);
+    });
+
+    it('gives both warnings when the tabs are too deep and too high', () => {
+      useDesignerStore.setState({
+        params: {
+          ...DEFAULT_BIN_PARAMS,
+          width: 1,
+          depth: 1,
+          label: { ...DEFAULT_BIN_PARAMS.label, edges: 'both', depth: 14, inset: 8, height: 15.8 },
+        },
+      });
+      const { result } = renderHook(() => useLabelTabsSection());
+      expect(result.current.state.warnings.map((w) => w.id)).toEqual([
+        'edges-collision',
+        'tab-too-high',
+      ]);
     });
   });
 

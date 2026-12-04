@@ -2271,6 +2271,7 @@
   "binDesigner.tabAlignmentHint": "Waar de tab in het vak zit wanneer deze smaller is dan de volledige breedte.",
   "binDesigner.tabAutoFix": "Automatisch herstellen",
   "binDesigner.tabBothCollisionWarning": "Niet genoeg diepte voor beide tabs in dit vak. Verklein de diepte of inspringing.",
+  "binDesigner.tabTooHighWarning": "De tabhoogte ligt boven de bovenkant van de bak, dus de bak krijgt geen tabs. Verklein de tabhoogte.",
   "binDesigner.tabDepth": "Tabdiepte",
   "binDesigner.tabEdges": "Tabranden",
   "binDesigner.tabEdges.back": "Achter",
