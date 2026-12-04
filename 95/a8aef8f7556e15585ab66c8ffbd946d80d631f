@@ -1,0 +1,29 @@
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_b3eda63457f264 424-469,488-495,500-533,563-566
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_9395a149af3f8d 28-29,44-48,88-99,148-170
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_fbd38db5fd974a 33
+src/agent/contract/results.ts
+  s_bc85724adbd064::t_7e4475087a0e74 65-87
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_4f3020f0b50918 127,129,169-180
+src/agent/tools/results.test.ts
+  s_bc85724adbd064::t_609e612d76a8ee 104-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95a8aef8f7556e15585ab66c8ffbd946d80d631f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
