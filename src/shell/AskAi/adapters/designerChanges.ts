@@ -49,7 +49,7 @@ import type { LinkedSlantFacts } from '@/shared/utils/placedSlant';
 import { canPlaceBin } from '@/shared/utils/validationPlacement';
 import { cutoutWallHeightMm } from '@/features/bin-designer/utils/cutoutFill';
 import { sameSettings } from '@/agent/reader/settingsPatch';
-import { designRules, FILL_PATHS } from './designRules';
+import { designRules, FILL_PATHS } from '@/features/bin-designer/utils/designRules';
 import * as Pockets from './designPockets';
 
 // Not getCollabMode: a second importer keeps it in the startup chunk.

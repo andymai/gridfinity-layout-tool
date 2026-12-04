@@ -15,7 +15,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { validateImport } from '@/shared/utils/validation';
-import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
+import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import { parseLibraryFileJSON } from '@/features/bin-designer/library/libraryFile';
 import { createValidators, detectFormat, formatErrors } from './loadSchemas';
 

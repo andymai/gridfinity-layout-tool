@@ -6,7 +6,8 @@ import { migrateParams } from '@/features/bin-designer/constants/paramMigration'
 import type { BinParams } from '@/features/bin-designer/types';
 import { TEXT_MAX_LENGTH } from '@/features/bin-designer/types/text';
 import { validateCompartmentGrid } from '@/features/bin-designer/utils/compartments';
-import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
+import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
+import type { Translate } from '@/features/bin-designer/utils/importedParams';
 import {
   paramsAfterSet,
   paramsWithStyle,
@@ -18,8 +19,7 @@ import {
   validateCompartmentSizes,
 } from '@/features/bin-designer/utils/validation';
 import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designer/utils/cutoutFill';
-import type { TFunction } from '@/i18n';
-import { SCHEMA_KEYS } from '@/shared/schema/keys';
+import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
 import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
 
@@ -46,7 +46,7 @@ function badTexts(params: BinParams): string | null {
   return bad?.[0] ?? null;
 }
 
-function checkDesign(params: BinParams, t: TFunction): Problem {
+function checkDesign(params: BinParams, t: Translate): Problem {
   const imported = validateImportedBinParams(params, t);
   if (!imported.valid) return { path: null, reason: imported.errors.join(' ') };
   const ranged = validateBinParams(params);
@@ -149,7 +149,7 @@ function checkLimits(params: BinParams): { path: string; reason: string } | null
   return null;
 }
 
-type DefName = keyof typeof SCHEMA_KEYS;
+type DefName = keyof typeof BIN_SCHEMA_KEYS;
 const SIDES = ['front', 'back', 'left', 'right'] as const;
 const TEXT_STYLES = ['style', 'lidStyle', 'floorStyle', 'insideStyle'] as const;
 
@@ -266,7 +266,7 @@ function shapeOf(path: string): SettingShape | null {
   const def = OBJECT_DEFS.get(at);
   if (def !== undefined) {
     const nullable = NULLABLE[def] ?? [];
-    return { kind: 'object', keys: SCHEMA_KEYS[def], nullable, orValue: OR_VALUE.has(at) };
+    return { kind: 'object', keys: BIN_SCHEMA_KEYS[def], nullable, orValue: OR_VALUE.has(at) };
   }
   if (LIST_FIELDS.has(at)) return { kind: 'list' };
   if (OWNED.has(at)) return null;
@@ -332,7 +332,7 @@ function namedFill(
 export function designRules(options: {
   readonly defaults: () => Settings;
   /** Words the designer's errors in English, which the model reads. */
-  readonly t: TFunction;
+  readonly t: Translate;
 }): DesignRules {
   return {
     migrate: (params) => migrateParams(params) as unknown as Settings,

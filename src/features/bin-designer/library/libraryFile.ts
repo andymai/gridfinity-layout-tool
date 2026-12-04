@@ -20,7 +20,7 @@ import type { Result, StorageMeshMissingError, StorageNotSavedError } from '@/co
 import { err, isErr, isOk, OK, ok, storageNotSaved } from '@/core/result';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { migrateParams } from '@/features/bin-designer/constants/paramMigration';
-import { validateImportedBinParams } from '@/features/bin-designer/utils/designJson';
+import { validateImportedBinParams } from '@/features/bin-designer/utils/importedParams';
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { inlineHolderMeshes } from '@/shared/generation/meshRefs';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';

@@ -92,7 +92,7 @@ const CHANGES = 'src/agent/reader/changes.ts';
 const BASEPLATE = ['src/agent/reader/baseplateChanges.ts', 'src/agent/reader/layoutChecks.ts'];
 const DESIGN_CHANGES = [
   'src/agent/reader/designChanges.ts',
-  'src/shell/AskAi/adapters/designRules.ts',
+  'src/features/bin-designer/utils/designRules.ts',
   'src/i18n/locales/en.ts',
 ];
 const DESIGNS = [
