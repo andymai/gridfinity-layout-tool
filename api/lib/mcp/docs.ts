@@ -17,11 +17,6 @@ const READ = {
 } as const;
 const UNAVAILABLE = 'The docs are not available now. Read them at the docs site.';
 
-/**
- * The corpus carries the marks that the Ask AI panel draws: `[[ui:Label]]`
- * chips, `[[capture:id]]` pictures and `{#anchor}` heading ids. An MCP client
- * draws none of them, so a page leaves as plain Markdown.
- */
 // A label inside text that is bold already stays plain: a second pair of
 // marks there would end the bold span.
 function boldLabels(line: string): string {
@@ -31,6 +26,11 @@ function boldLabels(line: string): string {
   });
 }
 
+/**
+ * The corpus carries the marks that the Ask AI panel draws: `[[ui:Label]]`
+ * chips, `[[capture:id]]` pictures and `{#anchor}` heading ids. An MCP client
+ * draws none of them, so a page leaves as plain Markdown.
+ */
 export function plainMarkdown(markdown: string): string {
   return markdown
     .split('\n')
