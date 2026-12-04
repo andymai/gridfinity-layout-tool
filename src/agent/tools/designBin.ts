@@ -1,16 +1,30 @@
 import { isOk } from '@/core/result';
-import { prepareBinDesign, readDesignFile } from '@/features/bin-designer/domain';
+import {
+  binDesignDefaults,
+  prepareBinDesign,
+  readDesignFile,
+} from '@/features/bin-designer/domain';
 import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
   decodeDesignLink,
   designLinkUrl,
 } from '@/shared/plan/designLink';
+import { valueAt } from '../changes/settingsPatch';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 
 const UNITS =
   'width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.';
+
+/** The settings beside a refused path, so the next call can name a real one. */
+function siblings(settings: Record<string, unknown>, path: string): string {
+  const parent = path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : '';
+  const holder = parent === '' ? settings : valueAt(settings, parent);
+  if (typeof holder !== 'object' || holder === null || Array.isArray(holder)) return '';
+  const where = parent === '' ? 'The top-level settings are' : `The settings of ${parent} are`;
+  return ` ${where}: ${Object.keys(holder).join(', ')}.`;
+}
 
 const refused = (content: string): ToolOutput<DesignBinData> => ({ isError: true, content });
 const shown = (value: unknown): string => (value === undefined ? 'not set' : JSON.stringify(value));
@@ -49,7 +63,10 @@ export async function runDesignBin(
   if (prepared.kind === 'refused') {
     const { data } = prepared;
     if (data.outcome !== 'refused') return refused('The designer refused these settings.');
-    return refused(`${data.path === null ? '' : `${data.path}: `}${data.reason}`);
+    if (data.path === null) return refused(data.reason);
+    return refused(
+      `${data.path}: ${data.reason}${siblings(base ?? binDesignDefaults(), data.path)}`
+    );
   }
   const settings = prepared.params;
   const url = designLinkUrl(context.origin, { name: input.name, params: settings });

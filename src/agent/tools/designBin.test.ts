@@ -80,6 +80,19 @@ describe('runDesignBin', () => {
     expect(output.content).toContain(named);
   });
 
+  it('names the settings beside a refused one, so the next call can pick a real one', async () => {
+    const top = await runDesignBin(
+      { name: 'Bad', set: [{ path: 'turboMode', value: 1 }] },
+      context
+    );
+    expect(top.content).toMatch(/The top-level settings are: width, depth, height, /);
+    const nested = await runDesignBin(
+      { name: 'Bad', set: [{ path: 'base.magnets', value: true }] },
+      context
+    );
+    expect(nested.content).toMatch(/The settings of base are: style, /);
+  });
+
   it.each([
     ['a link with no design', 'https://example.test/designer#design=v1.AAAA'],
     ['a link from a newer version', 'https://example.test/designer#design=v2.AAAA'],

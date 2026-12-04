@@ -53,6 +53,11 @@ export function prepareBinDesign(base: Settings | null, input: unknown): Prepare
   return prepareDesignChanges(base, input, RULES);
 }
 
+/** The settings of a new design, as the designer stores them. */
+export function binDesignDefaults(): Settings {
+  return RULES.migrate(RULES.defaults());
+}
+
 /**
  * The design in a design file, as the designer loads it: checked, migrated
  * and inside the designer's ranges. Null for a file that the designer refuses.
