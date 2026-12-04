@@ -25,6 +25,8 @@ interface SchemaNode {
   readonly description?: string;
   readonly properties?: Record<string, SchemaNode>;
   readonly items?: SchemaNode;
+  readonly anyOf?: readonly SchemaNode[];
+  readonly oneOf?: readonly SchemaNode[];
 }
 
 /** Number fields that neither they nor their parent property describe. */
@@ -39,7 +41,11 @@ function bareNumbers(node: SchemaNode, path: string, parentDescribed: boolean): 
     ];
   });
   const items = node.items ? bareNumbers(node.items, `${path}[]`, parentDescribed) : [];
-  return [...fields, ...items];
+  // A nullable object is an `anyOf` of the object and null.
+  const branches = [...(node.anyOf ?? []), ...(node.oneOf ?? [])].flatMap((branch) =>
+    bareNumbers(branch, path, parentDescribed)
+  );
+  return [...fields, ...items, ...branches];
 }
 
 describe('createMcpServer', () => {
@@ -66,6 +72,115 @@ describe('createMcpServer', () => {
       expect(text, tool.name).not.toMatch(/panel/i);
       for (const name of READER_TOOL_NAMES) expect(text, tool.name).not.toContain(name);
     }
+  });
+
+  // The schemas are the public contract of the tools: a change here reaches
+  // every client, so it shows up in review.
+  it('keeps the input and output schema of each tool', async () => {
+    const schemas = (await listTools()).map(({ name, inputSchema, outputSchema }) => ({
+      name,
+      inputSchema,
+      outputSchema,
+    }));
+    expect(schemas).toMatchSnapshot();
+  });
+
+  it('finds a number with no unit inside a nullable object', () => {
+    const nullable: SchemaNode = {
+      type: 'object',
+      properties: {
+        grid: {
+          anyOf: [{ type: 'object', properties: { width: { type: 'number' } } }, { type: 'null' }],
+        },
+      },
+    };
+    expect(bareNumbers(nullable, 'tool', false)).toEqual(['tool.grid.width']);
+  });
+
+  it('gives every number in a result its unit, on itself or its parent', async () => {
+    const tools = await listTools();
+    for (const tool of tools) expect(tool.outputSchema?.type, tool.name).toBe('object');
+    const bare = tools.flatMap((tool) =>
+      bareNumbers(tool.outputSchema as SchemaNode, tool.name, false)
+    );
+    expect(bare).toEqual([]);
+  });
+
+  it('returns each result as text and as structured content that agree', async () => {
+    const client = await connect();
+    const split = await client.callTool({
+      name: 'split_plan',
+      arguments: { grid: { width: 6, depth: 5 }, bed: { width: 18, unit: 'cm' } },
+    });
+    expect(split.structuredContent).toMatchObject({
+      plateMm: { width: 252, depth: 210 },
+      bedMm: { width: 180, depth: 180 },
+      outcome: 'split',
+      columns: 2,
+      rows: 2,
+    });
+    expect((split.structuredContent as { pieces: unknown[] }).pieces).toHaveLength(4);
+    expect(JSON.stringify(split.content)).toContain('It splits into 4 pieces');
+
+    const plan = await client.callTool({
+      name: 'plan_layout',
+      arguments: {
+        grid: { width: 3, depth: 2 },
+        bins: [{ label: 'M3', width: 1, depth: 1, height: 3 }],
+      },
+    });
+    const data = plan.structuredContent as { link: string; bins: { label: string }[] };
+    expect(data.bins.map((bin) => bin.label)).toEqual(['M3']);
+    const link = (plan.content as { type: string; uri?: string }[]).find(
+      (part) => part.type === 'resource_link'
+    );
+    expect(data.link).toBe(link?.uri);
+
+    const fit = await client.callTool({
+      name: 'drawer_fit',
+      arguments: { widthMm: 400, depthMm: 300, heightMm: 80 },
+    });
+    expect(fit.structuredContent).toMatchObject({
+      drawerMm: { width: 400, depth: 300, height: 80 },
+      grid: { width: 9, depth: 7 },
+      link: 'https://example.test/?drawer=400x300x80',
+    });
+
+    const sizes = await client.callTool({
+      name: 'bin_size_for',
+      arguments: { labels: ['zzqx no such thing'] },
+    });
+    expect(sizes.structuredContent).toEqual({
+      sizes: [{ label: 'zzqx no such thing', common: null }],
+    });
+    expect(JSON.stringify(sizes.content)).toContain('no common size');
+
+    const estimate = await client.callTool({
+      name: 'print_estimate',
+      arguments: { bins: [{ label: 'M3', width: 1, depth: 1, height: 3, count: 4 }] },
+    });
+    const { bins, total } = estimate.structuredContent as {
+      bins: { count: number; gramsEach: number }[];
+      total: { bins: number; grams: number; meters: number };
+    };
+    expect(bins).toHaveLength(1);
+    expect(total.bins).toBe(4);
+    expect(JSON.stringify(estimate.content)).toContain(
+      `Total for 4 bins: ${total.grams} g, ${total.meters} m`
+    );
+    await client.close();
+  });
+
+  it('returns a refusal as text with no structured content', async () => {
+    const client = await connect();
+    const result = await client.callTool({
+      name: 'split_plan',
+      arguments: { grid: { width: 6, depth: 5 }, bed: { width: 10, unit: 'mm' } },
+    });
+    await client.close();
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+    expect(JSON.stringify(result.content)).toContain('at least 42 mm');
   });
 
   it('ends the drawer_fit text with the drawer link', async () => {

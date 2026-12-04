@@ -4,8 +4,11 @@ import { splitDefaultBaseplate } from '@/features/baseplate/domain';
 import { estimateStandardBin } from '@/features/bin-designer/domain';
 import { suggestBinSize } from '@/features/bin-recommender/domain';
 import type {
+  BinSizeForData,
   BinSizeForInput,
+  PrintEstimateData,
   PrintEstimateInput,
+  SplitPlanData,
   SplitPlanInput,
   ToolOutput,
 } from '@/agent/contract';
@@ -30,7 +33,7 @@ function duration(minutes: number): string {
   return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
 }
 
-export function runSplitPlan(input: SplitPlanInput): ToolOutput {
+export function runSplitPlan(input: SplitPlanInput): ToolOutput<SplitPlanData> {
   const per = MM_PER[input.bed.unit];
   const bed = {
     width: round(input.bed.width * per, 1),
@@ -44,6 +47,26 @@ export function runSplitPlan(input: SplitPlanInput): ToolOutput {
   }
   const tiling = splitDefaultBaseplate(input.grid, bed, GRID_UNIT_MM);
   const plateMm = size(input.grid.width * GRID_UNIT_MM, input.grid.depth * GRID_UNIT_MM);
+  const data = {
+    plateMm: {
+      width: input.grid.width * GRID_UNIT_MM,
+      depth: input.grid.depth * GRID_UNIT_MM,
+    },
+    bedMm: bed,
+    pieces: tiling.pieces.map(({ label, widthUnits, depthUnits }) => ({
+      label,
+      widthUnits,
+      depthUnits,
+    })),
+    columns: tiling.cols,
+    rows: tiling.rows,
+    bedLoads: tiling.bedLoads,
+    overBed: tiling.bedOverages.map(({ label, overWidthMm, overDepthMm }) => ({
+      label,
+      overWidthMm: Math.max(0, round(overWidthMm, 1)),
+      overDepthMm: Math.max(0, round(overDepthMm, 1)),
+    })),
+  };
   const lines = [
     `A ${size(input.grid.width, input.grid.depth)} unit baseplate (${plateMm} mm) on a ${size(bed.width, bed.depth)} mm bed, with the default plate: no padding, magnets or connectors.`,
   ];
@@ -60,11 +83,15 @@ export function runSplitPlan(input: SplitPlanInput): ToolOutput {
       })
       .join('; ');
     lines.push(`The baseplate generator found no split that fits this bed: ${over}.`);
-    return { isError: false, content: lines.join('\n') };
+    return { isError: false, content: lines.join('\n'), data: { ...data, outcome: 'no-fit' } };
   }
   if (!tiling.isSplit) {
     lines.push('It prints in one piece.');
-    return { isError: false, content: lines.join('\n') };
+    return {
+      isError: false,
+      content: lines.join('\n'),
+      data: { ...data, outcome: 'one-piece', pieces: [] },
+    };
   }
   const groups = new Map<string, number>();
   for (const piece of tiling.pieces) {
@@ -79,20 +106,33 @@ export function runSplitPlan(input: SplitPlanInput): ToolOutput {
       .join(', ')}.`,
     `That is ${plural(tiling.bedLoads, 'bed load', 'bed loads')}.`
   );
-  return { isError: false, content: lines.join('\n') };
+  return { isError: false, content: lines.join('\n'), data: { ...data, outcome: 'split' } };
 }
 
-export function runBinSizeFor(input: BinSizeForInput): ToolOutput {
+export function runBinSizeFor(input: BinSizeForInput): ToolOutput<BinSizeForData> {
+  const sizes: BinSizeForData['sizes'] = [];
   const lines = input.labels.map((label) => {
     const hit = suggestBinSize(label);
     const name = JSON.stringify(label);
     if (hit === null || hit.p < MIN_SHARE) {
+      sizes.push({ label, common: null });
       return `- ${name}: no common size. Size it from what it holds.`;
     }
     const share = Math.round(hit.p * 100);
     const basis = hit.source === 'label' ? 'bins with this label' : 'bins with similar labels';
     // The model smooths its counts, so the share is an estimate.
     const tall = round(hit.size.height * 7 + GRIDFINITY_SPEC.LIP_HEIGHT, 1);
+    sizes.push({
+      label,
+      common: {
+        width: hit.size.width,
+        depth: hit.size.depth,
+        height: hit.size.height,
+        heightMm: tall,
+        sharePercent: share,
+        basis: hit.source === 'label' ? 'label' : 'similar',
+      },
+    });
     return `- ${name}: ${size(hit.size.width, hit.size.depth)} units, ${hit.size.height}u, ${tall} mm tall with the stacking lip (about ${share}% of ${basis}).`;
   });
   return {
@@ -101,10 +141,11 @@ export function runBinSizeFor(input: BinSizeForInput): ToolOutput {
       'The bin size that makers most often gave each label in the app. It is a habit, not a rule: check it against what the bin holds.',
       ...lines,
     ].join('\n'),
+    data: { sizes },
   };
 }
 
-export function runPrintEstimate(input: PrintEstimateInput): ToolOutput {
+export function runPrintEstimate(input: PrintEstimateInput): ToolOutput<PrintEstimateData> {
   const settings = {
     ...(input.printer?.nozzleMm === undefined ? {} : { nozzleSizeMm: input.printer.nozzleMm }),
     ...(input.printer?.layerHeightMm === undefined
@@ -121,9 +162,19 @@ export function runPrintEstimate(input: PrintEstimateInput): ToolOutput {
   let meters = 0;
   let minutes = 0;
   let count = 0;
+  const bins: PrintEstimateData['bins'] = [];
   const lines = input.bins.map((bin) => {
     const n = bin.count ?? 1;
     const each = estimateStandardBin(bin, settings);
+    bins.push({
+      ...(bin.label === undefined ? {} : { label: bin.label }),
+      width: bin.width,
+      depth: bin.depth,
+      height: bin.height,
+      count: n,
+      gramsEach: round(each.gramsFilament, 1),
+      minutesEach: each.printTimeMinutes,
+    });
     grams += each.gramsFilament * n;
     meters += each.metersFilament * n;
     minutes += each.printTimeMinutes * n;
@@ -147,5 +198,15 @@ export function runPrintEstimate(input: PrintEstimateInput): ToolOutput {
       ...lines,
       `Total for ${plural(count, 'bin', 'bins')}: ${round(grams)} g, ${round(meters, 1)} m of filament, ${duration(minutes)} of printing, about $${round(cost, 2).toFixed(2)} of filament.`,
     ].join('\n'),
+    data: {
+      bins,
+      total: {
+        bins: count,
+        grams: round(grams),
+        meters: round(meters, 1),
+        minutes: Math.round(minutes),
+        cost: round(cost, 2),
+      },
+    },
   };
 }

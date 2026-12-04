@@ -106,3 +106,17 @@ export {
   proposeChangesInput,
 } from './contract/changes';
 export type { ProposeChangesData, ProposeChangesInput } from './contract/changes';
+export {
+  binSizeForData,
+  drawerFitData,
+  planLayoutData,
+  printEstimateData,
+  splitPlanData,
+} from './contract/results';
+export type {
+  BinSizeForData,
+  DrawerFitData,
+  PlanLayoutData,
+  PrintEstimateData,
+  SplitPlanData,
+} from './contract/results';

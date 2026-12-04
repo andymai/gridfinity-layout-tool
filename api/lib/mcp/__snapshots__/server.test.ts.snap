@@ -1,0 +1,1044 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`createMcpServer > keeps the input and output schema of each tool 1`] = `
+[
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "depthMm": {
+          "description": "Inside depth, in the unit below.",
+          "type": "number",
+        },
+        "heightMm": {
+          "description": "Inside height, if known.",
+          "type": "number",
+        },
+        "unit": {
+          "description": "Default mm.",
+          "enum": [
+            "mm",
+            "in",
+          ],
+          "type": "string",
+        },
+        "widthMm": {
+          "description": "Inside width, in the unit below.",
+          "type": "number",
+        },
+      },
+      "required": [
+        "widthMm",
+        "depthMm",
+      ],
+      "type": "object",
+    },
+    "name": "drawer_fit",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "drawerMm": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "height": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "depth": {
+                  "description": "In grid units of 42 mm.",
+                  "type": "number",
+                },
+                "freeDepthMm": {
+                  "description": "Spare room across the depth, in mm, in total for front and back.",
+                  "type": "number",
+                },
+                "freeWidthMm": {
+                  "description": "Spare room across the width, in mm, in total for both sides.",
+                  "type": "number",
+                },
+                "gridDepthMm": {
+                  "description": "In mm.",
+                  "type": "number",
+                },
+                "gridWidthMm": {
+                  "description": "In mm.",
+                  "type": "number",
+                },
+                "width": {
+                  "description": "In grid units of 42 mm.",
+                  "type": "number",
+                },
+              },
+              "required": [
+                "width",
+                "depth",
+                "gridWidthMm",
+                "gridDepthMm",
+                "freeWidthMm",
+                "freeDepthMm",
+              ],
+              "type": "object",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "The whole-unit grid, or null when the drawer is under one unit.",
+        },
+        "halfGrid": {
+          "anyOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "depth": {
+                  "description": "In grid units of 42 mm.",
+                  "type": "number",
+                },
+                "freeDepthMm": {
+                  "description": "Spare room across the depth, in mm, in total for front and back.",
+                  "type": "number",
+                },
+                "freeWidthMm": {
+                  "description": "Spare room across the width, in mm, in total for both sides.",
+                  "type": "number",
+                },
+                "gridDepthMm": {
+                  "description": "In mm.",
+                  "type": "number",
+                },
+                "gridWidthMm": {
+                  "description": "In mm.",
+                  "type": "number",
+                },
+                "width": {
+                  "description": "In grid units of 42 mm.",
+                  "type": "number",
+                },
+              },
+              "required": [
+                "width",
+                "depth",
+                "gridWidthMm",
+                "gridDepthMm",
+                "freeWidthMm",
+                "freeDepthMm",
+              ],
+              "type": "object",
+            },
+            {
+              "type": "null",
+            },
+          ],
+          "description": "A half-unit grid, when one fits tighter than the whole-unit grid.",
+        },
+        "link": {
+          "description": "Opens the layout editor at this drawer. Null when no whole-unit grid fits.",
+          "type": [
+            "string",
+            "null",
+          ],
+        },
+        "stacks": {
+          "description": "The tallest bins that fit under the drawer height. Empty with no height.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "description": "How many bins stand in the stack.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "totalMm": {
+                "description": "The height of the whole stack on the default baseplate, in mm.",
+                "type": "number",
+              },
+              "units": {
+                "description": "The tallest height of each bin, in height units of 7 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "count",
+              "units",
+              "totalMm",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "drawerMm",
+        "grid",
+        "halfGrid",
+        "stacks",
+        "link",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "description": "The bins to place. Empty for the drawer alone, with its grid and no bins.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "category": {
+                "description": "One of the category names.",
+                "maxLength": 24,
+                "minLength": 1,
+                "type": "string",
+              },
+              "count": {
+                "description": "How many of this bin. Default 1.",
+                "maximum": 60,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "depth": {
+                "description": "Depth in grid units of 42 mm, whole or half.",
+                "maximum": 50,
+                "minimum": 0.5,
+                "type": "number",
+              },
+              "height": {
+                "description": "Height in height units of 7 mm.",
+                "maximum": 50,
+                "minimum": 2,
+                "type": "integer",
+              },
+              "items": {
+                "description": "What the bin holds.",
+                "items": {
+                  "maxLength": 48,
+                  "minLength": 1,
+                  "type": "string",
+                },
+                "maxItems": 20,
+                "type": "array",
+              },
+              "label": {
+                "description": "A short label for the bin.",
+                "maxLength": 24,
+                "minLength": 1,
+                "type": "string",
+              },
+              "layer": {
+                "description": "1, the default, for the baseplate; 2 or more to rest on bins below.",
+                "maximum": 10,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "use": {
+                "description": "How often people use the bin. Inside its category, an occasional bin never goes in front of an everyday bin, though it can stand beside one. A category with more occasional than everyday bins goes behind the others where it can. Leave it out when you do not know.",
+                "enum": [
+                  "everyday",
+                  "occasional",
+                ],
+                "type": "string",
+              },
+              "width": {
+                "description": "Width in grid units of 42 mm, whole or half.",
+                "maximum": 50,
+                "minimum": 0.5,
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "width",
+              "depth",
+              "height",
+            ],
+            "type": "object",
+          },
+          "maxItems": 60,
+          "type": "array",
+        },
+        "categories": {
+          "description": "Category names. Bins of one category share a color and sit together in one block where it fits.",
+          "items": {
+            "maxLength": 24,
+            "minLength": 1,
+            "type": "string",
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array",
+        },
+        "drawer": {
+          "additionalProperties": false,
+          "description": "The inside size of the drawer, as measured. Give this or grid.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "height": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+            "unit",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "description": "The grid size in units, when there is no measurement. Give this or drawer.",
+          "properties": {
+            "depth": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+            "height": {
+              "description": "The drawer height in height units of 7 mm, if known.",
+              "maximum": 50,
+              "minimum": 2,
+              "type": "integer",
+            },
+            "width": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "halfGrid": {
+          "description": "With a measured drawer: true fits the grid in half units, as Half-grid mode does, where that fits tighter. A bin in half units turns it on by itself.",
+          "type": "boolean",
+        },
+        "title": {
+          "description": "The layout name.",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string",
+        },
+      },
+      "required": [
+        "bins",
+      ],
+      "type": "object",
+    },
+    "name": "plan_layout",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "description": "The bins that the plan placed.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "description": "The category's color, as a hex value.",
+                "type": "string",
+              },
+              "depth": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "layer": {
+                "description": "1 is the bottom layer.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "width": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "x": {
+                "description": "From the left edge, in grid units of 42 mm.",
+                "type": "number",
+              },
+              "y": {
+                "description": "From the front edge, in grid units of 42 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "x",
+              "y",
+              "width",
+              "depth",
+              "layer",
+              "color",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "free": {
+          "additionalProperties": false,
+          "description": "The room that the plan leaves on layer 1.",
+          "properties": {
+            "cells": {
+              "description": "The free area on layer 1, in square grid units. A half-unit plan can give a fraction.",
+              "type": "number",
+            },
+            "largest": {
+              "anyOf": [
+                {
+                  "additionalProperties": false,
+                  "properties": {
+                    "depth": {
+                      "description": "In grid units of 42 mm.",
+                      "type": "number",
+                    },
+                    "width": {
+                      "description": "In grid units of 42 mm.",
+                      "type": "number",
+                    },
+                  },
+                  "required": [
+                    "width",
+                    "depth",
+                  ],
+                  "type": "object",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "The largest free rectangle on layer 1. Null when layer 1 is full.",
+            },
+            "totalCells": {
+              "description": "The whole area of layer 1, in square grid units. One is 42 x 42 mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "cells",
+            "totalCells",
+            "largest",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In grid units of 42 mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In grid units of 42 mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "halfGrid": {
+          "description": "True when the plan uses half units.",
+          "type": "boolean",
+        },
+        "largestFirst": {
+          "description": "True when the plan places the largest bins first, not in category blocks.",
+          "type": "boolean",
+        },
+        "link": {
+          "description": "Opens the plan in the layout editor.",
+          "type": "string",
+        },
+        "splits": {
+          "description": "The groups of bins that no single block held. Empty when each group has one block.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "blocks": {
+                "description": "How many blocks hold the bins.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "category": {
+                "description": "Null when the plan names no categories.",
+                "type": [
+                  "string",
+                  "null",
+                ],
+              },
+              "layer": {
+                "description": "1 is the bottom layer.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+            },
+            "required": [
+              "category",
+              "layer",
+              "blocks",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "stashed": {
+          "description": "The bins that did not fit. They open in the stash.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+              },
+              "reason": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "label",
+              "reason",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "title": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "title",
+        "grid",
+        "bins",
+        "stashed",
+        "halfGrid",
+        "free",
+        "splits",
+        "largestFirst",
+        "link",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bed": {
+          "additionalProperties": false,
+          "description": "The print bed. Without a depth, the bed is square.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "unit",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "description": "The baseplate grid in units of 42 mm, whole or half.",
+          "properties": {
+            "depth": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+            "width": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "grid",
+        "bed",
+      ],
+      "type": "object",
+    },
+    "name": "split_plan",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bedLoads": {
+          "description": "How many times the bed is filled.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "bedMm": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "columns": {
+          "description": "How many pieces across.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "outcome": {
+          "description": "no-fit: the planner found no split whose pieces all fit the bed.",
+          "enum": [
+            "one-piece",
+            "split",
+            "no-fit",
+          ],
+          "type": "string",
+        },
+        "overBed": {
+          "description": "With no-fit: each piece that overhangs the bed, and by how much.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+              },
+              "overDepthMm": {
+                "description": "In mm.",
+                "type": "number",
+              },
+              "overWidthMm": {
+                "description": "In mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "overWidthMm",
+              "overDepthMm",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "pieces": {
+          "description": "The pieces of a split plate. Empty when it prints in one piece.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "depthUnits": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "widthUnits": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "widthUnits",
+              "depthUnits",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "plateMm": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "rows": {
+          "description": "How many pieces deep.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+      },
+      "required": [
+        "plateMm",
+        "bedMm",
+        "outcome",
+        "pieces",
+        "columns",
+        "rows",
+        "bedLoads",
+        "overBed",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "labels": {
+          "description": "What each bin holds, as a maker would label it, such as "M3 screws".",
+          "items": {
+            "maxLength": 24,
+            "minLength": 1,
+            "type": "string",
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "type": "array",
+        },
+      },
+      "required": [
+        "labels",
+      ],
+      "type": "object",
+    },
+    "name": "bin_size_for",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "sizes": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "common": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "basis": {
+                        "description": "Bins with this label, or with similar ones.",
+                        "enum": [
+                          "label",
+                          "similar",
+                        ],
+                        "type": "string",
+                      },
+                      "depth": {
+                        "description": "In grid units of 42 mm.",
+                        "type": "number",
+                      },
+                      "height": {
+                        "description": "In height units of 7 mm.",
+                        "type": "number",
+                      },
+                      "heightMm": {
+                        "description": "The height with the stacking lip, in mm.",
+                        "type": "number",
+                      },
+                      "sharePercent": {
+                        "description": "About how many of the matched bins have this size.",
+                        "type": "number",
+                      },
+                      "width": {
+                        "description": "In grid units of 42 mm.",
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "width",
+                      "depth",
+                      "height",
+                      "heightMm",
+                      "sharePercent",
+                      "basis",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "type": "null",
+                  },
+                ],
+                "description": "Null when the label has no common size.",
+              },
+              "label": {
+                "type": "string",
+              },
+            },
+            "required": [
+              "label",
+              "common",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "sizes",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "description": "How many of this bin. Default 1.",
+                "maximum": 60,
+                "minimum": 1,
+                "type": "integer",
+              },
+              "depth": {
+                "description": "Depth in grid units of 42 mm, whole or half.",
+                "maximum": 16,
+                "minimum": 0.5,
+                "type": "number",
+              },
+              "height": {
+                "description": "In height units of 7 mm.",
+                "maximum": 50,
+                "minimum": 2,
+                "type": "integer",
+              },
+              "label": {
+                "maxLength": 24,
+                "minLength": 1,
+                "type": "string",
+              },
+              "width": {
+                "description": "Width in grid units of 42 mm, whole or half.",
+                "maximum": 16,
+                "minimum": 0.5,
+                "type": "number",
+              },
+            },
+            "required": [
+              "width",
+              "depth",
+              "height",
+            ],
+            "type": "object",
+          },
+          "maxItems": 60,
+          "minItems": 1,
+          "type": "array",
+        },
+        "printer": {
+          "additionalProperties": false,
+          "description": "The printer's settings, when known. The app's defaults fill gaps.",
+          "properties": {
+            "filamentCostPerKg": {
+              "maximum": 1000,
+              "minimum": 0,
+              "type": "number",
+            },
+            "infillPercent": {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "number",
+            },
+            "layerHeightMm": {
+              "maximum": 1,
+              "minimum": 0.04,
+              "type": "number",
+            },
+            "nozzleMm": {
+              "maximum": 2,
+              "minimum": 0.1,
+              "type": "number",
+            },
+          },
+          "type": "object",
+        },
+      },
+      "required": [
+        "bins",
+      ],
+      "type": "object",
+    },
+    "name": "print_estimate",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "description": "How many of this bin.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "depth": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "gramsEach": {
+                "description": "Filament for one bin, in grams.",
+                "type": "number",
+              },
+              "height": {
+                "description": "In height units of 7 mm.",
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "minutesEach": {
+                "description": "Print time for one bin, in minutes.",
+                "type": "number",
+              },
+              "width": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "width",
+              "depth",
+              "height",
+              "count",
+              "gramsEach",
+              "minutesEach",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "total": {
+          "additionalProperties": false,
+          "properties": {
+            "bins": {
+              "description": "How many bins in all.",
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer",
+            },
+            "cost": {
+              "description": "Filament cost, in the currency of the cost per kg.",
+              "type": "number",
+            },
+            "grams": {
+              "description": "Filament for all bins, in grams.",
+              "type": "number",
+            },
+            "meters": {
+              "description": "Filament for all bins, in meters.",
+              "type": "number",
+            },
+            "minutes": {
+              "description": "Print time for all bins, each as its own print, in minutes.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "bins",
+            "grams",
+            "meters",
+            "minutes",
+            "cost",
+          ],
+          "type": "object",
+        },
+      },
+      "required": [
+        "bins",
+        "total",
+      ],
+      "type": "object",
+    },
+  },
+]
+`;

@@ -124,8 +124,9 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
     );
   }
   const free = largestFree(layout, layerOne, half ? 0.5 : 1);
+  const totalCells = layout.drawer.width * layout.drawer.depth;
   lines.push(
-    `Free on layer 1: ${units(layout.drawer.width * layout.drawer.depth - usedCells)} of ${units(layout.drawer.width * layout.drawer.depth)} grid cells${free.width > 0 ? `; the largest free area is ${units(free.width)} x ${units(free.depth)} units` : ''}.`
+    `Free on layer 1: ${units(totalCells - usedCells)} of ${units(totalCells)} grid cells${free.width > 0 ? `; the largest free area is ${units(free.width)} x ${units(free.depth)} units` : ''}.`
   );
   if (stashed.length > 0) {
     lines.push(
@@ -156,5 +157,28 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
     ...(designBins > 0 ? { designBins } : {}),
     link: url.value,
   };
-  return { isError: false, content: lines.join('\n'), plan };
+  return {
+    isError: false,
+    content: lines.join('\n'),
+    plan,
+    data: {
+      title: plan.title,
+      grid: plan.grid,
+      bins: [...plan.bins],
+      stashed: [...plan.stashed],
+      halfGrid: half,
+      free: {
+        cells: totalCells - usedCells,
+        totalCells,
+        largest: free.width > 0 ? free : null,
+      },
+      splits: splits.map((split) => ({
+        category: input.categories === undefined ? null : split.category,
+        layer: split.layer,
+        blocks: split.blocks,
+      })),
+      largestFirst: built.value.arrangement === 'largest-first',
+      link: plan.link,
+    },
+  };
 }

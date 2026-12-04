@@ -54,6 +54,12 @@ describe('runPlanLayout', () => {
     expect(result.content).toContain(
       'Free on layer 1: 1 of 16 grid cells; the largest free area is 1 x 1 units.'
     );
+    expect(result.data?.splits).toEqual([{ category: 'Cubes', layer: 1, blocks: 2 }]);
+    expect(result.data?.free).toEqual({
+      cells: 1,
+      totalCells: 16,
+      largest: { width: 1, depth: 1 },
+    });
     const unnamed = runPlanLayout(
       planInput.parse({
         grid: { width: 4, depth: 4 },
@@ -67,6 +73,8 @@ describe('runPlanLayout', () => {
     expect(unnamed.content).toMatch(
       /No single block held all the bins, so the plan splits them: layer 1 in \d blocks\./
     );
+    expect(unnamed.data?.splits).toHaveLength(1);
+    expect(unnamed.data?.splits[0]).toMatchObject({ category: null, layer: 1 });
   });
 
   it('counts the bins that name a design, which the plan opens linked where it can', () => {

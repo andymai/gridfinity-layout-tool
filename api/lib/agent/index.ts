@@ -24,7 +24,9 @@ export {
   READER_TOOL_NAMES,
   askCommand,
   checkRules,
+  binSizeForData,
   binSizeForInput,
+  drawerFitData,
   drawerFitInput,
   formatMyDesigns,
   formatMyLayouts,
@@ -43,8 +45,10 @@ export {
   myDesignsData,
   myLayoutsData,
   mySettingsData,
+  planLayoutData,
   planLayoutInput,
   publicPlanLayoutInput,
+  printEstimateData,
   printEstimateInput,
   proposeBaseplateChangesData,
   proposeBaseplateChangesInput,
@@ -68,6 +72,7 @@ export {
   runPlanLayout,
   runPrintEstimate,
   runSplitPlan,
+  splitPlanData,
   splitPlanInput,
 } from './_generated/server.js';
 export type {
