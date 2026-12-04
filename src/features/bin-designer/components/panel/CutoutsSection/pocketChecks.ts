@@ -22,6 +22,7 @@ import {
 } from '@/shared/utils/cutoutDepth';
 import { effectiveSplit } from '@/shared/utils/cutoutSplit';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { cutoutOutlineRing, trapezoidRing } from '@/shared/utils/cutoutOutline';
 import { cavityCornerRadiusMm } from '@/shared/utils/insideWallObstacles';
 import { lipInnerReachMm } from '@/shared/utils/lipNotchPlan';
@@ -32,7 +33,7 @@ import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import { placedMeshRings } from './meshOpeningRings';
 import { isCutoutOffBoard, type CutoutBoard } from './offBoardCutouts';
 import { placedCopies, type PlacedCopy } from './placedCopies';
-import { boxGap, boxOf, nested, ringsGap, pointInRing, type Box, type Pt } from './ringDistance';
+import { boxGap, boxOf, enclosed, ringsGap, pointInRing, type Box, type Pt } from './ringDistance';
 
 /** Three 0.4 mm perimeters: less than this between two cuts prints weak. */
 export const MIN_MATERIAL_MM = 1.2;
@@ -237,7 +238,10 @@ function checkPairs(pockets: readonly Placed[], book: IssueBook): void {
       const b = pockets[j];
       if (a.unit === b.unit || boxGap(a.box, b.box) >= MIN_MATERIAL_MM + a.pad + b.pad) continue;
       // Crossing edges meet inside each other's box, so no reach is needed.
-      if (ringsGap(a.drawn, a.drawnBox, b.drawn, b.drawnBox, 0) === 0 || nested(a.drawn, b.drawn)) {
+      if (
+        ringsGap(a.drawn, a.drawnBox, b.drawn, b.drawnBox, 0) === 0 ||
+        enclosed(a.drawn, b.drawn)
+      ) {
         overlapping.add(pairKey(a.unit, b.unit));
       } else {
         near.push([a, b]);
@@ -249,7 +253,7 @@ function checkPairs(pockets: readonly Placed[], book: IssueBook): void {
     const ids = a.owner === b.owner ? [a.owner] : [a.owner, b.owner].sort();
     // A cut that swallows the other whole is a merge, however far apart
     // their outlines run.
-    if (nested(a.rings, b.rings)) {
+    if (enclosed(a.rings, b.rings)) {
       book.note('merge', ids, [a.cutout.id, b.cutout.id], 0);
       continue;
     }
@@ -397,7 +401,7 @@ function checkWalls(
   board: CutoutBoard,
   book: IssueBook
 ): void {
-  if (!board.mask) checkBoxWalls(pockets, params, board, book);
+  if (!isPartialMask(board.mask)) checkBoxWalls(pockets, params, board, book);
 }
 
 function floorFix(c: Cutout, floor: number): Partial<Cutout> {
@@ -462,7 +466,10 @@ export function drawnOverlaps(
       const a = pockets[i];
       const b = pockets[j];
       if (a.unit === b.unit || boxGap(a.drawnBox, b.drawnBox) > 0) continue;
-      if (ringsGap(a.drawn, a.drawnBox, b.drawn, b.drawnBox, 0) === 0 || nested(a.drawn, b.drawn)) {
+      if (
+        ringsGap(a.drawn, a.drawnBox, b.drawn, b.drawnBox, 0) === 0 ||
+        enclosed(a.drawn, b.drawn)
+      ) {
         const ids = a.owner === b.owner ? [a.owner] : [a.owner, b.owner].sort();
         const copies = [a.cutout.id, b.cutout.id].sort().join('|');
         pairs.set(copies, { ids, copies });
