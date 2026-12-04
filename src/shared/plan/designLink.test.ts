@@ -37,6 +37,11 @@ describe('design link', () => {
     expect(error.chars).toBeGreaterThan(DESIGN_LINK_MAX_CHARS);
   });
 
+  it('refuses text that deflates small but is past what a link may inflate to', () => {
+    const repeated = encodeDesignLink({ name: 'Big', params: { note: 'a'.repeat(300_000) } });
+    expect(expectErr(repeated).kind).toBe('too-large');
+  });
+
   it('refuses a damaged link and a link from a newer app', async () => {
     expect(expectErr(await decodeDesignLink('nonsense'))).toEqual({ kind: 'malformed' });
     expect(expectErr(await decodeDesignLink('v1.AAAA'))).toEqual({ kind: 'malformed' });

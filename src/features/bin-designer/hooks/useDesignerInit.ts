@@ -146,7 +146,8 @@ export function useDesignerInit(): DesignerInit {
         // First load - try to restore previous session or create new
         const result = await initializeDesigner();
         if (isOk(result)) {
-          openDesign(result.value);
+          // A design that opened during a slow load, such as one from a link, stays.
+          if (useDesignerStore.getState().currentDesignId === null) openDesign(result.value);
         } else if (getActiveDesignId() !== null) {
           // initializeDesigner clears the ID only when the design can never
           // open, so an ID that is still set names a design that did not open.

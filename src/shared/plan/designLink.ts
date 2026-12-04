@@ -1,11 +1,10 @@
 import { deflateSync, strToU8 } from 'fflate';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { canInflate, fromBase64Url, inflateRaw, toBase64Url } from './planLink';
+import { MAX_INFLATED_BYTES, canInflate, fromBase64Url, inflateRaw, toBase64Url } from './planLink';
 
 /** The newest link version that this app reads. */
 export const DESIGN_LINK_VERSION = 1;
-/** A default design is under 2,000 characters; pockets with long outlines add the rest. */
 export const DESIGN_LINK_MAX_CHARS = 8192;
 export const DESIGN_HASH_PREFIX = '#design=';
 
@@ -36,8 +35,11 @@ export function encodeDesignLink(design: LinkedDesign): Result<string, DesignToo
     name: design.name,
     params: design.params,
   };
-  const encoded = `v${DESIGN_LINK_VERSION}.${toBase64Url(deflateSync(strToU8(JSON.stringify(file))))}`;
-  return encoded.length > DESIGN_LINK_MAX_CHARS
+  const bytes = strToU8(JSON.stringify(file));
+  const encoded = `v${DESIGN_LINK_VERSION}.${toBase64Url(deflateSync(bytes))}`;
+  // Text that repeats can deflate under the character limit and still pass
+  // what the decoder agrees to inflate.
+  return encoded.length > DESIGN_LINK_MAX_CHARS || bytes.byteLength > MAX_INFLATED_BYTES
     ? err({ kind: 'too-large', chars: encoded.length })
     : ok(encoded);
 }

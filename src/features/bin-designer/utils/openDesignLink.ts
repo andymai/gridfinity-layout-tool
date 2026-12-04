@@ -6,6 +6,8 @@ import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/D
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
+import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
+import { isMeshAssetRef } from '@/shared/generation/meshAsset';
 import { decodeDesignLink } from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
 import { parseDesignJSON } from './designJson';
@@ -29,6 +31,21 @@ function inDesignerRange(params: BinParams): boolean {
     within(params.gridUnitMmY, GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX) &&
     within(params.heightUnitMm, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX)
   );
+}
+
+// A link leaves standard feet, as a design file does, and it cannot carry a
+// reference into the mesh store of the device that wrote it.
+function linkedDesign(json: string, t: TFunction): { name: string; params: BinParams } | null {
+  try {
+    const { design } = parseDesignJSON(json, t);
+    if (!design) return null;
+    const params = withoutLowProfileBase(design.params);
+    const meshRef = Object.values(params.meshAssets ?? {}).some(isMeshAssetRef);
+    return inDesignerRange(params) && !meshRef ? { name: design.name, params } : null;
+  } catch {
+    // The migration can throw on a value whose kind the structure check does not see.
+    return null;
+  }
 }
 
 // The startup load opens the remembered design a moment after the page mounts.
@@ -56,32 +73,42 @@ function toast(message: string, type: 'success' | 'error'): void {
  * Opens the design in a `#design=` link as a new saved design, with the checks
  * of a file import. The design that was open stays as it is. The link leaves
  * the address either way, so a reload does not make the design a second time.
+ * When `isCurrent` turns false, the designer closed or took a newer link, so
+ * the rest of the work changes neither the editor nor the address.
  */
-export async function openDesignLink(value: string, t: TFunction): Promise<void> {
+export async function openDesignLink(
+  value: string,
+  t: TFunction,
+  isCurrent: () => boolean = () => true
+): Promise<void> {
   const leave = (id: string | null): void => {
     window.history.replaceState({ designId: id }, '', buildDesignerUrl(id));
     dispatchSyntheticPopstate();
   };
   const decoded = await decodeDesignLink(value);
-  const parsed = isOk(decoded) ? parseDesignJSON(decoded.value, t) : null;
+  const design = isOk(decoded) ? linkedDesign(decoded.value, t) : null;
   await designerReady();
+  if (!isCurrent()) return;
   const open = useDesignerStore.getState().currentDesignId;
-  if (!parsed?.design || !inDesignerRange(parsed.design.params)) {
+  if (design === null) {
     leave(open);
     toast(t('binDesigner.invalidDesignFile'), 'error');
     return;
   }
-  if (!(await settleDesignSaves())) {
+  const settled = await settleDesignSaves();
+  if (!isCurrent()) return;
+  if (!settled) {
     leave(open);
     toast(t('header.saveFailed'), 'error');
     return;
   }
   const saved = await saveDesign({
-    name: parsed.design.name.trim().slice(0, NAME_MAX_CHARS) || 'Untitled Bin',
-    params: parsed.design.params,
+    name: design.name.trim().slice(0, NAME_MAX_CHARS) || 'Untitled Bin',
+    params: design.params,
     thumbnail: null,
     exportFileNameConfig: null,
   });
+  if (!isCurrent()) return;
   if (!isOk(saved)) {
     leave(open);
     toast(t('header.saveFailed'), 'error');

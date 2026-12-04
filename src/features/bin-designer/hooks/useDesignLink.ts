@@ -1,20 +1,45 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import { createLogger } from '@/core/logger';
 import { useTranslation } from '@/i18n';
+import { useLatestRef } from '@/shared/hooks/useLatestRef';
 import { DESIGN_HASH_PREFIX } from '@/shared/plan/designLink';
 
-/** Opens a `#design=` link, which an agent tool or a maker wrote, one time. */
+const logger = createLogger('DesignLink');
+
+/**
+ * Opens a `#design=` link, which an agent tool or a maker wrote: at mount, and
+ * when the address gets one while the designer is open. A link that is still
+ * opening when the page closes, or when a newer link arrives, changes nothing more.
+ */
 export function useDesignLink(): void {
-  const handled = useRef(false);
-  const t = useTranslation();
+  const t = useLatestRef(useTranslation());
 
   useEffect(() => {
-    if (handled.current) return;
-    handled.current = true;
-    const { hash } = window.location;
-    if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
-    // Loaded on demand: design links are rare, and the designer's first paint stays small.
-    void import('../utils/openDesignLink').then(({ openDesignLink }) =>
-      openDesignLink(hash.slice(DESIGN_HASH_PREFIX.length), t)
-    );
+    let live = true;
+    let latest = 0;
+    const open = (): void => {
+      const { hash } = window.location;
+      if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
+      latest += 1;
+      const mine = latest;
+      // Loaded on demand: design links are rare, and the designer's first paint stays small.
+      void import('../utils/openDesignLink')
+        .then(({ openDesignLink }) =>
+          openDesignLink(
+            hash.slice(DESIGN_HASH_PREFIX.length),
+            t.current,
+            () => live && mine === latest
+          )
+        )
+        .catch((error: unknown) => {
+          logger.warn('Design link did not open', { error: String(error) });
+        });
+    };
+    open();
+    window.addEventListener('hashchange', open);
+    return () => {
+      live = false;
+      window.removeEventListener('hashchange', open);
+    };
   }, [t]);
 }

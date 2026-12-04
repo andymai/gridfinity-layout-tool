@@ -61,6 +61,26 @@ describe('useDesignerInit', () => {
     expect(DesignerStorage.setActiveDesignId).toHaveBeenCalledWith('init-design-123');
   });
 
+  it('keeps a design that opens while the first load is slow', async () => {
+    let finishLoad: (
+      value: Awaited<ReturnType<typeof DesignerStorage.initializeDesigner>>
+    ) => void = () => undefined;
+    vi.mocked(DesignerStorage.initializeDesigner).mockReturnValue(
+      new Promise((resolve) => {
+        finishLoad = resolve;
+      })
+    );
+    renderHook(() => useDesignerInit());
+    await waitFor(() => expect(DesignerStorage.initializeDesigner).toHaveBeenCalled());
+
+    const linked: SavedDesign = { ...mockDesign, id: designId('linked-design'), name: 'Linked' };
+    act(() => useDesignerStore.getState().loadDesign(linked));
+    await act(async () => finishLoad(ok(mockDesign)));
+
+    expect(useDesignerStore.getState().currentDesignId).toBe('linked-design');
+    expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalledWith('init-design-123');
+  });
+
   it('should not initialize when currentDesignId is already set', async () => {
     useDesignerStore.setState({ currentDesignId: 'existing-design' });
 

@@ -7,7 +7,7 @@ import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorag
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { _resetDesignSaveGate } from '@/features/bin-designer/hooks/designSaveGate';
 import { encodeDesignLink } from '@/shared/plan/designLink';
-import { expectOk } from '@/test/testUtils';
+import { expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { openDesignLink } from './openDesignLink';
 
@@ -21,6 +21,7 @@ const toasts = (): string[] => useToastStore.getState().toasts.map((toast) => to
 describe('openDesignLink', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetAllStores();
     _resetDesignSaveGate();
     useToastStore.setState({ toasts: [] });
     useDesignerStore.setState({ currentDesignId: 'open' });
@@ -61,7 +62,9 @@ describe('openDesignLink', () => {
   it('waits for the startup load before it opens the link', async () => {
     useDesignerStore.setState({ currentDesignId: null });
     const opening = openDesignLink(link(), t);
-    await vi.waitFor(() => expect(DesignerStorage.saveDesign).not.toHaveBeenCalled());
+    // Past the decode, so the opener stands at its wait.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
     useDesignerStore.setState({ currentDesignId: 'remembered' });
     await opening;
     expect(DesignerStorage.saveDesign).toHaveBeenCalledTimes(1);
@@ -73,6 +76,34 @@ describe('openDesignLink', () => {
     ['a link from a newer app', 'v2.AAAA'],
     ['settings that a file import refuses', link({ width: -1 })],
     ['a size past what the designer makes', link({ ...DEFAULT_BIN_PARAMS, width: 400 })],
+    ['settings that the migration throws on', link({ ...DEFAULT_BIN_PARAMS, cutouts: {} })],
+    [
+      'a mesh that only another device holds',
+      link({
+        ...DEFAULT_BIN_PARAMS,
+        cutouts: [
+          {
+            id: 'c1',
+            shape: 'mesh',
+            meshId: 'tool',
+            x: 5,
+            y: 5,
+            width: 30,
+            depth: 30,
+            cutDepth: 10,
+          },
+        ],
+        meshAssets: {
+          tool: {
+            name: 'Tool',
+            hash: 'abc',
+            triangleCount: 12,
+            sizeMm: { x: 30, y: 30, z: 10 },
+            bytes: 684,
+          },
+        },
+      }),
+    ],
     ['a grid unit past what the app takes', link({ ...DEFAULT_BIN_PARAMS, gridUnitMm: 5000 })],
   ])('keeps the open design for %s', async (_name, value) => {
     await openDesignLink(value, t);
@@ -81,6 +112,34 @@ describe('openDesignLink', () => {
     expect(window.location.search).toBe('?id=open');
     expect(window.location.hash).toBe('');
     expect(toasts()).toEqual(['binDesigner.invalidDesignFile']);
+  });
+
+  it('opens a low-profile design with standard feet, as a design file does', async () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, lowProfile: true };
+    await openDesignLink(link({ ...DEFAULT_BIN_PARAMS, base }), t);
+    const [saved] = vi.mocked(DesignerStorage.saveDesign).mock.calls[0];
+    expect(saved.params?.base).not.toHaveProperty('lowProfile');
+  });
+
+  it('changes nothing when the designer closed before the save', async () => {
+    await openDesignLink(link(), t, () => false);
+    expect(DesignerStorage.saveDesign).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#design=x');
+    expect(toasts()).toEqual([]);
+  });
+
+  it('keeps the editor and the address when the designer closes during the save', async () => {
+    let current = true;
+    vi.mocked(DesignerStorage.saveDesign).mockImplementation((design) => {
+      current = false;
+      return Promise.resolve(ok({ ...design, id: designId('made'), createdAt: '', updatedAt: '' }));
+    });
+    await openDesignLink(link(), t, () => current);
+    expect(DesignerStorage.saveDesign).toHaveBeenCalledTimes(1);
+    expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe('#design=x');
+    expect(toasts()).toEqual([]);
   });
 
   it('keeps the open design when the save fails', async () => {
