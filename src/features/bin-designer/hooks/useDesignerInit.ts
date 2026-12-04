@@ -20,6 +20,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { designId } from '@/core/types';
 import { isOk } from '@/core/result';
 import {
   initializeDesigner,
@@ -146,8 +147,11 @@ export function useDesignerInit(): DesignerInit {
         // First load - try to restore previous session or create new
         const result = await initializeDesigner();
         if (isOk(result)) {
-          // A design that opened during a slow load, such as one from a link, stays.
-          if (useDesignerStore.getState().currentDesignId === null) openDesign(result.value);
+          // A design that opened during a slow load, such as one from a link, stays,
+          // and stays the remembered one: the load can have named another.
+          const opened = useDesignerStore.getState().currentDesignId;
+          if (opened === null) openDesign(result.value);
+          else setActiveDesignId(designId(opened));
         } else if (getActiveDesignId() !== null) {
           // initializeDesigner clears the ID only when the design can never
           // open, so an ID that is still set names a design that did not open.

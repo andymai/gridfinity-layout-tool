@@ -27,6 +27,7 @@ describe('useDesignLink', () => {
     window.history.replaceState({}, '', '/designer#design=v1.abc');
     const { rerender } = renderHook(() => useDesignLink());
     rerender();
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalled());
     await settle();
     expect(openDesignLink).toHaveBeenCalledTimes(1);
     expect(vi.mocked(openDesignLink).mock.calls[0][0]).toBe('v1.abc');
@@ -43,15 +44,14 @@ describe('useDesignLink', () => {
     window.history.replaceState({}, '', '/designer?id=one');
     renderHook(() => useDesignLink());
     arrive('/designer#design=v1.later');
-    await settle();
-    expect(openDesignLink).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
     expect(vi.mocked(openDesignLink).mock.calls[0][0]).toBe('v1.later');
   });
 
   it('tells a link that it is stale when the designer closes', async () => {
     window.history.replaceState({}, '', '/designer#design=v1.abc');
     const { unmount } = renderHook(() => useDesignLink());
-    await settle();
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
     expect(isCurrent(0)).toBe(true);
     unmount();
     expect(isCurrent(0)).toBe(false);
@@ -64,17 +64,24 @@ describe('useDesignLink', () => {
     window.history.replaceState({}, '', '/designer#design=v1.first');
     renderHook(() => useDesignLink());
     arrive('/designer#design=v1.second');
-    await settle();
-    expect(openDesignLink).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(2));
     expect(isCurrent(0)).toBe(false);
     expect(isCurrent(1)).toBe(true);
+  });
+
+  it('tells a link that it is stale when the hash moves to something else', async () => {
+    window.history.replaceState({}, '', '/designer#design=v1.abc');
+    renderHook(() => useDesignLink());
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
+    arrive('/designer?id=one#other');
+    expect(isCurrent(0)).toBe(false);
   });
 
   it('keeps a failed open from an unhandled rejection', async () => {
     vi.mocked(openDesignLink).mockRejectedValueOnce(new Error('no chunk'));
     window.history.replaceState({}, '', '/designer#design=v1.abc');
     renderHook(() => useDesignLink());
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
     await settle();
-    expect(openDesignLink).toHaveBeenCalledTimes(1);
   });
 });

@@ -138,7 +138,9 @@ describe('openDesignLink', () => {
     expect(DesignerStorage.saveDesign).toHaveBeenCalledTimes(1);
     expect(useDesignerStore.getState().currentDesignId).toBe('open');
     expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalled();
-    expect(window.location.hash).toBe('#design=x');
+    // The link left before the save, so a visit to this address saves no copy.
+    expect(window.location.search).toBe('?id=open');
+    expect(window.location.hash).toBe('');
     expect(toasts()).toEqual([]);
   });
 
@@ -148,6 +150,8 @@ describe('openDesignLink', () => {
     );
     await openDesignLink(link(), t);
     expect(useDesignerStore.getState().currentDesignId).toBe('open');
+    expect(window.location.search).toBe('?id=open');
+    expect(window.location.hash).toBe('');
     expect(toasts()).toEqual(['header.saveFailed']);
   });
 });

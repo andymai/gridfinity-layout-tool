@@ -73,7 +73,7 @@ function toast(message: string, type: 'success' | 'error'): void {
  * Opens the design in a `#design=` link as a new saved design, with the checks
  * of a file import. The design that was open stays as it is. The link leaves
  * the address either way, so a reload does not make the design a second time.
- * When `isCurrent` turns false, the designer closed or took a newer link, so
+ * When `isCurrent` turns false, the designer closed or the address changed, so
  * the rest of the work changes neither the editor nor the address.
  */
 export async function openDesignLink(
@@ -102,6 +102,9 @@ export async function openDesignLink(
     toast(t('header.saveFailed'), 'error');
     return;
   }
+  // The link leaves before the save starts. A designer that closes during the
+  // save then has no link left in its address to save a second time.
+  leave(open);
   const saved = await saveDesign({
     name: design.name.trim().slice(0, NAME_MAX_CHARS) || 'Untitled Bin',
     params: design.params,
@@ -110,7 +113,6 @@ export async function openDesignLink(
   });
   if (!isCurrent()) return;
   if (!isOk(saved)) {
-    leave(open);
     toast(t('header.saveFailed'), 'error');
     return;
   }

@@ -9,7 +9,7 @@ const logger = createLogger('DesignLink');
 /**
  * Opens a `#design=` link, which an agent tool or a maker wrote: at mount, and
  * when the address gets one while the designer is open. A link that is still
- * opening when the page closes, or when a newer link arrives, changes nothing more.
+ * opening when the page closes, or when the hash changes again, changes nothing more.
  */
 export function useDesignLink(): void {
   const t = useLatestRef(useTranslation());
@@ -19,9 +19,10 @@ export function useDesignLink(): void {
     let latest = 0;
     const open = (): void => {
       const { hash } = window.location;
-      if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
+      // Counted for any address, so a link in work goes stale when the hash moves on.
       latest += 1;
       const mine = latest;
+      if (!hash.startsWith(DESIGN_HASH_PREFIX)) return;
       // Loaded on demand: design links are rare, and the designer's first paint stays small.
       void import('../utils/openDesignLink')
         .then(({ openDesignLink }) =>

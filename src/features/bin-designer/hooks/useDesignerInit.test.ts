@@ -79,6 +79,7 @@ describe('useDesignerInit', () => {
 
     expect(useDesignerStore.getState().currentDesignId).toBe('linked-design');
     expect(DesignerStorage.setActiveDesignId).not.toHaveBeenCalledWith('init-design-123');
+    expect(DesignerStorage.setActiveDesignId).toHaveBeenLastCalledWith('linked-design');
   });
 
   it('should not initialize when currentDesignId is already set', async () => {
