@@ -74,4 +74,41 @@ export function registerPrompts(server: McpServer): void {
         ].join('\n')
       )
   );
+
+  server.registerPrompt(
+    'design_a_bin',
+    {
+      title: 'Design a bin',
+      description:
+        'Design one custom Gridfinity bin for the things that it holds, and get a link that opens it in the bin designer.',
+      argsSchema: z.object({
+        holds: z
+          .string()
+          .trim()
+          .min(1)
+          .max(1000)
+          .describe('What the bin holds, with sizes where you know them.'),
+        size: z
+          .string()
+          .trim()
+          .max(100)
+          .optional()
+          .describe('The size that the bin must have, such as "3 x 2 units, 4 units tall".'),
+      }),
+    },
+    ({ holds, size }) =>
+      user(
+        [
+          `Design a Gridfinity bin for these things: ${holds}.`,
+          size
+            ? `The bin must be this size: ${size}.`
+            : 'Ask me for the size of the things when you need it to choose the bin size.',
+          'Use the Gridfinity Layout Tool tools:',
+          '1. bin_size_for, for the size that makers often give such things. Check it against the things.',
+          '2. design_bin, with a name and the settings: the width, depth and height first, then compartments, a label or a scoop where they help.',
+          '3. When design_bin refuses a setting, read the reason, correct the setting and call it again.',
+          'Then tell me the size in mm and what you set, and give me the link from design_bin.',
+        ].join('\n')
+      )
+  );
 }

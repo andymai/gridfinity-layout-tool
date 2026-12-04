@@ -120,3 +120,6 @@ export type {
   PrintEstimateData,
   SplitPlanData,
 } from './contract/results';
+export { designBinData, designBinInput } from './contract/designBin';
+export type { DesignBinData, DesignBinInput } from './contract/designBin';
+export { runDesignBin } from './tools/designBin';

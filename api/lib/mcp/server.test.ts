@@ -171,6 +171,65 @@ describe('createMcpServer', () => {
     await client.close();
   });
 
+  it('designs a bin, and changes it again through its link', async () => {
+    const client = await connect();
+    const first = await client.callTool({
+      name: 'design_bin',
+      arguments: {
+        name: 'Screw tray',
+        set: [
+          { path: 'width', value: 3 },
+          { path: 'height', value: 4 },
+          { path: 'compartments.cols', value: 3 },
+          { path: 'compartments.rows', value: 2 },
+          { path: 'label.enabled', value: true },
+          { path: 'scoop.enabled', value: true },
+          { path: 'base.stackingLip', value: false },
+        ],
+      },
+    });
+    expect(first.isError).toBeFalsy();
+    const data = first.structuredContent as {
+      link: string;
+      size: Record<string, number>;
+      settings: { label: { enabled: boolean }; base: { stackingLip: boolean } };
+    };
+    expect(data.size).toMatchObject({
+      width: 3,
+      depth: 2,
+      height: 4,
+      widthMm: 126,
+      heightMm: 28,
+    });
+    expect(data.settings.label.enabled).toBe(true);
+    expect(data.settings.base.stackingLip).toBe(false);
+    expect(data.link).toMatch(/^https:\/\/example\.test\/designer#design=v1\./);
+    const link = (first.content as { type: string; uri?: string }[]).find(
+      (part) => part.type === 'resource_link'
+    );
+    expect(link?.uri).toBe(data.link);
+
+    const second = await client.callTool({
+      name: 'design_bin',
+      arguments: { name: 'Tall tray', set: [{ path: 'height', value: 6 }], base: data.link },
+    });
+    expect(second.structuredContent).toMatchObject({
+      name: 'Tall tray',
+      size: { width: 3, height: 6 },
+      changes: [{ path: 'height', from: 4, to: 6 }],
+    });
+
+    const bad = await client.callTool({
+      name: 'design_bin',
+      arguments: { name: 'Bad', set: [{ path: 'base.magnets', value: true }] },
+    });
+    await client.close();
+    expect(bad.isError).toBe(true);
+    expect(bad.structuredContent).toBeUndefined();
+    expect(JSON.stringify(bad.content)).toContain('base.magnets');
+    expect(JSON.stringify(bad.content)).toContain('The settings of base are: style, ');
+  });
+
   it('returns a refusal as text with no structured content', async () => {
     const client = await connect();
     const result = await client.callTool({

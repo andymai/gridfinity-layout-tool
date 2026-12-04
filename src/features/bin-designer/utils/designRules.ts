@@ -22,6 +22,7 @@ import { cutoutWallHeightMm, maxCutoutTopOffsetMm } from '@/features/bin-designe
 import { BIN_SCHEMA_KEYS } from '@/shared/schema/binSchemaKeys';
 import { validateMask } from '@/shared/utils/cellMask';
 import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
+import { HEIGHT_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN } from './linkedParams';
 
 type Settings = Record<string, unknown>;
 type Problem = { readonly path: string | null; readonly reason: string } | null;
@@ -103,7 +104,8 @@ const {
 const RANGES: readonly (readonly [string, number, number, 'mm' | 'whole'])[] = [
   // The layout store's clamps, which the designer's controls share, not the sidebar's narrower range.
   ['gridUnitMm', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX, 'mm'],
-  ['heightUnitMm', 1, 50, 'mm'],
+  ['gridUnitMmY', GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX, 'mm'],
+  ['heightUnitMm', HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX, 'mm'],
   ['slotConfig.x.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
   ['slotConfig.y.pitch', MIN_SLOT_PITCH, MAX_SLOT_PITCH, 'mm'],
   ['handles.count', MIN_HANDLE_COUNT, MAX_HANDLE_COUNT, 'whole'],

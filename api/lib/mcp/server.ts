@@ -2,6 +2,8 @@ import { McpServer } from '@modelcontextprotocol/server';
 import {
   binSizeForData,
   binSizeForInput,
+  designBinData,
+  designBinInput,
   drawerFitData,
   drawerFitInput,
   planLayoutData,
@@ -9,6 +11,7 @@ import {
   printEstimateInput,
   publicPlanLayoutInput,
   runBinSizeFor,
+  runDesignBin,
   runDrawerFit,
   runPlanLayout,
   runPrintEstimate,
@@ -28,6 +31,7 @@ export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'split_plan',
   'bin_size_for',
   'print_estimate',
+  'design_bin',
   'docs_search',
   'docs_read',
 ]);
@@ -45,7 +49,7 @@ const COMPUTE = {
 const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
 
 export const SERVER_INSTRUCTIONS =
-  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
+  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
 
 // A drawer link opens whole units only, so a drawer under one grid unit opens
 // through a plan instead.
@@ -171,6 +175,35 @@ export function createMcpServer(
       annotations: COMPUTE,
     },
     (input) => asResult(runPrintEstimate(input))
+  );
+
+  server.registerTool(
+    'design_bin',
+    {
+      title: 'Design a bin',
+      description:
+        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, so read it for the other names, or read the bin design JSON Schema resource. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Returns the size in mm, the settings that moved, the full settings, and a link that opens the design in the bin designer as a new design.",
+      inputSchema: designBinInput,
+      outputSchema: designBinData,
+      annotations: COMPUTE,
+    },
+    async (input) => {
+      const run = await runDesignBin(input, context);
+      if (run.isError || run.data === undefined) return refusal(run);
+      return {
+        content: [
+          text(run.content),
+          {
+            type: 'resource_link' as const,
+            uri: run.data.link,
+            name: run.data.name,
+            title: `Open “${run.data.name}” in the Gridfinity Layout Tool`,
+            mimeType: 'text/html',
+          },
+        ],
+        structuredContent: run.data,
+      };
+    }
   );
 
   registerDocs(server, origin, docs);

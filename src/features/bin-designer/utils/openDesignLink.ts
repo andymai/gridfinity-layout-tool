@@ -1,4 +1,3 @@
-import { CONSTRAINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
 import type { TFunction } from '@/i18n';
@@ -6,42 +5,19 @@ import { saveDesign, setActiveDesignId } from '@/features/bin-designer/storage/D
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
-import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
-import { isMeshAssetRef } from '@/shared/generation/meshAsset';
 import { decodeDesignLink } from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
 import { parseDesignJSON } from './designJson';
-import { validateBinParams } from './validation';
+import { linkedParams } from './linkedParams';
 
 const READY_TIMEOUT_MS = 5000;
 const NAME_MAX_CHARS = 64;
 
-const within = (value: number | undefined, min: number, max: number): boolean =>
-  value === undefined || (Number.isFinite(value) && value >= min && value <= max);
-
-// A link is input from anyone, and the design it makes is saved and reopens
-// on each visit. A file import checks structure only, so a link also takes
-// the designer's own ranges: a size that the controls cannot set never saves.
-function inDesignerRange(params: BinParams): boolean {
-  const { GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX } =
-    CONSTRAINTS;
-  return (
-    isOk(validateBinParams(params)) &&
-    within(params.gridUnitMm, GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX) &&
-    within(params.gridUnitMmY, GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX) &&
-    within(params.heightUnitMm, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX)
-  );
-}
-
-// A link leaves standard feet, as a design file does, and it cannot carry a
-// reference into the mesh store of the device that wrote it.
 function linkedDesign(json: string, t: TFunction): { name: string; params: BinParams } | null {
   try {
     const { design } = parseDesignJSON(json, t);
-    if (!design) return null;
-    const params = withoutLowProfileBase(design.params);
-    const meshRef = Object.values(params.meshAssets ?? {}).some(isMeshAssetRef);
-    return inDesignerRange(params) && !meshRef ? { name: design.name, params } : null;
+    const params = design ? linkedParams(design.params) : null;
+    return design && params ? { name: design.name, params } : null;
   } catch {
     // The migration can throw on a value whose kind the structure check does not see.
     return null;

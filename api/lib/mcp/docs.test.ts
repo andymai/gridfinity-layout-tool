@@ -144,7 +144,11 @@ describe('prompts', () => {
     const client = await connect();
     const { prompts } = await client.listPrompts();
     await client.close();
-    expect(prompts.map((prompt) => prompt.name)).toEqual(['plan_drawer', 'split_baseplate']);
+    expect(prompts.map((prompt) => prompt.name)).toEqual([
+      'plan_drawer',
+      'split_baseplate',
+      'design_a_bin',
+    ]);
     for (const prompt of prompts) expect(prompt.title, prompt.name).toBeTruthy();
   });
 
@@ -181,7 +185,18 @@ describe('prompts', () => {
     for (const part of ['9 x 7', '256 mm', 'split_plan', 'docs_search']) {
       expect(splitSaid, part).toContain(part);
     }
-    const said = planSaid + splitSaid;
+    const design = await connect().then(async (other) => {
+      const prompt = await other.getPrompt({
+        name: 'design_a_bin',
+        arguments: { holds: 'M3 screws, 5 lengths' },
+      });
+      await other.close();
+      return JSON.stringify(prompt.messages);
+    });
+    for (const part of ['M3 screws, 5 lengths', 'Ask me for the size', 'design_bin']) {
+      expect(design, part).toContain(part);
+    }
+    const said = planSaid + splitSaid + design;
     for (const word of said.match(/\b[a-z]+_[a-z_]+\b/g) ?? []) expect(names, word).toContain(word);
   });
 });
