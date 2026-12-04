@@ -1,0 +1,21 @@
+services/trace/modal_app.py
+  s_bc85724adbd064::t_36008a69b6c061 51
+services/trace/pyproject.toml
+  s_bc85724adbd064::t_289fcdfb5ac521 23-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "16783f519568fdd43c00a6d46aab4a58591864da",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
