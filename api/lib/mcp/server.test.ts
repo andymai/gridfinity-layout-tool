@@ -68,6 +68,80 @@ describe('createMcpServer', () => {
     }
   });
 
+  // The schemas are the public contract of the tools: a change here reaches
+  // every client, so it shows up in review.
+  it('keeps the input and output schema of each tool', async () => {
+    const schemas = (await listTools()).map(({ name, inputSchema, outputSchema }) => ({
+      name,
+      inputSchema,
+      outputSchema,
+    }));
+    expect(schemas).toMatchSnapshot();
+  });
+
+  it('gives every number in a result its unit, on itself or its parent', async () => {
+    const tools = await listTools();
+    for (const tool of tools) expect(tool.outputSchema?.type, tool.name).toBe('object');
+    const bare = tools.flatMap((tool) =>
+      bareNumbers(tool.outputSchema as SchemaNode, tool.name, false)
+    );
+    expect(bare).toEqual([]);
+  });
+
+  it('returns each result as text and as structured content that agree', async () => {
+    const client = await connect();
+    const split = await client.callTool({
+      name: 'split_plan',
+      arguments: { grid: { width: 6, depth: 5 }, bed: { width: 18, unit: 'cm' } },
+    });
+    expect(split.structuredContent).toMatchObject({
+      plateMm: { width: 252, depth: 210 },
+      bedMm: { width: 180, depth: 180 },
+      outcome: 'split',
+      columns: 2,
+      rows: 2,
+    });
+    expect((split.structuredContent as { pieces: unknown[] }).pieces).toHaveLength(4);
+    expect(JSON.stringify(split.content)).toContain('It splits into 4 pieces');
+
+    const plan = await client.callTool({
+      name: 'plan_layout',
+      arguments: {
+        grid: { width: 3, depth: 2 },
+        bins: [{ label: 'M3', width: 1, depth: 1, height: 3 }],
+      },
+    });
+    const data = plan.structuredContent as { link: string; bins: { label: string }[] };
+    expect(data.bins.map((bin) => bin.label)).toEqual(['M3']);
+    const link = (plan.content as { type: string; uri?: string }[]).find(
+      (part) => part.type === 'resource_link'
+    );
+    expect(data.link).toBe(link?.uri);
+
+    const fit = await client.callTool({
+      name: 'drawer_fit',
+      arguments: { widthMm: 400, depthMm: 300, heightMm: 80 },
+    });
+    expect(fit.structuredContent).toMatchObject({
+      drawerMm: { width: 400, depth: 300, height: 80 },
+      grid: { width: 9, depth: 7 },
+      link: 'https://example.test/?drawer=400x300x80',
+    });
+    await client.close();
+  });
+
+  it('returns a refusal as text with no structured content', async () => {
+    const client = await connect();
+    const result = await client.callTool({
+      name: 'split_plan',
+      arguments: { grid: { width: 6, depth: 5 }, bed: { width: 10, unit: 'mm' } },
+    });
+    await client.close();
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+    expect(JSON.stringify(result.content)).toContain('at least 42 mm');
+  });
+
   it('ends the drawer_fit text with the drawer link', async () => {
     const client = await connect();
     const result = await client.callTool({

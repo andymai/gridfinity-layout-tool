@@ -126,3 +126,17 @@ export {
 } from './changes';
 export type { ProposeChangesData, ProposeChangesInput } from './changes';
 export type { BinSizeForInput, PrintEstimateInput, SplitPlanInput } from './calculators';
+export {
+  binSizeForData,
+  drawerFitData,
+  planLayoutData,
+  printEstimateData,
+  splitPlanData,
+} from './results';
+export type {
+  BinSizeForData,
+  DrawerFitData,
+  PlanLayoutData,
+  PrintEstimateData,
+  SplitPlanData,
+} from './results';

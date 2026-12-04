@@ -1,8 +1,11 @@
 import { McpServer } from '@modelcontextprotocol/server';
-import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
+  binSizeForData,
   binSizeForInput,
+  drawerFitData,
   drawerFitInput,
+  planLayoutData,
+  printEstimateData,
   printEstimateInput,
   publicPlanLayoutInput,
   runBinSizeFor,
@@ -10,6 +13,7 @@ import {
   runPlanLayout,
   runPrintEstimate,
   runSplitPlan,
+  splitPlanData,
   splitPlanInput,
 } from '../agent/index.js';
 import type { ToolOutput } from '../agent/index.js';
@@ -42,11 +46,17 @@ export const SERVER_INSTRUCTIONS =
 const HALF_ONLY_HINT =
   'To plan this drawer in the app, call plan_layout with it and halfGrid: true.';
 
-function asResult(output: ToolOutput): CallToolResult {
-  return {
-    content: [{ type: 'text', text: output.content }],
-    ...(output.isError ? { isError: true } : {}),
-  };
+const text = (value: string) => ({ type: 'text' as const, text: value });
+
+// A refusal carries its reason as text and no structured result.
+function refusal(output: ToolOutput) {
+  return { content: [text(output.content)], isError: true as const };
+}
+
+/** The text for the model, and the same result as `structuredContent`. */
+function asResult<Data>(output: ToolOutput<Data>, extra = '') {
+  if (output.isError || output.data === undefined) return refusal(output);
+  return { content: [text(`${output.content}${extra}`)], structuredContent: output.data };
 }
 
 export function createMcpServer(origin: string, version: string): McpServer {
@@ -66,18 +76,17 @@ export function createMcpServer(origin: string, version: string): McpServer {
       description:
         "Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and, when a whole-unit grid fits, a link that opens the layout editor at that size.",
       inputSchema: drawerFitInput,
+      outputSchema: drawerFitData,
       annotations: COMPUTE,
     },
     (input) => {
       const run = runDrawerFit(input, context);
-      if (run.isError) return asResult(run);
-      return asResult({
-        ...run,
-        content:
-          run.drawerLink === null
-            ? `${run.content}\n${HALF_ONLY_HINT}`
-            : `${run.content}\nPlan this drawer in the app: ${run.drawerLink}`,
-      });
+      return asResult(
+        run,
+        run.drawerLink === null
+          ? `\n${HALF_ONLY_HINT}`
+          : `\nPlan this drawer in the app: ${run.drawerLink}`
+      );
     }
   );
 
@@ -88,22 +97,24 @@ export function createMcpServer(origin: string, version: string): McpServer {
       description:
         "Plan a whole drawer with the Layout Tool's placement code. Give the measured drawer, or a grid size when there is no measurement, and a bin for each kind of thing to store, in grid units of 42 mm and height units of 7 mm. Give bins categories, and a use when the person says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Returns what it placed and stashed, the free space, each category that needed more than one block, and a link that opens the plan in the app. The bin sizes are your choice, so present them as a starting point.",
       inputSchema: publicPlanLayoutInput,
+      outputSchema: planLayoutData,
       annotations: COMPUTE,
     },
-    (input): CallToolResult => {
+    (input) => {
       const run = runPlanLayout(input, context);
-      if (run.isError || run.plan === null) return asResult(run);
+      if (run.isError || run.plan === null || run.data === undefined) return refusal(run);
       return {
         content: [
-          { type: 'text', text: run.content },
+          text(run.content),
           {
-            type: 'resource_link',
+            type: 'resource_link' as const,
             uri: run.plan.link,
             name: run.plan.title,
             title: `Open “${run.plan.title}” in the Gridfinity Layout Tool`,
             mimeType: 'text/html',
           },
         ],
+        structuredContent: run.data,
       };
     }
   );
@@ -115,6 +126,7 @@ export function createMcpServer(origin: string, version: string): McpServer {
       description:
         "Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size. Returns whether the default plate prints in one piece, or its pieces, columns, rows and bed loads.",
       inputSchema: splitPlanInput,
+      outputSchema: splitPlanData,
       annotations: COMPUTE,
     },
     (input) => asResult(runSplitPlan(input))
@@ -127,6 +139,7 @@ export function createMcpServer(origin: string, version: string): McpServer {
       description:
         'Look up the bin size that makers most often gave bins with each label in the Layout Tool, such as "M3 screws". It is a habit, not a fact about the item: use it as a starting point, and size from the item when a label has no common size.',
       inputSchema: binSizeForInput,
+      outputSchema: binSizeForData,
       annotations: COMPUTE,
     },
     (input) => asResult(runBinSizeFor(input))
@@ -139,6 +152,7 @@ export function createMcpServer(origin: string, version: string): McpServer {
       description:
         "Estimate filament, print time and filament cost for standard bins with the bin designer's own estimate. Give each bin's size in grid units and height units, and a count. The baseplate is not included.",
       inputSchema: printEstimateInput,
+      outputSchema: printEstimateData,
       annotations: COMPUTE,
     },
     (input) => asResult(runPrintEstimate(input))

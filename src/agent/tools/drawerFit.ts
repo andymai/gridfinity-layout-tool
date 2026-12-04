@@ -91,9 +91,21 @@ export function runDrawerFit(input: DrawerFitInput, context: ToolContext): Drawe
     `With 42 mm grid units, the baseplate generator fits a plate typed at this size to the ${plan.half ? 'half-unit' : 'whole-unit'} grid, centered. A plate with cut corners that follows the layout keeps the grid of the layout, and only its padding changes.`,
     MARGIN_NOTE
   );
+  const link = plan.grid ? drawerLink(context.origin, size) : null;
   return {
     isError: false,
     content: lines.join('\n'),
-    drawerLink: plan.grid ? drawerLink(context.origin, size) : null,
+    drawerLink: link,
+    data: {
+      drawerMm: {
+        width: size.widthMm,
+        depth: size.depthMm,
+        ...(size.heightMm === undefined ? {} : { height: size.heightMm }),
+      },
+      grid: plan.grid,
+      halfGrid: plan.half,
+      stacks: plan.stacks.map(({ count, units, totalMm }) => ({ count, units, totalMm })),
+      link,
+    },
   };
 }

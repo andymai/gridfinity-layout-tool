@@ -156,5 +156,16 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
     ...(designBins > 0 ? { designBins } : {}),
     link: url.value,
   };
-  return { isError: false, content: lines.join('\n'), plan };
+  return {
+    isError: false,
+    content: lines.join('\n'),
+    plan,
+    data: {
+      title: plan.title,
+      grid: plan.grid,
+      bins: [...plan.bins],
+      stashed: [...plan.stashed],
+      link: plan.link,
+    },
+  };
 }
