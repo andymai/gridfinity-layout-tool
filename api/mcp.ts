@@ -1,9 +1,9 @@
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { appOrigin } from './lib/docsAsk/origin.js';
 import { logger } from './lib/logger.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './lib/mcp/server.js';
-import { clientToken, observeToolCalls, protocolVersion } from './lib/mcp/telemetry.js';
+import { clientOf, outcomeOf, protocolVersion, toolCallIn } from './lib/mcp/telemetry.js';
 import { capFromEnv, countToday } from './lib/dailyCount.js';
 import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
 import { mcpCallsKey } from './lib/redisKeys.js';
@@ -38,10 +38,32 @@ function bodyBytes(req: VercelRequest): number {
   return Math.max(declared, Buffer.byteLength(JSON.stringify(req.body ?? null)));
 }
 
+// One JSON body for each request: a function has no stream to hold open, and
+// the tools send no progress.
+const mcp = createMcpHandler(
+  () => createMcpServer(appOrigin(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'),
+  {
+    responseMode: 'json',
+    onerror: (error) => logger.error('MCP request rejected', { error: error.message }),
+  }
+);
+
+// Vercel parsed the body already, and the SDK takes it as `parsedBody`, so the
+// web request carries the headers only.
+function webRequest(req: VercelRequest): Request {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (value === undefined || name === 'content-length') continue;
+    headers.set(name, Array.isArray(value) ? value.join(', ') : value);
+  }
+  return new Request(`${appOrigin()}/api/mcp`, { method: 'POST', headers });
+}
+
 /**
  * The public MCP server: stateless Streamable HTTP, with compute tools that
- * run the app's own code and keep nothing. Each request gets its own server
- * and transport, so no state outlives it.
+ * run the app's own code and keep nothing. Each request gets its own server,
+ * so no state outlives it. It speaks protocol 2026-07-28, and answers a
+ * 2025-era client from the same tools.
  */
 async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -65,34 +87,24 @@ async function handler(req: VercelRequest, res: VercelResponse) {
     if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
       return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
     }
-    const server = createMcpServer(
-      appOrigin(),
-      process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'
-    );
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
-    if (count <= EVENT_CEILING) {
-      const client = clientToken(req.headers['user-agent']);
-      const protocol = protocolVersion(req.headers['mcp-protocol-version']);
-      const requestId = crypto.randomUUID();
-      observeToolCalls(transport, req.body, MCP_TOOL_NAMES, (call) =>
-        captureServerEvent('mcp_tool_called', requestId, {
-          tool: call.tool,
-          outcome: call.outcome,
-          latency_ms: call.latencyMs,
-          client,
-          protocol,
-        })
-      );
+    const body: unknown = req.body;
+    const message = single(body);
+    const call = count <= EVENT_CEILING ? toolCallIn(message, MCP_TOOL_NAMES) : null;
+    const start = performance.now();
+    const response = await mcp.fetch(webRequest(req), { parsedBody: body });
+    const text = await response.text();
+    if (call) {
+      captureServerEvent('mcp_tool_called', crypto.randomUUID(), {
+        tool: call.tool,
+        outcome: outcomeOf(single(responseMessage(text))),
+        latency_ms: Math.round(performance.now() - start),
+        client: clientOf(message, req.headers['user-agent']),
+        protocol: protocolVersion(message, req.headers['mcp-protocol-version']),
+      });
     }
-    res.on('close', () => {
-      void transport.close();
-      void server.close();
-    });
-    await server.connect(transport);
-    await transport.handleRequest(req, res, req.body);
+    res.statusCode = response.status;
+    response.headers.forEach((value, name) => res.setHeader(name, value));
+    res.end(text);
     return undefined;
   } catch (error) {
     logger.error('MCP request failed', {
@@ -101,6 +113,25 @@ async function handler(req: VercelRequest, res: VercelResponse) {
     if (!res.headersSent) return refuse(res, 500, 'The request failed.');
     res.end();
     return undefined;
+  }
+}
+
+// A 2025-03-26 client can wrap its one message in an array.
+function single(value: unknown): unknown {
+  return Array.isArray(value) ? value[0] : value;
+}
+
+// The 2026-07-28 leg answers in JSON. The 2025 leg answers one message as a
+// server-sent event, whose last `data:` line holds it.
+function responseMessage(text: string): unknown {
+  const data = text
+    .split('\n')
+    .filter((line) => line.startsWith('data:'))
+    .at(-1);
+  try {
+    return JSON.parse(data === undefined ? text : data.slice(5)) as unknown;
+  } catch {
+    return null;
   }
 }
 

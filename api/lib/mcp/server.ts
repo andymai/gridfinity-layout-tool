@@ -1,5 +1,5 @@
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { McpServer } from '@modelcontextprotocol/server';
+import type { CallToolResult } from '@modelcontextprotocol/server';
 import {
   binSizeForInput,
   drawerFitInput,
@@ -30,6 +30,10 @@ const COMPUTE = {
   openWorldHint: false,
 } as const;
 
+// The lists are the same for every caller and change only with a deployment,
+// so a client can keep them and skip the request.
+const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
+
 export const SERVER_INSTRUCTIONS =
   "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. The docs are at https://gridfinitylayouttool.com/docs, and https://gridfinitylayouttool.com/docs/llms.txt lists their pages.";
 
@@ -48,7 +52,10 @@ function asResult(output: ToolOutput): CallToolResult {
 export function createMcpServer(origin: string, version: string): McpServer {
   const server = new McpServer(
     { name: 'gridfinity-layout-tool', title: 'Gridfinity Layout Tool', version },
-    { instructions: SERVER_INSTRUCTIONS }
+    {
+      instructions: SERVER_INSTRUCTIONS,
+      cacheHints: { 'tools/list': LIST_CACHE, 'server/discover': LIST_CACHE },
+    }
   );
   const context = { origin };
 

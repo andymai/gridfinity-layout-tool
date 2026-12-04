@@ -79,7 +79,7 @@
         },
         {
           "key": "Access-Control-Allow-Headers",
-          "value": "Content-Type, Accept, Authorization, Mcp-Protocol-Version, Mcp-Session-Id"
+          "value": "Content-Type, Accept, Authorization, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name"
         },
         {
           "key": "Access-Control-Expose-Headers",

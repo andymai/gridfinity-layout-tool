@@ -8,9 +8,9 @@
  */
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Client } from '@modelcontextprotocol/sdk/client/index.js';
-import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import type { Tool } from '@modelcontextprotocol/sdk/types.js';
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import type { Tool } from '@modelcontextprotocol/server';
 import { zipSync } from 'fflate';
 import type { Zippable } from 'fflate';
 import { createMcpServer } from '../api/lib/mcp/server.js';

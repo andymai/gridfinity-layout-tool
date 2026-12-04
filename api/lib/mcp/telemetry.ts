@@ -1,68 +1,46 @@
-import type { Transport } from '@modelcontextprotocol/sdk/shared/transport.js';
-import {
-  isJSONRPCErrorResponse,
-  isJSONRPCRequest,
-  isJSONRPCResultResponse,
-} from '@modelcontextprotocol/sdk/types.js';
-import type { RequestId } from '@modelcontextprotocol/sdk/types.js';
-
 export type ToolCallOutcome = 'ok' | 'input_error' | 'tool_error' | 'protocol_error';
 
-export interface ToolCallRecord {
+export interface ToolCall {
   readonly tool: string;
-  readonly outcome: ToolCallOutcome;
-  readonly latencyMs: number;
 }
 
 // The SDK's text for a schema failure, after its `MCP error -32602: ` prefix.
 const INPUT_ERROR = /^(?:MCP error -?\d+: )?Input validation error/;
 
-function outcomeOf(message: unknown): ToolCallOutcome {
-  if (isJSONRPCErrorResponse(message)) return 'protocol_error';
-  if (!isJSONRPCResultResponse(message) || message.result.isError !== true) return 'ok';
-  const content = message.result.content;
-  const first = Array.isArray(content) ? (content[0] as { text?: unknown } | undefined) : undefined;
-  return typeof first?.text === 'string' && INPUT_ERROR.test(first.text)
-    ? 'input_error'
-    : 'tool_error';
+const CLIENT_INFO_KEY = 'io.modelcontextprotocol/clientInfo';
+const PROTOCOL_VERSION_KEY = 'io.modelcontextprotocol/protocolVersion';
+
+function record(value: unknown): Record<string, unknown> | null {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function requestMeta(body: unknown): Record<string, unknown> | null {
+  return record(record(record(body)?.params)?._meta);
 }
 
 /**
- * Reports each `tools/call` in a request body once its response goes out.
- * The SDK answers bad input and unknown tools inside its own handler, so the
- * transport's outgoing side is the one place that sees every outcome.
- * A tool name outside `knownTools` is reported as `unknown`, because the
- * name is caller input.
+ * The tool call that a request body holds, if it is one. A tool name outside
+ * `knownTools` is reported as `unknown`, because the name is caller input.
  */
-export function observeToolCalls(
-  transport: Transport,
-  body: unknown,
-  knownTools: ReadonlySet<string>,
-  onCall: (record: ToolCallRecord) => void
-): void {
-  const pending = new Map<RequestId, { tool: string; start: number }>();
-  for (const message of Array.isArray(body) ? body : [body]) {
-    if (!isJSONRPCRequest(message) || message.method !== 'tools/call') continue;
-    const name = message.params?.name;
-    const tool = typeof name === 'string' && knownTools.has(name) ? name : 'unknown';
-    pending.set(message.id, { tool, start: performance.now() });
-  }
-  if (pending.size === 0) return;
+export function toolCallIn(body: unknown, knownTools: ReadonlySet<string>): ToolCall | null {
+  const message = record(body);
+  if (message?.method !== 'tools/call' || message.id === undefined) return null;
+  const name = record(message.params)?.name;
+  return { tool: typeof name === 'string' && knownTools.has(name) ? name : 'unknown' };
+}
 
-  const send = transport.send.bind(transport);
-  transport.send = (message, options) => {
-    const id = 'id' in message ? message.id : undefined;
-    const call = id === undefined ? undefined : pending.get(id);
-    if (id !== undefined && call) {
-      pending.delete(id);
-      onCall({
-        tool: call.tool,
-        outcome: outcomeOf(message),
-        latencyMs: Math.round(performance.now() - call.start),
-      });
-    }
-    return send(message, options);
-  };
+/** How a tool call ended, from the JSON-RPC response that went out. */
+export function outcomeOf(response: unknown): ToolCallOutcome {
+  const message = record(response);
+  const result = record(message?.result);
+  if (!result) return 'protocol_error';
+  if (result.isError !== true) return 'ok';
+  const first = Array.isArray(result.content) ? record(result.content[0]) : null;
+  return typeof first?.text === 'string' && INPUT_ERROR.test(first.text)
+    ? 'input_error'
+    : 'tool_error';
 }
 
 /** The product token of a User-Agent, such as `python-httpx/0.28.1`, or `other`. */
@@ -71,8 +49,25 @@ export function clientToken(userAgent: string | undefined): string {
   return match ? match[0] : 'other';
 }
 
-/** The negotiated protocol version header, when it has the date form. */
-export function protocolVersion(header: string | string[] | undefined): string | null {
-  const value = Array.isArray(header) ? header[0] : header;
+/**
+ * The client's own name and version when the request carries them, as each
+ * 2026-07-28 request does, and the User-Agent token otherwise.
+ */
+export function clientOf(body: unknown, userAgent: string | undefined): string {
+  const info = record(requestMeta(body)?.[CLIENT_INFO_KEY]);
+  if (typeof info?.name !== 'string') return clientToken(userAgent);
+  const version = typeof info.version === 'string' ? `/${info.version}` : '';
+  const named = clientToken(`${info.name}${version}`);
+  return named === 'other' ? clientToken(userAgent) : named;
+}
+
+/** The protocol version of a request, when it has the date form. */
+export function protocolVersion(
+  body: unknown,
+  header: string | string[] | undefined
+): string | null {
+  const fromBody = requestMeta(body)?.[PROTOCOL_VERSION_KEY];
+  const value =
+    typeof fromBody === 'string' ? fromBody : Array.isArray(header) ? header[0] : header;
   return value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null;
 }
