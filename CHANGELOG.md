@@ -1,5 +1,35 @@
 # Changelog
 
+## [4.563.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.562.0...gridfinity-layout-tool-v4.563.0) (2026-12-04)
+
+
+### Features
+
+* **baseplate:** put one connector at the middle of a one-cell seam ([#5480](https://github.com/andymai/gridfinity-layout-tool/issues/5480)) ([f60881d](https://github.com/andymai/gridfinity-layout-tool/commit/f60881d3aff7ef860764f81d52f026b4d02f9097))
+* **cutouts:** keep cutouts apart by a gap that the print checks flag ([#5497](https://github.com/andymai/gridfinity-layout-tool/issues/5497)) ([8c11a62](https://github.com/andymai/gridfinity-layout-tool/commit/8c11a627f5ae99757f7948393517e1058e242dff))
+* **cutouts:** outline the top of every pocket with an entry edge ([#5481](https://github.com/andymai/gridfinity-layout-tool/issues/5481)) ([fbd13ef](https://github.com/andymai/gridfinity-layout-tool/commit/fbd13ef90514cf30eae77427f406ef675a491efb))
+* **cutouts:** snap a dragged cutout onto other shapes and the bin ([#5483](https://github.com/andymai/gridfinity-layout-tool/issues/5483)) ([1166392](https://github.com/andymai/gridfinity-layout-tool/commit/1166392dd0ab4116efd692d46aed34ea03975e13))
+* **cutouts:** snap a dragged cutout to even spacing in its row ([#5489](https://github.com/andymai/gridfinity-layout-tool/issues/5489)) ([c46708a](https://github.com/andymai/gridfinity-layout-tool/commit/c46708a5795a8c73ae32b9e8036d7ddd9a3395af))
+* **cutouts:** snap a resized edge onto other shapes and the bin ([#5485](https://github.com/andymai/gridfinity-layout-tool/issues/5485)) ([99cdd56](https://github.com/andymai/gridfinity-layout-tool/commit/99cdd5615125dc317992a6c16baa2a006f04d6f1))
+* **cutouts:** stop a drag or a nudge at the keep-apart gap ([#5498](https://github.com/andymai/gridfinity-layout-tool/issues/5498)) ([4a81d18](https://github.com/andymai/gridfinity-layout-tool/commit/4a81d181b70c080dd9a129d6d608d4bb21d1f399))
+* **cutouts:** stop a resize at the keep-apart gap ([#5500](https://github.com/andymai/gridfinity-layout-tool/issues/5500)) ([10e7724](https://github.com/andymai/gridfinity-layout-tool/commit/10e77245db49f50ff530788fe3b500c3d518b820))
+
+
+### Bug Fixes
+
+* **baseplate:** say when no seam is long enough for a connector ([#5477](https://github.com/andymai/gridfinity-layout-tool/issues/5477)) ([2744d89](https://github.com/andymai/gridfinity-layout-tool/commit/2744d894544417abfb2faaccb871ac73eaa527be))
+* **bin-designer:** keep the compartment height label off the width label ([#5493](https://github.com/andymai/gridfinity-layout-tool/issues/5493)) ([b13df8c](https://github.com/andymai/gridfinity-layout-tool/commit/b13df8c09665e62d1a3341da7194dd0ea65c24e9))
+* **cutouts:** check the walls of a full mask, and see a nested piece of an imprint ([#5502](https://github.com/andymai/gridfinity-layout-tool/issues/5502)) ([cebf4a1](https://github.com/andymai/gridfinity-layout-tool/commit/cebf4a17e50ff5a84fd87c061ec93d2381eb5ecb))
+* **cutouts:** draw and check a shallow mesh imprint where its tool opens ([#5492](https://github.com/andymai/gridfinity-layout-tool/issues/5492)) ([0ffbcf8](https://github.com/andymai/gridfinity-layout-tool/commit/0ffbcf825c1dca58fff5d4aff1814105151ba9d0))
+* **cutouts:** resize a turned cutout from the handle you drag ([#5491](https://github.com/andymai/gridfinity-layout-tool/issues/5491)) ([525f2dc](https://github.com/andymai/gridfinity-layout-tool/commit/525f2dc435ae35fa3025c9d25861e44cb140c6ca))
+* **cutouts:** run a leaning cutout's full depth on to the floor ([#5495](https://github.com/andymai/gridfinity-layout-tool/issues/5495)) ([8400640](https://github.com/andymai/gridfinity-layout-tool/commit/8400640a159282f77664fd8908a484efb9051d19))
+* **cutouts:** stop a dotted line from drawing inside a rectangle cutout ([#5490](https://github.com/andymai/gridfinity-layout-tool/issues/5490)) ([2f2f302](https://github.com/andymai/gridfinity-layout-tool/commit/2f2f302d677bb0928a5d0b15438ba1e2422bc3fc))
+* **cutouts:** test a path's scaled outline against the board shape ([#5496](https://github.com/andymai/gridfinity-layout-tool/issues/5496)) ([d7e0fd7](https://github.com/andymai/gridfinity-layout-tool/commit/d7e0fd754899858b2f58a8e5d1bbcd6ecea3485b))
+* **generation:** stand a leaned pocket's wall upright under its entry edge ([#5504](https://github.com/andymai/gridfinity-layout-tool/issues/5504)) ([2ebb85c](https://github.com/andymai/gridfinity-layout-tool/commit/2ebb85c00d20b386714678516ed58d94764529d7))
+* **labels:** centre tab captions on the part of the shelf in view ([#5494](https://github.com/andymai/gridfinity-layout-tool/issues/5494)) ([5cd3e62](https://github.com/andymai/gridfinity-layout-tool/commit/5cd3e62ee5418f44debb7fb308244700fc3577ff))
+* **labels:** say when the tab height is above the top of the bin ([#5505](https://github.com/andymai/gridfinity-layout-tool/issues/5505)) ([9a695d8](https://github.com/andymai/gridfinity-layout-tool/commit/9a695d88862a6d89072c255b4b47ade7aab2b0fe))
+* **labels:** shrink only the caption that cannot hold a fixed size ([#5503](https://github.com/andymai/gridfinity-layout-tool/issues/5503)) ([b9c648e](https://github.com/andymai/gridfinity-layout-tool/commit/b9c648e2f16a0b881f907feb6809479171212850))
+
 ## [4.562.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.561.0...gridfinity-layout-tool-v4.562.0) (2026-12-03)
 
 
