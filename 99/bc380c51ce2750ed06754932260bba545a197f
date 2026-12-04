@@ -1,0 +1,23 @@
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_9236577445c8ee 429,459
+src/agent/contract/results.ts
+  s_bc85724adbd064::t_f3dfa285259fa8 68-75
+src/agent/tools/planLayout.test.ts
+  s_bc85724adbd064::t_a4c28d4dad1ac1 57-62,76-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "99bc380c51ce2750ed06754932260bba545a197f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
