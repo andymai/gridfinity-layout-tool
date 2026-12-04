@@ -95,7 +95,7 @@ Below the presets, you can change each part of the style yourself:
 
 If the strokes are too thin for your nozzle, the section tells you and offers a fix, for example <Ui k="binDesigner.type.stemFix.bold" />.
 
-The <Ui k="binDesigner.tabTextGroup" /> group in the label section also sets the finish, the <Ui k="binDesigner.textDepth" /> and a maximum size for label tabs. Tabs in one row share one size, so a long caption makes its neighbors smaller.
+The <Ui k="binDesigner.tabTextGroup" /> group in the label section also sets the finish, the <Ui k="binDesigner.textDepth" /> and a maximum size for label tabs. With <Ui k="binDesigner.type.sizeMode.auto" />, tabs in one row share one size, so a long caption makes its neighbors smaller. With <Ui k="binDesigner.type.sizeMode.fixed" />, only a caption that can't fit at the fixed size gets smaller.
 
 <Screenshot id="designer-labels-and-text-typography" alt="The Typography section with the four presets, the type preview and the typeface, case and size controls." spec="Bin designer, Finishing group open, a bin with label tab captions so the section shows. Engineering preset active. Crop to the Typography section from its heading to the Position picker." />
 

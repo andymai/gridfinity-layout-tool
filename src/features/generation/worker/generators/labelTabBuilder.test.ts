@@ -534,17 +534,20 @@ describe('resolveUniformTabTextSize', () => {
    * Differencing two calls that differ in a single string isolates what that
    * tab's text alone engraves, at whatever size the build actually chose.
    */
-  const tabVolumeFor = async (grid: {
-    cols: number;
-    rows: number;
-    cells: number[];
-  }): Promise<(compartmentTexts: string[]) => number> => {
+  const tabVolumeFor = async (
+    grid: {
+      cols: number;
+      rows: number;
+      cells: number[];
+    },
+    params = LABEL_PARAMS
+  ): Promise<(compartmentTexts: string[]) => number> => {
     const { buildLabelTabs } = await import('./labelTabBuilder');
     return (compartmentTexts) => {
       const solid = buildLabelTabs(
         {
-          ...LABEL_PARAMS,
-          compartments: { ...LABEL_PARAMS.compartments, ...grid, compartmentTexts },
+          ...params,
+          compartments: { ...params.compartments, ...grid, compartmentTexts },
         },
         80,
         80,
@@ -605,6 +608,25 @@ describe('resolveUniformTabTextSize', () => {
     const withNeighbour =
       tabVolume(['', 'KABEL WRENCH SET']) - tabVolume(['KABEL', 'KABEL WRENCH SET']);
     expect(withNeighbour).toBeLessThan(alone * 0.9);
+  });
+
+  it('leaves a fixed size to each caption, so a long neighbour shrinks only itself', async () => {
+    const fixed = {
+      ...LABEL_PARAMS,
+      textDefaults: { ...LABEL_PARAMS.textDefaults, sizeMode: 'fixed' as const, fixedSize: 25 },
+    };
+    const { resolveUniformTabTextSize } = await import('./labelTabBuilder');
+    const row = [
+      { text: 'KABEL', tabWidth: 30 },
+      { text: 'KABEL WRENCH SET', tabWidth: 30 },
+    ];
+    expect(resolveUniformTabTextSize(fixed, row, TAB_DEPTH)).toBeUndefined();
+
+    const tabVolume = await tabVolumeFor({ cols: 2, rows: 1, cells: [0, 1] }, fixed);
+    const alone = tabVolume(['', '']) - tabVolume(['KABEL', '']);
+    const withNeighbour =
+      tabVolume(['', 'KABEL WRENCH SET']) - tabVolume(['KABEL', 'KABEL WRENCH SET']);
+    expect(withNeighbour).toBeCloseTo(alone, 1);
   });
 
   it('is scoped per row, so one row cannot shrink another', async () => {

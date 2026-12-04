@@ -397,7 +397,7 @@ function clipToOuterFootprint(
  * Only tabs that actually render text count: a blank slot and a run that
  * overflows even at `minFontSize` both fail the fit, and neither may drag down
  * the tabs that do render. `undefined` when that leaves nothing constraining the
- * size — callers then fall back to per-tab auto-fit.
+ * size, and under a fixed size. Callers then size each tab alone.
  */
 export function resolveUniformTabTextSize(
   params: BinParams,
@@ -405,6 +405,9 @@ export function resolveUniformTabTextSize(
   tabDepth: number
 ): number | undefined {
   const style = resolveTextStyle(params.textDefaults, params.label.textStyle);
+  // A fixed size is the same for every caption already, and only the one that
+  // cannot hold it shrinks. A row size would shrink the whole row with it.
+  if (style.sizeMode === 'fixed') return undefined;
 
   let smallest = Number.POSITIVE_INFINITY;
   for (const slot of slots) {
