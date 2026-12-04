@@ -13,8 +13,8 @@
  *   'layers.binCount_one': '{count} bin', 'layers.binCount_other': '{count} bins'
  *   → t('layers.binCount', { count })
  *
- * NOTE: Gridfinity-specific terms stay in English across all locales:
- *   bin, drawer, layer, staging/stash, grid unit, height unit, print bed, Gridfinity
+ * NOTE: Each locale has its own word for a bin (fr "bac", ja "ビン"). Use the term
+ *   the locale already uses for a domain word. "Gridfinity" stays in English.
  */
 
 const en: Record<string, string> = {
