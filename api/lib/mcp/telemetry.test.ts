@@ -92,10 +92,7 @@ describe('protocolVersion', () => {
   it('accepts the date form only', () => {
     expect(protocolVersion(call('drawer_fit'), 'latest; drop table')).toBeNull();
     expect(protocolVersion(call('drawer_fit'), undefined)).toBeNull();
-    const draft = {
-      ...call('drawer_fit'),
-      params: { name: 'drawer_fit', _meta: { 'io.modelcontextprotocol/protocolVersion': 'draft' } },
-    };
+    const draft = call('drawer_fit', { 'io.modelcontextprotocol/protocolVersion': 'draft' });
     expect(protocolVersion(draft, '2026-07-28')).toBe('2026-07-28');
   });
 });
