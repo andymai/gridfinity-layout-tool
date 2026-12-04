@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { designBinData, designBinInput } from '@/agent/contract';
+import type { DesignBinInput } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readDesignFile } from '@/features/bin-designer/domain';
 import { DESIGN_HASH_PREFIX, decodeDesignLink } from '@/shared/plan/designLink';
@@ -36,7 +37,7 @@ describe('runDesignBin', () => {
       height: 4,
       widthMm: 126,
       depthMm: 84,
-      heightMm: 28,
+      heightMm: 32.4,
     });
     expect(data.changes.map((change) => change.path)).toEqual(
       expect.arrayContaining(['width', 'height', 'compartments.cols'])
@@ -45,7 +46,7 @@ describe('runDesignBin', () => {
     const design = await designIn(data.link);
     expect(design.name).toBe('Screw tray');
     expect(design.params).toEqual(data.settings);
-    expect(output.content).toContain('3 x 2 units, 4u tall (126 x 84 x 28 mm');
+    expect(output.content).toContain('3 x 2 units, 4u tall (126 x 84 x 32.4 mm');
     expect(output.content).toContain(data.link);
   });
 
@@ -62,6 +63,26 @@ describe('runDesignBin', () => {
     expect((await designIn(second.data?.link ?? '')).name).toBe('Screw tray, tall');
   });
 
+  it('counts raised walls and the stacking lip in the standing height', async () => {
+    const heightOf = async (set: DesignBinInput['set']): Promise<number> =>
+      (await runDesignBin({ name: 'Bin', set }, context)).data?.size.heightMm ?? Number.NaN;
+    const bare = await heightOf([{ path: 'base.stackingLip', value: false }]);
+    const lipped = await heightOf([{ path: 'height', value: 3 }]);
+    const raised = await heightOf([{ path: 'extraWallHeightMm', value: 10 }]);
+    expect(bare).toBe(21);
+    expect(lipped).toBeGreaterThan(bare);
+    expect(raised).toBeCloseTo(lipped + 10, 5);
+  });
+
+  it('says not set for a setting that had no value', async () => {
+    const output = await runDesignBin(
+      { name: 'Tiled', set: [{ path: 'base.tile', value: true }] },
+      context
+    );
+    expect(output.data?.changes).toEqual([{ path: 'base.tile', from: null, to: true }]);
+    expect(output.content).toContain('base.tile from not set to true');
+  });
+
   it('gives the same bytes on a second run', async () => {
     expect(JSON.stringify(await runDesignBin(tray, context))).toBe(
       JSON.stringify(await runDesignBin(tray, context))
@@ -72,7 +93,11 @@ describe('runDesignBin', () => {
     ['a size past what the designer makes', { path: 'width', value: 400 }, 'width'],
     ['a setting that does not exist', { path: 'turboMode', value: true }, 'turboMode'],
     ['a setting that follows the layout', { path: 'gridUnitMm', value: 50 }, 'gridUnitMm'],
-    ['a value of the wrong kind', { path: 'compartments.cols', value: 'three' }, 'compartments'],
+    [
+      'a value of the wrong kind',
+      { path: 'compartments.cols', value: 'three' },
+      'compartments.cols',
+    ],
   ])('refuses %s and names the setting', async (_name, change, named) => {
     const output = await runDesignBin({ name: 'Bad', set: [change] }, context);
     expect(output.isError).toBe(true);
@@ -124,6 +149,20 @@ describe('readDesignFile', () => {
     const base = { ...DEFAULT_BIN_PARAMS.base, lowProfile: true };
     const design = readDesignFile(file({ ...DEFAULT_BIN_PARAMS, base }));
     expect(design?.params.base).not.toHaveProperty('lowProfile');
+  });
+
+  it('refuses a design file with no version', () => {
+    const json = JSON.stringify({
+      type: 'gridfinity-bin-design',
+      name: 'A',
+      params: DEFAULT_BIN_PARAMS,
+    });
+    expect(readDesignFile(json)).toBeNull();
+  });
+
+  it('takes the unit sizes that the designer controls can set', () => {
+    const wide = { ...DEFAULT_BIN_PARAMS, gridUnitMm: 100, heightUnitMm: 25 };
+    expect(readDesignFile(file(wide))).not.toBeNull();
   });
 
   it.each([

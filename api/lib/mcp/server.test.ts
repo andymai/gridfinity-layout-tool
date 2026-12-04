@@ -194,7 +194,13 @@ describe('createMcpServer', () => {
       size: Record<string, number>;
       settings: { label: { enabled: boolean }; base: { stackingLip: boolean } };
     };
-    expect(data.size).toMatchObject({ width: 3, depth: 2, height: 4, widthMm: 126, heightMm: 28 });
+    expect(data.size).toMatchObject({
+      width: 3,
+      depth: 2,
+      height: 4,
+      widthMm: 126,
+      heightMm: 28,
+    });
     expect(data.settings.label.enabled).toBe(true);
     expect(data.settings.base.stackingLip).toBe(false);
     expect(data.link).toMatch(/^https:\/\/example\.test\/designer#design=v1\./);
@@ -220,6 +226,7 @@ describe('createMcpServer', () => {
     await client.close();
     expect(bad.isError).toBe(true);
     expect(bad.structuredContent).toBeUndefined();
+    expect(JSON.stringify(bad.content)).toContain('base.magnets');
     expect(JSON.stringify(bad.content)).toContain('The settings of base are: style, ');
   });
 

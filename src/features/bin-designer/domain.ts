@@ -1,4 +1,5 @@
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import type { PrintSettings } from '@/shared/printSettings';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
@@ -52,9 +53,26 @@ export function prepareBinDesign(base: Settings | null, input: unknown): Prepare
   return prepareDesignChanges(base, input, RULES);
 }
 
-/** The settings of a new design, as the designer stores them. */
 export function binDesignDefaults(): Settings {
   return RULES.migrate(RULES.defaults());
+}
+
+/**
+ * The size that a design takes in a drawer, in mm. Width and depth are the
+ * grid footprint, which the designer's size line shows. The height is how tall
+ * the bin stands with its raised walls, stacking lip and lid, on no baseplate.
+ */
+export function binDesignSizeMm(settings: Settings): {
+  widthMm: number;
+  depthMm: number;
+  heightMm: number;
+} {
+  const params = settings as unknown as BinParams;
+  return {
+    widthMm: params.width * params.gridUnitMm,
+    depthMm: params.depth * (params.gridUnitMmY ?? params.gridUnitMm),
+    heightMm: assembledHeight(params).totalMm,
+  };
 }
 
 /**
@@ -69,10 +87,11 @@ export function readDesignFile(json: string): { name: string; params: Settings }
     return null;
   }
   if (typeof file !== 'object' || file === null) return null;
-  const { type, name, params } = file as Record<string, unknown>;
+  const { type, version, name, params } = file as Record<string, unknown>;
   if (type !== 'gridfinity-bin-design' || typeof name !== 'string' || name.trim() === '') {
     return null;
   }
+  if (typeof version !== 'string' || version === '') return null;
   if (!validateImportedBinParams(params, plain).valid) return null;
   let migrated: BinParams;
   try {

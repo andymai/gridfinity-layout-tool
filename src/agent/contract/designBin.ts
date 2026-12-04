@@ -43,11 +43,13 @@ export const designBinData = z.object({
       width: z.number().describe('In grid units.'),
       depth: z.number().describe('In grid units.'),
       height: z.number().describe('In height units.'),
-      widthMm: mm,
-      depthMm: mm,
-      heightMm: mm.describe('The body height in mm, with no stacking lip.'),
+      widthMm: mm.describe('The grid footprint in mm. The printed body is 0.5 mm less.'),
+      depthMm: mm.describe('The grid footprint in mm. The printed body is 0.5 mm less.'),
+      heightMm: mm.describe(
+        'How tall the bin stands in mm, with its raised walls, stacking lip and lid, on no baseplate.'
+      ),
     })
-    .describe('The outside size of the bin.'),
+    .describe('The space that the bin takes in a drawer.'),
   changes: z
     .array(
       z.object({

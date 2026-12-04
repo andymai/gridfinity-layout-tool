@@ -1,22 +1,23 @@
-import { CONSTRAINTS } from '@/core/constants';
 import { isOk } from '@/core/result';
 import { withoutLowProfileBase } from '@/shared/generation/lowProfileBase';
 import { isMeshAssetRef } from '@/shared/generation/meshAsset';
+import { GRID_PITCH_MM_MAX, GRID_PITCH_MM_MIN } from '@/shared/utils/drawerOutline';
 import type { BinParams } from '../types';
 import { validateBinParams } from './validation';
 
 const within = (value: number | undefined, min: number, max: number): boolean =>
   value === undefined || (Number.isFinite(value) && value >= min && value <= max);
 
+export const HEIGHT_UNIT_MM_MIN = 1;
+export const HEIGHT_UNIT_MM_MAX = 50;
+
 // A file import checks structure only. A link is input from anyone, so it also
-// takes the designer's own ranges: a size that the controls cannot set never opens.
+// takes the ranges of the designer's controls, which are wider than the layout sidebar's.
 function inDesignerRange(params: BinParams): boolean {
-  const { GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX } =
-    CONSTRAINTS;
   return (
     isOk(validateBinParams(params)) &&
-    within(params.gridUnitMm, GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX) &&
-    within(params.gridUnitMmY, GRID_UNIT_MM_MIN, GRID_UNIT_MM_MAX) &&
+    within(params.gridUnitMm, GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX) &&
+    within(params.gridUnitMmY, GRID_PITCH_MM_MIN, GRID_PITCH_MM_MAX) &&
     within(params.heightUnitMm, HEIGHT_UNIT_MM_MIN, HEIGHT_UNIT_MM_MAX)
   );
 }
@@ -29,7 +30,12 @@ function inDesignerRange(params: BinParams): boolean {
  * link that a tool takes is a link that the designer opens.
  */
 export function linkedParams(migrated: BinParams): BinParams | null {
-  const params = withoutLowProfileBase(migrated);
-  const meshRef = Object.values(params.meshAssets ?? {}).some(isMeshAssetRef);
-  return inDesignerRange(params) && !meshRef ? params : null;
+  try {
+    const params = withoutLowProfileBase(migrated);
+    const meshRef = Object.values(params.meshAssets ?? {}).some(isMeshAssetRef);
+    return inDesignerRange(params) && !meshRef ? params : null;
+  } catch {
+    // The structure check passes an entry of the wrong kind, which the checks above cannot read.
+    return null;
+  }
 }

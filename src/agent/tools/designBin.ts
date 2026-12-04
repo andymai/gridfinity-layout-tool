@@ -1,6 +1,7 @@
 import { isOk } from '@/core/result';
 import {
   binDesignDefaults,
+  binDesignSizeMm,
   prepareBinDesign,
   readDesignFile,
 } from '@/features/bin-designer/domain';
@@ -27,7 +28,8 @@ function siblings(settings: Record<string, unknown>, path: string): string {
 }
 
 const refused = (content: string): ToolOutput<DesignBinData> => ({ isError: true, content });
-const shown = (value: unknown): string => (value === undefined ? 'not set' : JSON.stringify(value));
+const shown = (value: unknown): string =>
+  value === undefined || value === null ? 'not set' : JSON.stringify(value);
 const number = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 const round = (value: number): number => Math.round(value * 100) / 100;
@@ -75,14 +77,14 @@ export async function runDesignBin(
       `The design is too large for a link (${url.error.chars} of ${DESIGN_LINK_MAX_CHARS} characters).`
     );
   }
-  const gridMm = number(settings.gridUnitMm, 42);
+  const mm = binDesignSizeMm(settings);
   const size = {
     width: number(settings.width, 0),
     depth: number(settings.depth, 0),
     height: number(settings.height, 0),
-    widthMm: round(number(settings.width, 0) * gridMm),
-    depthMm: round(number(settings.depth, 0) * number(settings.gridUnitMmY, gridMm)),
-    heightMm: round(number(settings.height, 0) * number(settings.heightUnitMm, 7)),
+    widthMm: round(mm.widthMm),
+    depthMm: round(mm.depthMm),
+    heightMm: round(mm.heightMm),
   };
   const changes = prepared.changes.map((change) => ({
     path: change.path,
@@ -90,7 +92,7 @@ export async function runDesignBin(
     to: change.to ?? null,
   }));
   const lines = [
-    `Bin design ${JSON.stringify(input.name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm, with no stacking lip).`,
+    `Bin design ${JSON.stringify(input.name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm as it stands).`,
     changes.length === 0
       ? 'No setting moved: each one had that value.'
       : `Settings that moved: ${changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`,

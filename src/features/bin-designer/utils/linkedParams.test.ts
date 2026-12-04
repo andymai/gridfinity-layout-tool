@@ -19,6 +19,16 @@ describe('linkedParams', () => {
     expect(linkedParams({ ...DEFAULT_BIN_PARAMS, width: 3 })?.width).toBe(3);
   });
 
+  it('keeps the unit sizes that the designer controls can set', () => {
+    const params = { ...DEFAULT_BIN_PARAMS, gridUnitMm: 100, gridUnitMmY: 150, heightUnitMm: 25 };
+    expect(linkedParams(params)).toEqual(params);
+  });
+
+  it('refuses a mesh entry of the wrong kind', () => {
+    const params = { ...DEFAULT_BIN_PARAMS, meshAssets: { tool: null } } as unknown as BinParams;
+    expect(linkedParams(params)).toBeNull();
+  });
+
   it('gives a low-profile design standard feet', () => {
     const base = { ...DEFAULT_BIN_PARAMS.base, lowProfile: true };
     expect(linkedParams({ ...DEFAULT_BIN_PARAMS, base })?.base).not.toHaveProperty('lowProfile');
@@ -26,7 +36,9 @@ describe('linkedParams', () => {
 
   it.each([
     ['a size past what the designer makes', { ...DEFAULT_BIN_PARAMS, width: 400 }],
-    ['a grid unit past what the app takes', { ...DEFAULT_BIN_PARAMS, gridUnitMm: 5000 }],
+    ['a grid unit past what the designer takes', { ...DEFAULT_BIN_PARAMS, gridUnitMm: 5000 }],
+    ['a second grid unit past it', { ...DEFAULT_BIN_PARAMS, gridUnitMmY: 0.5 }],
+    ['a height unit past it', { ...DEFAULT_BIN_PARAMS, heightUnitMm: 51 }],
     ['a height unit that is not a number', { ...DEFAULT_BIN_PARAMS, heightUnitMm: Number.NaN }],
   ])('refuses %s', (_name, params) => {
     expect(linkedParams(params)).toBeNull();
@@ -42,6 +54,7 @@ describe('linkedParams', () => {
         meshAssets: { tool: entry },
       }) as unknown as BinParams;
     expect(linkedParams(withMesh({ ...asset, hash: 'abc', bytes: 684 }))).toBeNull();
-    expect(linkedParams(withMesh({ ...asset, data: 'AAAA' }))).not.toBeNull();
+    const inline = { ...asset, data: 'AAAA' };
+    expect(linkedParams(withMesh(inline))?.meshAssets?.tool).toEqual(inline);
   });
 });

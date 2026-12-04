@@ -1134,14 +1134,14 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "size": {
           "additionalProperties": false,
-          "description": "The outside size of the bin.",
+          "description": "The space that the bin takes in a drawer.",
           "properties": {
             "depth": {
               "description": "In grid units.",
               "type": "number",
             },
             "depthMm": {
-              "description": "In mm.",
+              "description": "The grid footprint in mm. The printed body is 0.5 mm less.",
               "type": "number",
             },
             "height": {
@@ -1149,7 +1149,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "type": "number",
             },
             "heightMm": {
-              "description": "The body height in mm, with no stacking lip.",
+              "description": "How tall the bin stands in mm, with its raised walls, stacking lip and lid, on no baseplate.",
               "type": "number",
             },
             "width": {
@@ -1157,7 +1157,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "type": "number",
             },
             "widthMm": {
-              "description": "In mm.",
+              "description": "The grid footprint in mm. The printed body is 0.5 mm less.",
               "type": "number",
             },
           },
