@@ -1,15 +1,14 @@
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { PrintSettings } from '@/shared/printSettings';
-import { prepareDesignChanges } from '@/agent/reader/designChanges';
-import type { PreparedDesign } from '@/agent/reader/designChanges';
-import { isOk } from '@/core/result';
+import { prepareDesignChanges } from '@/agent/changes/designChanges';
+import type { PreparedDesign } from '@/agent/changes/designChanges';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
 import { designRules } from './utils/designRules';
+import { linkedParams } from './utils/linkedParams';
 import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
-import { validateBinParams } from './utils/validation';
 import { estimatePrint } from './utils/printEstimates';
 import type { PrintEstimate } from './utils/printEstimates';
 
@@ -30,7 +29,7 @@ export function estimateStandardBin(
   );
 }
 
-export type { PreparedDesign } from '@/agent/reader/designChanges';
+export type { PreparedDesign } from '@/agent/changes/designChanges';
 
 type Settings = Record<string, unknown>;
 
@@ -81,11 +80,7 @@ export function readDesignFile(json: string): { name: string; params: Settings }
   } catch {
     return null;
   }
-  if (
-    !isOk(validateBinParams(migrated)) ||
-    RULES.limits(migrated as unknown as Settings) !== null
-  ) {
-    return null;
-  }
-  return { name: name.trim().slice(0, 64), params: migrated as unknown as Settings };
+  const linked = linkedParams(migrated);
+  if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
+  return { name: name.trim().slice(0, 64), params: linked as unknown as Settings };
 }

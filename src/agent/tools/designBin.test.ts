@@ -120,6 +120,12 @@ describe('readDesignFile', () => {
     expect(readDesignFile(file(DEFAULT_BIN_PARAMS))?.params.width).toBe(DEFAULT_BIN_PARAMS.width);
   });
 
+  it('gives a low-profile design standard feet, as the link opener does', () => {
+    const base = { ...DEFAULT_BIN_PARAMS.base, lowProfile: true };
+    const design = readDesignFile(file({ ...DEFAULT_BIN_PARAMS, base }));
+    expect(design?.params.base).not.toHaveProperty('lowProfile');
+  });
+
   it.each([
     ['text that is not JSON', 'nope'],
     ['another type of file', file(DEFAULT_BIN_PARAMS, 'layout')],
