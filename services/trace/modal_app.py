@@ -48,6 +48,7 @@ image = (
         'shapely==2.2.0',
         'scikit-image==0.26.0',
         'fastapi==0.165.0',
+        'opentelemetry-api==1.45.3',
         'python-multipart==0.0.34',
         'uvicorn==0.55.0',
         'huggingface-hub==2.5.0',
