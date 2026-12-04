@@ -16,6 +16,18 @@ const oneWayAlongX = (contour: readonly OutlinePiece[]): boolean =>
       piece.via === undefined || (piece.via.x - piece.from.x) * (piece.to.x - piece.via.x) >= -1e-12
   );
 
+/** Twice the area the pieces' ends enclose: positive when counter-clockwise. */
+const area2 = (contour: readonly OutlinePiece[]): number =>
+  contour.reduce((sum, { from, to }) => sum + from.x * to.y - to.x * from.y, 0);
+
+/** The arcs that follow a straight side: one per rounded corner. */
+const arcStarts = (contour: readonly OutlinePiece[]): number =>
+  contour.filter(
+    (piece, i) =>
+      piece.via !== undefined &&
+      contour[(i + contour.length - 1) % contour.length].via === undefined
+  ).length;
+
 /** The centre of the circle through three points. */
 function circumcentre(a: OutlinePoint, b: OutlinePoint, c: OutlinePoint): OutlinePoint {
   const d = 2 * (a.x * (b.y - c.y) + b.x * (c.y - a.y) + c.x * (a.y - b.y));
@@ -37,7 +49,7 @@ describe('polylineContour', () => {
       { x: 2, y: 0 },
     ]);
     expect(closed(contour)).toBe(true);
-    expect(contour[0].to.x - contour[0].from.x).toBeGreaterThanOrEqual(0);
+    expect(area2(contour)).toBeGreaterThan(0);
   });
 });
 
@@ -49,9 +61,11 @@ describe('roundedRectContour', () => {
     expect(rounded[0].via).toBeUndefined();
   });
 
-  it('closes, and splits every arc where it turns through vertical', () => {
-    const contour = roundedRectContour(10, 6, 3);
+  it('closes counter-clockwise, with an arc at each corner', () => {
+    const contour = roundedRectContour(10, 6, 2);
     expect(closed(contour)).toBe(true);
+    expect(area2(contour)).toBeGreaterThan(0);
+    expect(arcStarts(contour)).toBe(4);
     expect(oneWayAlongX(contour)).toBe(true);
   });
 });
@@ -63,6 +77,8 @@ describe('trapezoidContour', () => {
     const corners = trapezoidCorners(source, 1);
     const contour = corners ? trapezoidContour(corners) : [];
     expect(closed(contour)).toBe(true);
+    expect(arcStarts(contour)).toBe(4);
+    expect(contour.filter((piece) => piece.via !== undefined).length).toBeGreaterThan(4);
     expect(oneWayAlongX(contour)).toBe(true);
     contour.forEach((piece, i) => {
       const before = contour[(i + contour.length - 1) % contour.length];
