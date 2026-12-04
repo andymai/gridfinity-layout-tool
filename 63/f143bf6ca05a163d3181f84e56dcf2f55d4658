@@ -1,0 +1,39 @@
+api/lib/docsAsk/tools.ts
+  s_bc85724adbd064::t_402016c1d8b5fa 292
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_7221b2aa8e4f07 951-1066
+api/lib/mcp/docs.test.ts
+  s_bc85724adbd064::t_570f56d96e7d53 1-158
+api/lib/mcp/docs.ts
+  s_bc85724adbd064::t_7698f953437273 1-180
+api/lib/mcp/prompts.ts
+  s_bc85724adbd064::t_41b1bb7fbbfd66 1-71
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_e037870df0053e 20-23,31-32,48,68-72,77-82,176-178
+api/mcp.test.ts
+  s_bc85724adbd064::t_b11e4ba7bce5e5 104,109-110,216
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_d0fa895669c043 30-31,37-38
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_199667853a85b8 37
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_097521153a91d1 15-30
+vercel.json
+  s_bc85724adbd064::t_050e14e2213b4b 33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63f143bf6ca05a163d3181f84e56dcf2f55d4658",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
