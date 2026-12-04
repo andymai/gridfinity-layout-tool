@@ -1,0 +1,23 @@
+.claude/skills/ask-ai/SKILL.md
+  s_bc85724adbd064::t_16858999ac6db6 51
+.oxlintrc.json
+  s_bc85724adbd064::t_6f6abb03856e8f 693-699,1030-1036,1132-1138,1183-1189
+src/features/bin-designer/utils/importedParams.ts
+  s_bc85724adbd064::t_1e596bea493502 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6150d15e3bac910047db2c9b9ae4e01891056e42",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
