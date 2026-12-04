@@ -58,6 +58,8 @@ import type { OpenSideChannel } from '@/shared/utils/cutoutOpenSides';
 import { buildCradlePrism, buildCradleRun } from './cutoutCradleTool';
 import { buildLeanedEntryTool } from './cutoutLeanedEntry';
 import type { LeanedEntrySections } from './cutoutLeanedEntry';
+import { polylineContour, roundedRectContour, trapezoidContour } from './cutoutEntryContour';
+import type { OutlinePiece } from '@/shared/utils/sweptOutline';
 import { LIP_HEIGHT, CUT_RIM_CLEARANCE, COPLANAR_MARGIN } from './generatorConstants';
 import { isCutoutEngraveMode } from '@/shared/utils/cutoutLabelSocketPlan';
 import {
@@ -155,14 +157,16 @@ function computeRotationSafeAABB(cx: number, cy: number, width: number, depth: n
  */
 const ELLIPSE_SEGMENTS = 64;
 
+function ellipsePoints(rx: number, ry: number): { x: number; y: number }[] {
+  return Array.from({ length: ELLIPSE_SEGMENTS }, (_, i) => {
+    const a = (i / ELLIPSE_SEGMENTS) * Math.PI * 2;
+    return { x: rx * Math.cos(a), y: ry * Math.sin(a) };
+  });
+}
+
 /** Closed fine-polygon approximation of an ellipse (semi-axes rx, ry), centered at origin. */
 function ellipsePolygonDrawing(rx: number, ry: number): Drawing {
-  let pen = draw([rx, 0]);
-  for (let i = 1; i < ELLIPSE_SEGMENTS; i++) {
-    const a = (i / ELLIPSE_SEGMENTS) * Math.PI * 2;
-    pen = pen.lineTo([rx * Math.cos(a), ry * Math.sin(a)]);
-  }
-  return pen.close();
+  return pathWire(ellipsePoints(rx, ry));
 }
 
 /**
@@ -195,22 +199,60 @@ function cutoutProfileDrawing(p: {
     }
     case 'slot':
     case 'knifeSlot':
-      return drawRoundedRectangle(p.w, p.d, Math.max(0.01, slotCornerRadius(p.w, p.d) - 0.01));
     case 'rectangle':
     default: {
-      // Sharp corners when no radius is requested. A 0.01mm "rounded" corner is
-      // a near-degenerate arc; lofting it leaves a pinched corner seam that a
-      // later scoop fillet corrupts into open sliver faces at the flared rim
-      // (GH). A true four-line rectangle gives the loft clean corner edges
-      // the fillet blends cleanly, exactly like the non-chamfered box path.
-      if (p.cornerRadius <= 0) {
-        const hw = p.w / 2;
-        const hd = p.d / 2;
-        return draw([-hw, -hd]).lineTo([hw, -hd]).lineTo([hw, hd]).lineTo([-hw, hd]).close();
-      }
-      const maxCR = Math.min(p.w, p.d) / 2 - 0.01;
-      return drawRoundedRectangle(p.w, p.d, Math.min(p.cornerRadius, maxCR));
+      const radius = profileCornerRadius(p);
+      if (radius > 0) return drawRoundedRectangle(p.w, p.d, radius);
+      const hw = p.w / 2;
+      const hd = p.d / 2;
+      return draw([-hw, -hd]).lineTo([hw, -hd]).lineTo([hw, hd]).lineTo([-hw, hd]).close();
     }
+  }
+}
+
+/**
+ * The corner radius a rectangle or slot profile is drawn with, kept 0.01 mm
+ * short of half its shorter side so a straight side always remains.
+ */
+function profileCornerRadius(p: {
+  readonly shape: string;
+  readonly w: number;
+  readonly d: number;
+  readonly cornerRadius: number;
+}): number {
+  if (p.shape === 'slot' || p.shape === 'knifeSlot') {
+    return Math.max(0.01, slotCornerRadius(p.w, p.d) - 0.01);
+  }
+  // Sharp corners when no radius is requested. A 0.01mm "rounded" corner is
+  // a near-degenerate arc; lofting it leaves a pinched corner seam that a
+  // later scoop fillet corrupts into open sliver faces at the flared rim
+  // (GH). A true four-line rectangle gives the loft clean corner edges
+  // the fillet blends cleanly, exactly like the non-chamfered box path.
+  if (p.cornerRadius <= 0) return 0;
+  return Math.min(p.cornerRadius, Math.min(p.w, p.d) / 2 - 0.01);
+}
+
+/** {@link cutoutProfileDrawing}'s outline as pieces, for a tool that sweeps it. */
+function cutoutProfileContour(p: {
+  readonly shape: string;
+  readonly w: number;
+  readonly d: number;
+  readonly cornerRadius: number;
+  readonly sides?: number;
+}): OutlinePiece[] {
+  switch (p.shape) {
+    case 'circle':
+      return polylineContour(ellipsePoints(p.w / 2, p.d / 2));
+    case 'polygon': {
+      const pts = regularPolygonPoints(
+        clampPolygonSides(p.sides ?? DEFAULT_POLYGON_SIDES),
+        p.w,
+        p.d
+      );
+      return pts.length < 3 ? roundedRectContour(p.w, p.d, 0.01) : polylineContour(pts);
+    }
+    default:
+      return roundedRectContour(p.w, p.d, profileCornerRadius(p));
   }
 }
 
@@ -285,19 +327,19 @@ function profileSections(
   },
   flare: number
 ): EntrySections {
-  const outline = (fraction: number, yScale = 1): Drawing => {
+  const grown = (fraction: number, yScale: number) => {
     const grow = fraction * flare;
-    return cutoutProfileDrawing({
+    return {
       shape: p.shape,
       w: p.w + 2 * grow,
       d: p.d + 2 * grow * yScale,
       cornerRadius: p.cornerRadius + grow,
       sides: p.sides,
-    });
+    };
   };
   return {
-    outline,
-    at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
+    contour: (fraction, yScale) => cutoutProfileContour(grown(fraction, yScale)),
+    at: (fraction, z) => cutoutProfileDrawing(grown(fraction, 1)).sketchOnPlane('XY', z) as Sketch,
     rimReach: p.d / 2 + flare,
     rimHalfWidth: p.w / 2 + flare,
   };
@@ -350,15 +392,15 @@ function trapezoidSections(
   flare: number
 ): EntrySections {
   const wall = clearance / 2;
-  const outline = (fraction: number, yScale = 1): Drawing => {
+  const corners = (fraction: number, yScale: number): TrapezoidCorner[] => {
     const grown = trapezoidCornersOrThrow(cutout, wall + fraction * flare);
-    return trapezoidDrawing(
-      yScale === 1 ? grown : scaleCornerGrowth(trapezoidCornersOrThrow(cutout, wall), grown, yScale)
-    );
+    return yScale === 1
+      ? grown
+      : scaleCornerGrowth(trapezoidCornersOrThrow(cutout, wall), grown, yScale);
   };
   return {
-    outline,
-    at: (fraction, z) => outline(fraction).sketchOnPlane('XY', z) as Sketch,
+    contour: (fraction, yScale) => trapezoidContour(corners(fraction, yScale)),
+    at: (fraction, z) => trapezoidDrawing(corners(fraction, 1)).sketchOnPlane('XY', z) as Sketch,
     rimReach: cutout.depth / 2 + wall + flare,
     rimHalfWidth: trapezoidBox(cutout, wall + flare).width / 2,
   };
@@ -851,7 +893,7 @@ function entrySections(cut: PathCutoutSections, chamfer: number, flare: number):
             y: p.y + (rim[i].y - p.y) * fraction * yScale,
           }));
   return {
-    outline: (fraction, yScale = 1) => pathWire(between(fraction, yScale)),
+    contour: (fraction, yScale) => polylineContour(between(fraction, yScale)),
     at: (fraction, z) => pathWire(between(fraction)).sketchOnPlane('XY', z) as Sketch,
     rimReach,
     rimHalfWidth,

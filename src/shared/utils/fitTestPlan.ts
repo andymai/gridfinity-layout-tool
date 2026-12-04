@@ -214,7 +214,9 @@ function openingHalfExtents(cutout: Cutout, usableDepthMm: number): { hx: number
   // axis: the mouth stretches by 1/cos(lean) and the floor travels a further
   // depth·sin(lean) to one side. The builder keeps a leaned cutter's full
   // length and the fill's floor clips it, so no point of the pocket lies past
-  // the travel at `usableDepthMm / cos(lean)` along the axis.
+  // the travel at `usableDepthMm / cos(lean)` along the axis. An entry edge
+  // stands the wall upright on the side the floor travels toward, which moves
+  // that side of the rim a further `chamfer * tan(lean)` out.
   // Reserved symmetrically (the travel side depends on the sign composed with
   // rotation), so the seam margin can only over-reserve sideways, never route
   // a cut plane through the swept pocket.
@@ -222,7 +224,7 @@ function openingHalfExtents(cutout: Cutout, usableDepthMm: number): { hx: number
   if (lean !== 0) {
     const leanRad = (Math.abs(lean) * Math.PI) / 180;
     const cutDepth = Math.min(cutout.cutDepth, usableDepthMm / Math.cos(leanRad));
-    hd = hd / Math.cos(leanRad) + cutDepth * Math.sin(leanRad);
+    hd = hd / Math.cos(leanRad) + cutDepth * Math.sin(leanRad) + grow.chamfer * Math.tan(leanRad);
   }
   const rad = (cutout.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rad));

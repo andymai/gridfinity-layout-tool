@@ -215,8 +215,10 @@ function assertRimFollowsOpening(
 /**
  * The surface rim at the two ends of the opening along the lean, where the wall
  * stretches by 1/cos: it lies exactly the edge's width past the wall's end, the
- * fill top is whole just beyond it and cut just inside it. Centred on the
- * cutout, so `halfDepth` is the wall's half length before the stretch.
+ * fill top is whole just beyond it and cut just inside it. On the end the lean
+ * travels toward, the wall stands upright under the edge, `chamfer * tan(lean)`
+ * past that end. Centred on the cutout, so `halfDepth` is the wall's half length
+ * before the stretch.
  */
 function assertEndsFollowRim(
   result: MeshData,
@@ -225,10 +227,12 @@ function assertEndsFollowRim(
   edge: { chamfer: number; halfDepth: number; margin?: number; inside?: number }
 ): void {
   const { cx, cy, topZ } = mouthCenter(result, params, cutout);
-  const end = edge.halfDepth / Math.cos(((cutout.leanDeg ?? 0) * Math.PI) / 180);
+  const lean = ((cutout.leanDeg ?? 0) * Math.PI) / 180;
+  const end = edge.halfDepth / Math.cos(lean);
   for (const side of [-1, 1]) {
+    const stand = side === Math.sign(lean) ? edge.chamfer * Math.tan(Math.abs(lean)) : 0;
     const at = (out: number): number =>
-      surfaceDrop(result, topZ, cx + 0.013, cy + side * (end + out) + 0.017);
+      surfaceDrop(result, topZ, cx + 0.013, cy + side * (end + stand + out) + 0.017);
     expect(
       at(edge.chamfer + (edge.margin ?? 0.08)),
       `fill top past the rim, side ${side}`

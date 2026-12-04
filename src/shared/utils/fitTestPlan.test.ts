@@ -201,6 +201,26 @@ describe('fitTestCutoutSpans', () => {
     expect(leaned.max - leaned.min).toBeCloseTo(plain.max - plain.min + expected, 5);
   });
 
+  it('reserves the upright wall that an entry edge stands on the lean side', () => {
+    const spanFor = (chamferWidth: number) =>
+      fitTestCutoutSpans(
+        board({}, [
+          cutout({
+            shape: 'rectangle',
+            width: 10,
+            depth: 10,
+            cutDepth: 8,
+            leanDeg: 30,
+            chamferWidth,
+          }),
+        ])
+      ).y[0];
+    const width = (s: { min: number; max: number }) => s.max - s.min;
+    const rad = (30 * Math.PI) / 180;
+    const perSide = 2 / Math.cos(rad) + 2 * Math.tan(rad);
+    expect(width(spanFor(2))).toBeCloseTo(width(spanFor(0)) + 2 * perSide, 5);
+  });
+
   it('clamps the lean travel to where the floor ends the cutter', () => {
     // The floor clips a leaning cutter where its axis reaches the fill's
     // bottom, so two over-deep values land on the same swept footprint.

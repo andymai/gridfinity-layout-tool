@@ -5,6 +5,8 @@ import { clearedProfile, entryChamferWidth, MIN_LOFTED_CHAMFER } from './cutoutF
 import { cutoutOutlineRing, rotateAbout } from './cutoutOutline';
 import { pathCutoutCut, pathHoleCuts } from './pathCutoutOutline';
 import { trapezoidOutline } from './cutoutTrapezoid';
+import { counterClockwise, runsPair, sweptOutline } from './sweptOutline';
+import type { OutlinePoint } from './sweptOutline';
 
 /** Far enough past any bin to stand in for an unbounded half-plane (mm). */
 const FAR_MM = 1e5;
@@ -16,6 +18,7 @@ interface Sections {
   readonly wall: Ring;
   readonly rim: Ring;
   readonly islands: readonly Ring[];
+  readonly chamfer: number;
 }
 
 const snap = (ring: Ring): Ring =>
@@ -53,6 +56,7 @@ function sections(cutout: Cutout, depth: number, yScale = 1): Sections | null {
         wall,
         rim: scaleGrowthY(wall, ring(cut.rim), yScale),
         islands: pathHoleCuts(cutout, clearance, chamfer).map((hole) => ring(hole.base)),
+        chamfer,
       };
     }
   }
@@ -63,7 +67,9 @@ function sections(cutout: Cutout, depth: number, yScale = 1): Sections | null {
       null;
     const wall = ring(0);
     const rim = ring(chamfer);
-    return wall && rim ? { wall, rim: scaleGrowthY(wall, rim, yScale), islands: [] } : null;
+    return wall && rim
+      ? { wall, rim: scaleGrowthY(wall, rim, yScale), islands: [], chamfer }
+      : null;
   }
 
   const box = (grow: number): Ring | null =>
@@ -79,7 +85,7 @@ function sections(cutout: Cutout, depth: number, yScale = 1): Sections | null {
     });
   const wall = box(0);
   const rim = box(chamfer);
-  return wall && rim ? { wall, rim, islands: [] } : null;
+  return wall && rim ? { wall, rim, islands: [], chamfer } : null;
 }
 
 const band = (y0: number, y1: number): Polygon => [
@@ -101,6 +107,11 @@ const band = (y0: number, y1: number): Polygon => [
  * outline by its own width along both axes, as the worker cuts it on the
  * surface itself. Its slope between wall and rim is left out, which misplaces
  * the outline by less than the edge's width.
+ *
+ * On the side the floor travels toward, the wall stands upright under the edge,
+ * so the rim is swept a further `edge * tan(lean)` that way. A path whose rim
+ * cannot be swept keeps a knife edge there, by the same test the worker runs
+ * (see `buildLeanedEntryTool`).
  *
  * A path with islands still has its entry edge cut square to the axis, so on
  * the side the floor tips away from, the surface meets the cutter above the
@@ -145,10 +156,17 @@ function surfaceEdgeOpening(cutout: Cutout, depth: number, lean: number): MultiP
   const s = sections(cutout, depth, Math.cos(lean));
   if (!s) return null;
 
-  const outline = s.rim.map(([x, y]): [number, number] => [x, y / Math.cos(lean)]);
+  const stretched = (ring: Ring): OutlinePoint[] =>
+    ring.map(([x, y]) => ({ x, y: y / Math.cos(lean) }));
+  const outline = stretched(s.rim);
+  const stands = cutout.shape !== 'path' || runsPair(stretched(s.wall), outline, lean > 0 ? 1 : -1);
+  const swept =
+    (stands ? sweptOutline(outline, s.chamfer * Math.tan(lean)) : null) ??
+    counterClockwise(outline);
+  const rim: MultiPolygon = [[snap(swept.map((p): [number, number] => [p.x, p.y]))]];
   const reach = depth / Math.sin(Math.abs(lean));
   const open = lean > 0 ? band(-FAR_MM, reach) : band(-reach, FAR_MM);
-  const region = polygonClipping.intersection([snap(outline)], open);
+  const region = polygonClipping.intersection(rim, open);
   if (region.length === 0) return null;
 
   const cx = cutout.x + cutout.width / 2;
