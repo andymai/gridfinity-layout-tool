@@ -57,6 +57,7 @@ graph TB
 | `/api/oauth/token`              | POST           | 600/hour   | OAuth tokens for assistants                                      |
 | `/api/oauth/authorize`          | GET            | 30/10 min  | Checks an assistant's request, then opens the consent page       |
 | `/api/oauth/consent`            | GET, POST      | 60/10 min  | The signed-in maker reads and answers a pending request          |
+| `/api/oauth/grants`             | GET, DELETE    | 60/10 min  | The signed-in maker lists and ends an assistant's access         |
 | `/api/auth/login/[provider]`    | GET            | 30/min     | Begin OAuth flow (Google / GitHub)                               |
 | `/api/auth/callback/[provider]` | GET            | 30/min     | OAuth code exchange + session mint                               |
 | `/api/auth/logout`              | POST           | 100/min    | Clear session cookie + KV row                                    |
