@@ -953,6 +953,11 @@ describe('planSpanningDividerClips', () => {
     label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, span: true, ...over },
   });
 
+  const lipless = <T extends { base: typeof DEFAULT_BIN_PARAMS.base }>(params: T): T => ({
+    ...params,
+    base: { ...params.base, stackingLip: false },
+  });
+
   it('produces no clips for per-compartment tabs', async () => {
     const { planSpanningDividerClips } = await import('./labelTabBuilder');
     const params = spanParams({ span: false });
@@ -967,14 +972,43 @@ describe('planSpanningDividerClips', () => {
 
   it('clips at the shelf underside for a full-width span', async () => {
     const { planSpanningDividerClips } = await import('./labelTabBuilder');
-    const clips = planSpanningDividerClips(spanParams(), INNER_W, INNER_D, INTERIOR_H, 1.2);
+    const clips = planSpanningDividerClips(
+      lipless(spanParams()),
+      INNER_W,
+      INNER_D,
+      INTERIOR_H,
+      1.2
+    );
 
     expect(clips).toHaveLength(1);
     // Text mode: shelf is one wallThickness thick and tops out at the ceiling.
     expect(clips[0].zMin).toBeCloseTo(INTERIOR_H - 1.2, 5);
+    expect(clips[0].zMax).toBeUndefined();
     // The footprint reaches the dividers it has to clear.
     expect(clips[0].xMax - clips[0].xMin).toBeCloseTo(INNER_W, 5);
     expect(clips[0].yMax - clips[0].yMin).toBeCloseTo(DEFAULT_BIN_PARAMS.label.depth, 5);
+  });
+
+  it('keeps the open clip clear of a stacking lip that hangs over the interior', async () => {
+    const { planSpanningDividerClips } = await import('./labelTabBuilder');
+    const clips = planSpanningDividerClips(spanParams(), INNER_W, INNER_D, INTERIOR_H, 1.2);
+
+    // The lip is 2.6 mm thick on a 1.2 mm wall, so it hangs 1.4 mm over the interior.
+    const open = clips.filter((c) => c.zMax === undefined);
+    expect(open).toHaveLength(1);
+    expect(open[0].xMin).toBeCloseTo(-INNER_W / 2 + 1.4, 5);
+    expect(open[0].xMax).toBeCloseTo(INNER_W / 2 - 1.4, 5);
+    expect(open[0].yMax).toBeCloseTo(INNER_D / 2 - 1.4, 5);
+    expect(open[0].yMax - open[0].yMin).toBeCloseTo(DEFAULT_BIN_PARAMS.label.depth - 1.4, 5);
+    // The shelf underside is above the lip support's lowest point, so no clip goes under the lip.
+    expect(clips).toHaveLength(1);
+  });
+
+  it('uses the full footprint when the wall is as thick as the lip', async () => {
+    const { planSpanningDividerClips } = await import('./labelTabBuilder');
+    const clips = planSpanningDividerClips(spanParams(), INNER_W, INNER_D, INTERIOR_H, 2.6);
+    expect(clips).toHaveLength(1);
+    expect(clips[0].xMax - clips[0].xMin).toBeCloseTo(INNER_W, 5);
   });
 
   // The reporter's case: a click-in socket on a lipped bin sinks the
@@ -988,8 +1022,15 @@ describe('planSpanningDividerClips', () => {
 
     const clips = planSpanningDividerClips(params, INNER_W, INNER_D, INTERIOR_H, 1.2);
 
-    expect(clips).toHaveLength(1);
-    expect(clips[0].zMin).toBeLessThan(INTERIOR_H);
+    expect(clips.every((c) => c.zMin < INTERIOR_H)).toBe(true);
+    // The shelf sits below the lip support here. The full footprint stops at the support's
+    // lowest point: the lip base is 0.7 mm above the ceiling, and the support is 2.6 mm deep.
+    const capped = clips.filter((c) => c.zMax !== undefined);
+    expect(capped).toHaveLength(1);
+    expect(capped[0].xMax - capped[0].xMin).toBeCloseTo(INNER_W, 5);
+    expect(capped[0].zMax).toBeCloseTo(INTERIOR_H + 0.7 - 2.6, 5);
+    expect(capped[0].zMin).toBeLessThan(capped[0].zMax ?? 0);
+    expect(clips.filter((c) => c.zMax === undefined)).toHaveLength(1);
   });
 
   // The socket plan degrades to one bin-wide tab when no column can host a

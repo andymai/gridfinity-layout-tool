@@ -80,6 +80,25 @@ function analyzeManifold(stl: ArrayBuffer): ManifoldStats {
   return { triangleCount, nonManifoldEdges, boundaryEdges };
 }
 
+/** The highest material on the vertical line through (x, y). */
+function topAt(stl: ArrayBuffer, x: number, y: number): number {
+  const parsed = parseSTLBinary(stl);
+  if (!isOk(parsed)) throw new Error('STL parse failed');
+  const v = parsed.value.vertices;
+  let top = -Infinity;
+  for (let i = 0; i < v.length; i += 9) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = v.subarray(i, i + 9);
+    const d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+    if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((by - cy) * (x - cx) + (cx - bx) * (y - cy)) / d;
+    const l2 = ((cy - ay) * (x - cx) + (ax - cx) * (y - cy)) / d;
+    const l3 = 1 - l1 - l2;
+    if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+    top = Math.max(top, l1 * az + l2 * bz + l3 * cz);
+  }
+  return top;
+}
+
 function withCompartments(
   cols: number,
   rows: number,
@@ -151,6 +170,51 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
         base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
       });
       expectWatertight(analyzeManifold((await exportBin(params, 'stl')).data), 'spanning label');
+    },
+    TEST_TIMEOUT_MS
+  );
+
+  // On the shell path the clip cuts the whole body. The stacking lip hangs over
+  // the interior above the shelf, so a clip over the full tab footprint cut the
+  // lip off the wall and left a wall too thin to print.
+  it(
+    'a spanning label shelf drops the divider and keeps the stacking lip above it',
+    async () => {
+      const exportTwoColumns = async (span: boolean): Promise<ArrayBuffer> => {
+        clearAllCaches();
+        const params = withCompartments(2, 1, [0, 1], {
+          width: 1,
+          depth: 1,
+          wallThickness: 1.2,
+          label: { ...DEFAULT_BIN_PARAMS.label, enabled: true, span },
+          base: { ...DEFAULT_BIN_PARAMS.base, stackingLip: true },
+        });
+        return (await exportBin(params, 'stl')).data;
+      };
+      const perCompartment = await exportTwoColumns(false);
+      const perRow = await exportTwoColumns(true);
+      // The 1x1 body is 41.5 mm, so its back and side faces are at 20.75.
+      const FACE = 20.75;
+      const OFF_SEAM = 0.013;
+      for (const inset of [1.5, 2, 2.5]) {
+        for (const x of [OFF_SEAM, -10 + OFF_SEAM]) {
+          const y = FACE - inset;
+          expect(topAt(perRow, x, y), `back lip ${inset} mm in at x=${x}`).toBeCloseTo(
+            topAt(perCompartment, x, y),
+            2
+          );
+        }
+        const sideY = FACE - 6;
+        for (const x of [FACE - inset, -FACE + inset]) {
+          expect(topAt(perRow, x, sideY), `side lip ${inset} mm in at x=${x}`).toBeCloseTo(
+            topAt(perCompartment, x, sideY),
+            2
+          );
+        }
+      }
+      const tabY = FACE - 5;
+      expect(topAt(perRow, OFF_SEAM, tabY)).toBeLessThan(topAt(perCompartment, OFF_SEAM, tabY));
+      expectWatertight(analyzeManifold(perRow), 'spanning label, two columns');
     },
     TEST_TIMEOUT_MS
   );

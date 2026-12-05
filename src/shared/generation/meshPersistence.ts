@@ -96,6 +96,8 @@ const MESH_CACHE_VERSION = 'v31';
  * assembly-item previews (their own `item` segment) stay warm. The mirror of
  * {@link itemMeshCacheKey}'s segment.
  *
+ * `bin46`: a row-wide label shelf drops the dividers under it and no longer
+ * cuts the stacking lip above it.
  * `bin45`: a leaned pocket's wall stands upright under its entry edge on the
  * side it leans toward, where the edge rounded a knife edge.
  * `bin44`: under a fixed type size, only a tab caption that cannot hold the
@@ -182,7 +184,7 @@ const MESH_CACHE_VERSION = 'v31';
  * `bin1`: a lipless bin's sliding-lid entry window no longer ramps through the
  * rim, so its entry corners keep their full wall height.
  */
-const BIN_MESH_REVISION = 'bin45';
+const BIN_MESH_REVISION = 'bin46';
 
 /**
  * Per-kernel revision, bumped when only THAT kernel's output moves for
