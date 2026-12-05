@@ -1114,7 +1114,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                   "type": "number",
                 },
               ],
-              "description": "The height of the engraved sizes in mm, or 0 for none. 5 when not given.",
+              "description": "The height of the engraved sizes in mm, from 2 to 12, or 0 for none. 5 when not given.",
             },
             "sizes": {
               "description": "Size keys of the catalog for that family and unit system. An unknown size gives a refusal that lists the real ones.",
@@ -1186,7 +1186,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "settings": {
           "additionalProperties": {},
-          "description": "The settings of the design, as the bin designer stores them, with no cutouts and no mesh files: the link holds those. Use these names as paths in a later call.",
+          "description": "The settings of the design, as the bin designer stores them, with no cutouts (the lid cutouts too) and no mesh files: the link holds those. Use these names as paths in a later call.",
           "propertyNames": {
             "type": "string",
           },
@@ -1236,7 +1236,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "description": "The tool set that this call cut into the floor.",
           "properties": {
             "fingerChannel": {
-              "description": "False when no layout leaves the handles a common stretch for a channel.",
+              "description": "False when the call asked for no channel, or when no layout leaves the handles a common stretch for one.",
               "type": "boolean",
             },
             "id": {

@@ -4,6 +4,8 @@ import en from '@/i18n/locales/en';
 import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { TOOL_FAMILY_IDS, TOOL_UNITS } from '@/shared/types/toolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
+import { isErr } from '@/core/result';
+import { expectOk } from '@/test/testUtils';
 import { TOOL_SET_PART_NAMES, addToolSet, estimateStandardBin, prepareBinDesign } from './domain';
 import { estimatePrint } from './utils/printEstimates';
 
@@ -46,15 +48,15 @@ describe('addToolSet', () => {
     return prepared.params;
   }
 
+  const solid = [{ path: 'style', value: 'solid' }];
+
   it('refuses a bin that is not solid', () => {
     const added = addToolSet(design([{ path: 'width', value: 4 }]), hexKeys);
-    expect(added).toMatchObject({ kind: 'refused' });
-    expect(added.kind === 'refused' && added.reason).toContain('Set style to solid');
+    expect(isErr(added) && added.error).toContain('Set style to solid');
   });
 
   it('grows the bin through the design settings and names the parts in English', () => {
-    const added = addToolSet(design([{ path: 'style', value: 'solid' }]), hexKeys);
-    if (added.kind !== 'placed') throw new Error(`expected a placed set, got ${added.reason}`);
+    const added = expectOk(addToolSet(design(solid), hexKeys));
     expect(added.room.map((change) => change.path)).toContain('width');
     expect(added.setId).toBe('toolset-1');
     expect(added.pockets).toBe(3);
@@ -63,23 +65,37 @@ describe('addToolSet', () => {
     expect(cutouts.find((cutout) => cutout.toolSetPart === 'channel')?.name).toBe('Finger channel');
   });
 
-  it('keeps a fill that is held from the floor as deep as the set needs', () => {
-    const held = design([
-      { path: 'style', value: 'solid' },
-      { path: 'cutoutConfig.fillReference', value: 'floor' },
-    ]);
+  it('keeps the top of a fill that is held from the floor when the bin grows taller', () => {
+    const held = design([...solid, { path: 'cutoutConfig.fillReference', value: 'floor' }]);
     const wrenches: ToolSetSpec = { ...hexKeys, family: 'combinationWrench', sizes: ['19', '24'] };
-    const added = addToolSet(held, wrenches);
-    if (added.kind !== 'placed') throw new Error(`expected a placed set, got ${added.reason}`);
+    const added = expectOk(addToolSet(held, wrenches));
     expect(added.pockets).toBe(2);
+    expect(added.room.map((change) => change.path)).toContain('height');
+    expect(added.params.cutoutConfig).toEqual(held.cutoutConfig);
   });
 
   it('takes the next free id beside a set that is there', () => {
-    const first = addToolSet(design([{ path: 'style', value: 'solid' }]), hexKeys);
-    if (first.kind !== 'placed') throw new Error('expected a placed set');
-    const second = addToolSet(first.params, { ...hexKeys, sizes: ['5', '6'] });
-    if (second.kind !== 'placed') throw new Error(`expected a placed set, got ${second.reason}`);
+    const first = expectOk(addToolSet(design(solid), hexKeys));
+    const second = expectOk(addToolSet(first.params, { ...hexKeys, sizes: ['5', '6'] }));
     expect(second.setId).toBe('toolset-2');
     expect(Object.keys(second.params.cutoutToolSets as object)).toEqual(['toolset-1', 'toolset-2']);
+  });
+
+  it('takes no id that a cutout of the design starts with', () => {
+    const base = design(solid);
+    const own = {
+      id: 'toolset-1-2',
+      shape: 'rectangle',
+      x: 2,
+      y: 2,
+      width: 5,
+      height: 5,
+      depth: 3,
+      rotation: 0,
+    };
+    const added = expectOk(addToolSet({ ...base, cutouts: [own] }, hexKeys));
+    expect(added.setId).toBe('toolset-2');
+    const ids = (added.params.cutouts as { id: string }[]).map((cutout) => cutout.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

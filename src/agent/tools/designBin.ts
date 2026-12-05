@@ -1,4 +1,4 @@
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import {
   addToolSet,
   binDesignDefaults,
@@ -38,10 +38,17 @@ interface Moved {
   readonly to?: unknown;
 }
 
+const hasCutouts = (lid: unknown): lid is Record<string, unknown> =>
+  typeof lid === 'object' && lid !== null && 'cutouts' in lid;
+
+function withoutCutouts(lid: Record<string, unknown>): Record<string, unknown> {
+  const { cutouts: _cutouts, ...rest } = lid;
+  return rest;
+}
+
 const isSolid = (settings: Record<string, unknown>): boolean =>
   (settings.base as { solid?: unknown } | undefined)?.solid === true;
 
-/** Two runs of changes as one: a setting that both moved keeps its first value before. */
 function merged(first: readonly Moved[], second: readonly Moved[]): Moved[] {
   const byPath = new Map<string, Moved>(first.map((change) => [change.path, change]));
   for (const change of second) {
@@ -89,35 +96,42 @@ export async function runDesignBin(
     spec !== null &&
     !isSolid(start) &&
     !input.set.some((change) => change.path === 'style' || change.path === 'base.solid');
-  const set = makeSolid ? [{ path: 'style', value: 'solid' }, ...input.set] : input.set;
-  if (set.length === 0 && spec === null) {
+  // The solid change runs apart from the caller's settings, so it takes none of their 40 places.
+  const runs = [
+    ...(makeSolid ? [[{ path: 'style', value: 'solid' }]] : []),
+    ...(input.set.length > 0 ? [input.set] : []),
+  ];
+  if (runs.length === 0 && spec === null) {
     return refused('Give one setting or more in set, or a toolSet.');
   }
+  let design = base;
   let settings = start;
   let moved: readonly Moved[] = [];
-  if (set.length > 0) {
-    const prepared = prepareBinDesign(base, {
+  for (const set of runs) {
+    const prepared = prepareBinDesign(design, {
       summary: input.name,
-      target: base === null ? 'new' : 'open',
-      ...(base === null ? { name: input.name } : {}),
+      target: design === null ? 'new' : 'open',
+      ...(design === null ? { name: input.name } : {}),
       set,
     });
     if (prepared.kind === 'refused') {
       const { data } = prepared;
       if (data.outcome !== 'refused') return refused('The designer refused these settings.');
       if (data.path === null) return refused(data.reason);
-      return refused(`${data.path}: ${data.reason}${siblings(start, data.path)}`);
+      return refused(`${data.path}: ${data.reason}${siblings(settings, data.path)}`);
     }
     settings = prepared.params;
-    moved = prepared.changes;
+    design = settings;
+    moved = merged(moved, prepared.changes);
   }
   let toolSet: DesignBinData['toolSet'];
   if (spec !== null) {
     const added = addToolSet(settings, spec);
-    if (added.kind === 'refused') return refused(`toolSet: ${added.reason}`);
-    settings = added.params;
-    moved = merged(moved, added.room);
-    toolSet = { id: added.setId, pockets: added.pockets, fingerChannel: added.fingerChannel };
+    if (isErr(added)) return refused(`toolSet: ${added.error}`);
+    settings = added.value.params;
+    moved = merged(moved, added.value.room);
+    const { setId: id, pockets, fingerChannel } = added.value;
+    toolSet = { id, pockets, fingerChannel };
   }
   const compact = compactToolSets(settings);
   const url = designLinkUrl(
@@ -141,7 +155,8 @@ export async function runDesignBin(
     heightMm: round(mm.heightMm),
   };
   // The outlines of a tool set are many times the size of all other settings.
-  const { cutouts: _cutouts, meshAssets: _meshes, ...listed } = settings;
+  const { cutouts: _cutouts, meshAssets: _meshes, ...rest } = settings;
+  const listed = hasCutouts(rest.lid) ? { ...rest, lid: withoutCutouts(rest.lid) } : rest;
   const changes = moved.map((change) => ({
     path: change.path,
     from: change.from ?? null,

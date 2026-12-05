@@ -20,7 +20,7 @@ const toolSetInput = newToolSet.extend({
     'The room around each tool, in mm. 0.4 when not given.'
   ),
   labelSizeMm: newToolSet.shape.labelSizeMm.describe(
-    'The height of the engraved sizes in mm, or 0 for none. 5 when not given.'
+    'The height of the engraved sizes in mm, from 2 to 12, or 0 for none. 5 when not given.'
   ),
   fingerChannel: newToolSet.shape.fingerChannel.describe(
     'A channel across the handles to lift the tools. True when not given.'
@@ -83,7 +83,7 @@ export const designBinData = z.object({
   settings: z
     .record(z.string(), z.unknown())
     .describe(
-      'The settings of the design, as the bin designer stores them, with no cutouts and no mesh files: the link holds those. Use these names as paths in a later call.'
+      'The settings of the design, as the bin designer stores them, with no cutouts (the lid cutouts too) and no mesh files: the link holds those. Use these names as paths in a later call.'
     ),
   toolSet: z
     .object({
@@ -91,7 +91,9 @@ export const designBinData = z.object({
       pockets: z.number().describe('The number of tool pockets.'),
       fingerChannel: z
         .boolean()
-        .describe('False when no layout leaves the handles a common stretch for a channel.'),
+        .describe(
+          'False when the call asked for no channel, or when no layout leaves the handles a common stretch for one.'
+        ),
     })
     .optional()
     .describe('The tool set that this call cut into the floor.'),

@@ -225,6 +225,35 @@ describe('runDesignBin', () => {
       );
     });
 
+    it('takes the most settings that a call holds beside a set', async () => {
+      const set = Array.from({ length: 40 }, () => ({ path: 'height', value: 4 }));
+      expect(designBinInput.safeParse({ ...wrenches, set }).success).toBe(true);
+      const output = await runDesignBin({ ...wrenches, set }, context);
+      expect(output.isError).toBe(false);
+      expect(output.data?.settings.style).toBe('solid');
+    });
+
+    it('lists no lid cutouts in the settings', async () => {
+      const first = await runDesignBin(tray, context);
+      const base = await designIn(first.data?.link ?? '');
+      const lid = base.params.lid as Record<string, unknown>;
+      const hole = { id: 'hole', shape: 'rectangle', x: 5, y: 5, width: 8, height: 8, depth: 2 };
+      const withLid = expectOk(
+        designLinkUrl(context.origin, {
+          name: 'Lid',
+          params: { ...base.params, lid: { ...lid, cutouts: [hole] } },
+        })
+      );
+      const output = await runDesignBin(
+        { name: 'Lid', set: [{ path: 'height', value: 7 }], base: withLid },
+        context
+      );
+      expect(output.isError).toBe(false);
+      expect(output.data?.settings.lid).not.toHaveProperty('cutouts');
+      const kept = (await designIn(output.data?.link ?? '')).params.lid as { cutouts: unknown[] };
+      expect(kept.cutouts).toHaveLength(1);
+    });
+
     it('takes settings and a set in one call', async () => {
       const output = await runDesignBin(
         { ...wrenches, set: [{ path: 'base.stackingLip', value: false }] },

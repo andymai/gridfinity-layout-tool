@@ -1,4 +1,6 @@
 import { CONSTRAINTS } from '@/core/constants';
+import { err, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import type { PrintSettings } from '@/shared/printSettings';
@@ -72,41 +74,40 @@ export const TOOL_SET_PART_NAMES: Readonly<Record<string, string>> = {
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
 };
 
-export type ToolSetOnDesign =
-  | {
-      readonly kind: 'placed';
-      readonly params: Settings;
-      readonly setId: string;
-      /** The settings that moved to make room for the set. */
-      readonly room: readonly SettingDiff[];
-      readonly pockets: number;
-      readonly fingerChannel: boolean;
-    }
-  | { readonly kind: 'refused'; readonly reason: string };
+export interface ToolSetOnDesign {
+  readonly params: Settings;
+  readonly setId: string;
+  /** The settings that moved to make room for the set. */
+  readonly room: readonly SettingDiff[];
+  readonly pockets: number;
+  readonly fingerChannel: boolean;
+}
 
 function freeSetId(design: BinParams): string {
   const taken = new Set([
     ...Object.keys(design.cutoutToolSets ?? {}),
     ...design.cutouts.flatMap((cutout) => [cutout.groupId, ...(cutout.parentGroups ?? [])]),
   ]);
+  // The parts take the set id as the start of their ids, so no cutout may have that start.
+  const free = (id: string): boolean =>
+    !taken.has(id) && !design.cutouts.some((cutout) => cutout.id.startsWith(`${id}-`));
   let n = 1;
-  while (taken.has(`toolset-${n}`)) n += 1;
+  while (!free(`toolset-${n}`)) n += 1;
   return `toolset-${n}`;
 }
 
 /**
  * The editor's Add a tool set on a design, with its resize: a set that needs
  * more room grows the bin through the design settings first. The ids come
- * from the design, so the same call gives the same design.
+ * from the design, so the same call gives the same design. The error is the
+ * reason in English, for the caller of a tool.
  */
-export function addToolSet(settings: Settings, spec: ToolSetSpec): ToolSetOnDesign {
+export function addToolSet(settings: Settings, spec: ToolSetSpec): Result<ToolSetOnDesign, string> {
   const design = settings as unknown as BinParams;
   if (!design.base.solid) {
-    return {
-      kind: 'refused',
-      reason:
-        'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.',
-    };
+    return err(
+      'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.'
+    );
   }
   const setId = freeSetId(design);
   const place = (on: BinParams): ReturnType<typeof toolSetStep> => {
@@ -150,26 +151,22 @@ export function addToolSet(settings: Settings, spec: ToolSetSpec): ToolSetOnDesi
       RULES
     );
     if (grown.kind !== 'preview') {
-      return { kind: 'refused', reason: 'No bin size that the designer allows holds this set.' };
+      const why = grown.data.outcome === 'refused' ? ` ${grown.data.reason}` : '';
+      return err(`The set needs a larger bin, and the designer refused that size.${why}`);
     }
     room = grown.changes;
     step = place(grown.params as unknown as BinParams);
   }
-  if (step.kind === 'empty') {
-    return { kind: 'refused', reason: 'The catalog has no outline for these sizes.' };
-  }
+  if (step.kind === 'empty') return err('The catalog has no outline for these sizes.');
   if (step.kind !== 'placed') {
-    return {
-      kind: 'refused',
-      reason:
-        'No bin size that the designer allows holds this set beside the other pockets. Give fewer sizes, or start from a design with no pockets.',
-    };
+    return err(
+      'No bin size that the designer allows holds this set beside the other pockets. Give fewer sizes, or start from a design with no pockets.'
+    );
   }
   const placed = step.params as unknown as Settings;
   const problem = RULES.check(placed) ?? RULES.limits(placed);
-  if (problem !== null) return { kind: 'refused', reason: problem.reason };
-  return {
-    kind: 'placed',
+  if (problem !== null) return err(problem.reason);
+  return ok({
     params: placed,
     setId,
     room,
@@ -179,7 +176,7 @@ export function addToolSet(settings: Settings, spec: ToolSetSpec): ToolSetOnDesi
         cutout.parentGroups?.includes(setId) === true
     ).length,
     fingerChannel: spec.fingerChannel && !step.channelDropped,
-  };
+  });
 }
 
 /**
