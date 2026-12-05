@@ -33,6 +33,7 @@ interface SchemaNode {
   readonly properties?: Readonly<Record<string, SchemaNode>>;
   readonly required?: readonly string[];
   readonly items?: SchemaNode;
+  readonly anyOf?: readonly SchemaNode[];
   readonly enum?: readonly unknown[];
   readonly minimum?: number;
   readonly maximum?: number;
@@ -46,7 +47,9 @@ interface SchemaNode {
 function typeName(node: SchemaNode): string {
   if (node.type === 'array') return `${node.items ? typeName(node.items) : 'value'} list`;
   if (Array.isArray(node.type)) return node.type.join(' or ');
-  return typeof node.type === 'string' ? node.type : 'value';
+  if (typeof node.type === 'string') return node.type;
+  const kinds = new Set((node.anyOf ?? []).map(typeName));
+  return kinds.size === 1 ? [...kinds][0] : 'value';
 }
 
 function limits(node: SchemaNode): string[] {

@@ -1,13 +1,20 @@
+import { CONSTRAINTS } from '@/core/constants';
+import { err, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import type { PrintSettings } from '@/shared/printSettings';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
+import type { SettingDiff } from '@/agent/changes/settingsPatch';
+import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
 import { designRules } from './utils/designRules';
 import { linkedParams } from './utils/linkedParams';
+import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
 import { estimatePrint } from './utils/printEstimates';
@@ -55,6 +62,121 @@ export function prepareBinDesign(base: Settings | null, input: unknown): Prepare
 
 export function binDesignDefaults(): Settings {
   return RULES.migrate(RULES.defaults());
+}
+
+// The server loads no locale file, so it holds the English names that the
+// editor gives the parts of a set. A test keeps them equal to the locale.
+export const TOOL_SET_PART_NAMES: Readonly<Record<string, string>> = {
+  'binDesigner.toolSets.pocketNameMetric': '{size} mm wrench',
+  'binDesigner.toolSets.pocketNameSae': '{size} in wrench',
+  'binDesigner.toolSets.pocketNameHexKeyMetric': '{size} mm hex key',
+  'binDesigner.toolSets.pocketNameHexKeySae': '{size} in hex key',
+  'binDesigner.toolSets.fingerChannel': 'Finger channel',
+};
+
+export interface ToolSetOnDesign {
+  readonly params: Settings;
+  readonly setId: string;
+  /** The settings that moved to make room for the set. */
+  readonly room: readonly SettingDiff[];
+  readonly pockets: number;
+  readonly fingerChannel: boolean;
+}
+
+function freeSetId(design: BinParams): string {
+  const taken = new Set([
+    ...Object.keys(design.cutoutToolSets ?? {}),
+    ...design.cutouts.flatMap((cutout) => [cutout.groupId, ...(cutout.parentGroups ?? [])]),
+  ]);
+  // The parts take the set id as the start of their ids, so no cutout may have that start.
+  const free = (id: string): boolean =>
+    !taken.has(id) && !design.cutouts.some((cutout) => cutout.id.startsWith(`${id}-`));
+  let n = 1;
+  while (!free(`toolset-${n}`)) n += 1;
+  return `toolset-${n}`;
+}
+
+/**
+ * The editor's Add a tool set on a design, with its resize: a set that needs
+ * more room grows the bin through the design settings first. The ids come
+ * from the design, so the same call gives the same design. The error is the
+ * reason in English, for the caller of a tool.
+ */
+export function addToolSet(settings: Settings, spec: ToolSetSpec): Result<ToolSetOnDesign, string> {
+  const design = settings as unknown as BinParams;
+  if (!design.base.solid) {
+    return err(
+      'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.'
+    );
+  }
+  const setId = freeSetId(design);
+  const place = (on: BinParams): ReturnType<typeof toolSetStep> => {
+    let part = 0;
+    return toolSetStep(on, spec, {
+      setId,
+      partId: () => `${setId}-${(part += 1)}`,
+      names: {
+        pocket: (size) =>
+          (
+            TOOL_SET_PART_NAMES[TOOL_FAMILIES[spec.family].text.pocket[spec.units]] ?? '{size}'
+          ).replace('{size}', size),
+        channel: TOOL_SET_PART_NAMES['binDesigner.toolSets.fingerChannel'] ?? '',
+      },
+      maxWidthMm: setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+      halfGridMode: false,
+    });
+  };
+  let step = place(design);
+  let room: readonly SettingDiff[] = [];
+  if (step.kind === 'grow') {
+    const grown = prepareDesignChanges(
+      settings,
+      {
+        summary: 'Room for the tool set',
+        target: 'open',
+        set: [
+          ...(step.size
+            ? [
+                { path: 'width', value: step.size.width },
+                { path: 'depth', value: step.size.depth },
+              ]
+            : []),
+          ...(step.height === null ? [] : [{ path: 'height', value: step.height }]),
+          // A fill held from the floor keeps its height in a taller bin, so its top is named to deepen it.
+          ...(step.height !== null && step.fillHeld
+            ? [{ path: 'cutoutConfig.topOffset', value: step.topOffset }]
+            : []),
+        ],
+      },
+      RULES
+    );
+    if (grown.kind !== 'preview') {
+      const why = grown.data.outcome === 'refused' ? ` ${grown.data.reason}` : '';
+      return err(`The set needs a larger bin, and the designer refused that size.${why}`);
+    }
+    room = grown.changes;
+    step = place(grown.params as unknown as BinParams);
+  }
+  if (step.kind === 'empty') return err('The catalog has no outline for these sizes.');
+  if (step.kind !== 'placed') {
+    return err(
+      'No bin size that the designer allows holds this set beside the other pockets. Give fewer sizes, or start from a design with no pockets.'
+    );
+  }
+  const placed = step.params as unknown as Settings;
+  const problem = RULES.check(placed) ?? RULES.limits(placed);
+  if (problem !== null) return err(problem.reason);
+  return ok({
+    params: placed,
+    setId,
+    room,
+    pockets: step.params.cutouts.filter(
+      (cutout) =>
+        cutout.toolSetPart?.startsWith('pocket:') === true &&
+        cutout.parentGroups?.includes(setId) === true
+    ).length,
+    fingerChannel: spec.fingerChannel && !step.channelDropped,
+  });
 }
 
 /**

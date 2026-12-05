@@ -219,6 +219,20 @@ describe('createMcpServer', () => {
       changes: [{ path: 'height', from: 4, to: 6 }],
     });
 
+    const wrenches = await client.callTool({
+      name: 'design_bin',
+      arguments: {
+        name: 'Wrench tray',
+        toolSet: { family: 'combinationWrench', units: 'metric', sizes: ['8', '10', '13'] },
+      },
+    });
+    expect(wrenches.isError).toBeFalsy();
+    expect(wrenches.structuredContent).toMatchObject({
+      toolSet: { id: 'toolset-1', pockets: 3, fingerChannel: true },
+      settings: { style: 'solid' },
+    });
+    expect((wrenches.structuredContent as { link: string }).link).toContain('#design=v2.');
+
     const bad = await client.callTool({
       name: 'design_bin',
       arguments: { name: 'Bad', set: [{ path: 'base.magnets', value: true }] },

@@ -1,5 +1,6 @@
-import { isOk } from '@/core/result';
+import { isErr, isOk } from '@/core/result';
 import {
+  addToolSet,
   binDesignDefaults,
   binDesignSizeMm,
   prepareBinDesign,
@@ -13,6 +14,8 @@ import {
 } from '@/shared/plan/designLink';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import { valueAt } from '../changes/settingsPatch';
+import { catalogProblem, toolSetSpecOf } from '../changes/toolSetSpec';
+import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 
@@ -29,6 +32,34 @@ function siblings(settings: Record<string, unknown>, path: string): string {
 }
 
 const refused = (content: string): ToolOutput<DesignBinData> => ({ isError: true, content });
+
+interface Moved {
+  readonly path: string;
+  readonly from?: unknown;
+  readonly to?: unknown;
+}
+
+const hasCutouts = (lid: unknown): lid is Record<string, unknown> =>
+  typeof lid === 'object' && lid !== null && 'cutouts' in lid;
+
+function withoutCutouts(lid: Record<string, unknown>): Record<string, unknown> {
+  const { cutouts: _cutouts, ...rest } = lid;
+  return rest;
+}
+
+const isSolid = (settings: Record<string, unknown>): boolean =>
+  (settings.base as { solid?: unknown } | undefined)?.solid === true;
+
+function merged(first: readonly Moved[], second: readonly Moved[]): Moved[] {
+  const byPath = new Map<string, Moved>(first.map((change) => [change.path, change]));
+  for (const change of second) {
+    const earlier = byPath.get(change.path);
+    byPath.set(change.path, earlier ? { ...change, from: earlier.from } : change);
+  }
+  return [...byPath.values()].filter(
+    (change) => JSON.stringify(change.from) !== JSON.stringify(change.to)
+  );
+}
 const shown = (value: unknown): string =>
   value === undefined || value === null ? 'not set' : JSON.stringify(value);
 const number = (value: unknown, fallback: number): number =>
@@ -57,21 +88,55 @@ export async function runDesignBin(
       'The base link does not hold a design that the bin designer opens. Give the link from an earlier design_bin result, whole.'
     );
   }
-  const prepared = prepareBinDesign(base, {
-    summary: input.name,
-    target: base === null ? 'new' : 'open',
-    ...(base === null ? { name: input.name } : {}),
-    set: input.set,
-  });
-  if (prepared.kind === 'refused') {
-    const { data } = prepared;
-    if (data.outcome !== 'refused') return refused('The designer refused these settings.');
-    if (data.path === null) return refused(data.reason);
-    return refused(
-      `${data.path}: ${data.reason}${siblings(base ?? binDesignDefaults(), data.path)}`
-    );
+  const spec = input.toolSet === undefined ? null : toolSetSpecOf(input.toolSet);
+  const unknownSize = spec === null ? null : catalogProblem(spec);
+  if (unknownSize !== null) return refused(`toolSet: ${unknownSize}`);
+  const start = base ?? binDesignDefaults();
+  // A set goes into a solid bin, so the call makes the bin solid where it does not name a style.
+  const makeSolid =
+    spec !== null &&
+    !isSolid(start) &&
+    !input.set.some((change) => change.path === 'style' || change.path === 'base.solid');
+  // One run checks the solid change after the caller's settings clear what blocks it. A full
+  // set leaves the change no place, so it then runs alone, after them.
+  const solid = { path: 'style', value: 'solid' };
+  const fits = input.set.length < MAX_SETTING_CHANGES;
+  const runs = [
+    ...(makeSolid && fits ? [[solid, ...input.set]] : input.set.length > 0 ? [input.set] : []),
+    ...(makeSolid && !fits ? [[solid]] : []),
+  ];
+  if (runs.length === 0 && spec === null) {
+    return refused('Give one setting or more in set, or a toolSet.');
   }
-  const settings = prepared.params;
+  let design = base;
+  let settings = start;
+  let moved: readonly Moved[] = [];
+  for (const set of runs) {
+    const prepared = prepareBinDesign(design, {
+      summary: input.name,
+      target: design === null ? 'new' : 'open',
+      ...(design === null ? { name: input.name } : {}),
+      set,
+    });
+    if (prepared.kind === 'refused') {
+      const { data } = prepared;
+      if (data.outcome !== 'refused') return refused('The designer refused these settings.');
+      if (data.path === null) return refused(data.reason);
+      return refused(`${data.path}: ${data.reason}${siblings(settings, data.path)}`);
+    }
+    settings = prepared.params;
+    design = settings;
+    moved = merged(moved, prepared.changes);
+  }
+  let toolSet: DesignBinData['toolSet'];
+  if (spec !== null) {
+    const added = addToolSet(settings, spec);
+    if (isErr(added)) return refused(`toolSet: ${added.error}`);
+    settings = added.value.params;
+    moved = merged(moved, added.value.room);
+    const { setId: id, pockets, fingerChannel } = added.value;
+    toolSet = { id, pockets, fingerChannel };
+  }
   const compact = compactToolSets(settings);
   const url = designLinkUrl(
     context.origin,
@@ -93,24 +158,39 @@ export async function runDesignBin(
     depthMm: round(mm.depthMm),
     heightMm: round(mm.heightMm),
   };
-  const changes = prepared.changes.map((change) => ({
+  // The outlines of a tool set are many times the size of all other settings.
+  const { cutouts: _cutouts, meshAssets: _meshes, ...rest } = settings;
+  const listed = hasCutouts(rest.lid) ? { ...rest, lid: withoutCutouts(rest.lid) } : rest;
+  const changes = moved.map((change) => ({
     path: change.path,
     from: change.from ?? null,
     to: change.to ?? null,
   }));
   const lines = [
     `Bin design ${JSON.stringify(input.name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm as it stands).`,
+    ...(toolSet === undefined || spec === null
+      ? []
+      : [
+          `Tool set ${toolSet.id}: ${toolSet.pockets} pockets for ${spec.units} ${spec.family === 'hexKey' ? 'hex keys' : 'combination wrenches'} (${spec.sizes.join(', ')})${spec.labelSizeMm > 0 ? ', each with its size engraved' : ''}${toolSet.fingerChannel ? ', and a finger channel' : ''}. The link holds the pockets.`,
+        ]),
     changes.length === 0
       ? 'No setting moved: each one had that value.'
       : `Settings that moved: ${changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`,
     `Open it in the bin designer as a new design: ${url.value}`,
     'To change this design again, call design_bin with this link as base.',
-    `The full settings, as the bin designer stores them. ${UNITS}`,
-    JSON.stringify(settings),
+    `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,
+    JSON.stringify(listed),
   ];
   return {
     isError: false,
     content: lines.join('\n'),
-    data: { name: input.name, size, changes, settings, link: url.value },
+    data: {
+      name: input.name,
+      size,
+      changes,
+      settings: listed,
+      ...(toolSet === undefined ? {} : { toolSet }),
+      link: url.value,
+    },
   };
 }
