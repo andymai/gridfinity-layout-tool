@@ -23,6 +23,7 @@ interface StoredReturnPath {
 
 function isReturnablePath(path: string): boolean {
   if (path === '/supporters' || path === '/supporters/') return true;
+  if (/^\/connect\?request=[A-Za-z0-9_-]{43}$/.test(path)) return true;
   return path === '/community' || path.startsWith('/community/') || path.startsWith('/community?');
 }
 

@@ -8,6 +8,7 @@ export interface RouteMetaFlags {
   readonly isYour2026Route: boolean;
   readonly isCommunityRoute: boolean;
   readonly isLabelsRoute: boolean;
+  readonly isConnectRoute?: boolean;
   readonly communityDesignIdFromUrl: string | null;
 }
 
@@ -30,6 +31,7 @@ export function routeTitleKey(
   if (flags.isYour2026Route) return 'seo.your2026.title';
   if (flags.isCommunityRoute) return 'seo.community.title';
   if (flags.isLabelsRoute) return 'seo.labels.title';
+  if (flags.isConnectRoute === true) return 'connect.title';
   return null;
 }
 
@@ -42,6 +44,7 @@ export function useRouteMeta(flags: RouteMetaFlags): void {
     isYour2026Route,
     isCommunityRoute,
     isLabelsRoute,
+    isConnectRoute,
     communityDesignIdFromUrl,
   } = flags;
   useEffect(() => {
@@ -59,6 +62,7 @@ export function useRouteMeta(flags: RouteMetaFlags): void {
         isYour2026Route,
         isCommunityRoute,
         isLabelsRoute,
+        isConnectRoute,
       }) ?? 'seo.title';
     const descKey = isDesignerRoute
       ? 'seo.designer.description'
@@ -88,6 +92,7 @@ export function useRouteMeta(flags: RouteMetaFlags): void {
     isYour2026Route,
     isCommunityRoute,
     isLabelsRoute,
+    isConnectRoute,
     communityDesignIdFromUrl,
     t,
   ]);

@@ -658,6 +658,10 @@
       "destination": "/"
     },
     {
+      "source": "/connect",
+      "destination": "/"
+    },
+    {
       "source": "/labels",
       "destination": "/"
     },

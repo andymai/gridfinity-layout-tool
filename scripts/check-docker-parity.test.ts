@@ -86,6 +86,7 @@ const UNMIRRORED = new Set([
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-protected-resource/api/mcp/account',
   '/.well-known/oauth-authorization-server',
+  '/connect',
 ]);
 
 /** The nginx regex of a `location ~ "..."` line, or the exact literal as an anchored regex. */
