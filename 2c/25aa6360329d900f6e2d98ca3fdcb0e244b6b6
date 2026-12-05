@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/binDrawing.test.ts
+  s_bc85724adbd064::t_75ca543ca1fd5b 1-2,112-129
+src/features/bin-designer/utils/binDrawing.ts
+  s_bc85724adbd064::t_02544cf8502919 26,30,87-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c25aa6360329d900f6e2d98ca3fdcb0e244b6b6",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
