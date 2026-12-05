@@ -1,0 +1,19 @@
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_70bdf54e29c7c8 31,39,62,70,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e9a05bd790be1c1ff5c0c6484edb3a02bdb18b1f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
