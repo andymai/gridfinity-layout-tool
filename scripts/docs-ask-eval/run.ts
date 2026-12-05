@@ -714,6 +714,12 @@ const summary = {
         )
     )
     .map((r) => r.id),
+  // Tool calls for a last message that asks nothing new.
+  toolsOnNoQuestion: results
+    .filter(
+      (r) => GOLDEN.some((g) => g.id === r.id && g.quiet) && (r.turns.at(-1)?.tools.length ?? 0) > 0
+    )
+    .map((r) => r.id),
   inventedLabels: invented,
   planProblems,
   unknownCaptures: missingCaptures,
