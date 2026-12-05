@@ -29,6 +29,7 @@ import {
   communityOpenedKey,
   communityExportedKey,
   oauthAccessKey,
+  oauthClientKey,
   oauthCodeKey,
   oauthDeadGrantKey,
   oauthGrantKey,
@@ -46,6 +47,7 @@ describe('redisKeys', () => {
       expect(oauthUsedKey('h')).toBe('oauth:used:h');
       expect(oauthGrantKey('g')).toBe('oauth:grant:g');
       expect(oauthDeadGrantKey('g')).toBe('oauth:dead:g');
+      expect(oauthClientKey('h')).toBe('oauth:client:h');
       expect(userOauthGrantsKey('u')).toBe('users:u:oauth-grants');
     });
   });

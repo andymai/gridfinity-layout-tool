@@ -139,6 +139,11 @@ export function oauthGrantKey(grantId: string): string {
   return `oauth:grant:${grantId}`;
 }
 
+/** The checked metadata document of a client, by the hash of its client id. */
+export function oauthClientKey(hash: string): string {
+  return `oauth:client:${hash}`;
+}
+
 /** Stops a grant that a replay ended from coming into being after the replay. */
 export function oauthDeadGrantKey(grantId: string): string {
   return `oauth:dead:${grantId}`;
