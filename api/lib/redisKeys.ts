@@ -118,6 +118,37 @@ export function sessionKey(token: string): string {
   return `session:${token}`;
 }
 
+export function oauthCodeKey(hash: string): string {
+  return `oauth:code:${hash}`;
+}
+
+export function oauthAccessKey(hash: string): string {
+  return `oauth:access:${hash}`;
+}
+
+export function oauthRefreshKey(hash: string): string {
+  return `oauth:refresh:${hash}`;
+}
+
+/** The record of a code or a refresh token after its one use, so that a second use ends its grant. */
+export function oauthUsedKey(hash: string): string {
+  return `oauth:used:${hash}`;
+}
+
+export function oauthGrantKey(grantId: string): string {
+  return `oauth:grant:${grantId}`;
+}
+
+/** Stops a grant that a replay ended from coming into being after the replay. */
+export function oauthDeadGrantKey(grantId: string): string {
+  return `oauth:dead:${grantId}`;
+}
+
+/** A sorted set of an account's grant ids, by the time of each grant. */
+export function userOauthGrantsKey(userId: string): string {
+  return `users:${userId}:oauth-grants`;
+}
+
 /** Ephemeral phone-scan handoff record (traced SVG awaiting desktop pickup). */
 export function scanSessionKey(token: string): string {
   return `scan:session:${token}`;

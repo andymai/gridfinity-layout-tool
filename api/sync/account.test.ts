@@ -70,6 +70,11 @@ const mockRedis = {
   hscan: vi.fn(async (k: string) => ['0', Array.from(redisHashes.get(k) ?? new Map()).flat()]),
   // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   defineCommand: vi.fn(),
+  oauthConsume: vi.fn(),
+  oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
+    for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
+    return redisZsets.delete(indexKey) ? 1 : 0;
+  }),
   meshRelease: vi.fn(
     async (meshes: string, _usage: string, holders: string, hash: string, holder: string) => {
       redisHashes.get(meshes)?.delete(hash);
@@ -106,6 +111,7 @@ const mockRedis = {
   }),
   hgetall: vi.fn(async (k: string) => Object.fromEntries(redisHashes.get(k) ?? new Map())),
   zcard: vi.fn(async (k: string) => redisZsets.get(k)?.size ?? 0),
+  zrange: vi.fn(async (k: string) => [...(redisZsets.get(k)?.keys() ?? [])]),
   // The print purge routes its writes through the store helpers, which
   // pipeline. Applying each queued command against the same maps keeps the
   // fake's end-state honest instead of silently no-oping.
@@ -290,6 +296,24 @@ afterEach(() => {
 });
 
 describe('DELETE /api/sync/account', () => {
+  it('ends each connected assistant of the account', async () => {
+    setZset('users:user-1:oauth-grants', { 'grant-a': 1, 'grant-b': 2 });
+    redisStore.set('oauth:grant:grant-a', '{}');
+    redisStore.set('oauth:grant:grant-b', '{}');
+    redisStore.set('oauth:grant:grant-of-another', '{}');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has('oauth:grant:grant-a')).toBe(false);
+    expect(redisStore.has('oauth:grant:grant-b')).toBe(false);
+    expect(redisZsets.has('users:user-1:oauth-grants')).toBe(false);
+    expect(redisStore.has('oauth:grant:grant-of-another')).toBe(true);
+    expect(mockRedis.oauthRevokeAll).toHaveBeenCalledTimes(2);
+  });
+
   it('cascades to sessions, blobs, and KV keys', async () => {
     setSet('users:user-1:sessions', ['tok-a', 'tok-b']);
     redisStore.set('session:tok-a', 'a');

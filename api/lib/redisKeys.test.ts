@@ -28,9 +28,28 @@ import {
   communityDenylistKey,
   communityOpenedKey,
   communityExportedKey,
+  oauthAccessKey,
+  oauthCodeKey,
+  oauthDeadGrantKey,
+  oauthGrantKey,
+  oauthRefreshKey,
+  oauthUsedKey,
+  userOauthGrantsKey,
 } from './redisKeys';
 
 describe('redisKeys', () => {
+  describe('OAuth keys', () => {
+    it('keeps each kind of secret under its own prefix', () => {
+      expect(oauthCodeKey('h')).toBe('oauth:code:h');
+      expect(oauthAccessKey('h')).toBe('oauth:access:h');
+      expect(oauthRefreshKey('h')).toBe('oauth:refresh:h');
+      expect(oauthUsedKey('h')).toBe('oauth:used:h');
+      expect(oauthGrantKey('g')).toBe('oauth:grant:g');
+      expect(oauthDeadGrantKey('g')).toBe('oauth:dead:g');
+      expect(userOauthGrantsKey('u')).toBe('users:u:oauth-grants');
+    });
+  });
+
   describe('share keys', () => {
     it('shareHashKey produces share:hash:{id}', () => {
       expect(shareHashKey('abc123')).toBe('share:hash:abc123');
