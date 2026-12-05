@@ -106,6 +106,8 @@ The button beside each value changes it between a percentage of the wall and mil
 
 <Ui k="binDesigner.wallCutouts.interior" /> carries each wall opening straight across the bin. Every divider in its path drops to the same shape and height, and the wall on the far side stays whole. A label tab on a divider in the path is cut with it. If no outer wall has an opening, each divider gets an opening of its own, with its own size. Each removable divider piece also gets an opening of its own, with its own size. When you turn on wall cutouts on a bin with compartments, the bin designer turns this on for you.
 
+A bin keeps its four walls, and no setting removes one. For a bin that is open on one side, pick <Ui k="binDesigner.wallCutouts.shape.uShape" /> and that wall. Then set <Ui k="binDesigner.wallCutouts.span" /> and <Ui k="binDesigner.wallCutouts.height" /> to 100 percent, which is the largest opening that a wall takes.
+
 ## Add handles
 
 <Ui k="binDesigner.handles" /> cut a hole through a wall, so you can lift the bin out of a deep drawer.

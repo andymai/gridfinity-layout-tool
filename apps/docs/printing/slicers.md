@@ -25,6 +25,15 @@ An exported file holds the parts and nothing about your printer. A 3MF file has 
 
 A 3MF part opens at the center of a 256 by 256 mm bed, with its bottom on the bed. An STL part keeps the position where the Layout Tool built it.
 
+## Choose a filament
+
+The Layout Tool sets no filament in its files, so the choice is yours. Two filaments cover most drawers:
+
+- **PLA** for a drawer indoors. It is stiff and easy to print, and the app's [estimates](./estimates#what-the-estimates-assume) use it.
+- **PETG** for a warm place, such as a garage, a shed or a car. PLA softens at about 60 °C, so a PLA bin can bend there.
+
+Other stiff filaments work too. If you print with another filament, match the values in Settings to it, so that the estimates stay close.
+
 ## Map multi-color zones to filaments
 
 A multi-color 3MF gives each color zone its own filament number. The body is filament 1. The other zones take filament 2, 3 and up, in order.

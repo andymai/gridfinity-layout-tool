@@ -149,6 +149,10 @@ It splits into pieces that fit. The Layout Tool splits a bin or a baseplate that
 
 STL for a one-color print, 3MF for more than one color, and STEP to edit the part in a CAD program. A 3MF file sends each color zone to the slicer as a separate filament. STL holds no color, and STEP cannot carry an imported STL shape. See [File formats](../printing/file-formats).
 
+### Which filament do I print with?
+
+PLA for most drawers, and PETG where it gets warm, such as a garage or a car. The Layout Tool sets no filament in its files, and its estimates use PLA. See [Choose a filament](../printing/slicers#choose-a-filament).
+
 ### How do I export all the bins of a layout at once?
 
 Click <Ui k="layoutExport.button" /> in the header. You get one ZIP file with every bin linked to a saved design, and the baseplate. See [The print list and ZIP export](../printing/print-list-and-zip).
