@@ -1,0 +1,29 @@
+api/README.md
+  s_bc85724adbd064::t_9929e688451934 56-57,110
+api/lib/oauth/metadata.ts
+  s_bc85724adbd064::t_1df26d2430a1da 13,24
+api/oauth/oauth.test.ts
+  s_bc85724adbd064::t_d78dcdf1ffa34f 66-71,76-77,185-198,200-201,204-233,262,279,288
+api/oauth/token.ts
+  s_bc85724adbd064::t_2b6ef76a6c9e53 22-45,52-53,71-74,84-93,96,101-102,104
+scripts/check-docker-parity.test.ts
+  s_bc85724adbd064::t_84bae5aa61a0bf 83-84
+vercel.json
+  s_bc85724adbd064::t_852cefb2dcf504 111,119-136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91dad79f24dbf2dbf45ccd9bc0c88b670bd92c9d",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
