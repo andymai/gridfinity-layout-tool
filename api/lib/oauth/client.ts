@@ -62,7 +62,6 @@ for (const [network, prefix] of [
   blocked.addSubnet(network, prefix, 'ipv6');
 }
 
-/** False for a loopback, private, link-local, reserved or multicast address. */
 export function isPublicAddress(address: string): boolean {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
   const plain = mapped ? mapped[1] : address;
@@ -105,7 +104,6 @@ function isLoopbackRedirect(url: URL): boolean {
   return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
 }
 
-/** HTTPS, HTTP on the loopback interface (a local app), or an app's own scheme. */
 export function isRedirectUri(value: string): boolean {
   let url: URL;
   try {
@@ -154,7 +152,6 @@ function nameOf(value: unknown, host: string): string {
   return name === '' ? host : name;
 }
 
-/** Reads a fetched document as a public client, or says why not. */
 export function clientFromDocument(
   clientId: string,
   host: string,
@@ -256,7 +253,6 @@ const NODE_DEPS: ClientDeps = { resolve: resolveAll, get: pinnedGet };
 
 const JSON_TYPE = /^application\/(?:[\w.-]+\+)?json$/i;
 
-/** Fetches and reads the metadata document of a client id, with no cache. */
 export async function fetchClient(
   clientId: string,
   deps: ClientDeps = NODE_DEPS
@@ -301,7 +297,6 @@ export async function fetchClient(
   return clientFromDocument(clientId, url.hostname, document);
 }
 
-/** The client behind a client id. A good document is kept for an hour, and an error is not kept. */
 export async function resolveClient(
   redis: Redis,
   clientId: string,
