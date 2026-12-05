@@ -87,7 +87,9 @@ export function useDrawerLinkImport({ disabled, syncLayoutUrl }: DrawerLinkImpor
         return;
       }
       if (syncLayoutUrlNow.current) setLayoutURL(opened.id, opened.layout.name, false);
-      useDrawerFitOfferStore.getState().offerFor(opened.id, opened.layout);
+      if (opened.layout.drawer.measuredMm !== undefined) {
+        useDrawerFitOfferStore.getState().offerFor(opened.id, opened.layout);
+      }
       trackLayoutAction('created', 'drawer_link');
       addToast(
         t('toast.drawerLinkOpened', {

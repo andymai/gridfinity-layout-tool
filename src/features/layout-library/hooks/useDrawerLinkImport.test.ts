@@ -14,6 +14,7 @@ import {
   createTestLibrary,
   resetAllStores,
 } from '@/test/testUtils';
+import { baseplateSetupLink } from '@/shared/utils/drawerLink';
 import { useDrawerLinkImport } from './useDrawerLinkImport';
 
 const seeded = vi.hoisted(() => ({ value: false }));
@@ -131,6 +132,53 @@ describe('useDrawerLinkImport', () => {
     await waitFor(() => expect(useLibraryStore.getState().library.entries).toHaveLength(2));
     await opened();
     expect(window.location.pathname).toBe('/baseplate');
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens a baseplate setup with its print bed and its settings', async () => {
+    seed(false, 1);
+    const link = baseplateSetupLink('', {
+      widthMm: 414,
+      depthMm: 318,
+      name: 'Bench',
+      bedMm: { width: 220, depth: 180 },
+      plate: { magnetHoles: true, paddingLeft: 0, paddingRight: 36 },
+    });
+    open(link, { syncLayoutUrl: false });
+
+    await opened();
+    const { layout } = useLayoutStore.getState();
+    expect(layout.name).toBe('Bench');
+    expect(layout.printBedSize).toBe(220);
+    expect(layout.printBedDepth).toBe(180);
+    expect(layout.baseplateParams).toMatchObject({
+      magnetHoles: true,
+      paddingLeft: 0,
+      paddingRight: 36,
+    });
+    expect(useLibraryStore.getState().library.entries).toHaveLength(2);
+    expect(window.location.pathname).toBe('/baseplate');
+    expect(window.location.search).toBe('');
+  });
+
+  it('opens a grid with no measurement, and offers no drawer fit for it', async () => {
+    seed(false, 1);
+    open('/baseplate?grid=6.5x4&bed=256x256', { syncLayoutUrl: false });
+
+    await opened();
+    const { layout } = useLayoutStore.getState();
+    expect(layout.drawer).toMatchObject({ width: 6.5, depth: 4 });
+    expect(layout.drawer.measuredMm).toBeUndefined();
+    expect(useDrawerFitOfferStore.getState().offer).toBeNull();
+    expect(window.location.search).toBe('');
+  });
+
+  it('warns and changes nothing for settings that do not read', async () => {
+    seed(false, 1);
+    open('/baseplate?drawer=414x318&plate=%7B', { syncLayoutUrl: false });
+
+    await waitFor(() => expect(toasts().some((t) => t.type === 'error')).toBe(true));
+    expect(useLibraryStore.getState().library.entries).toHaveLength(1);
     expect(window.location.search).toBe('');
   });
 
