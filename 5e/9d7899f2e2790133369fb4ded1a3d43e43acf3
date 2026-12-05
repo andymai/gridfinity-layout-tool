@@ -1,0 +1,74 @@
+src/agent/changes/toolSetSpec.test.ts
+  s_bc85724adbd064::t_e21e5a5fbdbe8a 1-46
+src/agent/changes/toolSetSpec.ts
+  s_bc85724adbd064::t_b9d45e9298e77f 1-30
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_154baef85384b1 11,32,280
+src/features/bin-designer/store/helpers.ts
+  s_bc85724adbd064::t_07dde99e2077be 207
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_bc85724adbd064::t_e28013da7811ec 9
+src/features/bin-designer/utils/cutoutHierarchy.ts
+  s_bc85724adbd064::t_0182ae87d945cb 316-337
+src/features/bin-designer/utils/toolSetStep.test.ts
+  s_bc85724adbd064::t_4c7368a0a7c040 1-72,78-104
+  s_bc85724adbd064::t_5e5f663a1700c9 73-77
+src/features/bin-designer/utils/toolSetStep.ts
+  s_bc85724adbd064::t_c8df59dc8f6095 1-77
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_bc85724adbd064::t_57d007766b24c0 20-21,38-42,137-138,141,143-145
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.test.ts
+  s_bc85724adbd064::t_321e996d2e253a 51-63
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.ts
+  s_bc85724adbd064::t_eb45bbbf7acf05 19-22,111-112,121-122
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_d37fe268f611f3 10-11,15,57-100
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_6a1b445bce1a7d 2-5,55,57-118
+src/shared/plan/designLink.ts
+  s_bc85724adbd064::t_7988655c498a7c 7,15-19,42,45-47,72-73,78-90
+src/shared/toolSets/linkedSets.test.ts
+  s_bc85724adbd064::t_83a9ad289fb253 1-150,152-155,159,168-187,190,191-206,225-233
+  s_bc85724adbd064::t_cc1cd723efc23d 151,156-158,160-167,188-189,207-224
+src/shared/toolSets/linkedSets.ts
+  s_bc85724adbd064::t_6e2bc23bed2b49 1-69,75-109,111-132,134-137,142-214
+  s_bc85724adbd064::t_8d595e91c0da3e 70-74,110,133,138-141
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_78edd91f0eaa46 13-14,95-141
+  s_bc85724adbd064::t_5563f5a203f53b 7-10,12,55-57,142-266
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_662cdb319de067 15,122-128
+  s_bc85724adbd064::t_90e8e27d8b3b6c 3,15,17,34-54,83-94,96-128,143-145,152-156,162-163,168-175
+api/lib/mcp/prompts.ts
+  s_bc85724adbd064::t_4ae7c3e3406d65 109-110
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_cea125b681dedf 222-235
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_a60f9b59ceecb9 185
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_fd1936cba32373 30
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_2cfc91a5667be9 36-37
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_3abdba1b96df82 4,15-29,36,38-42,86,88-97
+src/features/bin-designer/domain.test.ts
+  s_bc85724adbd064::t_5562e87976cbb6 3-7,17-85
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_e491dc3f86a1c5 1,7-9,15,65-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5e9d7899f2e2790133369fb4ded1a3d43e43acf3",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
