@@ -1,0 +1,39 @@
+api/README.md
+  s_bc85724adbd064::t_f72463045948bb 58-59,112
+api/lib/oauth/metadata.ts
+  s_bc85724adbd064::t_729702a7fb3416 35-36
+api/lib/oauth/request.ts
+  s_bc85724adbd064::t_c1135ae7ea4d9d 1-79
+api/lib/rateLimit.ts
+  s_bc85724adbd064::t_7d9a9e7f35c1f0 43-44,156-158
+api/lib/redisKeys.test.ts
+  s_bc85724adbd064::t_ee3d53009f46a6 37,52
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_18e389e8dc568d 147-151
+api/oauth/authorize.test.ts
+  s_bc85724adbd064::t_eed8e4512c47ca 1-356
+api/oauth/authorize.ts
+  s_bc85724adbd064::t_2c1ac5d344ef41 1-108
+api/oauth/consent.ts
+  s_bc85724adbd064::t_dd4fbef1de0310 1-88
+api/oauth/oauth.test.ts
+  s_bc85724adbd064::t_971247ed7998c3 124-125
+scripts/doc-budget.json
+  s_bc85724adbd064::t_9eda67b1f30400 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "229a8ea75fa156647be2ff57be17f1d23f0a2150",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
