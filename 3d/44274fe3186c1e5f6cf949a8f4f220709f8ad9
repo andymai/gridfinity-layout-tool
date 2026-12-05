@@ -1,0 +1,21 @@
+api/lib/oauth/client.test.ts
+  s_bc85724adbd064::t_290cc7c50b3eba 59-68,75-84
+api/lib/oauth/client.ts
+  s_bc85724adbd064::t_758c07a400be4b 52-55,57,59-60,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d44274fe3186c1e5f6cf949a8f4f220709f8ad9",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
