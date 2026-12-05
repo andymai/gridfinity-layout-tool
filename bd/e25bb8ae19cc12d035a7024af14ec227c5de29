@@ -1,0 +1,23 @@
+api/lib/oauth/store.integration.test.ts
+  s_bc85724adbd064::t_c5aedc7efbb7a7 122-123,327-337
+api/lib/oauth/store.ts
+  s_bc85724adbd064::t_46b01c3d6ae2ce 85-86,89-91,96-102,116-118,284,293-294,296
+api/sync/account.ts
+  s_bc85724adbd064::t_7acc2689955a6a 99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bde25bb8ae19cc12d035a7024af14ec227c5de29",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
