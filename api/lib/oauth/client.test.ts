@@ -56,18 +56,32 @@ describe('isPublicAddress', () => {
     '::ffff:127.0.0.1',
     '::ffff:10.0.0.1',
     '64:ff9b::a00:1',
+    '64:ff9b:1::a00:1',
+    '::ffff:7f00:1',
+    '::7f00:1',
+    '::127.0.0.1',
+    '2002:7f00:1::1',
+    '2001:0:7f00:1::1',
+    '2001:db8::1',
+    '100::1',
+    '3fff::1',
+    '4000::1',
     'not-an-address',
     '',
   ])('refuses %s', (address) => {
     expect(isPublicAddress(address)).toBe(false);
   });
 
-  it.each([PUBLIC, '8.8.8.8', '172.32.0.1', '2606:4700::1111', '::ffff:8.8.8.8'])(
-    'accepts %s',
-    (address) => {
-      expect(isPublicAddress(address)).toBe(true);
-    }
-  );
+  it.each([
+    PUBLIC,
+    '8.8.8.8',
+    '172.32.0.1',
+    '2606:4700::1111',
+    '2a00:1450:4001::200e',
+    '::ffff:8.8.8.8',
+  ])('accepts %s', (address) => {
+    expect(isPublicAddress(address)).toBe(true);
+  });
 });
 
 describe('parseClientId', () => {

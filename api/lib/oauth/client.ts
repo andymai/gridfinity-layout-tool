@@ -49,14 +49,15 @@ for (const [network, prefix] of [
 ] as const) {
   blocked.addSubnet(network, prefix, 'ipv4');
 }
+// IPv6 is an allow list: only global unicast, less the ranges in it that carry an IPv4
+// address (6to4, Teredo) or are reserved. A block list would miss the next special range.
+const globalUnicast = new BlockList();
+globalUnicast.addSubnet('2000::', 3, 'ipv6');
 for (const [network, prefix] of [
-  ['::', 128],
-  ['::1', 128],
-  ['64:ff9b::', 96],
+  ['2001::', 23],
   ['2001:db8::', 32],
-  ['fc00::', 7],
-  ['fe80::', 10],
-  ['ff00::', 8],
+  ['2002::', 16],
+  ['3fff::', 20],
 ] as const) {
   blocked.addSubnet(network, prefix, 'ipv6');
 }
@@ -67,7 +68,8 @@ export function isPublicAddress(address: string): boolean {
   const plain = mapped ? mapped[1] : address;
   const family = isIP(plain);
   if (family === 0) return false;
-  return !blocked.check(plain, family === 4 ? 'ipv4' : 'ipv6');
+  if (family === 4) return !blocked.check(plain, 'ipv4');
+  return globalUnicast.check(plain, 'ipv6') && !blocked.check(plain, 'ipv6');
 }
 
 /**
