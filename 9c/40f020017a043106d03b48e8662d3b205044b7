@@ -1,0 +1,29 @@
+api/lib/oauth/store.integration.test.ts
+  s_bc85724adbd064::t_e5437a2054650b 1-7,9-11,13-14,16,26-32,53-54,56-57,60-61,64-67,70-90,92-93,95-98,101-106,109-117,120-130,133-145,147-152,154-164,166-170,174-193,197-200,202-216,221-231,233-248,251-259,261-265,267-278,281-290,292-330,333-356,359-420,423-434
+api/lib/oauth/store.ts
+  s_bc85724adbd064::t_c59624335d2483 6,11,52,69,73-127,161,170,173-178,180,183,188-191,193-196,198-200,204,207,211-217,220-231,246,248,250-252,254,276-294,300,308,310-311,313,322-324,327-334,339
+api/lib/redisKeys.test.ts
+  s_bc85724adbd064::t_6b4ec0f3b5c970 33,48
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_9980f102b722ee 133,142-147
+api/sync/account.test.ts
+  s_bc85724adbd064::t_59f32ed37f8d1f 109,295,307
+api/sync/account.ts
+  s_bc85724adbd064::t_9db8c5ccb4c8f3 69,286-289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9c40f020017a043106d03b48e8662d3b205044b7",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
