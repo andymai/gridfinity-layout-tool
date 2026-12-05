@@ -59,8 +59,6 @@ export function labelColor(fill: string): string {
   return onDark >= onLight ? DARK_TEXT : LIGHT_TEXT;
 }
 
-// A label that does not fit keeps its first word ("M3" of "M3 screws") before
-// it is cut short.
 export function fitLabel(label: string, chars: number): string {
   if (label.length <= chars) return label;
   const first = label.split(/\s+/)[0];
