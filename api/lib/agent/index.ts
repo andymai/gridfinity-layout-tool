@@ -49,6 +49,7 @@ export {
   myLayoutsData,
   mySettingsData,
   planLayoutData,
+  PLAN_MAP_FONT,
   planLayoutInput,
   planMapSvg,
   publicPlanLayoutInput,

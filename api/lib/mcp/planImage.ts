@@ -1,6 +1,7 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../logger.js';
-import { planMapSvg } from '../agent/index.js';
+import { PLAN_MAP_FONT, planMapSvg } from '../agent/index.js';
 import type { PlanView } from '../agent/index.js';
 
 const WIDTH_PX_MAX = 1000;
@@ -20,16 +21,17 @@ const fontFile = (): string =>
 export async function planMapPng(plan: Pick<PlanView, 'grid' | 'bins'>): Promise<string | null> {
   try {
     const { Resvg } = await import('@resvg/resvg-js');
-    const svg = planMapSvg(plan);
-    const viewWidth = Number(/viewBox="\S+ \S+ (\S+) /.exec(svg)?.[1] ?? 0);
-    const image = new Resvg(svg, {
+    const font = fontFile();
+    // With no font file the rasterizer draws each label as nothing, and does not throw.
+    if (!fs.existsSync(font)) logger.warn('MCP plan map has no font', { font });
+    const map = planMapSvg(plan);
+    const image = new Resvg(map.svg, {
       background: '#ffffff',
-      fitTo: { mode: 'width', value: Math.min(WIDTH_PX_MAX, Math.round(viewWidth * PX_PER_UNIT)) },
-      font: {
-        fontFiles: [fontFile()],
-        loadSystemFonts: false,
-        defaultFontFamily: 'Atkinson Hyperlegible',
+      fitTo: {
+        mode: 'width',
+        value: Math.min(WIDTH_PX_MAX, Math.round(map.width * PX_PER_UNIT)),
       },
+      font: { fontFiles: [font], loadSystemFonts: false, defaultFontFamily: PLAN_MAP_FONT },
     });
     return Buffer.from(image.render().asPng()).toString('base64');
   } catch (error) {

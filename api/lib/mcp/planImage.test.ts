@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logger } from '../logger.js';
 import { planMapPng } from './planImage';
 
 const bins = (label: string) => [
@@ -13,16 +14,19 @@ function decode(base64: string | null): { bytes: Buffer; width: number; height: 
 }
 
 describe('planMapPng', () => {
+  const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
+
   afterEach(() => {
+    warn.mockClear();
     vi.doUnmock('@resvg/resvg-js');
     vi.resetModules();
     vi.unstubAllEnvs();
   });
 
   it('draws a PNG at four pixels for each unit of the map', async () => {
-    const png = decode(await planMapPng({ grid: { width: 3, depth: 2 }, bins: bins('Pens') }));
+    const png = decode(await planMapPng({ grid: { width: 5, depth: 2 }, bins: bins('Pens') }));
     expect(png.bytes.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
-    expect([png.width, png.height]).toEqual([304, 256]);
+    expect([png.width, png.height]).toEqual([496, 256]);
   });
 
   it('holds the width of a large drawer at 1000 pixels', async () => {
@@ -36,10 +40,14 @@ describe('planMapPng', () => {
     const named = await planMapPng({ grid, bins: bins('Pens') });
     const other = await planMapPng({ grid, bins: bins('Tape') });
     expect(named).not.toBe(other);
+    expect(warn).not.toHaveBeenCalled();
     vi.stubEnv('MCP_FONT_DIR', '/no/such/folder');
-    expect(await planMapPng({ grid, bins: bins('Pens') })).toBe(
-      await planMapPng({ grid, bins: bins('Tape') })
-    );
+    const bare = await planMapPng({ grid, bins: bins('Pens') });
+    expect(bare).not.toBeNull();
+    expect(bare).toBe(await planMapPng({ grid, bins: bins('Tape') }));
+    expect(warn).toHaveBeenCalledWith('MCP plan map has no font', {
+      font: '/no/such/folder/AtkinsonHyperlegible-Regular.ttf',
+    });
   });
 
   it('gives null when the rasterizer does not load', async () => {
