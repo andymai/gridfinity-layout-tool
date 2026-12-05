@@ -31,7 +31,7 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 
 ## Design a bin
 
-- For a bin that the standard sizes do not cover, call `design_bin` with a name and the settings to change. It starts from the default bin: 2 x 2 grid units, 3 height units, one compartment. Read the `findings` in the result, and fix each problem before you give the link.
+- For a bin that the standard sizes do not cover, call `design_bin` with a name and the settings to change. It starts from the default bin: 2 x 2 grid units, 3 height units, one compartment. Give the `bed` when you know the printer. In the result, fix each problem in `findings` before you give the link, and tell the person each warning.
 - Set `width`, `depth` and `height` first, then `compartments.cols` and `compartments.rows`, `label.enabled` or `scoop.enabled` where they help. The result lists every setting by name.
 - For a set of combination wrenches or hex keys, give `toolSet` with the family, the units and the sizes. The bin becomes solid and grows to hold a pocket for each size. The refusal of an unknown size lists the sizes of the catalog.
 - To change the same design again, give the link from the result as `base`. A second tool set goes in the same way.

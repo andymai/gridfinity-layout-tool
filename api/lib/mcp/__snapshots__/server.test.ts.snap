@@ -1486,7 +1486,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "additionalProperties": false,
       "properties": {
         "base": {
-          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing.",
+          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing: the design keeps its own name.",
           "maxLength": 8392,
           "type": "string",
         },

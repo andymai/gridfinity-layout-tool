@@ -9,10 +9,6 @@ import { validateBinParams } from './validation';
 
 const SAFE_KEY = /[^A-Za-z0-9_.-]/g;
 
-/**
- * The designer's own checks of a bin: its ranges, features that the other
- * settings rule out, the lid when it has one, and the fit on a print bed.
- */
 export function checkDesignOnBed(
   params: BinParams,
   bedWidthMm: number,

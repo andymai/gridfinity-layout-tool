@@ -52,7 +52,7 @@ export const designBinInput = z
       )
       .optional()
       .describe(
-        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing.'
+        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing: the design keeps its own name.'
       ),
     bed: z
       .object({

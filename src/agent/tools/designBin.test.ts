@@ -389,6 +389,36 @@ describe('runDesignBin', () => {
       expect(checked.data?.link).toBe(first.data?.link);
     });
 
+    it('keeps the name of the base design in a check', async () => {
+      const first = await run({ name: 'Screw tray', set: wide });
+      const checked = await run({ name: 'Check tray', base: first.data?.link });
+      expect(checked.data?.name).toBe('Screw tray');
+      expect(checked.data?.link).toBe(first.data?.link);
+      expect(checked.content).toContain('Bin design "Screw tray"');
+      expect((await designIn(checked.data?.link ?? '')).name).toBe('Screw tray');
+      const renamed = await run({ name: 'Wide tray', base: first.data?.link, set: wide });
+      expect(renamed.data?.name).toBe('Wide tray');
+    });
+
+    it('names no bed length in a finding for a bed with two sides', async () => {
+      const output = await run({
+        name: 'Deep',
+        set: [
+          { path: 'width', value: 3 },
+          { path: 'depth', value: 4 },
+        ],
+        bed: { width: 300, depth: 100, unit: 'mm' },
+      });
+      expect(output.data?.findings).toEqual([
+        {
+          code: 'needsSplit',
+          severity: 'warning',
+          text: 'Warning: The bin is larger than the print bed, so it prints in pieces.',
+        },
+      ]);
+      expect(output.content).toContain('on a 300 x 100 mm print bed found:');
+    });
+
     it('says that the checks leave out the pockets of a tool set', async () => {
       const output = await run({
         name: 'Keys',
