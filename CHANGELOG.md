@@ -1,5 +1,39 @@
 # Changelog
 
+## [4.564.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.563.0...gridfinity-layout-tool-v4.564.0) (2026-12-05)
+
+
+### Features
+
+* **baseplate:** hold a print bed and baseplate settings in a drawer link ([#5520](https://github.com/andymai/gridfinity-layout-tool/issues/5520)) ([f1ffaeb](https://github.com/andymai/gridfinity-layout-tool/commit/f1ffaeb0a1eb3ec6dff2d0d777ded50c4ad7a25e))
+* **designer:** hold a tool set in a design link as its recipe ([#5518](https://github.com/andymai/gridfinity-layout-tool/issues/5518)) ([f45e2b3](https://github.com/andymai/gridfinity-layout-tool/commit/f45e2b346701e72dc4880d034eab5f6b180a7b05))
+* **designer:** open a design from a #design= link ([#5514](https://github.com/andymai/gridfinity-layout-tool/issues/5514)) ([03710d8](https://github.com/andymai/gridfinity-layout-tool/commit/03710d8b2849547f53b695ff2cdb80d998608816))
+* **mcp:** add docs tools, resources and prompts ([#5512](https://github.com/andymai/gridfinity-layout-tool/issues/5512)) ([fd25e4b](https://github.com/andymai/gridfinity-layout-tool/commit/fd25e4bddec2ef035609114736e59cf98afb38d4))
+* **mcp:** add the baseplate_setup tool ([#5521](https://github.com/andymai/gridfinity-layout-tool/issues/5521)) ([69f2be8](https://github.com/andymai/gridfinity-layout-tool/commit/69f2be8c6a69060779b8ff10c6810dbc0a5c095e))
+* **mcp:** add the design_bin tool ([#5516](https://github.com/andymai/gridfinity-layout-tool/issues/5516)) ([147880d](https://github.com/andymai/gridfinity-layout-tool/commit/147880d428c1fe08529aa8b54ec28c65509922db))
+* **mcp:** cut a wrench or hex key set into a design_bin design ([#5519](https://github.com/andymai/gridfinity-layout-tool/issues/5519)) ([dae65d8](https://github.com/andymai/gridfinity-layout-tool/commit/dae65d86c66ecbab99caef1ecd8e01db76fd6ac4))
+* **mcp:** return a drawing of the bin from design_bin ([#5525](https://github.com/andymai/gridfinity-layout-tool/issues/5525)) ([0edb62e](https://github.com/andymai/gridfinity-layout-tool/commit/0edb62ea59b845b41b6f6310e4083996a3c4317b))
+* **mcp:** return a picture of the plan from plan_layout ([#5524](https://github.com/andymai/gridfinity-layout-tool/issues/5524)) ([687509b](https://github.com/andymai/gridfinity-layout-tool/commit/687509bd0ec9dc251391daaebc5d19ef4d341ae6))
+* **mcp:** return each tool result as structured content ([#5511](https://github.com/andymai/gridfinity-layout-tool/issues/5511)) ([f3a3288](https://github.com/andymai/gridfinity-layout-tool/commit/f3a328845fe1271774093e6ab5baa17c8f99f1cb))
+* **mcp:** return the bin designer's checks from design_bin ([#5523](https://github.com/andymai/gridfinity-layout-tool/issues/5523)) ([885e73f](https://github.com/andymai/gridfinity-layout-tool/commit/885e73f2b847232d90a3baba303fd7c791b9e6b5))
+* **mcp:** serve protocol 2026-07-28 on the v2 SDK ([#5510](https://github.com/andymai/gridfinity-layout-tool/issues/5510)) ([e998b99](https://github.com/andymai/gridfinity-layout-tool/commit/e998b99917144254f4e9ae1d8f9e7985c75f3d81))
+* **mcp:** serve the Agent Skill as skill resources ([#5513](https://github.com/andymai/gridfinity-layout-tool/issues/5513)) ([1d37a0f](https://github.com/andymai/gridfinity-layout-tool/commit/1d37a0f6f69ef94a5340253a7a816a9ebb7c99f9))
+* **mcp:** show the bin drawing as an MCP App for design_bin ([#5527](https://github.com/andymai/gridfinity-layout-tool/issues/5527)) ([944ddbd](https://github.com/andymai/gridfinity-layout-tool/commit/944ddbd4be01de1a144b6e74dc41f762a95399d2))
+* **mcp:** show the drawer map as an MCP App for plan_layout ([#5526](https://github.com/andymai/gridfinity-layout-tool/issues/5526)) ([db99085](https://github.com/andymai/gridfinity-layout-tool/commit/db990858495ef1053429029455c4eac248e64876))
+* **mcp:** take a print bed in plan_layout and name the bins that print in pieces ([#5522](https://github.com/andymai/gridfinity-layout-tool/issues/5522)) ([121f65f](https://github.com/andymai/gridfinity-layout-tool/commit/121f65f2cde38061557c9069273c38ad2453f970))
+* **oauth:** add the authorize and consent endpoints, behind the switch ([#5531](https://github.com/andymai/gridfinity-layout-tool/issues/5531)) ([8e0ca2a](https://github.com/andymai/gridfinity-layout-tool/commit/8e0ca2a16c15e97fe8ff92a94756ba88dbce152a))
+* **oauth:** add the consent page for an assistant that asks for account access ([#5532](https://github.com/andymai/gridfinity-layout-tool/issues/5532)) ([a09d4a5](https://github.com/andymai/gridfinity-layout-tool/commit/a09d4a53d1b67de8f0bff191d3cf7f0ae99dab0d))
+* **oauth:** add the discovery documents and the token endpoint, behind a switch ([#5529](https://github.com/andymai/gridfinity-layout-tool/issues/5529)) ([31b07c6](https://github.com/andymai/gridfinity-layout-tool/commit/31b07c612d61519bcb92787aeb694996c101ce6c))
+* **oauth:** add the token store for connected assistants ([#5528](https://github.com/andymai/gridfinity-layout-tool/issues/5528)) ([98ce14e](https://github.com/andymai/gridfinity-layout-tool/commit/98ce14eefa0e5e985127348055c852e9c2646ed0))
+* **oauth:** read a client's metadata document with SSRF guards ([#5530](https://github.com/andymai/gridfinity-layout-tool/issues/5530)) ([d4139ea](https://github.com/andymai/gridfinity-layout-tool/commit/d4139ea314b8f1551c450ff73eb47ef32fb3c6d6))
+
+
+### Bug Fixes
+
+* **ci:** cap opentelemetry-api below 1.46 for the trace service ([#5508](https://github.com/andymai/gridfinity-layout-tool/issues/5508)) ([de01be5](https://github.com/andymai/gridfinity-layout-tool/commit/de01be5962bc99d97d52a7fad0b9de32eaf018a8))
+* **deps:** move dompurify to 3.5.0 for two template bypass advisories ([#5507](https://github.com/andymai/gridfinity-layout-tool/issues/5507)) ([5fc8cfa](https://github.com/andymai/gridfinity-layout-tool/commit/5fc8cfa4fc4f1928fe84f4ad2bb9d4a5d0f4c65b))
+* **labels:** keep the stacking lip above a row-wide label tab ([#5534](https://github.com/andymai/gridfinity-layout-tool/issues/5534)) ([7fdabc6](https://github.com/andymai/gridfinity-layout-tool/commit/7fdabc647f84a6cc350f21d55222d1114cef97e4))
+
 ## [4.563.0](https://github.com/andymai/gridfinity-layout-tool/compare/gridfinity-layout-tool-v4.562.0...gridfinity-layout-tool-v4.563.0) (2026-12-04)
 
 
