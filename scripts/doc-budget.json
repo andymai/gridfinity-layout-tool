@@ -1,6 +1,10 @@
 {
   "tolerance": "1.1",
-  "allowedMissingRefs": ["b17779575", "components/Foo.tsx", "diffProps"],
+  "allowedMissingRefs": [
+    "b17779575",
+    "components/Foo.tsx",
+    "diffProps"
+  ],
   "words": {
     ".claude/skills/analytics-and-labs/SKILL.md": 1244,
     ".claude/skills/ask-ai/SKILL.md": 2276,
@@ -58,6 +62,7 @@
     "src/features/cloud-share/README.md": 380,
     "src/features/command-palette/README.md": 265,
     "src/features/community/README.md": 6688,
+    "src/features/connect/README.md": 104,
     "src/features/design-linking/README.md": 813,
     "src/features/drawer-shape/README.md": 1099,
     "src/features/engagement/README.md": 204,

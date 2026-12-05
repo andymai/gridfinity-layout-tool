@@ -61,6 +61,16 @@ describe('communityReturnPath', () => {
     expect(loadAuthReturnPath()).toBe('/community?author=0123456789abcdef0123456789abcdef');
   });
 
+  it('round-trips a consent request, and refuses another /connect address', () => {
+    const path = `/connect?request=${'a'.repeat(43)}`;
+    saveAuthReturnPath(path);
+    expect(loadAuthReturnPath()).toBe(path);
+    saveAuthReturnPath('/connect?error=unavailable');
+    expect(loadAuthReturnPath()).toBeNull();
+    saveAuthReturnPath(`${path}&next=https://evil.example`);
+    expect(loadAuthReturnPath()).toBeNull();
+  });
+
   it('is one-shot', () => {
     saveAuthReturnPath('/community');
     expect(loadAuthReturnPath()).toBe('/community');

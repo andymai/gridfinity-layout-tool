@@ -72,6 +72,28 @@ export const LabelsDialog = lazyWithRetry(() =>
 export const LabelsPage = lazyWithRetry(() =>
   import('@/features/labels/components/LabelsPage').then(namedExport('LabelsPage'))
 );
+export const ConnectPage = lazyWithRetry(() =>
+  import('@/features/connect').then(namedExport('ConnectPage'))
+);
 export const CommunityPublishDialog = lazyWithRetry(() =>
   import('@/features/community/components/PublishDialog').then(namedExport('PublishDialog'))
 );
+
+interface PageFlags {
+  readonly isDesignerRoute: boolean;
+  readonly isBaseplateRoute: boolean;
+  readonly isLabelsRoute: boolean;
+  readonly isSupportersRoute: boolean;
+  readonly isYour2026Route: boolean;
+  readonly isConnectRoute: boolean;
+}
+
+export function routePage(flags: PageFlags, t: (key: string) => string) {
+  if (flags.isDesignerRoute) return { Page: DesignerRoute, loading: t('loading.designer') };
+  if (flags.isBaseplateRoute) return { Page: BaseplateRoute, loading: t('loading.baseplate') };
+  if (flags.isLabelsRoute) return { Page: LabelsPage, loading: t('loading.labels') };
+  if (flags.isSupportersRoute) return { Page: SupportersPage, loading: t('loading.supporters') };
+  if (flags.isYour2026Route) return { Page: Your2026Page, loading: t('loading.your2026') };
+  if (flags.isConnectRoute) return { Page: ConnectPage, loading: t('loading.connect') };
+  return null;
+}
