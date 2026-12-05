@@ -1,0 +1,31 @@
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.test.ts
+  s_bc85724adbd064::t_321e996d2e253a 51-63
+src/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement.ts
+  s_bc85724adbd064::t_eb45bbbf7acf05 19-22,111-112,121-122
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_d37fe268f611f3 10-11,15,57-100
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_6a1b445bce1a7d 2-5,55,57-118
+src/shared/plan/designLink.ts
+  s_bc85724adbd064::t_7988655c498a7c 7,15-19,42,45-47,72-73,78-90
+src/shared/toolSets/linkedSets.test.ts
+  s_bc85724adbd064::t_83a9ad289fb253 1-203
+src/shared/toolSets/linkedSets.ts
+  s_bc85724adbd064::t_6e2bc23bed2b49 1-205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4870e6e6fe3d0f08c99d78f11081564d19ffa918",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
