@@ -1,0 +1,19 @@
+src/features/bin-designer/utils/toolSetStep.test.ts
+  s_bc85724adbd064::t_5e5f663a1700c9 73-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1f5c176ec054922e093cbcbaaebf18d07141f2f8",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
