@@ -42,6 +42,7 @@ export type RateLimitAction =
   | 'oauth.token'
   | 'oauth.authorize'
   | 'oauth.consent'
+  | 'oauth.grants'
   | 'docs.feedback';
 
 /**
@@ -156,6 +157,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // Each call can make one request to a host that the caller chose, so this one is tight.
   'oauth.authorize': { limit: 30, windowSeconds: 10 * 60 },
   'oauth.consent': { limit: 60, windowSeconds: 10 * 60 },
+  'oauth.grants': { limit: 60, windowSeconds: 10 * 60 },
 };
 
 interface RateLimitResult {
