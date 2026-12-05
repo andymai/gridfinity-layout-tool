@@ -4,7 +4,9 @@ import { designBinData, designBinInput } from '@/agent/contract';
 import type { DesignBinInput } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readDesignFile } from '@/features/bin-designer/domain';
-import { DESIGN_HASH_PREFIX, decodeDesignLink } from '@/shared/plan/designLink';
+import { DESIGN_HASH_PREFIX, decodeDesignLink, designLinkUrl } from '@/shared/plan/designLink';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
+import { toolSetStep } from '@/features/bin-designer/utils/toolSetStep';
 import { expectOk } from '@/test/testUtils';
 import { runDesignBin } from './designBin';
 
@@ -81,6 +83,53 @@ describe('runDesignBin', () => {
     );
     expect(output.data?.changes).toEqual([{ path: 'base.tile', from: null, to: true }]);
     expect(output.content).toContain('base.tile from not set to true');
+  });
+
+  it('keeps a tool set of the base design as its recipe in the new link', async () => {
+    const spec: ToolSetSpec = {
+      family: 'combinationWrench',
+      units: 'metric',
+      sizes: ['8', '10', '13', '17', '19'],
+      style: 'flat',
+      clearanceMm: 0.4,
+      labelSizeMm: 5,
+      fingerChannel: true,
+    };
+    let part = 0;
+    const step = toolSetStep(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        width: 8,
+        depth: 5,
+        height: 6,
+        style: 'solid',
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      },
+      spec,
+      {
+        setId: 'S',
+        partId: () => `S-${(part += 1)}`,
+        names: { pocket: (size) => `${size} mm wrench`, channel: 'Finger channel' },
+        maxWidthMm: 246,
+        halfGridMode: false,
+      }
+    );
+    if (step.kind !== 'placed') throw new Error(`expected a placed step, got ${step.kind}`);
+    const whole = expectOk(
+      designLinkUrl(context.origin, { name: 'Wrenches', params: step.params })
+    );
+
+    const output = await runDesignBin(
+      { name: 'Wrenches, no lip', set: [{ path: 'base.stackingLip', value: false }], base: whole },
+      context
+    );
+
+    expect(output.isError).toBe(false);
+    const link = output.data?.link ?? '';
+    expect(whole).toMatch(/#design=v1\./);
+    expect(link).toMatch(/#design=v2\./);
+    expect(link.length * 3).toBeLessThan(whole.length);
+    expect((await designIn(link)).params.cutouts).toEqual((await designIn(whole)).params.cutouts);
   });
 
   it('gives the same bytes on a second run', async () => {
