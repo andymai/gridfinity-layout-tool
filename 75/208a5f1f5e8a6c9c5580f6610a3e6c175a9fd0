@@ -1,0 +1,35 @@
+src/agent/changes/toolSetSpec.test.ts
+  s_bc85724adbd064::t_e21e5a5fbdbe8a 1-46
+src/agent/changes/toolSetSpec.ts
+  s_bc85724adbd064::t_b9d45e9298e77f 1-30
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_154baef85384b1 11,32,280
+src/features/bin-designer/store/helpers.ts
+  s_bc85724adbd064::t_07dde99e2077be 207
+src/features/bin-designer/store/slices/cutoutSliceHelpers.ts
+  s_bc85724adbd064::t_e28013da7811ec 9
+src/features/bin-designer/utils/cutoutHierarchy.ts
+  s_bc85724adbd064::t_0182ae87d945cb 316-337
+src/features/bin-designer/utils/toolSetStep.test.ts
+  s_bc85724adbd064::t_4c7368a0a7c040 1-99
+src/features/bin-designer/utils/toolSetStep.ts
+  s_bc85724adbd064::t_c8df59dc8f6095 1-77
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_bc85724adbd064::t_57d007766b24c0 20-21,38-42,137-138,141,143-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "75208a5f1f5e8a6c9c5580f6610a3e6c175a9fd0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
