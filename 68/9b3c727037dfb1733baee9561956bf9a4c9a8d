@@ -1,0 +1,25 @@
+api/lib/mcp/appView.test.ts
+  s_bc85724adbd064::t_1db443ca5b2ba6 218
+api/lib/mcp/appView.ts
+  s_bc85724adbd064::t_dde8d27390041a 13,152
+api/lib/mcp/binApp.ts
+  s_bc85724adbd064::t_1acb6dbcb092c8 15
+api/lib/mcp/planApp.ts
+  s_bc85724adbd064::t_1a8afe8bba927c 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "689b3c727037dfb1733baee9561956bf9a4c9a8d",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
