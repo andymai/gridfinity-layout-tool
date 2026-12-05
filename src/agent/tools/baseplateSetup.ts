@@ -148,6 +148,8 @@ export function runBaseplateSetup(
     : 0;
   const overDrawerMm = over > FIT_SLACK_MM ? round(over) : 0;
   const link = baseplateSetupLink(context.origin, linked);
+  if (link === null)
+    return refused('These settings are too long for a link. Change fewer of them.');
   const { width, depth } = footprint.grid;
   const lines = [
     `Baseplate ${JSON.stringify(name)}: a ${size(width, depth)} unit grid (${size(width * 42, depth * 42)} mm)${

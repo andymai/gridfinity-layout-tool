@@ -179,6 +179,24 @@ describe('runBaseplateSetup', () => {
     expect(output.isError).toBe(true);
   });
 
+  it('puts the half unit of a grid on the side that the call names', () => {
+    const output = run({
+      grid: { width: 6.5, depth: 4 },
+      bed: { width: 150, unit: 'mm' },
+      set: [{ path: 'fractionalEdgeX', value: 'start' }],
+    });
+    expect(output.isError).toBe(false);
+    const layout = opened(output.data?.link ?? '');
+    expect(layout.drawer.fractionalEdgeX).toBe('start');
+    expect(output.data?.pieces).toEqual(
+      splitLayoutBaseplate(layout).pieces.map(({ label, widthUnits, depthUnits }) => ({
+        label,
+        widthUnits,
+        depthUnits,
+      }))
+    );
+  });
+
   it('holds a full set of settings in a link under the limit of the app', () => {
     const set = [
       { path: 'magnetHoles', value: true },
