@@ -53,6 +53,8 @@ graph TB
 | `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb on an answer's trace          |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |
+| `/api/oauth/metadata`           | GET            | none       | OAuth discovery documents for assistants                         |
+| `/api/oauth/token`              | POST           | 600/hour   | OAuth tokens for assistants                                      |
 | `/api/auth/login/[provider]`    | GET            | 30/min     | Begin OAuth flow (Google / GitHub)                               |
 | `/api/auth/callback/[provider]` | GET            | 30/min     | OAuth code exchange + session mint                               |
 | `/api/auth/logout`              | POST           | 100/min    | Clear session cookie + KV row                                    |
@@ -102,6 +104,10 @@ Past 90%, or at 40 turns, the panel sends `op: 'compact'`: Opus 5.5 summarizes a
 A public MCP server for outside agents, on stateless Streamable HTTP with the official SDK. It speaks protocol 2026-07-28 and answers 2025-era clients from the same tools. It lists the compute tools from `lib/agent`: `drawer_fit`, `plan_layout`, `split_plan`, `baseplate_setup`, `bin_size_for`, `print_estimate` and `design_bin`. They keep nothing, and `plan_layout`, `baseplate_setup` and `design_bin` also return their link as a `resource_link`. For a plan with a bin, `plan_layout` returns the drawer map as a PNG too, and `design_bin` returns a drawing of the bin from its settings: `api/lib/mcp/planImage.ts` draws them with `@resvg/resvg-js` and the font that `includeFiles` ships. For a host with MCP Apps, `plan_layout` and `design_bin` each name a view (`api/lib/mcp/planApp.ts`, `api/lib/mcp/binApp.ts`) that draws the same picture from the `_meta` of the result. `api/lib/mcp/appView.ts` holds the page that both share. Each request gets its own server and transport, and carries one JSON-RPC message, so the limits below count tool calls. `vercel.json` gives `/api/mcp` open CORS headers, and a firewall rule lets it past Bot Protection.
 
 Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the `mcp.call` limit per IP is loose. `mcp:calls:{day}` counts every request against `MCP_DAILY_CALL_CAP`, and production refuses when Redis is missing or fails. Until `EVENT_CEILING` requests in a day, each tool call sends one `mcp_tool_called` event to PostHog with the tool, the outcome, the time and the client's User-Agent product token.
+
+## OAuth for assistants (`oauth/`, `lib/oauth/`)
+
+Our own OAuth 2.1 server gives an assistant a token for a maker's account. Off unless `MCP_ACCOUNT_ACCESS_ENABLED=true`: each endpoint then returns 503. `oauth/metadata.ts` serves the two discovery documents, and `vercel.json` rewrites the `/.well-known/` paths to it. `oauth/token.ts` exchanges a code with its PKCE verifier, or a refresh token, under the `oauth.token` limit. `lib/oauth/store.ts` holds the rules: Redis keeps a code or a token only as a hash, and a grant record holds the account, the client and the scopes. A code or a refresh token works one time, and a second use ends the grant.
 
 ## GPU trace token (`trace-token.ts`, `lib/traceToken.ts`)
 
