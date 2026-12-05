@@ -190,7 +190,11 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
         .join('; ')}. The print list of the app cuts each one into these equal pieces.`
     );
   } else if (input.bed !== undefined && placed.length > linked.size) {
-    lines.push(`Each bin fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece.`);
+    lines.push(
+      linked.size > 0
+        ? `Each bin that names no design fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece. The bins that name a design are not checked.`
+        : `Each bin fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece.`
+    );
   }
   const designBins = linked.size;
   if (designBins > 0) {

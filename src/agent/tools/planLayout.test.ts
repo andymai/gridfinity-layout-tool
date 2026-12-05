@@ -171,6 +171,20 @@ describe('runPlanLayout', () => {
       );
       expect(result.data?.printInPieces).toEqual([]);
       expect(result.content).not.toContain('print bed');
+      const mixed = runPlanLayout(
+        planInput.parse({
+          drawer,
+          bed: { width: 180, unit: 'mm' },
+          bins: [
+            { label: 'Tray', width: 8, depth: 2, height: 3, design: 'tray' },
+            { label: 'Small', width: 1, depth: 1, height: 3 },
+          ],
+        }),
+        context
+      );
+      expect(mixed.content).toContain(
+        'Each bin that names no design fits the 180 x 180 mm print bed in one piece. The bins that name a design are not checked.'
+      );
     });
 
     it('agrees with the layout that the link opens', async () => {
