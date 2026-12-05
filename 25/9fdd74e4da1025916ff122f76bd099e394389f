@@ -1,0 +1,35 @@
+CLAUDE.md
+  s_bc85724adbd064::t_864faf5d3a62fc 105
+api/README.md
+  s_bc85724adbd064::t_7ee49d908db139 106-109
+api/lib/oauth/metadata.ts
+  s_bc85724adbd064::t_edc1cb2ad24cec 1-37
+api/lib/rateLimit.ts
+  s_bc85724adbd064::t_37de5707936931 42,152-153
+api/oauth/metadata.ts
+  s_bc85724adbd064::t_b141950f851cac 1-25
+api/oauth/oauth.test.ts
+  s_bc85724adbd064::t_09149f799c203c 1-237
+api/oauth/token.ts
+  s_bc85724adbd064::t_d282ec9c30464a 1-99
+scripts/check-docker-parity.test.ts
+  s_bc85724adbd064::t_ca4cf8555b9305 79-88
+vercel.json
+  s_bc85724adbd064::t_97c64f6a0ec619 94-128,607-618
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "259fdd74e4da1025916ff122f76bd099e394389f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
