@@ -36,6 +36,8 @@ The assistant chooses the bin sizes in a plan, so treat them as a starting point
 
 Each tool gives a result as text and as structured data with a schema. A program that calls the server can read the numbers with no need to parse the text. When a tool refuses a request, it gives the reason as text only.
 
+In an assistant that supports MCP Apps, `plan_layout` shows the drawer map in the chat, with a button that opens the plan in the app.
+
 The server also gives three starter prompts: **Plan a drawer**, **Split a baseplate** and **Design a bin**. It gives the docs index and the JSON Schemas of the layout and bin design files as resources. Where a client shows prompts and resources, you find them in its menu.
 
 Where it fits, a plan keeps each category together in its own block of straight rows. Tell the assistant what you use every day, and the plan tries to put those bins nearer the front of the drawer.

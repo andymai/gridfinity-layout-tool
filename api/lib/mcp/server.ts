@@ -9,6 +9,7 @@ import {
   drawerFitData,
   drawerFitInput,
   planLayoutData,
+  planMapSvg,
   printEstimateData,
   printEstimateInput,
   mcpPlanLayoutInput,
@@ -26,6 +27,7 @@ import type { ToolOutput } from '../agent/index.js';
 import { docsSource } from '../docsAsk/source.js';
 import { registerDocs } from './docs.js';
 import type { DocsLoader } from './docs.js';
+import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
 import { planMapPng, svgPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
 
@@ -123,6 +125,7 @@ export function createMcpServer(
       inputSchema: mcpPlanLayoutInput,
       outputSchema: planLayoutData,
       annotations: COMPUTE,
+      _meta: { ui: { resourceUri: PLAN_APP_URI } },
     },
     async (input) => {
       const run = runPlanLayout(input, context);
@@ -141,9 +144,11 @@ export function createMcpServer(
           },
         ],
         structuredContent: run.data,
+        ...(run.plan.bins.length > 0 ? { _meta: { [PLAN_APP_META]: planMapSvg(run.plan) } } : {}),
       };
     }
   );
+  registerPlanApp(server);
 
   server.registerTool(
     'split_plan',

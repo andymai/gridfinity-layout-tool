@@ -2,6 +2,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 import { READER_TOOL_NAMES } from '../agent/index.js';
+import { PLAN_APP_META } from './planApp.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 
 async function connect(): Promise<Client> {
@@ -144,10 +145,14 @@ describe('createMcpServer', () => {
         .subarray(1, 4)
         .toString()
     ).toBe('PNG');
+    const view = (plan._meta as Record<string, { svg: string; width: number }>)[PLAN_APP_META];
+    expect(view.svg).toContain('>M3<');
+    expect(view.width).toBeGreaterThan(0);
     const empty = await client.callTool({
       name: 'plan_layout',
       arguments: { grid: { width: 3, depth: 2 }, bins: [] },
     });
+    expect(empty._meta?.[PLAN_APP_META]).toBeUndefined();
     expect((empty.content as { type: string }[]).map((part) => part.type)).toEqual([
       'text',
       'resource_link',
