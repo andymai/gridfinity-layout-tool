@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { logger } from '../lib/logger.js';
 import { listGrants, revokeGrant } from '../lib/oauth/store.js';
-import { checkRateLimit, getRedis } from '../lib/rateLimit.js';
+import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
 import { requireSession } from '../lib/session.js';
 import {
   ErrorCode,
@@ -27,12 +27,16 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse
 ): Promise<VercelResponse | undefined> {
+  if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET' && req.method !== 'DELETE') {
-    res.setHeader('Allow', 'GET, DELETE');
+    res.setHeader('Allow', 'GET, DELETE, OPTIONS');
     return sendError(res, 405, ErrorCode.METHOD_NOT_ALLOWED);
   }
   try {
+    // By address first: the session check reads Redis for each cookie, a bad one too.
+    const byAddress = await checkRateLimit(getClientIP(req), 'oauth.grants');
+    if (!byAddress.allowed) return rateLimited(res, byAddress.retryAfterSeconds);
     const session = await requireSession(req, res);
     if (!session) return undefined;
     const limit = await checkRateLimit(session.userId, 'oauth.grants');

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../lib/rateLimit.js', () => ({
   checkRateLimit: mocks.checkRateLimit,
   getRedis: mocks.getRedis,
+  getClientIP: () => '198.51.100.7',
 }));
 vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
 vi.mock('../lib/oauth/store.js', () => ({
@@ -108,8 +109,20 @@ describe('GET /api/oauth/grants', () => {
     expect(mocks.listGrants).not.toHaveBeenCalled();
   });
 
-  it('limits calls per account', async () => {
+  it('limits calls by address before the session check, which reads Redis', async () => {
     mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+
+    const res = await call('GET');
+
+    expect(res._status).toBe(429);
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith('198.51.100.7', 'oauth.grants');
+    expect(mocks.requireSession).not.toHaveBeenCalled();
+  });
+
+  it('limits calls per account', async () => {
+    mocks.checkRateLimit
+      .mockResolvedValueOnce({ allowed: true })
+      .mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
 
     const res = await call('GET');
 
@@ -162,6 +175,10 @@ describe('other methods', () => {
     const res = await call('POST');
 
     expect(res._status).toBe(405);
-    expect(res._headers.Allow).toBe('GET, DELETE');
+    expect(res._headers.Allow).toBe('GET, DELETE, OPTIONS');
+  });
+
+  it('answers OPTIONS', async () => {
+    expect((await call('OPTIONS'))._status).toBe(204);
   });
 });
