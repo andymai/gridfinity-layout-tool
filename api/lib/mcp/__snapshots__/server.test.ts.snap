@@ -1486,9 +1486,36 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "additionalProperties": false,
       "properties": {
         "base": {
-          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults.",
+          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing: the design keeps its own name.",
           "maxLength": 8392,
           "type": "string",
+        },
+        "bed": {
+          "additionalProperties": false,
+          "description": "The print bed for the checks, from 42 to 3000 mm on each side. Without a depth, the bed is square. 256 mm square when not given. The link does not hold the bed.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "unit",
+          ],
+          "type": "object",
         },
         "name": {
           "description": "The name of the design.",
@@ -1593,6 +1620,25 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "bedMm": {
+          "additionalProperties": false,
+          "description": "The print bed of the checks.",
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
         "changes": {
           "description": "Each setting that moved, with the ones that the designer moved to fit.",
           "items": {
@@ -1612,6 +1658,80 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "path",
               "from",
               "to",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "findings": {
+          "description": "The bin designer's checks of the design: its ranges, features that the other settings rule out, the lid, and the fit on the print bed. A problem stops a good print; a warning is a thing to tell the person. Empty when the checks find nothing. The pockets on a solid floor are not checked.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "binsOverlap",
+                  "binOutOfDrawer",
+                  "binTooTall",
+                  "binsInStash",
+                  "sizeOutOfRange",
+                  "featureUnavailable",
+                  "lidIssue",
+                  "needsSplit",
+                  "partOverBed",
+                  "pieceOverBed",
+                  "plateOverDrawer",
+                  "pocketsMeet",
+                  "pocketThinWall",
+                  "pocketInWall",
+                  "pocketUnderLip",
+                  "pocketThinFloor",
+                  "pocketThinIsland",
+                  "pocketOffFloor",
+                  "pocketCutShort",
+                  "pocketsUnchecked",
+                ],
+                "type": "string",
+              },
+              "count": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "integer",
+              },
+              "key": {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "type": "string",
+              },
+              "mm": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
+              },
+              "names": {
+                "items": {
+                  "maxLength": 48,
+                  "type": "string",
+                },
+                "maxItems": 5,
+                "type": "array",
+              },
+              "severity": {
+                "enum": [
+                  "problem",
+                  "warning",
+                ],
+                "type": "string",
+              },
+              "text": {
+                "description": "The finding in a sentence.",
+                "type": "string",
+              },
+            },
+            "required": [
+              "code",
+              "severity",
+              "text",
             ],
             "type": "object",
           },
@@ -1701,6 +1821,8 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         "size",
         "changes",
         "settings",
+        "bedMm",
+        "findings",
         "link",
       ],
       "type": "object",

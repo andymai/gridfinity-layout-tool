@@ -312,10 +312,137 @@ describe('runDesignBin', () => {
     });
   });
 
+  describe('checks', () => {
+    const run = (input: unknown) => runDesignBin(designBinInput.parse(input), context);
+    const wide = [
+      { path: 'width', value: 7 },
+      { path: 'depth', value: 2 },
+    ];
+
+    it('finds no problem in a small bin on the default bed', async () => {
+      const output = await run({ name: 'Small', set: [{ path: 'width', value: 3 }] });
+      expect(output.data?.bedMm).toEqual({ width: 256, depth: 256 });
+      expect(output.data?.findings).toEqual([]);
+      expect(output.content).toContain(
+        'The checks of the bin designer on a 256 x 256 mm print bed found no problem.'
+      );
+      expect(output.content).not.toContain('pockets on the floor');
+    });
+
+    it('warns that a bin wider than the bed prints in pieces', async () => {
+      const output = await run({ name: 'Wide', set: wide });
+      expect(output.data?.findings).toEqual([
+        {
+          code: 'needsSplit',
+          severity: 'warning',
+          mm: 256,
+          text: 'Warning: The bin is larger than the 256 mm print bed, so it prints in pieces.',
+        },
+      ]);
+      expect(output.content).toContain(
+        'The checks of the bin designer on a 256 x 256 mm print bed found:\n- Warning: The bin is larger than the 256 mm print bed, so it prints in pieces.'
+      );
+    });
+
+    it('checks on the bed of the call, which can have two sides', async () => {
+      const fits = await run({
+        name: 'Wide',
+        set: wide,
+        bed: { width: 30, depth: 20, unit: 'cm' },
+      });
+      expect(fits.data?.bedMm).toEqual({ width: 300, depth: 200 });
+      expect(fits.data?.findings).toEqual([]);
+      const small = await run({
+        name: 'Small',
+        set: [{ path: 'width', value: 5 }],
+        bed: { width: 7, unit: 'in' },
+      });
+      expect(small.data?.bedMm).toEqual({ width: 177.8, depth: 177.8 });
+      expect(small.data?.findings.map((finding) => finding.code)).toEqual(['needsSplit']);
+    });
+
+    it('reports a problem for a bin that stays whole and is larger than the bed', async () => {
+      const output = await run({
+        name: 'Whole',
+        set: [...wide, { path: 'splitToFitBed', value: false }],
+      });
+      expect(output.isError).toBe(false);
+      expect(output.data?.findings).toEqual([
+        expect.objectContaining({ code: 'partOverBed', severity: 'problem' }),
+      ]);
+      expect(output.content).toContain('- Problem: The bin is larger than the 256 mm print bed');
+    });
+
+    it('checks the design of a base link with no change, and gives the same link', async () => {
+      const first = await run({ name: 'Wide', set: wide });
+      const checked = await run({
+        name: 'Wide',
+        base: first.data?.link,
+        bed: { width: 300, unit: 'mm' },
+      });
+      expect(checked.isError).toBe(false);
+      expect(checked.content).toContain(
+        'The call changed nothing: it checked the design of the base link.'
+      );
+      expect(checked.data?.changes).toEqual([]);
+      expect(checked.data?.findings).toEqual([]);
+      expect(checked.data?.link).toBe(first.data?.link);
+    });
+
+    it('keeps the name of the base design in a check', async () => {
+      const first = await run({ name: 'Screw tray', set: wide });
+      const checked = await run({ name: 'Check tray', base: first.data?.link });
+      expect(checked.data?.name).toBe('Screw tray');
+      expect(checked.data?.link).toBe(first.data?.link);
+      expect(checked.content).toContain('Bin design "Screw tray"');
+      expect((await designIn(checked.data?.link ?? '')).name).toBe('Screw tray');
+      const renamed = await run({ name: 'Wide tray', base: first.data?.link, set: wide });
+      expect(renamed.data?.name).toBe('Wide tray');
+    });
+
+    it('names no bed length in a finding for a bed with two sides', async () => {
+      const output = await run({
+        name: 'Deep',
+        set: [
+          { path: 'width', value: 3 },
+          { path: 'depth', value: 4 },
+        ],
+        bed: { width: 300, depth: 100, unit: 'mm' },
+      });
+      expect(output.data?.findings).toEqual([
+        {
+          code: 'needsSplit',
+          severity: 'warning',
+          text: 'Warning: The bin is larger than the print bed, so it prints in pieces.',
+        },
+      ]);
+      expect(output.content).toContain('on a 300 x 100 mm print bed found:');
+    });
+
+    it('says that the checks leave out the pockets of a tool set', async () => {
+      const output = await run({
+        name: 'Keys',
+        toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
+      });
+      expect(output.content).toContain('These checks do not cover the pockets on the floor.');
+    });
+
+    it.each([
+      { width: 41, unit: 'mm' },
+      { width: 220, depth: 3001, unit: 'mm' },
+    ])('refuses a print bed outside what the app stores: %o', async (bed) => {
+      const output = await run({ name: 'Wide', set: wide, bed });
+      expect(output.isError).toBe(true);
+      expect(output.content).toBe('A print bed side must be from 42 to 3000 mm.');
+    });
+  });
+
   it('refuses a call with no setting and no tool set', async () => {
     const output = await runDesignBin({ name: 'Empty', set: [] }, context);
     expect(output.isError).toBe(true);
-    expect(output.content).toBe('Give one setting or more in set, or a toolSet.');
+    expect(output.content).toBe(
+      'Give one setting or more in set, a toolSet, or a base link to check.'
+    );
   });
 
   it('gives the same bytes on a second run', async () => {
