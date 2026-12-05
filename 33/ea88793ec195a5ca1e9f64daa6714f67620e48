@@ -1,0 +1,24 @@
+scripts/docs-ask-eval/run.ts
+  s_bc85724adbd064::t_18d0a93bca7b48 717-722
+scripts/docs-ask-eval/checks.test.ts
+  s_bc85724adbd064::t_18d0a93bca7b48 101,120-123
+  s_bc85724adbd064::t_dfa7c26f8319ab 124-125
+scripts/docs-ask-eval/golden.ts
+  s_bc85724adbd064::t_18d0a93bca7b48 33-34,72-73,99,1314-1355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "33ea88793ec195a5ca1e9f64daa6714f67620e48",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
