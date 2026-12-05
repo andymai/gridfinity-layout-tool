@@ -148,12 +148,23 @@ describe('compactToolSets', () => {
   });
 
   it('gives the same design back for a set at any offset, or leaves the set as it is', () => {
+    let short = 0;
     for (let i = 0; i < 40; i += 1) {
       const fine = { ...first, dx: (i * 7.123457) % 50, dy: (i * 3.004987) % 30 };
       const whole = design(withSet([], fine), { S: hexKeys });
       const compact = compactToolSets(whole);
-      if (compact !== null) expect(expandLinkedSets(compact.params, compact.sets)).toEqual(whole);
+      if (compact === null) continue;
+      short += 1;
+      expect(expandLinkedSets(compact.params, compact.sets)).toEqual(whole);
     }
+    expect(short).toBeGreaterThan(0);
+  });
+
+  it('leaves a set with a size that the catalog does not hold as it is', () => {
+    const odd = { ...hexKeys, sizes: ['2', '3', '99'] };
+    const parts = withSet([], { ...first, spec: odd });
+    expect(parts.some((part) => part.toolSetPart === 'pocket:3')).toBe(true);
+    expect(compactToolSets(design(parts, { S: odd }))).toBeNull();
   });
 
   it('gives null for a design with no tool set', () => {
@@ -174,8 +185,9 @@ describe('expandLinkedSets', () => {
     ['an offset that is not a number', [{ ...set, dx: 'far' }]],
     ['an offset past any bin', [{ ...set, dy: 1e9 }]],
     ['a part id with other characters', [{ ...set, ids: ['<script>'] }]],
+    ['fewer part ids than parts', [{ ...set, ids: ['one', 'two'] }]],
+    ['the same part id twice', [{ ...set, ids: Array.from({ length: 7 }, () => 'same') }]],
     ['a name that is too long', [{ ...set, pocket: 'x'.repeat(200) }]],
-    ['more sets than a design holds', Array.from({ length: MAX_LINKED_SETS + 1 }, () => set)],
     ['sets that are not a list', { 0: set }],
   ])('refuses %s', (_name, sets) => {
     expect(expandLinkedSets(compact.params, sets)).toBeNull();
@@ -190,6 +202,24 @@ describe('expandLinkedSets', () => {
   ])('refuses a recipe with %s', (_name, change) => {
     const params = { ...compact.params, cutoutToolSets: { S: { ...hexKeys, ...change } } };
     expect(expandLinkedSets(params, compact.sets)).toBeNull();
+  });
+
+  it('refuses a part id that a cutout of the design has', () => {
+    const taken = { ...compact.params, cutouts: [{ ...box('S-2', 0) }] };
+    expect(expandLinkedSets(taken, compact.sets)).toBeNull();
+  });
+
+  it('refuses more sets than a link holds, and takes the most that it holds', () => {
+    const many = (count: number): [object, object[]] => {
+      const names = Array.from({ length: count }, (_, i) => `S${i}`);
+      const recipes = Object.fromEntries(names.map((id) => [id, hexKeys]));
+      return [
+        { cutouts: [], cutoutToolSets: recipes },
+        names.map((id, i) => ({ ...set, id, at: 0, dy: i * 60 })),
+      ];
+    };
+    expect(expandLinkedSets(...many(MAX_LINKED_SETS))).not.toBeNull();
+    expect(expandLinkedSets(...many(MAX_LINKED_SETS + 1))).toBeNull();
   });
 
   it('refuses a design that is not an object', () => {

@@ -67,7 +67,11 @@ function specOf(raw: unknown): ToolSetSpec | null {
     within(clearanceMm, clearance.min, clearance.max) &&
     within(labelSizeMm, label.min, label.max) &&
     typeof fingerChannel === 'boolean';
-  return valid ? (raw as unknown as ToolSetSpec) : null;
+  if (!valid) return null;
+  // The generator leaves out a size that its catalog does not hold, so the set would lose pockets.
+  const spec = raw as unknown as ToolSetSpec;
+  const known = new Set(TOOL_FAMILIES[spec.family].table[spec.units].map((entry) => entry.key));
+  return spec.sizes.every((size) => known.has(size)) ? spec : null;
 }
 
 function linkedSetOf(raw: unknown): LinkedSet | null {
@@ -103,7 +107,7 @@ function partsOf(spec: ToolSetSpec, set: LinkedSet): Cutout[] | null {
     names: { pocket: (size) => set.pocket.replace(SIZE, size), channel: set.channel },
     ...(set.bed === null ? {} : { maxWidthMm: set.bed }),
   });
-  if (!made) return null;
+  if (!made || (set.ids !== null && set.ids.length !== made.cutouts.length)) return null;
   let rank = set.z;
   return made.cutouts.map((part) => {
     const placed = shiftCutout(part, set.dx, set.dy);
@@ -126,10 +130,15 @@ export function expandLinkedSets(params: unknown, sets: unknown): Settings | nul
     : [];
   const linked = sets.map(linkedSetOf);
   if (new Set(linked.map((set) => set?.id)).size !== linked.length) return null;
+  const ids = new Set(cutouts.map((cutout) => (isObject(cutout) ? cutout.id : undefined)));
   for (const set of [...linked].sort((a, b) => (a?.at ?? 0) - (b?.at ?? 0))) {
     const spec = set && Object.hasOwn(recipes, set.id) ? specOf(recipes[set.id]) : null;
     const parts = set && spec ? partsOf(spec, set) : null;
     if (!set || !parts || set.at > cutouts.length) return null;
+    for (const part of parts) {
+      if (ids.has(part.id)) return null;
+      ids.add(part.id);
+    }
     cutouts.splice(set.at, 0, ...parts);
   }
   return { ...params, cutouts };
