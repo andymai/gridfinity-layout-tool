@@ -27,12 +27,15 @@ const toolSetInput = newToolSet.extend({
   ),
 });
 
+/** The most settings that one call changes, as the design change contract allows. */
+export const DESIGN_BIN_MAX_SETTINGS = 40;
+
 export const designBinInput = z
   .object({
     name: z.string().trim().min(1).max(64).describe('The name of the design.'),
     set: z
       .array(designSetting)
-      .max(40)
+      .max(DESIGN_BIN_MAX_SETTINGS)
       .default([])
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
     toolSet: toolSetInput

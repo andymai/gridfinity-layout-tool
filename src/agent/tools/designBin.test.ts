@@ -225,6 +225,23 @@ describe('runDesignBin', () => {
       );
     });
 
+    it('makes a spacer bin solid in the run that clears the spacer', async () => {
+      const spacer = await runDesignBin(
+        { name: 'Spacer', set: [{ path: 'base.spacer', value: true }] },
+        context
+      );
+      const blocked = await runDesignBin({ ...wrenches, base: spacer.data?.link }, context);
+      expect(blocked.isError).toBe(true);
+      expect(blocked.content).toContain('style: ');
+
+      const cleared = await runDesignBin(
+        { ...wrenches, base: spacer.data?.link, set: [{ path: 'base.spacer', value: false }] },
+        context
+      );
+      expect(cleared.isError).toBe(false);
+      expect(cleared.data?.toolSet?.pockets).toBe(7);
+    });
+
     it('takes the most settings that a call holds beside a set', async () => {
       const set = Array.from({ length: 40 }, () => ({ path: 'height', value: 4 }));
       expect(designBinInput.safeParse({ ...wrenches, set }).success).toBe(true);
