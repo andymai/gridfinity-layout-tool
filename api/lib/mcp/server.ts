@@ -57,7 +57,7 @@ const COMPUTE = {
 const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
 
 export const SERVER_INSTRUCTIONS =
-  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
+  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. Present bin sizes as a starting point, and size a bin from the item when its label has no common size. Change a design that has a finding with the severity problem, and tell the person about a warning. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
 
 // A drawer link opens whole units only, so a drawer under one grid unit opens
 // through a plan instead.
@@ -104,7 +104,7 @@ export function createMcpServer(
         "Run the Layout Tool's drawer calculator. Give the inside width and depth of a drawer, and its height when known. Returns the grid of 42 mm units that fits, a tighter half-unit grid when one fits, the spare room, the tallest bins for stacks of 1, 2 and 3, and, when a whole-unit grid fits, a link that opens the layout editor at that size.",
       inputSchema: drawerFitInput,
       outputSchema: drawerFitData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Fit a drawer' },
     },
     (input) => {
       const run = runDrawerFit(input, context);
@@ -122,10 +122,10 @@ export function createMcpServer(
     {
       title: 'Plan a drawer',
       description:
-        "Plan a whole drawer with the Layout Tool's placement code. Give the measured drawer, or a grid size when there is no measurement, and a bin for each kind of thing to store, in grid units of 42 mm and height units of 7 mm. Give bins categories, and a use when the person says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Give the print bed when you know the printer. Returns what it placed and stashed, the free space, each category that needed more than one block, the bins that are larger than the print bed, a picture of the plan from above when the plan has a bin, and a link that opens the plan in the app. The bin sizes are your choice, so present them as a starting point.",
+        "Plan a whole drawer with the Layout Tool's placement code. Give the measured drawer, or a grid size when there is no measurement, and a bin for each kind of thing to store, in grid units of 42 mm and height units of 7 mm. Give bins categories, and a use when the person says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Give the print bed when you know the printer. Returns what it placed and stashed, the free space, each category that needed more than one block, the bins that are larger than the print bed, a picture of the plan from above when the plan has a bin, and a link that opens the plan in the app. The tool does not check a bin size against the things that the bin holds.",
       inputSchema: mcpPlanLayoutInput,
       outputSchema: planLayoutData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Plan a drawer' },
       _meta: { ui: { resourceUri: PLAN_APP_URI } },
     },
     async (input) => {
@@ -162,7 +162,7 @@ export function createMcpServer(
         "Split a baseplate for a print bed with the baseplate generator's own planner. Give the grid in units and the bed size. Returns whether the default plate prints in one piece, or its pieces, columns, rows and bed loads.",
       inputSchema: splitPlanInput,
       outputSchema: splitPlanData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Split a baseplate' },
     },
     (input) => asResult(runSplitPlan(input))
   );
@@ -175,7 +175,7 @@ export function createMcpServer(
         "Set up the baseplate for a drawer or a grid with the baseplate generator's own code. Give the measured drawer or the grid, the print bed, and the settings to change, each as a path and a value. A measured drawer gets the most whole units that fit, and the spare room becomes padding. Common settings: magnetHoles, the four paddings in mm (paddingLeft, paddingRight, paddingFront, paddingBack), connectorNubs for connectors between the pieces with connectorStyle, overTile to fill the padding with grid, solidFloor and screwHoles. The result lists every setting that the plate stores, and BaseplateParams in the layout JSON Schema resource names all of them. The app refuses a value that it cannot make, and names the setting. Returns the plate size, whether the plate is larger than the drawer, the split for the bed, the settings that moved, and a link that opens the setup on the baseplate page as a new layout.",
       inputSchema: baseplateSetupInput,
       outputSchema: baseplateSetupData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Set up a baseplate' },
     },
     (input) => {
       const run = runBaseplateSetup(input, context);
@@ -201,10 +201,10 @@ export function createMcpServer(
     {
       title: 'Common bin sizes',
       description:
-        'Look up the bin size that makers most often gave bins with each label in the Layout Tool, such as "M3 screws". It is a habit, not a fact about the item: use it as a starting point, and size from the item when a label has no common size.',
+        'Look up the bin size that makers most often gave bins with each label in the Layout Tool, such as "M3 screws". It is a habit, not a fact about the item, and some labels have no common size.',
       inputSchema: binSizeForInput,
       outputSchema: binSizeForData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Common bin sizes' },
     },
     (input) => asResult(runBinSizeFor(input))
   );
@@ -217,7 +217,7 @@ export function createMcpServer(
         "Estimate filament, print time and filament cost for standard bins with the bin designer's own estimate. Give each bin's size in grid units and height units, and a count. The baseplate is not included.",
       inputSchema: printEstimateInput,
       outputSchema: printEstimateData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Estimate a print' },
     },
     (input) => asResult(runPrintEstimate(input))
   );
@@ -227,10 +227,10 @@ export function createMcpServer(
     {
       title: 'Design a bin',
       description:
-        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, so read it for the other names, or read the bin design JSON Schema resource. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print, so change the design. A warning, such as a bin that prints in pieces, is a thing to tell the person.",
+        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, and the bin design JSON Schema resource names all of them. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print. A warning, such as a bin that prints in pieces, does not.",
       inputSchema: designBinInput,
       outputSchema: designBinData,
-      annotations: COMPUTE,
+      annotations: { ...COMPUTE, title: 'Design a bin' },
       _meta: { ui: { resourceUri: BIN_APP_URI } },
     },
     async (input) => {
