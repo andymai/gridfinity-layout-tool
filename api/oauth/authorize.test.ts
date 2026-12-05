@@ -1,0 +1,356 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { PendingRequest } from '../lib/oauth/request.js';
+
+const mocks = vi.hoisted(() => ({
+  checkRateLimit: vi.fn(),
+  getRedis: vi.fn(),
+  resolveClient: vi.fn(),
+  requireSession: vi.fn(),
+  createAuthorizationCode: vi.fn(),
+}));
+
+vi.mock('../lib/rateLimit.js', () => ({
+  checkRateLimit: mocks.checkRateLimit,
+  getRedis: mocks.getRedis,
+  getClientIP: () => '198.51.100.7',
+}));
+vi.mock('../lib/oauth/client.js', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  resolveClient: mocks.resolveClient,
+}));
+vi.mock('../lib/session.js', () => ({ requireSession: mocks.requireSession }));
+vi.mock('../lib/oauth/store.js', async (original) => ({
+  ...(await original<Record<string, unknown>>()),
+  createAuthorizationCode: mocks.createAuthorizationCode,
+}));
+
+const ORIGIN = 'https://gridfinitylayouttool.com';
+const CLIENT_ID = 'https://client.test/oauth/metadata.json';
+const REDIRECT = 'https://client.test/callback';
+const CHALLENGE = 'c'.repeat(43);
+const QUERY = {
+  response_type: 'code',
+  client_id: CLIENT_ID,
+  redirect_uri: REDIRECT,
+  code_challenge: CHALLENGE,
+  code_challenge_method: 'S256',
+  scope: 'library:read library:write',
+  state: 'xyz',
+  resource: `${ORIGIN}/api/mcp/account`,
+};
+
+function fakeRedis() {
+  const values = new Map<string, string>();
+  const ttls = new Map<string, number>();
+  const redis = {
+    get: (key: string) => Promise.resolve(values.get(key) ?? null),
+    set: (key: string, value: string, _ex: string, ttl: number) => {
+      values.set(key, value);
+      ttls.set(key, ttl);
+      return Promise.resolve('OK');
+    },
+    multi: () => {
+      const results: [null, unknown][] = [];
+      const chain = {
+        get: (key: string) => {
+          results.push([null, values.get(key) ?? null]);
+          return chain;
+        },
+        del: (key: string) => {
+          results.push([null, values.delete(key) ? 1 : 0]);
+          return chain;
+        },
+        exec: () => Promise.resolve(results),
+      };
+      return chain;
+    },
+  };
+  return { redis, values, ttls };
+}
+
+function createResponse() {
+  const res = {
+    _status: 0,
+    _body: null as unknown,
+    _location: '',
+    _headers: {} as Record<string, string>,
+    status(code: number) {
+      res._status = code;
+      return res;
+    },
+    json(body: unknown) {
+      res._body = body;
+      return res;
+    },
+    redirect(code: number, url: string) {
+      res._status = code;
+      res._location = url;
+      return res;
+    },
+    setHeader(name: string, value: string) {
+      res._headers[name] = value;
+      return res;
+    },
+  };
+  return res as unknown as VercelResponse & typeof res;
+}
+
+let store: ReturnType<typeof fakeRedis>;
+
+async function authorize(query: Record<string, unknown> = QUERY, method = 'GET') {
+  const res = createResponse();
+  const mod = await import('./authorize.js');
+  await mod.default({ method, headers: {}, query } as unknown as VercelRequest, res);
+  return res;
+}
+
+async function consent(request: { method?: string; query?: unknown; body?: unknown }) {
+  const res = createResponse();
+  const mod = await import('./consent.js');
+  await mod.default({ method: 'GET', headers: {}, query: {}, ...request } as VercelRequest, res);
+  return res;
+}
+
+const params = (location: string) => Object.fromEntries(new URL(location).searchParams);
+
+async function pendingId(query: Record<string, unknown> = QUERY): Promise<string> {
+  return params((await authorize(query))._location).request;
+}
+
+beforeEach(() => {
+  vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
+  store = fakeRedis();
+  mocks.checkRateLimit.mockResolvedValue({ allowed: true });
+  mocks.getRedis.mockReturnValue(store.redis);
+  mocks.resolveClient.mockResolvedValue({
+    ok: true,
+    client: {
+      clientId: CLIENT_ID,
+      name: 'Test assistant',
+      host: 'client.test',
+      redirectUris: [REDIRECT],
+    },
+  });
+  mocks.requireSession.mockResolvedValue({ userId: 'user-1' });
+  mocks.createAuthorizationCode.mockResolvedValue('the-code');
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.clearAllMocks();
+});
+
+describe('GET /api/oauth/authorize', () => {
+  it('sends the maker to the consent page with a pending request that lives 10 minutes', async () => {
+    const res = await authorize();
+    expect(res._status).toBe(302);
+    const url = new URL(res._location);
+    expect(`${url.origin}${url.pathname}`).toBe(`${ORIGIN}/connect`);
+    const id = url.searchParams.get('request') ?? '';
+    expect(id).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const [key] = [...store.values.keys()];
+    expect(key).toMatch(/^oauth:request:[0-9a-f]{64}$/);
+    expect(key).not.toContain(id);
+    expect(store.ttls.get(key)).toBe(600);
+    expect(JSON.parse(store.values.get(key) ?? '')).toEqual({
+      clientId: CLIENT_ID,
+      clientName: 'Test assistant',
+      clientHost: 'client.test',
+      redirectUri: REDIRECT,
+      scopes: ['library:read', 'library:write'],
+      resource: `${ORIGIN}/api/mcp/account`,
+      codeChallenge: CHALLENGE,
+      state: 'xyz',
+    } satisfies PendingRequest);
+  });
+
+  it('is off unless the switch is on, and looks up no client then', async () => {
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'false');
+    const res = await authorize();
+    expect(params(res._location)).toEqual({ error: 'unavailable' });
+    expect(mocks.resolveClient).not.toHaveBeenCalled();
+  });
+
+  it('checks the rate limit before the client lookup, which makes a request to another host', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 60 });
+    const res = await authorize();
+    expect(params(res._location)).toEqual({ error: 'rate_limited' });
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith('198.51.100.7', 'oauth.authorize');
+    expect(mocks.resolveClient).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no client id', { ...QUERY, client_id: undefined }, 'invalid_client'],
+    ['a client id two times', { ...QUERY, client_id: [CLIENT_ID, CLIENT_ID] }, 'invalid_client'],
+    ['no redirect URI', { ...QUERY, redirect_uri: undefined }, 'invalid_redirect'],
+    [
+      'another redirect URI',
+      { ...QUERY, redirect_uri: 'https://evil.test/cb' },
+      'invalid_redirect',
+    ],
+    [
+      'a redirect URI two times',
+      { ...QUERY, redirect_uri: [REDIRECT, 'https://evil.test/cb'] },
+      'invalid_redirect',
+    ],
+  ])('shows %s on our page, and never redirects to the client', async (_name, query, error) => {
+    const res = await authorize(query);
+    expect(new URL(res._location).origin).toBe(ORIGIN);
+    expect(params(res._location)).toEqual({ error });
+    expect(store.values.size).toBe(0);
+  });
+
+  it('shows a client that does not resolve on our page', async () => {
+    mocks.resolveClient.mockResolvedValue({ ok: false, error: 'unreachable' });
+    const res = await authorize({ ...QUERY, redirect_uri: 'https://evil.test/cb' });
+    expect(new URL(res._location).origin).toBe(ORIGIN);
+    expect(params(res._location)).toEqual({ error: 'invalid_client' });
+  });
+
+  it.each([
+    ['no response type', { response_type: undefined }, 'invalid_request'],
+    ['the token response type', { response_type: 'token' }, 'unsupported_response_type'],
+    ['no code challenge', { code_challenge: undefined }, 'invalid_request'],
+    ['a short code challenge', { code_challenge: 'abc' }, 'invalid_request'],
+    ['the plain challenge method', { code_challenge_method: 'plain' }, 'invalid_request'],
+    ['no challenge method', { code_challenge_method: undefined }, 'invalid_request'],
+    ['an unknown scope', { scope: 'library:read admin' }, 'invalid_scope'],
+    ['an empty scope', { scope: ' ' }, 'invalid_scope'],
+    ['a scope two times', { scope: ['library:read', 'library:write'] }, 'invalid_request'],
+    ['another resource', { resource: `${ORIGIN}/api/mcp` }, 'invalid_target'],
+    ['a resource two times', { resource: ['a', 'b'] }, 'invalid_request'],
+  ])('tells the client about %s, with its state and our issuer', async (_name, change, error) => {
+    const res = await authorize({ ...QUERY, ...change });
+    expect(res._location.startsWith(`${REDIRECT}?`)).toBe(true);
+    expect(params(res._location)).toEqual({ error, state: 'xyz', iss: ORIGIN });
+    expect(store.values.size).toBe(0);
+  });
+
+  it('refuses a state that is too long or comes two times, and does not echo it', async () => {
+    for (const state of ['s'.repeat(513), ['a', 'b']]) {
+      const res = await authorize({ ...QUERY, state });
+      expect(params(res._location)).toEqual({ error: 'invalid_request', iss: ORIGIN });
+    }
+  });
+
+  it('gives only the read scope to a request with no scope, and the account resource to one with no resource', async () => {
+    await authorize({ ...QUERY, scope: undefined, resource: undefined, state: undefined });
+    const stored = JSON.parse([...store.values.values()][0]) as PendingRequest;
+    expect(stored.scopes).toEqual(['library:read']);
+    expect(stored.resource).toBe(`${ORIGIN}/api/mcp/account`);
+    expect(stored.state).toBeUndefined();
+  });
+
+  it('refuses another method, and shows a throw as unavailable with no detail', async () => {
+    expect((await authorize(QUERY, 'POST'))._status).toBe(405);
+    mocks.resolveClient.mockRejectedValue(new Error('redis://secret-host'));
+    expect(params((await authorize())._location)).toEqual({ error: 'unavailable' });
+  });
+});
+
+describe('/api/oauth/consent', () => {
+  it('describes a pending request to the signed-in maker', async () => {
+    const res = await consent({ query: { request: await pendingId() } });
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({
+      clientName: 'Test assistant',
+      clientHost: 'client.test',
+      redirectTarget: 'client.test',
+      scopes: ['library:read', 'library:write'],
+    });
+    expect(res._headers['Cache-Control']).toBe('no-store');
+  });
+
+  it('shows the scheme of an app redirect, which has no host', async () => {
+    const redirect = 'com.example.app:/oauth';
+    mocks.resolveClient.mockResolvedValue({
+      ok: true,
+      client: { clientId: CLIENT_ID, name: 'App', host: 'client.test', redirectUris: [redirect] },
+    });
+    const res = await consent({
+      query: { request: await pendingId({ ...QUERY, redirect_uri: redirect }) },
+    });
+    expect(res._body).toMatchObject({ redirectTarget: 'com.example.app:' });
+  });
+
+  it('needs a session for each method, and reads nothing with none', async () => {
+    const id = await pendingId();
+    mocks.requireSession.mockImplementation((_req: unknown, res: VercelResponse) => {
+      res.status(401).json({ error: 'Not signed in' });
+      return Promise.resolve(null);
+    });
+    expect((await consent({ query: { request: id } }))._status).toBe(401);
+    const post = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(post._status).toBe(401);
+    expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+    expect(store.values.size).toBe(1);
+  });
+
+  it('makes a code for the signed-in account on approval, and sends it to the client', async () => {
+    const id = await pendingId();
+    const res = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(res._status).toBe(200);
+    const { redirectTo } = res._body as { redirectTo: string };
+    expect(redirectTo.startsWith(`${REDIRECT}?`)).toBe(true);
+    expect(params(redirectTo)).toEqual({ code: 'the-code', state: 'xyz', iss: ORIGIN });
+    expect(mocks.createAuthorizationCode).toHaveBeenCalledWith(store.redis, {
+      userId: 'user-1',
+      clientId: CLIENT_ID,
+      clientName: 'Test assistant',
+      redirectUri: REDIRECT,
+      scopes: ['library:read', 'library:write'],
+      resource: `${ORIGIN}/api/mcp/account`,
+      codeChallenge: CHALLENGE,
+    });
+  });
+
+  it('answers a request one time only', async () => {
+    const id = await pendingId();
+    await consent({ method: 'POST', body: { request: id, approve: true } });
+    const again = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(again._status).toBe(404);
+    expect(mocks.createAuthorizationCode).toHaveBeenCalledTimes(1);
+    expect((await consent({ query: { request: id } }))._status).toBe(404);
+  });
+
+  it('makes no code on a refusal, and tells the client', async () => {
+    const id = await pendingId();
+    const res = await consent({ method: 'POST', body: { request: id, approve: false } });
+    const { redirectTo } = res._body as { redirectTo: string };
+    expect(params(redirectTo)).toEqual({ error: 'access_denied', state: 'xyz', iss: ORIGIN });
+    expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+    expect(store.values.size).toBe(0);
+  });
+
+  it.each([
+    ['no body', undefined],
+    ['no answer', { request: 'r'.repeat(43) }],
+    ['an answer that is text', { request: 'r'.repeat(43), approve: 'true' }],
+    ['an id of the wrong shape', { request: 'short', approve: true }],
+    ['an id that is a list', { request: ['r'.repeat(43)], approve: true }],
+  ])('refuses %s', async (_name, body) => {
+    const res = await consent({ method: 'POST', body });
+    expect(res._status).toBe(400);
+    expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+  });
+
+  it('answers 404 for an unknown or expired request', async () => {
+    expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(404);
+    expect((await consent({ query: {} }))._status).toBe(404);
+    const post = await consent({
+      method: 'POST',
+      body: { request: 'r'.repeat(43), approve: true },
+    });
+    expect(post._status).toBe(404);
+  });
+
+  it('is off with the switch, limited per account, and closed to another method', async () => {
+    expect((await consent({ method: 'DELETE' }))._status).toBe(405);
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(429);
+    expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('user-1', 'oauth.consent');
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', '');
+    expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(503);
+  });
+});

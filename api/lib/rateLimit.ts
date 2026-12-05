@@ -40,6 +40,8 @@ export type RateLimitAction =
   | 'app.compact'
   | 'mcp.call'
   | 'oauth.token'
+  | 'oauth.authorize'
+  | 'oauth.consent'
   | 'docs.feedback';
 
 /**
@@ -151,6 +153,9 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   'mcp.call': { limit: 600, windowSeconds: 60 * 60 },
   // A hosted client refreshes each user's token one time an hour, from shared addresses.
   'oauth.token': { limit: 600, windowSeconds: 60 * 60 },
+  // Each call can make one request to a host that the caller chose, so this one is tight.
+  'oauth.authorize': { limit: 30, windowSeconds: 10 * 60 },
+  'oauth.consent': { limit: 60, windowSeconds: 10 * 60 },
 };
 
 interface RateLimitResult {
