@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import polygonClipping from 'polygon-clipping';
+import { describe, expect, it, vi } from 'vitest';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import type { BinParams, Cutout, GroupOp } from '../types';
@@ -106,6 +107,24 @@ describe('binDrawingSvg', () => {
     }
     expect(span(group('union'))).toBeCloseTo(45, 1);
     expect(span(group('intersect'))).toBeCloseTo(15, 1);
+  });
+
+  it('draws the members of a group as outlines with no fill when the clipper throws', () => {
+    const clip = vi.spyOn(polygonClipping, 'difference').mockImplementation(() => {
+      throw new Error('Unable to complete output ring');
+    });
+    const { svg } = binDrawingSvg(
+      bin({
+        base: solid,
+        cutouts: [
+          { ...pocket('a', 10, 30), groupId: 'g', groupOp: 'subtract' },
+          { ...pocket('b', 25, 30), groupId: 'g', groupOp: 'subtract' },
+        ],
+      })
+    );
+    clip.mockRestore();
+    expect(svg.match(/<path [^>]+fill="none"/g)).toHaveLength(2);
+    expect(svg).not.toMatch(/<path [^>]+fill="#fafafa"/);
   });
 
   it('repeats each member of a group when one member holds the repeat', () => {

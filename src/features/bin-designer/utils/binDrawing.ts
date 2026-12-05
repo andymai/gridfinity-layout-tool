@@ -23,15 +23,11 @@ const NOTE = '#52525b';
 const n = (value: number): number => Math.round(value * 100) / 100;
 const mm = (value: number): string => String(Math.round(value * 10) / 10);
 
-function groupShapes(members: readonly Cutout[], op: GroupOp): readonly OutlineRing[][] {
+function groupResult(members: readonly Cutout[], op: GroupOp): readonly OutlineRing[][] | null {
   try {
     return applyGroupOp(members, op) ?? [];
   } catch {
-    // The clipper throws on some near-coincident edges. The members still show where the group is.
-    return members.flatMap((member) => {
-      const pocket = cutoutToPolygon(member);
-      return pocket === null ? [] : [pocket];
-    });
+    return null;
   }
 }
 
@@ -88,7 +84,17 @@ export function binDrawingSvg(params: BinParams): BinDrawing {
         continue;
       }
       for (const copy of expandCutoutGroup(unit.members)) {
-        parts.push(...groupShapes(copy, unit.op).map((pocket) => shape(pocket, CAVITY)));
+        const result = groupResult(copy, unit.op);
+        if (result !== null) {
+          parts.push(...result.map((pocket) => shape(pocket, CAVITY)));
+          continue;
+        }
+        // The clipper throws on some near-coincident edges. An outline with no fill shows where
+        // the group is, and does not show a result that the drawing does not have.
+        for (const member of copy) {
+          const outline = cutoutToPolygon(member);
+          if (outline !== null) parts.push(shape(outline, 'none'));
+        }
       }
     }
   } else {
