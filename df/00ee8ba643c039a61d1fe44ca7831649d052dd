@@ -1,0 +1,37 @@
+api/lib/mcp/prompts.ts
+  s_bc85724adbd064::t_4ae7c3e3406d65 109-110
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_cea125b681dedf 222-235
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_a60f9b59ceecb9 185
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_fd1936cba32373 30
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_2cfc91a5667be9 36-37
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_3abdba1b96df82 4,15-29,36,38-42,86,88-97
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_5563f5a203f53b 7-11,52-54,92-216
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_90e8e27d8b3b6c 3,15,17,34-54,83-94,96-128,143-145,152-156,162-163,168-175
+src/features/bin-designer/domain.test.ts
+  s_bc85724adbd064::t_5562e87976cbb6 3-7,17-85
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_e491dc3f86a1c5 1,7-9,15,65-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df00ee8ba643c039a61d1fe44ca7831649d052dd",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
