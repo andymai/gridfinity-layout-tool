@@ -10,6 +10,7 @@ export interface AppView {
   readonly titleField: string;
   /** What the picture shows, for a screen reader. */
   readonly pictureLabel: string;
+  readonly openLabel: string;
   /** Plain text under the picture. */
   readonly note?: string;
 }
@@ -139,7 +140,6 @@ button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 export const appViewScript = script;
 
-/** One HTML page for a host with MCP Apps: a title, a picture from the result and an Open button. */
 export const appViewHtml = (view: AppView): string => `<!doctype html>
 <html lang="en">
 <head>
@@ -149,7 +149,7 @@ export const appViewHtml = (view: AppView): string => `<!doctype html>
 <style>${STYLE}</style>
 </head>
 <body>
-<header><h1 id="title"></h1><button id="open" type="button" hidden>Open in the Layout Tool</button></header>
+<header><h1 id="title"></h1><button id="open" type="button" hidden>${view.openLabel}</button></header>
 <div id="map"></div>
 ${view.note === undefined ? '' : `<p id="note">${view.note}</p>`}
 <script>${script(view)}</script>

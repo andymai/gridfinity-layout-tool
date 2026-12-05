@@ -12,6 +12,7 @@ const VIEW: AppView = {
   metaKey: BIN_APP_META,
   titleField: 'name',
   pictureLabel: 'The bin from the top and from the front',
+  openLabel: 'Open in the bin designer',
   note: 'A drawing from the settings. The button opens the 3D model.',
 };
 

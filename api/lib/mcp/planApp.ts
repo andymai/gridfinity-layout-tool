@@ -13,6 +13,7 @@ const VIEW: AppView = {
   metaKey: PLAN_APP_META,
   titleField: 'title',
   pictureLabel: 'The drawer from above, with its front at the bottom',
+  openLabel: 'Open in the Layout Tool',
 };
 
 export const PLAN_APP_SCRIPT = appViewScript(VIEW);

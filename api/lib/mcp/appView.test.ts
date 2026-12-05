@@ -215,6 +215,7 @@ describe('the script of the plan map view', () => {
     expect(view.document.getElementById('title')?.textContent).toBe('Screw tray');
     expect(view.document.querySelector('#map svg')?.textContent).toContain('125.5 x 83.5 mm');
     expect(view.document.getElementById('note')?.textContent).toContain('drawing');
+    expect(view.document.getElementById('open')?.textContent).toBe('Open in the bin designer');
     (view.document.getElementById('open') as HTMLButtonElement).click();
     const opened = view.sent.find((message) => message.method === 'ui/open-link');
     expect(opened?.params?.url).toBe((design.structuredContent as { link: string }).link);
