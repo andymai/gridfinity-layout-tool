@@ -70,6 +70,11 @@ const mockRedis = {
   hscan: vi.fn(async (k: string) => ['0', Array.from(redisHashes.get(k) ?? new Map()).flat()]),
   // Emulates the mesh release script; meshIndex.integration.test.ts runs the real one.
   defineCommand: vi.fn(),
+  oauthConsume: vi.fn(),
+  oauthRevokeAll: vi.fn(async (indexKey: string, prefix: string) => {
+    for (const id of redisZsets.get(indexKey)?.keys() ?? []) redisStore.delete(`${prefix}${id}`);
+    return redisZsets.delete(indexKey) ? 1 : 0;
+  }),
   meshRelease: vi.fn(
     async (meshes: string, _usage: string, holders: string, hash: string, holder: string) => {
       redisHashes.get(meshes)?.delete(hash);
@@ -306,6 +311,7 @@ describe('DELETE /api/sync/account', () => {
     expect(redisStore.has('oauth:grant:grant-b')).toBe(false);
     expect(redisZsets.has('users:user-1:oauth-grants')).toBe(false);
     expect(redisStore.has('oauth:grant:grant-of-another')).toBe(true);
+    expect(mockRedis.oauthRevokeAll).toHaveBeenCalledTimes(2);
   });
 
   it('cascades to sessions, blobs, and KV keys', async () => {

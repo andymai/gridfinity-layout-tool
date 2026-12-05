@@ -102,7 +102,17 @@ end
 return 1
 `;
 
+// One step, so that a grant made at the same time is either in the index and ends here,
+// or comes after and stays in the index for the next call.
+const REVOKE_ALL_LUA = `
+for _, id in ipairs(redis.call('ZRANGE', KEYS[1], 0, -1)) do
+  redis.call('DEL', ARGV[1] .. id)
+end
+return redis.call('DEL', KEYS[1])
+`;
+
 interface OAuthCommands extends Redis {
+  oauthRevokeAll(indexKey: string, grantKeyPrefix: string): Promise<number>;
   oauthConsume(key: string, usedKey: string, usedTtlSeconds: number): Promise<string | null>;
   oauthCreateGrant(
     grantKey: string,
@@ -123,6 +133,7 @@ function commands(redis: Redis): OAuthCommands {
   if (typeof client.oauthConsume !== 'function') {
     client.defineCommand('oauthConsume', { numberOfKeys: 2, lua: CONSUME_LUA });
     client.defineCommand('oauthCreateGrant', { numberOfKeys: 4, lua: CREATE_GRANT_LUA });
+    client.defineCommand('oauthRevokeAll', { numberOfKeys: 1, lua: REVOKE_ALL_LUA });
   }
   return client;
 }
@@ -217,12 +228,11 @@ export async function revokeGrant(redis: Redis, userId: string, grantId: string)
 }
 
 /**
- * Ends every grant of an account. Call it after the account's profile is gone: from then on
- * no code of the account makes a grant, so none comes into being behind this.
+ * Ends every grant of an account. A call after the account's profile is gone is the last
+ * one that the account needs: from then on no code of the account makes a grant.
  */
 export async function revokeAllGrants(redis: Redis, userId: string): Promise<void> {
-  const ids = await redis.zrange(userOauthGrantsKey(userId), 0, -1);
-  await redis.del(userOauthGrantsKey(userId), ...ids.map(oauthGrantKey));
+  await commands(redis).oauthRevokeAll(userOauthGrantsKey(userId), oauthGrantKey(''));
 }
 
 // A secret came a second time, so one of its two holders stole it. The dead mark goes in
