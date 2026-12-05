@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { CONSTRAINTS } from '@/core/constants';
 import { DESIGN_HASH_PREFIX, DESIGN_LINK_MAX_CHARS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
+import { checkFinding } from './checks';
 import { newToolSet } from './cutoutChanges';
 import { MAX_SETTING_CHANGES } from './designChanges';
 
@@ -50,7 +52,18 @@ export const designBinInput = z
       )
       .optional()
       .describe(
-        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults.'
+        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing.'
+      ),
+    bed: z
+      .object({
+        width: z.number().positive(),
+        depth: z.number().positive().optional(),
+        unit: z.enum(['mm', 'cm', 'in']),
+      })
+      .strict()
+      .optional()
+      .describe(
+        `The print bed for the checks, from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm on each side. Without a depth, the bed is square. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given. The link does not hold the bed.`
       ),
   })
   .strict();
@@ -98,6 +111,12 @@ export const designBinData = z.object({
     })
     .optional()
     .describe('The tool set that this call cut into the floor.'),
+  bedMm: z.object({ width: mm, depth: mm }).describe('The print bed of the checks.'),
+  findings: z
+    .array(checkFinding.extend({ text: z.string().describe('The finding in a sentence.') }))
+    .describe(
+      "The bin designer's checks of the design: its ranges, features that the other settings rule out, the lid, and the fit on the print bed. A problem stops a good print; a warning is a thing to tell the person. Empty when the checks find nothing. The pockets on a solid floor are not checked."
+    ),
   link: z.string().describe('Opens the design in the bin designer as a new design.'),
 });
 export type DesignBinData = z.infer<typeof designBinData>;

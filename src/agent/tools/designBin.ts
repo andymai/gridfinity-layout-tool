@@ -1,8 +1,10 @@
+import { CONSTRAINTS } from '@/core/constants';
 import { isErr, isOk } from '@/core/result';
 import {
   addToolSet,
   binDesignDefaults,
   binDesignSizeMm,
+  checkBinDesign,
   prepareBinDesign,
   readDesignFile,
 } from '@/features/bin-designer/domain';
@@ -13,8 +15,10 @@ import {
   designLinkUrl,
 } from '@/shared/plan/designLink';
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
+import { toMm } from '@/shared/utils/lengthUnit';
 import { valueAt } from '../changes/settingsPatch';
 import { catalogProblem, toolSetSpecOf } from '../changes/toolSetSpec';
+import { CHECK_LIMITS, formatCheckFinding } from '../contract/checks';
 import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
@@ -105,8 +109,22 @@ export async function runDesignBin(
     ...(makeSolid && fits ? [[solid, ...input.set]] : input.set.length > 0 ? [input.set] : []),
     ...(makeSolid && !fits ? [[solid]] : []),
   ];
-  if (runs.length === 0 && spec === null) {
-    return refused('Give one setting or more in set, or a toolSet.');
+  if (runs.length === 0 && spec === null && base === null) {
+    return refused('Give one setting or more in set, a toolSet, or a base link to check.');
+  }
+  const bedMm =
+    input.bed === undefined
+      ? { width: CONSTRAINTS.PRINT_BED_MM_DEFAULT, depth: CONSTRAINTS.PRINT_BED_MM_DEFAULT }
+      : {
+          width: round(toMm(input.bed.width, input.bed.unit)),
+          depth: round(toMm(input.bed.depth ?? input.bed.width, input.bed.unit)),
+        };
+  const onBed = (side: number): boolean =>
+    side >= CONSTRAINTS.PRINT_BED_MM_MIN && side <= CONSTRAINTS.PRINT_BED_MM_MAX;
+  if (!onBed(bedMm.width) || !onBed(bedMm.depth)) {
+    return refused(
+      `A print bed side must be from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm.`
+    );
   }
   let design = base;
   let settings = start;
@@ -166,6 +184,10 @@ export async function runDesignBin(
     from: change.from ?? null,
     to: change.to ?? null,
   }));
+  const findings = checkBinDesign(settings, bedMm.width, bedMm.depth)
+    .slice(0, CHECK_LIMITS.FINDINGS)
+    .map((finding) => ({ ...finding, text: formatCheckFinding(finding).slice(2) }));
+  const pockets = isSolid(settings) && Array.isArray(_cutouts) && _cutouts.length > 0;
   const lines = [
     `Bin design ${JSON.stringify(input.name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm as it stands).`,
     ...(toolSet === undefined || spec === null
@@ -173,9 +195,16 @@ export async function runDesignBin(
       : [
           `Tool set ${toolSet.id}: ${toolSet.pockets} pockets for ${spec.units} ${spec.family === 'hexKey' ? 'hex keys' : 'combination wrenches'} (${spec.sizes.join(', ')})${spec.labelSizeMm > 0 ? ', each with its size engraved' : ''}${toolSet.fingerChannel ? ', and a finger channel' : ''}. The link holds the pockets.`,
         ]),
-    changes.length === 0
-      ? 'No setting moved: each one had that value.'
-      : `Settings that moved: ${changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`,
+    runs.length === 0 && spec === null
+      ? 'The call changed nothing: it checked the design of the base link.'
+      : changes.length === 0
+        ? 'No setting moved: each one had that value.'
+        : `Settings that moved: ${changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`,
+    findings.length === 0
+      ? `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found no problem.`
+      : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
+    ...findings.map((finding) => `- ${finding.text}`),
+    ...(pockets ? ['These checks do not cover the pockets on the floor.'] : []),
     `Open it in the bin designer as a new design: ${url.value}`,
     'To change this design again, call design_bin with this link as base.',
     `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,
@@ -190,6 +219,8 @@ export async function runDesignBin(
       changes,
       settings: listed,
       ...(toolSet === undefined ? {} : { toolSet }),
+      bedMm,
+      findings,
       link: url.value,
     },
   };

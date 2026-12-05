@@ -7,11 +7,13 @@ import type { PrintSettings } from '@/shared/printSettings';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
+import type { CheckFinding } from '@/agent/contract';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
+import { checkDesignOnBed } from './utils/designChecks';
 import { designRules } from './utils/designRules';
 import { linkedParams } from './utils/linkedParams';
 import { toolSetStep } from './utils/toolSetStep';
@@ -195,6 +197,15 @@ export function binDesignSizeMm(settings: Settings): {
     depthMm: params.depth * (params.gridUnitMmY ?? params.gridUnitMm),
     heightMm: assembledHeight(params).totalMm,
   };
+}
+
+/** The designer's checks of a design on a print bed. The pockets of a solid bin are not part of them. */
+export function checkBinDesign(
+  settings: Settings,
+  bedWidthMm: number,
+  bedDepthMm: number
+): CheckFinding[] {
+  return checkDesignOnBed(settings as unknown as BinParams, bedWidthMm, bedDepthMm);
 }
 
 /**
