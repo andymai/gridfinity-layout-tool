@@ -1,0 +1,72 @@
+api/README.md
+  h_b755e1950659f4 102
+api/lib/agent/index.ts
+  h_b755e1950659f4 72,81-82,88-89
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  h_b755e1950659f4 766-1097
+api/lib/mcp/prompts.ts
+  h_b755e1950659f4 73
+api/lib/mcp/server.test.ts
+  h_b755e1950659f4 222-248
+api/lib/mcp/server.ts
+  h_b755e1950659f4 3-4,15,35,56,158-186
+api/mcp.test.ts
+  h_b755e1950659f4 109,228
+apps/docs/reference/ai-assistants.md
+  h_b755e1950659f4 23-33
+scripts/doc-budget.json
+  h_b755e1950659f4 44
+scripts/docs-ask-eval/appFixtures.ts
+  h_b755e1950659f4 92
+skills/gridfinity-layout-tool/SKILL.md
+  h_b755e1950659f4 43-44
+skills/gridfinity-layout-tool/references/tools.md
+  h_b755e1950659f4 7-28
+src/agent/contract/baseplateSetup.ts
+  h_b755e1950659f4 1-89
+src/agent/contract/index.ts
+  h_b755e1950659f4 143-144
+src/agent/reader/cutoutChanges.ts
+  h_b755e1950659f4 12
+src/agent/reader/designs.ts
+  h_b755e1950659f4 7,201,204,208
+src/agent/server.ts
+  h_b755e1950659f4 126-128
+src/agent/tools/baseplateSetup.test.ts
+  h_b755e1950659f4 1-199
+src/agent/tools/baseplateSetup.ts
+  h_b755e1950659f4 1-183
+src/agent/tools/calculators.ts
+  h_b755e1950659f4 4,51-64
+src/agent/tools/splitOutcome.ts
+  h_b755e1950659f4 1-72
+src/features/ask-ai/utils/baseplateCalls.ts
+  h_b755e1950659f4 3-4
+src/features/ask-ai/utils/designCalls.ts
+  h_b755e1950659f4 2
+src/features/ask-ai/utils/pocketRows.ts
+  h_b755e1950659f4 2
+src/features/ask-ai/utils/settingRows.ts
+  h_b755e1950659f4 1
+src/features/baseplate/domain.test.ts
+  h_b755e1950659f4 2-5,19-39
+src/features/baseplate/domain.ts
+  h_b755e1950659f4 1-2,4,30-35
+src/features/baseplate/hooks/storedGenerationInput.ts
+  h_b755e1950659f4 5-6,9,28-29,31
+src/features/baseplate/utils/layoutGenerationInput.ts
+  h_b755e1950659f4 1-40
+src/shared/utils/outlineFrame.ts
+  h_b755e1950659f4 380-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3fe8f49ab19a07483625be745914703862235f62",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
