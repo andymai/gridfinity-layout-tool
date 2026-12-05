@@ -1,0 +1,21 @@
+src/shared/utils/drawerLink.test.ts
+  s_bc85724adbd064::t_c2a0863ccbd2c4 195,208-222
+src/shared/utils/drawerLink.ts
+  s_bc85724adbd064::t_7e07687738d5b0 314-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "574df10eb705dc08710a3a84d09f109dc12159e7",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
