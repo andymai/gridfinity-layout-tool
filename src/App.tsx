@@ -145,6 +145,7 @@ export default function App() {
     isYour2026Route,
     isCommunityRoute,
     isLabelsRoute,
+    isConnectRoute,
   };
   useRouteMeta({ ...routeFlags, communityDesignIdFromUrl });
   const { isMobile, isTablet } = useResponsive();
@@ -236,6 +237,7 @@ export default function App() {
       !isCommunityRoute &&
       !isSupportersRoute &&
       !isYour2026Route &&
+      !isConnectRoute &&
       !hasSharedLayoutPreview &&
       !shouldShowDrawTutorial,
   });
@@ -304,7 +306,7 @@ export default function App() {
       );
     }
 
-    const page = routePage({ ...routeFlags, isConnectRoute }, t);
+    const page = routePage(routeFlags, t);
     if (page) {
       return (
         <Suspense fallback={<LoadingFallback label={page.loading} />}>

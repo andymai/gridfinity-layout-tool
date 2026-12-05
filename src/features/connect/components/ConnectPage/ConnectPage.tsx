@@ -61,6 +61,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
   const [error, setError] = useState<PageError | null>(query.error);
   const [signedOut, setSignedOut] = useState(false);
   const [sending, setSending] = useState(false);
+  const [answerFailed, setAnswerFailed] = useState(false);
   const { requestId } = query;
 
   useEffect(() => {
@@ -85,6 +86,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
   const answer = async (approve: boolean) => {
     if (requestId === null || sending) return;
     setSending(true);
+    setAnswerFailed(false);
     const result = await answerConsentRequest(requestId, approve);
     if (isOk(result)) {
       navigate(result.value);
@@ -92,6 +94,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
     }
     setSending(false);
     if (result.error === 'signedOut') setSignedOut(true);
+    else if (result.error === 'failed') setAnswerFailed(true);
     else setError(result.error);
   };
 
@@ -145,6 +148,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
               <p className="text-xs text-content-tertiary">
                 {t('connect.redirect', { target: request.redirectTarget })}
               </p>
+              {answerFailed && <Alert intent="error">{t('connect.error.failed')}</Alert>}
               <div className="flex justify-end gap-2">
                 <Button variant="secondary" disabled={sending} onClick={() => void answer(false)}>
                   {t('connect.deny')}

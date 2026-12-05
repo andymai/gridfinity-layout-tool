@@ -44,7 +44,6 @@ export async function readConsentRequest(
   }
 }
 
-/** Sends the maker's answer. The value is the address that takes the browser back to the client. */
 export async function answerConsentRequest(
   id: string,
   approve: boolean

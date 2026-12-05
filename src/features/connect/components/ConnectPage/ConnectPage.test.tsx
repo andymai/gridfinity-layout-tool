@@ -122,7 +122,7 @@ describe('ConnectPage', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('keeps the buttons and shows an error when the answer fails', async () => {
+  it('lets the maker send the answer again after a failure', async () => {
     answerWith(200, DETAILS);
     answerWith(500);
     open(`?request=${REQUEST}`);
@@ -131,6 +131,10 @@ describe('ConnectPage', () => {
 
     expect(await screen.findByText('Something went wrong. Try again.')).toBeInTheDocument();
     expect(navigate).not.toHaveBeenCalled();
+
+    answerWith(200, { redirectTo: 'https://helper.example/cb?code=2' });
+    await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('https://helper.example/cb?code=2'));
   });
 
   it.each([
