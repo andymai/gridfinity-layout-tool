@@ -1,0 +1,23 @@
+src/features/generation/worker/generators/compartmentBuilder.scenario.manifold.test.ts
+  s_bc85724adbd064::t_854ae6f17844f1 215-227
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_bc85724adbd064::t_854ae6f17844f1 999-1001,1031
+src/features/generation/worker/generators/spanningDividerClips.ts
+  s_bc85724adbd064::t_854ae6f17844f1 7-12,66-68,86-88,90-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9549ca4d768d1d5e77afc2782af1657853a5511",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
