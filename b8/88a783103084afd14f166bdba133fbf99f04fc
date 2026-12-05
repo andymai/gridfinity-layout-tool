@@ -1,0 +1,14 @@
+scripts/docsAskCorpus.test.ts
+  h_b755e1950659f4 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b888a783103084afd14f166bdba133fbf99f04fc",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
