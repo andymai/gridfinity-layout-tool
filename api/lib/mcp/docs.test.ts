@@ -103,11 +103,12 @@ describe('docs tools', () => {
 });
 
 describe('resources', () => {
-  it('lists the docs index and the two file schemas', async () => {
+  it('lists the plan map view, the docs index and the two file schemas', async () => {
     const client = await connect();
     const { resources } = await client.listResources();
     await client.close();
     expect(resources.map((resource) => resource.uri)).toEqual([
+      'ui://gridfinity-layout-tool/plan-map',
       'docs://index',
       'https://example.test/schema/layout.schema.json',
       'https://example.test/schema/bin-design.schema.json',

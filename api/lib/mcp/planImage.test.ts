@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { logger } from '../logger.js';
-import { planMapPng } from './planImage';
+import { planMapSvg } from '../agent/index.js';
+import { svgPng } from './planImage';
+
+type Plan = Parameters<typeof planMapSvg>[0];
+function planMapPng(plan: Plan, draw = svgPng): Promise<string | null> {
+  const map = planMapSvg(plan);
+  return draw(map.svg, map.width);
+}
 
 const bins = (label: string) => [
   { label, x: 0, y: 0, width: 2, depth: 1, layer: 1, color: '#f87171' },
@@ -13,7 +20,7 @@ function decode(base64: string | null): { bytes: Buffer; width: number; height: 
   return { bytes, width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) };
 }
 
-describe('planMapPng', () => {
+describe('svgPng', () => {
   const warn = vi.spyOn(logger, 'warn').mockImplementation(() => {});
 
   afterEach(() => {
@@ -56,6 +63,8 @@ describe('planMapPng', () => {
       throw new Error('no binary for this platform');
     });
     const fresh = await import('./planImage');
-    expect(await fresh.planMapPng({ grid: { width: 3, depth: 2 }, bins: bins('Pens') })).toBeNull();
+    expect(
+      await planMapPng({ grid: { width: 3, depth: 2 }, bins: bins('Pens') }, fresh.svgPng)
+    ).toBeNull();
   });
 });

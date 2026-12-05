@@ -9,6 +9,7 @@ import {
   drawerFitData,
   drawerFitInput,
   planLayoutData,
+  planMapSvg,
   printEstimateData,
   printEstimateInput,
   mcpPlanLayoutInput,
@@ -26,7 +27,8 @@ import type { ToolOutput } from '../agent/index.js';
 import { docsSource } from '../docsAsk/source.js';
 import { registerDocs } from './docs.js';
 import type { DocsLoader } from './docs.js';
-import { planMapPng, svgPng } from './planImage.js';
+import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
+import { svgPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
 
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
@@ -123,15 +125,19 @@ export function createMcpServer(
       inputSchema: mcpPlanLayoutInput,
       outputSchema: planLayoutData,
       annotations: COMPUTE,
+      _meta: { ui: { resourceUri: PLAN_APP_URI } },
     },
     async (input) => {
       const run = runPlanLayout(input, context);
       if (run.isError || run.plan === null || run.data === undefined) return refusal(run);
-      const map = run.plan.bins.length > 0 ? await planMapPng(run.plan) : null;
+      const map = run.plan.bins.length > 0 ? planMapSvg(run.plan) : null;
+      const picture = map === null ? null : await svgPng(map.svg, map.width);
       return {
         content: [
           text(run.content),
-          ...(map === null ? [] : [{ type: 'image' as const, data: map, mimeType: 'image/png' }]),
+          ...(picture === null
+            ? []
+            : [{ type: 'image' as const, data: picture, mimeType: 'image/png' }]),
           {
             type: 'resource_link' as const,
             uri: run.plan.link,
@@ -141,9 +147,11 @@ export function createMcpServer(
           },
         ],
         structuredContent: run.data,
+        ...(map === null ? {} : { _meta: { [PLAN_APP_META]: map } }),
       };
     }
   );
+  registerPlanApp(server);
 
   server.registerTool(
     'split_plan',

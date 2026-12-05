@@ -1,8 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { logger } from '../logger.js';
-import { PLAN_MAP_FONT, planMapSvg } from '../agent/index.js';
-import type { PlanView } from '../agent/index.js';
+import { PLAN_MAP_FONT } from '../agent/index.js';
 
 const WIDTH_PX_MAX = 1000;
 const PX_PER_UNIT = 4;
@@ -35,9 +34,4 @@ export async function svgPng(svg: string, width: number): Promise<string | null>
     logger.warn('MCP picture did not draw', { error: String(error) });
     return null;
   }
-}
-
-export function planMapPng(plan: Pick<PlanView, 'grid' | 'bins'>): Promise<string | null> {
-  const map = planMapSvg(plan);
-  return svgPng(map.svg, map.width);
 }
