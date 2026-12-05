@@ -212,6 +212,19 @@ describe('compartmentBuilder — partition export manifold-ness (issue #1753)', 
           );
         }
       }
+      // The lip's opening has a 1.15 mm corner radius around (17, 17).
+      for (const [x, y] of [
+        [18.05, 18.05],
+        [17.9, 17.9],
+        [-18.05, 18.05],
+        [18.1, 17.3],
+        [17.3, 18.1],
+      ]) {
+        expect(topAt(perRow, x, y), `corner lip at ${x}, ${y}`).toBeCloseTo(
+          topAt(perCompartment, x, y),
+          2
+        );
+      }
       const tabY = FACE - 5;
       expect(topAt(perRow, OFF_SEAM, tabY)).toBeLessThan(topAt(perCompartment, OFF_SEAM, tabY));
       expectWatertight(analyzeManifold(perRow), 'spanning label, two columns');

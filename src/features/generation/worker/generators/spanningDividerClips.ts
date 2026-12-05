@@ -4,7 +4,12 @@ import { box } from 'brepjs';
 import type { Shape3D } from 'brepjs';
 import type { BinParams } from '@/shared/types/bin';
 import { planLabelTabLayout } from '@/shared/utils/labelTabPlan';
-import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH, lipSupportDepthMm } from './generatorConstants';
+import {
+  BOX_CORNER_RADIUS,
+  LIP_SMALL_TAPER,
+  LIP_TAPER_WIDTH,
+  lipSupportDepthMm,
+} from './generatorConstants';
 
 /**
  * A footprint a wall-to-wall shelf passes over, in the bin-interior frame.
@@ -58,7 +63,9 @@ export function planSpanningDividerClips(
   const zMin = dims.shelfTopZ - dims.shelfT;
   const band = params.base.stackingLip ? Math.max(0, LIP_TAPER_WIDTH - wallThickness) : 0;
   const bandBottomZ = wallHeight + LIP_SMALL_TAPER - lipSupportDepthMm(wallThickness);
-  const xLimit = innerW / 2 - band;
+  // The lip's opening and the interior have round corners, and a box corner there would cut
+  // them. No column divider stands that near a side wall, so both clips stop short of the arcs.
+  const xLimit = innerW / 2 - Math.max(BOX_CORNER_RADIUS - wallThickness, 0);
   const yLimit = innerD / 2 - band;
   const clips: SpanningDividerClip[] = [];
   for (const row of layout.plannedRows) {
@@ -76,10 +83,12 @@ export function planSpanningDividerClips(
         clips.push(full);
         continue;
       }
-      if (bandBottomZ > zMin) clips.push({ ...full, zMax: bandBottomZ });
+      const xMin = Math.max(full.xMin, -xLimit);
+      const xMax = Math.min(full.xMax, xLimit);
+      if (bandBottomZ > zMin) clips.push({ ...full, xMin, xMax, zMax: bandBottomZ });
       clips.push({
-        xMin: Math.max(full.xMin, -xLimit),
-        xMax: Math.min(full.xMax, xLimit),
+        xMin,
+        xMax,
         yMin: Math.max(full.yMin, -yLimit),
         yMax: Math.min(full.yMax, yLimit),
         zMin,

@@ -996,8 +996,9 @@ describe('planSpanningDividerClips', () => {
     // The lip is 2.6 mm thick on a 1.2 mm wall, so it hangs 1.4 mm over the interior.
     const open = clips.filter((c) => c.zMax === undefined);
     expect(open).toHaveLength(1);
-    expect(open[0].xMin).toBeCloseTo(-INNER_W / 2 + 1.4, 5);
-    expect(open[0].xMax).toBeCloseTo(INNER_W / 2 - 1.4, 5);
+    // In X it stops at the start of the corner arcs: the 3.75 mm body radius less the wall.
+    expect(open[0].xMin).toBeCloseTo(-INNER_W / 2 + 2.55, 5);
+    expect(open[0].xMax).toBeCloseTo(INNER_W / 2 - 2.55, 5);
     expect(open[0].yMax).toBeCloseTo(INNER_D / 2 - 1.4, 5);
     expect(open[0].yMax - open[0].yMin).toBeCloseTo(DEFAULT_BIN_PARAMS.label.depth - 1.4, 5);
     // The shelf underside is above the lip support's lowest point, so no clip goes under the lip.
@@ -1027,7 +1028,7 @@ describe('planSpanningDividerClips', () => {
     // lowest point: the lip base is 0.7 mm above the ceiling, and the support is 2.6 mm deep.
     const capped = clips.filter((c) => c.zMax !== undefined);
     expect(capped).toHaveLength(1);
-    expect(capped[0].xMax - capped[0].xMin).toBeCloseTo(INNER_W, 5);
+    expect(capped[0].xMax - capped[0].xMin).toBeCloseTo(INNER_W - 2 * 2.55, 5);
     expect(capped[0].zMax).toBeCloseTo(INTERIOR_H + 0.7 - 2.6, 5);
     expect(capped[0].zMin).toBeLessThan(capped[0].zMax ?? 0);
     expect(clips.filter((c) => c.zMax === undefined)).toHaveLength(1);
