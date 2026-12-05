@@ -4,7 +4,7 @@ import type { Result } from '@/core/result';
 import { MAX_INFLATED_BYTES, canInflate, fromBase64Url, inflateRaw, toBase64Url } from './planLink';
 
 /** The newest link version that this app reads. */
-export const DESIGN_LINK_VERSION = 1;
+export const DESIGN_LINK_VERSION = 2;
 export const DESIGN_LINK_MAX_CHARS = 8192;
 export const DESIGN_HASH_PREFIX = '#design=';
 
@@ -12,6 +12,11 @@ export interface LinkedDesign {
   readonly name: string;
   /** The design's full settings, as a design file holds them. */
   readonly params: object;
+  /**
+   * The places of the tool sets that `params` holds as recipes only, from
+   * `compactToolSets`. The reader of the link builds their parts again.
+   */
+  readonly toolSets?: readonly object[];
 }
 
 export interface DesignTooLarge {
@@ -34,9 +39,12 @@ export function encodeDesignLink(design: LinkedDesign): Result<string, DesignToo
     version: '1.0',
     name: design.name,
     params: design.params,
+    ...(design.toolSets === undefined ? {} : { toolSets: design.toolSets }),
   };
   const bytes = strToU8(JSON.stringify(file));
-  const encoded = `v${DESIGN_LINK_VERSION}.${toBase64Url(deflateSync(bytes))}`;
+  // A reader of version 1 would open a version 2 design with no tool pockets.
+  const version = design.toolSets === undefined ? 1 : DESIGN_LINK_VERSION;
+  const encoded = `v${version}.${toBase64Url(deflateSync(bytes))}`;
   // Text that repeats can deflate under the character limit and still pass
   // what the decoder agrees to inflate.
   return encoded.length > DESIGN_LINK_MAX_CHARS || bytes.byteLength > MAX_INFLATED_BYTES
@@ -61,8 +69,22 @@ export async function decodeDesignLink(value: string): Promise<Result<string, De
   if (version > DESIGN_LINK_VERSION) return err({ kind: 'newer-version', version });
   if (!canInflate()) return err({ kind: 'unsupported' });
   try {
-    return ok(await inflateRaw(fromBase64Url(match[2])));
+    const json = await inflateRaw(fromBase64Url(match[2]));
+    return version < 2 ? ok(json) : await withToolSets(json);
   } catch {
     return err({ kind: 'malformed' });
   }
+}
+
+// The tool set generator and its catalog load only for a link that needs them.
+async function withToolSets(json: string): Promise<Result<string, DesignLinkError>> {
+  const file: unknown = JSON.parse(json);
+  if (typeof file !== 'object' || file === null) return err({ kind: 'malformed' });
+  const { toolSets, ...rest } = file as Record<string, unknown>;
+  if (toolSets === undefined) return ok(json);
+  const { expandLinkedSets } = await import('@/shared/toolSets/linkedSets');
+  const params = expandLinkedSets(rest.params, toolSets);
+  if (params === null) return err({ kind: 'malformed' });
+  const whole = JSON.stringify({ ...rest, params });
+  return strToU8(whole).byteLength > MAX_INFLATED_BYTES ? err({ kind: 'malformed' }) : ok(whole);
 }

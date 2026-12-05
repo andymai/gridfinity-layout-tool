@@ -48,6 +48,19 @@ describe('planToolSetPlacement', () => {
     expect(plan.dy).toBeCloseTo((board.innerD - 150) / 2, 6);
   });
 
+  it('gives each offset on the 0.01 mm grain that the generator writes', () => {
+    const onGrain = (mm: number): boolean => Math.abs(mm * 100 - Math.round(mm * 100)) < 1e-6;
+    const empty = placed(params, set(200.37, 150.11));
+    const beside = placed(
+      { ...params, width: 2, depth: 2, cutouts: [box('a', 3.333, 4.777, 20.123, 20.456)] },
+      set(30.37, 20.11)
+    );
+    for (const plan of [empty, beside]) {
+      expect(onGrain(plan.dx)).toBe(true);
+      expect(onGrain(plan.dy)).toBe(true);
+    }
+  });
+
   it('raises the bin when the deepest pocket does not fit the fill', () => {
     const plan = placed(params, set(60, 60, 30));
     expect(plan.height).not.toBeNull();

@@ -7,9 +7,12 @@ import * as DesignerStorage from '@/features/bin-designer/storage/DesignerStorag
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { _resetDesignSaveGate } from '@/features/bin-designer/hooks/designSaveGate';
 import { encodeDesignLink } from '@/shared/plan/designLink';
+import { compactToolSets } from '@/shared/toolSets/linkedSets';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { expectOk, resetAllStores } from '@/test/testUtils';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
 import { openDesignLink } from './openDesignLink';
+import { toolSetStep } from './toolSetStep';
 
 vi.mock('@/features/bin-designer/storage/DesignerStorage');
 
@@ -49,6 +52,50 @@ describe('openDesignLink', () => {
     expect(window.location.search).toBe('?id=made');
     expect(window.location.hash).toBe('');
     expect(toasts()).toEqual(['binDesigner.importDesignSuccess']);
+  });
+
+  it('builds the pockets of a tool set that the link holds as a recipe', async () => {
+    const spec: ToolSetSpec = {
+      family: 'hexKey',
+      units: 'metric',
+      sizes: ['2', '3', '4'],
+      style: 'flat',
+      clearanceMm: 0.4,
+      labelSizeMm: 5,
+      fingerChannel: true,
+    };
+    let part = 0;
+    const step = toolSetStep(
+      {
+        ...DEFAULT_BIN_PARAMS,
+        width: 4,
+        depth: 4,
+        height: 6,
+        style: 'solid',
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      },
+      spec,
+      {
+        setId: 'S',
+        partId: () => `S-${(part += 1)}`,
+        names: { pocket: (size) => `${size} mm hex key`, channel: 'Finger channel' },
+        maxWidthMm: 246,
+        halfGridMode: false,
+      }
+    );
+    if (step.kind !== 'placed') throw new Error(`expected a placed step, got ${step.kind}`);
+    const compact = compactToolSets(step.params);
+    if (compact === null) throw new Error('expected a compact form');
+    expect(compact.params.cutouts).toEqual([]);
+    const short = expectOk(
+      encodeDesignLink({ name: 'Hex tray', params: compact.params, toolSets: compact.sets })
+    );
+
+    await openDesignLink(short, t);
+
+    const { params } = useDesignerStore.getState();
+    expect(params.cutouts).toEqual(step.params.cutouts);
+    expect(params.cutoutToolSets).toEqual({ S: spec });
   });
 
   it('cuts a name that is too long', async () => {

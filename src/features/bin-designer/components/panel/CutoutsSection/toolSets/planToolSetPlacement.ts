@@ -16,6 +16,10 @@ const SET_MARGIN_MM = 3;
 /** Plastic kept under the deepest pocket, above the bin's own floor. */
 const MIN_FLOOR_UNDER_MM = 1;
 
+// The generator writes each coordinate to 0.01 mm. An offset on that grain moves
+// every point by the same amount, so a design link can find the offset again.
+const toGrain = (mm: number): number => Math.round(mm * 100) / 100;
+
 export interface ToolSetPlacement {
   /** Where the set's origin goes on the board. */
   readonly dx: number;
@@ -104,8 +108,8 @@ export function planToolSetPlacement(
     const size = computeGrowToFit(params, [room], halfGridMode);
     const grown = size ? { ...params, ...size } : params;
     const board = cutoutInterior(grown);
-    const dx = Math.max(0, (board.innerW - set.width) / 2);
-    const dy = Math.max(0, (board.innerD - set.depth) / 2);
+    const dx = toGrain(Math.max(0, (board.innerW - set.width) / 2));
+    const dy = toGrain(Math.max(0, (board.innerD - set.depth) / 2));
     return landsOnFloor(grown, set, dx, dy) ? { dx, dy, size, height } : null;
   }
 
@@ -114,8 +118,8 @@ export function planToolSetPlacement(
   const minY = Math.min(...taken.map((b) => b.minY));
   const maxY = Math.max(...taken.map((b) => b.maxY));
   const spots = [
-    { dx: maxX + SET_MARGIN_MM, dy: Math.max(SET_MARGIN_MM, minY) },
-    { dx: SET_MARGIN_MM, dy: maxY + SET_MARGIN_MM },
+    { dx: toGrain(maxX + SET_MARGIN_MM), dy: toGrain(Math.max(SET_MARGIN_MM, minY)) },
+    { dx: SET_MARGIN_MM, dy: toGrain(maxY + SET_MARGIN_MM) },
   ];
   for (const spot of spots) {
     const room = envelope(spot.dx + set.width + SET_MARGIN_MM, spot.dy + set.depth + SET_MARGIN_MM);
