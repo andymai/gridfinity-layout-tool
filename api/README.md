@@ -53,6 +53,8 @@ graph TB
 | `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb on an answer's trace          |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |
+| `/api/oauth/metadata`           | GET            | none       | OAuth discovery documents for assistants                         |
+| `/api/oauth/token`              | POST           | 600/hour   | OAuth tokens for assistants                                      |
 | `/api/auth/login/[provider]`    | GET            | 30/min     | Begin OAuth flow (Google / GitHub)                               |
 | `/api/auth/callback/[provider]` | GET            | 30/min     | OAuth code exchange + session mint                               |
 | `/api/auth/logout`              | POST           | 100/min    | Clear session cookie + KV row                                    |
@@ -105,7 +107,7 @@ Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the 
 
 ## OAuth for assistants (`oauth/`, `lib/oauth/`)
 
-Our own OAuth 2.1 server gives an assistant a token for a maker's account. Off unless `MCP_ACCOUNT_ACCESS_ENABLED=true`: each endpoint then returns 503. `oauth/metadata.ts` serves the two discovery documents, and `vercel.json` rewrites the `/.well-known/` paths to it. `oauth/token.ts` exchanges a code with its PKCE verifier, or a refresh token, under the `oauth.token` limit. `lib/oauth/store.ts` holds the rules: Redis keeps only hashes under `oauth:*`, a code or a refresh token works one time, and a second use ends the grant.
+Our own OAuth 2.1 server gives an assistant a token for a maker's account. Off unless `MCP_ACCOUNT_ACCESS_ENABLED=true`: each endpoint then returns 503. `oauth/metadata.ts` serves the two discovery documents, and `vercel.json` rewrites the `/.well-known/` paths to it. `oauth/token.ts` exchanges a code with its PKCE verifier, or a refresh token, under the `oauth.token` limit. `lib/oauth/store.ts` holds the rules: Redis keeps a code or a token only as a hash, and a grant record holds the account, the client and the scopes. A code or a refresh token works one time, and a second use ends the grant.
 
 ## GPU trace token (`trace-token.ts`, `lib/traceToken.ts`)
 

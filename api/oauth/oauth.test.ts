@@ -63,12 +63,18 @@ function createResponse() {
 
 async function call(
   file: 'token' | 'metadata',
-  request: { method?: string; body?: unknown; query?: Record<string, string> }
+  request: {
+    method?: string;
+    body?: unknown;
+    query?: Record<string, string>;
+    headers?: Record<string, string>;
+  }
 ) {
   const res = createResponse();
   const mod: { default: (req: VercelRequest, res: VercelResponse) => unknown } =
     file === 'token' ? await import('./token.js') : await import('./metadata.js');
-  await mod.default({ method: 'POST', headers: {}, query: {}, ...request } as VercelRequest, res);
+  const headers = { 'content-type': 'application/x-www-form-urlencoded; charset=utf-8' };
+  await mod.default({ method: 'POST', headers, query: {}, ...request } as VercelRequest, res);
   return res;
 }
 
@@ -176,10 +182,54 @@ describe('the token endpoint', () => {
     }
   );
 
-  it('refuses a parameter that comes two times', async () => {
-    const res = await call('token', { body: { ...CODE_BODY, code: ['a', 'b'] } });
+  const REFRESH_BODY = {
+    grant_type: 'refresh_token',
+    client_id: 'c',
+    refresh_token: 'gflt_rt_old',
+  };
+
+  it.each([
+    ['a code', { ...CODE_BODY, code: ['a', 'b'] }],
+    ['a resource', { ...CODE_BODY, resource: ['https://a.test', 'https://b.test'] }],
+    ['a scope', { ...REFRESH_BODY, scope: ['library:read', 'library:write'] }],
+    ['a grant type', { ...CODE_BODY, grant_type: ['authorization_code', 'refresh_token'] }],
+  ])('refuses %s that comes two times, and calls no store', async (_name, body) => {
+    const res = await call('token', { body });
+    expect(res._status).toBe(400);
     expect(res._body).toEqual({ error: 'invalid_request' });
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
   });
+
+  it('refuses a null byte in a parameter', async () => {
+    const res = await call('token', { body: { ...CODE_BODY, code: 'the\0code' } });
+    expect(res._body).toEqual({ error: 'invalid_request' });
+    expect(mocks.exchangeCode).not.toHaveBeenCalled();
+  });
+
+  it('refuses a refresh for another resource, and does not use the token up', async () => {
+    const res = await call('token', { body: { ...REFRESH_BODY, resource: `${ORIGIN}/api/mcp` } });
+    expect(res._body).toEqual({ error: 'invalid_target' });
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+    const empty = await call('token', { body: { ...CODE_BODY, resource: '' } });
+    expect(empty._body).toEqual({ error: 'invalid_target' });
+  });
+
+  it.each(['', ' ', '  '])('refuses the scope "%s", which names no scope', async (scope) => {
+    const res = await call('token', { body: { ...REFRESH_BODY, scope } });
+    expect(res._body).toEqual({ error: 'invalid_scope' });
+    expect(mocks.refreshTokens).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, 'application/json', 'text/plain'])(
+    'refuses the content type %s',
+    async (type) => {
+      const headers: Record<string, string> = type === undefined ? {} : { 'content-type': type };
+      const res = await call('token', { body: CODE_BODY, headers });
+      expect(res._status).toBe(415);
+      expect(mocks.exchangeCode).not.toHaveBeenCalled();
+    }
+  );
 
   it('refreshes tokens, with fewer scopes on request', async () => {
     const body = { grant_type: 'refresh_token', client_id: 'c', refresh_token: 'gflt_rt_old' };
@@ -209,6 +259,7 @@ describe('the token endpoint', () => {
     const res = await call('token', { body: CODE_BODY });
     expect(res._status).toBe(400);
     expect(res._body).toEqual({ error: 'invalid_grant' });
+    expect(res._headers['Cache-Control']).toBe('no-store');
   });
 
   it('refuses another grant type, no grant type, no body and another method', async () => {
@@ -225,6 +276,7 @@ describe('the token endpoint', () => {
     const limited = await call('token', { body: CODE_BODY });
     expect(limited._status).toBe(429);
     expect(limited._headers['Retry-After']).toBe('30');
+    expect(limited._headers['Cache-Control']).toBe('no-store');
 
     mocks.getRedis.mockReturnValueOnce(null);
     expect((await call('token', { body: CODE_BODY }))._status).toBe(503);
@@ -233,5 +285,6 @@ describe('the token endpoint', () => {
     const failed = await call('token', { body: CODE_BODY });
     expect(failed._status).toBe(500);
     expect(failed._body).toEqual({ error: 'server_error' });
+    expect(failed._headers['Cache-Control']).toBe('no-store');
   });
 });

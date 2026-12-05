@@ -6,12 +6,11 @@ export function accountAccessEnabled(
   return env.MCP_ACCOUNT_ACCESS_ENABLED === 'true';
 }
 
-/** The MCP endpoint that needs a token. The tokens of a grant work for this URL only. */
 export function accountResource(origin: string): string {
   return `${origin}/api/mcp/account`;
 }
 
-/** RFC 9728: tells a client which server gives tokens for the account endpoint. */
+/** RFC 9728. */
 export function protectedResourceMetadata(origin: string): Record<string, unknown> {
   return {
     resource: accountResource(origin),
@@ -22,7 +21,7 @@ export function protectedResourceMetadata(origin: string): Record<string, unknow
   };
 }
 
-/** RFC 8414: public clients only, with PKCE S256 and one-use refresh tokens. */
+/** RFC 8414. */
 export function authorizationServerMetadata(origin: string): Record<string, unknown> {
   return {
     issuer: origin,

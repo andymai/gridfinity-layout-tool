@@ -80,7 +80,8 @@ const allSources = [
 const UNMIRRORED = new Set([
   '/api/mcp',
   '/api/((?!mcp$|oauth/(?:token|metadata)$).*)',
-  '/api/oauth/(token|metadata)',
+  '/api/oauth/token',
+  '/api/oauth/metadata',
   '/.well-known/oauth-(.*)',
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-protected-resource/api/mcp/account',

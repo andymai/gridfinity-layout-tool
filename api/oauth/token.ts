@@ -19,17 +19,38 @@ function refuse(res: VercelResponse, status: number, error: TokenError): VercelR
   return res.status(status).json({ error });
 }
 
-// A parameter that comes two times is an array, and RFC 6749 refuses a repeat.
-function text(body: unknown, name: string): string | undefined {
-  const value = (body as Record<string, unknown> | null)?.[name];
-  return typeof value === 'string' && value !== '' ? value : undefined;
+const PARAMETERS = [
+  'grant_type',
+  'client_id',
+  'code',
+  'redirect_uri',
+  'code_verifier',
+  'refresh_token',
+  'scope',
+  'resource',
+] as const;
+type Parameters = Partial<Record<(typeof PARAMETERS)[number], string>>;
+
+// A parameter that comes two times is an array, and RFC 6749 refuses a repeat. To read it
+// as absent would drop a `scope` or a `resource` that the client sent.
+function parametersOf(body: unknown): Parameters | null {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+  const parameters: Parameters = {};
+  for (const name of PARAMETERS) {
+    const value: unknown = (body as Record<string, unknown>)[name];
+    if (value === undefined) continue;
+    if (typeof value !== 'string' || value.includes('\0')) return null;
+    parameters[name] = value;
+  }
+  return parameters;
 }
 
 function scopesOf(value: string | undefined): readonly OAuthScope[] | null | undefined {
   if (value === undefined) return undefined;
   const scopes = value.split(' ').filter(Boolean);
   const known: readonly string[] = OAUTH_SCOPES;
-  return scopes.every((scope) => known.includes(scope)) ? (scopes as OAuthScope[]) : null;
+  if (scopes.length === 0 || !scopes.every((scope) => known.includes(scope))) return null;
+  return scopes as OAuthScope[];
 }
 
 /**
@@ -47,6 +68,10 @@ export default async function handler(
     res.setHeader('Allow', 'POST, OPTIONS');
     return refuse(res, 405, 'invalid_request');
   }
+  const contentType = (req.headers['content-type'] ?? '').split(';')[0].trim();
+  if (contentType.toLowerCase() !== 'application/x-www-form-urlencoded') {
+    return refuse(res, 415, 'invalid_request');
+  }
   try {
     const limit = await checkRateLimit(getClientIP(req), 'oauth.token');
     if (!limit.allowed) {
@@ -56,30 +81,29 @@ export default async function handler(
     const redis = getRedis();
     if (redis === null) return refuse(res, 503, 'temporarily_unavailable');
 
-    const body: unknown = req.body;
-    const grantType = text(body, 'grant_type');
-    const clientId = text(body, 'client_id');
+    const parameters = parametersOf(req.body);
+    if (parameters === null) return refuse(res, 400, 'invalid_request');
+    const { grant_type: grantType, client_id: clientId, resource } = parameters;
+    if (grantType !== 'authorization_code' && grantType !== 'refresh_token') {
+      return refuse(res, 400, grantType ? 'unsupported_grant_type' : 'invalid_request');
+    }
+    // Before either grant, so that a refusal does not use a refresh token up.
+    if (resource !== undefined && resource !== accountResource(appOrigin())) {
+      return refuse(res, 400, 'invalid_target');
+    }
     let result: TokenResult;
     if (grantType === 'authorization_code') {
-      const code = text(body, 'code');
-      const redirectUri = text(body, 'redirect_uri');
-      const codeVerifier = text(body, 'code_verifier');
+      const { code, redirect_uri: redirectUri, code_verifier: codeVerifier } = parameters;
       if (!clientId || !code || !redirectUri || !codeVerifier) {
         return refuse(res, 400, 'invalid_request');
       }
-      const resource = text(body, 'resource');
-      if (resource !== undefined && resource !== accountResource(appOrigin())) {
-        return refuse(res, 400, 'invalid_target');
-      }
       result = await exchangeCode(redis, { code, clientId, redirectUri, codeVerifier, resource });
-    } else if (grantType === 'refresh_token') {
-      const refreshToken = text(body, 'refresh_token');
+    } else {
+      const refreshToken = parameters.refresh_token;
       if (!clientId || !refreshToken) return refuse(res, 400, 'invalid_request');
-      const scopes = scopesOf(text(body, 'scope'));
+      const scopes = scopesOf(parameters.scope);
       if (scopes === null) return refuse(res, 400, 'invalid_scope');
       result = await refreshTokens(redis, { refreshToken, clientId, scopes });
-    } else {
-      return refuse(res, 400, grantType ? 'unsupported_grant_type' : 'invalid_request');
     }
     if (!result.ok) return refuse(res, 400, result.error);
     res.setHeader('Pragma', 'no-cache');

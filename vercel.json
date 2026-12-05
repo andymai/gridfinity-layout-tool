@@ -108,7 +108,7 @@
       ]
     },
     {
-      "source": "/api/oauth/(token|metadata)",
+      "source": "/api/oauth/token",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -116,7 +116,24 @@
         },
         {
           "key": "Access-Control-Allow-Methods",
-          "value": "GET, POST, OPTIONS"
+          "value": "POST, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Mcp-Protocol-Version"
+        }
+      ]
+    },
+    {
+      "source": "/api/oauth/metadata",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
         },
         {
           "key": "Access-Control-Allow-Headers",
