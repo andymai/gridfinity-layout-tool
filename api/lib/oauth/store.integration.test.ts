@@ -119,7 +119,8 @@ describe.skipIf(!REDIS_TEST_URL)('the OAuth token store (real Redis)', () => {
 
     it('keeps no code and no token in Redis, only hashes', async () => {
       const code = await createAuthorizationCode(redis, REQUEST);
-      const stored = (await redis.keys('*')).join(' ');
+      const codeKeys = await redis.keys('oauth:*');
+      const stored = JSON.stringify([codeKeys, await redis.mget(...codeKeys)]);
       expect(stored).not.toContain(code);
       expect(stored).toContain(hashSecret(code));
       const result = await exchangeCode(redis, { ...EXCHANGE, code });
@@ -321,6 +322,17 @@ describe.skipIf(!REDIS_TEST_URL)('the OAuth token store (real Redis)', () => {
       await connect(REQUEST, GRANTS_PER_ACCOUNT_MAX + 1);
       expect(await listGrants(redis, 'user-1')).toHaveLength(GRANTS_PER_ACCOUNT_MAX);
       expect(await readAccessToken(redis, first.accessToken, RESOURCE)).toBeNull();
+    });
+
+    it('does not count expired grants against a grant that still works', async () => {
+      const first = await connect(REQUEST, 1);
+      for (let n = 2; n <= GRANTS_PER_ACCOUNT_MAX; n++) await connect(REQUEST, n);
+      const [oldest, ...others] = await listGrants(redis, 'user-1');
+      await redis.del(...others.map((grant) => `oauth:grant:${grant.id}`));
+      await connect(REQUEST, GRANTS_PER_ACCOUNT_MAX + 1);
+      expect(await readAccessToken(redis, first.accessToken, RESOURCE)).not.toBeNull();
+      expect((await listGrants(redis, 'user-1')).map((grant) => grant.id)).toContain(oldest.id);
+      expect(await redis.zcard(userOauthGrantsKey('user-1'))).toBe(2);
     });
 
     it('drops a grant that expired from the list', async () => {

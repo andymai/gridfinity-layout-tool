@@ -96,6 +96,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (tokens.length > 0) {
       await redis.del(...tokens.map((t) => sessionKey(t)));
     }
+    // An error in a later step must not leave an assistant with access.
+    await revokeAllGrants(redis, userId);
 
     // 2. Delete every blob this user owns. Errors per-blob are logged but
     //    don't block the cascade: leftover blobs are storage cost only,

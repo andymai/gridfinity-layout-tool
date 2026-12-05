@@ -82,17 +82,24 @@ return record
 
 // One step makes the grant, so that these hold with requests that overlap:
 // a deleted account gets no grant, a grant that a replay ended does not come into being,
-// and an account does not go over its limit. Returns the ids that went over the limit.
+// and an account does not go over its limit. The ids of expired grants leave the index first,
+// so that they do not count against a grant that still works.
 const CREATE_GRANT_LUA = `
 if redis.call('EXISTS', KEYS[3]) == 0 or redis.call('EXISTS', KEYS[4]) == 1 then return false end
+for _, id in ipairs(redis.call('ZRANGE', KEYS[2], 0, -1)) do
+  if redis.call('EXISTS', ARGV[6] .. id) == 0 then redis.call('ZREM', KEYS[2], id) end
+end
 redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[4])
 redis.call('ZADD', KEYS[2], ARGV[3], ARGV[2])
 redis.call('EXPIRE', KEYS[2], ARGV[4])
 local over = redis.call('ZCARD', KEYS[2]) - tonumber(ARGV[5])
-if over <= 0 then return {} end
-local oldest = redis.call('ZRANGE', KEYS[2], 0, over - 1)
-redis.call('ZREM', KEYS[2], unpack(oldest))
-return oldest
+if over > 0 then
+  for _, id in ipairs(redis.call('ZRANGE', KEYS[2], 0, over - 1)) do
+    redis.call('DEL', ARGV[6] .. id)
+    redis.call('ZREM', KEYS[2], id)
+  end
+end
+return 1
 `;
 
 interface OAuthCommands extends Redis {
@@ -106,8 +113,9 @@ interface OAuthCommands extends Redis {
     grantId: string,
     createdAt: number,
     ttlSeconds: number,
-    max: number
-  ): Promise<string[] | null>;
+    max: number,
+    grantKeyPrefix: string
+  ): Promise<number | null>;
 }
 
 function commands(redis: Redis): OAuthCommands {
@@ -273,7 +281,7 @@ export async function exchangeCode(redis: Redis, exchange: CodeExchange): Promis
     resource: stored.resource,
     createdAt: exchange.now ?? Date.now(),
   };
-  const overLimit = await commands(redis).oauthCreateGrant(
+  const made = await commands(redis).oauthCreateGrant(
     oauthGrantKey(grant.id),
     userOauthGrantsKey(grant.userId),
     userProfileKey(grant.userId),
@@ -282,10 +290,10 @@ export async function exchangeCode(redis: Redis, exchange: CodeExchange): Promis
     grant.id,
     grant.createdAt,
     REFRESH_TTL_SECONDS,
-    GRANTS_PER_ACCOUNT_MAX
+    GRANTS_PER_ACCOUNT_MAX,
+    oauthGrantKey('')
   );
-  if (overLimit === null) return refused('invalid_grant');
-  if (overLimit.length > 0) await redis.del(...overLimit.map(oauthGrantKey));
+  if (made === null) return refused('invalid_grant');
   const tokens = await issueTokens(redis, {
     grantId: grant.id,
     userId: grant.userId,
