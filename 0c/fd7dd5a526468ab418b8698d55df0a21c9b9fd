@@ -1,0 +1,53 @@
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_2b2f8240afd344 47
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_5010d1c6c233ba 208-234,403-421,546-598,666-667
+api/lib/mcp/prompts.ts
+  s_bc85724adbd064::t_6a5a5009bf93dd 39-40
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_4e9e80ad90b800 139-159
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_aceb033af85aed 14,121-122
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_ce6054ed958bc3 26-27
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_c8f1446073251b 85,101-104
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_cd34af097ebf2e 4
+src/agent/contract/planLayout.ts
+  s_bc85724adbd064::t_829427dfdb2972 2
+src/agent/contract/results.ts
+  s_bc85724adbd064::t_c15481a58b49ca 94-111
+src/agent/server.ts
+  s_bc85724adbd064::t_c728715ac0868a 5
+src/agent/tools/planLayout.test.ts
+  s_bc85724adbd064::t_f0a4edf26164a3 80-138
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_ffe9f50afa0f6f 1,3,10-11,13,65-97,173-189,235-236
+src/shared/plan/buildPlanLayout.test.ts
+  s_bc85724adbd064::t_1be82e3a7ecb3c 8,185-229
+src/shared/plan/buildPlanLayout.ts
+  s_bc85724adbd064::t_d30539ba7f7851 116-122,131-132
+src/shared/plan/planInput.ts
+  s_bc85724adbd064::t_dfabe8b23ad9e2 3-4,124-138,148,162-174,214-219,222
+src/shared/plan/planLink.test.ts
+  s_bc85724adbd064::t_6433b25d1561dd 60-73,75-76
+src/shared/plan/planLink.ts
+  s_bc85724adbd064::t_a0c9b2756f2e8d 12-14,16-17,53-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0cfd7dd5a526468ab418b8698d55df0a21c9b9fd",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
