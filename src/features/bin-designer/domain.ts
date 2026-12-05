@@ -203,7 +203,6 @@ export function binDesignSizeMm(settings: Settings): {
 
 export type { BinDrawing } from './utils/binDrawing';
 
-/** A plan view and a front view of a design, drawn from its settings with no 3D kernel. */
 export function binDesignDrawing(settings: Settings): BinDrawing {
   return binDrawingSvg(settings as unknown as BinParams);
 }

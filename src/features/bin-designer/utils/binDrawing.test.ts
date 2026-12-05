@@ -62,6 +62,78 @@ describe('binDrawingSvg', () => {
     expect(Number(front?.[1]) + Number(front?.[2])).toBeLessThan(height);
   });
 
+  it('draws each copy of a repeated pocket, the island of a group in the body color, and other group cuts as outlines', () => {
+    const solid = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+    const repeated = {
+      ...createDefaultCutout('a', 'rectangle', 5, 5, 10, 10),
+      array: {
+        mode: 'grid' as const,
+        cols: 3,
+        rows: 1,
+        pitchX: 15,
+        pitchY: 15,
+        count: 1,
+        radius: 0,
+        startAngle: 0,
+        rotateToCenter: false,
+      },
+    };
+    expect(
+      binDrawingSvg(bin({ base: solid, cutouts: [repeated] })).svg.match(/<polygon/g)
+    ).toHaveLength(3);
+    const group = (id: string, groupOp: 'union' | 'subtract' | 'intersect') => ({
+      ...createDefaultCutout(id, 'rectangle', 10, 10, 30, 30),
+      groupId: 'g',
+      groupOp,
+    });
+    const { svg } = binDrawingSvg(
+      bin({
+        base: solid,
+        cutouts: [group('u', 'union'), group('s', 'subtract'), group('i', 'intersect')],
+      })
+    );
+    const fills = [...svg.matchAll(/<polygon points="[^"]+" fill="([^"]+)"/g)].map((m) => m[1]);
+    expect(fills).toEqual(['#fafafa', '#d4d4d8', 'none']);
+  });
+
+  it('moves a wall by the shift of its divider', () => {
+    const compartments = grid(2, 1, [0, 1]);
+    const plain = walls(binDrawingSvg(bin({ compartments })).svg)[0];
+    const shifted = walls(
+      binDrawingSvg(
+        bin({
+          compartments: {
+            ...compartments,
+            dividerOverrides: [{ compartmentA: 0, compartmentB: 1, offsetStart: 5, offsetEnd: -3 }],
+          },
+        })
+      ).svg
+    )[0];
+    expect(shifted.x1 - plain.x1).toBeCloseTo(5, 2);
+    expect(shifted.x2 - plain.x2).toBeCloseTo(-3, 2);
+    expect(shifted.y1).toBeGreaterThan(shifted.y2);
+  });
+
+  it('draws the rim of an overhang around the feet, and gives the size of the rim', () => {
+    const { svg } = binDrawingSvg(
+      bin({ overhang: { enabled: true, left: 0, right: 10, front: 0, back: 0 } })
+    );
+    expect(svg).toContain('>93.5 x 83.5 mm<');
+    const feet = /<rect x="([\d.]+)" y="[\d.]+" width="83.5" height="83.5"[^>]+fill="none"/.exec(
+      svg
+    );
+    const rim = /<rect x="([\d.]+)" y="[\d.]+" width="93.5"/.exec(svg);
+    expect(Number(feet?.[1])).toBeCloseTo(Number(rim?.[1]), 2);
+  });
+
+  it('leaves a lid out of the height of the front view', () => {
+    const tall = (params: BinParams): string | undefined =>
+      / x ([\d.]+) mm tall</.exec(binDrawingSvg(params).svg)?.[1];
+    expect(tall(bin({ lid: { ...DEFAULT_BIN_PARAMS.lid, enabled: true } }))).toBe(
+      tall(DEFAULT_BIN_PARAMS)
+    );
+  });
+
   it('marks the lip and the floor only when the bin has them', () => {
     const plain = binDrawingSvg(
       bin({ base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', stackingLip: false } })

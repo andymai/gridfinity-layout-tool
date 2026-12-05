@@ -75,7 +75,7 @@ describe('runDesignBin', () => {
   it('gives a drawing with the outer size of the bin', async () => {
     const run = await runDesignBin(designBinInput.parse(tray), context);
     expect(run.drawing?.svg).toContain('>125.5 x 83.5 mm<');
-    expect(run.drawing?.width).toBeGreaterThan(251);
+    expect(run.drawing?.width).toBeCloseTo(2 * 125.5 + 7.5 * (125.5 / 14), 1);
   });
 
   it('counts raised walls and the stacking lip in the standing height', async () => {

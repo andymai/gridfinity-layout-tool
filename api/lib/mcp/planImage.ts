@@ -37,7 +37,6 @@ export async function svgPng(svg: string, width: number): Promise<string | null>
   }
 }
 
-/** The drawer map of a plan as a PNG in base64, or null: see {@link svgPng}. */
 export function planMapPng(plan: Pick<PlanView, 'grid' | 'bins'>): Promise<string | null> {
   const map = planMapSvg(plan);
   return svgPng(map.svg, map.width);
