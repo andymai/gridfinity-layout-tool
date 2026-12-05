@@ -1,4 +1,4 @@
-import { FONT, planMapView } from '@/agent/client/planMap';
+import { FONT, planMapView } from '@/shared/plan/planMapView';
 import type { PlanView } from '@/agent/contract';
 import { cn } from '@/design-system';
 

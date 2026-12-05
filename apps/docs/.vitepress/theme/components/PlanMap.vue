@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { PlanView } from '@/agent/contract';
-import {
-  FONT,
-  planCaption,
-  planDescription,
-  planMapView,
-  planOpenLabel,
-} from '@/agent/client/planMap';
+import { planCaption, planDescription, planOpenLabel } from '@/agent/client/planMap';
+import { FONT, planMapView } from '@/shared/plan/planMapView';
 
 const props = defineProps<{ plan: PlanView }>();
 

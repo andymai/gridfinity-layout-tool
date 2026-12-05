@@ -142,6 +142,7 @@
     "@modelcontextprotocol/server": "2.4.0",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "@resvg/resvg-js": "2.6.2",
     "@vercel/analytics": "^2.0.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/functions": "^3.11.3",

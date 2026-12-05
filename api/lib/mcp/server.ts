@@ -26,6 +26,7 @@ import type { ToolOutput } from '../agent/index.js';
 import { docsSource } from '../docsAsk/source.js';
 import { registerDocs } from './docs.js';
 import type { DocsLoader } from './docs.js';
+import { planMapPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
 
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
@@ -118,17 +119,19 @@ export function createMcpServer(
     {
       title: 'Plan a drawer',
       description:
-        "Plan a whole drawer with the Layout Tool's placement code. Give the measured drawer, or a grid size when there is no measurement, and a bin for each kind of thing to store, in grid units of 42 mm and height units of 7 mm. Give bins categories, and a use when the person says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Give the print bed when you know the printer. Returns what it placed and stashed, the free space, each category that needed more than one block, the bins that are larger than the print bed, and a link that opens the plan in the app. The bin sizes are your choice, so present them as a starting point.",
+        "Plan a whole drawer with the Layout Tool's placement code. Give the measured drawer, or a grid size when there is no measurement, and a bin for each kind of thing to store, in grid units of 42 mm and height units of 7 mm. Give bins categories, and a use when the person says how often they take from a bin. The app fits the grid and gives each category one block of straight rows where it fits. Categories with more occasional than everyday bins go behind the others where they can. Inside a block, an occasional bin never goes in front of an everyday bin, and short bins go toward the front where the rows allow. The app keeps the free space together where it can, and can set an occasional bin beside an everyday one to do so. If the blocks leave out more bins than placing the largest bins first does, the app places the largest bins first. It puts a bin on layer 2 only where bins below carry it, and sends bins that do not fit to the stash. Give the print bed when you know the printer. Returns what it placed and stashed, the free space, each category that needed more than one block, the bins that are larger than the print bed, a picture of the plan from above when the plan has a bin, and a link that opens the plan in the app. The bin sizes are your choice, so present them as a starting point.",
       inputSchema: mcpPlanLayoutInput,
       outputSchema: planLayoutData,
       annotations: COMPUTE,
     },
-    (input) => {
+    async (input) => {
       const run = runPlanLayout(input, context);
       if (run.isError || run.plan === null || run.data === undefined) return refusal(run);
+      const map = run.plan.bins.length > 0 ? await planMapPng(run.plan) : null;
       return {
         content: [
           text(run.content),
+          ...(map === null ? [] : [{ type: 'image' as const, data: map, mimeType: 'image/png' }]),
           {
             type: 'resource_link' as const,
             uri: run.plan.link,

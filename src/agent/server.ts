@@ -5,6 +5,7 @@ export { MARGIN_NOTE, runDrawerFit } from './tools/drawerFit';
 export { mcpPlanLayoutInput, planLayoutInput, publicPlanLayoutInput } from './contract/planLayout';
 export type { PlanLayoutInput, PlanView } from './contract/planLayout';
 export { planHandle, runPlanLayout } from './tools/planLayout';
+export { PLAN_MAP_FONT, planMapSvg } from '@/shared/plan/planMapSvg';
 export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';
 export {
   READER_LIMITS,

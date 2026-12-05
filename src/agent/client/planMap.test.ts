@@ -1,14 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PlanView } from '@/agent/contract';
-import {
-  CELL,
-  fitLabel,
-  labelColor,
-  planCaption,
-  planDescription,
-  planMapView,
-  planOpenLabel,
-} from './planMap';
+import { planCaption, planDescription, planOpenLabel } from './planMap';
 
 const plan = (width: number, depth: number): PlanView => ({
   handle: '0a1b2c3d',
@@ -23,35 +15,6 @@ const plan = (width: number, depth: number): PlanView => ({
 });
 
 describe('the plan map', () => {
-  it('draws a line on each whole unit, counted from the front-left corner', () => {
-    const map = planMapView(plan(2.5, 2.5));
-    expect(map.columns).toEqual([CELL, 2 * CELL]);
-    expect(map.rows).toEqual([1.5 * CELL, 0.5 * CELL]);
-    expect(planMapView(plan(3, 2)).columns).toEqual([CELL, 2 * CELL]);
-  });
-
-  it('puts a bin at the front on the bottom row, and upper layers last', () => {
-    const map = planMapView(plan(2, 2));
-    expect(map.bins.map((bin) => [bin.key, bin.upper, bin.y])).toEqual([
-      [1, false, CELL],
-      [0, true, CELL],
-    ]);
-    expect(map.bins[0]?.text).toBe('M3');
-  });
-
-  it('picks the label color with the higher contrast on each fill', () => {
-    expect(labelColor('#334155')).toBe('#ffffff');
-    expect(labelColor('#fbbf24')).toBe('#1b1b1f');
-    expect(labelColor('#94a3b8')).toBe('#1b1b1f');
-    expect(labelColor('red')).toBe('#1b1b1f');
-  });
-
-  it('keeps the first word of a label that does not fit', () => {
-    expect(fitLabel('M3 screws', 3)).toBe('M3');
-    expect(fitLabel('Measuring', 4)).toBe('Mea…');
-    expect(fitLabel('Long', 1)).toBe('');
-  });
-
   it('describes each bin and the stash for a screen reader', () => {
     expect(planDescription(plan(2, 2))).toEqual([
       'Tray: 1 × 1 units, 0 across and 0 back from the front-left corner, on layer 2.',
@@ -69,7 +32,6 @@ describe('the plan map', () => {
     const drawer: PlanView = { ...plan(12, 10.5), bins: [], stashed: [] };
     expect(planCaption(drawer)).toBe('12 × 10.5 units · empty drawer');
     expect(planOpenLabel(drawer)).toBe('Open this drawer');
-    expect(planMapView(drawer).bins).toEqual([]);
     expect(planDescription(drawer)).toEqual([]);
   });
 });
