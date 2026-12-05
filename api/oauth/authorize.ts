@@ -94,7 +94,6 @@ export default async function handler(
     }
     const scope = one(req, 'scope');
     if (scope === null) return refuse('invalid_request');
-    // A request with no scope gets the read scope only, never the write scope.
     const scopes = scope === undefined ? (['library:read'] as const) : parseScopes(scope);
     if (scopes === null) return refuse('invalid_scope');
 
