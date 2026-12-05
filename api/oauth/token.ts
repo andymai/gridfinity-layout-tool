@@ -53,10 +53,6 @@ function scopesOf(value: string | undefined): readonly OAuthScope[] | null | und
   return scopes as OAuthScope[];
 }
 
-/**
- * The OAuth token endpoint, for public clients: a code with its PKCE verifier, or a refresh
- * token, gets an access token for the account MCP endpoint.
- */
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse
