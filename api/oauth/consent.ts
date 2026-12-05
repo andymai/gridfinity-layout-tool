@@ -1,10 +1,11 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { Redis } from 'ioredis';
-import { readConsentBrowserCookie } from '../lib/cookies.js';
+import { clearConsentBrowserCookie, readConsentBrowserCookie } from '../lib/cookies.js';
 import { appOrigin } from '../lib/docsAsk/origin.js';
 import { logger } from '../lib/logger.js';
 import { accountAccessEnabled } from '../lib/oauth/metadata.js';
 import {
+  browserCookieTag,
   clientRedirect,
   fromBrowser,
   readPendingRequest,
@@ -12,7 +13,7 @@ import {
 } from '../lib/oauth/request.js';
 import type { PendingRequest } from '../lib/oauth/request.js';
 import { createAuthorizationCode } from '../lib/oauth/store.js';
-import { checkRateLimit, getRedis } from '../lib/rateLimit.js';
+import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
 import { requireSession } from '../lib/session.js';
 import {
   ErrorCode,
@@ -41,20 +42,25 @@ async function requestOfBrowser(
 ): Promise<PendingRequest | null> {
   if (id === null) return null;
   const request = await readPendingRequest(redis, id);
-  return request !== null && fromBrowser(request, readConsentBrowserCookie(req)) ? request : null;
+  const cookie = readConsentBrowserCookie(req, browserCookieTag(id));
+  return request !== null && fromBrowser(request, cookie) ? request : null;
 }
 
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse
 ): Promise<VercelResponse | undefined> {
+  if (req.method === 'OPTIONS') return res.status(204).end();
   res.setHeader('Cache-Control', 'no-store');
   if (!accountAccessEnabled()) return serviceUnavailable(res);
   if (req.method !== 'GET' && req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
     return sendError(res, 405, ErrorCode.METHOD_NOT_ALLOWED);
   }
   try {
+    // By address first: the session check reads Redis for each cookie, a bad one too.
+    const byAddress = await checkRateLimit(getClientIP(req), 'oauth.consent');
+    if (!byAddress.allowed) return rateLimited(res, byAddress.retryAfterSeconds);
     const session = await requireSession(req, res);
     if (!session) return undefined;
     const limit = await checkRateLimit(session.userId, 'oauth.consent');
@@ -89,6 +95,7 @@ export default async function handler(
       if ((await takePendingRequest(redis, id)) === null) {
         return sendError(res, 404, ErrorCode.NOT_FOUND);
       }
+      clearConsentBrowserCookie(res, browserCookieTag(id));
       return res
         .status(200)
         .json({ redirectTo: clientRedirect(request, origin, { error: 'access_denied' }) });
@@ -108,6 +115,7 @@ export default async function handler(
     if ((await takePendingRequest(redis, id)) === null) {
       return sendError(res, 404, ErrorCode.NOT_FOUND);
     }
+    clearConsentBrowserCookie(res, browserCookieTag(id));
     return res.status(200).json({ redirectTo: clientRedirect(request, origin, { code }) });
   } catch (error) {
     logger.error('oauth/consent failed', {

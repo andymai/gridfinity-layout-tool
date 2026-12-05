@@ -79,6 +79,9 @@ function createResponse() {
       res._status = code;
       return res;
     },
+    end() {
+      return res;
+    },
     json(body: unknown) {
       res._body = body;
       return res;
@@ -100,7 +103,7 @@ function createResponse() {
 }
 
 let store: ReturnType<typeof fakeRedis>;
-let browserCookie = '';
+let browserCookies: string[] = [];
 
 async function authorize(
   query: Record<string, unknown> = QUERY,
@@ -111,7 +114,7 @@ async function authorize(
   const mod = await import('./authorize.js');
   await mod.default({ method, headers, query } as unknown as VercelRequest, res);
   const cookie = res._headers['Set-Cookie'] as string | undefined;
-  if (cookie !== undefined) browserCookie = cookie.split(';')[0];
+  if (cookie !== undefined) browserCookies.push(cookie.split(';')[0]);
   return res;
 }
 
@@ -123,7 +126,11 @@ async function consent(request: {
 }) {
   const res = createResponse();
   const mod = await import('./consent.js');
-  const headers = { 'content-type': 'application/json', cookie: browserCookie, ...request.headers };
+  const headers = {
+    'content-type': 'application/json',
+    cookie: browserCookies.join('; '),
+    ...request.headers,
+  };
   await mod.default({ method: 'GET', query: {}, ...request, headers } as VercelRequest, res);
   return res;
 }
@@ -137,7 +144,7 @@ async function pendingId(query: Record<string, unknown> = QUERY): Promise<string
 beforeEach(() => {
   vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
   store = fakeRedis();
-  browserCookie = '';
+  browserCookies = [];
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.getRedis.mockReturnValue(store.redis);
   mocks.resolveClient.mockResolvedValue({
@@ -182,18 +189,24 @@ describe('GET /api/oauth/authorize', () => {
       browser: expect.stringMatching(/^[0-9a-f]{64}$/) as string,
     } satisfies PendingRequest);
     expect(res._headers['Set-Cookie']).toMatch(
-      /^gflt_consent_browser=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=600$/
+      /^gflt_consent_browser_[0-9a-f]{16}=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=600$/
     );
-    expect(store.values.get(key)).not.toContain(browserCookie.split('=')[1]);
+    expect(store.values.get(key)).not.toContain(browserCookies[0].split('=')[1]);
+    expect(key).toContain(browserCookies[0].split('=')[0].slice(-16));
   });
 
-  it('keeps the secret of a browser that has one, so that two requests of one browser both work', async () => {
-    await authorize();
-    const first = browserCookie;
-    await authorize(QUERY, 'GET', { cookie: first });
-    expect(browserCookie).toBe(first);
-    await authorize(QUERY, 'GET', { cookie: 'gflt_consent_browser=short' });
-    expect(browserCookie).not.toBe(first);
+  it('gives each request its own cookie, so that two requests of one browser both work', async () => {
+    const first = await pendingId();
+    const second = await pendingId();
+    expect(new Set(browserCookies.map((cookie) => cookie.split('=')[0])).size).toBe(2);
+    expect((await consent({ query: { request: first } }))._status).toBe(200);
+    expect((await consent({ query: { request: second } }))._status).toBe(200);
+    const swapped = browserCookies.map((cookie, index) => {
+      const other = browserCookies[1 - index];
+      return `${cookie.split('=')[0]}=${other.split('=')[1]}`;
+    });
+    const headers = { cookie: swapped.join('; ') };
+    expect((await consent({ query: { request: first }, headers }))._status).toBe(404);
   });
 
   it('is off unless the switch is on, and looks up no client then', async () => {
@@ -325,6 +338,9 @@ describe('/api/oauth/consent', () => {
     const { redirectTo } = res._body as { redirectTo: string };
     expect(redirectTo.startsWith(`${REDIRECT}?`)).toBe(true);
     expect(params(redirectTo)).toEqual({ code: 'the-code', state: 'xyz', iss: ORIGIN });
+    expect(res._headers['Set-Cookie']).toBe(
+      `${browserCookies[0].split('=')[0]}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`
+    );
     expect(mocks.createAuthorizationCode).toHaveBeenCalledWith(store.redis, {
       userId: 'user-1',
       clientId: CLIENT_ID,
@@ -338,11 +354,8 @@ describe('/api/oauth/consent', () => {
 
   it('answers only the browser that made the request', async () => {
     const id = await pendingId();
-    for (const cookie of [
-      '',
-      `gflt_consent_browser=${'x'.repeat(43)}`,
-      'gflt_consent_browser=%E0',
-    ]) {
+    const name = browserCookies[0].split('=')[0];
+    for (const cookie of ['', `${name}=${'x'.repeat(43)}`, `${name}=%E0`]) {
       const headers = { cookie };
       expect((await consent({ query: { request: id }, headers }))._status).toBe(404);
       for (const approve of [true, false]) {
@@ -425,11 +438,23 @@ describe('/api/oauth/consent', () => {
     expect(post._status).toBe(404);
   });
 
-  it('is off with the switch, limited per account, and closed to another method', async () => {
+  it('is limited per account, answers OPTIONS, and is closed to another method', async () => {
     expect((await consent({ method: 'DELETE' }))._status).toBe(405);
-    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await consent({ method: 'OPTIONS' }))._status).toBe(204);
+    expect((await authorize(QUERY, 'OPTIONS'))._status).toBe(204);
+    mocks.checkRateLimit
+      .mockResolvedValueOnce({ allowed: true })
+      .mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
     expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(429);
     expect(mocks.checkRateLimit).toHaveBeenLastCalledWith('user-1', 'oauth.consent');
+  });
+
+  it('limits by address before the session check, which reads Redis, and is off with the switch', async () => {
+    mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 9 });
+    expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(429);
+    expect(mocks.checkRateLimit).toHaveBeenCalledWith('198.51.100.7', 'oauth.consent');
+    expect(mocks.requireSession).not.toHaveBeenCalled();
+    mocks.checkRateLimit.mockResolvedValue({ allowed: true });
     vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', '');
     expect((await consent({ query: { request: 'r'.repeat(43) } }))._status).toBe(503);
   });

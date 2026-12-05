@@ -117,20 +117,31 @@ export function clearOAuthCookies(res: VercelResponse): void {
   appendSetCookie(res, buildClearCookie(getVerifierCookieName()));
 }
 
-function getConsentBrowserCookieName(): string {
-  return isSecureContext() ? CONSENT_BROWSER_COOKIE_NAME_PROD : CONSENT_BROWSER_COOKIE_NAME_DEV;
+// One cookie for each consent request. With one shared cookie, two requests that start at
+// the same time in a new browser would each set another secret, and the first would lose its own.
+function getConsentBrowserCookieName(tag: string): string {
+  const name = isSecureContext()
+    ? CONSENT_BROWSER_COOKIE_NAME_PROD
+    : CONSENT_BROWSER_COOKIE_NAME_DEV;
+  return `${name}_${tag}`;
 }
 
-export function setConsentBrowserCookie(res: VercelResponse, value: string): void {
+export function setConsentBrowserCookie(res: VercelResponse, tag: string, value: string): void {
   appendSetCookie(
     res,
-    buildCookie(getConsentBrowserCookieName(), value, { maxAgeSeconds: OAUTH_TEMP_MAX_AGE_SECONDS })
+    buildCookie(getConsentBrowserCookieName(tag), value, {
+      maxAgeSeconds: OAUTH_TEMP_MAX_AGE_SECONDS,
+    })
   );
 }
 
-export function readConsentBrowserCookie(req: VercelRequest): string | null {
+export function clearConsentBrowserCookie(res: VercelResponse, tag: string): void {
+  appendSetCookie(res, buildClearCookie(getConsentBrowserCookieName(tag)));
+}
+
+export function readConsentBrowserCookie(req: VercelRequest, tag: string): string | null {
   try {
-    return readCookie(req, getConsentBrowserCookieName());
+    return readCookie(req, getConsentBrowserCookieName(tag));
   } catch {
     return null;
   }

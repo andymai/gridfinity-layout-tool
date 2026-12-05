@@ -1,11 +1,12 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { readConsentBrowserCookie, setConsentBrowserCookie } from '../lib/cookies.js';
+import { setConsentBrowserCookie } from '../lib/cookies.js';
 import { appOrigin } from '../lib/docsAsk/origin.js';
 import { logger } from '../lib/logger.js';
 import { redirectUriAllowed, resolveClient } from '../lib/oauth/client.js';
 import { accountAccessEnabled, accountResource } from '../lib/oauth/metadata.js';
 import {
   STATE_MAX_LENGTH,
+  browserCookieTag,
   browserSecret,
   createPendingRequest,
   isCodeChallenge,
@@ -47,9 +48,10 @@ export default async function handler(
   req: VercelRequest,
   res: VercelResponse
 ): Promise<VercelResponse> {
+  if (req.method === 'OPTIONS') return res.status(204).end();
   if (!accountAccessEnabled()) return pageError(res, 'unavailable');
   if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
+    res.setHeader('Allow', 'GET, OPTIONS');
     return res.status(405).json({ error: 'invalid_request' });
   }
   try {
@@ -96,7 +98,7 @@ export default async function handler(
     const scopes = scope === undefined ? (['library:read'] as const) : parseScopes(scope);
     if (scopes === null) return refuse('invalid_scope');
 
-    const browser = browserSecret(readConsentBrowserCookie(req));
+    const browser = browserSecret();
     const request = await createPendingRequest(redis, {
       clientId,
       clientName: client.name,
@@ -108,7 +110,7 @@ export default async function handler(
       state,
       browser: hashSecret(browser),
     });
-    setConsentBrowserCookie(res, browser);
+    setConsentBrowserCookie(res, browserCookieTag(request), browser);
     return toPage(res, { request });
   } catch (error) {
     logger.error('oauth/authorize failed', {

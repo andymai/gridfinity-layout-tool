@@ -20,13 +20,13 @@ export interface PendingRequest {
   readonly browser: string;
 }
 
-const BROWSER_SECRET = /^[A-Za-z0-9_-]{43}$/;
+export function browserSecret(): string {
+  return randomBytes(32).toString('base64url');
+}
 
-/** The secret that ties requests to one browser. A browser with a good one keeps it. */
-export function browserSecret(cookie: string | null): string {
-  return cookie !== null && BROWSER_SECRET.test(cookie)
-    ? cookie
-    : randomBytes(32).toString('base64url');
+/** The part of the cookie name that is the request's own. It does not give the id away. */
+export function browserCookieTag(id: string): string {
+  return hashSecret(id).slice(0, 16);
 }
 
 // Only the browser that came through the authorization endpoint can answer a request.
