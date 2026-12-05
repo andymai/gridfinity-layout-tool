@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import type { Redis } from 'ioredis';
 import { oauthRequestKey } from '../redisKeys.js';
 import { OAUTH_SCOPES, hashSecret } from './store.js';
@@ -16,6 +16,26 @@ export interface PendingRequest {
   readonly resource: string;
   readonly codeChallenge: string;
   readonly state?: string;
+  /** The hash of the secret in the cookie of the browser that made the request. */
+  readonly browser: string;
+}
+
+const BROWSER_SECRET = /^[A-Za-z0-9_-]{43}$/;
+
+/** The secret that ties requests to one browser. A browser with a good one keeps it. */
+export function browserSecret(cookie: string | null): string {
+  return cookie !== null && BROWSER_SECRET.test(cookie)
+    ? cookie
+    : randomBytes(32).toString('base64url');
+}
+
+// Only the browser that came through the authorization endpoint can answer a request.
+// The id is in the address of the consent page, where analytics and a shared link can read it.
+export function fromBrowser(request: PendingRequest, cookie: string | null): boolean {
+  if (cookie === null || typeof request.browser !== 'string') return false;
+  const given = Buffer.from(hashSecret(cookie));
+  const wanted = Buffer.from(request.browser);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
 
 const CHALLENGE = /^[A-Za-z0-9_-]{43}$/;

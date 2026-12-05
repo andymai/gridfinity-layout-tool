@@ -88,7 +88,6 @@ describe('isPublicAddress', () => {
 describe('parseClientId', () => {
   it('accepts an HTTPS URL with a path', () => {
     expect(parseClientId(CLIENT_ID)?.hostname).toBe('client.test');
-    expect(parseClientId('https://client.test:8443/c')).not.toBeNull();
   });
 
   it.each([
@@ -98,6 +97,8 @@ describe('parseClientId', () => {
     ['a fragment', 'https://client.test/c#x'],
     ['an empty fragment', 'https://client.test/c#'],
     ['a query', 'https://client.test/c?x=1'],
+    ['a port', 'https://client.test:8443/c'],
+    ['the default port', 'https://client.test:443/c'],
     ['credentials', 'https://user:pass@client.test/c'],
     ['a double-dot segment', 'https://client.test/a/../c'],
     ['a single-dot segment', 'https://client.test/./c'],

@@ -1,21 +1,32 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { readConsentBrowserCookie, setConsentBrowserCookie } from '../lib/cookies.js';
 import { appOrigin } from '../lib/docsAsk/origin.js';
 import { logger } from '../lib/logger.js';
 import { redirectUriAllowed, resolveClient } from '../lib/oauth/client.js';
 import { accountAccessEnabled, accountResource } from '../lib/oauth/metadata.js';
 import {
   STATE_MAX_LENGTH,
-  clientRedirect,
+  browserSecret,
   createPendingRequest,
   isCodeChallenge,
   parseScopes,
 } from '../lib/oauth/request.js';
+import { hashSecret } from '../lib/oauth/store.js';
 import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
 
-type PageError = 'unavailable' | 'rate_limited' | 'invalid_client' | 'invalid_redirect';
+type PageError =
+  | 'unavailable'
+  | 'rate_limited'
+  | 'invalid_client'
+  | 'invalid_redirect'
+  | 'invalid_request'
+  | 'unsupported_response_type'
+  | 'invalid_target'
+  | 'invalid_scope';
 
-// Until the client and its redirect URI pass, an error must not go to the redirect URI:
-// that would make this endpoint an open redirect. The app's page shows it.
+// No error goes to the redirect URI from here. Each host can publish a client document, so
+// a redirect with no answer from the maker would make this endpoint an open redirect
+// (RFC 9700, section 4.11). The app's page shows the error.
 function toPage(res: VercelResponse, params: Record<string, string>): VercelResponse {
   const url = new URL('/connect', appOrigin());
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
@@ -58,14 +69,11 @@ export default async function handler(
     }
 
     const origin = appOrigin();
-    const rawState = one(req, 'state');
-    const state =
-      typeof rawState === 'string' && rawState.length <= STATE_MAX_LENGTH ? rawState : undefined;
-    const refuse = (error: string): VercelResponse => {
-      res.setHeader('Cache-Control', 'no-store');
-      return res.redirect(302, clientRedirect({ redirectUri, state }, origin, { error }));
-    };
-    if (rawState !== state) return refuse('invalid_request');
+    const refuse = (error: PageError): VercelResponse => pageError(res, error);
+    const state = one(req, 'state');
+    if (state === null || (state !== undefined && state.length > STATE_MAX_LENGTH)) {
+      return refuse('invalid_request');
+    }
     const responseType = one(req, 'response_type');
     if (!responseType) return refuse('invalid_request');
     if (responseType !== 'code') return refuse('unsupported_response_type');
@@ -88,6 +96,7 @@ export default async function handler(
     const scopes = scope === undefined ? (['library:read'] as const) : parseScopes(scope);
     if (scopes === null) return refuse('invalid_scope');
 
+    const browser = browserSecret(readConsentBrowserCookie(req));
     const request = await createPendingRequest(redis, {
       clientId,
       clientName: client.name,
@@ -97,7 +106,9 @@ export default async function handler(
       resource: accountResource(origin),
       codeChallenge,
       state,
+      browser: hashSecret(browser),
     });
+    setConsentBrowserCookie(res, browser);
     return toPage(res, { request });
   } catch (error) {
     logger.error('oauth/authorize failed', {

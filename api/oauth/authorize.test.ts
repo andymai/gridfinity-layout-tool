@@ -88,6 +88,9 @@ function createResponse() {
       res._location = url;
       return res;
     },
+    getHeader(name: string) {
+      return res._headers[name];
+    },
     setHeader(name: string, value: string) {
       res._headers[name] = value;
       return res;
@@ -97,11 +100,18 @@ function createResponse() {
 }
 
 let store: ReturnType<typeof fakeRedis>;
+let browserCookie = '';
 
-async function authorize(query: Record<string, unknown> = QUERY, method = 'GET') {
+async function authorize(
+  query: Record<string, unknown> = QUERY,
+  method = 'GET',
+  headers: Record<string, string> = {}
+) {
   const res = createResponse();
   const mod = await import('./authorize.js');
-  await mod.default({ method, headers: {}, query } as unknown as VercelRequest, res);
+  await mod.default({ method, headers, query } as unknown as VercelRequest, res);
+  const cookie = res._headers['Set-Cookie'] as string | undefined;
+  if (cookie !== undefined) browserCookie = cookie.split(';')[0];
   return res;
 }
 
@@ -109,12 +119,12 @@ async function consent(request: {
   method?: string;
   query?: unknown;
   body?: unknown;
-  headers?: Record<string, string>;
+  headers?: Record<string, string | undefined>;
 }) {
   const res = createResponse();
   const mod = await import('./consent.js');
-  const headers = { 'content-type': 'application/json' };
-  await mod.default({ method: 'GET', headers, query: {}, ...request } as VercelRequest, res);
+  const headers = { 'content-type': 'application/json', cookie: browserCookie, ...request.headers };
+  await mod.default({ method: 'GET', query: {}, ...request, headers } as VercelRequest, res);
   return res;
 }
 
@@ -127,6 +137,7 @@ async function pendingId(query: Record<string, unknown> = QUERY): Promise<string
 beforeEach(() => {
   vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
   store = fakeRedis();
+  browserCookie = '';
   mocks.checkRateLimit.mockResolvedValue({ allowed: true });
   mocks.getRedis.mockReturnValue(store.redis);
   mocks.resolveClient.mockResolvedValue({
@@ -168,7 +179,21 @@ describe('GET /api/oauth/authorize', () => {
       resource: `${ORIGIN}/api/mcp/account`,
       codeChallenge: CHALLENGE,
       state: 'xyz',
+      browser: expect.stringMatching(/^[0-9a-f]{64}$/) as string,
     } satisfies PendingRequest);
+    expect(res._headers['Set-Cookie']).toMatch(
+      /^gflt_consent_browser=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Max-Age=600$/
+    );
+    expect(store.values.get(key)).not.toContain(browserCookie.split('=')[1]);
+  });
+
+  it('keeps the secret of a browser that has one, so that two requests of one browser both work', async () => {
+    await authorize();
+    const first = browserCookie;
+    await authorize(QUERY, 'GET', { cookie: first });
+    expect(browserCookie).toBe(first);
+    await authorize(QUERY, 'GET', { cookie: 'gflt_consent_browser=short' });
+    expect(browserCookie).not.toBe(first);
   });
 
   it('is off unless the switch is on, and looks up no client then', async () => {
@@ -226,17 +251,17 @@ describe('GET /api/oauth/authorize', () => {
     ['a scope two times', { scope: ['library:read', 'library:write'] }, 'invalid_request'],
     ['another resource', { resource: `${ORIGIN}/api/mcp` }, 'invalid_target'],
     ['a resource two times', { resource: ['a', 'b'] }, 'invalid_request'],
-  ])('tells the client about %s, with its state and our issuer', async (_name, change, error) => {
+  ])('shows %s on our page, with no redirect to the client', async (_name, change, error) => {
     const res = await authorize({ ...QUERY, ...change });
-    expect(res._location.startsWith(`${REDIRECT}?`)).toBe(true);
-    expect(params(res._location)).toEqual({ error, state: 'xyz', iss: ORIGIN });
+    expect(new URL(res._location).origin).toBe(ORIGIN);
+    expect(params(res._location)).toEqual({ error });
     expect(store.values.size).toBe(0);
   });
 
   it('refuses a state that is too long or comes two times, and does not echo it', async () => {
     for (const state of ['s'.repeat(513), ['a', 'b']]) {
       const res = await authorize({ ...QUERY, state });
-      expect(params(res._location)).toEqual({ error: 'invalid_request', iss: ORIGIN });
+      expect(params(res._location)).toEqual({ error: 'invalid_request' });
     }
   });
 
@@ -311,6 +336,25 @@ describe('/api/oauth/consent', () => {
     });
   });
 
+  it('answers only the browser that made the request', async () => {
+    const id = await pendingId();
+    for (const cookie of [
+      '',
+      `gflt_consent_browser=${'x'.repeat(43)}`,
+      'gflt_consent_browser=%E0',
+    ]) {
+      const headers = { cookie };
+      expect((await consent({ query: { request: id }, headers }))._status).toBe(404);
+      for (const approve of [true, false]) {
+        const post = await consent({ method: 'POST', body: { request: id, approve }, headers });
+        expect(post._status).toBe(404);
+      }
+    }
+    expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+    expect(store.values.size).toBe(1);
+    expect((await consent({ query: { request: id } }))._status).toBe(200);
+  });
+
   it('answers a request one time only', async () => {
     const id = await pendingId();
     await consent({ method: 'POST', body: { request: id, approve: true } });
@@ -343,7 +387,7 @@ describe('/api/oauth/consent', () => {
     'refuses a POST with the content type %s',
     async (type) => {
       const id = await pendingId();
-      const headers: Record<string, string> = type === undefined ? {} : { 'content-type': type };
+      const headers = { 'content-type': type };
       const res = await consent({ method: 'POST', body: { request: id, approve: true }, headers });
       expect(res._status).toBe(415);
       expect(store.values.size).toBe(1);

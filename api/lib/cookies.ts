@@ -37,6 +37,8 @@ const STATE_COOKIE_NAME_PROD = '__Host-gflt_oauth_state';
 const STATE_COOKIE_NAME_DEV = 'gflt_oauth_state';
 const VERIFIER_COOKIE_NAME_PROD = '__Host-gflt_oauth_verifier';
 const VERIFIER_COOKIE_NAME_DEV = 'gflt_oauth_verifier';
+const CONSENT_BROWSER_COOKIE_NAME_PROD = '__Host-gflt_consent_browser';
+const CONSENT_BROWSER_COOKIE_NAME_DEV = 'gflt_consent_browser';
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days
 const OAUTH_TEMP_MAX_AGE_SECONDS = 10 * 60; // 10 minutes
@@ -113,6 +115,25 @@ export function setOAuthVerifierCookie(res: VercelResponse, verifier: string): v
 export function clearOAuthCookies(res: VercelResponse): void {
   appendSetCookie(res, buildClearCookie(getStateCookieName()));
   appendSetCookie(res, buildClearCookie(getVerifierCookieName()));
+}
+
+function getConsentBrowserCookieName(): string {
+  return isSecureContext() ? CONSENT_BROWSER_COOKIE_NAME_PROD : CONSENT_BROWSER_COOKIE_NAME_DEV;
+}
+
+export function setConsentBrowserCookie(res: VercelResponse, value: string): void {
+  appendSetCookie(
+    res,
+    buildCookie(getConsentBrowserCookieName(), value, { maxAgeSeconds: OAUTH_TEMP_MAX_AGE_SECONDS })
+  );
+}
+
+export function readConsentBrowserCookie(req: VercelRequest): string | null {
+  try {
+    return readCookie(req, getConsentBrowserCookieName());
+  } catch {
+    return null;
+  }
 }
 
 export function readSessionCookie(req: VercelRequest): string | null {

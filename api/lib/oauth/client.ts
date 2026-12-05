@@ -73,7 +73,8 @@ export function isPublicAddress(address: string): boolean {
 
 /**
  * The URL of a client id, or null. The draft allows only HTTPS with a path, and no
- * credentials, fragment or dot segments. A query and an IP address as the host are refused too.
+ * credentials, fragment or dot segments. A query, a port and an IP address as the host are
+ * refused too. With a port, the fetch could probe each service of a public host.
  */
 export function parseClientId(value: string): URL | null {
   if (value.length > CLIENT_ID_MAX_LENGTH) return null;
@@ -85,7 +86,7 @@ export function parseClientId(value: string): URL | null {
   }
   // The parser removes dot segments and a default port, so a value that it changed had them.
   if (url.href !== value) return null;
-  if (url.protocol !== 'https:' || url.pathname === '/') return null;
+  if (url.protocol !== 'https:' || url.port !== '' || url.pathname === '/') return null;
   if (url.username !== '' || url.password !== '' || url.hash !== '' || url.search !== '') {
     return null;
   }

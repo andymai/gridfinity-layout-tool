@@ -1,8 +1,16 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import type { Redis } from 'ioredis';
+import { readConsentBrowserCookie } from '../lib/cookies.js';
 import { appOrigin } from '../lib/docsAsk/origin.js';
 import { logger } from '../lib/logger.js';
 import { accountAccessEnabled } from '../lib/oauth/metadata.js';
-import { clientRedirect, readPendingRequest, takePendingRequest } from '../lib/oauth/request.js';
+import {
+  clientRedirect,
+  fromBrowser,
+  readPendingRequest,
+  takePendingRequest,
+} from '../lib/oauth/request.js';
+import type { PendingRequest } from '../lib/oauth/request.js';
 import { createAuthorizationCode } from '../lib/oauth/store.js';
 import { checkRateLimit, getRedis } from '../lib/rateLimit.js';
 import { requireSession } from '../lib/session.js';
@@ -26,6 +34,16 @@ function redirectTarget(redirectUri: string): string {
   return url.host === '' ? url.protocol : url.host;
 }
 
+async function requestOfBrowser(
+  redis: Redis,
+  req: VercelRequest,
+  id: string | null
+): Promise<PendingRequest | null> {
+  if (id === null) return null;
+  const request = await readPendingRequest(redis, id);
+  return request !== null && fromBrowser(request, readConsentBrowserCookie(req)) ? request : null;
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse
@@ -45,8 +63,7 @@ export default async function handler(
     if (redis === null) return serviceUnavailable(res);
 
     if (req.method === 'GET') {
-      const id = requestId(req.query.request);
-      const request = id === null ? null : await readPendingRequest(redis, id);
+      const request = await requestOfBrowser(redis, req, requestId(req.query.request));
       if (request === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
       return res.status(200).json({
         clientName: request.clientName,
@@ -66,15 +83,16 @@ export default async function handler(
       return sendError(res, 400, ErrorCode.VALIDATION_ERROR);
     }
     const origin = appOrigin();
+    const request = await requestOfBrowser(redis, req, id);
+    if (request === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
     if (!body.approve) {
-      const denied = await takePendingRequest(redis, id);
-      if (denied === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
+      if ((await takePendingRequest(redis, id)) === null) {
+        return sendError(res, 404, ErrorCode.NOT_FOUND);
+      }
       return res
         .status(200)
-        .json({ redirectTo: clientRedirect(denied, origin, { error: 'access_denied' }) });
+        .json({ redirectTo: clientRedirect(request, origin, { error: 'access_denied' }) });
     }
-    const request = await readPendingRequest(redis, id);
-    if (request === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
     // The code comes before the take, so a failed write leaves the request for a retry.
     // When two approvals overlap, only the one that takes the request sends its code out.
     // The other code stays unknown and expires.
