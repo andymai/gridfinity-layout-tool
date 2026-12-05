@@ -135,6 +135,23 @@ describe('createMcpServer', () => {
       (part) => part.type === 'resource_link'
     );
     expect(data.link).toBe(link?.uri);
+    const picture = (plan.content as { type: string; mimeType?: string; data?: string }[]).find(
+      (part) => part.type === 'image'
+    );
+    expect(picture?.mimeType).toBe('image/png');
+    expect(
+      Buffer.from(picture?.data ?? '', 'base64')
+        .subarray(1, 4)
+        .toString()
+    ).toBe('PNG');
+    const empty = await client.callTool({
+      name: 'plan_layout',
+      arguments: { grid: { width: 3, depth: 2 }, bins: [] },
+    });
+    expect((empty.content as { type: string }[]).map((part) => part.type)).toEqual([
+      'text',
+      'resource_link',
+    ]);
 
     const onBed = await client.callTool({
       name: 'plan_layout',

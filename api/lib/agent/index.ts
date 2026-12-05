@@ -50,6 +50,7 @@ export {
   mySettingsData,
   planLayoutData,
   planLayoutInput,
+  planMapSvg,
   publicPlanLayoutInput,
   printEstimateData,
   printEstimateInput,
