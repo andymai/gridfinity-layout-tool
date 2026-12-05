@@ -8,7 +8,7 @@ export const PLAN_APP_META = 'gridfinitylayouttool.com/planMap';
 // A host gives a view no network by default, so the page holds its style and its script.
 // The host is the only party that the view talks to, and the browser sandbox holds the view,
 // so the target origin of each message is open, as the MCP Apps specification shows.
-const SCRIPT = `
+export const PLAN_APP_SCRIPT = `
 (() => {
   const KEY = ${JSON.stringify(PLAN_APP_META)};
   const map = document.getElementById('map');
@@ -85,9 +85,11 @@ const SCRIPT = `
     appInfo: { name: 'gridfinity-plan-map', version: '1.0.0' },
     appCapabilities: { availableDisplayModes: ['inline'] },
   })
-    .then((result) => theme(result && result.hostContext))
-    .catch(() => {})
-    .then(() => post({ method: 'ui/notifications/initialized', params: {} }));
+    .then((result) => {
+      theme(result && result.hostContext);
+      post({ method: 'ui/notifications/initialized', params: {} });
+    })
+    .catch(() => {});
 })();
 `;
 
@@ -134,7 +136,7 @@ export const PLAN_APP_HTML = `<!doctype html>
 <body>
 <header><h1 id="title"></h1><button id="open" type="button" hidden>Open in the Layout Tool</button></header>
 <div id="map"></div>
-<script>${SCRIPT}</script>
+<script>${PLAN_APP_SCRIPT}</script>
 </body>
 </html>
 `;
