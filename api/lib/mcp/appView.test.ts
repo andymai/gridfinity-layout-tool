@@ -3,6 +3,7 @@ import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
+import { BIN_APP_HTML, BIN_APP_META, BIN_APP_SCRIPT, BIN_APP_URI } from './binApp.js';
 import {
   PLAN_APP_HTML,
   PLAN_APP_META,
@@ -21,27 +22,32 @@ async function connect(): Promise<Client> {
   return client;
 }
 
-describe('the plan map view', () => {
-  it('is the view that plan_layout names, and no other tool names one', async () => {
+describe('the views', () => {
+  it('are the views that plan_layout and design_bin name, and no other tool names one', async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     await client.close();
     const withView = tools.filter((tool) => tool._meta?.ui !== undefined);
-    expect(withView.map((tool) => tool.name)).toEqual(['plan_layout']);
-    expect(withView[0]._meta?.ui).toEqual({ resourceUri: PLAN_APP_URI });
+    expect(withView.map((tool) => [tool.name, tool._meta?.ui])).toEqual([
+      ['plan_layout', { resourceUri: PLAN_APP_URI }],
+      ['design_bin', { resourceUri: BIN_APP_URI }],
+    ]);
   });
 
-  it('reads as one HTML page with the MCP Apps type', async () => {
+  it.each([
+    [PLAN_APP_URI, PLAN_APP_HTML],
+    [BIN_APP_URI, BIN_APP_HTML],
+  ])('%s reads as one HTML page with the MCP Apps type', async (uri, html) => {
     const client = await connect();
-    const { contents } = await client.readResource({ uri: PLAN_APP_URI });
+    const { contents } = await client.readResource({ uri });
     await client.close();
-    expect(contents).toEqual([{ uri: PLAN_APP_URI, mimeType: PLAN_APP_MIME, text: PLAN_APP_HTML }]);
+    expect(contents).toEqual([{ uri, mimeType: PLAN_APP_MIME, text: html }]);
   });
 
   // A host gives a view no network unless the resource asks for origins, and this one asks for none.
-  it('loads nothing from the network', () => {
-    expect(PLAN_APP_HTML).not.toMatch(/\b(src|href|srcset|action)\s*=/i);
-    expect(PLAN_APP_HTML).not.toMatch(/@import|url\(|fetch\(|XMLHttpRequest|WebSocket/);
+  it.each([PLAN_APP_HTML, BIN_APP_HTML])('loads nothing from the network', (html) => {
+    expect(html).not.toMatch(/\b(src|href|srcset|action)\s*=/i);
+    expect(html).not.toMatch(/@import|url\(|fetch\(|XMLHttpRequest|WebSocket/);
   });
 });
 
@@ -54,13 +60,16 @@ interface Message {
 }
 
 /** Runs the view's script against a DOM, with a host that records each message. */
-function start(): {
+function start(
+  html = PLAN_APP_HTML,
+  script = PLAN_APP_SCRIPT
+): {
   sent: Message[];
   host: (message: Message) => void;
   stranger: (message: Message) => void;
   document: Document;
 } {
-  const page = new DOMParser().parseFromString(PLAN_APP_HTML, 'text/html');
+  const page = new DOMParser().parseFromString(html, 'text/html');
   const sent: Message[] = [];
   const parent = { postMessage: (message: Message) => sent.push(message) };
   let listener: (event: { source: unknown; data: unknown }) => void = () => {};
@@ -79,7 +88,7 @@ function start(): {
       this.report();
     }
   }
-  vm.runInNewContext(PLAN_APP_SCRIPT, {
+  vm.runInNewContext(script, {
     window: view,
     document: page,
     DOMParser,
@@ -188,5 +197,27 @@ describe('the script of the plan map view', () => {
       params: { structuredContent: { title: 'A' } },
     });
     expect(view.document.getElementById('title')?.textContent).toBe('');
+  });
+
+  it('draws the name and the drawing of a design_bin result, with a note that it is a drawing', async () => {
+    const view = start(BIN_APP_HTML, BIN_APP_SCRIPT);
+    const client = await connect();
+    const design = await client.callTool({
+      name: 'design_bin',
+      arguments: { name: 'Screw tray', set: [{ path: 'width', value: 3 }] },
+    });
+    await client.close();
+    expect((design._meta as Record<string, { svg: string }>)[BIN_APP_META].svg).toContain('<svg');
+    view.host({
+      method: 'ui/notifications/tool-result',
+      params: { structuredContent: design.structuredContent, _meta: design._meta },
+    });
+    expect(view.document.getElementById('title')?.textContent).toBe('Screw tray');
+    expect(view.document.querySelector('#map svg')?.textContent).toContain('125.5 x 83.5 mm');
+    expect(view.document.getElementById('note')?.textContent).toContain('drawing');
+    expect(view.document.getElementById('open')?.textContent).toBe('Open in the bin designer');
+    (view.document.getElementById('open') as HTMLButtonElement).click();
+    const opened = view.sent.find((message) => message.method === 'ui/open-link');
+    expect(opened?.params?.url).toBe((design.structuredContent as { link: string }).link);
   });
 });

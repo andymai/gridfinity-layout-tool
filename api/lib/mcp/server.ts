@@ -27,6 +27,7 @@ import type { ToolOutput } from '../agent/index.js';
 import { docsSource } from '../docsAsk/source.js';
 import { registerDocs } from './docs.js';
 import type { DocsLoader } from './docs.js';
+import { BIN_APP_META, BIN_APP_URI, registerBinApp } from './binApp.js';
 import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
 import { svgPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
@@ -230,6 +231,7 @@ export function createMcpServer(
       inputSchema: designBinInput,
       outputSchema: designBinData,
       annotations: COMPUTE,
+      _meta: { ui: { resourceUri: BIN_APP_URI } },
     },
     async (input) => {
       const run = await runDesignBin(input, context);
@@ -251,9 +253,11 @@ export function createMcpServer(
           },
         ],
         structuredContent: run.data,
+        ...(run.drawing === undefined ? {} : { _meta: { [BIN_APP_META]: run.drawing } }),
       };
     }
   );
+  registerBinApp(server);
 
   registerDocs(server, origin, docs);
   registerPrompts(server);
