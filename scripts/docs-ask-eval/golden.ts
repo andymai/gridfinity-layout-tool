@@ -1311,7 +1311,6 @@ export const GOLDEN: readonly GoldenCase[] = [
     expect:
       'In German, with each control as its German label and the English label in parentheses, because the app is in German. An 11 x 8 grid of whole units, with 18 mm spare in width and 24 mm in depth, or a tighter 11 x 8.5 grid with Half-grid mode, with 3 mm spare in depth. Under 90 mm: one bin of 12 units, stacks of 2 bins of 6 units, or stacks of 3 bins of 4 units. Ends with the drawer at the grid that the answer recommends, 90 mm tall, without bins.',
   },
-  // Care: an assumption behind a size, a message with no question, and an empty drawer.
   {
     id: 'CR01',
     group: 'care',
