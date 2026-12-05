@@ -1,3 +1,4 @@
 {
-  "engagement": "Feedback and Ko-fi nudge toasts that show after steady use. Each toast explains itself, so no page describes them."
+  "engagement": "Feedback and Ko-fi nudge toasts that show after steady use. Each toast explains itself, so no page describes them.",
+  "connect": "The consent page for an assistant that asks for account access. The server switch for it is off, so no maker can reach the page."
 }

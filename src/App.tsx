@@ -35,11 +35,7 @@ import {
   DesignLinkingDialogs,
   SharedLayoutImporter,
   SharedLayoutBanner,
-  DesignerRoute,
-  BaseplateRoute,
   BaseplateLibraryInitMount,
-  SupportersPage,
-  Your2026Page,
   CommunityPage,
   DevThumbnailRoute,
   HelpModal,
@@ -48,7 +44,7 @@ import {
   WhatsNewModal,
   DesignGalleryModal,
   LabelsDialog,
-  LabelsPage,
+  routePage,
   CommunityPublishDialog,
 } from './App.lazyComponents';
 import { routeTitleKey, useRouteMeta } from '@/shared/hooks/useRouteMeta';
@@ -81,6 +77,7 @@ import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useSupportersRouting } from '@/shared/hooks/useSupportersRouting';
 import { useYour2026Routing } from '@/shared/hooks/useYour2026Routing';
 import { useLabelsRouting } from '@/shared/hooks/useLabelsRouting';
+import { useConnectRouting } from '@/shared/hooks/useConnectRouting';
 import { useCommunityRouting } from '@/shared/hooks/useCommunityRouting';
 import { useRecordLastTool } from '@/shell/hooks/useRecordLastTool';
 import {
@@ -113,6 +110,7 @@ export default function App() {
   const { isYour2026Route } = useYour2026Routing();
   const { isCommunityRoute, communityDesignIdFromUrl } = useCommunityRouting();
   const { isLabelsRoute } = useLabelsRouting();
+  const { isConnectRoute } = useConnectRouting();
   // Dev-only thumbnail capture route. Suppresses layout/designer routing so
   // those hooks don't rewrite the URL and strip the query params we depend on.
   const isDevThumbnailRoute =
@@ -127,6 +125,7 @@ export default function App() {
     isYour2026Route ||
     isCommunityRoute ||
     isLabelsRoute ||
+    isConnectRoute ||
     isDevThumbnailRoute;
   useRecordLastTool({ isDesignerRoute, isBaseplateRoute, isNonLayoutRoute });
   const { open: commandPaletteOpen, setOpen: setCommandPaletteOpen } = useCommandPalette({
@@ -146,6 +145,7 @@ export default function App() {
     isYour2026Route,
     isCommunityRoute,
     isLabelsRoute,
+    isConnectRoute,
   };
   useRouteMeta({ ...routeFlags, communityDesignIdFromUrl });
   const { isMobile, isTablet } = useResponsive();
@@ -237,6 +237,7 @@ export default function App() {
       !isCommunityRoute &&
       !isSupportersRoute &&
       !isYour2026Route &&
+      !isConnectRoute &&
       !hasSharedLayoutPreview &&
       !shouldShowDrawTutorial,
   });
@@ -305,17 +306,7 @@ export default function App() {
       );
     }
 
-    const page = isDesignerRoute
-      ? { Page: DesignerRoute, loading: t('loading.designer') }
-      : isBaseplateRoute
-        ? { Page: BaseplateRoute, loading: t('loading.baseplate') }
-        : isLabelsRoute
-          ? { Page: LabelsPage, loading: t('loading.labels') }
-          : isSupportersRoute
-            ? { Page: SupportersPage, loading: t('loading.supporters') }
-            : isYour2026Route
-              ? { Page: Your2026Page, loading: t('loading.your2026') }
-              : null;
+    const page = routePage(routeFlags, t);
     if (page) {
       return (
         <Suspense fallback={<LoadingFallback label={page.loading} />}>

@@ -5545,6 +5545,27 @@ const en: Record<string, string> = {
   'tablet.openInspectorPanel': 'Open inspector panel',
   'tablet.openLayersPanel': 'Open layers panel',
 
+  // Consent page for an assistant that asks for account access
+  'connect.title': 'Connect an assistant',
+  'connect.request': '{name} wants to use your Gridfinity Layout Tool account.',
+  'connect.host': 'The request comes from {host}. Allow it only if you started it.',
+  'connect.scopesHeading': 'It can:',
+  'connect.scope.read': 'See your saved layouts and bin designs',
+  'connect.scope.write': 'Save new layouts and bin designs, and send you changes to review',
+  'connect.redirect': 'Your answer sends you to {target}.',
+  'connect.allow': 'Allow',
+  'connect.deny': 'Deny',
+  'connect.signIn': 'Sign in to answer this request.',
+  'connect.error.expired': 'This request is no longer open. Start again from your assistant.',
+  'connect.error.invalidClient': 'We could not identify the assistant that sent you here.',
+  'connect.error.invalidRedirect':
+    'The assistant asked for a return address that it did not register.',
+  'connect.error.unavailable': 'Assistant connections are not available at this time.',
+  'connect.error.rateLimited':
+    'Too many requests. Wait a few minutes, then start again from your assistant.',
+  'connect.error.failed': 'Something went wrong. Try again.',
+  'connect.openApp': 'Open the app',
+
   // Loading States
   'loading.gallery': 'Loading gallery',
   'loading.settings': 'Loading settings',
@@ -5552,6 +5573,7 @@ const en: Record<string, string> = {
   'loading.designer': 'Loading designer',
   'loading.baseplate': 'Loading baseplate generator',
   'loading.supporters': 'Loading supporters',
+  'loading.connect': 'Loading the request',
   'loading.community': 'Loading community designs',
   'loading.labels': 'Loading labels',
   'loading.your2026': 'Loading your 2026',
