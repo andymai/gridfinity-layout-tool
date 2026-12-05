@@ -290,6 +290,23 @@ afterEach(() => {
 });
 
 describe('DELETE /api/sync/account', () => {
+  it('ends each connected assistant of the account', async () => {
+    setSet('users:user-1:oauth-grants', ['grant-a', 'grant-b']);
+    redisStore.set('oauth:grant:grant-a', '{}');
+    redisStore.set('oauth:grant:grant-b', '{}');
+    redisStore.set('oauth:grant:grant-of-another', '{}');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisStore.has('oauth:grant:grant-a')).toBe(false);
+    expect(redisStore.has('oauth:grant:grant-b')).toBe(false);
+    expect(redisSets.has('users:user-1:oauth-grants')).toBe(false);
+    expect(redisStore.has('oauth:grant:grant-of-another')).toBe(true);
+  });
+
   it('cascades to sessions, blobs, and KV keys', async () => {
     setSet('users:user-1:sessions', ['tok-a', 'tok-b']);
     redisStore.set('session:tok-a', 'a');

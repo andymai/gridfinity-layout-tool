@@ -42,6 +42,7 @@ import {
   syncCommunityPrintCount,
 } from '../lib/communityPrintStore.js';
 import { deriveAuthorPublicId } from '../lib/communityIds.js';
+import { revokeAllGrants } from '../lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../lib/supporterLink.js';
 import { requireSyncContext } from './lib/requireSyncContext.js';
 
@@ -94,6 +95,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     if (tokens.length > 0) {
       await redis.del(...tokens.map((t) => sessionKey(t)));
     }
+    await revokeAllGrants(redis, userId);
 
     // 2. Delete every blob this user owns. Errors per-blob are logged but
     //    don't block the cascade: leftover blobs are storage cost only,
