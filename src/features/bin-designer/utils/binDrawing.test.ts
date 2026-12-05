@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { DEFAULT_BIN_PARAMS } from '../constants/defaults';
-import type { BinParams } from '../types';
+import type { BinParams, Cutout, GroupOp } from '../types';
 import { binDrawingSvg } from './binDrawing';
 
 const bin = (change: Partial<BinParams>): BinParams => ({ ...DEFAULT_BIN_PARAMS, ...change });
@@ -15,6 +15,21 @@ const walls = (svg: string): { x1: number; x2: number; y1: number; y2: number }[
   [...svg.matchAll(/<line x1="([\d.]+)" x2="([\d.]+)" y1="([\d.]+)" y2="([\d.]+)"\/>/g)].map(
     (m) => ({ x1: Number(m[1]), x2: Number(m[2]), y1: Number(m[3]), y2: Number(m[4]) })
   );
+
+const solid = { ...DEFAULT_BIN_PARAMS.base, solid: true };
+const pocket = (id: string, x: number, size: number): Cutout =>
+  createDefaultCutout(id, 'rectangle', x, 10, size, size);
+const array = {
+  mode: 'grid' as const,
+  cols: 3,
+  rows: 1,
+  pitchX: 15,
+  pitchY: 15,
+  count: 1,
+  radius: 0,
+  startAngle: 0,
+  rotateToCenter: false,
+};
 
 describe('binDrawingSvg', () => {
   it('gives the outer size and the standing height of the default bin', () => {
@@ -49,7 +64,7 @@ describe('binDrawingSvg', () => {
         cutouts: [shown, hidden],
       })
     );
-    expect(svg.match(/<polygon/g)).toHaveLength(1);
+    expect(svg.match(/<path/g)).toHaveLength(1);
     expect(walls(svg)).toHaveLength(0);
   });
 
@@ -62,38 +77,48 @@ describe('binDrawingSvg', () => {
     expect(Number(front?.[1]) + Number(front?.[2])).toBeLessThan(height);
   });
 
-  it('draws each copy of a repeated pocket, the island of a group in the body color, and other group cuts as outlines', () => {
-    const solid = { ...DEFAULT_BIN_PARAMS.base, solid: true };
-    const repeated = {
-      ...createDefaultCutout('a', 'rectangle', 5, 5, 10, 10),
-      array: {
-        mode: 'grid' as const,
-        cols: 3,
-        rows: 1,
-        pitchX: 15,
-        pitchY: 15,
-        count: 1,
-        radius: 0,
-        startAngle: 0,
-        rotateToCenter: false,
-      },
+  it('draws each copy of a repeated pocket', () => {
+    const { svg } = binDrawingSvg(
+      bin({ base: solid, cutouts: [{ ...pocket('a', 5, 10), array }] })
+    );
+    expect(svg.match(/<path/g)).toHaveLength(3);
+  });
+
+  it('draws the result of a group and not its members', () => {
+    const group = (groupOp: GroupOp): string =>
+      binDrawingSvg(
+        bin({
+          base: solid,
+          cutouts: [
+            { ...pocket('a', 10, 30), groupId: 'g', groupOp },
+            { ...pocket('b', 25, 30), groupId: 'g', groupOp },
+          ],
+        })
+      ).svg;
+    const span = (svg: string): number => {
+      const xs = [...(/<path d="([^"]+)"/.exec(svg)?.[1] ?? '').matchAll(/[ML]([\d.]+),/g)].map(
+        (m) => Number(m[1])
+      );
+      return Math.max(...xs) - Math.min(...xs);
     };
-    expect(
-      binDrawingSvg(bin({ base: solid, cutouts: [repeated] })).svg.match(/<polygon/g)
-    ).toHaveLength(3);
-    const group = (id: string, groupOp: 'union' | 'subtract' | 'intersect') => ({
-      ...createDefaultCutout(id, 'rectangle', 10, 10, 30, 30),
-      groupId: 'g',
-      groupOp,
-    });
+    for (const op of ['union', 'subtract', 'intersect'] as const) {
+      expect(group(op).match(/<path [^>]+fill="#fafafa"/g)).toHaveLength(1);
+    }
+    expect(span(group('union'))).toBeCloseTo(45, 1);
+    expect(span(group('intersect'))).toBeCloseTo(15, 1);
+  });
+
+  it('repeats each member of a group when one member holds the repeat', () => {
     const { svg } = binDrawingSvg(
       bin({
         base: solid,
-        cutouts: [group('u', 'union'), group('s', 'subtract'), group('i', 'intersect')],
+        cutouts: [
+          { ...pocket('a', 5, 10), groupId: 'g', array },
+          { ...pocket('b', 5, 4), y: 30, groupId: 'g' },
+        ],
       })
     );
-    const fills = [...svg.matchAll(/<polygon points="[^"]+" fill="([^"]+)"/g)].map((m) => m[1]);
-    expect(fills).toEqual(['#fafafa', '#d4d4d8', 'none']);
+    expect(svg.match(/<path/g)).toHaveLength(6);
   });
 
   it('moves a wall by the shift of its divider', () => {

@@ -1,9 +1,10 @@
 import { assembledHeight } from '@/shared/printSettings/assembledHeight';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
-import { expandCutoutArray } from '@/shared/utils/cutoutArray';
-import { cutoutHoleRings, cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
+import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
+import { planCutoutCuts } from '@/shared/utils/cutoutCutPlan';
 import type { OutlineRing } from '@/shared/utils/cutoutOutline';
-import type { BinParams } from '../types';
+import { applyGroupOp, cutoutToPolygon } from '../components/panel/CutoutsSection/booleanGeometry';
+import type { BinParams, Cutout, GroupOp } from '../types';
 import { binDimensions, cutoutInterior, expandInteriorForOverhang } from './binDimensions';
 import { buildOverrideLookup, findPairAwareRuns, overrideKey } from './compartments';
 
@@ -21,6 +22,18 @@ const NOTE = '#52525b';
 
 const n = (value: number): number => Math.round(value * 100) / 100;
 const mm = (value: number): string => String(Math.round(value * 10) / 10);
+
+function groupShapes(members: readonly Cutout[], op: GroupOp): readonly OutlineRing[][] {
+  try {
+    return applyGroupOp(members, op) ?? [];
+  } catch {
+    // The clipper throws on some near-coincident edges. The members still show where the group is.
+    return members.flatMap((member) => {
+      const pocket = cutoutToPolygon(member);
+      return pocket === null ? [] : [pocket];
+    });
+  }
+}
 
 /**
  * A plan view and a front view of a bin, drawn from its settings with no 3D
@@ -57,30 +70,27 @@ export function binDrawingSvg(params: BinParams): BinDrawing {
     `<rect x="${n(top.x)}" y="${n(top.y)}" width="${n(rim.innerW)}" height="${n(rim.innerD)}" rx="${radius}" fill="${BODY}" stroke="${LINE}"/>`,
   ];
   if (params.base.solid) {
-    const polygon = (ring: OutlineRing, fill: string): string => {
-      const points = ring.map(([x, y]) => `${n(cavityX + x)},${n(cavityBottom - y)}`).join(' ');
-      return `<polygon points="${points}" fill="${fill}" stroke="${LINE}" stroke-width="0.5"/>`;
+    const shape = (rings: readonly OutlineRing[], fill: string): string => {
+      const d = rings
+        .map(
+          (ring) =>
+            `M${ring.map(([x, y]) => `${n(cavityX + x)},${n(cavityBottom - y)}`).join('L')}Z`
+        )
+        .join('');
+      return `<path d="${d}" fill="${fill}" fill-rule="evenodd" stroke="${LINE}" stroke-width="0.5"/>`;
     };
-    const cut: string[] = [];
-    const kept: string[] = [];
-    const outlined: string[] = [];
-    for (const master of params.cutouts) {
-      if (master.hidden === true) continue;
-      const op = master.groupId === null ? 'union' : (master.groupOp ?? 'union');
-      for (const cutout of expandCutoutArray(master)) {
-        const ring = cutoutOutlineRing(cutout);
-        if (ring === null) continue;
-        if (op === 'union') {
-          cut.push(polygon(ring, CAVITY));
-          for (const island of cutoutHoleRings(cutout)) cut.push(polygon(island, BODY));
-        } else if (op === 'subtract') {
-          kept.push(polygon(ring, BODY));
-        } else {
-          outlined.push(polygon(ring, 'none'));
+    for (const unit of planCutoutCuts(params.cutouts, params, { through: false })) {
+      if (unit.kind === 'single') {
+        for (const copy of expandCutoutArray(unit.cutout)) {
+          const pocket = cutoutToPolygon(copy);
+          if (pocket !== null) parts.push(shape(pocket, CAVITY));
         }
+        continue;
+      }
+      for (const copy of expandCutoutGroup(unit.members)) {
+        parts.push(...groupShapes(copy, unit.op).map((pocket) => shape(pocket, CAVITY)));
       }
     }
-    parts.push(...cut, ...kept, ...outlined);
   } else {
     const { cols, rows, cells, thickness } = params.compartments;
     const cellW = interior.innerW / cols;
