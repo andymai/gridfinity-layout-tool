@@ -123,3 +123,6 @@ export type {
 export { designBinData, designBinInput } from './contract/designBin';
 export type { DesignBinData, DesignBinInput } from './contract/designBin';
 export { runDesignBin } from './tools/designBin';
+export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSetup';
+export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';
+export { runBaseplateSetup } from './tools/baseplateSetup';

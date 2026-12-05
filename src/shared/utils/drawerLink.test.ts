@@ -248,6 +248,18 @@ describe('buildDrawerLinkLayout with a setup', () => {
     expect(layout.drawer.fractionalEdgeY).toBeUndefined();
   });
 
+  it('fits a setup at 42 mm on a layout with another pitch, and a plain drawer at that pitch', () => {
+    const own = { ...base, gridUnitMm: mm(40), gridUnitMmY: mm(45) };
+    const drawerOnly = { widthMm: 297, depthMm: 525 };
+    const plain = expectOk(buildDrawerLinkLayout(own, drawerOnly, 'X'));
+    expect([plain.gridUnitMm, plain.gridUnitMmY, plain.drawer.width]).toEqual([40, 45, 7]);
+    for (const extra of [{ bedMm: { width: 256, depth: 256 } }, { plate: { magnetHoles: true } }]) {
+      const setup = expectOk(buildDrawerLinkLayout(own, { ...drawerOnly, ...extra }, 'X'));
+      expect([setup.gridUnitMm, setup.gridUnitMmY, setup.drawer.width]).toEqual([42, undefined, 7]);
+      expect(setup.baseplateParams?.paddingLeft).toBe(1.5);
+    }
+  });
+
   it('opens a grid at 42 mm on a layout with another pitch', () => {
     const own = { ...base, gridUnitMm: mm(40), gridUnitMmY: mm(45) };
     const layout = expectOk(

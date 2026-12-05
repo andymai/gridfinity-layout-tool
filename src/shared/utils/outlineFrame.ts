@@ -378,6 +378,30 @@ export function drawerFrameExtent(
 }
 
 /**
+ * The grid and the footprint of a layout's plate, as the generator sizes it: a
+ * plate apart from its layout keeps its own grid, and a drawer's shape sets
+ * the footprint where it reaches the plate.
+ */
+export function plateFootprint(
+  drawer: FrameDrawer,
+  stored: StoredBaseplateParams,
+  gridUnitMm: number,
+  gridUnitMmY: number = gridUnitMm
+): { readonly grid: { width: number; depth: number }; readonly plateMm: PlateExtentMm } {
+  const synced = stored.syncWithLayout !== false;
+  const width = synced ? drawer.width : (stored.baseplateWidth ?? drawer.width);
+  const depth = synced ? drawer.depth : (stored.baseplateDepth ?? drawer.depth);
+  const shaped = drawerFrameExtent(drawer, stored, gridUnitMm, gridUnitMmY);
+  return {
+    grid: { width, depth },
+    plateMm: shaped ?? {
+      widthMm: width * gridUnitMm + stored.paddingLeft + stored.paddingRight,
+      depthMm: depth * gridUnitMmY + stored.paddingFront + stored.paddingBack,
+    },
+  };
+}
+
+/**
  * How far the manual grid shift may reach on each axis, in mm.
  *
  * The steppers, the `drawer.update` clamp and the frame itself all bound

@@ -768,6 +768,338 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "bed": {
+          "additionalProperties": false,
+          "description": "The print bed, from 42 to 3000 mm on each side. Without a depth, the bed is square. 256 mm square when not given.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "unit",
+          ],
+          "type": "object",
+        },
+        "drawer": {
+          "additionalProperties": false,
+          "description": "The inside size of the drawer, as measured, from 1 to 5000 mm on each side. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+            "unit",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "description": "The grid in units of 42 mm, whole or half, with no measurement.",
+          "properties": {
+            "depth": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+            "width": {
+              "maximum": 50,
+              "minimum": 0.5,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "name": {
+          "description": "The name of the layout that the link opens.",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string",
+        },
+        "set": {
+          "default": [],
+          "description": "The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it. A null value is refused for a setting that the result lists: give such a setting a value in its place.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "description": "The setting, as read_my_baseplate names it: a key such as paddingLeft, or a dotted path into an object such as screwHoles.diameter.",
+                "maxLength": 120,
+                "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z0-9]+)*$",
+                "type": "string",
+              },
+              "value": {
+                "description": "The new value, in the units that read_my_baseplate names. null removes an optional setting, so it goes back to its default.",
+              },
+            },
+            "required": [
+              "path",
+              "value",
+            ],
+            "type": "object",
+          },
+          "maxItems": 30,
+          "type": "array",
+        },
+      },
+      "type": "object",
+    },
+    "name": "baseplate_setup",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bedLoads": {
+          "description": "How many times the bed is filled.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "bedMm": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "changes": {
+          "description": "The settings that moved, after the fit to the drawer. null is "not set".",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "from": {},
+              "path": {
+                "type": "string",
+              },
+              "to": {},
+            },
+            "required": [
+              "path",
+              "from",
+              "to",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "columns": {
+          "description": "How many pieces across.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "drawerMm": {
+          "additionalProperties": false,
+          "description": "The measured drawer, when the call gave one.",
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "properties": {
+            "depth": {
+              "description": "In grid units of 42 mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In grid units of 42 mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "link": {
+          "description": "Opens this setup on the baseplate page as a new layout. The link holds all of it.",
+          "type": "string",
+        },
+        "name": {
+          "type": "string",
+        },
+        "outcome": {
+          "description": "no-fit: the planner found no split whose pieces all fit the bed.",
+          "enum": [
+            "one-piece",
+            "split",
+            "no-fit",
+          ],
+          "type": "string",
+        },
+        "overBed": {
+          "description": "With no-fit: each piece that overhangs the bed, and by how much.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+              },
+              "overDepthMm": {
+                "description": "In mm.",
+                "type": "number",
+              },
+              "overWidthMm": {
+                "description": "In mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "overWidthMm",
+              "overDepthMm",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "overDrawerMm": {
+          "description": "How far the plate is past the measured drawer on its worst side. 0 when it fits or when there is no measurement.",
+          "type": "number",
+        },
+        "pieces": {
+          "description": "The pieces of a split plate. Empty when it prints in one piece.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "depthUnits": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "widthUnits": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "widthUnits",
+              "depthUnits",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "plateMm": {
+          "additionalProperties": false,
+          "description": "The footprint of the whole plate, with its padding.",
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "rows": {
+          "description": "How many pieces deep.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "settings": {
+          "additionalProperties": {},
+          "description": "Every setting of the plate, as the baseplate generator stores it.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      },
+      "required": [
+        "name",
+        "grid",
+        "plateMm",
+        "overDrawerMm",
+        "bedMm",
+        "outcome",
+        "pieces",
+        "columns",
+        "rows",
+        "bedLoads",
+        "overBed",
+        "changes",
+        "settings",
+        "link",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
         "labels": {
           "description": "What each bin holds, as a maker would label it, such as "M3 screws".",
           "items": {

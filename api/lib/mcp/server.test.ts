@@ -219,6 +219,33 @@ describe('createMcpServer', () => {
       changes: [{ path: 'height', from: 4, to: 6 }],
     });
 
+    const plate = await client.callTool({
+      name: 'baseplate_setup',
+      arguments: {
+        name: 'Bench',
+        drawer: { width: 414, depth: 318, unit: 'mm' },
+        bed: { width: 220, depth: 180, unit: 'mm' },
+        set: [{ path: 'magnetHoles', value: true }],
+      },
+    });
+    expect(plate.isError).toBeFalsy();
+    expect(plate.structuredContent).toMatchObject({
+      grid: { width: 9, depth: 7 },
+      outcome: 'split',
+      changes: [{ path: 'magnetHoles', from: false, to: true }],
+    });
+    const plateLink = (plate.structuredContent as { link: string }).link;
+    expect(plateLink).toContain('/baseplate?drawer=414x318&name=Bench&bed=220x180&plate=');
+    expect(plate.content).toContainEqual(
+      expect.objectContaining({ type: 'resource_link', uri: plateLink })
+    );
+    const badPlate = await client.callTool({
+      name: 'baseplate_setup',
+      arguments: { grid: { width: 6, depth: 4 }, set: [{ path: 'paddingLeft', value: 500 }] },
+    });
+    expect(badPlate.isError).toBe(true);
+    expect(badPlate.structuredContent).toBeUndefined();
+
     const wrenches = await client.callTool({
       name: 'design_bin',
       arguments: {

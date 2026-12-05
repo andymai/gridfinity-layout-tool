@@ -1,5 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import {
+  baseplateSetupData,
+  baseplateSetupInput,
   binSizeForData,
   binSizeForInput,
   designBinData,
@@ -10,6 +12,7 @@ import {
   printEstimateData,
   printEstimateInput,
   publicPlanLayoutInput,
+  runBaseplateSetup,
   runBinSizeFor,
   runDesignBin,
   runDrawerFit,
@@ -29,6 +32,7 @@ export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'drawer_fit',
   'plan_layout',
   'split_plan',
+  'baseplate_setup',
   'bin_size_for',
   'print_estimate',
   'design_bin',
@@ -49,7 +53,7 @@ const COMPUTE = {
 const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
 
 export const SERVER_INSTRUCTIONS =
-  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
+  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
 
 // A drawer link opens whole units only, so a drawer under one grid unit opens
 // through a plan instead.
@@ -149,6 +153,35 @@ export function createMcpServer(
       annotations: COMPUTE,
     },
     (input) => asResult(runSplitPlan(input))
+  );
+
+  server.registerTool(
+    'baseplate_setup',
+    {
+      title: 'Set up a baseplate',
+      description:
+        "Set up the baseplate for a drawer or a grid with the baseplate generator's own code. Give the measured drawer or the grid, the print bed, and the settings to change, each as a path and a value. A measured drawer gets the most whole units that fit, and the spare room becomes padding. Common settings: magnetHoles, the four paddings in mm (paddingLeft, paddingRight, paddingFront, paddingBack), connectorNubs for connectors between the pieces with connectorStyle, overTile to fill the padding with grid, solidFloor and screwHoles. The result lists every setting that the plate stores, and BaseplateParams in the layout JSON Schema resource names all of them. The app refuses a value that it cannot make, and names the setting. Returns the plate size, whether the plate is larger than the drawer, the split for the bed, the settings that moved, and a link that opens the setup on the baseplate page as a new layout.",
+      inputSchema: baseplateSetupInput,
+      outputSchema: baseplateSetupData,
+      annotations: COMPUTE,
+    },
+    (input) => {
+      const run = runBaseplateSetup(input, context);
+      if (run.isError || run.data === undefined) return refusal(run);
+      return {
+        content: [
+          text(run.content),
+          {
+            type: 'resource_link' as const,
+            uri: run.data.link,
+            name: run.data.name,
+            title: `Open “${run.data.name}” in the Gridfinity Layout Tool`,
+            mimeType: 'text/html',
+          },
+        ],
+        structuredContent: run.data,
+      };
+    }
   );
 
   server.registerTool(

@@ -194,11 +194,16 @@ const halfOf = (slackMm: number): number => Math.max(0, Math.floor((slackMm / 2)
  * capped to the drawer height.
  */
 export function buildDrawerLinkLayout(
-  base: Layout,
+  own: Layout,
   spec: DrawerLinkSpec,
   fallbackName: string,
   { allowHalf = false }: { readonly allowHalf?: boolean } = {}
 ): Result<Layout, ValidationError> {
+  // A grid names units of 42 mm, and an agent tool fits a setup at 42 mm, so such a link takes
+  // that pitch and not the reader's own. A plain drawer link fits the reader's pitch.
+  const pinned = spec.grid !== undefined || spec.bedMm !== undefined || spec.plate !== undefined;
+  const { gridUnitMmY: _pitchY, ...square } = own;
+  const base: Layout = pinned ? { ...square, gridUnitMm: mm(LINK_GRID_PITCH_MM) } : own;
   if (spec.grid !== undefined) {
     if (!isGridSize(spec.grid.width) || !isGridSize(spec.grid.depth)) {
       return err(
@@ -207,12 +212,9 @@ export function buildDrawerLinkLayout(
         ])
       );
     }
-    // A grid link names units of 42 mm, so the layout takes that pitch and not the reader's own.
-    const { gridUnitMmY: _pitchY, ...square } = base;
     return withLinkExtras(
       {
-        ...square,
-        gridUnitMm: mm(LINK_GRID_PITCH_MM),
+        ...base,
         name: spec.name ?? fallbackName,
         drawer: {
           width: gridUnits(spec.grid.width),
