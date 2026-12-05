@@ -140,5 +140,5 @@ export type {
   PrintEstimateData,
   SplitPlanData,
 } from './results';
-export { DESIGN_BIN_MAX_SETTINGS, designBinData, designBinInput } from './designBin';
+export { designBinData, designBinInput } from './designBin';
 export type { DesignBinData, DesignBinInput } from './designBin';

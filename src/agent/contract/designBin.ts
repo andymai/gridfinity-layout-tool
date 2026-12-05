@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { DESIGN_HASH_PREFIX, DESIGN_LINK_MAX_CHARS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
 import { newToolSet } from './cutoutChanges';
+import { MAX_SETTING_CHANGES } from './designChanges';
 
 const designSetting = settingChange.extend({
   path: settingChange.shape.path.describe(
@@ -27,15 +28,12 @@ const toolSetInput = newToolSet.extend({
   ),
 });
 
-/** The most settings that one call changes, as the design change contract allows. */
-export const DESIGN_BIN_MAX_SETTINGS = 40;
-
 export const designBinInput = z
   .object({
     name: z.string().trim().min(1).max(64).describe('The name of the design.'),
     set: z
       .array(designSetting)
-      .max(DESIGN_BIN_MAX_SETTINGS)
+      .max(MAX_SETTING_CHANGES)
       .default([])
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
     toolSet: toolSetInput

@@ -9,6 +9,9 @@ import { CUTOUT_CHANGE_LIMITS, cutoutChange } from './cutoutChanges';
  */
 export const PROPOSE_DESIGN_CHANGES = 'propose_design_changes';
 
+/** The most settings that one call changes. The design_bin tool shares it. */
+export const MAX_SETTING_CHANGES = 40;
+
 export const proposeDesignChangesInput = z
   .object({
     summary: z
@@ -34,7 +37,7 @@ export const proposeDesignChangesInput = z
     set: z
       .array(settingChange)
       .min(1)
-      .max(40)
+      .max(MAX_SETTING_CHANGES)
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
     pockets: z
       .array(cutoutChange)

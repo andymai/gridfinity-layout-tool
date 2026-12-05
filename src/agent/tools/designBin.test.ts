@@ -240,6 +240,14 @@ describe('runDesignBin', () => {
       );
       expect(cleared.isError).toBe(false);
       expect(cleared.data?.toolSet?.pockets).toBe(7);
+
+      const full = [
+        { path: 'base.spacer', value: false },
+        ...Array.from({ length: 39 }, () => ({ path: 'height', value: 4 })),
+      ];
+      const most = await runDesignBin({ ...wrenches, base: spacer.data?.link, set: full }, context);
+      expect(most.isError).toBe(false);
+      expect(most.data?.toolSet?.pockets).toBe(7);
     });
 
     it('takes the most settings that a call holds beside a set', async () => {

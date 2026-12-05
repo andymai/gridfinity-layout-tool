@@ -15,7 +15,7 @@ import {
 import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import { valueAt } from '../changes/settingsPatch';
 import { catalogProblem, toolSetSpecOf } from '../changes/toolSetSpec';
-import { DESIGN_BIN_MAX_SETTINGS } from '../contract/designBin';
+import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
 
@@ -98,12 +98,12 @@ export async function runDesignBin(
     !isSolid(start) &&
     !input.set.some((change) => change.path === 'style' || change.path === 'base.solid');
   // One run checks the solid change after the caller's settings clear what blocks it. A full
-  // set leaves the change no place, so it then runs alone.
+  // set leaves the change no place, so it then runs alone, after them.
   const solid = { path: 'style', value: 'solid' };
-  const fits = input.set.length < DESIGN_BIN_MAX_SETTINGS;
+  const fits = input.set.length < MAX_SETTING_CHANGES;
   const runs = [
-    ...(makeSolid && !fits ? [[solid]] : []),
     ...(makeSolid && fits ? [[solid, ...input.set]] : input.set.length > 0 ? [input.set] : []),
+    ...(makeSolid && !fits ? [[solid]] : []),
   ];
   if (runs.length === 0 && spec === null) {
     return refused('Give one setting or more in set, or a toolSet.');
