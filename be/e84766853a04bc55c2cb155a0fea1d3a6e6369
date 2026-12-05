@@ -1,0 +1,23 @@
+scripts/doc-budget.json
+  s_bc85724adbd064::t_900c94f12de4be 44
+src/features/bin-designer/utils/binDrawing.test.ts
+  s_bc85724adbd064::t_d2ad901bb649d8 4,19-33,67,80-102,104-111,115-118,121
+src/features/bin-designer/utils/binDrawing.ts
+  s_bc85724adbd064::t_a45b5ea26e1abb 3-4,6-7,26-37,73-80,82-86,88-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bee84766853a04bc55c2cb155a0fea1d3a6e6369",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
