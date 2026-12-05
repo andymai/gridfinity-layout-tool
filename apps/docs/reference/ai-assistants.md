@@ -28,7 +28,7 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | `baseplate_setup` | Sets up a baseplate for your drawer or grid and your print bed, and gives a link to it |
 | `bin_size_for`    | Gives the bin size that makers most often use for a label, such as "M3 screws"         |
 | `print_estimate`  | Estimates filament, print time and cost for standard bins                              |
-| `design_bin`      | Designs a custom bin or a tray for a wrench or hex key set, and gives a link to it     |
+| `design_bin`      | Designs a custom bin or a tool tray, and gives a drawing of it and a link to it        |
 | `docs_search`     | Searches these docs for a question about the app                                       |
 | `docs_read`       | Reads one page of these docs                                                           |
 

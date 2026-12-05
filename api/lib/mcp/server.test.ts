@@ -246,6 +246,15 @@ describe('createMcpServer', () => {
       (part) => part.type === 'resource_link'
     );
     expect(link?.uri).toBe(data.link);
+    const drawing = (first.content as { type: string; mimeType?: string; data?: string }[]).find(
+      (part) => part.type === 'image'
+    );
+    expect(drawing?.mimeType).toBe('image/png');
+    expect(
+      Buffer.from(drawing?.data ?? '', 'base64')
+        .subarray(1, 4)
+        .toString()
+    ).toBe('PNG');
 
     const second = await client.callTool({
       name: 'design_bin',

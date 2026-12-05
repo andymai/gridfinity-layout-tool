@@ -13,6 +13,8 @@ import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
+import { binDrawingSvg } from './utils/binDrawing';
+import type { BinDrawing } from './utils/binDrawing';
 import { checkDesignOnBed } from './utils/designChecks';
 import { designRules } from './utils/designRules';
 import { linkedParams } from './utils/linkedParams';
@@ -197,6 +199,12 @@ export function binDesignSizeMm(settings: Settings): {
     depthMm: params.depth * (params.gridUnitMmY ?? params.gridUnitMm),
     heightMm: assembledHeight(params).totalMm,
   };
+}
+
+export type { BinDrawing } from './utils/binDrawing';
+
+export function binDesignDrawing(settings: Settings): BinDrawing {
+  return binDrawingSvg(settings as unknown as BinParams);
 }
 
 /** The designer's checks of a design on a print bed. The pockets of a solid bin are not part of them. */

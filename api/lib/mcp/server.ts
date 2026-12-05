@@ -26,7 +26,7 @@ import type { ToolOutput } from '../agent/index.js';
 import { docsSource } from '../docsAsk/source.js';
 import { registerDocs } from './docs.js';
 import type { DocsLoader } from './docs.js';
-import { planMapPng } from './planImage.js';
+import { planMapPng, svgPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
 
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
@@ -218,7 +218,7 @@ export function createMcpServer(
     {
       title: 'Design a bin',
       description:
-        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, so read it for the other names, or read the bin design JSON Schema resource. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, and a link that opens the whole design in the bin designer as a new design. A finding with the severity problem stops a good print, so change the design. A warning, such as a bin that prints in pieces, is a thing to tell the person.",
+        "Design one custom Gridfinity bin with the bin designer's own rules. Give a name and the settings to change, each as a path and a value. The changes apply to the designer's default bin (2 x 2 grid units, 3 height units, one compartment), or to an earlier design when you give its link as base. Common settings: width and depth in grid units of 42 mm, height in height units of 7 mm, compartments.cols and compartments.rows, label.enabled, scoop.enabled and base.stackingLip. The result lists every setting with its value, so read it for the other names, or read the bin design JSON Schema resource. For a set of combination wrenches or hex keys, give toolSet with the family, the units and the sizes: the bin becomes solid and grows to hold a shaped pocket for each size. The designer refuses a value that it cannot make, and names the setting and the settings beside it. Give the print bed when you know the printer. Returns the size in mm, the settings that moved, the settings with no cutouts, the findings of the designer's checks on the print bed, a drawing of the bin from the top and from the front, and a link that opens the whole design in the bin designer as a new design. The drawing comes from the settings and not from the 3D model, so it leaves out wall features, the lean and the taper of a wall or a divider, a lid, and the shape of the feet and the lip. A finding with the severity problem stops a good print, so change the design. A warning, such as a bin that prints in pieces, is a thing to tell the person.",
       inputSchema: designBinInput,
       outputSchema: designBinData,
       annotations: COMPUTE,
@@ -226,9 +226,14 @@ export function createMcpServer(
     async (input) => {
       const run = await runDesignBin(input, context);
       if (run.isError || run.data === undefined) return refusal(run);
+      const drawing =
+        run.drawing === undefined ? null : await svgPng(run.drawing.svg, run.drawing.width);
       return {
         content: [
           text(run.content),
+          ...(drawing === null
+            ? []
+            : [{ type: 'image' as const, data: drawing, mimeType: 'image/png' }]),
           {
             type: 'resource_link' as const,
             uri: run.data.link,

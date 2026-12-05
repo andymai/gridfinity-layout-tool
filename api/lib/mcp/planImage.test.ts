@@ -45,7 +45,7 @@ describe('planMapPng', () => {
     const bare = await planMapPng({ grid, bins: bins('Pens') });
     expect(bare).not.toBeNull();
     expect(bare).toBe(await planMapPng({ grid, bins: bins('Tape') }));
-    expect(warn).toHaveBeenCalledWith('MCP plan map has no font', {
+    expect(warn).toHaveBeenCalledWith('MCP picture has no font', {
       font: '/no/such/folder/AtkinsonHyperlegible-Regular.ttf',
     });
   });
