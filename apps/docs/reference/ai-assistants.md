@@ -67,7 +67,16 @@ A Free plan can have one custom connector. On a Team or Enterprise plan, an owne
 
 ### Claude Code
 
-Run this command:
+The plugin adds the server and the Agent Skill in one step. Run these two commands in Claude Code:
+
+```text
+/plugin marketplace add andymai/gridfinity-layout-tool-plugin
+/plugin install gridfinity-layout-tool@gridfinity-layout-tool
+```
+
+The plugin is [on GitHub](https://github.com/andymai/gridfinity-layout-tool-plugin).
+
+To add only the server, run this command in a terminal instead:
 
 ```bash
 claude mcp add --transport http gridfinity https://gridfinitylayouttool.com/api/mcp
@@ -92,7 +101,7 @@ The server also gives the Skill to a client that reads skills from an MCP server
 [Download the Agent Skill](/gridfinity-layout-tool-skill.zip) as a ZIP file.
 
 - **Claude apps:** open **Customize**, then **Skills**. Click **+**, then **Create skill**, then **Upload a skill**, and choose the ZIP file. Code execution must be on.
-- **Claude Code:** unzip the file into your skills folder:
+- **Claude Code:** the [plugin](#claude-code) has the Skill. Without the plugin, unzip the file into your skills folder:
 
   ```bash
   unzip gridfinity-layout-tool-skill.zip -d ~/.claude/skills/
