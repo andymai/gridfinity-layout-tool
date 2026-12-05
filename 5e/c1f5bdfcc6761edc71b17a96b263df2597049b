@@ -1,0 +1,25 @@
+src/features/layout-library/hooks/useDrawerLinkImport.test.ts
+  s_bc85724adbd064::t_4473d10dba7ce5 17,138-184
+src/features/layout-library/hooks/useDrawerLinkImport.ts
+  s_bc85724adbd064::t_7c500d6786d3c6 90-92
+src/shared/utils/drawerLink.test.ts
+  s_bc85724adbd064::t_fcb43d40f8957a 12-19,85-222
+src/shared/utils/drawerLink.ts
+  s_bc85724adbd064::t_9106ceb2ca125b 2,19-23,28-33,38-70,87-88,90-109,138,142-181,200-219,247,271-291,316-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5ec1f5bdfcc6761edc71b17a96b263df2597049b",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
