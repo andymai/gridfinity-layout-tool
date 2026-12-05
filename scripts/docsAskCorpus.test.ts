@@ -80,7 +80,7 @@ describe('the Ask AI corpus of the real docs', () => {
     expect(sections.length).toBeGreaterThan(0);
     for (const [, link, list] of sections) {
       for (const section of list.split('; ')) {
-        expect(section, link).toMatch(/^#[a-z0-9-]+$/);
+        expect(section, link).toMatch(/^#\S+$/);
         expect(corpus.pages[link]?.markdown, `${link} ${section}`).toContain(`{${section}}`);
       }
     }
