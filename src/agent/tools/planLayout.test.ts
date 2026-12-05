@@ -92,11 +92,25 @@ describe('runPlanLayout', () => {
       );
       expect(result.data?.bedMm).toEqual({ width: 180, depth: 180 });
       expect(result.data?.printInPieces).toEqual([
-        { label: 'Tray', width: 8, depth: 2, count: 2, largestPiece: { width: 4, depth: 2 } },
-        { label: 'Big', width: 5, depth: 5, count: 1, largestPiece: { width: 4, depth: 4 } },
+        {
+          label: 'Tray',
+          width: 8,
+          depth: 2,
+          count: 2,
+          pieces: 2,
+          pieceSize: { width: 4, depth: 2 },
+        },
+        {
+          label: 'Big',
+          width: 5,
+          depth: 5,
+          count: 1,
+          pieces: 4,
+          pieceSize: { width: 2.5, depth: 2.5 },
+        },
       ]);
       expect(result.content).toContain(
-        'Larger than the 180 x 180 mm print bed: 2 x Tray (8 x 2 units; its largest piece is 4 x 2); Big (5 x 5 units; its largest piece is 4 x 4).'
+        'Larger than the 180 x 180 mm print bed: 2 x Tray (8 x 2 units, in 2 pieces of 4 x 2); Big (5 x 5 units, in 4 pieces of 2.5 x 2.5).'
       );
       expect(result.plan?.link).toContain('#plan=v6.');
     });
@@ -119,6 +133,44 @@ describe('runPlanLayout', () => {
       expect(named.content).toContain('Each bin fits the 220 x 200 mm print bed in one piece.');
       const plain = runPlanLayout(planInput.parse({ drawer, bins: small }), context);
       expect(plain.content).not.toContain('print bed');
+    });
+
+    it('cuts only the side that is longer than the bed', () => {
+      const result = runPlanLayout(
+        planInput.parse({ drawer, bins, bed: { width: 220, depth: 120, unit: 'mm' } }),
+        context
+      );
+      expect(result.data?.printInPieces).toEqual([
+        {
+          label: 'Tray',
+          width: 8,
+          depth: 2,
+          count: 2,
+          pieces: 2,
+          pieceSize: { width: 4, depth: 2 },
+        },
+        {
+          label: 'Big',
+          width: 5,
+          depth: 5,
+          count: 1,
+          pieces: 2,
+          pieceSize: { width: 5, depth: 2.5 },
+        },
+      ]);
+    });
+
+    it('leaves out a bin that names a design, which can keep the bin whole', () => {
+      const result = runPlanLayout(
+        planInput.parse({
+          drawer,
+          bed: { width: 180, unit: 'mm' },
+          bins: [{ label: 'Tray', width: 8, depth: 2, height: 3, design: 'tray' }],
+        }),
+        context
+      );
+      expect(result.data?.printInPieces).toEqual([]);
+      expect(result.content).not.toContain('print bed');
     });
 
     it('agrees with the layout that the link opens', async () => {

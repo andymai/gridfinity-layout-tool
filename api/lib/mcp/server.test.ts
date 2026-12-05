@@ -146,7 +146,7 @@ describe('createMcpServer', () => {
     });
     expect(onBed.structuredContent).toMatchObject({
       bedMm: { width: 180, depth: 180 },
-      printInPieces: [{ label: 'Tray', count: 1, largestPiece: { width: 4, depth: 2 } }],
+      printInPieces: [{ label: 'Tray', count: 1, pieces: 2, pieceSize: { width: 3, depth: 2 } }],
     });
     const offBed = await client.callTool({
       name: 'plan_layout',

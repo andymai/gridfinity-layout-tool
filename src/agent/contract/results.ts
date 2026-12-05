@@ -101,13 +101,17 @@ export const planLayoutData = z.object({
         width: gridUnits,
         depth: gridUnits,
         count: z.number().int().describe('How many placed bins have this label and size.'),
-        largestPiece: z
+        pieces: z
+          .number()
+          .int()
+          .describe('How many equal pieces the print list cuts one bin into.'),
+        pieceSize: z
           .object({ width: gridUnits, depth: gridUnits })
-          .describe('The largest piece that the print list cuts this bin into for the bed.'),
+          .describe('The size of one piece.'),
       })
     )
     .describe(
-      'The placed bins that are larger than the print bed. The print list of the app cuts each one into pieces. Empty when each bin prints in one piece.'
+      'The placed bins that are larger than bedMm, which is the 256 mm default when the call names no bed. The print list of the app cuts each one into equal pieces. A bin that names a design is not in this list, because its design can keep it whole. Empty when each bin prints in one piece.'
     ),
   link: z.string().describe('Opens the plan in the layout editor.'),
 });
