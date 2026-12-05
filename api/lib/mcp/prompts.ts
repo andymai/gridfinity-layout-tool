@@ -69,8 +69,8 @@ export function registerPrompts(server: McpServer): void {
           `Split a Gridfinity baseplate for my print bed. The grid of the baseplate, or the size of the drawer, is ${grid}. The bed is ${bed}.`,
           'Use the Gridfinity Layout Tool tools:',
           '1. When that is a drawer size in mm or inches and not a grid in units, call drawer_fit first for the grid.',
-          '2. Call split_plan with the grid and the bed.',
-          '3. When I want padding, magnets or connectors, or a link that opens the plate in the app, call baseplate_setup with the drawer or the grid, the bed and the settings.',
+          '2. For the default plate, call split_plan with the grid and the bed.',
+          '3. When I want padding, magnets or connectors, or a link that opens the plate in the app, call baseplate_setup in its place, with the drawer or the grid, the bed and the settings. It gives the split too.',
           'Then tell me the pieces, how many bed loads they take, and where the docs explain how the pieces join (docs_search).',
         ].join('\n')
       )

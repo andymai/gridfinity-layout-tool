@@ -1,7 +1,8 @@
 import type { BaseplateTiling } from '@/features/baseplate/domain';
 import type { SplitPlanData } from '@/agent/contract';
 
-const round = (value: number): number => Math.round(value * 10) / 10;
+// To 0.01 mm: an overhang under a tenth is still an overhang.
+const round = (value: number): number => Math.round(value * 100) / 100;
 const size = (w: number, d: number): string => `${w} x ${d}`;
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
@@ -10,8 +11,10 @@ export type SplitOutcome = Pick<
   'outcome' | 'pieces' | 'columns' | 'rows' | 'bedLoads' | 'overBed'
 >;
 
-/** A split of a plate as a tool gives it: the facts for code, and the same facts as sentences. */
-export function splitOutcome(tiling: BaseplateTiling): {
+export function splitOutcome(
+  tiling: BaseplateTiling,
+  custom = false
+): {
   readonly data: SplitOutcome;
   readonly lines: readonly string[];
 } {
@@ -44,7 +47,11 @@ export function splitOutcome(tiling: BaseplateTiling): {
       .join('; ');
     return {
       data: { ...data, outcome: 'no-fit' },
-      lines: [`The baseplate generator found no split that fits this bed: ${over}.`],
+      lines: [
+        custom
+          ? `The custom split in splitOverride has pieces that do not fit this bed: ${over}. Change it, or set it to null for the split of the generator.`
+          : `The baseplate generator found no split that fits this bed: ${over}.`,
+      ],
     };
   }
   if (!tiling.isSplit) {

@@ -46,19 +46,20 @@ function specOf(input: BaseplateSetupInput): DrawerLinkSpec | string {
   }
   const name = input.name ?? DEFAULT_NAME;
   const bed = input.bed;
+  // The link names the bed in each case, so the app splits for the bed of this answer.
   const bedMm =
     bed === undefined
-      ? undefined
+      ? { width: CONSTRAINTS.PRINT_BED_MM_DEFAULT, depth: CONSTRAINTS.PRINT_BED_MM_DEFAULT }
       : {
           width: round(bed.width * MM_PER[bed.unit]),
           depth: round((bed.depth ?? bed.width) * MM_PER[bed.unit]),
         };
   const onBed = (value: number): boolean =>
     value >= CONSTRAINTS.PRINT_BED_MM_MIN && value <= CONSTRAINTS.PRINT_BED_MM_MAX;
-  if (bedMm !== undefined && (!onBed(bedMm.width) || !onBed(bedMm.depth))) {
+  if (!onBed(bedMm.width) || !onBed(bedMm.depth)) {
     return `A print bed must be from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm on each side.`;
   }
-  const extras = { name, ...(bedMm === undefined ? {} : { bedMm }) };
+  const extras = { name, bedMm };
   if (input.grid !== undefined) {
     const { width, depth } = input.grid;
     return { widthMm: width * 42, depthMm: depth * 42, grid: { width, depth }, ...extras };
@@ -97,10 +98,21 @@ export function runBaseplateSetup(
   let params = before;
   let changes: BaseplateSetupData['changes'] = [];
   if (input.set.length > 0) {
+    // The link puts the side of a half unit on the drawer, so a custom split is checked on that side.
+    const side = (path: string): 'start' | 'end' | undefined => {
+      const value = input.set.findLast((change) => change.path === path)?.value;
+      return value === 'start' || value === 'end' ? value : undefined;
+    };
+    const edgeX = side('fractionalEdgeX');
+    const edgeY = side('fractionalEdgeY');
     const prepared = prepareBaseplateChanges(
       before,
       { summary: name, set: input.set },
-      fitted.value.drawer
+      {
+        ...fitted.value.drawer,
+        ...(edgeX ? { fractionalEdgeX: edgeX } : {}),
+        ...(edgeY ? { fractionalEdgeY: edgeY } : {}),
+      }
     );
     if (prepared.kind === 'refused') {
       const { data } = prepared;
@@ -134,7 +146,7 @@ export function runBaseplateSetup(
     width: layout.printBedSize,
     depth: layout.printBedDepth ?? layout.printBedSize,
   };
-  const split = splitOutcome(splitLayoutBaseplate(layout));
+  const split = splitOutcome(splitLayoutBaseplate(layout), params.splitOverride !== undefined);
   const plateMm = {
     width: round(footprint.plateMm.widthMm),
     depth: round(footprint.plateMm.depthMm),
@@ -156,7 +168,9 @@ export function runBaseplateSetup(
       measured ? ` in a ${size(measured.width, measured.depth)} mm drawer` : ''
     }. The whole plate is ${size(plateMm.width, plateMm.depth)} mm, for a ${size(bedMm.width, bedMm.depth)} mm bed.`,
     ...(overDrawerMm > 0
-      ? [`The plate is ${overDrawerMm} mm larger than the drawer. Make the padding smaller.`]
+      ? [
+          `The plate is ${overDrawerMm} mm larger than the drawer. Make the padding smaller${params.syncWithLayout === false ? ', or the plate size in baseplateWidth and baseplateDepth' : ''}.`,
+        ]
       : []),
     ...split.lines,
     changes.length === 0

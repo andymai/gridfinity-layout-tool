@@ -12,13 +12,18 @@ const drawer = { width: 414, depth: 318, unit: 'mm' as const };
 const run = (input: unknown) => runBaseplateSetup(baseplateSetupInput.parse(input), context);
 
 /** The layout that the app makes from the link of a result, on a new layout of its own. */
-function opened(link: string) {
+function opened(link: string, settings = DEFAULT_SETTINGS) {
   const spec = parseDrawerLink(new URL(link).search);
   if (spec === null) throw new Error('The link holds no drawer.');
-  return expectOk(
-    buildDrawerLinkLayout(createLayoutWithSettings(DEFAULT_SETTINGS), expectOk(spec), 'X')
-  );
+  return expectOk(buildDrawerLinkLayout(createLayoutWithSettings(settings), expectOk(spec), 'X'));
 }
+
+const piecesOf = (layout: Parameters<typeof splitLayoutBaseplate>[0]) =>
+  splitLayoutBaseplate(layout).pieces.map(({ label, widthUnits, depthUnits }) => ({
+    label,
+    widthUnits,
+    depthUnits,
+  }));
 
 describe('runBaseplateSetup', () => {
   it('fits the grid to a measured drawer and pads the plate to fill it', () => {
@@ -36,7 +41,9 @@ describe('runBaseplateSetup', () => {
       changes: [],
     });
     expect(data.settings).toMatchObject({ paddingLeft: 18, paddingRight: 18, paddingFront: 12 });
-    expect(data.link).toBe('https://example.test/baseplate?drawer=414x318&name=Baseplate+setup');
+    expect(data.link).toBe(
+      'https://example.test/baseplate?drawer=414x318&name=Baseplate+setup&bed=256x256'
+    );
     expect(output.content).toContain('a 9 x 7 unit grid (378 x 294 mm) in a 414 x 318 mm drawer');
     expect(output.content).toContain(data.link);
   });
@@ -90,13 +97,65 @@ describe('runBaseplateSetup', () => {
     expect(pieces).toEqual(data.pieces);
   });
 
+  it('opens as the answer for a reader with another default pitch and print bed', () => {
+    const own = { ...DEFAULT_SETTINGS, defaultGridUnitMm: 40, defaultPrintBedSize: 180 };
+    for (const input of [{ drawer }, { grid: { width: 9, depth: 7 } }]) {
+      const data = baseplateSetupData.strict().parse(run(input).data);
+      const layout = opened(data.link, own);
+      expect(layout.gridUnitMm).toBe(42);
+      expect(layout.drawer).toMatchObject(data.grid);
+      expect(layout.printBedSize).toBe(256);
+      expect(layout.baseplateParams).toMatchObject(data.settings);
+      expect(piecesOf(layout)).toEqual(data.pieces);
+    }
+  });
+
+  it('checks a custom split on the side that the call gives the half unit', () => {
+    const grid = { width: 6.5, depth: 4 };
+    const cut = { path: 'splitOverride', value: { cols: [0.5, 3, 3], rows: [4] } };
+    const atStart = run({ grid, set: [{ path: 'fractionalEdgeX', value: 'start' }, cut] });
+    expect(atStart.isError).toBe(false);
+    expect(atStart.data?.pieces.map((piece) => piece.widthUnits)).toEqual([0.5, 3, 3]);
+    expect(piecesOf(opened(atStart.data?.link ?? ''))).toEqual(atStart.data?.pieces);
+    expect(run({ grid, set: [cut] }).isError).toBe(true);
+  });
+
+  it('says that a custom split is the cause when its pieces do not fit the bed', () => {
+    const output = run({
+      grid: { width: 8, depth: 4 },
+      set: [{ path: 'splitOverride', value: { cols: [8], rows: [4] } }],
+    });
+    expect(output.data?.outcome).toBe('no-fit');
+    expect(output.content).toContain(
+      'The custom split in splitOverride has pieces that do not fit'
+    );
+    expect(run({ grid: { width: 8, depth: 4 } }).data?.outcome).toBe('split');
+  });
+
+  it('names the plate size when a plate apart from its drawer is too large', () => {
+    const output = run({
+      drawer: { width: 300, depth: 200, unit: 'mm' },
+      set: [
+        { path: 'syncWithLayout', value: false },
+        { path: 'baseplateWidth', value: 9 },
+        { path: 'baseplateDepth', value: 4 },
+      ],
+    });
+    expect(output.isError).toBe(false);
+    expect(output.data?.grid).toEqual({ width: 9, depth: 4 });
+    expect(output.data?.overDrawerMm).toBeGreaterThan(0);
+    expect(output.content).toContain('or the plate size in baseplateWidth and baseplateDepth');
+  });
+
   it('takes a grid with no measurement, in half units too', () => {
     const output = run({ grid: { width: 6.5, depth: 4 } });
     const data = baseplateSetupData.strict().parse(output.data);
     expect(data.grid).toEqual({ width: 6.5, depth: 4 });
     expect(data.drawerMm).toBeUndefined();
     expect(data.plateMm).toEqual({ width: 273, depth: 168 });
-    expect(data.link).toBe('https://example.test/baseplate?grid=6.5x4&name=Baseplate+setup');
+    expect(data.link).toBe(
+      'https://example.test/baseplate?grid=6.5x4&name=Baseplate+setup&bed=256x256'
+    );
     expect(opened(data.link).drawer.measuredMm).toBeUndefined();
   });
 

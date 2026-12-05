@@ -3,7 +3,6 @@ import { CONSTRAINTS } from '@/core/constants';
 import { settingChange } from './baseplateChanges';
 import { splitPlanData } from './results';
 
-/** The most settings that one baseplate_setup call changes. */
 export const BASEPLATE_SETUP_MAX_SETTINGS = 30;
 
 const halfStep = (value: number): boolean => Number.isInteger(value * 2);
@@ -28,7 +27,7 @@ export const baseplateSetupInput = z
       .strict()
       .optional()
       .describe(
-        'The inside size of the drawer, as measured. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.'
+        `The inside size of the drawer, as measured, from ${CONSTRAINTS.MEASURED_MM_MIN} to ${CONSTRAINTS.MEASURED_MM_MAX} mm on each side. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.`
       ),
     grid: z
       .object({ width: gridSize, depth: gridSize })
@@ -40,14 +39,14 @@ export const baseplateSetupInput = z
       .strict()
       .optional()
       .describe(
-        `The print bed. Without a depth, the bed is square. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given.`
+        `The print bed, from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm on each side. Without a depth, the bed is square. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given.`
       ),
     set: z
       .array(settingChange)
       .max(BASEPLATE_SETUP_MAX_SETTINGS)
       .default([])
       .describe(
-        'The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it.'
+        'The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it. A null value is refused for a setting that the result lists: give such a setting a value in its place.'
       ),
   })
   .strict();

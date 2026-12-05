@@ -770,7 +770,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "properties": {
         "bed": {
           "additionalProperties": false,
-          "description": "The print bed. Without a depth, the bed is square. 256 mm square when not given.",
+          "description": "The print bed, from 42 to 3000 mm on each side. Without a depth, the bed is square. 256 mm square when not given.",
           "properties": {
             "depth": {
               "exclusiveMinimum": 0,
@@ -797,7 +797,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "drawer": {
           "additionalProperties": false,
-          "description": "The inside size of the drawer, as measured. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.",
+          "description": "The inside size of the drawer, as measured, from 1 to 5000 mm on each side. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.",
           "properties": {
             "depth": {
               "exclusiveMinimum": 0,
@@ -852,7 +852,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "set": {
           "default": [],
-          "description": "The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it.",
+          "description": "The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it. A null value is refused for a setting that the result lists: give such a setting a value in its place.",
           "items": {
             "additionalProperties": false,
             "properties": {
