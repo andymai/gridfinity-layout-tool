@@ -106,6 +106,7 @@ const mockRedis = {
   }),
   hgetall: vi.fn(async (k: string) => Object.fromEntries(redisHashes.get(k) ?? new Map())),
   zcard: vi.fn(async (k: string) => redisZsets.get(k)?.size ?? 0),
+  zrange: vi.fn(async (k: string) => [...(redisZsets.get(k)?.keys() ?? [])]),
   // The print purge routes its writes through the store helpers, which
   // pipeline. Applying each queued command against the same maps keeps the
   // fake's end-state honest instead of silently no-oping.
@@ -291,7 +292,7 @@ afterEach(() => {
 
 describe('DELETE /api/sync/account', () => {
   it('ends each connected assistant of the account', async () => {
-    setSet('users:user-1:oauth-grants', ['grant-a', 'grant-b']);
+    setZset('users:user-1:oauth-grants', { 'grant-a': 1, 'grant-b': 2 });
     redisStore.set('oauth:grant:grant-a', '{}');
     redisStore.set('oauth:grant:grant-b', '{}');
     redisStore.set('oauth:grant:grant-of-another', '{}');
@@ -303,7 +304,7 @@ describe('DELETE /api/sync/account', () => {
     expect(res._status).toBe(204);
     expect(redisStore.has('oauth:grant:grant-a')).toBe(false);
     expect(redisStore.has('oauth:grant:grant-b')).toBe(false);
-    expect(redisSets.has('users:user-1:oauth-grants')).toBe(false);
+    expect(redisZsets.has('users:user-1:oauth-grants')).toBe(false);
     expect(redisStore.has('oauth:grant:grant-of-another')).toBe(true);
   });
 

@@ -118,32 +118,33 @@ export function sessionKey(token: string): string {
   return `session:${token}`;
 }
 
-/** An OAuth authorization code, by the hash of the code. It works one time. */
 export function oauthCodeKey(hash: string): string {
   return `oauth:code:${hash}`;
 }
 
-/** An OAuth access token, by the hash of the token. */
 export function oauthAccessKey(hash: string): string {
   return `oauth:access:${hash}`;
 }
 
-/** An OAuth refresh token, by the hash of the token. It works one time. */
 export function oauthRefreshKey(hash: string): string {
   return `oauth:refresh:${hash}`;
 }
 
-/** The grant that a used code or a used refresh token belonged to, so that a second use revokes it. */
+/** The record of a code or a refresh token after its one use, so that a second use ends its grant. */
 export function oauthUsedKey(hash: string): string {
   return `oauth:used:${hash}`;
 }
 
-/** One connected assistant: the client, the scopes and the account. */
 export function oauthGrantKey(grantId: string): string {
   return `oauth:grant:${grantId}`;
 }
 
-/** The ids of an account's grants. */
+/** Stops a grant that a replay ended from coming into being after the replay. */
+export function oauthDeadGrantKey(grantId: string): string {
+  return `oauth:dead:${grantId}`;
+}
+
+/** A sorted set of an account's grant ids, by the time of each grant. */
 export function userOauthGrantsKey(userId: string): string {
   return `users:${userId}:oauth-grants`;
 }

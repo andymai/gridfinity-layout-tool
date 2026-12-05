@@ -3,10 +3,12 @@ import type { Redis } from 'ioredis';
 import {
   oauthAccessKey,
   oauthCodeKey,
+  oauthDeadGrantKey,
   oauthGrantKey,
   oauthRefreshKey,
   oauthUsedKey,
   userOauthGrantsKey,
+  userProfileKey,
 } from '../redisKeys.js';
 
 export const OAUTH_SCOPES = ['library:read', 'library:write'] as const;
@@ -15,15 +17,7 @@ export type OAuthScope = (typeof OAUTH_SCOPES)[number];
 export const CODE_TTL_SECONDS = 60;
 export const ACCESS_TTL_SECONDS = 60 * 60;
 export const REFRESH_TTL_SECONDS = 90 * 24 * 60 * 60;
-// A second use can come after the first token expired, so the mark outlives the code.
-const USED_CODE_TTL_SECONDS = 10 * 60;
 export const GRANTS_PER_ACCOUNT_MAX = 20;
-
-/** The Redis commands that the store uses. */
-export type OAuthRedis = Pick<
-  Redis,
-  'get' | 'set' | 'getdel' | 'del' | 'sadd' | 'srem' | 'smembers' | 'expire'
->;
 
 export interface OAuthGrant {
   readonly id: string;
@@ -55,6 +49,7 @@ export interface TokenSet {
 }
 
 export type OAuthErrorCode = 'invalid_grant' | 'invalid_scope' | 'invalid_target';
+// `api/` cannot import from `src/`, so this is not the app's `Result` type.
 export type TokenResult =
   | { readonly ok: true; readonly tokens: TokenSet }
   | { readonly ok: false; readonly error: OAuthErrorCode };
@@ -71,7 +66,63 @@ interface StoredCode extends AuthorizationRequest {
 }
 interface StoredToken {
   readonly grantId: string;
+  readonly userId: string;
   readonly scopes: readonly OAuthScope[];
+}
+
+// The read, the delete and the replay mark are one step. With a gap between them, a second
+// request in the gap would find no secret and no mark, and the first one would keep its grant.
+const CONSUME_LUA = `
+local record = redis.call('GET', KEYS[1])
+if not record then return false end
+redis.call('SET', KEYS[2], record, 'EX', ARGV[1])
+redis.call('DEL', KEYS[1])
+return record
+`;
+
+// One step makes the grant, so that these hold with requests that overlap:
+// a deleted account gets no grant, a grant that a replay ended does not come into being,
+// and an account does not go over its limit. Returns the ids that went over the limit.
+const CREATE_GRANT_LUA = `
+if redis.call('EXISTS', KEYS[3]) == 0 or redis.call('EXISTS', KEYS[4]) == 1 then return false end
+redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[4])
+redis.call('ZADD', KEYS[2], ARGV[3], ARGV[2])
+redis.call('EXPIRE', KEYS[2], ARGV[4])
+local over = redis.call('ZCARD', KEYS[2]) - tonumber(ARGV[5])
+if over <= 0 then return {} end
+local oldest = redis.call('ZRANGE', KEYS[2], 0, over - 1)
+redis.call('ZREM', KEYS[2], unpack(oldest))
+return oldest
+`;
+
+interface OAuthCommands extends Redis {
+  oauthConsume(key: string, usedKey: string, usedTtlSeconds: number): Promise<string | null>;
+  oauthCreateGrant(
+    grantKey: string,
+    indexKey: string,
+    profileKey: string,
+    deadKey: string,
+    grant: string,
+    grantId: string,
+    createdAt: number,
+    ttlSeconds: number,
+    max: number
+  ): Promise<string[] | null>;
+}
+
+function commands(redis: Redis): OAuthCommands {
+  const client = redis as OAuthCommands;
+  if (typeof client.oauthConsume !== 'function') {
+    client.defineCommand('oauthConsume', { numberOfKeys: 2, lua: CONSUME_LUA });
+    client.defineCommand('oauthCreateGrant', { numberOfKeys: 4, lua: CREATE_GRANT_LUA });
+  }
+  return client;
+}
+
+async function run(pipeline: ReturnType<Redis['pipeline']>): Promise<void> {
+  const results = await pipeline.exec();
+  if (results === null) throw new Error('OAuth store: the Redis connection was lost');
+  for (const [error] of results) if (error) throw error;
 }
 
 const refused = (error: OAuthErrorCode): TokenResult => ({ ok: false, error });
@@ -107,7 +158,7 @@ export function verifyPkce(verifier: string, challenge: string): boolean {
 
 /** A code for the client to exchange. It works one time, for 60 seconds. */
 export async function createAuthorizationCode(
-  redis: OAuthRedis,
+  redis: Redis,
   request: AuthorizationRequest
 ): Promise<string> {
   const code = secret('');
@@ -116,69 +167,68 @@ export async function createAuthorizationCode(
   return code;
 }
 
-async function issueTokens(
-  redis: OAuthRedis,
-  grantId: string,
-  scopes: readonly OAuthScope[]
-): Promise<TokenSet> {
+async function issueTokens(redis: Redis, token: StoredToken): Promise<TokenSet> {
   const accessToken = secret('gflt_at_');
   const refreshToken = secret('gflt_rt_');
-  const stored: StoredToken = { grantId, scopes };
-  await redis.set(
-    oauthAccessKey(hashSecret(accessToken)),
-    JSON.stringify(stored),
-    'EX',
-    ACCESS_TTL_SECONDS
+  const stored = JSON.stringify(token);
+  await run(
+    redis
+      .pipeline()
+      .set(oauthAccessKey(hashSecret(accessToken)), stored, 'EX', ACCESS_TTL_SECONDS)
+      .set(oauthRefreshKey(hashSecret(refreshToken)), stored, 'EX', REFRESH_TTL_SECONDS)
   );
-  await redis.set(
-    oauthRefreshKey(hashSecret(refreshToken)),
-    JSON.stringify(stored),
-    'EX',
-    REFRESH_TTL_SECONDS
-  );
-  return { accessToken, refreshToken, expiresIn: ACCESS_TTL_SECONDS, scopes };
+  return { accessToken, refreshToken, expiresIn: ACCESS_TTL_SECONDS, scopes: token.scopes };
 }
 
-async function readGrant(redis: OAuthRedis, grantId: string): Promise<OAuthGrant | null> {
+async function readGrant(redis: Redis, grantId: string): Promise<OAuthGrant | null> {
   return parse(await redis.get(oauthGrantKey(grantId))) as OAuthGrant | null;
 }
 
 /** The account's grants, oldest first. It drops the ids of grants that expired. */
-export async function listGrants(redis: OAuthRedis, userId: string): Promise<OAuthGrant[]> {
+export async function listGrants(redis: Redis, userId: string): Promise<OAuthGrant[]> {
+  const ids = await redis.zrange(userOauthGrantsKey(userId), 0, -1);
+  if (ids.length === 0) return [];
+  const records = await redis.mget(...ids.map(oauthGrantKey));
   const grants: OAuthGrant[] = [];
-  for (const id of await redis.smembers(userOauthGrantsKey(userId))) {
-    const grant = await readGrant(redis, id);
-    if (grant === null) await redis.srem(userOauthGrantsKey(userId), id);
+  const gone: string[] = [];
+  records.forEach((record, index) => {
+    const grant = parse(record) as OAuthGrant | null;
+    if (grant === null) gone.push(ids[index]);
     else grants.push(grant);
-  }
-  return grants.sort((a, b) => a.createdAt - b.createdAt);
+  });
+  if (gone.length > 0) await redis.zrem(userOauthGrantsKey(userId), ...gone);
+  return grants;
 }
 
 /** Ends a grant. Each of its tokens stops at once, because a token is good only while its grant is. */
-export async function revokeGrant(
-  redis: OAuthRedis,
-  userId: string,
-  grantId: string
-): Promise<boolean> {
+export async function revokeGrant(redis: Redis, userId: string, grantId: string): Promise<boolean> {
   const grant = await readGrant(redis, grantId);
   if (grant?.userId !== userId) return false;
-  await redis.del(oauthGrantKey(grantId));
-  await redis.srem(userOauthGrantsKey(userId), grantId);
+  await run(redis.pipeline().del(oauthGrantKey(grantId)).zrem(userOauthGrantsKey(userId), grantId));
   return true;
 }
 
-export async function revokeAllGrants(redis: OAuthRedis, userId: string): Promise<void> {
-  for (const id of await redis.smembers(userOauthGrantsKey(userId))) {
-    await redis.del(oauthGrantKey(id));
-  }
-  await redis.del(userOauthGrantsKey(userId));
+/**
+ * Ends every grant of an account. Call it after the account's profile is gone: from then on
+ * no code of the account makes a grant, so none comes into being behind this.
+ */
+export async function revokeAllGrants(redis: Redis, userId: string): Promise<void> {
+  const ids = await redis.zrange(userOauthGrantsKey(userId), 0, -1);
+  await redis.del(userOauthGrantsKey(userId), ...ids.map(oauthGrantKey));
 }
 
-async function revokeUsed(redis: OAuthRedis, hash: string): Promise<void> {
-  const grantId = await redis.get(oauthUsedKey(hash));
-  if (grantId === null) return;
-  const grant = await readGrant(redis, grantId);
-  if (grant !== null) await revokeGrant(redis, grant.userId, grantId);
+// A secret came a second time, so one of its two holders stole it. The dead mark goes in
+// first: the grant of a code can still be on its way, and the mark stops it.
+async function endGrantOfReplay(redis: Redis, hash: string): Promise<void> {
+  const used = parse(await redis.get(oauthUsedKey(hash))) as StoredToken | null;
+  if (used === null) return;
+  await run(
+    redis
+      .pipeline()
+      .set(oauthDeadGrantKey(used.grantId), '1', 'EX', ACCESS_TTL_SECONDS)
+      .del(oauthGrantKey(used.grantId))
+      .zrem(userOauthGrantsKey(used.userId), used.grantId)
+  );
 }
 
 export interface CodeExchange {
@@ -193,16 +243,15 @@ export interface CodeExchange {
 
 /**
  * Exchanges a code for the first tokens of a new grant. A code that comes a second time ends
- * the grant that its first use made, because one of the two parties stole it.
+ * the grant that its first use made.
  */
-export async function exchangeCode(
-  redis: OAuthRedis,
-  exchange: CodeExchange
-): Promise<TokenResult> {
+export async function exchangeCode(redis: Redis, exchange: CodeExchange): Promise<TokenResult> {
   const hash = hashSecret(exchange.code);
-  const stored = parse(await redis.getdel(oauthCodeKey(hash))) as StoredCode | null;
+  const stored = parse(
+    await commands(redis).oauthConsume(oauthCodeKey(hash), oauthUsedKey(hash), REFRESH_TTL_SECONDS)
+  ) as StoredCode | null;
   if (stored === null) {
-    await revokeUsed(redis, hash);
+    await endGrantOfReplay(redis, hash);
     return refused('invalid_grant');
   }
   if (
@@ -215,10 +264,6 @@ export async function exchangeCode(
   if (exchange.resource !== undefined && exchange.resource !== stored.resource) {
     return refused('invalid_target');
   }
-  const current = await listGrants(redis, stored.userId);
-  for (const old of current.slice(0, Math.max(0, current.length + 1 - GRANTS_PER_ACCOUNT_MAX))) {
-    await revokeGrant(redis, stored.userId, old.id);
-  }
   const grant: OAuthGrant = {
     id: stored.grantId,
     userId: stored.userId,
@@ -228,16 +273,31 @@ export async function exchangeCode(
     resource: stored.resource,
     createdAt: exchange.now ?? Date.now(),
   };
-  await redis.set(oauthGrantKey(grant.id), JSON.stringify(grant), 'EX', REFRESH_TTL_SECONDS);
-  await redis.sadd(userOauthGrantsKey(grant.userId), grant.id);
-  await redis.set(oauthUsedKey(hash), grant.id, 'EX', USED_CODE_TTL_SECONDS);
-  return { ok: true, tokens: await issueTokens(redis, grant.id, grant.scopes) };
+  const overLimit = await commands(redis).oauthCreateGrant(
+    oauthGrantKey(grant.id),
+    userOauthGrantsKey(grant.userId),
+    userProfileKey(grant.userId),
+    oauthDeadGrantKey(grant.id),
+    JSON.stringify(grant),
+    grant.id,
+    grant.createdAt,
+    REFRESH_TTL_SECONDS,
+    GRANTS_PER_ACCOUNT_MAX
+  );
+  if (overLimit === null) return refused('invalid_grant');
+  if (overLimit.length > 0) await redis.del(...overLimit.map(oauthGrantKey));
+  const tokens = await issueTokens(redis, {
+    grantId: grant.id,
+    userId: grant.userId,
+    scopes: grant.scopes,
+  });
+  return { ok: true, tokens };
 }
 
 export interface TokenRefresh {
   readonly refreshToken: string;
   readonly clientId: string;
-  /** Fewer scopes than the grant has, when the client asks. */
+  /** Fewer scopes than the token has, when the client asks. */
   readonly scopes?: readonly OAuthScope[];
 }
 
@@ -245,14 +305,12 @@ export interface TokenRefresh {
  * Exchanges a refresh token for new tokens. Each refresh token works one time. One that comes
  * a second time ends its grant.
  */
-export async function refreshTokens(
-  redis: OAuthRedis,
-  refresh: TokenRefresh
-): Promise<TokenResult> {
+export async function refreshTokens(redis: Redis, refresh: TokenRefresh): Promise<TokenResult> {
   const hash = hashSecret(refresh.refreshToken);
-  const stored = parse(await redis.get(oauthRefreshKey(hash))) as StoredToken | null;
+  const key = oauthRefreshKey(hash);
+  const stored = parse(await redis.get(key)) as StoredToken | null;
   if (stored === null) {
-    await revokeUsed(redis, hash);
+    await endGrantOfReplay(redis, hash);
     return refused('invalid_grant');
   }
   const grant = await readGrant(redis, stored.grantId);
@@ -261,18 +319,24 @@ export async function refreshTokens(
   const scopes = refresh.scopes ?? stored.scopes;
   if (scopes.some((scope) => !stored.scopes.includes(scope))) return refused('invalid_scope');
   // Only one of two requests with the same token gets it here. The other one is a second use.
-  if ((await redis.getdel(oauthRefreshKey(hash))) === null) {
-    await revokeGrant(redis, grant.userId, grant.id);
+  const mine = await commands(redis).oauthConsume(key, oauthUsedKey(hash), REFRESH_TTL_SECONDS);
+  if (mine === null) {
+    await endGrantOfReplay(redis, hash);
     return refused('invalid_grant');
   }
-  await redis.set(oauthUsedKey(hash), grant.id, 'EX', REFRESH_TTL_SECONDS);
-  await redis.expire(oauthGrantKey(grant.id), REFRESH_TTL_SECONDS);
-  return { ok: true, tokens: await issueTokens(redis, grant.id, scopes) };
+  await run(
+    redis
+      .pipeline()
+      .expire(oauthGrantKey(grant.id), REFRESH_TTL_SECONDS)
+      .expire(userOauthGrantsKey(grant.userId), REFRESH_TTL_SECONDS)
+  );
+  const tokens = await issueTokens(redis, { grantId: grant.id, userId: grant.userId, scopes });
+  return { ok: true, tokens };
 }
 
 /** The account and the scopes behind an access token for `resource`, or null. */
 export async function readAccessToken(
-  redis: OAuthRedis,
+  redis: Redis,
   accessToken: string,
   resource: string
 ): Promise<AccessRecord | null> {
