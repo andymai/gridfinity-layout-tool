@@ -76,8 +76,16 @@ const allSources = [
   ...headerEntries.map((h) => h.source),
 ];
 
-// The API has no counterpart in the image, so its CORS headers have none either.
-const UNMIRRORED = new Set(['/api/mcp', '/api/((?!mcp$).*)']);
+// The API has no counterpart in the image, so its CORS headers and its rewrites have none either.
+const UNMIRRORED = new Set([
+  '/api/mcp',
+  '/api/((?!mcp$|oauth/(?:token|metadata)$).*)',
+  '/api/oauth/(token|metadata)',
+  '/.well-known/oauth-(.*)',
+  '/.well-known/oauth-protected-resource',
+  '/.well-known/oauth-protected-resource/api/mcp/account',
+  '/.well-known/oauth-authorization-server',
+]);
 
 /** The nginx regex of a `location ~ "..."` line, or the exact literal as an anchored regex. */
 function locationRegex(line: string): RegExp {

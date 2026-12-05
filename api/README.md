@@ -103,6 +103,10 @@ A public MCP server for outside agents, on stateless Streamable HTTP with the of
 
 Off unless `MCP_SERVER_ENABLED=true`. Hosted clients share IP addresses, so the `mcp.call` limit per IP is loose. `mcp:calls:{day}` counts every request against `MCP_DAILY_CALL_CAP`, and production refuses when Redis is missing or fails. Until `EVENT_CEILING` requests in a day, each tool call sends one `mcp_tool_called` event to PostHog with the tool, the outcome, the time and the client's User-Agent product token.
 
+## OAuth for assistants (`oauth/`, `lib/oauth/`)
+
+Our own OAuth 2.1 server gives an assistant a token for a maker's account. Off unless `MCP_ACCOUNT_ACCESS_ENABLED=true`: each endpoint then returns 503. `oauth/metadata.ts` serves the two discovery documents, and `vercel.json` rewrites the `/.well-known/` paths to it. `oauth/token.ts` exchanges a code with its PKCE verifier, or a refresh token, under the `oauth.token` limit. `lib/oauth/store.ts` holds the rules: Redis keeps only hashes under `oauth:*`, a code or a refresh token works one time, and a second use ends the grant.
+
 ## GPU trace token (`trace-token.ts`, `lib/traceToken.ts`)
 
 `GET /api/trace-token` returns `{ enabled }`, so the app shows the Labs card and asks before an upload only while tracing is on. `POST` returns a 5-minute token and the trace service's `/trace` URL, so the photo goes straight there, not through Vercel. Off unless `TRACE_SERVER_ENABLED=true` with `TRACE_SERVER_URL` and `TRACE_TOKEN_SECRET`; on any refusal the client traces on the device. Limits: 30 tokens an hour per IP (`trace.token`), and `TRACE_DAILY_CAP` (2,000) a day via `lib/dailyCount.ts`, closed in production without Redis. The service host needs the same `TRACE_TOKEN_SECRET`, and `TRACE_ALLOWED_ORIGINS` set to the app's origin, or the browser's CORS preflight fails (`services/trace/README.md`). `services/trace/trace_service/tokens.py` checks the same format; a shared literal in both tests keeps them in step.

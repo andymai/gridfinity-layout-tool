@@ -91,7 +91,41 @@
       ]
     },
     {
-      "source": "/api/((?!mcp$).*)",
+      "source": "/.well-known/oauth-(.*)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Mcp-Protocol-Version"
+        }
+      ]
+    },
+    {
+      "source": "/api/oauth/(token|metadata)",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "GET, POST, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Mcp-Protocol-Version"
+        }
+      ]
+    },
+    {
+      "source": "/api/((?!mcp$|oauth/(?:token|metadata)$).*)",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -570,6 +604,18 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/.well-known/oauth-protected-resource",
+      "destination": "/api/oauth/metadata?doc=resource"
+    },
+    {
+      "source": "/.well-known/oauth-protected-resource/api/mcp/account",
+      "destination": "/api/oauth/metadata?doc=resource"
+    },
+    {
+      "source": "/.well-known/oauth-authorization-server",
+      "destination": "/api/oauth/metadata?doc=server"
+    },
     {
       "source": "/:slug(what-is-gridfinity|guide|privacy|terms|gridfinity-generator|gridfinity-bin-generator|gridfinity-baseplate-generator|gridfinity-calculator|gridfinity-label-maker|gridfinity-sizes|gridfinity-tool-drawer|gridfinity-kitchen-drawer|gridfinity-software|gridfinity-cutout-generator|gridfinity-drawers|gridfinity-ikea-alex|gridfinity-milwaukee-packout|gridfinity-ikea-kallax|gridfinity-ikea-malm|gridfinity-ikea-helmer)",
       "destination": "/:slug/index.html"
