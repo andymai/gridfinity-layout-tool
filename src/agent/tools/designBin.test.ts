@@ -72,6 +72,12 @@ describe('runDesignBin', () => {
     expect((await designIn(second.data?.link ?? '')).name).toBe('Screw tray, tall');
   });
 
+  it('gives a drawing with the outer size of the bin', async () => {
+    const run = await runDesignBin(designBinInput.parse(tray), context);
+    expect(run.drawing?.svg).toContain('>125.5 x 83.5 mm<');
+    expect(run.drawing?.width).toBeGreaterThan(251);
+  });
+
   it('counts raised walls and the stacking lip in the standing height', async () => {
     const heightOf = async (set: DesignBinInput['set']): Promise<number> =>
       (await runDesignBin({ name: 'Bin', set }, context)).data?.size.heightMm ?? Number.NaN;

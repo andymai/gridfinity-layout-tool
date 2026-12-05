@@ -3,11 +3,13 @@ import { isErr, isOk } from '@/core/result';
 import {
   addToolSet,
   binDesignDefaults,
+  binDesignDrawing,
   binDesignSizeMm,
   checkBinDesign,
   prepareBinDesign,
   readDesignFile,
 } from '@/features/bin-designer/domain';
+import type { BinDrawing } from '@/features/bin-designer/domain';
 import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
@@ -87,7 +89,7 @@ async function baseDesign(
 export async function runDesignBin(
   input: DesignBinInput,
   context: ToolContext
-): Promise<ToolOutput<DesignBinData>> {
+): Promise<ToolOutput<DesignBinData> & { readonly drawing?: BinDrawing }> {
   const loaded = input.base === undefined ? null : await baseDesign(input.base);
   const base = loaded?.params ?? null;
   if (input.base !== undefined && base === null) {
@@ -223,6 +225,7 @@ export async function runDesignBin(
   return {
     isError: false,
     content: lines.join('\n'),
+    drawing: binDesignDrawing(settings),
     data: {
       name,
       size,
