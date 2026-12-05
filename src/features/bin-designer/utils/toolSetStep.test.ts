@@ -70,6 +70,11 @@ describe('toolSetStep', () => {
     const top = Math.max(...first.params.cutouts.map((cutout) => cutout.zIndex ?? 0));
     const added = second.params.cutouts.slice(first.params.cutouts.length);
     expect(added.every((cutout) => (cutout.zIndex ?? 0) > top)).toBe(true);
+    const right = Math.max(...first.params.cutouts.map((cutout) => cutout.x + cutout.width));
+    const back = Math.max(...first.params.cutouts.map((cutout) => cutout.y + cutout.depth));
+    const beside = added.every((cutout) => cutout.x >= right);
+    const behind = added.every((cutout) => cutout.y >= back);
+    expect(beside || behind).toBe(true);
     expect(Object.keys(second.params.cutoutToolSets ?? {})).toEqual(['S', 'T']);
   });
 
