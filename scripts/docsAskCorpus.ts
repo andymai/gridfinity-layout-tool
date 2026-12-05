@@ -24,7 +24,7 @@ export function capabilityMap(
 ): string {
   const lines = [
     'Docs page map. Each entry is one page: its link for read_page, its title and what it covers,',
-    'then its sections, each with the anchor that links to it.',
+    'then its sections, each as the anchor that links to it: the heading in lowercase, with hyphens.',
   ];
   for (const group of sidebar) {
     const links = sidebarLinks(group.items ?? []).filter((link) => ctx.pages.has(link));
@@ -41,7 +41,7 @@ export function capabilityMap(
           (m): m is RegExpExecArray => m !== null && m[1].length >= 2 && m[1].length <= MAP_DEPTH
         )
         .filter((m) => !NAV_HEADINGS.has(plainText(m[2])))
-        .map((m) => `${plainText(m[2])} #${m[3]}`);
+        .map((m) => `#${m[3]}`);
       lines.push(
         `- ${link} | ${textField(page.data, 'title')}: ${textField(page.data, 'description')}`,
         ...(sections.length > 0 ? [`  Sections: ${sections.join('; ')}`] : [])
