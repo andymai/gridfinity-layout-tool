@@ -14,13 +14,12 @@ import type { DesignerState } from '@/features/bin-designer/types/designerState'
 import type { Cutout } from '@/features/bin-designer/types';
 import { withTextFootprint } from '@/shared/utils/cutoutLabel';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
-import { releaseMovedParts, setsWithParts } from '@/features/bin-designer/utils/toolSetMembership';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { BinParams, ToolSetSpec } from '@/features/bin-designer/types';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
-import { generateToolSet, shiftCutout, type ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import { afterCutoutWrite, toolSetStep } from '@/features/bin-designer/utils/toolSetStep';
 import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
-import { planToolSetPlacement } from '@/features/bin-designer/components/panel/CutoutsSection/toolSets/planToolSetPlacement';
 import { useDesignerStore } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
 import { getStaticTranslation } from '@/i18n';
@@ -36,19 +35,11 @@ const listOf = (params: Settings): Cutout[] =>
 
 const withList = (params: Settings, cutouts: Cutout[]): Settings => ({ ...params, cutouts });
 
-/**
- * What the cutout slice does after each of its writes: a tool set part that
- * changed loses its part, and a set with no part left loses its recipe.
- */
-function settled(before: Settings, after: Settings): Settings {
-  const base = before as unknown as BinParams;
-  let next = after as unknown as BinParams;
-  const released = releaseMovedParts(base, next);
-  if (released) next = { ...next, cutouts: released };
-  const sets = setsWithParts(next.cutouts, next.cutoutToolSets);
-  if (sets !== null) next = { ...next, cutoutToolSets: sets };
-  return next as unknown as Settings;
-}
+const settled = (before: Settings, after: Settings): Settings =>
+  afterCutoutWrite(
+    before as unknown as BinParams,
+    after as unknown as BinParams
+  ) as unknown as Settings;
 
 /** The names that the editor's Add a tool set gives the parts, in the reader's language. */
 const namesFor = (spec: ToolSetSpec): ToolSetNames => ({
@@ -142,37 +133,16 @@ export function cutoutRules(design: DesignRules): CutoutRules {
       gcCutoutGroupMetadata(state);
       return settled(params, state.params);
     },
-    // As useToolSets' insertSet, which grows and raises the bin in the same step; here a set
-    // that needs that is handed back, since a resize goes through the design tool.
     toolSet: (params, spec, ids) => {
-      const design = params as unknown as BinParams;
-      const set = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
-        setId: ids.setId,
-        idFor: () => ids.partId(),
+      const step = toolSetStep(params as unknown as BinParams, spec, {
+        ...ids,
         names: namesFor(spec),
         maxWidthMm: setLimitOnBed(useLayoutStore.getState().layout.printBedSize),
+        halfGridMode: useDesignerStore.getState().ui.halfGridMode,
       });
-      if (!set) return { kind: 'empty' };
-      const plan = planToolSetPlacement(design, set, useDesignerStore.getState().ui.halfGridMode);
-      if (!plan) return { kind: 'noRoom' };
-      if (plan.size !== null || plan.height !== null) {
-        const fillHeld = design.cutoutConfig.fillReference === 'floor';
-        const { topOffset } = design.cutoutConfig;
-        return { kind: 'grow', size: plan.size, height: plan.height, fillHeld, topOffset };
-      }
-      let list = listOf(params);
-      for (const part of set.cutouts) {
-        const placed = shiftCutout(part, plan.dx, plan.dy);
-        list = [
-          ...list,
-          placed.zIndex === undefined ? { ...placed, zIndex: nextTopZIndexIn(list) } : placed,
-        ];
-      }
-      const recipes = { ...(design.cutoutToolSets ?? {}), [ids.setId]: spec };
-      return {
-        kind: 'placed',
-        params: settled(params, { ...withList(params, list), cutoutToolSets: recipes }),
-      };
+      return step.kind === 'placed'
+        ? { kind: 'placed', params: step.params as unknown as Settings }
+        : step;
     },
     floor: (params) => {
       const design = params as unknown as BinParams;

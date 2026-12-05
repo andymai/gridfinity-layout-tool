@@ -8,12 +8,7 @@ import {
 } from '@/agent/contract';
 import type { BinRoom, NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
-import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
-import {
-  DEFAULT_TOOL_SET_CLEARANCE_MM,
-  DEFAULT_TOOL_SET_LABEL_MM,
-  type ToolSetSpec,
-} from '@/shared/types/toolSet';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { SettingDiff } from './baseplateChanges';
 import {
   arrangeProblem,
@@ -34,6 +29,7 @@ import {
   type PocketSmooth,
 } from './cutoutSmooth';
 import type { DesignRules } from '@/agent/changes/designChanges';
+import { catalogProblem, toolSetSpecOf } from '@/agent/changes/toolSetSpec';
 import { issueRefusal, sameSettings } from '@/agent/changes/settingsPatch';
 
 type Settings = Record<string, unknown>;
@@ -234,16 +230,6 @@ const parseReason = (
   fallback: string
 ): string => `${issue?.path.join('.') || subject}: ${issue?.message ?? fallback}`;
 
-/** Why the sizes are not a set the catalog makes, or null when they are. */
-function catalogProblem(spec: ToolSetSpec): string | null {
-  const twice = spec.sizes.find((size, i) => spec.sizes.indexOf(size) !== i);
-  if (twice !== undefined) return `sizes names ${JSON.stringify(twice)} twice.`;
-  const keys = TOOL_FAMILIES[spec.family].table[spec.units].map((entry) => entry.key);
-  const unknown = spec.sizes.find((size) => !keys.includes(size));
-  if (unknown === undefined) return null;
-  return `The ${spec.units} catalog has no size ${JSON.stringify(unknown)}. Its sizes are ${keys.join(', ')}.`;
-}
-
 /** The refusal for a set that needs a larger bin, with the settings that make room. */
 function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
   // A taller bin holds a fill kept from the floor at its height; naming the fill's top keeps
@@ -291,15 +277,7 @@ function addToolSet(
       path,
       reason: parseReason(parsed.error.issues.at(0), 'the tool set', 'not a tool set'),
     };
-  const spec: ToolSetSpec = {
-    family: parsed.data.family,
-    units: parsed.data.units,
-    sizes: parsed.data.sizes,
-    style: 'flat',
-    clearanceMm: parsed.data.clearanceMm ?? DEFAULT_TOOL_SET_CLEARANCE_MM,
-    labelSizeMm: parsed.data.labelSizeMm ?? DEFAULT_TOOL_SET_LABEL_MM,
-    fingerChannel: parsed.data.fingerChannel ?? true,
-  };
+  const spec = toolSetSpecOf(parsed.data);
   const problem = catalogProblem(spec);
   if (problem !== null) return { path, reason: problem };
   const setId = rules.newSetId();

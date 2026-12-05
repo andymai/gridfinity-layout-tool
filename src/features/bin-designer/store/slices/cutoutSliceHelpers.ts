@@ -6,7 +6,7 @@
 import type { Draft } from 'immer';
 import type { DesignerState, Cutout, CutoutTarget, CutoutToggleProperties } from '../../types';
 import { MAX_LID_CUTOUTS } from '../../types';
-import { dissolveSingletonGroups } from '../helpers';
+import { dissolveSingletonGroups } from '../../utils/cutoutHierarchy';
 import { releaseClonedParts } from '../../utils/toolSetMembership';
 import { FINGER_SHAPES } from '@/shared/utils/fingerAccess';
 import { splitBlockedReason } from '@/shared/utils/cutoutSplit';
