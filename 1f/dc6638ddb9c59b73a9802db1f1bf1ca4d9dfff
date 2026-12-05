@@ -1,0 +1,23 @@
+apps/docs/reference/faq.md
+  s_bc85724adbd064::t_ebc8161ae36d32 152-155
+apps/docs/designer/walls.md
+  s_bc85724adbd064::t_ebc8161ae36d32 109-110
+apps/docs/printing/slicers.md
+  s_bc85724adbd064::t_ebc8161ae36d32 28-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1fdc6638ddb9c59b73a9802db1f1bf1ca4d9dfff",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
