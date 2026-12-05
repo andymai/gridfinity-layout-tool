@@ -101,10 +101,10 @@ export function registerDocs(server: McpServer, origin: string, load: DocsLoader
     {
       title: 'Search the docs',
       description:
-        "Search the Layout Tool's docs: how each part of the app works, step by step. Returns the best sections with a snippet, a link for docs_read and the address on the docs site. Use it for a question about the app that the calculators do not answer.",
+        "Search the Layout Tool's docs: how each part of the app works, step by step. Returns the best sections with a snippet, the link of the page and the address on the docs site. It covers the questions about the app that the calculators do not answer.",
       inputSchema: docsSearchInput,
       outputSchema: docsSearchData,
-      annotations: READ,
+      annotations: { ...READ, title: 'Search the docs' },
     },
     async ({ query }) => {
       const source = await load().catch(() => null);
@@ -133,10 +133,10 @@ export function registerDocs(server: McpServer, origin: string, load: DocsLoader
     {
       title: 'Read a docs page',
       description:
-        "Read one page of the Layout Tool's docs as Markdown. Give a link from docs_search or from the docs index resource. Control names are in bold, as the app shows them in English.",
+        "Read one page of the Layout Tool's docs as Markdown. Give the link of a page, as a docs search result or the docs index resource gives it. Control names are in bold, as the app shows them in English.",
       inputSchema: docsReadInput,
       outputSchema: docsReadData,
-      annotations: READ,
+      annotations: { ...READ, title: 'Read a docs page' },
     },
     async ({ link }) => {
       const source = await load().catch(() => null);

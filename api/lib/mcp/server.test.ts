@@ -56,6 +56,13 @@ describe('createMcpServer', () => {
     for (const tool of tools) expect(tool.title, tool.name).toBeTruthy();
   });
 
+  // The plugin directory reads the title from the annotations for its listing.
+  it('repeats the title of each tool in its annotations', async () => {
+    for (const tool of await listTools()) {
+      expect(tool.annotations?.title, tool.name).toBe(tool.title);
+    }
+  });
+
   // An MCP client sees only the schema: a bare number invites millimetres
   // where the tool wants grid units.
   it('gives every number field its unit, on itself or its parent', async () => {
