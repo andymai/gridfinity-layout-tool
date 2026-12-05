@@ -1,0 +1,29 @@
+scripts/doc-budget.json
+  s_bc85724adbd064::t_4f2612962cb22a 3
+src/App.tsx
+  s_bc85724adbd064::t_11b9c5140b7bdf 148,240,309
+src/features/connect/components/ConnectPage/ConnectPage.test.tsx
+  s_bc85724adbd064::t_62d9d26e4a50d7 125,134-137
+src/features/connect/components/ConnectPage/ConnectPage.tsx
+  s_bc85724adbd064::t_e0781e1860685f 64,89,97,151
+src/shared/hooks/useRouteMeta.test.ts
+  s_bc85724adbd064::t_7c5a428fed7f05 17
+src/shared/hooks/useRouteMeta.ts
+  s_bc85724adbd064::t_9ee6daf44d1508 11,34,47,65,95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03be0ccfd3d974f90b4c4ba80084cc323b9f49aa",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
