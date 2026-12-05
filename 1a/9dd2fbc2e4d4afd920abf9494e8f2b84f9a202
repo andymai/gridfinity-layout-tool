@@ -1,0 +1,27 @@
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_f2d1b834528a97 5,36
+src/agent/contract/designChanges.ts
+  s_bc85724adbd064::t_99293bc68628ec 12-14,40
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_8b2fb13b4e8c8c 143
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_7156c3da8d5fb4 243-250
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_70790110f1c6b2 18,101,103,106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1a9dd2fbc2e4d4afd920abf9494e8f2b84f9a202",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
