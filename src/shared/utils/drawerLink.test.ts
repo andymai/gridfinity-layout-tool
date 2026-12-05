@@ -96,7 +96,7 @@ describe('a baseplate setup link', () => {
       bedMm: { width: 256, depth: 220 },
       plate,
     };
-    const link = baseplateSetupLink(origin, spec);
+    const link = baseplateSetupLink(origin, spec) ?? '';
     expect(
       link.startsWith(
         `${origin}/baseplate?drawer=297.5x525x60&name=Desk+%26+tools&bed=256x220&plate=`
@@ -107,7 +107,7 @@ describe('a baseplate setup link', () => {
 
   it('reads back a grid with no measurement', () => {
     const spec = { widthMm: 273, depthMm: 168, grid: { width: 6.5, depth: 4 } };
-    const link = baseplateSetupLink(origin, spec);
+    const link = baseplateSetupLink(origin, spec) ?? '';
     expect(link).toBe(`${origin}/baseplate?grid=6.5x4`);
     expect(expectOk(parsed(searchOf(link)))).toEqual(spec);
   });
@@ -126,7 +126,8 @@ describe('a baseplate setup link', () => {
     ['a bed past the largest', '?drawer=300x400&bed=256x3001'],
     ['a bed that is no pair', '?drawer=300x400&bed=256'],
     ['settings that are no base64url', '?drawer=300x400&plate=%7B%7D'],
-    ['settings that are no JSON', `?drawer=300x400&plate=${btoa('{magnet')}`],
+    ['settings that are no JSON', '?drawer=300x400&plate=e21hZ25ldA'],
+    ['settings that are no UTF-8', '?drawer=300x400&plate=_w'],
     ['settings that are a list', `?drawer=300x400&plate=${encodePlateSettings([] as never)}`],
     [
       'settings past the length limit',
@@ -183,26 +184,81 @@ describe('buildDrawerLinkLayout with a setup', () => {
     });
   });
 
-  it('keeps no unknown setting and puts a value in its range', () => {
+  it.each([
+    ['a value past its range', { paddingLeft: 9999 }],
+    ['a value of the wrong type', { magnetDiameter: 'big' }],
+    [
+      'a padding that is no number, with good settings beside it',
+      { paddingLeft: 'bad', connectorStyle: 'puzzle' },
+    ],
+    ['a setting that the app does not know', { evil: '<script>' }],
+    [
+      'a key of the object prototype',
+      JSON.parse('{"__proto__":{"x":1}}') as Record<string, unknown>,
+    ],
+    [
+      'a group with a part that the app does not know',
+      { cornerRadii: { tl: 1, tr: 1, bl: 1, br: 1, x: 1 } },
+    ],
+  ])('refuses settings with %s', (_name, plate) => {
+    expectErr(buildDrawerLinkLayout(base, { widthMm: 297, depthMm: 525, plate }, 'X'));
+  });
+
+  it('keeps the settings of a whole group as the link gives them', () => {
+    const plate = {
+      cornerRadii: { tl: 1, tr: 2, bl: 3, br: 4 },
+      screwHoles: { enabled: true, diameter: 4, headStyle: 'countersink' },
+    };
+    const layout = expectOk(
+      buildDrawerLinkLayout(base, { widthMm: 297, depthMm: 525, plate }, 'X')
+    );
+    expect(layout.baseplateParams).toMatchObject(plate);
+  });
+
+  it('puts the side of a half unit on the drawer, where the generator reads it', () => {
     const layout = expectOk(
       buildDrawerLinkLayout(
         base,
         {
-          widthMm: 297,
-          depthMm: 525,
-          plate: {
-            paddingLeft: 9999,
-            magnetDiameter: 'big',
-            evil: '<script>',
-            __proto__: { x: 1 },
-          },
+          widthMm: 273,
+          depthMm: 168,
+          grid: { width: 6.5, depth: 4 },
+          plate: { fractionalEdgeX: 'start' },
         },
         'X'
       )
     );
-    expect(layout.baseplateParams?.paddingLeft).toBe(100);
-    expect(layout.baseplateParams?.magnetDiameter).toBe(DEFAULT_BASEPLATE_PARAMS.magnetDiameter);
-    expect(layout.baseplateParams).not.toHaveProperty('evil');
+    expect(layout.drawer.fractionalEdgeX).toBe('start');
+    expect(layout.drawer.fractionalEdgeY).toBeUndefined();
+  });
+
+  it('opens a grid at 42 mm on a layout with another pitch', () => {
+    const own = { ...base, gridUnitMm: mm(40), gridUnitMmY: mm(45) };
+    const layout = expectOk(
+      buildDrawerLinkLayout(
+        own,
+        { widthMm: 273, depthMm: 168, grid: { width: 6.5, depth: 4 } },
+        'X'
+      )
+    );
+    expect(layout.gridUnitMm).toBe(42);
+    expect(layout.gridUnitMmY).toBeUndefined();
+  });
+
+  it.each([
+    ['past the largest drawer', { width: 51, depth: 4 }],
+    ['off the half step', { width: 6.25, depth: 4 }],
+    ['that is no number', { width: Number.NaN, depth: 4 }],
+  ])('refuses a grid %s', (_name, grid) => {
+    expectErr(buildDrawerLinkLayout(base, { widthMm: 0, depthMm: 0, grid }, 'X'));
+  });
+
+  it('writes no link for settings that are too long for one', () => {
+    const plate = { splitOverride: { cols: Array.from({ length: 900 }, () => 1), rows: [1] } };
+    expect(encodePlateSettings(plate).length).toBeGreaterThan(DRAWER_LINK_PLATE_MAX_CHARS);
+    expect(
+      baseplateSetupLink('https://example.test', { widthMm: 300, depthMm: 400, plate })
+    ).toBeNull();
   });
 
   it('opens a grid as it is, with no measurement and no padding', () => {

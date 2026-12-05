@@ -37,12 +37,14 @@ const SIZE_PATTERN = new RegExp(`^${NUMBER}[x×]${NUMBER}(?:[x×]${NUMBER})?$`, 
 
 const PAIR_PATTERN = new RegExp(`^${NUMBER}[x×]${NUMBER}$`, 'i');
 
+const isGridSize = (value: number): boolean =>
+  Number.isInteger(value * 2) && value >= CONSTRAINTS.GRID_MIN && value <= CONSTRAINTS.GRID_MAX;
+
 function pairOf(raw: string | null): { width: number; depth: number } | null {
   const match = raw === null ? null : PAIR_PATTERN.exec(raw.trim());
   return match === null ? null : { width: Number(match[1]), depth: Number(match[2]) };
 }
 
-/** The `plate` value of a link: the settings as JSON in base64url. */
 export function encodePlateSettings(plate: Readonly<Record<string, unknown>>): string {
   const bytes = new TextEncoder().encode(JSON.stringify(plate));
   return btoa(String.fromCharCode(...bytes))
@@ -93,9 +95,7 @@ export function parseDrawerLink(search: string): Result<DrawerLinkSpec, Validati
   }
   if (params.get(DRAWER_LINK_PARAM) === null) {
     const grid = pairOf(rawGrid);
-    const units = (value: number): boolean =>
-      Number.isInteger(value * 2) && value >= CONSTRAINTS.GRID_MIN && value <= CONSTRAINTS.GRID_MAX;
-    if (grid === null || !units(grid.width) || !units(grid.depth)) {
+    if (grid === null || !isGridSize(grid.width) || !isGridSize(grid.depth)) {
       return err(validationImportFailed([`Unrecognised grid size "${raw}"`]));
     }
     const name = cleanName(params.get(DRAWER_LINK_NAME_PARAM));
@@ -144,9 +144,9 @@ const linkMm = (value: number): string => String(Math.round(value * 10) / 10);
 /**
  * The link that opens a baseplate setup on the baseplate page as a new layout:
  * the drawer or the grid, then the print bed and the settings when it has them.
- * `parseDrawerLink` reads it back.
+ * `parseDrawerLink` reads it back. Null when the settings are too long for a link.
  */
-export function baseplateSetupLink(origin: string, spec: DrawerLinkSpec): string {
+export function baseplateSetupLink(origin: string, spec: DrawerLinkSpec): string | null {
   const params = new URLSearchParams();
   if (spec.grid !== undefined) {
     params.set(DRAWER_LINK_GRID_PARAM, `${spec.grid.width}x${spec.grid.depth}`);
@@ -159,7 +159,9 @@ export function baseplateSetupLink(origin: string, spec: DrawerLinkSpec): string
     params.set(DRAWER_LINK_BED_PARAM, `${linkMm(spec.bedMm.width)}x${linkMm(spec.bedMm.depth)}`);
   }
   if (spec.plate !== undefined && Object.keys(spec.plate).length > 0) {
-    params.set(DRAWER_LINK_PLATE_PARAM, encodePlateSettings(spec.plate));
+    const plate = encodePlateSettings(spec.plate);
+    if (plate.length > DRAWER_LINK_PLATE_MAX_CHARS) return null;
+    params.set(DRAWER_LINK_PLATE_PARAM, plate);
   }
   return `${origin}/baseplate?${params.toString()}`;
 }
@@ -198,23 +200,31 @@ export function buildDrawerLinkLayout(
   { allowHalf = false }: { readonly allowHalf?: boolean } = {}
 ): Result<Layout, ValidationError> {
   if (spec.grid !== undefined) {
-    return ok(
-      withLinkExtras(
-        {
-          ...base,
-          name: spec.name ?? fallbackName,
-          drawer: {
-            width: gridUnits(spec.grid.width),
-            depth: gridUnits(spec.grid.depth),
-            height: base.drawer.height,
-          },
-          baseplateParams: {
-            ...(base.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
-            syncWithLayout: true,
-          },
+    if (!isGridSize(spec.grid.width) || !isGridSize(spec.grid.depth)) {
+      return err(
+        validationImportFailed([
+          `Grid ${spec.grid.width} × ${spec.grid.depth} is outside ${CONSTRAINTS.GRID_MIN} to ${CONSTRAINTS.GRID_MAX} grid units`,
+        ])
+      );
+    }
+    // A grid link names units of 42 mm, so the layout takes that pitch and not the reader's own.
+    const { gridUnitMmY: _pitchY, ...square } = base;
+    return withLinkExtras(
+      {
+        ...square,
+        gridUnitMm: mm(LINK_GRID_PITCH_MM),
+        name: spec.name ?? fallbackName,
+        drawer: {
+          width: gridUnits(spec.grid.width),
+          depth: gridUnits(spec.grid.depth),
+          height: base.drawer.height,
         },
-        spec
-      )
+        baseplateParams: {
+          ...(base.baseplateParams ?? DEFAULT_BASEPLATE_PARAMS),
+          syncWithLayout: true,
+        },
+      },
+      spec
     );
   }
   const pitchX = base.gridUnitMm;
@@ -269,12 +279,23 @@ export function buildDrawerLinkLayout(
       paddingBack: mm(padY),
     },
   };
-  return ok(withLinkExtras(layout, spec));
+  return withLinkExtras(layout, spec);
 }
 
-// The settings of a link go through the clean-up of stored settings, which keeps
-// known fields only and puts each value in its range.
-function withLinkExtras(layout: Layout, spec: DrawerLinkSpec): Layout {
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const left = a as Record<string, unknown>;
+  const right = b as Record<string, unknown>;
+  const keys = Object.keys(left);
+  return (
+    keys.length === Object.keys(right).length &&
+    keys.every((key) => Object.hasOwn(right, key) && sameJson(left[key], right[key]))
+  );
+}
+
+function withLinkExtras(layout: Layout, spec: DrawerLinkSpec): Result<Layout, ValidationError> {
   const { printBedDepth: _depth, ...rest } = layout;
   const bedded: Layout =
     spec.bedMm === undefined
@@ -284,11 +305,27 @@ function withLinkExtras(layout: Layout, spec: DrawerLinkSpec): Layout {
           printBedSize: mm(spec.bedMm.width),
           ...(spec.bedMm.depth === spec.bedMm.width ? {} : { printBedDepth: mm(spec.bedMm.depth) }),
         };
-  if (spec.plate === undefined) return bedded;
-  return {
+  const { plate } = spec;
+  if (plate === undefined) return ok(bedded);
+  const cleaned = migrateBaseplateParams({ ...bedded.baseplateParams, ...plate });
+  // The clean-up drops an unknown setting, moves a value into its range, and resets all
+  // settings for one bad padding. An answer named these values, so the link then opens nothing.
+  const kept = cleaned as unknown as Record<string, unknown>;
+  const held = Object.keys(plate).every(
+    (key) => Object.hasOwn(kept, key) && sameJson(kept[key], plate[key])
+  );
+  if (!held) return err(validationImportFailed(['Unrecognised baseplate settings']));
+  // The generator reads the side of a half unit from the drawer while the plate follows the layout.
+  const { fractionalEdgeX, fractionalEdgeY } = cleaned;
+  return ok({
     ...bedded,
-    baseplateParams: migrateBaseplateParams({ ...bedded.baseplateParams, ...spec.plate }),
-  };
+    drawer: {
+      ...bedded.drawer,
+      ...(Object.hasOwn(plate, 'fractionalEdgeX') && fractionalEdgeX ? { fractionalEdgeX } : {}),
+      ...(Object.hasOwn(plate, 'fractionalEdgeY') && fractionalEdgeY ? { fractionalEdgeY } : {}),
+    },
+    baseplateParams: cleaned,
+  });
 }
 
 /**

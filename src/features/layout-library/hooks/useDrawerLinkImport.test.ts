@@ -144,7 +144,7 @@ describe('useDrawerLinkImport', () => {
       bedMm: { width: 220, depth: 180 },
       plate: { magnetHoles: true, paddingLeft: 0, paddingRight: 36 },
     });
-    open(link, { syncLayoutUrl: false });
+    open(link ?? '', { syncLayoutUrl: false });
 
     await opened();
     const { layout } = useLayoutStore.getState();
