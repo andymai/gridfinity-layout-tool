@@ -11,6 +11,7 @@ import {
   decodeDesignLink,
   designLinkUrl,
 } from '@/shared/plan/designLink';
+import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import { valueAt } from '../changes/settingsPatch';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
@@ -71,7 +72,13 @@ export async function runDesignBin(
     );
   }
   const settings = prepared.params;
-  const url = designLinkUrl(context.origin, { name: input.name, params: settings });
+  const compact = compactToolSets(settings);
+  const url = designLinkUrl(
+    context.origin,
+    compact === null
+      ? { name: input.name, params: settings }
+      : { name: input.name, params: compact.params, toolSets: compact.sets }
+  );
   if (!isOk(url)) {
     return refused(
       `The design is too large for a link (${url.error.chars} of ${DESIGN_LINK_MAX_CHARS} characters).`

@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { generateToolSet, shiftCutout } from '@/shared/toolSets/generateToolSet';
+import { compactToolSets } from '@/shared/toolSets/linkedSets';
+import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { expectErr, expectOk } from '@/test/testUtils';
 import {
   DESIGN_LINK_MAX_CHARS,
@@ -48,9 +52,70 @@ describe('design link', () => {
     expect(expectErr(await decodeDesignLink(`v1.${'A'.repeat(DESIGN_LINK_MAX_CHARS)}`))).toEqual({
       kind: 'malformed',
     });
-    expect(expectErr(await decodeDesignLink('v2.AAAA'))).toEqual({
+    expect(expectErr(await decodeDesignLink('v3.AAAA'))).toEqual({
       kind: 'newer-version',
-      version: 2,
+      version: 3,
+    });
+  });
+});
+
+describe('design link with tool sets', () => {
+  const spec: ToolSetSpec = {
+    family: 'combinationWrench',
+    units: 'metric',
+    sizes: ['8', '10', '13', '17', '19'],
+    style: 'flat',
+    clearanceMm: 0.4,
+    labelSizeMm: 5,
+    fingerChannel: true,
+  };
+  const made = generateToolSet(spec, TOOL_FAMILIES[spec.family], {
+    setId: 'S',
+    idFor: (() => {
+      let count = 0;
+      return () => `S-${(count += 1)}`;
+    })(),
+    names: { pocket: (size) => `${size} mm wrench`, channel: 'Finger channel' },
+    maxWidthMm: 246,
+  });
+  const cutouts = (made?.cutouts ?? []).map((part, zIndex) => ({
+    ...shiftCutout(part, 3, 3),
+    zIndex,
+  }));
+  const whole = { name: 'Wrench tray', params: { width: 6, cutouts, cutoutToolSets: { S: spec } } };
+  const compact = compactToolSets(whole.params);
+
+  it('writes a version 2 link that holds the recipe and not the parts', async () => {
+    if (compact === null) throw new Error('expected a compact form');
+    const raw = expectOk(encodeDesignLink(whole));
+    const short = expectOk(
+      encodeDesignLink({ name: whole.name, params: compact.params, toolSets: compact.sets })
+    );
+    expect(raw).toMatch(/^v1\./);
+    expect(short).toMatch(/^v2\./);
+    expect(short.length * 4).toBeLessThan(raw.length);
+    expect(JSON.parse(expectOk(await decodeDesignLink(short)))).toEqual(
+      JSON.parse(expectOk(await decodeDesignLink(raw)))
+    );
+  });
+
+  it('refuses a version 2 link whose sets do not match its recipes', async () => {
+    if (compact === null) throw new Error('expected a compact form');
+    const bad = encodeDesignLink({
+      name: whole.name,
+      params: compact.params,
+      toolSets: [{ ...compact.sets[0], id: 'other' }],
+    });
+    expect(expectErr(await decodeDesignLink(expectOk(bad)))).toEqual({ kind: 'malformed' });
+  });
+
+  it('reads a version 2 link with no sets as a plain design file', async () => {
+    const link = expectOk(encodeDesignLink({ ...design, toolSets: [] }));
+    expect(link).toMatch(/^v2\./);
+    expect(JSON.parse(expectOk(await decodeDesignLink(link)))).toEqual({
+      type: 'gridfinity-bin-design',
+      version: '1.0',
+      ...design,
     });
   });
 });
