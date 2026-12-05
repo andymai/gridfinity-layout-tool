@@ -64,6 +64,22 @@ describe('contextMessage', () => {
     expect(english).not.toContain('then the English label in parentheses');
   });
 
+  it.each(['docs', 'app'] as const)('gives the %s door the care rules', (door) => {
+    const context = contextMessage(corpus, '/designer/size-and-shape', 'en', door);
+    expect(context).toContain(
+      'say first what you assumed, for example that the grid sits in the middle of the plate. Then tell the reader to measure that gap on the real drawer or plate before the print.'
+    );
+    expect(context).toContain(
+      'when the reader gives the size of a plate, say that you treated it as the drawer.'
+    );
+    expect(context).toContain(
+      'when the message asks nothing new, for example thanks or a complaint about an earlier answer, answer from this chat and call no tool.'
+    );
+    expect(context).toContain(
+      'when a plan from plan_layout has no bins, say that the layout opens empty.'
+    );
+  });
+
   it('puts no per-question rule in the system prompt', () => {
     expect(SYSTEM_PROMPT).not.toContain('Reply language:');
   });

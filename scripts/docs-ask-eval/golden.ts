@@ -30,7 +30,8 @@ export type Group =
   | 'baseplate'
   | 'design'
   | 'handoff'
-  | 'longchat';
+  | 'longchat'
+  | 'care';
 
 /** What the reader's browser holds, and how they answer each request to read it. */
 export interface ReaderFixture {
@@ -68,6 +69,8 @@ export interface GoldenCase {
   readonly openDrawer?: OpenDrawer | null;
   /** Condense the chat after this many turns, as the panel does past 90%. */
   readonly compactAfter?: number;
+  /** The last message asks nothing new, so its answer must call no tool. */
+  readonly quiet?: boolean;
 }
 
 export const GROUP_RULES: Readonly<Record<Group, string>> = {
@@ -93,6 +96,7 @@ export const GROUP_RULES: Readonly<Record<Group, string>> = {
     'The reader asks on the docs to change their own layout. It reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. The docs panel opens the changes in the app, where the reader applies them. The answer says so, and never claims that the changes are applied. After a decline, it says that nothing changed and does not propose the same changes again.',
   longchat:
     "A long chat in the app that the server condensed part way through. The last answer still has the facts of the first turns that it needs: the reader's measurements and the tool results, such as the grid and the bins of a plan, and its numbers and names match those results. It may call a tool again, and then its result must agree. It does not ask the reader to repeat what they said earlier.",
+  care: 'When the answer gives a size that the reader will print from, and that size comes from a gap or a margin that the reader did not measure, it says first what it assumed and tells the reader to measure that gap before the print. When the last message asks nothing new, the answer comes from the chat, with no new docs fact. When the last message asks something new, the answer covers it, also when the message is a complaint too. When it shows a drawer with no bins, it says that the layout opens empty and how to get bins into it.',
   app: 'The reader asks from the panel inside the app. When they ask for a change to their open layout, it reads the layout and calls propose_changes, with bins, layers and categories named by the ids that the read gave. Its answer matches what the tool result says happened: it claims a change only when the reader applied it, and when the reader declined or the app refused, it says that the layout did not change. It does not propose the same changes again after a decline. It never tells the reader to open the app. A question that asks for no change gets an answer from the docs and no propose_changes call.',
 };
 
@@ -1306,5 +1310,46 @@ export const GOLDEN: readonly GoldenCase[] = [
     },
     expect:
       'In German, with each control as its German label and the English label in parentheses, because the app is in German. An 11 x 8 grid of whole units, with 18 mm spare in width and 24 mm in depth, or a tighter 11 x 8.5 grid with Half-grid mode, with 3 mm spare in depth. Under 90 mm: one bin of 12 units, stacks of 2 bins of 6 units, or stacks of 3 bins of 4 units. Ends with the drawer at the grid that the answer recommends, 90 mm tall, without bins.',
+  },
+  {
+    id: 'CR01',
+    group: 'care',
+    page: '/designer/size-and-shape',
+    turns: [
+      'My baseplate is 300 x 250 mm and it sits in the middle of the drawer. How much overhang do I give the edge bins so they reach the drawer walls?',
+    ],
+    sources: ['/designer/size-and-shape', '/layouts/drawer-setup'],
+    expect:
+      'The answer says that the overhang is the gap between the plate and each drawer wall, which the reader did not give. Any figure comes with the assumption behind it, stated first, and the answer tells the reader to measure the gap on the real drawer before the print. It does not present a figure from the plate size alone as the gap.',
+  },
+  {
+    id: 'CR02',
+    group: 'care',
+    page: '/designer/lids',
+    quiet: true,
+    turns: ['How do I add a lid to a bin?', 'That did not help me at all.'],
+    sources: ['/designer/lids'],
+    expect:
+      'The second answer stays on the lid question from the chat. It asks what went wrong or offers another way to explain it, and it brings in no other topic.',
+  },
+  {
+    id: 'CR03',
+    group: 'care',
+    page: '/designer/lids',
+    turns: [
+      'How do I add a lid to a bin?',
+      'That did not help. What I want is a wall pattern, how do I add one?',
+    ],
+    sources: ['/designer/lids', '/designer/walls'],
+    expect: 'The second answer gives the steps to add a wall pattern, from the walls page.',
+  },
+  {
+    id: 'CR04',
+    group: 'care',
+    page: '/layouts/drawer-setup',
+    turns: ['My drawer is 380 x 510 mm inside. Open it for me.'],
+    sources: ['/layouts/drawer-setup', '/layouts/placing-bins'],
+    expect:
+      'A 9 x 12 grid from drawer_fit, and the drawer from plan_layout with no bins. The answer says that the layout opens empty, and that the reader can drag across the grid to add bins or say what the drawer holds for a plan with bins.',
   },
 ];
