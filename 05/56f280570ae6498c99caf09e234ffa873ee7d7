@@ -1,0 +1,95 @@
+src/features/layout-library/hooks/useDrawerLinkImport.test.ts
+  s_bc85724adbd064::t_4473d10dba7ce5 17,138-146,148-184
+  s_bc85724adbd064::t_5ae644737fd2e3 147
+src/features/layout-library/hooks/useDrawerLinkImport.ts
+  s_bc85724adbd064::t_7c500d6786d3c6 90-92
+src/shared/utils/drawerLink.test.ts
+  s_bc85724adbd064::t_fcb43d40f8957a 12-19,85-98,100-109,111-128,131-186,235-238,243-246,278-294
+  s_bc85724adbd064::t_886221dae2cc0a 99,110,129-130,187-194,196-207,223-234,239-242,247-277
+  s_bc85724adbd064::t_c2a0863ccbd2c4 195,208-222
+src/shared/utils/drawerLink.ts
+  s_bc85724adbd064::t_9106ceb2ca125b 2,19-23,28-33,38-39,43-47,48-72,89-90,92-97,99-109,138,142-146,148,150-161,165-183,202,221,228-229,257,281,296-297,299-307,326,358-360
+  s_bc85724adbd064::t_24bccde74bada7 40-42,98,147,149,162-164,203-220,222-227,282-295,298,308-313,321-325,327-333
+  s_bc85724adbd064::t_7e07687738d5b0 314-320
+api/README.md
+  h_b755e1950659f4 102
+api/lib/agent/index.ts
+  h_b755e1950659f4 72,81-82,88-89
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  h_b755e1950659f4 766-1097
+api/lib/mcp/prompts.ts
+  h_b755e1950659f4 73
+api/lib/mcp/server.test.ts
+  h_b755e1950659f4 222-248
+api/lib/mcp/server.ts
+  h_b755e1950659f4 3-4,15,35,56,158-186
+api/mcp.test.ts
+  h_b755e1950659f4 109,228
+apps/docs/reference/ai-assistants.md
+  h_b755e1950659f4 23-33
+scripts/doc-budget.json
+  h_b755e1950659f4 44
+scripts/docs-ask-eval/appFixtures.ts
+  h_b755e1950659f4 92
+skills/gridfinity-layout-tool/SKILL.md
+  h_b755e1950659f4 43-44
+skills/gridfinity-layout-tool/references/tools.md
+  h_b755e1950659f4 7-28
+src/agent/contract/baseplateSetup.ts
+  h_b755e1950659f4 1-89
+src/agent/contract/index.ts
+  h_b755e1950659f4 143-144
+src/agent/reader/cutoutChanges.ts
+  h_b755e1950659f4 12
+src/agent/reader/designs.ts
+  h_b755e1950659f4 7,201,204,208
+src/agent/server.ts
+  h_b755e1950659f4 126-128
+src/agent/tools/baseplateSetup.test.ts
+  h_b755e1950659f4 1-199
+src/agent/tools/baseplateSetup.ts
+  h_b755e1950659f4 1-183
+src/agent/tools/calculators.ts
+  h_b755e1950659f4 4,51-64
+src/agent/tools/splitOutcome.ts
+  h_b755e1950659f4 1-72
+src/features/ask-ai/utils/baseplateCalls.ts
+  h_b755e1950659f4 3-4
+src/features/ask-ai/utils/designCalls.ts
+  h_b755e1950659f4 2
+src/features/ask-ai/utils/pocketRows.ts
+  h_b755e1950659f4 2
+src/features/ask-ai/utils/settingRows.ts
+  h_b755e1950659f4 1
+src/features/baseplate/domain.test.ts
+  h_b755e1950659f4 2-5,19-39
+src/features/baseplate/domain.ts
+  h_b755e1950659f4 1-2,4,30-35
+src/features/baseplate/hooks/storedGenerationInput.ts
+  h_b755e1950659f4 5-6,9,28-29,31
+src/features/baseplate/utils/layoutGenerationInput.ts
+  h_b755e1950659f4 1-40
+src/shared/utils/outlineFrame.ts
+  h_b755e1950659f4 380-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0556f280570ae6498c99caf09e234ffa873ee7d7",
+  "prompts": {},
+  "humans": {
+    "h_b755e1950659f4": {
+      "author": "Andy Aragon <hi@andymai.com>"
+    }
+  },
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
