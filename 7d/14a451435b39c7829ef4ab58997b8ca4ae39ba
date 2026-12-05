@@ -1,0 +1,37 @@
+api/README.md
+  s_bc85724adbd064::t_bb96186515e9a7 102
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_9c0ea1e9f98b7b 52
+api/lib/mcp/planImage.test.ts
+  s_bc85724adbd064::t_9462faf47c76a4 2,17-18,20,27,29,43,45-50
+api/lib/mcp/planImage.ts
+  s_bc85724adbd064::t_036d140469864c 1,4,24-28,30-32,34
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_80fc7b2cd83b9c 122
+apps/docs/.vitepress/theme/components/PlanMap.vue
+  s_bc85724adbd064::t_c40a54237419a4 4-5
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_6819ccba82b6c9 89
+src/agent/server.ts
+  s_bc85724adbd064::t_fb9ee5a567e767 8
+src/shared/plan/planMapSvg.test.ts
+  s_bc85724adbd064::t_bf6648bb1ab870 17,21,29-38,40,49,55,64
+src/shared/plan/planMapSvg.ts
+  s_bc85724adbd064::t_c88897cfd46a81 11-12,22-28,30,32-36,50-51,55,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7d14a451435b39c7829ef4ab58997b8ca4ae39ba",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
