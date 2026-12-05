@@ -97,18 +97,9 @@ export function parseClientId(value: string): URL | null {
 }
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
-// A redirect to one of these would run or show content in our origin's tab.
-const REFUSED_SCHEMES = new Set([
-  'javascript:',
-  'data:',
-  'vbscript:',
-  'file:',
-  'blob:',
-  'about:',
-  'ws:',
-  'wss:',
-  'ftp:',
-]);
+// RFC 8252, section 7.1: an app's own scheme is a reversed domain name, so it has a dot.
+// That keeps out `javascript:`, `data:` and each scheme that a browser or the OS handles.
+const APP_SCHEME = /^[a-z][a-z0-9+-]*(?:\.[a-z0-9+-]+)+:$/;
 
 function isLoopbackRedirect(url: URL): boolean {
   return url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
@@ -127,7 +118,7 @@ export function isRedirectUri(value: string): boolean {
   }
   if (url.protocol === 'https:') return true;
   if (url.protocol === 'http:') return isLoopbackRedirect(url);
-  return !REFUSED_SCHEMES.has(url.protocol);
+  return APP_SCHEME.test(url.protocol);
 }
 
 /**
@@ -157,7 +148,9 @@ function nameOf(value: unknown, host: string): string {
   if (typeof value !== 'string') return host;
   // Control and format characters: a bidi override in a name can reorder the consent text.
   const clean = value.replace(/[\p{Cc}\p{Cf}]/gu, '');
-  const name = clean.trim().slice(0, CLIENT_NAME_MAX_LENGTH);
+  // By grapheme, so that the cut does not split a surrogate pair or an emoji sequence.
+  const graphemes = Array.from(new Intl.Segmenter().segment(clean.trim()), (part) => part.segment);
+  const name = graphemes.slice(0, CLIENT_NAME_MAX_LENGTH).join('');
   return name === '' ? host : name;
 }
 
@@ -200,9 +193,16 @@ export interface DocumentResponse {
 export interface ClientDeps {
   /** Every address of a host name. */
   readonly resolve: (host: string) => Promise<readonly string[]>;
-  /** One GET to `url` on the connection to `address`, with no redirect. */
-  readonly get: (url: URL, address: string) => Promise<DocumentResponse>;
+  /**
+   * One GET to `url` on the connection to `address`, with no redirect. It rejects with
+   * `DocumentTooLargeError` for a body over the limit.
+   */
+  readonly get: (url: URL, address: string, timeoutMs: number) => Promise<DocumentResponse>;
+  /** The budget for the lookup and the request together. */
+  readonly timeoutMs?: number;
 }
+
+export class DocumentTooLargeError extends Error {}
 
 async function resolveAll(host: string): Promise<string[]> {
   return (await lookup(host, { all: true })).map((entry) => entry.address);
@@ -210,14 +210,14 @@ async function resolveAll(host: string): Promise<string[]> {
 
 // The connection goes to the address that passed the check. A second DNS answer for the
 // same name cannot move it to a private address after the check.
-function pinnedGet(url: URL, address: string): Promise<DocumentResponse> {
+function pinnedGet(url: URL, address: string, timeoutMs: number): Promise<DocumentResponse> {
   return new Promise((resolve, reject) => {
     const req = request(
       url,
       {
         method: 'GET',
         headers: { Accept: 'application/json', 'User-Agent': 'gridfinity-layout-tool-oauth' },
-        timeout: FETCH_TIMEOUT_MS,
+        timeout: timeoutMs,
         lookup: (_host, _options, callback) => {
           callback(null, [{ address, family: isIP(address) }]);
         },
@@ -228,7 +228,7 @@ function pinnedGet(url: URL, address: string): Promise<DocumentResponse> {
         res.on('data', (chunk: Buffer) => {
           size += chunk.length;
           if (size > DOCUMENT_MAX_BYTES) {
-            req.destroy(new Error('the document is too large'));
+            req.destroy(new DocumentTooLargeError());
             return;
           }
           chunks.push(chunk);
@@ -244,7 +244,7 @@ function pinnedGet(url: URL, address: string): Promise<DocumentResponse> {
       }
     );
     // The socket timeout covers only idle time, so this bounds the whole request.
-    const deadline = setTimeout(() => req.destroy(new Error('timeout')), FETCH_TIMEOUT_MS);
+    const deadline = setTimeout(() => req.destroy(new Error('timeout')), timeoutMs);
     req.on('timeout', () => req.destroy(new Error('timeout')));
     req.on('error', reject);
     req.on('close', () => clearTimeout(deadline));
@@ -263,22 +263,33 @@ export async function fetchClient(
 ): Promise<ClientResult> {
   const url = parseClientId(clientId);
   if (url === null) return { ok: false, error: 'invalid_client_id' };
+  const budget = deps.timeoutMs ?? FETCH_TIMEOUT_MS;
+  const started = Date.now();
   let response: DocumentResponse;
   try {
-    const addresses = await deps.resolve(url.hostname);
+    // `dns.lookup` has no timeout of its own, so the race gives it one.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const addresses = await Promise.race([
+      deps.resolve(url.hostname),
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(() => reject(new Error('timeout')), budget);
+      }),
+    ]).finally(() => clearTimeout(timer));
     // One private address among public ones is refused too: the name is not one to trust.
     if (addresses.length === 0 || !addresses.every(isPublicAddress)) {
       return { ok: false, error: 'unreachable' };
     }
-    response = await deps.get(url, addresses[0]);
-  } catch {
-    return { ok: false, error: 'unreachable' };
+    const left = budget - (Date.now() - started);
+    if (left <= 0) return { ok: false, error: 'unreachable' };
+    response = await deps.get(url, addresses[0], left);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof DocumentTooLargeError ? 'invalid_document' : 'unreachable',
+    };
   }
   if (response.status !== 200) return { ok: false, error: 'unreachable' };
   if (!JSON_TYPE.test(response.contentType.split(';')[0].trim())) {
-    return { ok: false, error: 'invalid_document' };
-  }
-  if (Buffer.byteLength(response.body) > DOCUMENT_MAX_BYTES) {
     return { ok: false, error: 'invalid_document' };
   }
   let document: unknown;
@@ -308,6 +319,9 @@ export async function resolveClient(
     }
   }
   const result = await fetchClient(clientId, deps);
-  if (result.ok) await redis.set(key, JSON.stringify(result.client), 'EX', CACHE_TTL_SECONDS);
+  if (result.ok) {
+    // The cache only saves a fetch, so a failed write must not lose a good client.
+    await redis.set(key, JSON.stringify(result.client), 'EX', CACHE_TTL_SECONDS).catch(() => {});
+  }
   return result;
 }

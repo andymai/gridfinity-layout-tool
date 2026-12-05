@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Redis } from 'ioredis';
 import {
-  DOCUMENT_MAX_BYTES,
+  DocumentTooLargeError,
   clientFromDocument,
   fetchClient,
   isPublicAddress,
@@ -66,6 +66,7 @@ describe('isPublicAddress', () => {
     '100::1',
     '3fff::1',
     '4000::1',
+    'fec0::1',
     'not-an-address',
     '',
   ])('refuses %s', (address) => {
@@ -118,7 +119,7 @@ describe('redirect URIs', () => {
     'http://localhost:3000/callback',
     'http://127.0.0.1/callback',
     'http://[::1]:8080/callback',
-    'cursor://anysphere.cursor-retrieval/oauth/callback',
+    'com.example.app://oauth/callback',
     'com.example.app:/oauth',
   ])('accepts %s', (uri) => {
     expect(isRedirectUri(uri)).toBe(true);
@@ -130,6 +131,10 @@ describe('redirect URIs', () => {
     'javascript:alert(1)',
     'data:text/html,x',
     'file:///etc/passwd',
+    'mailto:someone@example.test',
+    'myapp://callback',
+    'cursor://anysphere.cursor-retrieval/oauth/callback',
+    'blob:https://client.test/1',
     'https://client.test/callback#fragment',
     'https://user@client.test/callback',
     '/callback',
@@ -220,10 +225,14 @@ describe('clientFromDocument', () => {
   });
 
   it('removes control and bidi characters from the name, and cuts a long one', () => {
-    const result = read({ ...DOCUMENT, client_name: 'Good‮\u0007 name​' });
+    const hidden = [0x202e, 0x07, 0x200b].map((code) => String.fromCodePoint(code));
+    const client_name = `Good${hidden[0]}${hidden[1]} name${hidden[2]}`;
+    const result = read({ ...DOCUMENT, client_name });
     expect(result.ok && result.client.name).toBe('Good name');
     const long = read({ ...DOCUMENT, client_name: 'x'.repeat(500) });
     expect(long.ok && long.client.name).toHaveLength(80);
+    const pairs = read({ ...DOCUMENT, client_name: '😀'.repeat(100) });
+    expect(pairs.ok && pairs.client.name).toBe('😀'.repeat(80));
   });
 });
 
@@ -232,7 +241,7 @@ describe('fetchClient', () => {
     const d = deps();
     expect((await fetchClient(CLIENT_ID, d)).ok).toBe(true);
     expect(d.resolve).toHaveBeenCalledWith('client.test');
-    expect(d.get).toHaveBeenCalledWith(new URL(CLIENT_ID), PUBLIC);
+    expect(d.get).toHaveBeenCalledWith(new URL(CLIENT_ID), PUBLIC, expect.any(Number));
   });
 
   it('makes no request for a client id that is not valid', async () => {
@@ -276,16 +285,31 @@ describe('fetchClient', () => {
       { status: 200, contentType: 'text/html', body },
       { status: 200, contentType: '', body },
       { status: 200, contentType: 'application/json', body: '<html>' },
-      {
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({ ...DOCUMENT, pad: 'x'.repeat(DOCUMENT_MAX_BYTES) }),
-      },
     ];
     for (const response of responses) {
       const d = deps({ get: () => Promise.resolve(response) });
       expect(await fetchClient(CLIENT_ID, d)).toEqual({ ok: false, error: 'invalid_document' });
     }
+  });
+
+  it('refuses a body over the limit as a document, not as a host that is down', async () => {
+    const d = deps({ get: () => Promise.reject(new DocumentTooLargeError()) });
+    expect(await fetchClient(CLIENT_ID, d)).toEqual({ ok: false, error: 'invalid_document' });
+  });
+
+  it('stops a lookup that does not end, inside the one time budget', async () => {
+    const d = { ...deps({ resolve: () => new Promise<string[]>(() => {}) }), timeoutMs: 20 };
+    expect(await fetchClient(CLIENT_ID, d)).toEqual({ ok: false, error: 'unreachable' });
+    expect(d.get).not.toHaveBeenCalled();
+  });
+
+  it('gives the request only the time that the lookup left', async () => {
+    const resolve = () => new Promise<string[]>((done) => setTimeout(() => done([PUBLIC]), 30));
+    const d = { ...deps({ resolve }), timeoutMs: 1000 };
+    await fetchClient(CLIENT_ID, d);
+    const left = vi.mocked(d.get).mock.calls[0][2];
+    expect(left).toBeLessThanOrEqual(975);
+    expect(left).toBeGreaterThan(0);
   });
 
   it('accepts a more specific JSON content type', async () => {
@@ -326,6 +350,12 @@ describe('resolveClient', () => {
     const bad = deps({ document: { ...DOCUMENT, client_id: 'https://other.test/c' } });
     expect((await resolveClient(redis, CLIENT_ID, bad)).ok).toBe(false);
     expect(set).not.toHaveBeenCalled();
+    expect((await resolveClient(redis, CLIENT_ID, deps())).ok).toBe(true);
+  });
+
+  it('gives a good client when the cache write fails', async () => {
+    const { redis, set } = fakeRedis();
+    set.mockRejectedValueOnce(new Error('READONLY'));
     expect((await resolveClient(redis, CLIENT_ID, deps())).ok).toBe(true);
   });
 
