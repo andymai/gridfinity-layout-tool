@@ -1,0 +1,29 @@
+api/lib/oauth/store.test.ts
+  s_bc85724adbd064::t_f0a8ad7a681b63 1-319
+api/lib/oauth/store.ts
+  s_bc85724adbd064::t_862e31869dfcd1 1-291
+api/lib/redisKeys.test.ts
+  s_bc85724adbd064::t_92608bd5924cec 31-36,40-50
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_6cfd48306a79ce 121-150
+api/sync/account.test.ts
+  s_bc85724adbd064::t_1122b3a23c0a4a 293-309
+api/sync/account.ts
+  s_bc85724adbd064::t_f9ec5ac644a833 45,98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "be57684fafb26dedfd209edd967408eb5c8f485f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
