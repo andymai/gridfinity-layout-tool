@@ -1,0 +1,79 @@
+scripts/check-docker-parity.test.ts
+  s_bc85724adbd064::t_c276c9c5c42d65 89
+scripts/doc-budget.json
+  s_bc85724adbd064::t_ab9f4d71edfdfb 3-7,65
+scripts/user-docs-coverage-allowlist.json
+  s_bc85724adbd064::t_fcc3eddb6cb3bb 2-3
+src/App.lazyComponents.ts
+  s_bc85724adbd064::t_f63f9c630ba402 75-77,81-99
+src/App.tsx
+  s_bc85724adbd064::t_dbe3574908e563 47,80,113,128,307
+src/features/connect/README.md
+  s_bc85724adbd064::t_4f0d161056eabb 1-9
+src/features/connect/components/ConnectPage/ConnectPage.test.tsx
+  s_bc85724adbd064::t_ea0e5ce20f627d 1-155
+src/features/connect/components/ConnectPage/ConnectPage.tsx
+  s_bc85724adbd064::t_c56aedba0dddaf 1-162
+src/features/connect/components/ConnectPage/index.ts
+  s_bc85724adbd064::t_0c492bc80535e7 1
+src/features/connect/index.ts
+  s_bc85724adbd064::t_bbf60ecbd06547 1
+src/features/connect/utils/consentApi.ts
+  s_bc85724adbd064::t_e418b451605203 1-64
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_64fc2d6f2e1fef 6344-6362
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_04fc3052731233 6169-6187
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_81ad2a85cc894a 6169-6187
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_dfd86c18cbc787 6169-6187
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_88c967ed871d8d 6169-6187
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_626c810a7c8177 5996-6014
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_ebbd4d6541c82e 6169-6187
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_24c67ec8a8839d 5996-6014
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_a0e10e9bcb4fcd 6169-6187
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_4edab621e605e6 6169-6187
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_a1027a98c973ef 6515-6533
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_7fc57df482c72b 6169-6187
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_a39b5877c6f1a8 6169-6187
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_044936dfedeb1e 6515-6533
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_6951c5195c8470 5996-6014
+src/shared/hooks/useConnectRouting.test.ts
+  s_bc85724adbd064::t_7fbcce73a6bfe0 1-26
+src/shared/hooks/useConnectRouting.ts
+  s_bc85724adbd064::t_5dc57af48578a0 1-17
+src/shared/utils/communityReturnPath.test.ts
+  s_bc85724adbd064::t_8588fc7516807d 64-73
+src/shared/utils/communityReturnPath.ts
+  s_bc85724adbd064::t_b5c261bdb92412 26
+vercel.json
+  s_bc85724adbd064::t_dccd68e63a005e 660-663
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5c05752a7a4b02539f848d46e2e218314fb7d5ed",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
