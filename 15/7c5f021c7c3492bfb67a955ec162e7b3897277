@@ -1,0 +1,29 @@
+src/features/generation/worker/generators/spanningDividerClips.ts
+  s_bc85724adbd064::t_b34be1f891f427 126-128
+  s_bc85724adbd064::t_11cf5f37957b43 7,20-21,35-41,59-62,68,74-85,107,125,129
+src/features/generation/worker/generators/labelTabBuilder.test.ts
+  s_bc85724adbd064::t_b9e758b07bab60 1025-1033
+  s_bc85724adbd064::t_b34be1f891f427 956-960,975-981,986,992-1012
+  s_bc85724adbd064::t_5521b7c93684a0 1013
+src/shared/generation/meshPersistence.ts
+  s_bc85724adbd064::t_879cde95187929 99-100,187
+src/features/generation/worker/generators/compartmentBuilder.scenario.manifold.test.ts
+  s_bc85724adbd064::t_b34be1f891f427 83-101,177-217
+  s_bc85724adbd064::t_585b277ed8b515 218-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "157c5f021c7c3492bfb67a955ec162e7b3897277",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
