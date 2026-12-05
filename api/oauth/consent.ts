@@ -56,19 +56,28 @@ export default async function handler(
       });
     }
 
+    const contentType = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    if (contentType !== 'application/json') {
+      return sendError(res, 415, ErrorCode.VALIDATION_ERROR);
+    }
     const body = req.body as { request?: unknown; approve?: unknown } | null | undefined;
     const id = requestId(body?.request);
     if (id === null || typeof body?.approve !== 'boolean') {
       return sendError(res, 400, ErrorCode.VALIDATION_ERROR);
     }
-    const request = await takePendingRequest(redis, id);
-    if (request === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
     const origin = appOrigin();
     if (!body.approve) {
+      const denied = await takePendingRequest(redis, id);
+      if (denied === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
       return res
         .status(200)
-        .json({ redirectTo: clientRedirect(request, origin, { error: 'access_denied' }) });
+        .json({ redirectTo: clientRedirect(denied, origin, { error: 'access_denied' }) });
     }
+    const request = await readPendingRequest(redis, id);
+    if (request === null) return sendError(res, 404, ErrorCode.NOT_FOUND);
+    // The code comes before the take, so a failed write leaves the request for a retry.
+    // When two approvals overlap, only the one that takes the request sends its code out.
+    // The other code stays unknown and expires.
     const code = await createAuthorizationCode(redis, {
       userId: session.userId,
       clientId: request.clientId,
@@ -78,6 +87,9 @@ export default async function handler(
       resource: request.resource,
       codeChallenge: request.codeChallenge,
     });
+    if ((await takePendingRequest(redis, id)) === null) {
+      return sendError(res, 404, ErrorCode.NOT_FOUND);
+    }
     return res.status(200).json({ redirectTo: clientRedirect(request, origin, { code }) });
   } catch (error) {
     logger.error('oauth/consent failed', {

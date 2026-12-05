@@ -105,10 +105,16 @@ async function authorize(query: Record<string, unknown> = QUERY, method = 'GET')
   return res;
 }
 
-async function consent(request: { method?: string; query?: unknown; body?: unknown }) {
+async function consent(request: {
+  method?: string;
+  query?: unknown;
+  body?: unknown;
+  headers?: Record<string, string>;
+}) {
   const res = createResponse();
   const mod = await import('./consent.js');
-  await mod.default({ method: 'GET', headers: {}, query: {}, ...request } as VercelRequest, res);
+  const headers = { 'content-type': 'application/json' };
+  await mod.default({ method: 'GET', headers, query: {}, ...request } as VercelRequest, res);
   return res;
 }
 
@@ -313,6 +319,36 @@ describe('/api/oauth/consent', () => {
     expect(mocks.createAuthorizationCode).toHaveBeenCalledTimes(1);
     expect((await consent({ query: { request: id } }))._status).toBe(404);
   });
+
+  it('keeps the request for a retry when the code write fails', async () => {
+    const id = await pendingId();
+    mocks.createAuthorizationCode.mockRejectedValueOnce(new Error('READONLY'));
+    const failed = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(failed._status).toBe(500);
+    const retry = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(params((retry._body as { redirectTo: string }).redirectTo).code).toBe('the-code');
+  });
+
+  it('sends out one code when two approvals overlap', async () => {
+    const id = await pendingId();
+    mocks.createAuthorizationCode.mockResolvedValueOnce('code-a').mockResolvedValueOnce('code-b');
+    const answers = await Promise.all([
+      consent({ method: 'POST', body: { request: id, approve: true } }),
+      consent({ method: 'POST', body: { request: id, approve: true } }),
+    ]);
+    expect(answers.map((res) => res._status).sort()).toEqual([200, 404]);
+  });
+
+  it.each([undefined, 'text/plain', 'application/x-www-form-urlencoded'])(
+    'refuses a POST with the content type %s',
+    async (type) => {
+      const id = await pendingId();
+      const headers: Record<string, string> = type === undefined ? {} : { 'content-type': type };
+      const res = await consent({ method: 'POST', body: { request: id, approve: true }, headers });
+      expect(res._status).toBe(415);
+      expect(store.values.size).toBe(1);
+    }
+  );
 
   it('makes no code on a refusal, and tells the client', async () => {
     const id = await pendingId();
