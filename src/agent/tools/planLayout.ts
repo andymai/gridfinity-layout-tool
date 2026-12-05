@@ -1,12 +1,16 @@
-import { CATEGORY_COLOR_PALETTE } from '@/core/constants';
+import { CATEGORY_COLOR_PALETTE, STAGING_ID } from '@/core/constants';
 import { getUserMessage, isOk } from '@/core/result';
+import { effectiveGridUnitMmY } from '@/core/types';
 import type { LayerId, Layout } from '@/core/types';
 import { buildPlanLayout } from '@/shared/plan/buildPlanLayout';
 import type { StashReason } from '@/shared/plan/buildPlanLayout';
 import { planDesigns } from '@/shared/plan/planDesignLinks';
 import { PLAN_LINK_MAX_CHARS, planLinkUrl } from '@/shared/plan/planLink';
 import type { PlanInput } from '@/shared/plan/planInput';
+import { placedBinBedCapacity } from '@/shared/utils/binSplitFit';
+import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import type { PlanView } from '../contract/planLayout';
+import type { PlanLayoutData } from '../contract/results';
 import type { PlanLayoutOutput, ToolContext } from '../contract/tool';
 
 const REASONS: Readonly<Record<StashReason, string>> = {
@@ -56,6 +60,39 @@ function largestFree(layout: Layout, on: LayerId, step: number): { width: number
     }
   }
   return { width: best.width * step, depth: best.depth * step };
+}
+
+/** The placed bins that the print list cuts for the bed, each kind one time, with its largest piece. */
+function binsInPieces(layout: Layout): PlanLayoutData['printInPieces'] {
+  const kinds = new Map<string, PlanLayoutData['printInPieces'][number]>();
+  for (const bin of layout.bins) {
+    if (bin.layerId === STAGING_ID) continue;
+    const piece = placedBinBedCapacity(
+      {
+        width: bin.width,
+        depth: bin.depth,
+        gridUnitMm: layout.gridUnitMm,
+        gridUnitMmY: effectiveGridUnitMmY(layout),
+        overhang: resolveBinOverhang(bin, layout.drawer, layout.baseplateParams) ?? undefined,
+      },
+      layout.printBedSize,
+      layout.printBedDepth
+    );
+    if (bin.width <= piece.width && bin.depth <= piece.depth) continue;
+    const key = JSON.stringify([bin.label, bin.width, bin.depth, piece.width, piece.depth]);
+    const kind = kinds.get(key);
+    kinds.set(key, {
+      label: bin.label,
+      width: bin.width,
+      depth: bin.depth,
+      count: (kind?.count ?? 0) + 1,
+      largestPiece: {
+        width: Math.min(bin.width, piece.width),
+        depth: Math.min(bin.depth, piece.depth),
+      },
+    });
+  }
+  return [...kinds.values()];
 }
 
 export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayoutOutput {
@@ -133,6 +170,23 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       `In the stash, not placed: ${stashed.map((bin) => `${bin.label} (${REASONS[bin.reason]})`).join('; ')}.`
     );
   }
+  const bedMm = {
+    width: layout.printBedSize,
+    depth: layout.printBedDepth ?? layout.printBedSize,
+  };
+  const printInPieces = binsInPieces(layout);
+  if (printInPieces.length > 0) {
+    lines.push(
+      `Larger than the ${bedMm.width} x ${bedMm.depth} mm print bed: ${printInPieces
+        .map(
+          (bin) =>
+            `${bin.count > 1 ? `${bin.count} x ` : ''}${bin.label} (${units(bin.width)} x ${units(bin.depth)} units; its largest piece is ${units(bin.largestPiece.width)} x ${units(bin.largestPiece.depth)})`
+        )
+        .join('; ')}. The print list of the app cuts each one into pieces that fit.`
+    );
+  } else if (input.bed !== undefined && placed.length > 0) {
+    lines.push(`Each bin fits the ${bedMm.width} x ${bedMm.depth} mm print bed in one piece.`);
+  }
   const designBins = planDesigns(input.bins).size;
   if (designBins > 0) {
     lines.push(
@@ -178,6 +232,8 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
         blocks: split.blocks,
       })),
       largestFirst: built.value.arrangement === 'largest-first',
+      bedMm,
+      printInPieces,
       link: plan.link,
     },
   };

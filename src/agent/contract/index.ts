@@ -1,7 +1,7 @@
 export type { DrawerFitOutput, PlanLayoutOutput, ToolContext, ToolOutput } from './tool';
 export { drawerFitInput } from './drawerFit';
 export type { DrawerFitInput } from './drawerFit';
-export { planLayoutInput, publicPlanLayoutInput } from './planLayout';
+export { mcpPlanLayoutInput, planLayoutInput, publicPlanLayoutInput } from './planLayout';
 export type { PlanLayoutInput, PlanView } from './planLayout';
 export {
   READER_LIMITS,

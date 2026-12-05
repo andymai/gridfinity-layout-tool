@@ -113,6 +113,13 @@ const toMm = (value: number, unit: keyof typeof MM_PER_UNIT): number =>
 
 function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], half: boolean) {
   const name = input.title ?? DEFAULT_TITLE;
+  const bed =
+    input.bed === undefined
+      ? undefined
+      : {
+          width: toMm(input.bed.width, input.bed.unit),
+          depth: toMm(input.bed.depth ?? input.bed.width, input.bed.unit),
+        };
   const base: Layout = {
     version: '1.0',
     name,
@@ -121,7 +128,8 @@ function baseLayout(input: PlanInput, categories: Category[], layers: Layer[], h
       depth: gridUnits(input.grid?.depth ?? 1),
       height: heightUnits(input.grid?.height ?? DEFAULT_DRAWER_HEIGHT),
     },
-    printBedSize: mm(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+    printBedSize: mm(bed?.width ?? CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+    ...(bed !== undefined && bed.depth !== bed.width ? { printBedDepth: mm(bed.depth) } : {}),
     gridUnitMm: mm(GRID_UNIT_MM),
     heightUnitMm: mm(HEIGHT_UNIT_MM),
     categories,

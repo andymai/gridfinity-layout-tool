@@ -5,7 +5,7 @@ import { importLayoutJSON } from '@/core/storage/ShareService';
 import { footprintsOverlap } from '@/shared/utils/collision';
 import { buildPlanLayout } from './buildPlanLayout';
 import type { PlanArrangement, PlanResult } from './buildPlanLayout';
-import { planInput } from './planInput';
+import { mcpPlanInput, planInput, publicPlanInput } from './planInput';
 import { timeBudget } from '@/test/timeBudget';
 
 function plan(value: unknown, arrangement?: PlanArrangement): PlanResult {
@@ -180,6 +180,51 @@ describe('buildPlanLayout', () => {
     expect(imported.errors).toEqual([]);
     expect(imported.layout?.drawer).toMatchObject({ width: 9, depth: 12.5 });
     expect(imported.layout?.bins).toEqual([]);
+  });
+
+  it('opens with the print bed of the plan, and with the default bed without one', () => {
+    const bins = [{ label: 'M3', width: 1, depth: 1, height: 3 }];
+    const grid = { width: 4, depth: 4 };
+    expect(plan({ grid, bins }).layout).toMatchObject({ printBedSize: 256 });
+    expect(plan({ grid, bins }).layout).not.toHaveProperty('printBedDepth');
+    const square = plan({ grid, bins, bed: { width: 18, unit: 'cm' } }).layout;
+    expect(square.printBedSize).toBe(180);
+    expect(square).not.toHaveProperty('printBedDepth');
+    const wide = plan({
+      drawer: { width: 400, depth: 300, unit: 'mm' },
+      bins,
+      bed: { width: 10, depth: 8, unit: 'in' },
+    }).layout;
+    expect([wide.printBedSize, wide.printBedDepth]).toEqual([254, 203.2]);
+    expect(importLayoutJSON(JSON.stringify(wide)).layout).toMatchObject({
+      printBedSize: 254,
+      printBedDepth: 203.2,
+    });
+  });
+
+  it.each([
+    { width: 41, unit: 'mm' },
+    { width: 220, depth: 3001, unit: 'mm' },
+    { width: 200, unit: 'in' },
+  ])('refuses a print bed outside what the app stores: %o', (bed) => {
+    for (const schema of [planInput, mcpPlanInput]) {
+      const parsed = schema.safeParse({ grid: { width: 4, depth: 4 }, bins: [], bed });
+      expect(!parsed.success && parsed.error.issues.map((issue) => issue.message)).toEqual([
+        'A print bed side must be from 42 to 3000 mm.',
+      ]);
+    }
+  });
+
+  it('keeps the print bed out of a plan from the docs door', () => {
+    const plan = { grid: { width: 4, depth: 4 }, bins: [], bed: { width: 180, unit: 'mm' } };
+    expect(publicPlanInput.safeParse(plan).success).toBe(false);
+    expect(mcpPlanInput.safeParse(plan).success).toBe(true);
+    expect(
+      mcpPlanInput.safeParse({
+        ...plan,
+        bins: [{ label: 'M3', width: 1, depth: 1, height: 3, design: 'design-1' }],
+      }).success
+    ).toBe(false);
   });
 
   it('refuses a measured height outside what the app stores', () => {

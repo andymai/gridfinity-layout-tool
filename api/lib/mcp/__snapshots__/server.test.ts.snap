@@ -205,6 +205,33 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "bed": {
+          "additionalProperties": false,
+          "description": "The print bed, from 42 to 3000 mm on each side. Without a depth, the bed is square. The plan opens with this bed, and the result names the bins that print in pieces on it. 256 mm square when not given.",
+          "properties": {
+            "depth": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+            "unit": {
+              "enum": [
+                "mm",
+                "cm",
+                "in",
+              ],
+              "type": "string",
+            },
+            "width": {
+              "exclusiveMinimum": 0,
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "unit",
+          ],
+          "type": "object",
+        },
         "bins": {
           "description": "The bins to place. Empty for the drawer alone, with its grid and no bins.",
           "items": {
@@ -373,6 +400,25 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
+        "bedMm": {
+          "additionalProperties": false,
+          "description": "The print bed that the plan opens with: the bed of the call, or the default.",
+          "properties": {
+            "depth": {
+              "description": "In mm.",
+              "type": "number",
+            },
+            "width": {
+              "description": "In mm.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
         "bins": {
           "description": "The bins that the plan placed.",
           "items": {
@@ -497,6 +543,59 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "description": "Opens the plan in the layout editor.",
           "type": "string",
         },
+        "printInPieces": {
+          "description": "The placed bins that are larger than the print bed. The print list of the app cuts each one into pieces. Empty when each bin prints in one piece.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "description": "How many placed bins have this label and size.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "depth": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "largestPiece": {
+                "additionalProperties": false,
+                "description": "The largest piece that the print list cuts this bin into for the bed.",
+                "properties": {
+                  "depth": {
+                    "description": "In grid units of 42 mm.",
+                    "type": "number",
+                  },
+                  "width": {
+                    "description": "In grid units of 42 mm.",
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "width",
+                  "depth",
+                ],
+                "type": "object",
+              },
+              "width": {
+                "description": "In grid units of 42 mm.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "width",
+              "depth",
+              "count",
+              "largestPiece",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
         "splits": {
           "description": "The groups of bins that no single block held. Empty when each group has one block.",
           "items": {
@@ -564,6 +663,8 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         "free",
         "splits",
         "largestFirst",
+        "bedMm",
+        "printInPieces",
         "link",
       ],
       "type": "object",

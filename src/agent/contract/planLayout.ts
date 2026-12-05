@@ -1,4 +1,5 @@
 export {
+  mcpPlanInput as mcpPlanLayoutInput,
   planInput as planLayoutInput,
   publicPlanInput as publicPlanLayoutInput,
 } from '@/shared/plan/planInput';

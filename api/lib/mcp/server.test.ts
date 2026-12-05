@@ -136,6 +136,27 @@ describe('createMcpServer', () => {
     );
     expect(data.link).toBe(link?.uri);
 
+    const onBed = await client.callTool({
+      name: 'plan_layout',
+      arguments: {
+        grid: { width: 6, depth: 2 },
+        bins: [{ label: 'Tray', width: 6, depth: 2, height: 3 }],
+        bed: { width: 180, unit: 'mm' },
+      },
+    });
+    expect(onBed.structuredContent).toMatchObject({
+      bedMm: { width: 180, depth: 180 },
+      printInPieces: [{ label: 'Tray', count: 1, largestPiece: { width: 4, depth: 2 } }],
+    });
+    const offBed = await client.callTool({
+      name: 'plan_layout',
+      arguments: { grid: { width: 6, depth: 2 }, bins: [], bed: { width: 30, unit: 'mm' } },
+    });
+    expect(offBed.isError).toBe(true);
+    expect(JSON.stringify(offBed.content)).toContain(
+      'A print bed side must be from 42 to 3000 mm.'
+    );
+
     const fit = await client.callTool({
       name: 'drawer_fit',
       arguments: { widthMm: 400, depthMm: 300, heightMm: 80 },
