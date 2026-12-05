@@ -91,6 +91,28 @@ export const planLayoutData = z.object({
   largestFirst: z
     .boolean()
     .describe('True when the plan places the largest bins first, not in category blocks.'),
+  bedMm: z
+    .object({ width: mm, depth: mm })
+    .describe('The print bed that the plan opens with: the bed of the call, or the default.'),
+  printInPieces: z
+    .array(
+      z.object({
+        label: z.string(),
+        width: gridUnits,
+        depth: gridUnits,
+        count: z.number().int().describe('How many placed bins have this label and size.'),
+        pieces: z
+          .number()
+          .int()
+          .describe('How many equal pieces the print list cuts one bin into.'),
+        pieceSize: z
+          .object({ width: gridUnits, depth: gridUnits })
+          .describe('The size of one piece.'),
+      })
+    )
+    .describe(
+      'The placed bins that are larger than bedMm, which is the 256 mm default when the call names no bed. The print list of the app cuts each one into equal pieces. A bin that names a design is not in this list, because its design can keep it whole. Empty when each bin prints in one piece.'
+    ),
   link: z.string().describe('Opens the plan in the layout editor.'),
 });
 export type PlanLayoutData = z.infer<typeof planLayoutData>;

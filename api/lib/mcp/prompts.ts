@@ -36,8 +36,8 @@ export function registerPrompts(server: McpServer): void {
           'Use the Gridfinity Layout Tool tools in this order:',
           '1. drawer_fit, for the grid and the tallest bins. When I gave a height, keep each bin at or under the tallest height that drawer_fit names.',
           '2. bin_size_for, for the size that makers often give each kind of thing. Check each size against the thing.',
-          '3. plan_layout, with the drawer size and one bin for each kind of thing.',
-          'Then tell me what the plan holds and what went to the stash, and give me the link from plan_layout.',
+          '3. plan_layout, with the drawer size and one bin for each kind of thing. When I gave my printer or its bed size, give the bed too.',
+          'Then tell me what the plan holds, what went to the stash and what is larger than the print bed, and give me the link from plan_layout.',
         ].join('\n')
       )
   );

@@ -44,6 +44,7 @@ export {
   jpegSize,
   listMyDesignsInput,
   listMyLayoutsInput,
+  mcpPlanLayoutInput,
   myDesignsData,
   myLayoutsData,
   mySettingsData,

@@ -77,6 +77,131 @@ describe('runPlanLayout', () => {
     expect(unnamed.data?.splits[0]).toMatchObject({ category: null, layer: 1 });
   });
 
+  describe('print bed', () => {
+    const drawer = { width: 520, depth: 400, unit: 'mm' };
+    const bins = [
+      { label: 'Tray', width: 8, depth: 2, height: 3, count: 2 },
+      { label: 'Big', width: 5, depth: 5, height: 3 },
+      { label: 'Small', width: 1, depth: 1, height: 3, count: 3 },
+    ];
+
+    it('names the bins that are larger than the bed of the call, with their largest piece', () => {
+      const result = runPlanLayout(
+        planInput.parse({ drawer, bins, bed: { width: 180, unit: 'mm' } }),
+        context
+      );
+      expect(result.data?.bedMm).toEqual({ width: 180, depth: 180 });
+      expect(result.data?.printInPieces).toEqual([
+        {
+          label: 'Tray',
+          width: 8,
+          depth: 2,
+          count: 2,
+          pieces: 2,
+          pieceSize: { width: 4, depth: 2 },
+        },
+        {
+          label: 'Big',
+          width: 5,
+          depth: 5,
+          count: 1,
+          pieces: 4,
+          pieceSize: { width: 2.5, depth: 2.5 },
+        },
+      ]);
+      expect(result.content).toContain(
+        'Larger than the 180 x 180 mm print bed: 2 x Tray (8 x 2 units, in 2 pieces of 4 x 2); Big (5 x 5 units, in 4 pieces of 2.5 x 2.5).'
+      );
+      expect(result.plan?.link).toContain('#plan=v6.');
+    });
+
+    it('checks the default bed when the call names none, and keeps the link version', () => {
+      const result = runPlanLayout(planInput.parse({ drawer, bins }), context);
+      expect(result.data?.bedMm).toEqual({ width: 256, depth: 256 });
+      expect(result.data?.printInPieces.map((bin) => bin.label)).toEqual(['Tray']);
+      expect(result.content).toContain('Larger than the 256 x 256 mm print bed: 2 x Tray');
+      expect(result.plan?.link).toContain('#plan=v4.');
+    });
+
+    it('says that each bin fits only when the call names a bed', () => {
+      const small = [{ label: 'Small', width: 2, depth: 2, height: 3 }];
+      const named = runPlanLayout(
+        planInput.parse({ drawer, bins: small, bed: { width: 220, depth: 200, unit: 'mm' } }),
+        context
+      );
+      expect(named.data?.printInPieces).toEqual([]);
+      expect(named.content).toContain('Each bin fits the 220 x 200 mm print bed in one piece.');
+      const plain = runPlanLayout(planInput.parse({ drawer, bins: small }), context);
+      expect(plain.content).not.toContain('print bed');
+    });
+
+    it('cuts only the side that is longer than the bed', () => {
+      const result = runPlanLayout(
+        planInput.parse({ drawer, bins, bed: { width: 220, depth: 120, unit: 'mm' } }),
+        context
+      );
+      expect(result.data?.printInPieces).toEqual([
+        {
+          label: 'Tray',
+          width: 8,
+          depth: 2,
+          count: 2,
+          pieces: 2,
+          pieceSize: { width: 4, depth: 2 },
+        },
+        {
+          label: 'Big',
+          width: 5,
+          depth: 5,
+          count: 1,
+          pieces: 2,
+          pieceSize: { width: 5, depth: 2.5 },
+        },
+      ]);
+    });
+
+    it('leaves out a bin that names a design, which can keep the bin whole', () => {
+      const result = runPlanLayout(
+        planInput.parse({
+          drawer,
+          bed: { width: 180, unit: 'mm' },
+          bins: [{ label: 'Tray', width: 8, depth: 2, height: 3, design: 'tray' }],
+        }),
+        context
+      );
+      expect(result.data?.printInPieces).toEqual([]);
+      expect(result.content).not.toContain('print bed');
+      const mixed = runPlanLayout(
+        planInput.parse({
+          drawer,
+          bed: { width: 180, unit: 'mm' },
+          bins: [
+            { label: 'Tray', width: 8, depth: 2, height: 3, design: 'tray' },
+            { label: 'Small', width: 1, depth: 1, height: 3 },
+          ],
+        }),
+        context
+      );
+      expect(mixed.content).toContain(
+        'Each bin that names no design fits the 180 x 180 mm print bed in one piece. The bins that name a design are not checked.'
+      );
+    });
+
+    it('agrees with the layout that the link opens', async () => {
+      const result = runPlanLayout(
+        planInput.parse({ drawer, bins, bed: { width: 220, depth: 120, unit: 'mm' } }),
+        context
+      );
+      const decoded = await decodePlanLink((result.plan?.link ?? '').split('#plan=')[1]);
+      if (!isOk(decoded)) throw new Error('The link does not decode.');
+      const built = buildPlanLayout(decoded.value.input, decoded.value.arrangement);
+      if (!isOk(built)) throw new Error('The plan does not build.');
+      const { layout } = built.value;
+      expect([layout.printBedSize, layout.printBedDepth]).toEqual([220, 120]);
+      expect(result.data?.printInPieces.map((bin) => bin.label)).toEqual(['Tray', 'Big']);
+    });
+  });
+
   it('counts the bins that name a design, which the plan opens linked where it can', () => {
     const result = runPlanLayout(
       planInput.parse({
