@@ -1,0 +1,21 @@
+src/agent/tools/planLayout.test.ts
+  s_bc85724adbd064::t_602039444757aa 174-187
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_91f965e51d42dc 193-197
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "34e0ebba855484091eca892cb60ce82639061a25",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
