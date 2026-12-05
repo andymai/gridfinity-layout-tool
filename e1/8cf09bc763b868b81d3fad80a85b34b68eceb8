@@ -1,0 +1,21 @@
+src/shared/toolSets/linkedSets.test.ts
+  s_bc85724adbd064::t_cc1cd723efc23d 151,156-158,160-167,188-189,207-224
+src/shared/toolSets/linkedSets.ts
+  s_bc85724adbd064::t_8d595e91c0da3e 70-74,110,133,138-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e18cf09bc763b868b81d3fad80a85b34b68eceb8",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
