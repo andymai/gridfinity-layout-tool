@@ -1,5 +1,5 @@
 import type { PreparedCall } from '@/agent/client/session';
-import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 
 /** What a design change does to the placed bins that link to the design. */
 export interface DesignPlan {

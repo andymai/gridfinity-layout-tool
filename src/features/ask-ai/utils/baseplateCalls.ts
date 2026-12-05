@@ -1,7 +1,7 @@
 import type { BrowserCall, PreparedCall } from '@/agent/client/session';
 import type { ProposeBaseplateChangesData } from '@/agent/contract';
-import { prepareBaseplateChanges } from '@/agent/reader/baseplateChanges';
-import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+import { prepareBaseplateChanges } from '@/agent/changes/baseplateChanges';
+import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { isRealLayoutId } from '@/core/constants';
 import { useLayoutStore } from '@/core/store';

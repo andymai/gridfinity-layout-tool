@@ -1,6 +1,7 @@
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import { GRIDFINITY_SPEC } from '@/shared/printSettings/gridfinityGeometry';
 import { splitDefaultBaseplate } from '@/features/baseplate/domain';
+import { splitOutcome } from './splitOutcome';
 import { estimateStandardBin } from '@/features/bin-designer/domain';
 import { suggestBinSize } from '@/features/bin-recommender/domain';
 import type {
@@ -47,66 +48,22 @@ export function runSplitPlan(input: SplitPlanInput): ToolOutput<SplitPlanData> {
   }
   const tiling = splitDefaultBaseplate(input.grid, bed, GRID_UNIT_MM);
   const plateMm = size(input.grid.width * GRID_UNIT_MM, input.grid.depth * GRID_UNIT_MM);
-  const data = {
-    plateMm: {
-      width: input.grid.width * GRID_UNIT_MM,
-      depth: input.grid.depth * GRID_UNIT_MM,
+  const split = splitOutcome(tiling);
+  return {
+    isError: false,
+    content: [
+      `A ${size(input.grid.width, input.grid.depth)} unit baseplate (${plateMm} mm) on a ${size(bed.width, bed.depth)} mm bed, with the default plate: no padding, magnets or connectors.`,
+      ...split.lines,
+    ].join('\n'),
+    data: {
+      plateMm: {
+        width: input.grid.width * GRID_UNIT_MM,
+        depth: input.grid.depth * GRID_UNIT_MM,
+      },
+      bedMm: bed,
+      ...split.data,
     },
-    bedMm: bed,
-    pieces: tiling.pieces.map(({ label, widthUnits, depthUnits }) => ({
-      label,
-      widthUnits,
-      depthUnits,
-    })),
-    columns: tiling.cols,
-    rows: tiling.rows,
-    bedLoads: tiling.bedLoads,
-    overBed: tiling.bedOverages.map(({ label, overWidthMm, overDepthMm }) => ({
-      label,
-      overWidthMm: Math.max(0, round(overWidthMm, 1)),
-      overDepthMm: Math.max(0, round(overDepthMm, 1)),
-    })),
   };
-  const lines = [
-    `A ${size(input.grid.width, input.grid.depth)} unit baseplate (${plateMm} mm) on a ${size(bed.width, bed.depth)} mm bed, with the default plate: no padding, magnets or connectors.`,
-  ];
-  // When the planner finds no split that fits, it falls back to pieces that
-  // still overhang the bed, with the excess in bedOverages.
-  if (tiling.bedOverages.length > 0) {
-    const over = tiling.bedOverages
-      .map((piece) => {
-        const by = [
-          piece.overWidthMm > 0 ? `${round(piece.overWidthMm, 1)} mm too wide` : '',
-          piece.overDepthMm > 0 ? `${round(piece.overDepthMm, 1)} mm too deep` : '',
-        ].filter(Boolean);
-        return `piece ${piece.label} is ${by.join(' and ')}`;
-      })
-      .join('; ');
-    lines.push(`The baseplate generator found no split that fits this bed: ${over}.`);
-    return { isError: false, content: lines.join('\n'), data: { ...data, outcome: 'no-fit' } };
-  }
-  if (!tiling.isSplit) {
-    lines.push('It prints in one piece.');
-    return {
-      isError: false,
-      content: lines.join('\n'),
-      data: { ...data, outcome: 'one-piece', pieces: [] },
-    };
-  }
-  const groups = new Map<string, number>();
-  for (const piece of tiling.pieces) {
-    const key = size(piece.widthUnits, piece.depthUnits);
-    groups.set(key, (groups.get(key) ?? 0) + 1);
-  }
-  lines.push(
-    `It splits into ${plural(tiling.pieces.length, 'piece', 'pieces')}, ${tiling.cols} across and ${tiling.rows} deep: ${[
-      ...groups,
-    ]
-      .map(([key, n]) => `${n} of ${key} units`)
-      .join(', ')}.`,
-    `That is ${plural(tiling.bedLoads, 'bed load', 'bed loads')}.`
-  );
-  return { isError: false, content: lines.join('\n'), data: { ...data, outcome: 'split' } };
 }
 
 export function runBinSizeFor(input: BinSizeForInput): ToolOutput<BinSizeForData> {

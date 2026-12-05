@@ -1,4 +1,4 @@
-import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { TFunction } from '@/i18n';
 
 /** The kinds of baseplate setting that the change card groups by, in its order. */

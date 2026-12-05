@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import { CONSTRAINTS } from '@/core/constants';
+import { settingChange } from './baseplateChanges';
+import { splitPlanData } from './results';
+
+/** The most settings that one baseplate_setup call changes. */
+export const BASEPLATE_SETUP_MAX_SETTINGS = 30;
+
+const halfStep = (value: number): boolean => Number.isInteger(value * 2);
+const gridSize = z
+  .number()
+  .min(CONSTRAINTS.GRID_MIN)
+  .max(CONSTRAINTS.GRID_MAX)
+  .refine(halfStep, 'Use whole or half grid units.');
+const unit = z.enum(['mm', 'cm', 'in']);
+
+export const baseplateSetupInput = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(CONSTRAINTS.NAME_MAX_LENGTH)
+      .optional()
+      .describe('The name of the layout that the link opens.'),
+    drawer: z
+      .object({ width: z.number().positive(), depth: z.number().positive(), unit })
+      .strict()
+      .optional()
+      .describe(
+        'The inside size of the drawer, as measured. The grid is the most whole units that fit, and the spare room becomes padding, half on each side. Give this or grid.'
+      ),
+    grid: z
+      .object({ width: gridSize, depth: gridSize })
+      .strict()
+      .optional()
+      .describe('The grid in units of 42 mm, whole or half, with no measurement.'),
+    bed: z
+      .object({ width: z.number().positive(), depth: z.number().positive().optional(), unit })
+      .strict()
+      .optional()
+      .describe(
+        `The print bed. Without a depth, the bed is square. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given.`
+      ),
+    set: z
+      .array(settingChange)
+      .max(BASEPLATE_SETUP_MAX_SETTINGS)
+      .default([])
+      .describe(
+        'The baseplate settings to change, in order, each as a path and a value. The result lists every setting with its value. Empty for the plate as the drawer gives it.'
+      ),
+  })
+  .strict();
+export type BaseplateSetupInput = z.infer<typeof baseplateSetupInput>;
+
+const mm = z.number().describe('In mm.');
+const gridUnits = z.number().describe('In grid units of 42 mm.');
+
+export const baseplateSetupData = z.object({
+  name: z.string(),
+  grid: z.object({ width: gridUnits, depth: gridUnits }),
+  drawerMm: z
+    .object({ width: mm, depth: mm })
+    .optional()
+    .describe('The measured drawer, when the call gave one.'),
+  plateMm: z
+    .object({ width: mm, depth: mm })
+    .describe('The footprint of the whole plate, with its padding.'),
+  overDrawerMm: mm.describe(
+    'How far the plate is past the measured drawer on its worst side. 0 when it fits or when there is no measurement.'
+  ),
+  bedMm: splitPlanData.shape.bedMm,
+  outcome: splitPlanData.shape.outcome,
+  pieces: splitPlanData.shape.pieces,
+  columns: splitPlanData.shape.columns,
+  rows: splitPlanData.shape.rows,
+  bedLoads: splitPlanData.shape.bedLoads,
+  overBed: splitPlanData.shape.overBed,
+  changes: z
+    .array(z.object({ path: z.string(), from: z.unknown(), to: z.unknown() }))
+    .describe('The settings that moved, after the fit to the drawer. null is "not set".'),
+  settings: z
+    .record(z.string(), z.unknown())
+    .describe('Every setting of the plate, as the baseplate generator stores it.'),
+  link: z
+    .string()
+    .describe('Opens this setup on the baseplate page as a new layout. The link holds all of it.'),
+});
+export type BaseplateSetupData = z.infer<typeof baseplateSetupData>;

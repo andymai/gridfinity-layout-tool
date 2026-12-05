@@ -140,5 +140,7 @@ export type {
   PrintEstimateData,
   SplitPlanData,
 } from './results';
+export { baseplateSetupData, baseplateSetupInput } from './baseplateSetup';
+export type { BaseplateSetupData, BaseplateSetupInput } from './baseplateSetup';
 export { designBinData, designBinInput } from './designBin';
 export type { DesignBinData, DesignBinInput } from './designBin';

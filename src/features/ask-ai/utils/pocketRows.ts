@@ -1,5 +1,5 @@
 import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract/cutoutChanges';
-import type { SettingDiff } from '@/agent/reader/baseplateChanges';
+import type { SettingDiff } from '@/agent/changes/baseplateChanges';
 import type { TFunction } from '@/i18n';
 import type { CutoutArrayConfig } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';

@@ -40,7 +40,8 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 ## Baseplate and filament
 
 - To print the baseplate, call `split_plan` with the grid and the print bed size. It says whether the plate prints in one piece, or how it splits.
-- `split_plan` splits the default plate, with no padding. A plan for a measured drawer pads the plate to fill the drawer, and padding makes the edge pieces larger. Tell the person to check the split in the app's baseplate generator.
+- `split_plan` splits the default plate, with no padding. For the plate that fills a measured drawer, or for magnets, connectors or other settings, call `baseplate_setup` with the drawer or the grid, the bed and the settings. It gives the split of that plate and a link that opens it in the app.
+- When the plate is larger than the drawer, make the padding smaller and call `baseplate_setup` again.
 - To estimate filament, print time and cost, call `print_estimate` with the size and count of each bin. Give the person's printer settings when you know them.
 - Say that the print figures are estimates for standard bins, without the baseplate.
 - A bin that is larger than the print bed prints in pieces that the person glues together, because the app splits it. When you know the bed, prefer bin sizes that fit it, and name each bin that can need a split. More detail: https://gridfinitylayouttool.com/docs/concepts/print-bed-fit.md

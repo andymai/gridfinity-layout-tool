@@ -69,6 +69,7 @@ export {
   readMyLayoutData,
   readMyLayoutInput,
   readMySettingsInput,
+  runBaseplateSetup,
   runBinSizeFor,
   runDesignBin,
   runDrawerFit,
@@ -77,11 +78,15 @@ export {
   runSplitPlan,
   splitPlanData,
   splitPlanInput,
+  baseplateSetupData,
+  baseplateSetupInput,
 } from './_generated/server.js';
 export type {
   AskCommand,
   CheckCommand,
   CheckFinding,
+  BaseplateSetupData,
+  BaseplateSetupInput,
   DesignBinData,
   DesignBinInput,
   DesignReaderToolName,

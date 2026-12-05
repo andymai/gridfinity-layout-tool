@@ -9,7 +9,7 @@ import {
 import type { BinRoom, NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
-import type { SettingDiff } from './baseplateChanges';
+import type { SettingDiff } from '../changes/settingsPatch';
 import {
   arrangeProblem,
   fitRoom,
