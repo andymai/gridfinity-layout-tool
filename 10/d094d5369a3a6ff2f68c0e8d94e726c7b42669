@@ -1,0 +1,21 @@
+src/agent/tools/baseplateSetup.test.ts
+  s_bc85724adbd064::t_b13c978bc075e3 182-199
+src/agent/tools/baseplateSetup.ts
+  s_bc85724adbd064::t_e460778796a5f4 151-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "10d094d5369a3a6ff2f68c0e8d94e726c7b42669",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
