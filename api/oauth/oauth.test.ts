@@ -203,6 +203,7 @@ describe('the token endpoint', () => {
 
   it('refuses a null byte in a parameter', async () => {
     const res = await call('token', { body: { ...CODE_BODY, code: 'the\0code' } });
+    expect(res._status).toBe(400);
     expect(res._body).toEqual({ error: 'invalid_request' });
     expect(mocks.exchangeCode).not.toHaveBeenCalled();
   });
