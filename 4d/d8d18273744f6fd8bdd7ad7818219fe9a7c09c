@@ -1,0 +1,29 @@
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_4ba9804387bfe7 547,564,566,583-588,599-600
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_3ebda149841bed 149
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_d9ca7c9736d823 26
+src/agent/contract/results.ts
+  s_bc85724adbd064::t_55fe301de640cd 104-108,110,114
+src/agent/tools/planLayout.test.ts
+  s_bc85724adbd064::t_257ffa022375c7 95-110,113,138-175
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_819d6bb665bc6e 4,10,12,34,67-71,74-75,86-89,94-96,181-182,188,190,192,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4dd8d18273744f6fd8bdd7ad7818219fe9a7c09c",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
