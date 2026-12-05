@@ -27,7 +27,7 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | `split_plan`     | Splits a baseplate into pieces that fit your print bed                                |
 | `bin_size_for`   | Gives the bin size that makers most often use for a label, such as "M3 screws"        |
 | `print_estimate` | Estimates filament, print time and cost for standard bins                             |
-| `design_bin`     | Designs a custom bin from its settings and gives a link that opens it in the designer |
+| `design_bin`     | Designs a custom bin or a tray for a wrench or hex key set, and gives a link to it    |
 | `docs_search`    | Searches these docs for a question about the app                                      |
 | `docs_read`      | Reads one page of these docs                                                          |
 

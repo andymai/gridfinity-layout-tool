@@ -106,7 +106,8 @@ export function registerPrompts(server: McpServer): void {
           'Use the Gridfinity Layout Tool tools:',
           '1. bin_size_for, for the size that makers often give such things. Check it against the things.',
           '2. design_bin, with a name and the settings: the width, depth and height first, then compartments, a label or a scoop where they help.',
-          '3. When design_bin refuses a setting, read the reason, correct the setting and call it again.',
+          '3. For a set of combination wrenches or hex keys, give design_bin a toolSet with the sizes. The bin then grows to hold them.',
+          '4. When design_bin refuses a setting, read the reason, correct the setting and call it again.',
           'Then tell me the size in mm and what you set, and give me the link from design_bin.',
         ].join('\n')
       )

@@ -1057,6 +1057,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "string",
         },
         "set": {
+          "default": [],
           "description": "The settings to change, in order. A later change sees the earlier ones.",
           "items": {
             "additionalProperties": false,
@@ -1078,13 +1079,72 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "type": "object",
           },
           "maxItems": 40,
-          "minItems": 1,
           "type": "array",
+        },
+        "toolSet": {
+          "additionalProperties": false,
+          "description": "A set of hand tools to cut into the floor, as Add a tool set in the cutout editor: a shaped pocket for each size, with the size engraved beside it and a finger channel across the handles. family is combinationWrench or hexKey, units is metric or sae, and sizes are keys of that catalog, such as "10" or "1/2". The bin becomes solid and grows to hold the set. One set for each call: give the result link as base to add a second set.",
+          "properties": {
+            "clearanceMm": {
+              "description": "The room around each tool, in mm. 0.4 when not given.",
+              "maximum": 2,
+              "minimum": 0,
+              "type": "number",
+            },
+            "family": {
+              "enum": [
+                "combinationWrench",
+                "hexKey",
+              ],
+              "type": "string",
+            },
+            "fingerChannel": {
+              "description": "A channel across the handles to lift the tools. True when not given.",
+              "type": "boolean",
+            },
+            "labelSizeMm": {
+              "anyOf": [
+                {
+                  "const": 0,
+                  "type": "number",
+                },
+                {
+                  "maximum": 12,
+                  "minimum": 2,
+                  "type": "number",
+                },
+              ],
+              "description": "The height of the engraved sizes in mm, or 0 for none. 5 when not given.",
+            },
+            "sizes": {
+              "description": "Size keys of the catalog for that family and unit system. An unknown size gives a refusal that lists the real ones.",
+              "items": {
+                "maxLength": 12,
+                "minLength": 1,
+                "type": "string",
+              },
+              "maxItems": 30,
+              "minItems": 1,
+              "type": "array",
+            },
+            "units": {
+              "enum": [
+                "metric",
+                "sae",
+              ],
+              "type": "string",
+            },
+          },
+          "required": [
+            "family",
+            "units",
+            "sizes",
+          ],
+          "type": "object",
         },
       },
       "required": [
         "name",
-        "set",
       ],
       "type": "object",
     },
@@ -1126,7 +1186,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         },
         "settings": {
           "additionalProperties": {},
-          "description": "The full settings of the design, as the bin designer stores them. Use these names as paths in a later call.",
+          "description": "The settings of the design, as the bin designer stores them, with no cutouts and no mesh files: the link holds those. Use these names as paths in a later call.",
           "propertyNames": {
             "type": "string",
           },
@@ -1168,6 +1228,30 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "widthMm",
             "depthMm",
             "heightMm",
+          ],
+          "type": "object",
+        },
+        "toolSet": {
+          "additionalProperties": false,
+          "description": "The tool set that this call cut into the floor.",
+          "properties": {
+            "fingerChannel": {
+              "description": "False when no layout leaves the handles a common stretch for a channel.",
+              "type": "boolean",
+            },
+            "id": {
+              "description": "The id of the set in settings.cutoutToolSets.",
+              "type": "string",
+            },
+            "pockets": {
+              "description": "The number of tool pockets.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "id",
+            "pockets",
+            "fingerChannel",
           ],
           "type": "object",
         },

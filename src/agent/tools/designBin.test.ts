@@ -4,7 +4,12 @@ import { designBinData, designBinInput } from '@/agent/contract';
 import type { DesignBinInput } from '@/agent/contract';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
 import { readDesignFile } from '@/features/bin-designer/domain';
-import { DESIGN_HASH_PREFIX, decodeDesignLink, designLinkUrl } from '@/shared/plan/designLink';
+import {
+  DESIGN_HASH_PREFIX,
+  DESIGN_LINK_MAX_CHARS,
+  decodeDesignLink,
+  designLinkUrl,
+} from '@/shared/plan/designLink';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { toolSetStep } from '@/features/bin-designer/utils/toolSetStep';
 import { expectOk } from '@/test/testUtils';
@@ -47,7 +52,9 @@ describe('runDesignBin', () => {
     expect(data.link).toMatch(/^https:\/\/example\.test\/designer#design=v1\./);
     const design = await designIn(data.link);
     expect(design.name).toBe('Screw tray');
-    expect(design.params).toEqual(data.settings);
+    const { cutouts, ...listed } = design.params;
+    expect(cutouts).toEqual([]);
+    expect(listed).toEqual(data.settings);
     expect(output.content).toContain('3 x 2 units, 4u tall (126 x 84 x 32.4 mm');
     expect(output.content).toContain(data.link);
   });
@@ -130,6 +137,131 @@ describe('runDesignBin', () => {
     expect(link).toMatch(/#design=v2\./);
     expect(link.length * 3).toBeLessThan(whole.length);
     expect((await designIn(link)).params.cutouts).toEqual((await designIn(whole)).params.cutouts);
+  });
+
+  describe('with a tool set', () => {
+    const wrenches = {
+      name: 'Wrench tray',
+      set: [],
+      toolSet: {
+        family: 'combinationWrench' as const,
+        units: 'metric' as const,
+        sizes: ['8', '10', '12', '13', '14', '17', '19'],
+      },
+    };
+    const partsIn = (params: Record<string, unknown>, role: string): string[] =>
+      (params.cutouts as { id: string; toolSetPart?: string }[])
+        .filter((cutout) => cutout.toolSetPart?.startsWith(`${role}:`) === true)
+        .map((cutout) => cutout.id);
+
+    it('makes the bin solid, grows it and cuts a pocket for each size', async () => {
+      const output = await runDesignBin(wrenches, context);
+      expect(output.isError).toBe(false);
+      const data = designBinData.strict().parse(output.data);
+      expect(data.toolSet).toEqual({ id: 'toolset-1', pockets: 7, fingerChannel: true });
+      expect(data.changes).toEqual(
+        expect.arrayContaining([
+          { path: 'style', from: 'standard', to: 'solid' },
+          { path: 'width', from: 2, to: data.size.width },
+        ])
+      );
+      expect(data.size.width).toBeGreaterThan(2);
+      expect(data.settings).not.toHaveProperty('cutouts');
+      expect(data.settings.cutoutToolSets).toMatchObject({
+        'toolset-1': { sizes: wrenches.toolSet.sizes },
+      });
+      const design = await designIn(data.link);
+      expect(partsIn(design.params, 'pocket')).toHaveLength(7);
+      expect(partsIn(design.params, 'label')).toHaveLength(7);
+      expect(output.content).toContain(
+        'Tool set toolset-1: 7 pockets for metric combination wrenches'
+      );
+    });
+
+    it('gives a link that holds the set as its recipe, far under the link limit', async () => {
+      const output = await runDesignBin(wrenches, context);
+      expect(output.data?.link).toMatch(/#design=v2\./);
+      expect(output.data?.link.length).toBeLessThan(DESIGN_LINK_MAX_CHARS / 2);
+      expect(output.content.length).toBeLessThan(12_000);
+    });
+
+    it('adds a second set through the link and keeps the first', async () => {
+      const first = await runDesignBin(wrenches, context);
+      const second = await runDesignBin(
+        {
+          name: 'Wrench and hex tray',
+          set: [],
+          base: first.data?.link,
+          toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
+        },
+        context
+      );
+      expect(second.data?.toolSet).toEqual({ id: 'toolset-2', pockets: 3, fingerChannel: true });
+      expect(second.data?.changes.map((change) => change.path)).not.toContain('style');
+      const before = await designIn(first.data?.link ?? '');
+      const after = await designIn(second.data?.link ?? '');
+      expect(partsIn(after.params, 'pocket')).toEqual([
+        ...partsIn(before.params, 'pocket'),
+        'toolset-2-1',
+        'toolset-2-2',
+        'toolset-2-3',
+      ]);
+      expect(second.data?.link).toMatch(/#design=v2\./);
+    });
+
+    it('keeps the set through a later change of a setting', async () => {
+      const first = await runDesignBin(wrenches, context);
+      const taller = await runDesignBin(
+        { name: 'Tall', set: [{ path: 'height', value: 8 }], base: first.data?.link },
+        context
+      );
+      expect(taller.data?.toolSet).toBeUndefined();
+      expect(partsIn((await designIn(taller.data?.link ?? '')).params, 'pocket')).toHaveLength(7);
+    });
+
+    it('gives the same bytes on a second run', async () => {
+      expect(JSON.stringify(await runDesignBin(wrenches, context))).toBe(
+        JSON.stringify(await runDesignBin(wrenches, context))
+      );
+    });
+
+    it('takes settings and a set in one call', async () => {
+      const output = await runDesignBin(
+        { ...wrenches, set: [{ path: 'base.stackingLip', value: false }] },
+        context
+      );
+      expect(output.data?.toolSet?.pockets).toBe(7);
+      expect((output.data?.settings.base as { stackingLip: boolean }).stackingLip).toBe(false);
+    });
+
+    it.each([
+      [
+        'a size that the catalog does not hold',
+        { ...wrenches, toolSet: { ...wrenches.toolSet, sizes: ['8', '99'] } },
+        'toolSet: The metric catalog has no size "99". Its sizes are 6, 7, 8, ',
+      ],
+      [
+        'a size that is there twice',
+        { ...wrenches, toolSet: { ...wrenches.toolSet, sizes: ['8', '8'] } },
+        'toolSet: sizes names "8" twice.',
+      ],
+      [
+        'a style that cuts no pockets',
+        { ...wrenches, set: [{ path: 'style', value: 'standard' }] },
+        'toolSet: The design is not a solid bin',
+      ],
+    ])('refuses %s', async (_name, input, reason) => {
+      const output = await runDesignBin(input, context);
+      expect(output.isError).toBe(true);
+      expect(output.data).toBeUndefined();
+      expect(output.content).toContain(reason);
+    });
+  });
+
+  it('refuses a call with no setting and no tool set', async () => {
+    const output = await runDesignBin({ name: 'Empty', set: [] }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toBe('Give one setting or more in set, or a toolSet.');
   });
 
   it('gives the same bytes on a second run', async () => {

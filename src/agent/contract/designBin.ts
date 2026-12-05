@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { DESIGN_HASH_PREFIX, DESIGN_LINK_MAX_CHARS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
+import { newToolSet } from './cutoutChanges';
 
 const designSetting = settingChange.extend({
   path: settingChange.shape.path.describe(
@@ -11,14 +12,34 @@ const designSetting = settingChange.extend({
   ),
 });
 
+const toolSetInput = newToolSet.extend({
+  sizes: newToolSet.shape.sizes.describe(
+    'Size keys of the catalog for that family and unit system. An unknown size gives a refusal that lists the real ones.'
+  ),
+  clearanceMm: newToolSet.shape.clearanceMm.describe(
+    'The room around each tool, in mm. 0.4 when not given.'
+  ),
+  labelSizeMm: newToolSet.shape.labelSizeMm.describe(
+    'The height of the engraved sizes in mm, or 0 for none. 5 when not given.'
+  ),
+  fingerChannel: newToolSet.shape.fingerChannel.describe(
+    'A channel across the handles to lift the tools. True when not given.'
+  ),
+});
+
 export const designBinInput = z
   .object({
     name: z.string().trim().min(1).max(64).describe('The name of the design.'),
     set: z
       .array(designSetting)
-      .min(1)
       .max(40)
+      .default([])
       .describe('The settings to change, in order. A later change sees the earlier ones.'),
+    toolSet: toolSetInput
+      .optional()
+      .describe(
+        'A set of hand tools to cut into the floor, as Add a tool set in the cutout editor: a shaped pocket for each size, with the size engraved beside it and a finger channel across the handles. family is combinationWrench or hexKey, units is metric or sae, and sizes are keys of that catalog, such as "10" or "1/2". The bin becomes solid and grows to hold the set. One set for each call: give the result link as base to add a second set.'
+      ),
     base: z
       .string()
       .max(DESIGN_LINK_MAX_CHARS + 200)
@@ -62,8 +83,18 @@ export const designBinData = z.object({
   settings: z
     .record(z.string(), z.unknown())
     .describe(
-      'The full settings of the design, as the bin designer stores them. Use these names as paths in a later call.'
+      'The settings of the design, as the bin designer stores them, with no cutouts and no mesh files: the link holds those. Use these names as paths in a later call.'
     ),
+  toolSet: z
+    .object({
+      id: z.string().describe('The id of the set in settings.cutoutToolSets.'),
+      pockets: z.number().describe('The number of tool pockets.'),
+      fingerChannel: z
+        .boolean()
+        .describe('False when no layout leaves the handles a common stretch for a channel.'),
+    })
+    .optional()
+    .describe('The tool set that this call cut into the floor.'),
   link: z.string().describe('Opens the design in the bin designer as a new design.'),
 });
 export type DesignBinData = z.infer<typeof designBinData>;
