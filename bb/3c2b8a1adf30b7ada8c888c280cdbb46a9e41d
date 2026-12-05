@@ -1,0 +1,39 @@
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_07ecdc97716ef1 1489,1493-1519,1623-1641,1666-1739,1824-1825
+scripts/doc-budget.json
+  s_bc85724adbd064::t_89061c346dcffd 44
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_f8885ee2e3c288 34
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_9a76d66bcee75c 54-58
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_d07839435d4a48 2,5,55-66,114-119
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_36c9b4527e950f 315-409,413-415
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_4bec3387f1f4ed 1,7,18,21,112-127,187-190,198-207,222-223
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_b2e970316101f2 10,16,202-210
+src/features/bin-designer/utils/designChecks.test.ts
+  s_bc85724adbd064::t_2e0151d778a4f6 1-37
+src/features/bin-designer/utils/designChecks.ts
+  s_bc85724adbd064::t_9847fb0bdf39fb 1-48
+src/shell/AskAi/adapters/designerAdapter.ts
+  s_bc85724adbd064::t_2e80deb1e69593 10,32,35-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb3c2b8a1adf30b7ada8c888c280cdbb46a9e41d",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
