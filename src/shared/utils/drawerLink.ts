@@ -311,8 +311,13 @@ function withLinkExtras(layout: Layout, spec: DrawerLinkSpec): Result<Layout, Va
   // The clean-up drops an unknown setting, moves a value into its range, and resets all
   // settings for one bad padding. An answer named these values, so the link then opens nothing.
   const kept = cleaned as unknown as Record<string, unknown>;
-  const held = Object.keys(plate).every(
-    (key) => Object.hasOwn(kept, key) && sameJson(kept[key], plate[key])
+  // The clean-up stores a switch that is off as no key. Such a switch is known when the
+  // clean-up keeps it on.
+  const isOffSwitch = (key: string): boolean =>
+    plate[key] === false &&
+    Object.hasOwn(migrateBaseplateParams({ ...bedded.baseplateParams, [key]: true }), key);
+  const held = Object.keys(plate).every((key) =>
+    Object.hasOwn(kept, key) ? sameJson(kept[key], plate[key]) : isOffSwitch(key)
   );
   if (!held) return err(validationImportFailed(['Unrecognised baseplate settings']));
   // The generator reads the side of a half unit from the drawer while the plate follows the layout.

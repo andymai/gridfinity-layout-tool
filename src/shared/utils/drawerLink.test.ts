@@ -192,6 +192,7 @@ describe('buildDrawerLinkLayout with a setup', () => {
       { paddingLeft: 'bad', connectorStyle: 'puzzle' },
     ],
     ['a setting that the app does not know', { evil: '<script>' }],
+    ['a switch that the app does not know, set to off', { evil: false }],
     [
       'a key of the object prototype',
       JSON.parse('{"__proto__":{"x":1}}') as Record<string, unknown>,
@@ -203,6 +204,21 @@ describe('buildDrawerLinkLayout with a setup', () => {
   ])('refuses settings with %s', (_name, plate) => {
     expectErr(buildDrawerLinkLayout(base, { widthMm: 297, depthMm: 525, plate }, 'X'));
   });
+
+  it.each(['magnetCrushRibs', 'magnetChamfer', 'magnetPopOutHoles', 'detachMargins'])(
+    'takes %s set to off, which the app stores as no key',
+    (key) => {
+      const layout = expectOk(
+        buildDrawerLinkLayout(
+          base,
+          { widthMm: 297, depthMm: 525, plate: { [key]: false, magnetHoles: true } },
+          'X'
+        )
+      );
+      expect(layout.baseplateParams).not.toHaveProperty(key);
+      expect(layout.baseplateParams?.magnetHoles).toBe(true);
+    }
+  );
 
   it('keeps the settings of a whole group as the link gives them', () => {
     const plate = {
