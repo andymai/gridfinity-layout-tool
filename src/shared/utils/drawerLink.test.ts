@@ -9,7 +9,14 @@ import {
   expectErr,
   expectOk,
 } from '@/test/testUtils';
-import { buildDrawerLinkLayout, isFirstVisitLayout, parseDrawerLink } from './drawerLink';
+import {
+  DRAWER_LINK_PLATE_MAX_CHARS,
+  baseplateSetupLink,
+  buildDrawerLinkLayout,
+  encodePlateSettings,
+  isFirstVisitLayout,
+  parseDrawerLink,
+} from './drawerLink';
 
 function parsed(search: string) {
   const result = parseDrawerLink(search);
@@ -72,6 +79,216 @@ describe('parseDrawerLink', () => {
   it('accepts the measurable bounds themselves', () => {
     expect(expectOk(parsed('?drawer=297x525x1')).heightMm).toBe(1);
     expect(expectOk(parsed('?drawer=297x525x5000')).heightMm).toBe(5000);
+  });
+});
+
+describe('a baseplate setup link', () => {
+  const origin = 'https://example.test';
+  const plate = { magnetHoles: true, connectorStyle: 'dovetail', paddingLeft: 3 };
+  const searchOf = (link: string): string => link.slice(link.indexOf('?'));
+
+  it('reads back the drawer, the bed and the settings that it wrote', () => {
+    const spec = {
+      widthMm: 297.5,
+      depthMm: 525,
+      heightMm: 60,
+      name: 'Desk & tools',
+      bedMm: { width: 256, depth: 220 },
+      plate,
+    };
+    const link = baseplateSetupLink(origin, spec) ?? '';
+    expect(
+      link.startsWith(
+        `${origin}/baseplate?drawer=297.5x525x60&name=Desk+%26+tools&bed=256x220&plate=`
+      )
+    ).toBe(true);
+    expect(expectOk(parsed(searchOf(link)))).toEqual(spec);
+  });
+
+  it('reads back a grid with no measurement', () => {
+    const spec = { widthMm: 273, depthMm: 168, grid: { width: 6.5, depth: 4 } };
+    const link = baseplateSetupLink(origin, spec) ?? '';
+    expect(link).toBe(`${origin}/baseplate?grid=6.5x4`);
+    expect(expectOk(parsed(searchOf(link)))).toEqual(spec);
+  });
+
+  it('writes no plate value for no settings', () => {
+    expect(baseplateSetupLink(origin, { widthMm: 300, depthMm: 400, plate: {} })).toBe(
+      `${origin}/baseplate?drawer=300x400`
+    );
+  });
+
+  it.each([
+    ['a grid past the largest drawer', '?grid=51x4'],
+    ['a grid off the half step', '?grid=6.25x4'],
+    ['a grid with a height', '?grid=6x4x3'],
+    ['a bed below the smallest', '?drawer=300x400&bed=41x200'],
+    ['a bed past the largest', '?drawer=300x400&bed=256x3001'],
+    ['a bed that is no pair', '?drawer=300x400&bed=256'],
+    ['settings that are no base64url', '?drawer=300x400&plate=%7B%7D'],
+    ['settings that are no JSON', '?drawer=300x400&plate=e21hZ25ldA'],
+    ['settings that are no UTF-8', '?drawer=300x400&plate=_w'],
+    ['settings that are a list', `?drawer=300x400&plate=${encodePlateSettings([] as never)}`],
+    [
+      'settings past the length limit',
+      `?drawer=300x400&plate=${'A'.repeat(DRAWER_LINK_PLATE_MAX_CHARS + 1)}`,
+    ],
+  ])('refuses %s', (_name, search) => {
+    expectErr(parsed(search));
+  });
+
+  it('prefers the drawer when a link has a drawer and a grid', () => {
+    const spec = expectOk(parsed('?drawer=300x400&grid=6x4'));
+    expect(spec.grid).toBeUndefined();
+    expect(spec.widthMm).toBe(300);
+  });
+});
+
+describe('buildDrawerLinkLayout with a setup', () => {
+  const base = createTestLayout();
+
+  it('sets the print bed, and keeps a square bed as one size', () => {
+    const wide = expectOk(
+      buildDrawerLinkLayout(
+        base,
+        { widthMm: 297, depthMm: 525, bedMm: { width: 256, depth: 220 } },
+        'X'
+      )
+    );
+    expect(wide.printBedSize).toBe(256);
+    expect(wide.printBedDepth).toBe(220);
+    const square = expectOk(
+      buildDrawerLinkLayout(
+        { ...base, printBedDepth: mm(180) },
+        { widthMm: 297, depthMm: 525, bedMm: { width: 300, depth: 300 } },
+        'X'
+      )
+    );
+    expect(square.printBedSize).toBe(300);
+    expect(square.printBedDepth).toBeUndefined();
+  });
+
+  it('puts the settings of the link on top of the fitted padding', () => {
+    const layout = expectOk(
+      buildDrawerLinkLayout(
+        base,
+        { widthMm: 297, depthMm: 525, plate: { magnetHoles: true, paddingLeft: 3 } },
+        'X'
+      )
+    );
+    expect(layout.baseplateParams).toMatchObject({
+      magnetHoles: true,
+      paddingLeft: 3,
+      paddingRight: 1.5,
+      paddingFront: 10.5,
+    });
+  });
+
+  it.each([
+    ['a value past its range', { paddingLeft: 9999 }],
+    ['a value of the wrong type', { magnetDiameter: 'big' }],
+    [
+      'a padding that is no number, with good settings beside it',
+      { paddingLeft: 'bad', connectorStyle: 'puzzle' },
+    ],
+    ['a setting that the app does not know', { evil: '<script>' }],
+    ['a switch that the app does not know, set to off', { evil: false }],
+    [
+      'a key of the object prototype',
+      JSON.parse('{"__proto__":{"x":1}}') as Record<string, unknown>,
+    ],
+    [
+      'a group with a part that the app does not know',
+      { cornerRadii: { tl: 1, tr: 1, bl: 1, br: 1, x: 1 } },
+    ],
+  ])('refuses settings with %s', (_name, plate) => {
+    expectErr(buildDrawerLinkLayout(base, { widthMm: 297, depthMm: 525, plate }, 'X'));
+  });
+
+  it.each(['magnetCrushRibs', 'magnetChamfer', 'magnetPopOutHoles', 'detachMargins'])(
+    'takes %s set to off, which the app stores as no key',
+    (key) => {
+      const layout = expectOk(
+        buildDrawerLinkLayout(
+          base,
+          { widthMm: 297, depthMm: 525, plate: { [key]: false, magnetHoles: true } },
+          'X'
+        )
+      );
+      expect(layout.baseplateParams).not.toHaveProperty(key);
+      expect(layout.baseplateParams?.magnetHoles).toBe(true);
+    }
+  );
+
+  it('keeps the settings of a whole group as the link gives them', () => {
+    const plate = {
+      cornerRadii: { tl: 1, tr: 2, bl: 3, br: 4 },
+      screwHoles: { enabled: true, diameter: 4, headStyle: 'countersink' },
+    };
+    const layout = expectOk(
+      buildDrawerLinkLayout(base, { widthMm: 297, depthMm: 525, plate }, 'X')
+    );
+    expect(layout.baseplateParams).toMatchObject(plate);
+  });
+
+  it('puts the side of a half unit on the drawer, where the generator reads it', () => {
+    const layout = expectOk(
+      buildDrawerLinkLayout(
+        base,
+        {
+          widthMm: 273,
+          depthMm: 168,
+          grid: { width: 6.5, depth: 4 },
+          plate: { fractionalEdgeX: 'start' },
+        },
+        'X'
+      )
+    );
+    expect(layout.drawer.fractionalEdgeX).toBe('start');
+    expect(layout.drawer.fractionalEdgeY).toBeUndefined();
+  });
+
+  it('opens a grid at 42 mm on a layout with another pitch', () => {
+    const own = { ...base, gridUnitMm: mm(40), gridUnitMmY: mm(45) };
+    const layout = expectOk(
+      buildDrawerLinkLayout(
+        own,
+        { widthMm: 273, depthMm: 168, grid: { width: 6.5, depth: 4 } },
+        'X'
+      )
+    );
+    expect(layout.gridUnitMm).toBe(42);
+    expect(layout.gridUnitMmY).toBeUndefined();
+  });
+
+  it.each([
+    ['past the largest drawer', { width: 51, depth: 4 }],
+    ['off the half step', { width: 6.25, depth: 4 }],
+    ['that is no number', { width: Number.NaN, depth: 4 }],
+  ])('refuses a grid %s', (_name, grid) => {
+    expectErr(buildDrawerLinkLayout(base, { widthMm: 0, depthMm: 0, grid }, 'X'));
+  });
+
+  it('writes no link for settings that are too long for one', () => {
+    const plate = { splitOverride: { cols: Array.from({ length: 900 }, () => 1), rows: [1] } };
+    expect(encodePlateSettings(plate).length).toBeGreaterThan(DRAWER_LINK_PLATE_MAX_CHARS);
+    expect(
+      baseplateSetupLink('https://example.test', { widthMm: 300, depthMm: 400, plate })
+    ).toBeNull();
+  });
+
+  it('opens a grid as it is, with no measurement and no padding', () => {
+    const layout = expectOk(
+      buildDrawerLinkLayout(
+        base,
+        { widthMm: 273, depthMm: 168, grid: { width: 6.5, depth: 4 }, name: 'Grid' },
+        'X'
+      )
+    );
+    expect(layout.name).toBe('Grid');
+    expect(layout.drawer).toMatchObject({ width: 6.5, depth: 4 });
+    expect(layout.drawer.measuredMm).toBeUndefined();
+    expect(layout.baseplateParams).toMatchObject({ syncWithLayout: true, paddingLeft: 0 });
   });
 });
 
