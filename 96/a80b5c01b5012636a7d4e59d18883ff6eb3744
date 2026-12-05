@@ -1,0 +1,53 @@
+api/README.md
+  s_bc85724adbd064::t_1f970310af4280 102
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_11520599e878bf 53
+api/lib/mcp/planImage.test.ts
+  s_bc85724adbd064::t_72ab0faf206f50 1-53
+api/lib/mcp/planImage.ts
+  s_bc85724adbd064::t_aa44563500b992 1-39
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_4c02dbd3a85781 138-154
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_82e598018aebbf 29,122,127,130,134
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_9ce04b707c6d5a 26
+package.json
+  s_bc85724adbd064::t_b231d521746ed4 145
+pnpm-lock.yaml
+  s_bc85724adbd064::t_e9adea6198f4aa 105-107,2502-2581,9032-9082
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_287dc2d298f6e3 89
+src/agent/client/planMap.test.ts
+  s_bc85724adbd064::t_f2d168f97840a3 3
+src/agent/server.ts
+  s_bc85724adbd064::t_63a86378bd2298 8
+src/features/ask-ai/components/AskAiDrawerMap/AskAiDrawerMap.tsx
+  s_bc85724adbd064::t_f4624e1146d78b 1
+src/shared/plan/planMapSvg.test.ts
+  s_bc85724adbd064::t_d609891a7399ca 1-61
+src/shared/plan/planMapSvg.ts
+  s_bc85724adbd064::t_8b22df91aba956 1-46
+src/shared/plan/planMapView.test.ts
+  s_bc85724adbd064::t_7d5c24e2ebee0a 1-46
+src/shared/plan/planMapView.ts
+  s_bc85724adbd064::t_e9d3c562d316f8 1-101
+vercel.json
+  s_bc85724adbd064::t_68b119c6e4ae93 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "96a80b5c01b5012636a7d4e59d18883ff6eb3744",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
