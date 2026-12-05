@@ -37,6 +37,8 @@ const STATE_COOKIE_NAME_PROD = '__Host-gflt_oauth_state';
 const STATE_COOKIE_NAME_DEV = 'gflt_oauth_state';
 const VERIFIER_COOKIE_NAME_PROD = '__Host-gflt_oauth_verifier';
 const VERIFIER_COOKIE_NAME_DEV = 'gflt_oauth_verifier';
+const CONSENT_BROWSER_COOKIE_NAME_PROD = '__Host-gflt_consent_browser';
+const CONSENT_BROWSER_COOKIE_NAME_DEV = 'gflt_consent_browser';
 
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60; // 30 days
 const OAUTH_TEMP_MAX_AGE_SECONDS = 10 * 60; // 10 minutes
@@ -113,6 +115,36 @@ export function setOAuthVerifierCookie(res: VercelResponse, verifier: string): v
 export function clearOAuthCookies(res: VercelResponse): void {
   appendSetCookie(res, buildClearCookie(getStateCookieName()));
   appendSetCookie(res, buildClearCookie(getVerifierCookieName()));
+}
+
+// One cookie for each consent request. With one shared cookie, two requests that start at
+// the same time in a new browser would each set another secret, and the first would lose its own.
+function getConsentBrowserCookieName(tag: string): string {
+  const name = isSecureContext()
+    ? CONSENT_BROWSER_COOKIE_NAME_PROD
+    : CONSENT_BROWSER_COOKIE_NAME_DEV;
+  return `${name}_${tag}`;
+}
+
+export function setConsentBrowserCookie(res: VercelResponse, tag: string, value: string): void {
+  appendSetCookie(
+    res,
+    buildCookie(getConsentBrowserCookieName(tag), value, {
+      maxAgeSeconds: OAUTH_TEMP_MAX_AGE_SECONDS,
+    })
+  );
+}
+
+export function clearConsentBrowserCookie(res: VercelResponse, tag: string): void {
+  appendSetCookie(res, buildClearCookie(getConsentBrowserCookieName(tag)));
+}
+
+export function readConsentBrowserCookie(req: VercelRequest, tag: string): string | null {
+  try {
+    return readCookie(req, getConsentBrowserCookieName(tag));
+  } catch {
+    return null;
+  }
 }
 
 export function readSessionCookie(req: VercelRequest): string | null {

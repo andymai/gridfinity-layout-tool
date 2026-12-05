@@ -144,6 +144,11 @@ export function oauthClientKey(hash: string): string {
   return `oauth:client:${hash}`;
 }
 
+/** An authorization request that waits for the maker's answer, by the hash of its id. */
+export function oauthRequestKey(hash: string): string {
+  return `oauth:request:${hash}`;
+}
+
 /** Stops a grant that a replay ended from coming into being after the replay. */
 export function oauthDeadGrantKey(grantId: string): string {
   return `oauth:dead:${grantId}`;

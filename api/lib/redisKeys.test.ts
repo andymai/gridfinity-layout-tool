@@ -34,6 +34,7 @@ import {
   oauthDeadGrantKey,
   oauthGrantKey,
   oauthRefreshKey,
+  oauthRequestKey,
   oauthUsedKey,
   userOauthGrantsKey,
 } from './redisKeys';
@@ -48,6 +49,7 @@ describe('redisKeys', () => {
       expect(oauthGrantKey('g')).toBe('oauth:grant:g');
       expect(oauthDeadGrantKey('g')).toBe('oauth:dead:g');
       expect(oauthClientKey('h')).toBe('oauth:client:h');
+      expect(oauthRequestKey('h')).toBe('oauth:request:h');
       expect(userOauthGrantsKey('u')).toBe('users:u:oauth-grants');
     });
   });
