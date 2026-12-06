@@ -1,0 +1,77 @@
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_9d87642f007235 130-132
+  s_bc85724adbd064::t_d5dd9773d3552c 188
+  s_bc85724adbd064::t_f2ac0ec250fa48 1-2,4-5,7-129,133-172,225-273
+  s_bc85724adbd064::t_f3d73499bece6c 3,6,173-185,187,191-200,205-224
+  s_bc85724adbd064::t_f697fd8dea9b93 186,189-190,201-204
+src/agent/changes/layoutProposal.test.ts
+  s_bc85724adbd064::t_6f8945585c33d5 69-96
+api/lib/mcp/accountSource.test.ts
+  s_bc85724adbd064::t_431f35cbe14f64 48,51,53
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_4ee888e9e1c849 1-70
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_926ce4f49a76d4 173-177
+api/lib/mcp/accountSource.ts
+  s_bc85724adbd064::t_5153d3653c9412 11-12,17-20
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_f3d73499bece6c 305
+  s_bc85724adbd064::t_21b9ec4034f2ea 11-15,42,45-46,51,54,56,76-77,102-105,221-225,227-304,306-321,327-346,365-399
+  s_bc85724adbd064::t_f2ac0ec250fa48 226
+  s_bc85724adbd064::t_581ce56d350ab6 16,20-33,106,322-326,347-364
+  s_bc85724adbd064::t_20418222a78adb 400
+api/lib/mcp/proposalTools.test.ts
+  s_bc85724adbd064::t_4ee888e9e1c849 112-117
+api/lib/mcp/accountTools.test.ts
+  s_bc85724adbd064::t_4ee888e9e1c849 80
+src/agent/changes/layoutProposal.ts
+  s_bc85724adbd064::t_e15b57354477c7 5,14-15,18-25,32-33,56,59,62
+  s_bc85724adbd064::t_1cf37818e90425 60
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_4b863132dc5e99 16,125
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_5153d3653c9412 10-11,16-18,20,32-51,55-60,106-128,173,185-198
+  s_bc85724adbd064::t_581ce56d350ab6 14
+  s_bc85724adbd064::t_926ce4f49a76d4 102-105,129-172,174-184
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_6f8945585c33d5 60,174-189
+api/lib/oauth/store.ts
+  s_bc85724adbd064::t_5153d3653c9412 64,375
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_5153d3653c9412 1-14
+api/lib/mcp/accountWriteTools.test.ts
+  s_bc85724adbd064::t_4ee888e9e1c849 34,41-46
+src/agent/server.ts
+  s_bc85724adbd064::t_5153d3653c9412 164-165
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_4ee888e9e1c849 16,34,48
+api/lib/mcp/accountAuth.ts
+  s_bc85724adbd064::t_5153d3653c9412 59
+api/lib/oauth/store.integration.test.ts
+  s_bc85724adbd064::t_6f8945585c33d5 116
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_2b5d1dda78dbdb 1-57,59-161,163-169,173-233
+  s_bc85724adbd064::t_f3d73499bece6c 58,162,170-172
+api/lib/redisKeys.test.ts
+  s_bc85724adbd064::t_2b5d1dda78dbdb 39,59-61
+scripts/doc-budget.json
+  s_bc85724adbd064::t_05affc50e2fd6e 30
+api/README.md
+  s_bc85724adbd064::t_a1a4615cf4e928 115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "83c6a0d0fa98b66c3f766eb98f2b525b80db0837",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
