@@ -1,4 +1,4 @@
-import { STAGING_ID } from '@/core/constants';
+import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import type { Layout } from '@/core/types';
 import { migrateLayoutFields } from '@/shared/utils/layoutMigration';
 import {
@@ -43,6 +43,48 @@ function listed(stored: StoredLayout): Listed | null {
   return entry.success ? entry.data : null;
 }
 
+const within = (value: unknown, least: number, most: number): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= least && value <= most;
+
+// The summary walks the cells of each bin. The sync server keeps any finite
+// number, and a walk over a huge bin, or from a place where a half step adds
+// nothing, does not end. So a layout outside the app's own limits gets no summary.
+const BINS_MAX = 10_000;
+const AREA_FACTOR_MAX = 4;
+
+function workable(layout: Record<string, unknown>): boolean {
+  const drawer = record(layout.drawer);
+  const { bins, layers, categories } = layout;
+  if (
+    drawer === null ||
+    !within(drawer.width, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
+    !within(drawer.depth, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
+    !Array.isArray(layers) ||
+    layers.length < CONSTRAINTS.LAYERS_MIN ||
+    layers.length > CONSTRAINTS.LAYERS_MAX ||
+    !Array.isArray(categories) ||
+    !Array.isArray(bins) ||
+    bins.length > BINS_MAX
+  ) {
+    return false;
+  }
+  let area = 0;
+  for (const value of bins) {
+    const bin = record(value);
+    if (
+      bin === null ||
+      !within(bin.x, 0, CONSTRAINTS.GRID_MAX) ||
+      !within(bin.y, 0, CONSTRAINTS.GRID_MAX) ||
+      !within(bin.width, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
+      !within(bin.depth, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX)
+    ) {
+      return false;
+    }
+    area += bin.width * bin.depth;
+  }
+  return area <= drawer.width * drawer.depth * layers.length * AREA_FACTOR_MAX;
+}
+
 /** The list for `list_my_layouts`. `total` counts each saved layout, also one that is not in `stored`. */
 export function listStoredLayouts(
   total: number,
@@ -61,7 +103,7 @@ export function readStoredLayout(stored: StoredLayout | null): ToolOutput<ReadMy
   const none: ReadMyLayoutData = { layout: null };
   const layout = record(stored?.layout);
   let data = none;
-  if (stored !== null && layout !== null) {
+  if (stored !== null && layout !== null && workable(layout)) {
     try {
       const summary = summarizeLayout(migrateLayoutFields(layout) as Layout, stored.modifiedAt);
       const checked = readMyLayoutData.safeParse({ layout: summary });

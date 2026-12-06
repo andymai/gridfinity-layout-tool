@@ -82,6 +82,41 @@ describe('readStoredLayout', () => {
         layout: { ...layout, drawer: { width: 1e9, depth: 1, height: 1 } },
       },
     ],
+    [
+      'a bin at a place where a half step adds nothing',
+      {
+        id: 'x',
+        modifiedAt: DAY,
+        layout: { ...withBins, bins: [{ ...withBins.bins[0], x: 9007199254740992, width: 2 }] },
+      },
+    ],
+    [
+      'a bin that is larger than any drawer',
+      {
+        id: 'x',
+        modifiedAt: DAY,
+        layout: { ...withBins, bins: [{ ...withBins.bins[0], width: 1e7, depth: 1e7 }] },
+      },
+    ],
+    [
+      'more bin area than four times the drawer',
+      {
+        id: 'x',
+        modifiedAt: DAY,
+        layout: {
+          ...withBins,
+          bins: Array.from({ length: 40 }, () => ({ ...withBins.bins[0], width: 10, depth: 8 })),
+        },
+      },
+    ],
+    [
+      'a bin with a size that is no number',
+      {
+        id: 'x',
+        modifiedAt: DAY,
+        layout: { ...withBins, bins: [{ ...withBins.bins[0], width: '2' }] },
+      },
+    ],
   ])('gives null for %s', (_name, stored) => {
     const output = readStoredLayout(stored);
     expect(output.isError).toBe(false);
