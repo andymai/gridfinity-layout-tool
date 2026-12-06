@@ -236,6 +236,8 @@ describe('arrayFieldBounds', () => {
     expect(left.maxRadius).toBe(5);
     const up = arrayFieldBounds(cut({ x: 10, y: 60 }), 120, 80, { ...radial, startAngle: 90 });
     expect(up.maxRadius).toBe(10);
+    const back = arrayFieldBounds(cut({ x: 40, y: 30 }), 120, 80, { ...radial, startAngle: 180 });
+    expect(back.maxRadius).toBe(30);
   });
 
   it.each([3, 4, 6, 7, 12])('keeps a ring of %i at the largest radius inside the bin', (count) => {

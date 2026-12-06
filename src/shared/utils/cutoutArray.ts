@@ -519,7 +519,8 @@ export function arrayFieldBounds(
   // radius away and the far copy a whole diameter. Each copy's offset is linear
   // in the radius, which makes the largest radius that fits a plain minimum.
   const maxRadius = clamp(
-    floorToHalf(ringRadiusRoom(cutout, binWidth, binDepth, config)),
+    // The sines leave the room a hair under a radius that fits exactly.
+    floorToHalf(ringRadiusRoom(cutout, binWidth, binDepth, config) + 1e-9),
     ARRAY_MIN_RADIUS,
     ARRAY_MAX_RADIUS
   );
