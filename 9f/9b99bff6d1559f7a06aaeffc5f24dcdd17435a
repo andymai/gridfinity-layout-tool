@@ -1,0 +1,51 @@
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_d29d18d754ec40 27-31,121-151
+  s_bc85724adbd064::t_29d532dd1a0f66 152
+src/features/bin-designer/components/panel/CutoutsSection/svgImport/svgConvertPath.ts
+  s_bc85724adbd064::t_d29d18d754ec40 36-37,39-45,59
+src/agent/reader/cutoutChanges.test.ts
+  s_bc85724adbd064::t_6645d7e805691c 167-185
+  s_bc85724adbd064::t_a7a6a4b81f919a 37-46
+src/features/bin-designer/utils/pathPocket.test.ts
+  s_bc85724adbd064::t_3949673005dee9 1-183
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_0b95a1276e2440 732-809
+src/features/bin-designer/utils/pathPocket.ts
+  s_bc85724adbd064::t_d29d18d754ec40 1-72,80-81,85-102
+  s_bc85724adbd064::t_319eeb0574f400 73-79,82-84
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_2b4ca334f16cb0 37
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_0b95a1276e2440 53
+src/agent/reader/cutoutNew.ts
+  s_bc85724adbd064::t_941e8f7f6b2b82 1-51
+src/features/bin-designer/utils/cutoutRules.ts
+  s_bc85724adbd064::t_319eeb0574f400 19,81
+  s_bc85724adbd064::t_3669d43f1d45c7 70-80
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_0b95a1276e2440 230
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_941e8f7f6b2b82 8,23,55,317-318
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_d29d18d754ec40 101,111
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_6645d7e805691c 39-62
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e19715bd9ad02d 1531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9f9b99bff6d1559f7a06aaeffc5f24dcdd17435a",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
