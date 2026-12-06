@@ -1,0 +1,40 @@
+api/mcp/account.ts
+  s_bc85724adbd064::t_bfae5430b91023 1-6,8-14
+  s_bc85724adbd064::t_2c81c64e054ace 7
+api/lib/mcp/door.ts
+  s_bc85724adbd064::t_d2702cd0e148ac 1-160
+vercel.json
+  s_bc85724adbd064::t_ad7c0928ca1c97 36-38,97-116,169
+  s_bc85724adbd064::t_f7496267d950b2 96
+api/lib/rateLimit.ts
+  s_bc85724adbd064::t_bfae5430b91023 42,156-157
+api/README.md
+  s_bc85724adbd064::t_5b98706ff682b2 56,114
+api/lib/serverEvents.ts
+  s_bc85724adbd064::t_2c81c64e054ace 12
+scripts/check-docker-parity.test.ts
+  s_bc85724adbd064::t_ad7c0928ca1c97 82-83
+api/lib/mcp/accountAuth.ts
+  s_bc85724adbd064::t_f9bafcc11fe30a 29,33-39,42-43,56
+  s_bc85724adbd064::t_bfae5430b91023 1-28,30-32,40-41,44-55,57
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_c7fce25c72abc4 1-183
+api/mcp.ts
+  s_bc85724adbd064::t_d2702cd0e148ac 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e09410991277bb428883a11311ac2dbd56cbe62",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
