@@ -1,10 +1,10 @@
 import type { Bin, BinId, GridUnits, LayerId } from '@/core/types';
 import type { Result, LayoutError, ValidationError } from '@/core/result';
-import { ok, err, OK, isOk, validationInvalidLayer } from '@/core/result';
+import { ok, err, OK, isOk, toPlacementError, validationInvalidLayer } from '@/core/result';
 import { generateBinId, STAGING_ID } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { trackBinCreated } from '@/shared/analytics/posthog';
-import { requireBin, toPlacementError } from './helpers';
+import { requireBin } from './helpers';
 import type { SetLocal, GetState } from './types';
 
 export function createBinActions(setLocal: SetLocal, get: GetState) {

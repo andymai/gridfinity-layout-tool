@@ -7,7 +7,7 @@ import type { Result } from '@/core/result';
 import type { Layout } from '@/core/types';
 import { getCommandSchema } from '../validation/schemas';
 import type { CommandType } from '../commands';
-import type { CommandDefShape } from '../v2/types';
+import type { CommandDefShape, HandleCtx } from '../v2/types';
 import { addBin } from '../v2/domain/bin/addBin';
 import { deleteBin } from '../v2/domain/bin/deleteBin';
 import { moveBinFromStaging } from '../v2/domain/bin/moveBinFromStaging';
@@ -37,6 +37,9 @@ export interface ChangeSetFailure {
   readonly reason: string;
 }
 
+/** What the bus gives a command beside the layout. */
+export type ChangeSetEnv = Pick<HandleCtx<'layout'>, 'defaultLayerHeight'>;
+
 export interface SimulatedChangeSet {
   readonly layout: Layout;
   readonly events: readonly ChangeSetEvent[];
@@ -61,7 +64,8 @@ function describeError(error: unknown): string {
 function runStep<TPayload, TValue, TEventType extends string, TEventPayload>(
   def: CommandDefShape<CommandType, TPayload, TValue, TEventType, TEventPayload, unknown, 'layout'>,
   payload: TPayload,
-  layout: Layout
+  layout: Layout,
+  env: ChangeSetEnv
 ): Result<
   { layout: Layout; value: TValue; event: { type: TEventType; payload: TEventPayload } },
   string
@@ -76,7 +80,7 @@ function runStep<TPayload, TValue, TEventType extends string, TEventPayload>(
       return err(issues.join('; '));
     }
   }
-  const handled = def.handle(payload, { aggregate: layout });
+  const handled = def.handle(payload, { ...env, aggregate: layout });
   if (isErr(handled)) return err(describeError(handled.error));
   const event = { type: def.emitted, payload: handled.value.event.payload };
   const next = produce(layout, (draft) => {
@@ -132,7 +136,8 @@ export function applyChangeSetEvents(
  */
 export function simulateChangeSet(
   layout: Layout,
-  input: ChangeSet
+  input: ChangeSet,
+  env: ChangeSetEnv = {}
 ): Result<SimulatedChangeSet, ChangeSetFailure> {
   // Parsing applies the schema's trims, so a ref or a label matches its use.
   const parsed = changeSetSchema.safeParse(input);
@@ -208,7 +213,8 @@ export function simulateChangeSet(
             notes: '',
             ...(items?.length ? { items } : {}),
           },
-          current
+          current,
+          env
         );
         added = { ref: op.ref, kind: 'bin' };
         break;
@@ -229,7 +235,8 @@ export function simulateChangeSet(
               ...(names !== undefined ? { items: toItems(names) } : {}),
             },
           },
-          current
+          current,
+          env
         );
         break;
       }
@@ -241,41 +248,43 @@ export function simulateChangeSet(
         const stashed = current.bins.find((b) => b.id === bin.value)?.layerId === STAGING_ID;
         step =
           layer.value === STAGING_ID
-            ? runStep(moveBinToStaging, { id: bin.value }, current)
+            ? runStep(moveBinToStaging, { id: bin.value }, current, env)
             : stashed
               ? runStep(
                   moveBinFromStaging,
                   { id: bin.value, layerId: layer.value, x: op.x, y: op.y },
-                  current
+                  current,
+                  env
                 )
               : runStep(
                   updateBin,
                   { id: bin.value, updates: { layerId: layer.value, x: op.x, y: op.y } },
-                  current
+                  current,
+                  env
                 );
         break;
       }
       case 'stashBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        step = runStep(moveBinToStaging, { id: bin.value }, current);
+        step = runStep(moveBinToStaging, { id: bin.value }, current, env);
         break;
       }
       case 'deleteBin': {
         const bin = resolve(op.bin, 'bin');
         if (isErr(bin)) return fail(bin.error);
-        step = runStep(deleteBin, { id: bin.value }, current);
+        step = runStep(deleteBin, { id: bin.value }, current, env);
         break;
       }
       case 'addCategory': {
         const color =
           CATEGORY_COLOR_PALETTE[current.categories.length % CATEGORY_COLOR_PALETTE.length].color;
-        step = runStep(addCategory, { name: op.name, color }, current);
+        step = runStep(addCategory, { name: op.name, color }, current, env);
         added = { ref: op.ref, kind: 'category' };
         break;
       }
       case 'addLayer': {
-        step = runStep(addLayer, {}, current);
+        step = runStep(addLayer, {}, current, env);
         added = { ref: op.ref, kind: 'layer' };
         break;
       }

@@ -59,6 +59,8 @@ export interface AggregateDraft {
  */
 export interface HandleCtx<A extends AggregateName> {
   readonly aggregate: AggregateRoot[A];
+  /** The device's default height for a new layer. A caller with no settings leaves it out. */
+  readonly defaultLayerHeight?: number;
 }
 
 /**

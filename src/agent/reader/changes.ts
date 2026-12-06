@@ -2,6 +2,7 @@ import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { ChangeSet, SimulatedChangeSet } from '@/core/cqrs/changeSet';
 import { isErr } from '@/core/result';
+import { useSettingsStore } from '@/core/store/settings';
 import type { Layout } from '@/core/types';
 import { proposeChangesInput } from '@/agent/contract';
 import type { ProposeChangesData } from '@/agent/contract';
@@ -49,7 +50,9 @@ export function prepareChanges(open: OpenLayout | null, input: unknown): Prepare
     summary: parsed.data.summary,
     ops: parsed.data.ops,
   };
-  const simulated = simulateChangeSet(open.layout, changeSet);
+  const simulated = simulateChangeSet(open.layout, changeSet, {
+    defaultLayerHeight: useSettingsStore.getState().settings.defaultLayerHeight,
+  });
   if (isErr(simulated)) {
     const { opIndex, op, reason } = simulated.error;
     return refused(op === null ? null : opIndex + 1, reason);

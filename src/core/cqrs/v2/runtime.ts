@@ -15,6 +15,7 @@
 
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
+import { useSettingsStore } from '@/core/store/settings';
 import { ok, err, isErr } from '@/core/result';
 import type { CommandResult, CommandMeta } from '../types';
 import type { DomainEvent, DomainEventType } from '../events';
@@ -92,7 +93,10 @@ export function wrapV2Handler<
   meta: CommandMeta;
 }) => CommandResult<TValue, DomainEvent> {
   return (command) => {
-    const ctx: HandleCtx<A> = { aggregate: aggregateSnapshot(def.aggregate) };
+    const ctx: HandleCtx<A> = {
+      aggregate: aggregateSnapshot(def.aggregate),
+      defaultLayerHeight: useSettingsStore.getState().settings.defaultLayerHeight,
+    };
 
     const handleResult = def.handle(command.payload, ctx);
     if (isErr(handleResult)) {

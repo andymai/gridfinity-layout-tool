@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import { layoutRevision } from '@/core/cqrs/changeSet';
+import { useSettingsStore } from '@/core/store/settings';
 import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin, Layout } from '@/core/types';
 import { createTestLayout } from '@/test/testUtils';
@@ -47,6 +48,21 @@ describe('prepareChanges', () => {
     expect(prepared.result.layout.bins).toHaveLength(2);
     expect(Object.keys(prepared.result.refs)).toEqual(['new']);
     expect(layout.bins).toHaveLength(1);
+  });
+
+  it('previews a new layer at the default height of the device, as Apply adds it', () => {
+    const settings = useSettingsStore.getState().settings;
+    useSettingsStore.setState({ settings: { ...settings, defaultLayerHeight: 5 } });
+    try {
+      const prepared = prepareChanges(open, {
+        summary: 'Add a layer',
+        ops: [{ op: 'addLayer', ref: 'top' }],
+      });
+      if (prepared.kind !== 'preview') throw new Error(prepared.kind);
+      expect(prepared.result.layout.layers.map((layer) => layer.height)).toEqual([3, 5]);
+    } finally {
+      useSettingsStore.setState({ settings });
+    }
   });
 
   it('names the op that the app refused, counted from 1, in data the server takes', () => {

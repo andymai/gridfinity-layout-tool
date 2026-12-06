@@ -49,6 +49,7 @@ import type {
   ApiNetworkError,
   ApiTimeoutError,
   ApiValidationError,
+  ValidationError,
   ApiContentBlockedError,
   ApiSizeLimitError,
   ApiBinLimitError,
@@ -159,6 +160,15 @@ export function validationOutOfBounds(
 /** Create a validation collision error. */
 export function validationCollision(collidingBinIds?: string[]): ValidationCollisionError {
   return createError('ValidationError', 'VALIDATION_COLLISION', { collidingBinIds });
+}
+
+/** The error for a placement that `canPlaceBin` refused. */
+export function toPlacementError(
+  reason: ValidationFailureReason,
+  rect: { x: number; y: number; width: number; depth: number }
+): ValidationError {
+  if (reason === 'collision') return validationCollision();
+  return validationOutOfBounds(reason, rect);
 }
 
 /** Create a validation invalid layer error. */

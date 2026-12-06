@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { isErr, isOk } from '@/core/result';
 import { useLayoutStore } from '@/core/store/layout';
 import { useLibraryStore } from '@/core/store/library';
+import { useSettingsStore } from '@/core/store/settings';
 import { SHARED_PREVIEW_ID } from '@/core/constants';
 import type { LayoutId } from '@/core/types';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
@@ -101,6 +102,20 @@ describe('layout.applyChangeSet through the bus', () => {
     // Replay from the one event gives the same layout, ids included.
     expect(captured).toHaveLength(1);
     expect(applyEvent(start, captured[0])).toEqual(after);
+  });
+
+  it('gives a new layer the default height of the device, as Add layer does', () => {
+    const settings = useSettingsStore.getState().settings;
+    useSettingsStore.setState({ settings: { ...settings, defaultLayerHeight: 5 } });
+    try {
+      const result = mutations.applyChangeSet(set([{ op: 'addLayer', ref: 'top' }]));
+      expect(isOk(result)).toBe(true);
+      mutations.addLayer();
+      const heights = useLayoutStore.getState().layout.layers.map((layer) => layer.height);
+      expect(heights).toEqual([3, 5, 5]);
+    } finally {
+      useSettingsStore.setState({ settings });
+    }
   });
 
   it('applies a set that adds a bin and then edits and stashes it', () => {

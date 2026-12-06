@@ -56,7 +56,7 @@ export const applyChangeSet = defineCommand({
         )
       );
     }
-    const simulated = simulateChangeSet(ctx.aggregate, changeSet);
+    const simulated = simulateChangeSet(ctx.aggregate, changeSet, ctx);
     if (isErr(simulated)) {
       const { opIndex, op, reason } = simulated.error;
       return err(

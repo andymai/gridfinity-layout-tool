@@ -9,8 +9,7 @@
 import { z } from 'zod';
 import type { Result, LayoutError } from '@/core/result';
 import { ok, err, layoutLayerLimit } from '@/core/result';
-import { generateLayerId, CONSTRAINTS } from '@/core/constants';
-import { useSettingsStore } from '@/core/store/settings';
+import { generateLayerId, CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
 import type { Layer, LayerId } from '@/core/types';
 import { heightUnits } from '@/core/types';
 import { defineCommand } from '../../defineCommand';
@@ -35,7 +34,7 @@ export const addLayer = defineCommand({
       return err(layoutLayerLimit(layout.layers.length, CONSTRAINTS.LAYERS_MAX));
     }
 
-    const defaultLayerHeight = useSettingsStore.getState().settings.defaultLayerHeight;
+    const defaultLayerHeight = ctx.defaultLayerHeight ?? DEFAULT_LAYER_HEIGHT;
     const id = generateLayerId();
     const layer: Layer = {
       id,
