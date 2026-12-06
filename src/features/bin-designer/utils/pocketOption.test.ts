@@ -6,6 +6,7 @@ import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHe
 import { MAX_CUTOUT_CHAMFER, MAX_CUTOUT_CLEARANCE } from '../types';
 import { DEFAULT_BIN_PARAMS } from '../constants';
 import type { BinParams, Cutout, CutoutShape } from '../types';
+import { defaultArrayConfig } from '@/shared/utils/cutoutArray';
 import { cutoutDepthFrame, cutoutFloorRange } from '@/shared/utils/cutoutDepth';
 import { pocketOptionPatch } from './pocketOption';
 
@@ -97,6 +98,18 @@ describe('pocketOptionPatch', () => {
     ['slot', 'keepApart', 'yes', /keepApart is true, false, or null/],
   ])('refuses %s %s = %j', (shape, field, value, reason, extra) => {
     expect(set(shape, field, value, extra)).toMatch(reason);
+  });
+
+  it('counts the copies of the other pockets that cut, for the limit of a design', () => {
+    const full = { mode: 'grid' as const, cols: 20, rows: 20, pitchX: 1, pitchY: 1 };
+    const array = { ...defaultArrayConfig(10, 10), ...full };
+    const other = (hidden: boolean): Cutout => ({ ...pocket('circle'), id: 'o', array, hidden });
+    const two = { mode: 'grid', cols: 2, rows: 1, pitchX: 20, pitchY: 20 };
+    const on = (cutouts: Cutout[]) =>
+      pocketOptionPatch(pocket('circle'), 'repeat', two, { ...design, cutouts });
+    expect(isErr(on([other(false)]))).toBe(true);
+    expect(isErr(on([other(true)]))).toBe(false);
+    expect(isErr(on([{ ...pocket('circle'), array }]))).toBe(false);
   });
 
   it('has a rule for each option of the contract', () => {

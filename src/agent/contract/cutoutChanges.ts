@@ -35,6 +35,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   CHAMFER_MM: 5,
   LEAN_DEG: 80,
   FLOOR_MM: 350,
+  REPEAT_COUNT: 50,
+  REPEAT_PITCH_MM: { min: 1, max: 200 },
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
@@ -88,8 +90,39 @@ export const POCKET_OPTIONS = [
   'depthMode',
   'floorMm',
   'leanDeg',
+  'repeat',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
+
+const repeatCount = z.number().int().min(1).max(CUTOUT_CHANGE_LIMITS.REPEAT_COUNT);
+const repeatMm = mm(
+  CUTOUT_CHANGE_LIMITS.REPEAT_PITCH_MM.max,
+  CUTOUT_CHANGE_LIMITS.REPEAT_PITCH_MM.min
+);
+
+/** The repeat of one pocket, as the Repeat section sets it: rows and columns, or a ring. Null for none. */
+export const pocketRepeat = z
+  .union([
+    z
+      .object({
+        mode: z.enum(['grid', 'staggered']),
+        cols: repeatCount,
+        rows: repeatCount,
+        pitchX: repeatMm,
+        pitchY: repeatMm,
+      })
+      .strict(),
+    z
+      .object({
+        mode: z.literal('radial'),
+        count: repeatCount,
+        radius: repeatMm,
+        startAngle: z.number().min(0).max(359).optional(),
+        rotateToCenter: z.boolean().optional(),
+      })
+      .strict(),
+  ])
+  .nullable();
 
 // The editor's rules hold each option to its pocket: the shape, and the range at its size and depth.
 const pocketOptions = {
@@ -106,6 +139,7 @@ const pocketOptions = {
     .min(-CUTOUT_CHANGE_LIMITS.LEAN_DEG)
     .max(CUTOUT_CHANGE_LIMITS.LEAN_DEG)
     .optional(),
+  repeat: pocketRepeat.optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
