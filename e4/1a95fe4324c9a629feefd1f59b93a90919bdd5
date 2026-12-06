@@ -1,0 +1,39 @@
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_730ea15e52957e 1103-1153
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 96
+src/features/bin-designer/utils/pocketOption.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 20,102-103
+src/agent/reader/cutouts.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 19,245-266,301
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_de05c143391d7d 41-62
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 38,98,132-145,187
+src/features/bin-designer/utils/pocketOpenSides.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 1-50
+src/agent/contract/cutoutReader.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 90-104,275-278
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_1d46fd1d873c0b 53
+src/features/bin-designer/utils/pocketOpenSides.test.ts
+  s_bc85724adbd064::t_730ea15e52957e 1-85
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_85dfdb645d859d 1531,1930-1964
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e41a95fe4324c9a629feefd1f59b93a90919bdd5",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
