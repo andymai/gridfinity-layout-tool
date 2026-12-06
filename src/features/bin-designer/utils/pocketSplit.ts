@@ -1,7 +1,7 @@
 import { pocketSplit } from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
-import { cutoutDepthFrame, cutoutFloorRange } from '@/shared/utils/cutoutDepth';
+import { cutoutDepthFrame, cutoutFloorRange, resolveCutoutDepth } from '@/shared/utils/cutoutDepth';
 import { splitBlockedReason, splitSides } from '@/shared/utils/cutoutSplit';
 import type { SplitBlock } from '@/shared/utils/cutoutSplit';
 import type { BinParams, Cutout, CutoutSplit } from '../types';
@@ -50,22 +50,25 @@ export function splitPatch(
   }
   const [a, b] = sides.ends;
   const ends = { a: { x: round3(a.x), y: round3(a.y) }, b: { x: round3(b.x), y: round3(b.y) } };
+  const frame = cutoutDepthFrame(design);
+  const same = 'Side B has the depth of the pocket, so the split would do nothing.';
   if (asked.floorMm !== undefined) {
-    const range = cutoutFloorRange(cutoutDepthFrame(design));
+    const range = cutoutFloorRange(frame);
     if (asked.floorMm < range.min || asked.floorMm > range.max) {
       return err(`floorMm is in mm, from ${range.min} to ${range.max} in this bin.`);
     }
-    const split: CutoutSplit = {
-      ...ends,
-      cutDepth: pocket.cutDepth,
-      depthMode: 'floor',
-      floorMm: asked.floorMm,
-    };
+    const held = { depthMode: 'floor', floorMm: asked.floorMm } as const;
+    const cutDepth = resolveCutoutDepth({ ...pocket, ...held }, frame);
+    if (Math.abs(cutDepth - pocket.cutDepth) < 1e-6) {
+      return err(`${same} A floorMm of ${asked.floorMm} gives ${cutDepth} mm.`);
+    }
+    const split: CutoutSplit = { ...ends, cutDepth, ...held };
     return ok({ split });
   }
   const cutDepth = asked.cutDepth ?? pocket.cutDepth;
-  if (Math.abs(cutDepth - pocket.cutDepth) < 1e-6) {
-    return err('Side B has the depth of the pocket, so the split would do nothing.');
+  if (cutDepth > frame.fillDepthMm) {
+    return err(`The cutDepth of side B reaches the fill depth, ${frame.fillDepthMm} mm, at most.`);
   }
+  if (Math.abs(cutDepth - pocket.cutDepth) < 1e-6) return err(same);
   return ok({ split: { ...ends, cutDepth } });
 }

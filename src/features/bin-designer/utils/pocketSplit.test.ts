@@ -51,6 +51,15 @@ describe('splitPatch', () => {
     expect(set(null, pocket('rectangle', { leanDeg: 10 }))).toEqual({ split: undefined });
   });
 
+  it('refuses a side B that the builder would cut to another depth, or to no step', () => {
+    const frame = cutoutDepthFrame(design);
+    expect(set({ ...up, cutDepth: frame.fillDepthMm })).toHaveProperty('split');
+    expect(set({ ...up, cutDepth: frame.fillDepthMm + 1 })).toMatch(/reaches the fill depth/);
+    const level = frame.baseMm + frame.fillDepthMm - 8;
+    expect(set({ ...up, floorMm: level })).toMatch(/would do nothing\. A floorMm of .* gives 8 mm/);
+    expect(set({ ...up, floorMm: level - 1 })).toMatchObject({ split: { cutDepth: 9 } });
+  });
+
   it.each<[unknown, RegExp, Cutout?]>([
     [{ a: [40, -30], b: [40, 30], cutDepth: 3 }, /must cross the outline of the pocket two times/],
     [{ a: [0, 0], b: [0, 0], cutDepth: 3 }, /must cross the outline/],
