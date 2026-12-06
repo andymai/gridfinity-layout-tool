@@ -75,6 +75,7 @@ describe('LazyAskAiMount', () => {
     expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
     act(() =>
       useProposalReviewStore.getState().startReview({
+        kind: 'layout' as const,
         changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
         onApplied: () => undefined,
       })
@@ -125,6 +126,7 @@ describe('LazyAskAiMount', () => {
   it('tries the mount again for a new review after the maker closed a failed one', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const review = () => ({
+      kind: 'layout' as const,
       changeSet: { v: 1 as const, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
       onApplied: () => undefined,
     });

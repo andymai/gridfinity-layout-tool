@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "El diseño al que corresponden estos cambios todavía no está en este dispositivo. Espera a que termine la sincronización y revisa la propuesta de nuevo.",
   "askAi.proposal.applied": "Se aplicaron los cambios del asistente. Un solo Deshacer los revierte.",
   "connect.proposals.review": "Revisar",
-  "connect.proposals.reviewLabel": "Revisar la propuesta para {name}"
+  "connect.proposals.reviewLabel": "Revisar la propuesta para {name}",
+  "askAi.proposal.designTitle": "Cambios en {name} de un asistente",
+  "askAi.proposal.opening": "Abriendo el diseño…",
+  "askAi.proposal.noDesign": "Este diseño aún no está en este dispositivo. Espera a que termine la sincronización y revisa la propuesta de nuevo.",
+  "askAi.proposal.designRefused": "Estos cambios no encajan ahora en el diseño: {reason}",
+  "askAi.proposal.designApplied": "Se aplicaron al diseño los cambios del asistente. Un Deshacer los revierte."
 }

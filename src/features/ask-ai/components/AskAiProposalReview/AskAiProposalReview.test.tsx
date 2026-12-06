@@ -55,7 +55,9 @@ const entry = (id: string) => ({
 
 function start(forLayout: string): () => void {
   const onApplied = vi.fn();
-  useProposalReviewStore.getState().startReview({ changeSet: changeSet(forLayout), onApplied });
+  useProposalReviewStore
+    .getState()
+    .startReview({ kind: 'layout', changeSet: changeSet(forLayout), onApplied });
   return onApplied;
 }
 

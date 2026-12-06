@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "Layouten som de här ändringarna gäller finns inte på den här enheten än. Vänta tills synkroniseringen är klar och granska sedan förslaget igen.",
   "askAi.proposal.applied": "Ändringarna från assistenten har tillämpats. Ett enda Ångra återställer dem.",
   "connect.proposals.review": "Granska",
-  "connect.proposals.reviewLabel": "Granska förslaget för {name}"
+  "connect.proposals.reviewLabel": "Granska förslaget för {name}",
+  "askAi.proposal.designTitle": "Ändringar i {name} från en assistent",
+  "askAi.proposal.opening": "Öppnar designen…",
+  "askAi.proposal.noDesign": "Den här designen finns inte på den här enheten än. Vänta tills synkroniseringen är klar och granska förslaget igen.",
+  "askAi.proposal.designRefused": "De här ändringarna passar inte designen nu: {reason}",
+  "askAi.proposal.designApplied": "Ändringarna från assistenten är tillämpade på designen. Ett Ångra återställer dem."
 }

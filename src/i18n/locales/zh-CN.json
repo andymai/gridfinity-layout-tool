@@ -6030,5 +6030,10 @@
   "askAi.proposal.noLayout": "这些更改所针对的布局还不在此设备上。请等待同步完成，然后再次审核该提议。",
   "askAi.proposal.applied": "已应用来自助手的更改。撤销一次即可还原。",
   "connect.proposals.review": "审核",
-  "connect.proposals.reviewLabel": "审核针对 {name} 的提议"
+  "connect.proposals.reviewLabel": "审核针对 {name} 的提议",
+  "askAi.proposal.designTitle": "助手对 {name} 的更改",
+  "askAi.proposal.opening": "正在打开设计…",
+  "askAi.proposal.noDesign": "此设计尚未同步到这台设备。请等待同步完成，然后再次查看该提议。",
+  "askAi.proposal.designRefused": "这些更改目前不适用于该设计：{reason}",
+  "askAi.proposal.designApplied": "已将助手的更改应用到该设计。撤销一次即可还原。"
 }

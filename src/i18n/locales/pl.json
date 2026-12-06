@@ -6549,5 +6549,10 @@
   "askAi.proposal.noLayout": "Układu, którego dotyczą te zmiany, nie ma jeszcze na tym urządzeniu. Poczekaj na koniec synchronizacji, a potem sprawdź propozycję ponownie.",
   "askAi.proposal.applied": "Zastosowano zmiany od asystenta. Jedno Cofnij je wycofuje.",
   "connect.proposals.review": "Sprawdź",
-  "connect.proposals.reviewLabel": "Sprawdź propozycję dla {name}"
+  "connect.proposals.reviewLabel": "Sprawdź propozycję dla {name}",
+  "askAi.proposal.designTitle": "Zmiany w {name} od asystenta",
+  "askAi.proposal.opening": "Otwieranie projektu…",
+  "askAi.proposal.noDesign": "Tego projektu nie ma jeszcze na tym urządzeniu. Poczekaj na koniec synchronizacji i przejrzyj propozycję ponownie.",
+  "askAi.proposal.designRefused": "Te zmiany nie pasują teraz do projektu: {reason}",
+  "askAi.proposal.designApplied": "Zmiany od asystenta zastosowano w projekcie. Jedno Cofnij je wycofuje."
 }

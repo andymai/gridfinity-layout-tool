@@ -7498,6 +7498,13 @@ const en: Record<string, string> = {
   'askAi.proposal.noLayout':
     'The layout that these changes are for is not on this device yet. Wait for sync to finish, then review the proposal again.',
   'askAi.proposal.applied': 'Applied the changes from the assistant. One Undo reverts them.',
+  'askAi.proposal.designTitle': 'Changes to {name} from an assistant',
+  'askAi.proposal.opening': 'Opening the design…',
+  'askAi.proposal.noDesign':
+    'This bin design is not on this device yet. Wait for sync to finish, then review the proposal again.',
+  'askAi.proposal.designRefused': 'These changes do not fit the design now: {reason}',
+  'askAi.proposal.designApplied':
+    'Applied the changes from the assistant to the design. One Undo reverts them.',
   'askAi.labsOffer.turnOn': 'Turn on Ask AI',
   'askAi.labsOffer.on': 'Ask AI is on. Open it from the Ask AI button at the top of the page.',
 };

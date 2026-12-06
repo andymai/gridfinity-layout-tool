@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@/i18n';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
-import type { ProposalReview } from '@/shared/changes/proposalReview';
+import type { LayoutProposalReview } from '@/shared/changes/proposalReview';
 import { useLayoutSwitcher } from '@/shared/hooks';
 import { openChangeSet } from '../../utils/openChangeLink';
 import { AskAiChangeSetDialog } from '../AskAiChangeSetDialog';
@@ -14,7 +14,8 @@ import type { ChangeSetSource } from '../AskAiChangeSetDialog';
  */
 export function AskAiProposalReview() {
   const t = useTranslation();
-  const review = useProposalReviewStore((s) => s.review);
+  const current = useProposalReviewStore((s) => s.review);
+  const review = current?.kind === 'layout' ? current : null;
   const endReview = useProposalReviewStore((s) => s.endReview);
   const { switchLayout } = useLayoutSwitcher();
   const switchRef = useRef(switchLayout);
@@ -22,7 +23,7 @@ export function AskAiProposalReview() {
     switchRef.current = switchLayout;
   }, [switchLayout]);
   const [opened, setOpened] = useState<{
-    readonly review: ProposalReview;
+    readonly review: LayoutProposalReview;
     readonly source: ChangeSetSource;
   } | null>(null);
 

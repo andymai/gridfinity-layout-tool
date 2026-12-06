@@ -66,6 +66,7 @@ describe('GlobalSettingsModal', () => {
     expect(await screen.findByTestId('settings-modal')).toBeInTheDocument();
     act(() =>
       useProposalReviewStore.getState().startReview({
+        kind: 'layout' as const,
         changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
         onApplied: () => undefined,
       })

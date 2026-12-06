@@ -1,0 +1,1 @@
+export { AskAiDesignProposalCard } from './AskAiDesignProposalCard';

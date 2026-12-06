@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "Layouten disse endringene gjelder, finnes ikke på denne enheten ennå. Vent til synkroniseringen er ferdig, og gå gjennom forslaget på nytt.",
   "askAi.proposal.applied": "Endringene fra assistenten er tatt i bruk. Én Angre tilbakestiller dem.",
   "connect.proposals.review": "Gå gjennom",
-  "connect.proposals.reviewLabel": "Gå gjennom forslaget for {name}"
+  "connect.proposals.reviewLabel": "Gå gjennom forslaget for {name}",
+  "askAi.proposal.designTitle": "Endringer i {name} fra en assistent",
+  "askAi.proposal.opening": "Åpner designet…",
+  "askAi.proposal.noDesign": "Dette designet er ikke på denne enheten ennå. Vent til synkroniseringen er ferdig, og se gjennom forslaget på nytt.",
+  "askAi.proposal.designRefused": "Disse endringene passer ikke designet nå: {reason}",
+  "askAi.proposal.designApplied": "Endringene fra assistenten er brukt på designet. Ett Angre tilbakestiller dem."
 }
