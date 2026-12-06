@@ -1,0 +1,24 @@
+src/core/storage/ShareService.ts
+  s_bc85724adbd064::t_a4d8e0100300fa 410-411,425,431,440,483
+src/core/storage/layoutLinkImport.ts
+  s_bc85724adbd064::t_a4d8e0100300fa 3,11-13,23,28-43,46-47,58-64
+  s_bc85724adbd064::t_0ad7a69ffbac4f 2
+src/core/storage/layoutLinkImport.test.ts
+  s_bc85724adbd064::t_a4d8e0100300fa 45,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fb04b15942d6ee6be66bec42ef0f3652c2c8ee50",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
