@@ -133,9 +133,9 @@ describe('ScanPage', () => {
     render(<ScanPage token={TOKEN} />);
     const example = screen.getByAltText('scan.capture.exampleAlt');
     expect(example).toHaveAttribute('src', '/images/scan/scan-example.webp');
-    expect(screen.getByText('scan.capture.label.tool')).toBeInTheDocument();
-    expect(screen.getByText('scan.capture.label.card')).toBeInTheDocument();
-    expect(screen.getByText('scan.capture.label.topDown')).toBeInTheDocument();
+    expect(screen.getByText('scan.capture.step.flat')).toBeInTheDocument();
+    expect(screen.getByText('scan.capture.step.reference')).toBeInTheDocument();
+    expect(screen.getByText('scan.capture.step.straight')).toBeInTheDocument();
     expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
   });
 
