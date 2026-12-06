@@ -92,18 +92,24 @@ function asResult<Data>(output: ToolOutput<Data>, extra = '') {
 export function createMcpServer(
   origin: string,
   version: string,
-  docs: DocsLoader = docsSource
+  docs: DocsLoader = docsSource,
+  // The lists of a signed-in caller depend on its scopes, so no shared cache can keep them.
+  listsPerCaller = false
 ): McpServer {
   const server = new McpServer(
     { name: 'gridfinity-layout-tool', title: 'Gridfinity Layout Tool', version },
     {
       instructions: SERVER_INSTRUCTIONS,
-      cacheHints: {
-        'tools/list': LIST_CACHE,
-        'resources/list': LIST_CACHE,
-        'prompts/list': LIST_CACHE,
-        'server/discover': LIST_CACHE,
-      },
+      ...(listsPerCaller
+        ? {}
+        : {
+            cacheHints: {
+              'tools/list': LIST_CACHE,
+              'resources/list': LIST_CACHE,
+              'prompts/list': LIST_CACHE,
+              'server/discover': LIST_CACHE,
+            },
+          }),
     }
   );
   const context = { origin };

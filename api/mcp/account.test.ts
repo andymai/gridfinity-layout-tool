@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   redis: true,
   count: 0,
   read: [] as { token: string; resource: string }[],
+  scopes: ['library:read'] as string[],
 }));
 
 vi.mock('../lib/serverEvents.js', () => ({
@@ -52,7 +53,12 @@ vi.mock('../lib/oauth/store.js', async (actual) => ({
     mocks.read.push({ token, resource });
     return Promise.resolve(
       token === TOKEN
-        ? { grantId: 'g1', userId: 'u1', clientId: 'https://helper.example/c', scopes: [] }
+        ? {
+            grantId: 'g1',
+            userId: 'u1',
+            clientId: 'https://helper.example/c',
+            scopes: mocks.scopes,
+          }
         : null
     );
   },
@@ -93,6 +99,7 @@ beforeEach(() => {
   mocks.redis = true;
   mocks.count = 0;
   mocks.read = [];
+  mocks.scopes = ['library:read'];
   vi.stubEnv('MCP_SERVER_ENABLED', 'true');
   vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
   vi.stubEnv('VERCEL_ENV', '');
@@ -125,9 +132,52 @@ describe('the account door of the MCP server', () => {
       })
     );
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).toContain('plan_layout');
+    const names = tools.map((tool) => tool.name);
+    expect(names).toContain('plan_layout');
+    expect(names).toEqual(expect.arrayContaining(['list_my_layouts', 'read_my_layout']));
     expect(mocks.read.every((read) => read.resource === `${ORIGIN}/api/mcp/account`)).toBe(true);
     expect(mocks.count).toBeGreaterThan(0);
+  });
+
+  it('gives a grant without library:read no account tool', async () => {
+    mocks.scopes = ['library:write'];
+    const client = new Client(
+      { name: 'test-client', version: '1.0.0' },
+      { versionNegotiation: { mode: 'auto' } }
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+      })
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name).filter((name) => name.includes('_my_'))).toEqual([]);
+  });
+
+  it('tells a client to keep no list in a shared cache', async () => {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${TOKEN}`,
+        'Mcp-Protocol-Version': '2026-07-28',
+        'Mcp-Method': 'server/discover',
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'server/discover',
+        params: {
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    });
+    const body = (await response.json()) as { result: { ttlMs: number; cacheScope: string } };
+    expect(body.result).toMatchObject({ ttlMs: 0, cacheScope: 'private' });
   });
 
   it('reads the scheme of the header in any case', async () => {

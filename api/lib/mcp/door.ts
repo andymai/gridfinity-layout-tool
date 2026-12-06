@@ -1,5 +1,5 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
-import type { AuthInfo } from '@modelcontextprotocol/server';
+import type { AuthInfo, McpServer } from '@modelcontextprotocol/server';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { DESIGN_BINS_MAX } from '../agent/index.js';
 import { capFromEnv, countToday } from '../dailyCount.js';
@@ -8,6 +8,9 @@ import { logger } from '../logger.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { mcpCallsKey } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
+import { accountOf, syncSource } from './accountSource.js';
+import type { McpAccount } from './accountSource.js';
+import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
@@ -17,6 +20,19 @@ const DEFAULT_DAILY_CAP = 20_000;
 // Events stop after this many requests in a day, so abuse cannot spend the
 // PostHog event budget.
 const EVENT_CEILING = 2_000;
+
+const TOOL_NAMES: ReadonlySet<string> = new Set([...MCP_TOOL_NAMES, ...ACCOUNT_READ_TOOL_NAMES]);
+
+function serverFor(account: McpAccount | null): McpServer {
+  const server = createMcpServer(
+    appOrigin(),
+    process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
+    undefined,
+    account !== null
+  );
+  if (account) registerAccountTools(server, account, syncSource);
+  return server;
+}
 
 // MCP clients read errors as JSON-RPC, so even an HTTP refusal carries one.
 export function refuse(
@@ -40,10 +56,9 @@ function bodyBytes(req: VercelRequest): number {
 // One JSON body for each request: a function has no stream to hold open, and
 // the tools send no progress.
 const mcp = createMcpHandler(
-  () =>
-    attachSkills(
-      createMcpServer(appOrigin(), process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev'),
-      (error) => logger.error('MCP skills not served', { error: error.message })
+  (ctx) =>
+    attachSkills(serverFor(accountOf(ctx.authInfo)), (error) =>
+      logger.error('MCP skills not served', { error: error.message })
     ),
   {
     responseMode: 'json',
@@ -109,7 +124,7 @@ export function mcpDoor(door: McpDoor) {
       if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
         return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
       }
-      const call = count <= EVENT_CEILING ? toolCallIn(message, MCP_TOOL_NAMES) : null;
+      const call = count <= EVENT_CEILING ? toolCallIn(message, TOOL_NAMES) : null;
       const start = performance.now();
       const response = await mcp.fetch(webRequest(req, door.path), {
         parsedBody: body,

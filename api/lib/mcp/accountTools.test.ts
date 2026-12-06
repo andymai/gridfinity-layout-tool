@@ -1,0 +1,137 @@
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import { describe, expect, it } from 'vitest';
+import type { StoredLayout } from '../agent/index.js';
+import { LISTED_LAYOUTS_MAX } from './accountSource.js';
+import type { AccountSource } from './accountSource.js';
+import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
+import { createMcpServer } from './server.js';
+
+const LAYOUT = {
+  version: '1.0',
+  name: 'Bench drawer',
+  drawer: { width: 4, depth: 3, height: 6 },
+  gridUnitMm: 42,
+  heightUnitMm: 7,
+  printBedSize: 256,
+  layers: [{ id: 'layer-1', name: 'Layer 1', height: 3 }],
+  categories: [{ id: 'cat-1', name: 'Coral', color: '#ff0000' }],
+  bins: [
+    {
+      id: 'b1',
+      layerId: 'layer-1',
+      x: 0,
+      y: 0,
+      width: 2,
+      depth: 1,
+      height: 3,
+      label: 'Screws',
+      category: 'cat-1',
+    },
+  ],
+};
+const STORED: StoredLayout = {
+  id: 'aaaaaaaaaaaa',
+  modifiedAt: Date.UTC(2026, 10, 3),
+  layout: LAYOUT,
+};
+
+interface Calls {
+  list: [string, number][];
+  read: [string, string][];
+}
+
+function fakeSource(down = false): { source: AccountSource; calls: Calls } {
+  const calls: Calls = { list: [], read: [] };
+  return {
+    calls,
+    source: {
+      layouts: (userId, most) => {
+        calls.list.push([userId, most]);
+        return Promise.resolve(down ? null : { total: 4, stored: [STORED] });
+      },
+      layout: (userId, id) => {
+        calls.read.push([userId, id]);
+        if (down) return Promise.resolve('unavailable');
+        return Promise.resolve(id === STORED.id ? STORED : null);
+      },
+    },
+  };
+}
+
+async function connect(scopes: string[], source: AccountSource): Promise<Client> {
+  const server = createMcpServer('https://example.test', 'test', undefined, true);
+  registerAccountTools(server, { userId: 'u1', scopes }, source);
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(clientSide);
+  return client;
+}
+
+describe('the account read tools', () => {
+  it('are there only for a grant with library:read', async () => {
+    const names = async (scopes: string[]): Promise<string[]> => {
+      const { tools } = await (await connect(scopes, fakeSource().source)).listTools();
+      return tools.map((tool) => tool.name).filter((name) => name.includes('_my_'));
+    };
+    expect(await names(['library:read'])).toEqual([...ACCOUNT_READ_TOOL_NAMES]);
+    expect(await names(['library:write'])).toEqual([]);
+    expect(await names([])).toEqual([]);
+  });
+
+  it('list the layouts of the account that the token names', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+    expect(calls.list).toEqual([['u1', LISTED_LAYOUTS_MAX]]);
+    expect(result.structuredContent).toMatchObject({
+      total: 4,
+      layouts: [{ id: STORED.id, name: 'Bench drawer', bins: 1, active: false }],
+    });
+    expect(JSON.stringify(result.content)).toContain('Bench drawer');
+  });
+
+  it('read one layout by its id, and give null for an id that is not there', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const found = await client.callTool({
+      name: 'read_my_layout',
+      arguments: { layoutId: STORED.id },
+    });
+    expect(found.structuredContent).toMatchObject({
+      layout: { name: 'Bench drawer', bins: [{ label: 'Screws', category: 'Coral' }] },
+    });
+    const missing = await client.callTool({
+      name: 'read_my_layout',
+      arguments: { layoutId: 'bbbbbbbbbbbb' },
+    });
+    expect(missing.isError).toBeFalsy();
+    expect(missing.structuredContent).toEqual({ layout: null });
+    expect(calls.read).toEqual([
+      ['u1', STORED.id],
+      ['u1', 'bbbbbbbbbbbb'],
+    ]);
+  });
+
+  it('take no account id from the caller', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const result = await client.callTool({
+      name: 'read_my_layout',
+      arguments: { layoutId: STORED.id, userId: 'u2' },
+    });
+    expect(result.isError).toBe(true);
+    expect(calls.read).toEqual([]);
+  });
+
+  it('answer with an error when the store cannot answer', async () => {
+    const client = await connect(['library:read'], fakeSource(true).source);
+    const list = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+    const read = await client.callTool({
+      name: 'read_my_layout',
+      arguments: { layoutId: STORED.id },
+    });
+    expect([list.isError, read.isError]).toEqual([true, true]);
+  });
+});

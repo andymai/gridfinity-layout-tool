@@ -1,0 +1,102 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  redis: true,
+  index: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
+  blobs: {} as Record<string, unknown>,
+  paths: [] as string[],
+  atOnce: 0,
+  most: 0,
+}));
+
+vi.mock('../rateLimit.js', () => ({ getRedis: () => (mocks.redis ? {} : null) }));
+vi.mock('../userIndex.js', () => ({
+  getIndex: (_redis: unknown, _userId: string, kind: string) =>
+    Promise.resolve(kind === 'layouts' ? mocks.index : {}),
+  getEntry: (_redis: unknown, _userId: string, _kind: string, id: string) =>
+    Promise.resolve(mocks.index[id] ?? null),
+}));
+vi.mock('../blobStore.js', () => ({
+  getJson: async (path: string) => {
+    mocks.paths.push(path);
+    mocks.most = Math.max(mocks.most, ++mocks.atOnce);
+    await Promise.resolve();
+    mocks.atOnce--;
+    return mocks.blobs[path] ?? null;
+  },
+}));
+
+import { accountOf, syncSource } from './accountSource.js';
+
+const id = (n: number): string => `layout${String(n).padStart(6, '0')}`;
+const path = (userId: string, n: number): string => `users/${userId}/layouts/${id(n)}.json`;
+
+beforeEach(() => {
+  mocks.redis = true;
+  mocks.index = {};
+  mocks.blobs = {};
+  mocks.paths = [];
+  mocks.atOnce = 0;
+  mocks.most = 0;
+});
+
+describe('accountOf', () => {
+  it('reads the account that the token check put in the auth info', () => {
+    const auth = { token: 't', clientId: 'c', scopes: ['library:read'] };
+    expect(accountOf({ ...auth, extra: { userId: 'u1' } })).toEqual({
+      userId: 'u1',
+      scopes: ['library:read'],
+    });
+    expect(accountOf(auth)).toBeNull();
+    expect(accountOf({ ...auth, extra: { userId: 7 } })).toBeNull();
+    expect(accountOf(undefined)).toBeNull();
+  });
+});
+
+describe('syncSource', () => {
+  it('reads the newest layouts of one account, a few at a time', async () => {
+    for (let n = 0; n < 12; n++) {
+      mocks.index[id(n)] = { modifiedAt: n, sizeBytes: 1 };
+      mocks.blobs[path('u1', n)] = { layout: { name: `L${n}` }, modifiedAt: n };
+    }
+    mocks.index[id(50)] = { modifiedAt: 99, sizeBytes: 1, deletedAt: 100 };
+    mocks.index['../../other'] = { modifiedAt: 98, sizeBytes: 1 };
+    const read = await syncSource.layouts('u1', 8);
+    expect(read?.total).toBe(12);
+    expect(read?.stored.map((one) => one.id)).toEqual([11, 10, 9, 8, 7, 6, 5, 4].map(id));
+    expect(read?.stored[0]).toEqual({ id: id(11), modifiedAt: 11, layout: { name: 'L11' } });
+    expect(mocks.paths.every((one) => one.startsWith('users/u1/layouts/'))).toBe(true);
+    expect(mocks.most).toBeLessThanOrEqual(5);
+  });
+
+  it('leaves out a layout whose blob is gone', async () => {
+    mocks.index[id(1)] = { modifiedAt: 1, sizeBytes: 1 };
+    mocks.index[id(2)] = { modifiedAt: 2, sizeBytes: 1 };
+    mocks.blobs[path('u1', 1)] = { layout: {} };
+    const read = await syncSource.layouts('u1', 8);
+    expect(read?.stored.map((one) => one.id)).toEqual([id(1)]);
+    expect(read?.total).toBe(2);
+  });
+
+  it('reads one layout only when the index of the account has it', async () => {
+    mocks.index[id(1)] = { modifiedAt: 5, sizeBytes: 1 };
+    mocks.index[id(2)] = { modifiedAt: 6, sizeBytes: 1, deletedAt: 7 };
+    mocks.blobs[path('u1', 1)] = { layout: { name: 'One' } };
+    mocks.blobs[path('u1', 3)] = { layout: { name: 'Not in the index' } };
+    expect(await syncSource.layout('u1', id(1))).toEqual({
+      id: id(1),
+      modifiedAt: 5,
+      layout: { name: 'One' },
+    });
+    expect(await syncSource.layout('u1', id(2))).toBeNull();
+    expect(await syncSource.layout('u1', id(3))).toBeNull();
+    expect(await syncSource.layout('u1', '../../u2/layouts/x')).toBeNull();
+    expect(mocks.paths).toEqual([path('u1', 1)]);
+  });
+
+  it('says so when Redis is not there', async () => {
+    mocks.redis = false;
+    expect(await syncSource.layouts('u1', 8)).toBeNull();
+    expect(await syncSource.layout('u1', id(1))).toBe('unavailable');
+  });
+});
