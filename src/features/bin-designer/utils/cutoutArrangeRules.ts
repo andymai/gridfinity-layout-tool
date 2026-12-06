@@ -1,38 +1,37 @@
 import type { ArrangeOp } from '@/agent/contract';
 import type { ArrangeRules, PlaceIssue } from '@/agent/reader/cutoutArrange';
-import { autoArrangeCutouts } from '@/features/bin-designer/components/panel/CutoutsSection/autoArrange';
+import { autoArrangeCutouts } from '../components/panel/CutoutsSection/autoArrange';
 import {
   cutoutPatternBounds,
   expandSelectionToGroups,
   toArrangeUnits,
-} from '@/features/bin-designer/components/panel/CutoutsSection/cutoutGroups';
-import type { Bounds } from '@/features/bin-designer/components/panel/CutoutsSection/geometryCore';
-import { applyCutoutPreview } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
-import { alignSelection } from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlign';
+} from '../components/panel/CutoutsSection/cutoutGroups';
+import type { Bounds } from '../components/panel/CutoutsSection/geometryCore';
+import { applyCutoutPreview } from '../components/panel/CutoutsSection/cutoutHelpers';
+import { alignSelection } from '../components/panel/CutoutsSection/geometryAlign';
 import {
   centerInBin,
   distributeHorizontally,
   distributeVertically,
-} from '@/features/bin-designer/components/panel/CutoutsSection/geometryAlignment';
-import { computeGrowToFit } from '@/features/bin-designer/components/panel/CutoutsSection/growBinToFit';
+} from '../components/panel/CutoutsSection/geometryAlignment';
+import { computeGrowToFit } from '../components/panel/CutoutsSection/growBinToFit';
 import {
   PACK_GAP_MM,
   binBoard,
   maskNotches,
   packIntoBin,
-} from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
-import { DESIGNER_CONSTRAINTS } from '@/features/bin-designer/constants/gridfinity';
-import { isCutoutOffBoard } from '@/features/bin-designer/components/panel/CutoutsSection/offBoardCutouts';
+} from '../components/panel/CutoutsSection/packIntoBin';
+import { DESIGNER_CONSTRAINTS } from '../constants/gridfinity';
+import { isCutoutOffBoard } from '../components/panel/CutoutsSection/offBoardCutouts';
 import { expandCutoutArray, expandCutoutGroup } from '@/shared/utils/cutoutArray';
 import {
   checkPockets,
   drawnOverlaps,
   MIN_MATERIAL_MM,
-} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
-import { DEFAULT_GROUP_OP } from '@/features/bin-designer/types';
-import { useDesignerStore } from '@/features/bin-designer';
-import type { BinParams, Cutout } from '@/features/bin-designer/types';
-import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
+} from '../components/panel/CutoutsSection/pocketChecks';
+import { DEFAULT_GROUP_OP } from '../types';
+import type { BinParams, Cutout } from '../types';
+import { cutoutInterior } from './binDimensions';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 
@@ -75,9 +74,9 @@ function standsIn(params: BinParams, size: Size, placed: Placed): boolean {
  */
 function smallestPacking(
   params: BinParams,
-  turn: boolean | undefined
+  turn: boolean | undefined,
+  halfGrid: boolean
 ): { readonly size: Size; readonly placements: Placed } {
-  const halfGrid = useDesignerStore.getState().ui.halfGridMode;
   const step = halfGrid ? DESIGNER_CONSTRAINTS.MIN_DIMENSION : 1;
   const start = step;
   const pack = (width: number, depth: number) =>
@@ -105,10 +104,11 @@ function smallestPacking(
 /** Where one arrange tool moves the pockets, as its control in the workspace header does. */
 function placements(
   params: BinParams,
-  op: ArrangeOp
+  op: ArrangeOp,
+  halfGrid: boolean
 ): ReadonlyMap<string, Partial<Pick<Cutout, 'x' | 'y' | 'rotation'>>> {
   if (op.kind === 'fit')
-    return new Map(Object.entries(smallestPacking(params, op.turn).placements));
+    return new Map(Object.entries(smallestPacking(params, op.turn, halfGrid).placements));
   const targets = targetsOf(params, op.ids);
   const { innerW, innerD } = cutoutInterior(params);
   switch (op.kind) {
@@ -291,18 +291,21 @@ function nearMaskEdges(design: BinParams): PlaceIssue[] {
 
 /** The cutout editor's arrange tools and the checks that their result meets. */
 export function arrangeRules(
-  update: (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings
+  update: (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings,
+  halfGridMode: () => boolean
 ): ArrangeRules {
   return {
     // Each position as updateCutoutsBatch merges it; the clean-up after each one leaves positions alone.
     arrange: (params, op) =>
-      [...placements(params as unknown as BinParams, op)].reduce(
+      [...placements(params as unknown as BinParams, op, halfGridMode())].reduce(
         (design, [id, patch]) => update(design, id, patch),
         params
       ),
     smallestBin: (params, op) => {
       const design = params as unknown as BinParams;
-      return isPartialMask(design.cellMask) ? null : smallestPacking(design, op.turn).size;
+      return isPartialMask(design.cellMask)
+        ? null
+        : smallestPacking(design, op.turn, halfGridMode()).size;
     },
     units: (params, ids) =>
       toArrangeUnits(targetsOf(params as unknown as BinParams, ids), []).length,
@@ -316,10 +319,9 @@ export function arrangeRules(
       ];
       const grows = !isPartialMask(design.cellMask);
       if (ids.length === 0 || !grows) return { ids, room: null, grows, fits: false };
-      const halfGrid = useDesignerStore.getState().ui.halfGridMode;
       // The copies that the floor check sees, so a hidden one far out sizes nothing.
       const shown = fromOrigin(copies.map((c) => c.cutout));
-      const room = computeGrowToFit(design, shown, halfGrid);
+      const room = computeGrowToFit(design, shown, halfGridMode());
       // Grow bin to fit gives no size for a span that the floor already holds.
       const fits = room === null && spanFits(design, shown);
       return { ids, room, grows, fits };

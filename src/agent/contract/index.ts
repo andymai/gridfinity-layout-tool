@@ -79,6 +79,7 @@ export {
   CUTOUT_READER_LIMITS,
   POCKET_SHAPES,
   READ_MY_CUTOUTS,
+  formatPocketLine,
   formatReadMyCutouts,
   myCutoutsData,
   readMyCutoutsData,

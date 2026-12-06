@@ -8,15 +8,21 @@ import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import { CHECK_LIMITS } from '@/agent/contract';
-import type { CheckFinding } from '@/agent/contract';
+import type { CheckFinding, MyCutoutsData, RoomChange } from '@/agent/contract';
+import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
+import { readCutouts } from '@/agent/reader/cutouts';
+import { isPartialMask } from '@/shared/utils/cellMask';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
 import type { BinParams } from './types';
+import { cutoutInterior } from './utils/binDimensions';
 import { binDrawingSvg } from './utils/binDrawing';
 import type { BinDrawing } from './utils/binDrawing';
+import { cutoutRules } from './utils/cutoutRules';
 import { checkDesignOnBed } from './utils/designChecks';
 import { designRules } from './utils/designRules';
 import { linkedParams } from './utils/linkedParams';
@@ -81,6 +87,15 @@ export const TOOL_SET_PART_NAMES: Readonly<Record<string, string>> = {
   'binDesigner.toolSets.fingerChannel': 'Finger channel',
 };
 
+const partNames = (spec: ToolSetSpec): ToolSetNames => ({
+  pocket: (size) =>
+    (TOOL_SET_PART_NAMES[TOOL_FAMILIES[spec.family].text.pocket[spec.units]] ?? '{size}').replace(
+      '{size}',
+      size
+    ),
+  channel: TOOL_SET_PART_NAMES['binDesigner.toolSets.fingerChannel'] ?? '',
+});
+
 export interface ToolSetOnDesign {
   readonly params: Settings;
   readonly setId: string;
@@ -122,13 +137,7 @@ export function addToolSet(settings: Settings, spec: ToolSetSpec): Result<ToolSe
     return toolSetStep(on, spec, {
       setId,
       partId: () => `${setId}-${(part += 1)}`,
-      names: {
-        pocket: (size) =>
-          (
-            TOOL_SET_PART_NAMES[TOOL_FAMILIES[spec.family].text.pocket[spec.units]] ?? '{size}'
-          ).replace('{size}', size),
-        channel: TOOL_SET_PART_NAMES['binDesigner.toolSets.fingerChannel'] ?? '',
-      },
+      names: partNames(spec),
       maxWidthMm: setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
       halfGridMode: false,
     });
@@ -184,6 +193,97 @@ export function addToolSet(settings: Settings, spec: ToolSetSpec): Result<ToolSe
     ).length,
     fingerChannel: spec.fingerChannel && !step.channelDropped,
   });
+}
+
+export interface PocketsOnDesign {
+  readonly params: Settings;
+  readonly added: number;
+  readonly changed: number;
+  readonly removed: number;
+  /** The smaller bin that a fit leaves the pockets in, as width and depth settings. */
+  readonly room?: readonly RoomChange[];
+}
+
+export interface PocketsRefusal {
+  /** The change that the editor refused, or null for the changes as a whole. */
+  readonly path: string | null;
+  readonly reason: string;
+  /** The settings that make room for the changes. */
+  readonly room?: readonly RoomChange[];
+}
+
+/**
+ * The cutout editor's steps on the floor of a design: pockets that come, move,
+ * change and go, and its arrange tools. A new pocket takes the first free id
+ * pocket-<n>, so the same call gives the same design.
+ */
+export function changePockets(
+  settings: Settings,
+  set: readonly { readonly path: string; readonly value: unknown }[]
+): Result<PocketsOnDesign, PocketsRefusal> {
+  const design = settings as unknown as BinParams;
+  if (!design.base.solid) {
+    return err({
+      path: null,
+      reason:
+        'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.',
+    });
+  }
+  // A link is input from anyone, and the editor's arrange checks grow with the square of the copies.
+  if (Math.max(pocketCopies(design), design.cutouts.length) > CHECK_LIMITS.POCKET_COPIES) {
+    return err({
+      path: null,
+      reason: `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool changes pockets on. Change them in the bin designer.`,
+    });
+  }
+  const taken = new Set(design.cutouts.map((cutout) => cutout.id));
+  let last = 0;
+  const rules = cutoutRules(RULES, {
+    newId: () => {
+      do last += 1;
+      while (taken.has(`pocket-${last}`));
+      return `pocket-${last}`;
+    },
+    newSetId: () => freeSetId(design),
+    toolSetNames: partNames,
+    maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
+    halfGridMode: () => false,
+  });
+  const prepared = prepareCutoutChanges(settings, { summary: 'Pockets', set: [...set] }, rules);
+  if (prepared.kind === 'refused') {
+    const { data } = prepared;
+    return data.outcome === 'refused'
+      ? err({ path: data.path, reason: data.reason, ...(data.room ? { room: data.room } : {}) })
+      : err({ path: null, reason: 'The cutout editor refused these changes.' });
+  }
+  const problem = RULES.limits(prepared.params);
+  if (problem !== null) return err({ path: problem.path, reason: problem.reason });
+  const count = (kind: 'add' | 'change' | 'remove'): number =>
+    prepared.rows.filter((row) => row.kind === kind).length;
+  return ok({
+    params: prepared.params,
+    added: count('add'),
+    changed: count('change'),
+    removed: count('remove'),
+    ...(prepared.room ? { room: prepared.room } : {}),
+  });
+}
+
+/** The pockets on the floor, as the cutout editor lists them, or null for a bin that is not solid. */
+export function binDesignPockets(settings: Settings, name: string): MyCutoutsData | null {
+  const design = settings as unknown as BinParams;
+  const { innerW, innerD } = cutoutInterior(design);
+  return readCutouts({
+    id: null,
+    name,
+    params: settings,
+    board: {
+      width: innerW,
+      depth: innerD,
+      shaped: isPartialMask(design.cellMask),
+      solid: design.base.solid,
+    },
+  }).cutouts;
 }
 
 /**
