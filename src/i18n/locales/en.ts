@@ -1774,6 +1774,10 @@ const en: Record<string, string> = {
   'scan.step.review': 'Review',
   'scan.step.done': 'Done',
   'scan.capture.heading': 'Snap a photo of your tool',
+  'scan.capture.step.flat': 'Lay the tool flat on a plain surface',
+  'scan.capture.step.reference': 'Put paper under it, or a card beside it',
+  'scan.capture.step.straight': 'Shoot straight down, from high up',
+  'scan.capture.moreTips': 'More tips',
   'scan.capture.tip.paper':
     'Lay it on a plain sheet of A4 or Letter paper, with all four corners in the photo',
   'scan.capture.tip.cardBeside':
@@ -1785,9 +1789,6 @@ const en: Record<string, string> = {
   'scan.capture.tip.several': 'Scanning several tools? Leave a gap between each one',
   'scan.capture.exampleAlt':
     'Example photo: a tool and a bank card laid flat on a plain surface, photographed from straight above',
-  'scan.capture.label.tool': 'Your tool',
-  'scan.capture.label.card': 'Card for scale',
-  'scan.capture.label.topDown': 'Straight down',
   'scan.capture.privacy': 'Your photo stays on your phone — only the outline is sent.',
   'scan.capture.privacyServer':
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',

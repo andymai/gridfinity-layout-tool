@@ -1,16 +1,13 @@
 /** The scan page's guidance chrome: progress steps, capture guide, example photo and privacy note. */
 
+import { useId, useState } from 'react';
+import { Button } from '@/design-system';
 import type { useTranslation } from '@/i18n';
 
 export type Step = 'capture' | 'review' | 'done';
 
 // In public/ so the lightweight scan bundle isn't bloated by the asset.
 const SCAN_EXAMPLE_SRC = '/images/scan/scan-example.webp';
-
-const TONE_DOT: Record<'accent' | 'success', string> = {
-  accent: 'bg-accent',
-  success: 'bg-success',
-};
 
 export function ProgressSteps({
   current,
@@ -69,6 +66,20 @@ export function ProgressSteps({
   );
 }
 
+const STEP_KEYS = [
+  'scan.capture.step.flat',
+  'scan.capture.step.reference',
+  'scan.capture.step.straight',
+] as const;
+
+const MORE_TIP_KEYS = [
+  'scan.capture.tip.paper',
+  'scan.capture.tip.cardBeside',
+  'scan.capture.tip.sheet',
+  'scan.capture.tip.highUp',
+  'scan.capture.tip.several',
+] as const;
+
 export function CaptureGuide({
   t,
   serverUpload = false,
@@ -77,17 +88,51 @@ export function CaptureGuide({
   /** The photo goes to the trace server, so the line says so. */
   readonly serverUpload?: boolean;
 }) {
+  const [more, setMore] = useState(false);
+  const moreId = useId();
   return (
-    <div className="flex w-full max-w-sm flex-col items-center gap-5">
+    <div className="flex w-full max-w-sm flex-col items-center gap-4">
       <ScanExamplePhoto t={t} />
       <h2 className="text-center text-base font-medium">{t('scan.capture.heading')}</h2>
-      <ul className="flex w-full flex-col gap-3">
-        <GuideTip text={t('scan.capture.tip.paper')} />
-        <GuideTip text={t('scan.capture.tip.cardBeside')} />
-        <GuideTip text={t('scan.capture.tip.sheet')} />
-        <GuideTip text={t('scan.capture.tip.highUp')} />
-        <GuideTip text={t('scan.capture.tip.several')} />
-      </ul>
+      <ol className="flex w-full flex-col gap-2.5">
+        {STEP_KEYS.map((key, index) => (
+          <li key={key} className="flex items-center gap-3 text-sm text-content">
+            <span aria-hidden className={STEP_NUMBER}>
+              {index + 1}
+            </span>
+            <span>{t(key)}</span>
+          </li>
+        ))}
+      </ol>
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        aria-expanded={more}
+        aria-controls={moreId}
+        onClick={() => setMore(!more)}
+      >
+        {t('scan.capture.moreTips')}
+        <svg
+          aria-hidden
+          className={`h-3.5 w-3.5 transition-transform ${more ? 'rotate-180' : ''}`}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </Button>
+      {more && (
+        <ul id={moreId} className="flex w-full flex-col gap-3">
+          {MORE_TIP_KEYS.map((key) => (
+            <GuideTip key={key} text={t(key)} />
+          ))}
+        </ul>
+      )}
       <PrivacyNote text={t(serverUpload ? 'scan.capture.privacyServer' : 'scan.capture.privacy')} />
     </div>
   );
@@ -232,7 +277,8 @@ function GuideTip({ text }: { readonly text: string }) {
 
 function ScanExamplePhoto({ t }: { readonly t: ReturnType<typeof useTranslation> }) {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl border border-stroke bg-surface-elevated shadow-sm">
+    // Scaled whole, never cropped: the step numbers sit at fixed places on the photo. The width cap is the photo's 900 × 1101 shape at 32% of the screen height, so the steps show without a scroll. A short screen scrolls, so the photo keeps a least height there.
+    <div className="relative w-full max-w-[calc(max(32dvh,11rem)*0.817)] overflow-hidden rounded-2xl border border-stroke bg-surface-elevated shadow-sm">
       <img
         src={SCAN_EXAMPLE_SRC}
         alt={t('scan.capture.exampleAlt')}
@@ -241,62 +287,38 @@ function ScanExamplePhoto({ t }: { readonly t: ReturnType<typeof useTranslation>
         decoding="async"
       />
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-surface/55 to-transparent" />
-
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <line
-          x1="22"
-          y1="14"
-          x2="28"
-          y2="23"
-          className="stroke-accent"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-        <line
-          x1="80"
-          y1="14"
-          x2="80"
-          y2="30"
-          className="stroke-success"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-
-      <AnchorDot leftPct={28} topPct={23} tone="accent" />
-      <AnchorDot leftPct={80} topPct={30} tone="success" />
-
-      <OverlayChip leftPct={50} topPct={3} tone="neutral" label={t('scan.capture.label.topDown')} />
-      <OverlayChip leftPct={22} topPct={8.5} tone="accent" label={t('scan.capture.label.tool')} />
-      <OverlayChip leftPct={80} topPct={8.5} tone="success" label={t('scan.capture.label.card')} />
+      <StepMark step={1} leftPct={28} topPct={23} />
+      <StepMark step={2} leftPct={80} topPct={30} />
+      <StepMark step={3} leftPct={50} topPct={7} down />
     </div>
   );
 }
 
-function AnchorDot({
+const STEP_NUMBER =
+  'flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-full bg-surface-elevated px-1.5 text-label font-semibold text-content ring-1 ring-stroke';
+
+/** A step's number on the example photo, at the thing that the step is about. */
+function StepMark({
+  step,
   leftPct,
   topPct,
-  tone,
+  down = false,
 }: {
+  readonly step: number;
   readonly leftPct: number;
   readonly topPct: number;
-  readonly tone: 'accent' | 'success';
+  /** The step is about the camera, which looks straight down. */
+  readonly down?: boolean;
 }) {
   return (
     <span
       aria-hidden="true"
-      className={`absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full shadow ring-2 ring-surface ${TONE_DOT[tone]}`}
+      className={`absolute -translate-x-1/2 -translate-y-1/2 shadow-md ${STEP_NUMBER}`}
       style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-    />
+    >
+      {step}
+      {down && <StraightDownGlyph />}
+    </span>
   );
 }
 
@@ -312,38 +334,11 @@ function StraightDownGlyph() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="text-content-tertiary"
     >
       <path d="M12 3v11" />
       <path d="m7 10 5 5 5-5" />
       <path d="M5 21h14" />
     </svg>
-  );
-}
-
-function OverlayChip({
-  leftPct,
-  topPct,
-  tone,
-  label,
-}: {
-  readonly leftPct: number;
-  readonly topPct: number;
-  readonly tone: 'accent' | 'success' | 'neutral';
-  readonly label: string;
-}) {
-  return (
-    <span
-      className="absolute flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface/95 px-2.5 py-1 text-label font-medium text-content shadow-md ring-1 ring-black/[0.06] backdrop-blur-sm"
-      style={{ left: `${leftPct}%`, top: `${topPct}%` }}
-    >
-      {tone === 'neutral' ? (
-        <StraightDownGlyph />
-      ) : (
-        <span className={`h-2 w-2 rounded-full ${TONE_DOT[tone]}`} aria-hidden="true" />
-      )}
-      {label}
-    </span>
   );
 }
 

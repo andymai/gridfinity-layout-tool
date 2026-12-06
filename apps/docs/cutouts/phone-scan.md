@@ -75,6 +75,8 @@ Took longer than 10 minutes? No problem. Click <Ui k="binDesigner.cutouts.scanIm
 
 ## Take the photo on the phone
 
+The phone shows an example photo and three short steps. Tap <Ui k="scan.capture.moreTips" /> for the full list of tips.
+
 1. Lay the tool and the reference on a plain surface with no clutter.
 2. Tap <Ui k="scan.takePhoto" />, or tap <Ui k="scan.uploadPhoto" /> to use a photo from the phone.
 3. Hold the phone level, straight above the tool, as high as you can comfortably reach. Zoom in until the tool and the reference fill the photo.

@@ -456,7 +456,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       {status.kind !== 'processing' && status.kind !== 'finished' && (
         <footer className="sticky bottom-0 z-10 shrink-0 border-t border-stroke-subtle bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {status.kind === 'capture' && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col gap-2 [@media(max-height:560px)]:flex-row">
               <Button
                 type="button"
                 variant="primary"
