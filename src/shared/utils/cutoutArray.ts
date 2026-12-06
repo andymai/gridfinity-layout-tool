@@ -447,6 +447,27 @@ export function arrayInstancesOverlap(
 
 const floorToHalf = (v: number): number => Math.floor(v * 2) / 2;
 
+function ringRadiusRoom(
+  cutout: RepeatBox,
+  binWidth: number,
+  binDepth: number,
+  config: CutoutArrayConfig
+): number {
+  const room = (low: number, high: number, perRadius: number): number => {
+    if (Math.abs(perRadius) < 1e-9) return Infinity;
+    return Math.max(0, perRadius < 0 ? low : high) / Math.abs(perRadius);
+  };
+  let radius = ARRAY_MAX_RADIUS;
+  for (const copy of arrayInstances({ ...config, mode: 'radial', radius: 1 })) {
+    radius = Math.min(
+      radius,
+      room(cutout.x, binWidth - cutout.x - cutout.width, copy.dx),
+      room(cutout.y, binDepth - cutout.y - cutout.depth, copy.dy)
+    );
+  }
+  return radius;
+}
+
 /**
  * Feasible upper bounds for each array field given the master cutout's size and
  * position and the bin interior. The grid grows in +X/+Y from the master, so a
@@ -494,16 +515,15 @@ export function arrayFieldBounds(
     ARRAY_MAX_PITCH
   );
 
-  // Radial ring is centered on the master, so it can only grow until it reaches
-  // the nearest bin edge — bound by the master box's smallest edge clearance,
-  // which (unlike a bin-wide span) respects an off-center master.
-  const edgeClearance = Math.min(
-    cutout.x,
-    cutout.y,
-    binWidth - (cutout.x + w),
-    binDepth - (cutout.y + d)
+  // The master is the first copy ON the ring, so the ring's center sits one
+  // radius away and the far copy a whole diameter. Each copy's offset is linear
+  // in the radius, which makes the largest radius that fits a plain minimum.
+  const maxRadius = clamp(
+    // The sines leave the room a hair under a radius that fits exactly.
+    floorToHalf(ringRadiusRoom(cutout, binWidth, binDepth, config) + 1e-9),
+    ARRAY_MIN_RADIUS,
+    ARRAY_MAX_RADIUS
   );
-  const maxRadius = clamp(floorToHalf(edgeClearance), ARRAY_MIN_RADIUS, ARRAY_MAX_RADIUS);
 
   // Pitch floors are the absolute editor cap only. A floor derived from the
   // master's box refuses two things the user may genuinely want: a staggered
