@@ -1,0 +1,24 @@
+src/agent/changes/storedBaseplate.test.ts
+  s_bc85724adbd064::t_0432609a0cc4e4 2,23-44
+  s_bc85724adbd064::t_e5859b863497a2 45-46
+src/agent/changes/storedLayouts.ts
+  s_bc85724adbd064::t_0432609a0cc4e4 3,100-104,125
+src/agent/changes/storedBaseplate.ts
+  s_bc85724adbd064::t_0432609a0cc4e4 5,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9634c348dc21250fcea313d5e0a97d38a1dda97d",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
