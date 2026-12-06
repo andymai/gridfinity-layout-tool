@@ -1,0 +1,26 @@
+src/agent/reader/cutouts.ts
+  s_bc85724adbd064::t_956b911d4c1fec 5,18,29-30
+  s_bc85724adbd064::t_e7920f37eb68bf 23-24,27,127
+src/agent/reader/cutouts.test.ts
+  s_bc85724adbd064::t_e7920f37eb68bf 314-337
+src/features/bin-designer/utils/pocketOption.test.ts
+  s_bc85724adbd064::t_e7920f37eb68bf 35,52-54
+src/features/bin-designer/utils/pocketOption.ts
+  s_bc85724adbd064::t_e7920f37eb68bf 6,19-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0946bef5e5c044f8e43d1fea96237cfedc975cb5",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
