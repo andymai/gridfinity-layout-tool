@@ -61,7 +61,10 @@ const halfUnits = (input: PlanDrawersInput): boolean =>
 // The plan names a stashed bin by its label only, and labels can repeat, so
 // the units that the plan did not place are what is left of the list.
 function unplaced(list: readonly Unit[], plan: PlanResult | null): Unit[] {
-  const left = [...list];
+  // A unit that names its drawer cannot move, so it takes a placed bin before its free twin.
+  const left = [...list].sort(
+    (a, b) => Number(b.drawer !== undefined) - Number(a.drawer !== undefined)
+  );
   for (const bin of plan?.placed ?? []) {
     const at = left.findIndex(
       (unit) =>

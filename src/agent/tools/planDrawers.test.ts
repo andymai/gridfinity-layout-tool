@@ -132,6 +132,23 @@ describe('runPlanDrawers', () => {
     expect(data?.drawers.map((drawer) => drawer.bins.map((bin) => bin.width))).toEqual([[3], [2]]);
   });
 
+  it('moves the free twin of a bin that names its drawer', () => {
+    const data = run({
+      drawers: [
+        { name: 'A', grid: { width: 3, depth: 3, height: 6 } },
+        { name: 'B', grid: { width: 3, depth: 3, height: 6 } },
+        { name: 'C', grid: { width: 2, depth: 2, height: 6 } },
+      ],
+      bins: [
+        { label: 'Fill', width: 3, depth: 3, height: 3, drawer: 'B' },
+        { label: 'Tray', width: 2, depth: 2, height: 3 },
+        { label: 'Tray', width: 2, depth: 2, height: 3, drawer: 'A' },
+      ],
+    }).data;
+    expect(data?.drawers.flatMap((drawer) => drawer.stashed)).toEqual([]);
+    expect(data?.drawers.map((drawer) => drawer.bins.length)).toEqual([1, 1, 1]);
+  });
+
   it('sizes each drawer in half units when a bin has half units', async () => {
     const result = run({
       drawers: [{ name: 'Small', drawer: { width: 64, depth: 64, unit: 'mm' } }],
