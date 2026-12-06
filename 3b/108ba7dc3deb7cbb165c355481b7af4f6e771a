@@ -1,0 +1,74 @@
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_94242961768bed 6533-6539
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/features/connect/components/ConnectedAssistants/ConnectedAssistants.test.tsx
+  s_bc85724adbd064::t_11842056c916cd 43,67
+  s_bc85724adbd064::t_a292e49e2d06b0 1-42,44-66,68-94
+src/features/connect/index.ts
+  s_bc85724adbd064::t_94242961768bed 2
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_94242961768bed 6014-6020
+scripts/doc-budget.json
+  s_bc85724adbd064::t_ef2f3b73f24ed4 61
+src/features/connect/components/ConnectedAssistants/index.ts
+  s_bc85724adbd064::t_c91fd9ba59baae 1
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/features/connect/components/ConnectPage/ConnectPage.tsx
+  s_bc85724adbd064::t_94242961768bed 11
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/features/connect/README.md
+  s_bc85724adbd064::t_11842056c916cd 7
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/features/connect/utils/grantsApi.ts
+  s_bc85724adbd064::t_c91fd9ba59baae 1-51
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_94242961768bed 6533-6539
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_94242961768bed 6362-6368
+src/features/connect/utils/scopeKeys.ts
+  s_bc85724adbd064::t_c91fd9ba59baae 1-4
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_94242961768bed 5568-5574
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_94242961768bed 6014-6020
+src/features/connect/components/ConnectedAssistants/ConnectedAssistants.tsx
+  s_bc85724adbd064::t_0b1de995701fd0 65
+  s_bc85724adbd064::t_c91fd9ba59baae 1-7,9-64,66-77
+  s_bc85724adbd064::t_94242961768bed 8
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_94242961768bed 6187-6193
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_a292e49e2d06b0 6016-6017
+  s_bc85724adbd064::t_94242961768bed 6014-6015,6018-6020
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_bc85724adbd064::t_94242961768bed 13,134
+  s_bc85724adbd064::t_abf7ef72c1ad9e 135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b108ba7dc3deb7cbb165c355481b7af4f6e771a",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
