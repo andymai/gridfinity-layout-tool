@@ -1,3 +1,4 @@
+import { SVGPathData } from 'svg-pathdata';
 import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
 import { islandsApart } from '@/shared/outlineCleanup';
@@ -14,7 +15,7 @@ import { pathPointsToSpec } from '../components/panel/CutoutsSection/svgImport/s
 import type { ParsedCutoutSpec } from '../components/panel/CutoutsSection/svgImport/types';
 import type { Cutout, PathPoint } from '../types';
 
-const { PATH_POINTS, PATH_HOLES, SIZE_MIN_MM, SIZE_MM } = CUTOUT_CHANGE_LIMITS;
+const { PATH_POINTS, PATH_HOLES, POSITION_MM, SIZE_MIN_MM, SIZE_MM } = CUTOUT_CHANGE_LIMITS;
 
 const corner = ([x, y]: readonly [number, number]): PathPoint => ({
   x,
@@ -27,6 +28,31 @@ const corner = ([x, y]: readonly [number, number]): PathPoint => ({
 // SVG has y down and the floor has y up; a box of no height flips y about 0, and x and y then place the outline.
 const FLIP = { minX: 0, minY: 0, width: 0, height: 0 };
 
+const LENGTHS = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'rX', 'rY'] as const;
+
+// Path data is input from anyone: the converter nests each pair of sub-paths, and it
+// flattens each curve at a fixed step, so both get their bound before it runs.
+/** Why the converter does not take the path data, or null when it does. */
+function pathDataProblem(d: string): string | null {
+  let commands: SVGPathData['commands'];
+  try {
+    commands = new SVGPathData(d).toAbs().commands;
+  } catch {
+    return 'd is not SVG path data.';
+  }
+  const rings = commands.filter((command) => command.type === SVGPathData.MOVE_TO).length;
+  if (rings > PATH_HOLES + 1) {
+    return `d has ${rings} sub-paths. One outline and its islands have ${PATH_HOLES + 1} at most.`;
+  }
+  const far = commands.some((command) =>
+    LENGTHS.some((key) => {
+      const value = (command as Partial<Record<(typeof LENGTHS)[number], number>>)[key];
+      return value !== undefined && !(Math.abs(value) <= POSITION_MM);
+    })
+  );
+  return far ? `Each number of d is in mm, from ${-POSITION_MM} to ${POSITION_MM}.` : null;
+}
+
 function specOf(pocket: NewPathPocket): ParsedCutoutSpec | string {
   if (pocket.points !== undefined) {
     const spec = pathPointsToSpec(pocket.points.map(corner));
@@ -35,6 +61,8 @@ function specOf(pocket: NewPathPocket): ParsedCutoutSpec | string {
     if (holes.some((ring) => ring === undefined)) return 'A ring of holes has no area.';
     return holes.length === 0 ? spec : { ...spec, holes: holes as PathPoint[][] };
   }
+  const problem = pathDataProblem(pocket.d ?? '');
+  if (problem !== null) return problem;
   let specs: ParsedCutoutSpec[] | null;
   try {
     specs = convertPathData(pocket.d ?? '', IDENTITY, FLIP, 'nonzero');
