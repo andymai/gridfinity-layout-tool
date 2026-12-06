@@ -1,0 +1,46 @@
+src/agent/contract/layoutFile.ts
+  s_bc85724adbd064::t_c1e27d51d12eac 1-21,23-43
+  s_bc85724adbd064::t_2a1dab1b803122 22
+src/agent/server.ts
+  s_bc85724adbd064::t_c1e27d51d12eac 8-11
+src/agent/tools/layoutFile.ts
+  s_bc85724adbd064::t_c1e27d51d12eac 1-9,11-112
+  s_bc85724adbd064::t_f9e4628c6b709f 10
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_d86ba86f8d19d2 27
+src/agent/tools/layoutFile.test.ts
+  s_bc85724adbd064::t_d86ba86f8d19d2 1-129
+api/lib/mcp/server.test.ts
+  s_bc85724adbd064::t_1d77b12ca7f324 360-400
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_d86ba86f8d19d2 7-8,20,41,161-193
+  s_bc85724adbd064::t_fb713f744f3abc 194
+src/shell/AskAi/adapters/index.ts
+  s_bc85724adbd064::t_f9e4628c6b709f 18
+api/README.md
+  s_bc85724adbd064::t_d86ba86f8d19d2 107
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_b8072d7958b718 28-29,81
+scripts/docs-ask-eval/appFixtures.ts
+  s_bc85724adbd064::t_f9e4628c6b709f 92
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_b8072d7958b718 37-44
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_b576a1bcbe57b7 680-875
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b3cb265e60588b5fce9ebc1b51be4c15367059c5",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
