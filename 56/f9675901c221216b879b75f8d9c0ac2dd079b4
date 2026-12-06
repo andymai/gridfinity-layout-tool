@@ -1,0 +1,27 @@
+api/oauth/proposals.ts
+  s_bc85724adbd064::t_423612b8e4595a 44-47
+api/lib/mcp/proposalStore.test.ts
+  s_bc85724adbd064::t_423612b8e4595a 62,233-254
+  s_bc85724adbd064::t_d47d0c4f26f984 255
+api/oauth/proposals.test.ts
+  s_bc85724adbd064::t_423612b8e4595a 57-61,64,143-148
+  s_bc85724adbd064::t_0904d27c462188 149-150
+api/lib/mcp/proposalStore.ts
+  s_bc85724adbd064::t_423612b8e4595a 26-27,107-113,115,173-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "56f9675901c221216b879b75f8d9c0ac2dd079b4",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
