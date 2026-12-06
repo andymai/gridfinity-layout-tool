@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Modifications : {count}. Envoyée le {date}.",
   "connect.proposals.decline": "Refuser",
   "connect.proposals.declineLabel": "Refuser la proposition pour {name}",
-  "connect.proposals.declineError": "Impossible de refuser la proposition. Réessayez."
+  "connect.proposals.declineError": "Impossible de refuser la proposition. Réessayez.",
+  "askAi.proposal.title": "Modifications d'un assistant",
+  "askAi.proposal.noLayout": "Le layout concerné par ces modifications n'est pas encore sur cet appareil. Attendez la fin de la synchronisation, puis vérifiez à nouveau la proposition.",
+  "askAi.proposal.applied": "Modifications de l'assistant appliquées. Une seule commande Annuler les défait.",
+  "connect.proposals.review": "Vérifier",
+  "connect.proposals.reviewLabel": "Vérifier la proposition pour {name}"
 }

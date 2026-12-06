@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import type * as Loader from '../askAiPanelLoader';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
@@ -23,6 +24,9 @@ vi.mock('@/shared/pwa/staleRecovery', () => ({
   recoverStaleBundle: vi.fn(() => Promise.resolve(false)),
 }));
 
+vi.mock('@/features/ask-ai/components/AskAiProposalReview', () => ({
+  AskAiProposalReview: () => <div data-testid="proposal-review" />,
+}));
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
@@ -53,7 +57,13 @@ beforeEach(() => {
   Object.assign(screenSize, { isMobile: false, isTablet: false, viewportWidth: 1440 });
   vi.restoreAllMocks();
   useAskAiStore.setState({ available: true, open: false });
+  useProposalReviewStore.setState({ review: null });
 });
+
+const REVIEW = {
+  changeSet: { v: 1 as const, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+  onApplied: () => undefined,
+};
 
 describe('AskAiMount', () => {
   it('docks the panel at the right edge on a desktop, once it is open', async () => {
@@ -248,5 +258,39 @@ describe('AskAiMount', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByTestId('panel')).toBeInTheDocument();
+  });
+
+  it('shows a proposal that the maker reviews in the layout editor, with Ask AI closed', async () => {
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+    act(() =>
+      useProposalReviewStore.getState().startReview({
+        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+        onApplied: () => undefined,
+      })
+    );
+    expect(await screen.findByTestId('proposal-review')).toBeInTheDocument();
+    act(() => useProposalReviewStore.getState().endReview());
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+  });
+
+  it.each(['designer', 'baseplate'] as const)('shows no review in the %s', (mode) => {
+    render(<AskAiMount variant="desktop" mode={mode} />);
+    act(() => useProposalReviewStore.getState().startReview(REVIEW));
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+  });
+
+  it('leaves the keys to the review while the tablet overlay is open', async () => {
+    const editor = vi.fn();
+    window.addEventListener('keydown', editor);
+    render(<AskAiMount variant="tablet" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('dialog', { name: 'Ask AI' });
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(editor).not.toHaveBeenCalled();
+    act(() => useProposalReviewStore.getState().startReview(REVIEW));
+    fireEvent.keyDown(await screen.findByTestId('proposal-review'), { key: 'Enter' });
+    expect(editor).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', editor);
   });
 });

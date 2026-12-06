@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Ändringar: {count}. Skickat {date}.",
   "connect.proposals.decline": "Avvisa",
   "connect.proposals.declineLabel": "Avvisa förslaget för {name}",
-  "connect.proposals.declineError": "Vi kunde inte avvisa förslaget. Försök igen."
+  "connect.proposals.declineError": "Vi kunde inte avvisa förslaget. Försök igen.",
+  "askAi.proposal.title": "Ändringar från en assistent",
+  "askAi.proposal.noLayout": "Layouten som de här ändringarna gäller finns inte på den här enheten än. Vänta tills synkroniseringen är klar och granska sedan förslaget igen.",
+  "askAi.proposal.applied": "Ändringarna från assistenten har tillämpats. Ett enda Ångra återställer dem.",
+  "connect.proposals.review": "Granska",
+  "connect.proposals.reviewLabel": "Granska förslaget för {name}"
 }

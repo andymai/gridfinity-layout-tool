@@ -4,6 +4,7 @@ import { isOk } from '@/core/result';
 import { useToastStore } from '@/core/store';
 import { Button } from '@/design-system';
 import { useFormatting, useTranslation } from '@/i18n';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { decideProposal, readProposals } from '../../utils/proposalsApi';
 
 const summaryOf = (proposal: StoredProposal): string =>
@@ -32,6 +33,14 @@ export function AssistantProposals() {
       open = false;
     };
   }, []);
+
+  const review = (proposal: Extract<StoredProposal, { kind: 'layout' }>) => {
+    useProposalReviewStore.getState().startReview({
+      changeSet: proposal.changeSet,
+      // The changes are in the layout by now, so a failed record only leaves the proposal on the list.
+      onApplied: () => void decideProposal(proposal.id, 'applied'),
+    });
+  };
 
   const decline = async (proposal: StoredProposal) => {
     setDeciding(proposal.id);
@@ -73,15 +82,28 @@ export function AssistantProposals() {
                 })}
               </div>
             </div>
-            <Button
-              variant="ghost"
-              className="shrink-0 whitespace-nowrap"
-              disabled={deciding !== null}
-              onClick={() => void decline(proposal)}
-              aria-label={t('connect.proposals.declineLabel', { name: proposal.name })}
-            >
-              {t('connect.proposals.decline')}
-            </Button>
+            <div className="flex shrink-0 gap-1">
+              {proposal.kind === 'layout' && (
+                <Button
+                  variant="secondary"
+                  className="whitespace-nowrap"
+                  disabled={deciding !== null}
+                  onClick={() => review(proposal)}
+                  aria-label={t('connect.proposals.reviewLabel', { name: proposal.name })}
+                >
+                  {t('connect.proposals.review')}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                className="whitespace-nowrap"
+                disabled={deciding !== null}
+                onClick={() => void decline(proposal)}
+                aria-label={t('connect.proposals.declineLabel', { name: proposal.name })}
+              >
+                {t('connect.proposals.decline')}
+              </Button>
+            </div>
           </li>
         ))}
       </ul>

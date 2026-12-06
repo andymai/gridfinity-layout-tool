@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { GlobalSettingsModal } from './GlobalSettingsModal';
 
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
@@ -56,6 +57,21 @@ describe('GlobalSettingsModal', () => {
     render(<GlobalSettingsModal />);
     open();
     fireEvent.click(await screen.findByTestId('close-settings'));
+    expect(screen.queryByTestId('settings-modal')).not.toBeInTheDocument();
+  });
+
+  it('closes when the maker starts the review of a proposal, which shows on the layout', async () => {
+    render(<GlobalSettingsModal />);
+    open({ tab: 'account' });
+    expect(await screen.findByTestId('settings-modal')).toBeInTheDocument();
+    act(() =>
+      useProposalReviewStore.getState().startReview({
+        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+        onApplied: () => undefined,
+      })
+    );
+    expect(screen.queryByTestId('settings-modal')).not.toBeInTheDocument();
+    act(() => useProposalReviewStore.getState().endReview());
     expect(screen.queryByTestId('settings-modal')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useState } from 'react';
 import { useTranslation } from '@/i18n';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { lazyWithRetry, namedExport } from '@/shared/utils/lazyWithRetry';
 import { LoadingFallback } from '@/shared/components/LoadingFallback';
 import type { SettingsTabId } from './types';
@@ -29,6 +30,15 @@ export function GlobalSettingsModal() {
     window.addEventListener('open-settings-modal', handleOpen);
     return () => window.removeEventListener('open-settings-modal', handleOpen);
   }, []);
+
+  // A review of a proposal shows on the layout, behind this modal.
+  useEffect(
+    () =>
+      useProposalReviewStore.subscribe((state) => {
+        if (state.review !== null) setIsOpen(false);
+      }),
+    []
+  );
 
   if (!isOpen) return null;
   return (

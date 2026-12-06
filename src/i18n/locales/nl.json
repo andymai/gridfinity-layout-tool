@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Wijzigingen: {count}. Verstuurd op {date}.",
   "connect.proposals.decline": "Afwijzen",
   "connect.proposals.declineLabel": "Het voorstel voor {name} afwijzen",
-  "connect.proposals.declineError": "We konden het voorstel niet afwijzen. Probeer het opnieuw."
+  "connect.proposals.declineError": "We konden het voorstel niet afwijzen. Probeer het opnieuw.",
+  "askAi.proposal.title": "Wijzigingen van een assistent",
+  "askAi.proposal.noLayout": "De layout waarvoor deze wijzigingen zijn, staat nog niet op dit apparaat. Wacht tot de synchronisatie klaar is en bekijk het voorstel dan opnieuw.",
+  "askAi.proposal.applied": "De wijzigingen van de assistent zijn toegepast. Eén keer Ongedaan maken draait ze terug.",
+  "connect.proposals.review": "Bekijken",
+  "connect.proposals.reviewLabel": "Het voorstel voor {name} bekijken"
 }

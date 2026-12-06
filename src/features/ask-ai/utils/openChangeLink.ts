@@ -7,7 +7,13 @@ import type { LayoutId } from '@/core/types';
 import { decodeChangeLink } from '@/shared/changes/changeLink';
 import { clearChangeLinkFromURL } from '@/shared/changes/changeLinkFragment';
 
-export type Failure = 'update' | 'unsupported' | 'damaged' | 'noLayout' | 'switchFailed';
+export type Failure =
+  | 'update'
+  | 'unsupported'
+  | 'damaged'
+  | 'noLayout'
+  | 'proposalNoLayout'
+  | 'switchFailed';
 
 export type Opened =
   | { readonly kind: 'ready'; readonly changeSet: ChangeSet }
@@ -19,6 +25,7 @@ export const FAILURE_KEYS = {
   unsupported: 'askAi.handoff.unsupported',
   damaged: 'askAi.handoff.damaged',
   noLayout: 'askAi.handoff.noLayout',
+  proposalNoLayout: 'askAi.proposal.noLayout',
   switchFailed: 'toast.layoutSwitchFailed',
 } as const;
 
@@ -44,14 +51,23 @@ async function openLink(value: string, switchLayout: SwitchLayout): Promise<Open
     };
   }
   clearChangeLinkFromURL();
-  const target = toLayoutId(decoded.value.layoutId);
+  return openChangeSet(decoded.value, switchLayout);
+}
+
+/** Opens the layout that a change set is for, when this browser has it. */
+export async function openChangeSet(
+  changeSet: ChangeSet,
+  switchLayout: SwitchLayout,
+  missing: Failure = 'noLayout'
+): Promise<Opened> {
+  const target = toLayoutId(changeSet.layoutId);
   const known = useLibraryStore.getState().library.entries.some((e) => e.id === target);
-  if (!known) return { kind: 'failed', failure: 'noLayout' };
+  if (!known) return { kind: 'failed', failure: missing };
   if (useLayoutStore.getState().activeLayoutId !== target) {
     const switched = await switchLayout(target);
     if (!isOk(switched)) return { kind: 'failed', failure: 'switchFailed' };
   }
-  return { kind: 'ready', changeSet: decoded.value };
+  return { kind: 'ready', changeSet };
 }
 
 // One opening for each link: a dialog that mounts again while the first one

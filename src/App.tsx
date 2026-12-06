@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState, Suspense } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalSettingsModal } from '@/shell/Modals/SettingsModal/GlobalSettingsModal';
+import { useProposalReviewRoute } from '@/shell/AskAi/useProposalReviewRoute';
 import { HalfGridModeBlockedHost, LayoutConflictHost } from '@/shell/Modals';
 import {
   queueLibraryWrite,
@@ -128,6 +129,7 @@ export default function App() {
     isConnectRoute ||
     isDevThumbnailRoute;
   useRecordLastTool({ isDesignerRoute, isBaseplateRoute, isNonLayoutRoute });
+  useProposalReviewRoute(isNonLayoutRoute);
   const { open: commandPaletteOpen, setOpen: setCommandPaletteOpen } = useCommandPalette({
     disabled: isNonLayoutRoute,
   });

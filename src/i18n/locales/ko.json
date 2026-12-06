@@ -6025,5 +6025,10 @@
   "connect.proposals.meta": "변경 사항: {count}개. 보낸 날짜: {date}.",
   "connect.proposals.decline": "거절",
   "connect.proposals.declineLabel": "{name}에 대한 제안 거절",
-  "connect.proposals.declineError": "제안을 거절하지 못했습니다. 다시 시도하세요."
+  "connect.proposals.declineError": "제안을 거절하지 못했습니다. 다시 시도하세요.",
+  "askAi.proposal.title": "어시스턴트의 변경 사항",
+  "askAi.proposal.noLayout": "이 변경 사항의 대상 레이아웃이 아직 이 기기에 없습니다. 동기화가 끝날 때까지 기다린 다음 제안을 다시 검토하세요.",
+  "askAi.proposal.applied": "어시스턴트의 변경 사항을 적용했습니다. 실행 취소 한 번으로 되돌릴 수 있습니다.",
+  "connect.proposals.review": "검토",
+  "connect.proposals.reviewLabel": "{name}에 대한 제안 검토"
 }
