@@ -108,19 +108,19 @@ export function applySmooth(
     case 'uncut':
       return {
         path,
-        reason: `A ring of ${named} crosses itself or has fewer than 3 points, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Ask the reader to fix its outline in the cutout editor.`,
+        reason: `A ring of ${named} crosses itself or has fewer than 3 points, so the builder does not cut it as drawn, and a cleanup could make the pocket tighter. Its outline needs a fix in the cutout editor first.`,
       };
     case 'tangled':
       return {
         path,
-        reason: `The islands of ${named} cross or touch its outline or each other, lie outside it, or lie inside another island, so a cleanup cannot hold the pocket as the builder cuts it. Ask the reader to fix the islands in the cutout editor.`,
+        reason: `The islands of ${named} cross or touch its outline or each other, lie outside it, or lie inside another island, so a cleanup cannot hold the pocket as the builder cuts it. The islands need a fix in the cutout editor first.`,
       };
     case 'tooLarge':
       return {
         path,
         reason:
           step.cost > CUTOUT_CHANGE_LIMITS.SMOOTH_COST
-            ? `${named} is too long or too detailed to clean here: its outline and islands run ${Math.round(step.mm)} mm in ${step.points} points as cut. Ask the reader to clean it in the cutout editor's Outline section.`
+            ? `${named} is too long or too detailed to clean here: its outline and islands run ${Math.round(step.mm)} mm in ${step.points} points as cut. The cutout editor's Outline section cleans it.`
             : `Cleaning ${named} too would take this call past what one call cleans. Clean it in a later call.`,
       };
     case 'toolSetPart':

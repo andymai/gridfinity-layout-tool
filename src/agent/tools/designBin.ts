@@ -78,14 +78,11 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 
 const BED_CODES: ReadonlySet<string> = new Set(['needsSplit', 'partOverBed']);
 
-const OTHER_HEADS = /^(toolSet|applyFix|smooth)\./;
-
-/** Why a path of the cutout editor's other tools does not go in pockets, or null. */
+/** Why a path of the cutout editor's tool set tool does not go in pockets, or null. */
 function otherTool(path: string): string | null {
-  if (!OTHER_HEADS.test(path)) return null;
   return path.startsWith('toolSet.')
     ? 'Give a tool set in toolSet, which grows the bin to hold it.'
-    : 'pockets takes new.<n>, a pocket id, and the arrange tools arrange, align, distribute, center and fit.';
+    : null;
 }
 
 function pocketRefusal({ path, reason, room }: PocketsRefusal): string {
