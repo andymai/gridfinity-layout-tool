@@ -2,6 +2,7 @@ import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { SceneShape, SceneTrace } from '@/shared/scanTrace';
+import { outlineKey } from '../../outlineKey';
 import { toolSize } from '../../scanFlow';
 import { ToolLengthField } from '../ToolLengthField';
 import { CardStatusIcon } from './ScanCaptureGuide';
@@ -55,6 +56,8 @@ export function ScanReviewBar({
         >
           <CardStatusIcon ok={false} />
           <ToolLengthField
+            // Another trace can put another tool first. A length typed for the old one must not size it.
+            key={outlineKey(first.imagePoints)}
             index={1}
             currentMm={null}
             label={t(shown.length > 1 ? 'scan.review.lengthAsk' : 'scan.review.lengthAskOne', {

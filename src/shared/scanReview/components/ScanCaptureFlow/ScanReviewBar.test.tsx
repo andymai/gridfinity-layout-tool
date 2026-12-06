@@ -78,6 +78,30 @@ describe('ScanReviewBar', () => {
     expect(screen.getByText('2 tools found')).toBeInTheDocument();
   });
 
+  it('drops a typed length when another trace puts another tool first', () => {
+    const [long, short] = [tool(10), tool(100)];
+    const at = (shown: SceneShape[]) => (
+      <ScanReviewBar
+        scene={scene('px')}
+        shown={shown}
+        open={false}
+        detailsId="details"
+        onToggle={vi.fn()}
+        onSetLength={vi.fn()}
+      />
+    );
+    const { rerender } = render(at([long, short]));
+    const field = () => screen.getByLabelText('How long is tool 1, in mm?');
+    fireEvent.change(field(), { target: { value: '90' } });
+
+    // The same tool stays first: what the reader typed stays.
+    rerender(at([long, short]));
+    expect(field()).toHaveValue('90');
+
+    rerender(at([short, long]));
+    expect(field()).toHaveValue('');
+  });
+
   it('opens the details, and leaves the size to them while they are open', () => {
     const { onToggle } = bar('mm', [tool(10)], { open: true });
     const details = screen.getByRole('button', { name: 'More details' });
