@@ -9,7 +9,7 @@ const SEND_TIMEOUT_MS = 5_000;
 export type EventProperties = Record<string, unknown>;
 
 type ServerMetrics = PostHog['metrics'];
-type HttpMetricRoute = 'mcp' | 'sync_resource';
+type HttpMetricRoute = 'mcp' | 'mcp_account' | 'sync_resource';
 
 interface ObservedRequest {
   readonly method?: string;
