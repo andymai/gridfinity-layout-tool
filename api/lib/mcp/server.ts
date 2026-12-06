@@ -4,6 +4,8 @@ import {
   baseplateSetupInput,
   binSizeForData,
   binSizeForInput,
+  checkLayoutData,
+  checkLayoutInput,
   designBinData,
   designBinInput,
   drawerFitData,
@@ -15,6 +17,7 @@ import {
   mcpPlanLayoutInput,
   runBaseplateSetup,
   runBinSizeFor,
+  runCheckLayout,
   runDesignBin,
   runDrawerFit,
   runPlanLayout,
@@ -35,6 +38,7 @@ import { registerPrompts } from './prompts.js';
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'drawer_fit',
   'plan_layout',
+  'check_layout',
   'split_plan',
   'baseplate_setup',
   'bin_size_for',
@@ -153,6 +157,40 @@ export function createMcpServer(
     }
   );
   registerPlanApp(server);
+
+  server.registerTool(
+    'check_layout',
+    {
+      title: 'Check a layout file',
+      description:
+        "Check a whole layout file with the Layout Tool's import rules and placement checks. Use it for a layout that plan_layout cannot make: bins at places that you choose, more layers, a stash, bin notes or bin designs. Give the file as Export Layout of the app writes it. The app refuses a file with a bin that overlaps another bin on its layer, sits off the drawer or is taller than the drawer, and the tool then lists each error. For a file that the app takes, the tool returns what the placement checks found, such as a stack that is taller than the drawer, a picture of the layers from above when a layer has a bin, and a link that opens the layout in the app as a preview. The app keeps the layout only when the person saves it. The tool does not check a bin size against the things that the bin holds, and it does not check a bin design.",
+      inputSchema: checkLayoutInput,
+      outputSchema: checkLayoutData,
+      annotations: { ...COMPUTE, title: 'Check a layout file' },
+    },
+    async (input) => {
+      const run = runCheckLayout(input, context);
+      if (run.isError || run.data === undefined) return refusal(run);
+      const map = run.map === null ? null : planMapSvg(run.map);
+      const picture = map === null ? null : await svgPng(map.svg, map.width);
+      return {
+        content: [
+          text(run.content),
+          ...(picture === null
+            ? []
+            : [{ type: 'image' as const, data: picture, mimeType: 'image/png' }]),
+          {
+            type: 'resource_link' as const,
+            uri: run.data.link,
+            name: run.data.title,
+            title: `Open “${run.data.title}” in the Gridfinity Layout Tool`,
+            mimeType: 'text/html',
+          },
+        ],
+        structuredContent: run.data,
+      };
+    }
+  );
 
   server.registerTool(
     'split_plan',

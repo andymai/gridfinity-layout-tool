@@ -5,6 +5,10 @@ export { MARGIN_NOTE, runDrawerFit } from './tools/drawerFit';
 export { mcpPlanLayoutInput, planLayoutInput, publicPlanLayoutInput } from './contract/planLayout';
 export type { PlanLayoutInput, PlanView } from './contract/planLayout';
 export { planHandle, runPlanLayout } from './tools/planLayout';
+export { checkLayoutData, checkLayoutInput } from './contract/layoutFile';
+export type { CheckLayoutData, CheckLayoutInput } from './contract/layoutFile';
+export { runCheckLayout } from './tools/layoutFile';
+export type { CheckLayoutOutput } from './tools/layoutFile';
 export { PLAN_MAP_FONT, planMapSvg } from '@/shared/plan/planMapSvg';
 export { PLAN_LINK_VERSION } from '@/shared/plan/planLink';
 export {

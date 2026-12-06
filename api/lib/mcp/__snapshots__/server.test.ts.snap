@@ -680,6 +680,202 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
   {
     "inputSchema": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "layout": {
+          "additionalProperties": {},
+          "description": "A whole layout file, as Export Layout of the app writes it: version "1.0", name, drawer (width and depth in grid units, height in height units), gridUnitMm, heightUnitMm, categories, layers (the first is the bottom) and bins. Each bin has an id, the layerId of its layer or "__staging__" for the stash, x from the left and y from the front in grid units, width, depth, height in height units, and the id of its category. Read the docs page "Layout file format" for every field.",
+          "propertyNames": {
+            "type": "string",
+          },
+          "type": "object",
+        },
+      },
+      "required": [
+        "layout",
+      ],
+      "type": "object",
+    },
+    "name": "check_layout",
+    "outputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "description": "The bins on the layers, as the app opens them.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "color": {
+                "description": "The category's color, as a hex value.",
+                "type": "string",
+              },
+              "depth": {
+                "type": "number",
+              },
+              "label": {
+                "type": "string",
+              },
+              "layer": {
+                "description": "1 is the bottom layer.",
+                "maximum": 9007199254740991,
+                "minimum": -9007199254740991,
+                "type": "integer",
+              },
+              "width": {
+                "type": "number",
+              },
+              "x": {
+                "description": "From the left edge, in grid units.",
+                "type": "number",
+              },
+              "y": {
+                "description": "From the front edge, in grid units.",
+                "type": "number",
+              },
+            },
+            "required": [
+              "label",
+              "x",
+              "y",
+              "width",
+              "depth",
+              "layer",
+              "color",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "designs": {
+          "description": "How many bin designs the link carries.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "findings": {
+          "description": "What the placement checks of the app found. Empty when they found nothing.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "enum": [
+                  "binsOverlap",
+                  "binOutOfDrawer",
+                  "binTooTall",
+                  "binsInStash",
+                  "sizeOutOfRange",
+                  "featureUnavailable",
+                  "lidIssue",
+                  "needsSplit",
+                  "partOverBed",
+                  "pieceOverBed",
+                  "plateOverDrawer",
+                  "pocketsMeet",
+                  "pocketThinWall",
+                  "pocketInWall",
+                  "pocketUnderLip",
+                  "pocketThinFloor",
+                  "pocketThinIsland",
+                  "pocketOffFloor",
+                  "pocketCutShort",
+                  "pocketsUnchecked",
+                  "pocketsTooMany",
+                ],
+                "type": "string",
+              },
+              "count": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "integer",
+              },
+              "key": {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_.-]+$",
+                "type": "string",
+              },
+              "mm": {
+                "maximum": 100000,
+                "minimum": 0,
+                "type": "number",
+              },
+              "names": {
+                "items": {
+                  "maxLength": 48,
+                  "type": "string",
+                },
+                "maxItems": 5,
+                "type": "array",
+              },
+              "severity": {
+                "enum": [
+                  "problem",
+                  "warning",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "code",
+              "severity",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "grid": {
+          "additionalProperties": false,
+          "description": "In grid units.",
+          "properties": {
+            "depth": {
+              "type": "number",
+            },
+            "width": {
+              "type": "number",
+            },
+          },
+          "required": [
+            "width",
+            "depth",
+          ],
+          "type": "object",
+        },
+        "layers": {
+          "description": "How many layers the layout has.",
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer",
+        },
+        "link": {
+          "description": "Opens the layout in the layout editor as a preview.",
+          "type": "string",
+        },
+        "stashed": {
+          "description": "The labels of the bins in the stash.",
+          "items": {
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "title": {
+          "type": "string",
+        },
+      },
+      "required": [
+        "title",
+        "grid",
+        "layers",
+        "bins",
+        "stashed",
+        "findings",
+        "designs",
+        "link",
+      ],
+      "type": "object",
+    },
+  },
+  {
+    "inputSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
       "additionalProperties": false,
       "properties": {
         "bed": {
