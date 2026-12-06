@@ -1,0 +1,89 @@
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_0728d5c133025b 4746-4748
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewDetails.tsx
+  s_bc85724adbd064::t_9d91b1aa9cc44d 1-11,13-70,72-116
+  s_bc85724adbd064::t_d404772b880abd 12
+  s_bc85724adbd064::t_66a7c1c2feeb17 71
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/shared/scanReview/components/ToolLengthField/ToolLengthField.tsx
+  s_bc85724adbd064::t_8aae482418655a 11-16,31-32,44,47,58,77-81
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.test.tsx
+  s_bc85724adbd064::t_db78617cfafabe 1-65,68-69,71-97
+  s_bc85724adbd064::t_8aa11cd583a943 66-67,70
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_0728d5c133025b 1519-1521
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_0728d5c133025b 4850-4852
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_0728d5c133025b 4535-4537
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.tsx
+  s_bc85724adbd064::t_042eb51461a5ae 75,89
+  s_bc85724adbd064::t_e16a580877ef16 1-64,70-74,76-88,90-110,112-125
+  s_bc85724adbd064::t_617028c13aae40 65-69
+  s_bc85724adbd064::t_66a7c1c2feeb17 111
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_0728d5c133025b 1888-1890
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewDetails.test.tsx
+  s_bc85724adbd064::t_37432ecad1bae4 6,13,37,83
+  s_bc85724adbd064::t_9d91b1aa9cc44d 1-5,7-12,14-36,38-82,84-92
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_0728d5c133025b 4535-4537
+src/shared/scanReview/components/ScanCaptureFlow/ScanPhoto.tsx
+  s_bc85724adbd064::t_8aae482418655a 1,33-52
+  s_bc85724adbd064::t_617028c13aae40 62
+  s_bc85724adbd064::t_3fb35ed5a37b1e 63-77,79-96
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_bc85724adbd064::t_617028c13aae40 369-373
+  s_bc85724adbd064::t_1847f217b6f309 350
+  s_bc85724adbd064::t_498e9f128c6e46 52,417,419-438
+  s_bc85724adbd064::t_d404772b880abd 47
+  s_bc85724adbd064::t_0728d5c133025b 126
+  s_bc85724adbd064::t_3fb35ed5a37b1e 16,51,93-94,349,351-368,374-376,403-416,418,440-441,499-501
+  s_bc85724adbd064::t_66a7c1c2feeb17 328-329,344-348,457
+  s_bc85724adbd064::t_d07b690c7be41f 439,442
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.test.tsx
+  s_bc85724adbd064::t_db78617cfafabe 90,208-209,219-220,261,400,474-475
+  s_bc85724adbd064::t_766fa9d1597c66 233-259,443-465
+  s_bc85724adbd064::t_68cd9e0716e8b1 99-106,131,140,150,160,173,205,264,283,319,361,403,428,478,502,515,541,583,618,634,646
+  s_bc85724adbd064::t_3504eeb8cb9d5f 466-467
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_0728d5c133025b 4640-4642
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_0728d5c133025b 4535-4537
+src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
+  s_bc85724adbd064::t_68cd9e0716e8b1 89-96,145,187,196,205,222,252,262,284,299,315,337,361,382,400,409,419,431,446,461,476,486,496,503,513,549
+  s_bc85724adbd064::t_db78617cfafabe 178-179
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_0728d5c133025b 4850-4852
+apps/docs/cutouts/phone-scan.md
+  s_bc85724adbd064::t_8a227a49932929 87-88,120,124,134,138,193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c04161a8c2d76efdc3c462dee3df97488971b90a",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
