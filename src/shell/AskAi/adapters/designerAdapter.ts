@@ -11,7 +11,8 @@ import { checkDesignOnBed } from '@/features/bin-designer/utils/designChecks';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import type { DesignCallData } from '@/features/ask-ai/utils/designCalls';
 import type * as CutoutChanges from './cutoutChanges';
-import { holdPocketOutlines, pocketFindings } from './pocketFindings';
+import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
+import { holdPocketOutlines } from './pocketFindings';
 import type * as DesignerChanges from './designerChanges';
 
 // The design changes load with the first one, so Bins loads without them.

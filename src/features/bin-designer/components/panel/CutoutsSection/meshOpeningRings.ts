@@ -6,7 +6,7 @@ import {
   openingLevels,
   type ToolShape,
 } from '@/shared/generation/meshSection';
-import { meshToolShape } from '@/shared/generation/meshToolShapes';
+import { meshToolShape } from '@/shared/generation/meshToolShapeCache';
 import { simplifyRdp } from '@/shared/scanTrace/simplify';
 import type { CutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { clearedProfile } from '@/shared/utils/cutoutFit';
