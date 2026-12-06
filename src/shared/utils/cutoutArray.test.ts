@@ -227,13 +227,29 @@ describe('arrayFieldBounds', () => {
     expect(b.maxPitchX).toBe(30);
   });
 
-  it('caps radius to the master box edge clearance, respecting position', () => {
-    // 10mm master centered in 120×80: edge clearance = min(55, 35, 55, 35) = 35.
-    const centered = arrayFieldBounds(cut({ x: 55, y: 35 }), 120, 80, cfg({ mode: 'radial' }));
-    expect(centered.maxRadius).toBe(35);
-    // Same master pushed toward an edge has less room, so a smaller radius.
-    const offCenter = arrayFieldBounds(cut({ x: 10, y: 35 }), 120, 80, cfg({ mode: 'radial' }));
-    expect(offCenter.maxRadius).toBe(10);
+  it('caps radius to what keeps each copy of the ring inside the bin', () => {
+    // The master is the first copy, at startAngle 0, so the ring grows toward -x by a diameter.
+    const radial = cfg({ mode: 'radial', count: 4 });
+    const right = arrayFieldBounds(cut({ x: 75, y: 35 }), 120, 80, radial);
+    expect(right.maxRadius).toBe(35);
+    const left = arrayFieldBounds(cut({ x: 10, y: 35 }), 120, 80, radial);
+    expect(left.maxRadius).toBe(5);
+    const up = arrayFieldBounds(cut({ x: 10, y: 60 }), 120, 80, { ...radial, startAngle: 90 });
+    expect(up.maxRadius).toBe(10);
+  });
+
+  it.each([3, 4, 6, 7, 12])('keeps a ring of %i at the largest radius inside the bin', (count) => {
+    for (const startAngle of [0, 45, 90, 200, 359]) {
+      const at = cut({ x: 40, y: 30 });
+      const config = cfg({ mode: 'radial', count, startAngle });
+      const radius = arrayFieldBounds(at, 120, 80, config).maxRadius;
+      for (const copy of expandCutoutArray({ ...at, array: { ...config, radius } })) {
+        expect(copy.x).toBeGreaterThanOrEqual(-1e-9);
+        expect(copy.y).toBeGreaterThanOrEqual(-1e-9);
+        expect(copy.x + copy.width).toBeLessThanOrEqual(120 + 1e-9);
+        expect(copy.y + copy.depth).toBeLessThanOrEqual(80 + 1e-9);
+      }
+    }
   });
 
   it('does not apply the stagger offset when there is only one row', () => {
