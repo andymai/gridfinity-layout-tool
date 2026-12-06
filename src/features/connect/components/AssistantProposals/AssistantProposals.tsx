@@ -34,12 +34,22 @@ export function AssistantProposals() {
     };
   }, []);
 
-  const review = (proposal: Extract<StoredProposal, { kind: 'layout' }>) => {
-    useProposalReviewStore.getState().startReview({
-      changeSet: proposal.changeSet,
-      // The changes are in the layout by now, so a failed record only leaves the proposal on the list.
-      onApplied: () => void decideProposal(proposal.id, 'applied'),
-    });
+  const review = (proposal: StoredProposal) => {
+    // The changes are in place by then, so a failed record only leaves the proposal on the list.
+    const onApplied = (): void => void decideProposal(proposal.id, 'applied');
+    useProposalReviewStore.getState().startReview(
+      proposal.kind === 'layout'
+        ? { kind: 'layout', changeSet: proposal.changeSet, onApplied }
+        : {
+            kind: 'design',
+            designId: proposal.designId,
+            name: proposal.name,
+            summary: proposal.summary,
+            set: proposal.set,
+            pockets: proposal.pockets,
+            onApplied,
+          }
+    );
   };
 
   const decline = async (proposal: StoredProposal) => {
@@ -83,17 +93,15 @@ export function AssistantProposals() {
               </div>
             </div>
             <div className="flex shrink-0 gap-1">
-              {proposal.kind === 'layout' && (
-                <Button
-                  variant="secondary"
-                  className="whitespace-nowrap"
-                  disabled={deciding !== null}
-                  onClick={() => review(proposal)}
-                  aria-label={t('connect.proposals.reviewLabel', { name: proposal.name })}
-                >
-                  {t('connect.proposals.review')}
-                </Button>
-              )}
+              <Button
+                variant="secondary"
+                className="whitespace-nowrap"
+                disabled={deciding !== null}
+                onClick={() => review(proposal)}
+                aria-label={t('connect.proposals.reviewLabel', { name: proposal.name })}
+              >
+                {t('connect.proposals.review')}
+              </Button>
               <Button
                 variant="ghost"
                 className="whitespace-nowrap"

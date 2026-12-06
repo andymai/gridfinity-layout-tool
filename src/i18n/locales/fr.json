@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "Le layout concerné par ces modifications n'est pas encore sur cet appareil. Attendez la fin de la synchronisation, puis vérifiez à nouveau la proposition.",
   "askAi.proposal.applied": "Modifications de l'assistant appliquées. Une seule commande Annuler les défait.",
   "connect.proposals.review": "Vérifier",
-  "connect.proposals.reviewLabel": "Vérifier la proposition pour {name}"
+  "connect.proposals.reviewLabel": "Vérifier la proposition pour {name}",
+  "askAi.proposal.designTitle": "Modifications de {name} par un assistant",
+  "askAi.proposal.opening": "Ouverture du modèle…",
+  "askAi.proposal.noDesign": "Ce modèle n'est pas encore sur cet appareil. Attendez la fin de la synchronisation, puis examinez à nouveau la proposition.",
+  "askAi.proposal.designRefused": "Ces modifications ne conviennent pas au modèle pour le moment : {reason}",
+  "askAi.proposal.designApplied": "Les modifications de l'assistant sont appliquées au modèle. Une annulation les retire."
 }

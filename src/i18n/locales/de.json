@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist noch nicht auf diesem Gerät. Warte, bis die Synchronisierung fertig ist, und prüfe den Vorschlag dann noch einmal.",
   "askAi.proposal.applied": "Änderungen des Assistenten angewendet. Ein einziges Rückgängig nimmt sie zurück.",
   "connect.proposals.review": "Prüfen",
-  "connect.proposals.reviewLabel": "Vorschlag für {name} prüfen"
+  "connect.proposals.reviewLabel": "Vorschlag für {name} prüfen",
+  "askAi.proposal.designTitle": "Änderungen an {name} von einem Assistenten",
+  "askAi.proposal.opening": "Das Design wird geöffnet…",
+  "askAi.proposal.noDesign": "Dieses Design ist noch nicht auf diesem Gerät. Warte, bis die Synchronisierung fertig ist, und prüfe den Vorschlag dann erneut.",
+  "askAi.proposal.designRefused": "Diese Änderungen passen jetzt nicht zum Design: {reason}",
+  "askAi.proposal.designApplied": "Die Änderungen des Assistenten wurden auf das Design angewendet. Einmal Rückgängig macht sie rückgängig."
 }

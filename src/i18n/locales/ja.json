@@ -6030,5 +6030,10 @@
   "askAi.proposal.noLayout": "これらの変更の対象となるレイアウトは、まだこのデバイスにありません。同期が終わるまで待ってから、もう一度提案を確認してください。",
   "askAi.proposal.applied": "アシスタントからの変更を適用しました。1 回の「元に戻す」で取り消せます。",
   "connect.proposals.review": "確認",
-  "connect.proposals.reviewLabel": "{name} への提案を確認"
+  "connect.proposals.reviewLabel": "{name} への提案を確認",
+  "askAi.proposal.designTitle": "アシスタントからの {name} の変更",
+  "askAi.proposal.opening": "デザインを開いています…",
+  "askAi.proposal.noDesign": "このデザインはまだこのデバイスにありません。同期が終わるのを待ってから、もう一度提案を確認してください。",
+  "askAi.proposal.designRefused": "この変更は現在のデザインに合いません: {reason}",
+  "askAi.proposal.designApplied": "アシスタントの変更をデザインに適用しました。1回の「元に戻す」で取り消せます。"
 }

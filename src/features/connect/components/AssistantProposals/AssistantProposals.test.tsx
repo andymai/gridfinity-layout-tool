@@ -138,7 +138,7 @@ describe('AssistantProposals', () => {
       await screen.findByRole('button', { name: 'Review the proposal for Bench drawer' })
     );
     const review = useProposalReviewStore.getState().review;
-    expect(review?.changeSet).toEqual(LAYOUT.changeSet);
+    expect(review).toMatchObject({ kind: 'layout', changeSet: LAYOUT.changeSet });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     answerWith(204);
     review?.onApplied();
@@ -149,10 +149,27 @@ describe('AssistantProposals', () => {
     });
   });
 
-  it('offers no review for a bin design proposal', async () => {
+  it('starts the review of a bin design proposal with its changes, and records it as applied', async () => {
     answerWith(200, { proposals: [DESIGN] });
     render(<AssistantProposals />);
-    expect(await screen.findByText('Bin design: Screw bin')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Review/ })).not.toBeInTheDocument();
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Review the proposal for Screw bin' })
+    );
+    const review = useProposalReviewStore.getState().review;
+    expect(review).toMatchObject({
+      kind: 'design',
+      designId: DESIGN.designId,
+      name: 'Screw bin',
+      summary: DESIGN.summary,
+      set: DESIGN.set,
+      pockets: DESIGN.pockets,
+    });
+    answerWith(204);
+    review?.onApplied();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
+      id: DESIGN.id,
+      status: 'applied',
+    });
   });
 });

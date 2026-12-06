@@ -6203,5 +6203,10 @@
   "askAi.proposal.noLayout": "De layout waarvoor deze wijzigingen zijn, staat nog niet op dit apparaat. Wacht tot de synchronisatie klaar is en bekijk het voorstel dan opnieuw.",
   "askAi.proposal.applied": "De wijzigingen van de assistent zijn toegepast. Eén keer Ongedaan maken draait ze terug.",
   "connect.proposals.review": "Bekijken",
-  "connect.proposals.reviewLabel": "Het voorstel voor {name} bekijken"
+  "connect.proposals.reviewLabel": "Het voorstel voor {name} bekijken",
+  "askAi.proposal.designTitle": "Wijzigingen in {name} van een assistent",
+  "askAi.proposal.opening": "Het ontwerp wordt geopend…",
+  "askAi.proposal.noDesign": "Dit ontwerp staat nog niet op dit apparaat. Wacht tot de synchronisatie klaar is en bekijk het voorstel dan opnieuw.",
+  "askAi.proposal.designRefused": "Deze wijzigingen passen nu niet bij het ontwerp: {reason}",
+  "askAi.proposal.designApplied": "De wijzigingen van de assistent zijn op het ontwerp toegepast. Eén keer Ongedaan maken draait ze terug."
 }

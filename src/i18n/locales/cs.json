@@ -6378,5 +6378,10 @@
   "askAi.proposal.noLayout": "Rozvržení, pro které jsou tyto změny, v tomto zařízení ještě není. Počkej, až skončí synchronizace, a pak návrh zkontroluj znovu.",
   "askAi.proposal.applied": "Změny od asistenta byly použity. Jedno Zpět je vrátí.",
   "connect.proposals.review": "Zkontrolovat",
-  "connect.proposals.reviewLabel": "Zkontrolovat návrh pro {name}"
+  "connect.proposals.reviewLabel": "Zkontrolovat návrh pro {name}",
+  "askAi.proposal.designTitle": "Změny návrhu {name} od asistenta",
+  "askAi.proposal.opening": "Otevírá se návrh…",
+  "askAi.proposal.noDesign": "Tento návrh zatím není na tomto zařízení. Počkejte na dokončení synchronizace a pak návrh zkontrolujte znovu.",
+  "askAi.proposal.designRefused": "Tyto změny teď k návrhu nesedí: {reason}",
+  "askAi.proposal.designApplied": "Změny od asistenta byly v návrhu použity. Jedno Zpět je vrátí."
 }

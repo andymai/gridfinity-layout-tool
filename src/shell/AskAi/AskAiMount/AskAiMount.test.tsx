@@ -27,6 +27,9 @@ vi.mock('@/shared/pwa/staleRecovery', () => ({
 vi.mock('@/features/ask-ai/components/AskAiProposalReview', () => ({
   AskAiProposalReview: () => <div data-testid="proposal-review" />,
 }));
+vi.mock('../DesignProposalReview', () => ({
+  DesignProposalReview: () => <div data-testid="design-review" />,
+}));
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
@@ -61,6 +64,7 @@ beforeEach(() => {
 });
 
 const REVIEW = {
+  kind: 'layout' as const,
   changeSet: { v: 1 as const, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
   onApplied: () => undefined,
 };
@@ -265,6 +269,7 @@ describe('AskAiMount', () => {
     expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
     act(() =>
       useProposalReviewStore.getState().startReview({
+        kind: 'layout' as const,
         changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
         onApplied: () => undefined,
       })
@@ -292,5 +297,25 @@ describe('AskAiMount', () => {
     fireEvent.keyDown(await screen.findByTestId('proposal-review'), { key: 'Enter' });
     expect(editor).toHaveBeenCalledTimes(1);
     window.removeEventListener('keydown', editor);
+  });
+
+  it('shows the review of a bin design in the bin designer only', async () => {
+    const design = {
+      kind: 'design' as const,
+      designId: 'd1',
+      name: 'Screw bin',
+      summary: 'Make it wider',
+      set: [],
+      pockets: [],
+      onApplied: () => undefined,
+    };
+    const { unmount } = render(<AskAiMount variant="desktop" mode="layout" />);
+    act(() => useProposalReviewStore.getState().startReview(design));
+    await act(async () => {});
+    expect(screen.queryByTestId('design-review')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+    unmount();
+    render(<AskAiMount variant="desktop" mode="designer" />);
+    expect(await screen.findByTestId('design-review')).toBeInTheDocument();
   });
 });
