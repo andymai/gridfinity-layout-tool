@@ -53,6 +53,7 @@ import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptu
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
+import { ServerTraceStatus } from '../ServerTraceStatus';
 import { ScanScaleStatus } from './ScanScaleStatus';
 import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
@@ -325,7 +326,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
   return (
     <div
-      className={`flex flex-col bg-surface text-content ${
+      // On a short screen the header, the server's band and the buttons leave the photo no room, so nothing stays pinned and the whole flow scrolls.
+      className={`flex flex-col bg-surface text-content [@media(max-height:560px)]:overflow-y-auto ${
         layout === 'page' ? 'h-[100dvh] min-h-[100dvh]' : 'h-full min-h-0'
       }`}
       style={layout === 'page' ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
@@ -340,7 +342,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         />
       </header>
 
-      <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
+      <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain [@media(max-height:560px)]:flex-none [@media(max-height:560px)]:overflow-visible">
         <div className="m-auto flex w-full flex-col items-center px-5 py-4">
           {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
@@ -358,7 +360,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 image={status.image}
                 sharpen={sharpenState}
                 trace={null}
-                {...serverActions}
               />
             </div>
           )}
@@ -372,15 +373,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 trace={{
                   scene,
                   shapes: shown,
-                  canSwitch: status.parked !== null && !busy(status),
-                  gained: toolsGained(status.device, status.served, keepHoles),
                   keepHoles,
                   onServer: status.fromServer,
                   redrawing: status.resegmenting,
                   pointed,
                 }}
                 onTap={status.canRefine ? handleTap : undefined}
-                {...serverActions}
               />
 
               {status.previous && (
@@ -454,6 +452,19 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           )}
         </div>
       </main>
+
+      {(status.kind === 'review' || status.kind === 'serverOnly') && (
+        <ServerTraceStatus
+          state={sharpenState}
+          onServer={status.kind === 'review' && status.fromServer}
+          canSwitch={status.kind === 'review' && status.parked !== null && !busy(status)}
+          gained={
+            status.kind === 'review' ? toolsGained(status.device, status.served, keepHoles) : null
+          }
+          className="shrink-0"
+          {...serverActions}
+        />
+      )}
 
       {status.kind !== 'processing' && status.kind !== 'finished' && (
         <footer className="shrink-0 border-t border-stroke-subtle bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">

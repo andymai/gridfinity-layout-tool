@@ -150,50 +150,60 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
     >
       <Dialog.Header title={t('binDesigner.cutouts.traceView.title')} bordered />
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-        <div
-          className="relative min-h-[50vh] min-w-0 flex-1 bg-surface"
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => {
-            e.preventDefault();
-            choose(e.dataTransfer.files[0]);
-          }}
-        >
-          {session.loading ? (
-            <div className="flex h-full flex-col items-center justify-center gap-3 text-content-secondary">
-              <Spinner size="md" />
-              <p className="text-sm">{t('scan.processing')}</p>
-            </div>
-          ) : photo && scene ? (
-            <TraceCanvas
-              key={photo.url}
-              photo={photo}
-              scene={scene}
-              shapes={session.shapes}
-              side={session.fromServer ? 'server' : 'device'}
-              keepHoles={session.keepHoles}
-              mode={mode}
-              region={session.region}
-              marks={marks}
-              busy={session.working}
-              canRefine={session.canRefine}
-              onTap={session.tap}
-              onRegion={(region) => {
-                setMode('tap');
-                session.setRegion(region);
-              }}
-              onMarks={setMarks}
-              pointed={pointed}
-              overlay={
-                <ServerTraceLayer
-                  width={photo.image.width}
-                  height={photo.image.height}
-                  state={session.sharpen}
-                />
-              }
-            />
-          ) : (
-            <DropZone onChoose={pick} serverUpload={serverUpload} />
-          )}
+        <div className="flex min-h-[50vh] min-w-0 flex-1 flex-col">
+          <div
+            className="relative min-h-0 min-w-0 flex-1 bg-surface"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              choose(e.dataTransfer.files[0]);
+            }}
+          >
+            {session.loading ? (
+              <div className="flex h-full flex-col items-center justify-center gap-3 text-content-secondary">
+                <Spinner size="md" />
+                <p className="text-sm">{t('scan.processing')}</p>
+              </div>
+            ) : photo && scene ? (
+              <TraceCanvas
+                key={photo.url}
+                photo={photo}
+                scene={scene}
+                shapes={session.shapes}
+                side={session.fromServer ? 'server' : 'device'}
+                keepHoles={session.keepHoles}
+                mode={mode}
+                region={session.region}
+                marks={marks}
+                busy={session.working}
+                canRefine={session.canRefine}
+                onTap={session.tap}
+                onRegion={(region) => {
+                  setMode('tap');
+                  session.setRegion(region);
+                }}
+                onMarks={setMarks}
+                pointed={pointed}
+                overlay={
+                  <ServerTraceLayer
+                    width={photo.image.width}
+                    height={photo.image.height}
+                    state={session.sharpen}
+                  />
+                }
+              />
+            ) : (
+              <DropZone onChoose={pick} serverUpload={serverUpload} />
+            )}
+            {session.failed && (
+              <p
+                role="alert"
+                className="absolute inset-x-4 top-4 rounded-lg border border-warning bg-warning-muted px-3 py-2 text-sm text-warning"
+              >
+                {t('scan.error.decode')}
+              </p>
+            )}
+          </div>
           {photo && scene && !session.loading && (
             <ServerTraceStatus
               state={session.sharpen}
@@ -204,16 +214,8 @@ export function TraceView({ open, onClose, onTraced, initialPhoto }: TraceViewPr
               onOffer={session.answerOffer}
               onKeep={session.keepDevice}
               onRetry={session.retrySharpen}
-              className="absolute left-3 top-3"
+              onAsk={session.askSharpen}
             />
-          )}
-          {session.failed && (
-            <p
-              role="alert"
-              className="absolute inset-x-4 top-4 rounded-lg border border-warning bg-warning-muted px-3 py-2 text-sm text-warning"
-            >
-              {t('scan.error.decode')}
-            </p>
           )}
         </div>
 

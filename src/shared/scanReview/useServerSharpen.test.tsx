@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   unasked: vi.fn(),
   once: false,
   setAnswer: vi.fn(),
+  answer: null as 'allowed' | 'declined' | null,
 }));
 
 vi.mock('./scanFlow', async (importOriginal) => ({
@@ -26,7 +27,7 @@ vi.mock('./serverTraceConsent', () => ({
   endThisPhoto: () => {
     mocks.once = false;
   },
-  useServerTrace: { getState: () => ({ setAnswer: mocks.setAnswer }) },
+  useServerTrace: { getState: () => ({ setAnswer: mocks.setAnswer, answer: mocks.answer }) },
 }));
 
 const INPUT = { hints: [{}] } as unknown as SharpenInput;
@@ -61,7 +62,9 @@ beforeEach(() => {
   mocks.allowed.mockResolvedValue(true);
   mocks.unasked.mockResolvedValue(false);
   mocks.once = false;
+  mocks.answer = null;
   mocks.setAnswer.mockImplementation((answer: 'allowed' | 'declined') => {
+    mocks.answer = answer;
     mocks.allowed.mockResolvedValue(answer === 'allowed');
     mocks.unasked.mockResolvedValue(false);
   });
@@ -146,6 +149,54 @@ describe('useServerSharpen', () => {
     act(() => result.current.reset());
     await act(async () => result.current.start(INPUT));
     expect(result.current.state.stage).toBe('offer');
+  });
+
+  it('offers the server again after Not now, and runs it on a yes', async () => {
+    const { result, settled } = await offered();
+    act(() => result.current.answerOffer('no'));
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+
+    act(() => result.current.ask());
+    expect(result.current.state).toMatchObject({ stage: 'offer', askable: false });
+    expect(mocks.sharpen).not.toHaveBeenCalled();
+
+    const run = scripted();
+    await act(async () => result.current.answerOffer('once'));
+    expect(result.current.state.stage).toBe('sending');
+    const scene = trace();
+    await run.end(scene);
+    expect(settled).toHaveBeenLastCalledWith(scene);
+  });
+
+  it('keeps the way back for a later search of a photo that got a Not now', async () => {
+    const { result } = await offered();
+    act(() => result.current.answerOffer('no'));
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+  });
+
+  it('runs the server again, with no offer, for a reader who said Always and kept the device', async () => {
+    mocks.answer = 'allowed';
+    scripted();
+    const { result } = renderHook(() => useServerSharpen());
+    await act(async () => result.current.start(INPUT));
+    act(() => result.current.keep());
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: true });
+
+    scripted();
+    await act(async () => result.current.ask());
+    expect(result.current.state.stage).toBe('sending');
+    expect(mocks.sharpen).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives a reader who said Never no way to ask from the photo', async () => {
+    mocks.answer = 'declined';
+    mocks.allowed.mockResolvedValue(false);
+    const { result } = renderHook(() => useServerSharpen());
+    await act(async () => result.current.start(INPUT));
+    expect(result.current.state).toMatchObject({ stage: 'off', askable: false });
+    act(() => result.current.ask());
+    expect(result.current.state.stage).toBe('off');
   });
 
   it("stops the run on keep, and settles with the device's trace", async () => {

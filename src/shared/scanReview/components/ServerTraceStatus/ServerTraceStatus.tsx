@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button, SegmentedControl, Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
-import type { OfferAnswer, SharpenState } from '../../useServerSharpen';
+import type { OfferAnswer, SharpenStage, SharpenState } from '../../useServerSharpen';
 
 interface ServerTraceStatusProps {
   readonly state: SharpenState;
@@ -19,10 +19,24 @@ interface ServerTraceStatusProps {
   readonly onKeep?: () => void;
   /** Sends the photo again after the server failed. */
   readonly onRetry?: () => void;
+  /** Brings the server back for a photo the reader let it go for. */
+  readonly onAsk?: () => void;
   readonly className?: string;
 }
 
-const WORKING = new Set(['sending', 'starting', 'finding', 'found', 'tracing']);
+const STEP_OF: Partial<Record<SharpenStage, number>> = {
+  sending: 0,
+  starting: 0,
+  finding: 1,
+  found: 2,
+  tracing: 2,
+};
+
+const STEP_KEYS = [
+  'scan.serverTrace.step.send',
+  'scan.serverTrace.step.find',
+  'scan.serverTrace.step.trace',
+] as const;
 
 /** A GPU that starts from its snapshot answers well within this; past it, the line says so. */
 const USUAL_START_S = 30;
@@ -38,9 +52,12 @@ function useSecondsSince(since: number | null): number {
   return since === null ? 0 : Math.max(0, Math.floor((now - since) / 1000));
 }
 
+const BAND = 'flex w-full flex-col gap-2 border-t border-stroke-subtle px-4 py-3 text-sm';
+
 /**
- * The server trace's step, in a line over the photo: real progress from the
- * server's own events, then whose trace shows, with a switch to the other side.
+ * The server trace's band beside the photo, as wide as its column: the offer,
+ * the server's own steps as they come, then whose trace shows, with a switch
+ * to the other side.
  */
 export function ServerTraceStatus({
   state,
@@ -51,11 +68,13 @@ export function ServerTraceStatus({
   onOffer,
   onKeep,
   onRetry,
+  onAsk,
   className,
 }: ServerTraceStatusProps) {
   const t = useTranslation();
   const seconds = useSecondsSince(state.stage === 'starting' ? state.waitingSince : null);
   const count = state.boxes.length;
+  const step = STEP_OF[state.stage];
 
   const text = ((): string | null => {
     switch (state.stage) {
@@ -76,13 +95,7 @@ export function ServerTraceStatus({
           count,
         });
       case 'done':
-        if (!onServer) return t('scan.serverTrace.status.device');
-        return gained
-          ? `${t('scan.serverTrace.status.done')} · ${t(
-              gained > 0 ? 'scan.serverTrace.change.more' : 'scan.serverTrace.change.fewer',
-              { count: Math.abs(gained) }
-            )}`
-          : t('scan.serverTrace.status.done');
+        return t(onServer ? 'scan.serverTrace.status.done' : 'scan.serverTrace.status.device');
       case 'device':
         return t('scan.serverTrace.status.device');
       case 'busy':
@@ -101,42 +114,54 @@ export function ServerTraceStatus({
         )
       : null;
 
+  const change =
+    state.stage === 'done' && onServer && gained
+      ? t(gained > 0 ? 'scan.serverTrace.change.more' : 'scan.serverTrace.change.fewer', {
+          count: Math.abs(gained),
+        })
+      : null;
+
   // A screen reader hears each step once, the wait turning slow and the tool count, not every tick of the counters.
   const announced = useMemo(
-    () => (hint ? `${text} · ${hint}` : text),
+    () => [text, hint, change].filter(Boolean).join(' · '),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- see the note above
-    [state.stage, onServer, hint, gained, t]
+    [state.stage, onServer, hint, change, t]
   );
 
-  if (text === null) return null;
+  if (text === null) {
+    if (!state.askable || !onAsk) return null;
+    return (
+      <div className={cn(BAND, 'bg-surface', className)} data-stage="ask">
+        <Button type="button" size="sm" variant="secondary" className="self-start" onClick={onAsk}>
+          <SparkIcon />
+          {t('scan.serverTrace.askAgain')}
+        </Button>
+      </div>
+    );
+  }
 
   if (state.stage === 'offer') {
     return (
       <div
         role="group"
         aria-label={text}
-        className={cn(
-          'pointer-events-auto flex max-w-[min(28rem,calc(100%-1rem))] flex-col gap-2 rounded-2xl',
-          'border border-stroke-subtle bg-surface/95 px-3 py-2.5 text-xs text-content shadow-sm backdrop-blur',
-          'motion-safe:animate-fade-in',
-          className
-        )}
+        className={cn(BAND, 'bg-accent-muted motion-safe:animate-fade-in', className)}
         data-stage="offer"
-        onPointerDown={(e) => e.stopPropagation()}
       >
-        <span className="flex items-center gap-1.5 text-sm font-medium">
+        <span className="flex items-center gap-1.5 text-base font-semibold text-content">
           <SparkIcon />
           {text}
         </span>
-        <p className="text-content-secondary">{t('scan.serverTrace.ask.body')}</p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" size="sm" variant="primary" onClick={() => onOffer?.('always')}>
+        <p className="max-w-3xl text-content">{t('scan.serverTrace.ask.benefit')}</p>
+        <p className="max-w-3xl text-xs text-content-secondary">{t('scan.serverTrace.ask.body')}</p>
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <Button type="button" size="md" variant="primary" onClick={() => onOffer?.('always')}>
             {t('scan.serverTrace.ask.always')}
           </Button>
-          <Button type="button" size="sm" variant="secondary" onClick={() => onOffer?.('once')}>
+          <Button type="button" size="md" variant="secondary" onClick={() => onOffer?.('once')}>
             {t('scan.serverTrace.ask.once')}
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => onOffer?.('no')}>
+          <Button type="button" size="md" variant="ghost" onClick={() => onOffer?.('no')}>
             {t('scan.serverTrace.ask.notNow')}
           </Button>
         </div>
@@ -144,57 +169,82 @@ export function ServerTraceStatus({
     );
   }
 
+  const failed = state.stage === 'busy';
+
   return (
     <div
       className={cn(
-        'pointer-events-auto flex max-w-[calc(100%-1rem)] flex-wrap items-center gap-2 rounded-2xl',
-        'border border-stroke-subtle',
-        'bg-surface/90 px-3 py-1.5 text-xs text-content shadow-sm backdrop-blur',
+        BAND,
+        failed ? 'border-warning bg-warning-muted' : 'bg-surface',
         'motion-safe:animate-fade-in',
         className
       )}
       data-stage={state.stage}
-      // It sits on the photo, where a press would otherwise redraw a tool.
-      onPointerDown={(e) => e.stopPropagation()}
     >
-      {WORKING.has(state.stage) && <Spinner size="sm" label="" aria-hidden />}
-      {state.stage === 'done' && onServer && <CheckIcon />}
-      <span aria-hidden className="tabular-nums">
-        {text}
-      </span>
-      {hint && (
-        <span aria-hidden className="-ml-1 text-content-secondary">
-          · {hint}
+      {step !== undefined && (
+        <ol aria-hidden className="flex gap-1.5">
+          {STEP_KEYS.map((key, index) => (
+            <li
+              key={key}
+              data-step={index < step ? 'done' : index === step ? 'current' : 'next'}
+              className={cn(
+                'flex-1 border-t-2 pt-1 text-xs',
+                index < step && 'border-accent text-content-secondary',
+                index === step && 'border-accent font-medium text-content',
+                index > step && 'border-stroke-subtle text-content-secondary'
+              )}
+            >
+              {t(key)}
+            </li>
+          ))}
+        </ol>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="flex min-w-[12rem] flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+          {step !== undefined && <Spinner size="sm" label="" aria-hidden />}
+          {state.stage === 'done' && onServer && <CheckIcon />}
+          <span aria-hidden className={cn('tabular-nums', failed ? 'text-warning' : 'font-medium')}>
+            {text}
+          </span>
+          {(hint ?? change) && (
+            <span aria-hidden className="text-content-secondary">
+              · {hint ?? change}
+            </span>
+          )}
+          <span className="sr-only" aria-live="polite">
+            {announced}
+          </span>
         </span>
-      )}
-      <span className="sr-only" aria-live="polite">
-        {announced}
-      </span>
-      {WORKING.has(state.stage) && !state.noTool && onKeep && (
-        <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
-          {t('scan.serverTrace.keep')}
-        </Button>
-      )}
-      {state.stage === 'busy' && onRetry && (
-        <Button type="button" size="sm" variant="ghost" onClick={onRetry}>
-          {t('error.tryAgain')}
-        </Button>
-      )}
-      {state.stage === 'done' && canSwitch && onSwitch && (
-        <SegmentedControl
-          size="sm"
-          className="shrink-0"
-          value={onServer ? 'server' : 'device'}
-          onChange={(side) => {
-            if (side !== (onServer ? 'server' : 'device')) onSwitch();
-          }}
-          options={[
-            { value: 'device', label: t('scan.serverTrace.side.device') },
-            { value: 'server', label: t('scan.serverTrace.side.server') },
-          ]}
-          aria-label={t('scan.serverTrace.side.label')}
-        />
-      )}
+        {step !== undefined && !state.noTool && onKeep && (
+          <Button type="button" size="sm" variant="ghost" onClick={onKeep}>
+            {t('scan.serverTrace.keep')}
+          </Button>
+        )}
+        {failed && onRetry && (
+          <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
+            {t('error.tryAgain')}
+          </Button>
+        )}
+        {state.stage === 'done' && canSwitch && onSwitch && (
+          <span className="flex shrink-0 items-center gap-2">
+            <span aria-hidden className="text-xs text-content-secondary">
+              {t('scan.serverTrace.side.label')}
+            </span>
+            <SegmentedControl
+              size="sm"
+              value={onServer ? 'server' : 'device'}
+              onChange={(side) => {
+                if (side !== (onServer ? 'server' : 'device')) onSwitch();
+              }}
+              options={[
+                { value: 'device', label: t('scan.serverTrace.side.device') },
+                { value: 'server', label: t('scan.serverTrace.side.server') },
+              ]}
+              aria-label={t('scan.serverTrace.side.label')}
+            />
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -203,7 +253,7 @@ function SparkIcon() {
   return (
     <svg
       aria-hidden
-      className="h-3.5 w-3.5 text-accent"
+      className="h-4 w-4 shrink-0 text-accent"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -220,7 +270,7 @@ function CheckIcon() {
   return (
     <svg
       aria-hidden
-      className="h-3.5 w-3.5 text-success"
+      className="h-4 w-4 shrink-0 text-success"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

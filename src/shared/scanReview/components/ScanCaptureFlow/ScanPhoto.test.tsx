@@ -22,18 +22,12 @@ const traced = (over: Partial<ScanPhotoTrace> = {}): ScanPhotoTrace => ({
   scene: SCENE,
   shapes: [square(10)],
   keepHoles: false,
-  canSwitch: false,
-  gained: null,
   onServer: false,
   redrawing: false,
   ...over,
 });
 
-const photo = (
-  trace: ScanPhotoTrace | null,
-  onTap?: (seed: { x: number; y: number }) => void,
-  onSwitch?: () => void
-) =>
+const photo = (trace: ScanPhotoTrace | null, onTap?: (seed: { x: number; y: number }) => void) =>
   render(
     <ScanPhoto
       photoUrl="blob:photo"
@@ -41,7 +35,6 @@ const photo = (
       sharpen={{ ...SHARPEN_OFF, stage: 'done' }}
       trace={trace}
       onTap={onTap}
-      onSwitch={onSwitch}
     />
   );
 
@@ -58,16 +51,6 @@ describe('ScanPhoto', () => {
     expect(onTap).toHaveBeenCalledWith({ x: 0.25, y: 0.25 });
   });
 
-  it('switches to the other side from the status line', () => {
-    const onSwitch = vi.fn();
-    photo(traced({ onServer: true, canSwitch: true, gained: 1 }), undefined, onSwitch);
-    expect(screen.getByRole('radio', { name: 'Our GPU server' })).toBeChecked();
-
-    fireEvent.click(screen.getByRole('radio', { name: 'This device' }));
-
-    expect(onSwitch).toHaveBeenCalledTimes(1);
-  });
-
   it('draws no outline while only the server traces the photo', () => {
     const { container } = render(
       <ScanPhoto
@@ -78,7 +61,6 @@ describe('ScanPhoto', () => {
       />
     );
     expect(container.querySelectorAll('svg path')).toHaveLength(0);
-    expect(screen.getAllByText('Finding tools…')).not.toHaveLength(0);
   });
 
   it('covers the photo while a tool is redrawn', () => {

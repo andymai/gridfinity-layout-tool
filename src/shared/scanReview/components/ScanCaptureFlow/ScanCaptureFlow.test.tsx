@@ -76,7 +76,7 @@ vi.mock('../../serverTraceConsent', () => ({
   endThisPhoto: () => {
     server.once = false;
   },
-  useServerTrace: { getState: () => ({ setAnswer: server.setAnswer }) },
+  useServerTrace: { getState: () => ({ setAnswer: server.setAnswer, answer: null }) },
 }));
 
 const points = [
@@ -143,6 +143,17 @@ describe('ScanCaptureFlow', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
       expect(screen.queryByRole('button', { name: 'scan.serverTrace.ask.always' })).toBeNull();
+      expect(server.sharpen).not.toHaveBeenCalled();
+    });
+
+    it('brings the offer back from the band after Not now', async () => {
+      render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+      selectPhoto();
+      fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.askAgain' }));
+
+      expect(screen.getByRole('button', { name: 'scan.serverTrace.ask.always' })).toBeTruthy();
       expect(server.sharpen).not.toHaveBeenCalled();
     });
 
@@ -385,7 +396,7 @@ describe('ScanCaptureFlow', () => {
       // The server found one tool more than the device.
       expect(
         screen.getByText('scan.serverTrace.status.done · scan.serverTrace.change.more_one', {
-          selector: '[aria-hidden]',
+          selector: '.sr-only',
         })
       ).toBeInTheDocument();
       expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
