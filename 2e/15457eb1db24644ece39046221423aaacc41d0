@@ -1,0 +1,28 @@
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_9925e7acece833 86-110,117-118
+src/features/bin-designer/utils/pathPocket.ts
+  s_bc85724adbd064::t_9925e7acece833 5,32-43
+  s_bc85724adbd064::t_8b5c4d3cb3145d 127-128
+  s_bc85724adbd064::t_c64d3e98200e09 129
+src/features/bin-designer/utils/pathPocket.test.ts
+  s_bc85724adbd064::t_9925e7acece833 134-162
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_9925e7acece833 792-794,796,803,805,831,843-844
+  s_bc85724adbd064::t_5182f6f2028600 791,795,797-802,804,806-830,832-842
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e15457eb1db24644ece39046221423aaacc41d0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
