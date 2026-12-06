@@ -1,0 +1,21 @@
+src/agent/tools/planDrawers.test.ts
+  s_bc85724adbd064::t_0a6cf823b66dcb 135-151
+src/agent/tools/planDrawers.ts
+  s_bc85724adbd064::t_0a6cf823b66dcb 64-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d19f6086201c4d87915ac7837283bb44106eb799",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
