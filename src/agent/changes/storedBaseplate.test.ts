@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { createTestLayout } from '@/test/testUtils';
 import { readMyBaseplateData } from '../contract/designReader';
 import { summarizeBaseplate } from './baseplateSummary';
@@ -17,6 +18,30 @@ describe('readStoredBaseplate', () => {
       grid: { width: layout.drawer.width, depth: layout.drawer.depth },
     });
     expect(output.content).toContain('Baseplate of the layout "Bench drawer"');
+  });
+
+  it('clips an outline that reaches past the drawer, as the app does on load', () => {
+    const w = layout.drawer.width * layout.gridUnitMm;
+    const d = layout.drawer.depth * layout.gridUnitMm;
+    const past = {
+      ...layout,
+      drawer: {
+        ...layout.drawer,
+        outline: {
+          vertices: [
+            { x: 0, y: 0 },
+            { x: w + 400, y: 0 },
+            { x: w + 400, y: d / 2 },
+            { x: w / 2, y: d / 2 },
+            { x: w / 2, y: d },
+            { x: 0, y: d },
+          ],
+        },
+      },
+    };
+    const plate = readStoredBaseplate({ id: 'a', modifiedAt: DAY, layout: past }).data?.baseplate;
+    expect(plate).toEqual(summarizeBaseplate(normalizeDrawerOutline(past)));
+    expect(plate?.plateMm).not.toEqual(summarizeBaseplate(past).plateMm);
   });
 
   it('holds stored baseplate settings to the limits of the app', () => {

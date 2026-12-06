@@ -1,10 +1,8 @@
-import type { Layout } from '@/core/types';
-import { migrateLayoutFields } from '@/shared/utils/layoutMigration';
 import { formatReadMyBaseplate, readMyBaseplateData } from '../contract/designReader';
 import type { ReadMyBaseplateData } from '../contract/designReader';
 import type { ToolOutput } from '../contract/tool';
 import { summarizeBaseplate } from './baseplateSummary';
-import { record, workable } from './storedLayouts';
+import { asLoaded, record, workable } from './storedLayouts';
 import type { StoredLayout } from './storedLayouts';
 
 const NONE =
@@ -15,7 +13,7 @@ export function readStoredBaseplate(stored: StoredLayout | null): ToolOutput<Rea
   let data: ReadMyBaseplateData = { baseplate: null };
   if (layout !== null && workable(layout)) {
     try {
-      const baseplate = summarizeBaseplate(migrateLayoutFields(layout) as Layout);
+      const baseplate = summarizeBaseplate(asLoaded(layout));
       const checked = readMyBaseplateData.safeParse({ baseplate });
       if (checked.success) data = checked.data;
     } catch {
