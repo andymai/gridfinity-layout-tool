@@ -16,6 +16,7 @@ import {
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
+import { openSideChannels } from '@/shared/utils/cutoutOpenSides';
 import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
@@ -241,6 +242,28 @@ function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number):
   });
 }
 
+/** Each pocket with the walls that the builder's own channel plan opens for it. */
+function withOpenSides(pockets: PocketSummary[], params: BinParams): PocketSummary[] {
+  const opened = new Map<string, NonNullable<PocketSummary['openSides']>>();
+  for (const channel of openSideChannels(params)) {
+    const sides = opened.get(channel.ownerId) ?? [];
+    if (sides.some((s) => s.side === channel.side)) continue;
+    opened.set(channel.ownerId, [
+      ...sides,
+      {
+        side: channel.side,
+        widthMm: bounded(channel.hi - channel.lo, 0, 10_000),
+        tunnel: channel.tunnel,
+      },
+    ]);
+  }
+  if (opened.size === 0) return pockets;
+  return pockets.map((p) => {
+    const openSides = p.uncut === null ? opened.get(p.id) : undefined;
+    return openSides ? { ...p, openSides } : p;
+  });
+}
+
 const listOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? value : []);
 
 const count = (value: number): number => Math.min(value, 100_000);
@@ -275,7 +298,7 @@ export function readCutouts(open: OpenDesign | null): ReadMyCutoutsData {
   let fillMm: number | null;
   try {
     fillMm = cutoutDepthFrame(params).fillDepthMm;
-    pockets = pocketsOf(params, cutouts, fillMm);
+    pockets = withOpenSides(pocketsOf(params, cutouts, fillMm), params);
   } catch {
     fillMm = null;
     pockets = cutouts.map((cutout) => pocketOf(cutout, stored(cutout, null)));
