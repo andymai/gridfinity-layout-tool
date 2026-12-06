@@ -1791,7 +1791,9 @@ const en: Record<string, string> = {
   'scan.capture.privacy': 'Your photo stays on your phone — only the outline is sent.',
   'scan.capture.privacyServer':
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
-  'scan.serverTrace.ask.title': 'Sharpen this trace on our GPU server?',
+  'scan.serverTrace.ask.title': 'Get a sharper trace',
+  'scan.serverTrace.ask.benefit':
+    'Our GPU server finds more tools and draws cleaner edges, usually in under 30 seconds.',
   'scan.serverTrace.ask.titleNoTool': 'No tool found. Look again on our GPU server?',
   'scan.serverTrace.ask.body':
     'This photo goes to our GPU server on Modal, a cloud company based in the United States, with no location or time data. The server keeps no copy. You can change your answer in Settings, Privacy.',
@@ -1810,6 +1812,10 @@ const en: Record<string, string> = {
   'scan.serverTrace.status.busyNoTool': "Our GPU server didn't answer.",
   'scan.serverTrace.status.usual': 'usually under 30 s',
   'scan.serverTrace.status.slow': 'taking longer than usual',
+  'scan.serverTrace.step.send': 'Send photo',
+  'scan.serverTrace.step.find': 'Find tools',
+  'scan.serverTrace.step.trace': 'Trace edges',
+  'scan.serverTrace.askAgain': 'Sharpen on our GPU server',
   'scan.serverTrace.keep': "Keep this device's trace",
   'scan.serverTrace.side.label': 'Trace to use',
   'scan.serverTrace.side.device': 'This device',

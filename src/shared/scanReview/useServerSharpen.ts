@@ -51,6 +51,8 @@ export interface SharpenState {
   readonly scene: SceneTrace | null;
   /** The device found no tool in the photo, so there is no trace of its own to keep. */
   readonly noTool: boolean;
+  /** The reader let the server go for this photo, and can ask for it after all. */
+  readonly askable: boolean;
 }
 
 /** The reader's answer to the offer: Always, Just this one, or Not now. */
@@ -76,7 +78,10 @@ export const SHARPEN_OFF: SharpenState = {
   outlines: [],
   scene: null,
   noTool: false,
+  askable: false,
 };
+
+const LET_GO: SharpenState = { ...SHARPEN_OFF, askable: true };
 
 /**
  * How many more tools the server's trace holds than the device's, as the tool
@@ -123,7 +128,8 @@ type Settle = (scene: SceneTrace | null) => void;
  * is a Not now. `onSettled` hears the server's scene, or null when it has none
  * or the reader let it go. A new `start`, `reset` or `restore` drops the run
  * before it, which then settles never. `reset` also ends a one-photo yes, as a
- * new photo comes.
+ * new photo comes. `ask` takes back a Not now: it offers the server again, or
+ * runs it for a reader who said Always.
  */
 export function useServerSharpen(): {
   readonly state: SharpenState;
@@ -133,6 +139,7 @@ export function useServerSharpen(): {
   readonly answerOffer: (answer: OfferAnswer) => void;
   readonly keep: () => void;
   readonly retry: () => void;
+  readonly ask: () => void;
 } {
   const [state, setState] = useState<SharpenState>(SHARPEN_OFF);
   const run = useRef<AbortController | null>(null);
@@ -176,6 +183,8 @@ export function useServerSharpen(): {
           offered.current = { input, onSettled };
           setState({ ...SHARPEN_OFF, stage: 'offer', noTool: input.hints.length === 0 });
         } else if (!stopped()) {
+          // Never asks for nothing, so only a Not now can be taken back.
+          if (notNow.current && useServerTrace.getState().answer === null) setState(LET_GO);
           onSettled?.(null);
         }
         return;
@@ -205,7 +214,7 @@ export function useServerSharpen(): {
       if (!offer) return;
       if (answer === 'no') {
         notNow.current = true;
-        setState(SHARPEN_OFF);
+        setState(LET_GO);
         offer.onSettled?.(null);
         return;
       }
@@ -223,12 +232,27 @@ export function useServerSharpen(): {
     offered.current = null;
     notNow.current = true;
     endThisPhoto();
-    setState(SHARPEN_OFF);
+    setState(kept && useServerTrace.getState().answer !== 'declined' ? LET_GO : SHARPEN_OFF);
     kept?.onSettled?.(null);
   }, []);
 
   const retry = useCallback(() => {
     if (last.current) start(last.current.input, last.current.onSettled);
+  }, [start]);
+
+  const ask = useCallback(() => {
+    const again = last.current;
+    const { answer } = useServerTrace.getState();
+    if (!again || answer === 'declined') return;
+    notNow.current = false;
+    if (answer === 'allowed') {
+      start(again.input, again.onSettled);
+      return;
+    }
+    run.current?.abort();
+    run.current = null;
+    offered.current = again;
+    setState({ ...SHARPEN_OFF, stage: 'offer', noTool: again.input.hints.length === 0 });
   }, [start]);
 
   useEffect(
@@ -239,5 +263,5 @@ export function useServerSharpen(): {
     []
   );
 
-  return { state, start, reset, restore, answerOffer, keep, retry };
+  return { state, start, reset, restore, answerOffer, keep, retry, ask };
 }

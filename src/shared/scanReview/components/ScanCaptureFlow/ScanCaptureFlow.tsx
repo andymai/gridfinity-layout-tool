@@ -53,6 +53,7 @@ import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptu
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
+import { ServerTraceStatus } from '../ServerTraceStatus';
 import { ScanScaleStatus } from './ScanScaleStatus';
 import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
@@ -358,7 +359,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 image={status.image}
                 sharpen={sharpenState}
                 trace={null}
-                {...serverActions}
               />
             </div>
           )}
@@ -372,15 +372,12 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 trace={{
                   scene,
                   shapes: shown,
-                  canSwitch: status.parked !== null && !busy(status),
-                  gained: toolsGained(status.device, status.served, keepHoles),
                   keepHoles,
                   onServer: status.fromServer,
                   redrawing: status.resegmenting,
                   pointed,
                 }}
                 onTap={status.canRefine ? handleTap : undefined}
-                {...serverActions}
               />
 
               {status.previous && (
@@ -454,6 +451,19 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           )}
         </div>
       </main>
+
+      {(status.kind === 'review' || status.kind === 'serverOnly') && (
+        <ServerTraceStatus
+          state={sharpenState}
+          onServer={status.kind === 'review' && status.fromServer}
+          canSwitch={status.kind === 'review' && status.parked !== null && !busy(status)}
+          gained={
+            status.kind === 'review' ? toolsGained(status.device, status.served, keepHoles) : null
+          }
+          className="shrink-0"
+          {...serverActions}
+        />
+      )}
 
       {status.kind !== 'processing' && status.kind !== 'finished' && (
         <footer className="shrink-0 border-t border-stroke-subtle bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
