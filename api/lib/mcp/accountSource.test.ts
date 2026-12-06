@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({
   redis: true,
   index: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
+  designIndex: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
   blobs: {} as Record<string, unknown>,
   paths: [] as string[],
   atOnce: 0,
@@ -12,9 +13,9 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../rateLimit.js', () => ({ getRedis: () => (mocks.redis ? {} : null) }));
 vi.mock('../userIndex.js', () => ({
   getIndex: (_redis: unknown, _userId: string, kind: string) =>
-    Promise.resolve(kind === 'layouts' ? mocks.index : {}),
-  getEntry: (_redis: unknown, _userId: string, _kind: string, id: string) =>
-    Promise.resolve(mocks.index[id] ?? null),
+    Promise.resolve(kind === 'layouts' ? mocks.index : kind === 'designs' ? mocks.designIndex : {}),
+  getEntry: (_redis: unknown, _userId: string, kind: string, id: string) =>
+    Promise.resolve((kind === 'designs' ? mocks.designIndex : mocks.index)[id] ?? null),
 }));
 vi.mock('../blobStore.js', () => ({
   getJson: async (path: string) => {
@@ -34,6 +35,7 @@ const path = (userId: string, n: number): string => `users/${userId}/layouts/${i
 beforeEach(() => {
   mocks.redis = true;
   mocks.index = {};
+  mocks.designIndex = {};
   mocks.blobs = {};
   mocks.paths = [];
   mocks.atOnce = 0;
@@ -94,9 +96,31 @@ describe('syncSource', () => {
     expect(mocks.paths).toEqual([path('u1', 1)]);
   });
 
+  it('reads designs from the design index and the design files of the account', async () => {
+    mocks.designIndex[id(1)] = { modifiedAt: 5, sizeBytes: 1 };
+    mocks.designIndex[id(2)] = { modifiedAt: 6, sizeBytes: 1, deletedAt: 7 };
+    mocks.index[id(3)] = { modifiedAt: 8, sizeBytes: 1 };
+    mocks.blobs[`users/u1/designs/${id(1)}.json`] = { design: { name: 'D' }, modifiedAt: 5 };
+    mocks.blobs[`users/u1/designs/${id(3)}.json`] = { design: { name: 'Not in the index' } };
+    expect(await syncSource.designs('u1', 8)).toEqual({
+      total: 1,
+      stored: [{ id: id(1), modifiedAt: 5, design: { name: 'D' } }],
+    });
+    expect(await syncSource.design('u1', id(1))).toEqual({
+      id: id(1),
+      modifiedAt: 5,
+      design: { name: 'D' },
+    });
+    expect(await syncSource.design('u1', id(2))).toBeNull();
+    expect(await syncSource.design('u1', id(3))).toBeNull();
+    expect(mocks.paths.every((one) => one.startsWith('users/u1/designs/'))).toBe(true);
+  });
+
   it('says so when Redis is not there', async () => {
     mocks.redis = false;
     expect(await syncSource.layouts('u1', 8)).toBeNull();
     expect(await syncSource.layout('u1', id(1))).toBe('unavailable');
+    expect(await syncSource.designs('u1', 8)).toBeNull();
+    expect(await syncSource.design('u1', id(1))).toBe('unavailable');
   });
 });

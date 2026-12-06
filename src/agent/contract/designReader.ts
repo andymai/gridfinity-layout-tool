@@ -41,6 +41,10 @@ export const readMyDesignInput = z
   })
   .strict();
 export const readMyBaseplateInput = z.object({}).strict();
+/** For a caller outside the app, which has no open design. */
+export const readSavedDesignInput = z
+  .object({ designId: z.string().min(1).max(64).describe('A design id from list_my_designs.') })
+  .strict();
 
 const units = z.number().min(0).max(1000);
 const mm = z.number().min(0).max(100_000);
