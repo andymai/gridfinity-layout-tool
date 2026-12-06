@@ -1,0 +1,57 @@
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_6016c3115d485a 82
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_6016c3115d485a 6,8,48-50,52-60,70,88,130-146
+  s_bc85724adbd064::t_4fd2e7d02009f9 51
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_e73d0c0d22c765 500,647,653-654,657-669,672-680
+  s_bc85724adbd064::t_fe1d95375bf273 741-744,749-759,782
+  s_bc85724adbd064::t_67fff3f4ee00c3 595-646,648-652,655-656,670-671,681-740,760-781
+  s_bc85724adbd064::t_bdc601d961042c 745-748
+  s_bc85724adbd064::t_b06795ca90d59e 783
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_6016c3115d485a 7,9,14,26,80-110,141-143,145,159,207-212,215-219,221-231,255,278-282,295,305,307
+  s_bc85724adbd064::t_4fd2e7d02009f9 139-140,147,158,162,213-214,220,277
+src/features/bin-designer/utils/cutoutArrangeRules.ts
+  s_bc85724adbd064::t_9f06a17ad971c0 3,8-11,16-17,23-25,31-34,77-78,107-108,111,294-295,300,306-308,324
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_05175471f5c76c 230
+src/features/bin-designer/utils/cutoutRules.ts
+  s_bc85724adbd064::t_bd29202dafc13c 1-23
+  s_bc85724adbd064::t_01e75173e65425 24-152
+src/features/bin-designer/utils/cutoutSmoothRule.ts
+  s_bc85724adbd064::t_9f06a17ad971c0 7-13,31
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_0853305a916d96 11-14,17,22,25,90-98,140,198-231,239-287
+  s_bc85724adbd064::t_fe1d95375bf273 232-238
+  s_bc85724adbd064::t_02fabb3038f352 288
+src/agent/reader/cutoutArrange.ts
+  s_bc85724adbd064::t_0853305a916d96 286
+skills/gridfinity-layout-tool/SKILL.md
+  s_bc85724adbd064::t_a601e1bc3862a7 37
+src/agent/contract/cutoutReader.ts
+  s_bc85724adbd064::t_0853305a916d96 203,254
+  s_bc85724adbd064::t_83eea2846b899f 42-77,80-83,90-102,110-121
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e88b3a49f2e33a 1489,1520-1523,1530-1550,1766-2107
+scripts/doc-budget.json
+  s_bc85724adbd064::t_88aedd674a2802 44
+src/shell/AskAi/adapters/cutoutRules.ts
+  s_bc85724adbd064::t_097293636ec93f 4-5,7-8,10,12,15-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b7bbc057dff30f56e59c166ba86ba9677d39e007",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
