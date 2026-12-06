@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/pocketSplit.ts
+  s_bc85724adbd064::t_59119f9f7c81b9 4,53-54,56,60-65,69-70,72
+src/features/bin-designer/utils/pocketSplit.test.ts
+  s_bc85724adbd064::t_59119f9f7c81b9 54-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3162789c40df0829140b76c777abed07f0d1446e",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
