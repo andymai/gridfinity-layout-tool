@@ -32,7 +32,6 @@ describe('ScanPageGuide', () => {
       '2Put paper under it, or a card beside it',
       '3Shoot straight down, from high up',
     ]);
-    // The photo carries the same three numbers, at the tool, the card and the camera's line.
     const photo = screen.getByRole('img').parentElement;
     expect(
       [...(photo?.querySelectorAll('span[aria-hidden="true"]') ?? [])].map((m) => m.textContent)

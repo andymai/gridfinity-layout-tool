@@ -297,7 +297,6 @@ function ScanExamplePhoto({ t }: { readonly t: ReturnType<typeof useTranslation>
 const STEP_NUMBER =
   'flex h-6 min-w-6 shrink-0 items-center justify-center gap-0.5 rounded-full bg-surface-elevated px-1.5 text-label font-semibold text-content ring-1 ring-stroke';
 
-/** A step's number on the example photo, at the thing that the step is about. */
 function StepMark({
   step,
   leftPct,
@@ -307,7 +306,6 @@ function StepMark({
   readonly step: number;
   readonly leftPct: number;
   readonly topPct: number;
-  /** The step is about the camera, which looks straight down. */
   readonly down?: boolean;
 }) {
   return (
