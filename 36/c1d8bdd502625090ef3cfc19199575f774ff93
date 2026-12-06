@@ -1,0 +1,21 @@
+api/lib/mcp/proposalStore.test.ts
+  s_bc85724adbd064::t_b84cd2781d87cf 5,18-22,90,262-270
+api/lib/mcp/proposalStore.ts
+  s_bc85724adbd064::t_b84cd2781d87cf 175-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "36c1d8bdd502625090ef3cfc19199575f774ff93",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
