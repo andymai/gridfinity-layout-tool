@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { CUTOUT_CHANGE_LIMITS, newPathPocket } from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
+import { isErr } from '@/core/result';
+import { expectOk } from '@/test/testUtils';
 import { MAX_CUTOUT_HOLES, MAX_PATH_POINTS } from '../types';
 import type { Cutout } from '../types';
 import { pathPocketCutout } from './pathPocket';
 
 const pocket = (value: unknown): NewPathPocket => newPathPocket.parse(value);
 const cut = (value: unknown): Cutout => {
-  const made = pathPocketCutout(pocket(value), 'p');
-  if ('reason' in made) throw new Error(made.reason);
-  return made;
+  return expectOk(pathPocketCutout(pocket(value), 'p'));
 };
 const reason = (value: unknown): string => {
   const made = pathPocketCutout(pocket(value), 'p');
-  return 'reason' in made ? made.reason : 'cut';
+  return isErr(made) ? made.error : 'cut';
 };
 const xy = (ring: Cutout['path']): [number, number][] => (ring ?? []).map((p) => [p.x, p.y]);
 
@@ -184,6 +184,21 @@ describe('pathPocketCutout', () => {
     ],
   ])('refuses %j', (outline, why) => {
     expect(reason({ shape: 'path', x: 0, y: 0, ...outline })).toMatch(why);
+  });
+
+  it('cuts a ring with a small area, which the pocket checks then name', () => {
+    expect(
+      cut({
+        shape: 'path',
+        x: 0,
+        y: 0,
+        points: [
+          [0, 0],
+          [2, 2],
+          [2, 1.5],
+        ],
+      }).width
+    ).toBe(2);
   });
 
   it('takes points or d, and holes only with points', () => {

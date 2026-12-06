@@ -20,6 +20,7 @@ import {
   type Replay,
 } from './cutoutArrange';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
+import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type NewPocketRules } from './cutoutNew';
 import {
   applySmooth,
@@ -315,7 +316,7 @@ function applyChange(
     if (field !== undefined)
       return { path, reason: `Set the whole new pocket at ${head}, as one object.` };
     const placed = addNewPocket(params, head, value, rules, added);
-    return 'reason' in placed ? { path, reason: placed.reason } : placed;
+    return isOk(placed) ? { params: placed.value } : { path, reason: placed.error };
   }
   const id = head;
   const pocket = find(params, id);

@@ -1,4 +1,5 @@
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
+import { isErr, ok } from '@/core/result';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { dissolveSingletonGroups } from './cutoutHierarchy';
@@ -69,14 +70,15 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     newSetId: env.newSetId,
     addPath: (params, pocket, id) => {
       const list = listOf(params);
-      const drawn = pathPocketCutout(pocket, id);
-      if ('reason' in drawn) return drawn;
+      const made = pathPocketCutout(pocket, id);
+      if (isErr(made)) return made;
+      const drawn = made.value;
       const extra: Partial<Cutout> = {
         ...(pocket.rotation === undefined ? {} : { rotation: pocket.rotation }),
         ...(pocket.label === undefined ? {} : { label: pocket.label }),
       };
       const cutout = { ...mergeCutoutUpdate(drawn, extra), zIndex: nextTopZIndexIn(list) };
-      return { params: settled(params, withList(params, [...list, cutout])) };
+      return ok(settled(params, withList(params, [...list, cutout])));
     },
     add: (params, pocket, id) => {
       const list = listOf(params);

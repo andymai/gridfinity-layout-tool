@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { err, ok } from '@/core/result';
 import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { prepareCutoutChanges } from './cutoutChanges';
@@ -37,13 +38,11 @@ const rules: CutoutRules = {
   // An editor that cuts an outline of points, and no SVG path data.
   addPath: (params, pocket, id) =>
     pocket.points === undefined
-      ? { reason: 'No outline.' }
-      : {
-          params: {
-            ...params,
-            cutouts: [...list(params), { id, shape: 'path', x: pocket.x, y: pocket.y }],
-          },
-        },
+      ? err('No outline.')
+      : ok({
+          ...params,
+          cutouts: [...list(params), { id, shape: 'path', x: pocket.x, y: pocket.y }],
+        }),
   update: (params, id, patch) => ({
     ...params,
     cutouts: list(params).map((p) => (p.id === id ? { ...p, ...patch } : p)),
