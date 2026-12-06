@@ -1,0 +1,23 @@
+src/features/bin-designer/utils/pocketOption.test.ts
+  s_bc85724adbd064::t_588e95bf48ecb2 49,85
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_588e95bf48ecb2 928-937
+src/features/bin-designer/utils/pocketOption.ts
+  s_bc85724adbd064::t_588e95bf48ecb2 133-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eefc73e8b85c2cf22e7e80d6e437d5cb223f2d63",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
