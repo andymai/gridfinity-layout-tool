@@ -1,0 +1,23 @@
+api/lib/mcp/accountAuth.ts
+  s_bc85724adbd064::t_37261a1a6a4fd9 10
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_73424496d983a3 133-137
+vercel.json
+  s_bc85724adbd064::t_9941aec3ae0e31 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2b7cfbde624e38bcfe7c2b4a07301cf2b6e9edc9",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
