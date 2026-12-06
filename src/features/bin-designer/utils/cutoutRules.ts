@@ -1,5 +1,5 @@
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
-import { isErr, ok } from '@/core/result';
+import { err, isErr, ok } from '@/core/result';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { dissolveSingletonGroups } from './cutoutHierarchy';
@@ -18,6 +18,7 @@ import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { BinParams, ToolSetSpec } from '../types';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
 import { pathPocketCutout } from './pathPocket';
+import { pocketOptionPatch } from './pocketOption';
 import { afterCutoutWrite, toolSetStep } from './toolSetStep';
 import { arrangeRules } from './cutoutArrangeRules';
 import { smoothRule } from './cutoutSmoothRule';
@@ -68,6 +69,12 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     design,
     newId: env.newId,
     newSetId: env.newSetId,
+    option: (params, id, field, value) => {
+      const pocket = listOf(params).find((c) => c.id === id);
+      if (pocket === undefined) return err('The floor has no such pocket.');
+      const patch = pocketOptionPatch(pocket, field, value);
+      return isErr(patch) ? patch : ok(update(params, id, patch.value));
+    },
     addPath: (params, pocket, id) => {
       const list = listOf(params);
       const made = pathPocketCutout(pocket, id);

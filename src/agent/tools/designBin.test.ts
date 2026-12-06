@@ -800,6 +800,82 @@ describe('runDesignBin with pockets', () => {
     );
   });
 
+  it('sets the options of the editor on a pocket, and lists them', async () => {
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: {
+              shape: 'rectangle',
+              x: 10,
+              y: 10,
+              width: 30,
+              depth: 20,
+              cornerRadius: 4,
+              chamferWidth: 1,
+              entryProfile: 'round',
+            },
+          },
+          {
+            path: 'new.2',
+            value: { shape: 'circle', x: 60, y: 12, width: 16, depth: 16, clearance: 0.6 },
+          },
+          { path: 'pocket-2.keepApart', value: true },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 200)).toBe(false);
+    expect(designBinData.strict().safeParse(output.data).success).toBe(true);
+    expect(output.data?.floor?.pockets).toMatchObject([
+      { id: 'pocket-1', cornerRadius: 4, chamferWidth: 1, entryProfile: 'round' },
+      { id: 'pocket-2', clearance: 0.6, keepApart: true },
+    ]);
+    expect(output.content).toContain('corners rounded 4 mm, top edge rounded 1 mm');
+    expect(output.content).toContain('kept apart from other pockets');
+    const stored = (await designIn(output.data?.link ?? '')).params.cutouts;
+    expect(stored).toMatchObject([
+      { cornerRadius: 4, chamferWidth: 1, entryProfile: 'round' },
+      { clearance: 0.6, keepApart: true },
+    ]);
+
+    const plain = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: output.data?.link,
+        pockets: [
+          { path: 'pocket-1.entryProfile', value: 'chamfer' },
+          { path: 'pocket-2.keepApart', value: null },
+        ],
+      },
+      context
+    );
+    const [first, second] = (await designIn(plain.data?.link ?? '')).params.cutouts as Record<
+      string,
+      unknown
+    >[];
+    expect(first).not.toHaveProperty('entryProfile');
+    expect(second).not.toHaveProperty('keepApart');
+    expect(plain.content).toContain('top edge beveled 1 mm');
+
+    const refused = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: output.data?.link,
+        pockets: [{ path: 'pocket-1.cornerRadius', value: 11 }],
+      },
+      context
+    );
+    expect(refused.content).toMatch(
+      /^pockets pocket-1\.cornerRadius: cornerRadius is in mm, from 0 to 10 for this pocket\.$/
+    );
+  });
+
   it('cuts a pocket from an outline of points and from SVG path data', async () => {
     const outline = [
       [0, 0],

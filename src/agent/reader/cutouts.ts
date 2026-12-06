@@ -2,7 +2,7 @@ import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutRead
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { binDimensions, resolveCutoutLeanDeg } from '@/shared/types/bin';
+import { binDimensions, isCradle, resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -15,10 +15,32 @@ import {
 } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
-import { clearedProfile } from '@/shared/utils/cutoutFit';
+import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
-import { resolveTrapezoidTaper } from '@/shared/utils/cutoutTrapezoid';
+import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
+
+// The builder sizes the edge of a split pocket by its shallow side, and gives a cradle
+// plain edges and square ends.
+function optionsOf(
+  c: Cutout,
+  shallow: number
+): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart'> {
+  const radius = isCradle(c) ? 0 : bounded(cutRadius(c), 0, 10_000);
+  const chamfer = bounded(entryChamferWidth({ ...c, cutDepth: shallow }), 0, 10_000);
+  return {
+    ...(radius > 0 ? { cornerRadius: radius } : {}),
+    ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
+    ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
+  };
+}
+
+/** The corner radius that the builder cuts, which the size of the pocket holds. */
+function cutRadius(c: Cutout): number {
+  const radius = Number.isFinite(c.cornerRadius) ? Math.max(0, c.cornerRadius) : 0;
+  if (c.shape === 'rectangle') return Math.min(radius, Math.min(c.width, c.depth) / 2);
+  return c.shape === 'trapezoid' ? Math.min(radius, trapezoidMaxCornerRadius(c)) : 0;
+}
 
 type Raw = Record<string, unknown>;
 
@@ -101,6 +123,8 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     splitDepth: shallow < deep ? bounded(shallow, 0, 10_000) : null,
     depthMode: facts.through ? 'through' : mode === 'floor' ? 'floor' : 'fixed',
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
+    // Left out at the defaults: each field costs bytes on every pocket of a long list.
+    ...optionsOf(copy, shallow),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',

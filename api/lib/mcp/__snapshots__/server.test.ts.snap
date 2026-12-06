@@ -1528,7 +1528,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "type": "string",
         },
         "pockets": {
-          "description": "Changes to the pockets on the floor of a solid bin, in order, as the cutout editor makes them. They run after set and toolSet, and a later change sees the earlier ones. "new.<n>" with a pocket object adds a pocket: shape (rectangle, circle, slot, polygon or trapezoid), x and y (its lower-left corner in mm, from the left and the front inner walls), width and depth in mm, and optional rotation (degrees clockwise about its center), cutDepth in mm, label, sides (a polygon, 3 to 12) and taper (a trapezoid: its top end is width × (1 − taper) wide, from -0.95 to 0.95). For the outline of an item, give shape path with x and y and one outline in mm in its own frame: points, a closed ring of [x, y] pairs with y toward the back (3 to 200), with optional holes, a list of such rings for islands that stay solid; or d, the data of one SVG path with y down, where a sub-path inside the outline is an island. The lower-left corner of the box of the outline goes to x and y. "<id>.<field>" sets one field of the pocket with that id: x, y, width, depth, rotation, cutDepth, label or taper. "<id>" with null removes the pocket. The arrange tools take pocket ids: "arrange.<n>" packs the pockets that ids names, or every pocket (optional gap in mm, staggered, turn); "align.<n>" aligns two or more (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more (axis horizontal or vertical); "center.<n>" centers them in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them. "applyFix.<n>" with a pocket id applies the cutout editor's own fix for a finding of the checks: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print. Give the kind when a pocket has both. "smooth.<n>" cleans the outline of a pocket of shape path: id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). The cleaned pocket never reaches inside the original, so it never gets tighter. At most 8 cleanups go in one call, and cleanups and arrange tools go in separate calls. The bin becomes solid when the call names no style. The result lists the pockets with their ids.",
+          "description": "Changes to the pockets on the floor of a solid bin, in order, as the cutout editor makes them. They run after set and toolSet, and a later change sees the earlier ones. "new.<n>" with a pocket object adds a pocket: shape (rectangle, circle, slot, polygon or trapezoid), x and y (its lower-left corner in mm, from the left and the front inner walls), width and depth in mm, and optional rotation (degrees clockwise about its center), cutDepth in mm, label, sides (a polygon, 3 to 12) and taper (a trapezoid: its top end is width × (1 − taper) wide, from -0.95 to 0.95). For the outline of an item, give shape path with x and y and one outline in mm in its own frame: points, a closed ring of [x, y] pairs with y toward the back (3 to 200), with optional holes, a list of such rings for islands that stay solid; or d, the data of one SVG path with y down, where a sub-path inside the outline is an island. The lower-left corner of the box of the outline goes to x and y. "<id>.<field>" sets one field of the pocket with that id: x, y, width, depth, rotation, cutDepth, label or taper. A pocket also takes the options of the editor, as a field or in the object of a new pocket: clearance (mm of fit, up to 5: across for a circle, polygon, slot or trapezoid, on each side for a path), chamferWidth (mm of bevel at the top edge, up to 5 and under the cut depth) with entryProfile chamfer or round, cornerRadius (mm, for a rectangle or a trapezoid, up to half the shorter side), and keepApart (true or false for this pocket, null for the spacing of the bin). "<id>" with null removes the pocket. The arrange tools take pocket ids: "arrange.<n>" packs the pockets that ids names, or every pocket (optional gap in mm, staggered, turn); "align.<n>" aligns two or more (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more (axis horizontal or vertical); "center.<n>" centers them in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them. "applyFix.<n>" with a pocket id applies the cutout editor's own fix for a finding of the checks: kind floor leaves the thinnest floor that prints well, and kind island removes islands too thin to print. Give the kind when a pocket has both. "smooth.<n>" cleans the outline of a pocket of shape path: id, simplify (how far in mm the outline may stray to lose detail, up to 2 in steps of 0.05), and optional curves, straighten and roundInside (mm, up to 5 in steps of 0.5). The cleaned pocket never reaches inside the original, so it never gets tighter. At most 8 cleanups go in one call, and cleanups and arrange tools go in separate calls. The bin becomes solid when the call names no style. The result lists the pockets with their ids.",
           "items": {
             "additionalProperties": false,
             "properties": {
@@ -1817,8 +1817,20 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
               "items": {
                 "additionalProperties": false,
                 "properties": {
+                  "chamferWidth": {
+                    "description": "The width of the bevel or the round at the top edge as cut, in mm; left out for a plain edge.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
                   "clearance": {
                     "description": "Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "cornerRadius": {
+                    "description": "The radius of the corners of a rectangle or a trapezoid as cut, in mm; left out for sharp corners.",
                     "maximum": 10000,
                     "minimum": 0,
                     "type": "number",
@@ -1841,6 +1853,14 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                       "fixed",
                       "floor",
                       "through",
+                    ],
+                    "type": "string",
+                  },
+                  "entryProfile": {
+                    "description": "The form of the top edge, given with chamferWidth.",
+                    "enum": [
+                      "chamfer",
+                      "round",
                     ],
                     "type": "string",
                   },
@@ -1879,6 +1899,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                   "id": {
                     "maxLength": 64,
                     "type": "string",
+                  },
+                  "keepApart": {
+                    "description": "Whether the pocket keeps the spacing of the bin to other pockets; left out when it follows the choice of the bin.",
+                    "type": "boolean",
                   },
                   "label": {
                     "maxLength": 64,

@@ -62,6 +62,26 @@ const pocket = z
     clearance: mm.describe(
       'Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh.'
     ),
+    cornerRadius: mm
+      .optional()
+      .describe(
+        'The radius of the corners of a rectangle or a trapezoid as cut, in mm; left out for sharp corners.'
+      ),
+    chamferWidth: mm
+      .optional()
+      .describe(
+        'The width of the bevel or the round at the top edge as cut, in mm; left out for a plain edge.'
+      ),
+    entryProfile: z
+      .enum(['chamfer', 'round'])
+      .optional()
+      .describe('The form of the top edge, given with chamferWidth.'),
+    keepApart: z
+      .boolean()
+      .optional()
+      .describe(
+        'Whether the pocket keeps the spacing of the bin to other pockets; left out when it follows the choice of the bin.'
+      ),
     leanDeg: z
       .number()
       .min(-90)
@@ -216,6 +236,15 @@ export function formatPocketLine(p: PocketSummary): string {
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
     p.leanDeg === 0 ? '' : `leaning ${n(p.leanDeg)}°, with its depth along the lean`,
     fitOf(p),
+    p.cornerRadius ? `corners rounded ${n(p.cornerRadius)} mm` : '',
+    p.chamferWidth
+      ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
+      : '',
+    p.keepApart === true
+      ? 'kept apart from other pockets'
+      : p.keepApart === false
+        ? 'free to meet other pockets'
+        : '',
     cutOf(p),
     groupOf(p),
   ].filter((part) => part !== '');

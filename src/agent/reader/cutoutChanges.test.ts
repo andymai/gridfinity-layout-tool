@@ -35,6 +35,14 @@ const rules: CutoutRules = {
     ...params,
     cutouts: [...list(params), { ...pocket, id, zIndex: list(params).length }],
   }),
+  // An editor whose only option control is the clearance of a circle.
+  option: (params, id, field, value) =>
+    field === 'clearance' && list(params).find((p) => p.id === id)?.shape === 'circle'
+      ? ok({
+          ...params,
+          cutouts: list(params).map((p) => (p.id === id ? { ...p, clearance: value } : p)),
+        })
+      : err(`No ${field} here.`),
   // An editor that cuts an outline of points, and no SVG path data.
   addPath: (params, pocket, id) =>
     pocket.points === undefined
@@ -180,6 +188,31 @@ describe('prepareCutoutChanges', () => {
     expect(
       run([{ path: 'new.1', value: { shape: 'path', x: 3, y: 4, points: square, width: 9 } }])
     ).toMatchObject({ kind: 'refused', data: { path: 'new.1' } });
+  });
+
+  it('sets an option through its control, on a pocket that is there and on a new one', () => {
+    const cleared = run([
+      { path: 'new.1', value: { ...pocket, clearance: 0.6 } },
+      { path: 'new.1.clearance', value: 0.8 },
+    ]);
+    expect(cleared).toMatchObject({ kind: 'refused', data: { path: 'new.1.clearance' } });
+
+    const made = run([{ path: 'new.1', value: { ...pocket, clearance: 0.6 } }]);
+    if (made.kind !== 'preview') throw new Error(JSON.stringify(made));
+    expect(list(made.params).at(-1)).toMatchObject({ shape: 'circle', clearance: 0.6 });
+
+    expect(run([{ path: 'p1.clearance', value: 0.6 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.clearance', reason: 'No clearance here.' },
+    });
+    expect(run([{ path: 'new.1', value: { ...pocket, cornerRadius: 2 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.1', reason: 'No cornerRadius here.' },
+    });
+    expect(run([{ path: 'new.1', value: { ...pocket, clearance: 9 } }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'new.1' },
+    });
   });
 
   it('refuses a pocket that is not there, a field it does not take, and a second new.<n> of one number', () => {
