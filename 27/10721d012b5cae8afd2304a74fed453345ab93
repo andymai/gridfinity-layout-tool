@@ -1,0 +1,53 @@
+src/agent/contract/index.ts
+  s_bc85724adbd064::t_407de4082d1767 113
+  s_bc85724adbd064::t_99081d819336bb 95
+src/agent/reader/cutoutChanges.test.ts
+  s_bc85724adbd064::t_99081d819336bb 38-45
+  s_bc85724adbd064::t_33b6f1a4505e58 193-217
+src/agent/contract/cutoutReader.ts
+  s_bc85724adbd064::t_e9892b0457c261 67-69,72-74,78,83
+  s_bc85724adbd064::t_3c9f13a2f0ecc4 65-66,70-71,75-77,79-82,84,239-247
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_a60eb64f7640de 41-62
+src/features/bin-designer/utils/cutoutRules.ts
+  s_bc85724adbd064::t_99081d819336bb 2,21,72-77
+src/agent/reader/cutouts.ts
+  s_bc85724adbd064::t_3c9f13a2f0ecc4 5-10,23,25,43-48
+  s_bc85724adbd064::t_e9892b0457c261 28-42,131-132
+  s_bc85724adbd064::t_a470ed810bf8d7 49
+src/agent/reader/cutoutNew.ts
+  s_bc85724adbd064::t_99081d819336bb 1-2,14,24-41,63-65,74
+  s_bc85724adbd064::t_407de4082d1767 15-20
+src/agent/reader/cutoutChanges.ts
+  s_bc85724adbd064::t_99081d819336bb 4,130,334-337,341
+  s_bc85724adbd064::t_407de4082d1767 9
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_33b6f1a4505e58 53
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_99081d819336bb 34-35,79-97,163,190
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_33b6f1a4505e58 803-878
+src/features/bin-designer/utils/pocketOption.test.ts
+  s_bc85724adbd064::t_33b6f1a4505e58 1-61
+src/features/bin-designer/utils/pocketOption.ts
+  s_bc85724adbd064::t_407de4082d1767 62-63
+  s_bc85724adbd064::t_99081d819336bb 1-61,64-70
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_97b97e7c7e8a70 1531,1820-1825,1832-1837,1859-1866,1903-1906
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2710721d012b5cae8afd2304a74fed453345ab93",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
