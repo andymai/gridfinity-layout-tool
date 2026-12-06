@@ -11,7 +11,7 @@ export const checkLayoutInput = z.object({
       message: 'The layout file is too large.',
     })
     .describe(
-      'A whole layout file, as Export Layout of the app writes it: version "1.0", name, drawer (width and depth in grid units, height in height units), gridUnitMm, heightUnitMm, categories, layers (the first is the bottom) and bins. Each bin has an id, the layerId of its layer or "__staging__" for the stash, x from the left and y from the front in grid units, width, depth, height in height units, and the id of its category. Read the docs page "Layout file format" for every field.'
+      'A whole layout file, as Export Layout of the app writes it: version "1.0", name, drawer (width and depth in grid units, height in height units), gridUnitMm, heightUnitMm, categories, layers (the first is the bottom) and bins. Each bin has an id, the layerId of its layer or `__staging__` for the stash, x from the left and y from the front in grid units, width, depth, height in height units, and the id of its category. Read the docs page "Layout file format" for every field.'
     ),
 });
 export type CheckLayoutInput = z.infer<typeof checkLayoutInput>;
