@@ -1,0 +1,100 @@
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.ts
+  s_bc85724adbd064::t_cada4a35f7baf8 182-205
+  s_bc85724adbd064::t_f99b246b5571ed 176-177,180
+  s_bc85724adbd064::t_29c46de356fcd6 3-4,11-15,19,22,30-31,37-38,72-122,126,158-166,168-169,172-175,178-179
+  s_bc85724adbd064::t_120a58824c013f 1-2,5-10,16-18,20-21,23-29,32-36,39-71,123-125,127-157,181
+  s_bc85724adbd064::t_72ac8ab14f4fe2 167,170-171
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_29c46de356fcd6 1194
+  s_bc85724adbd064::t_a0a343e8b48511 1195-1198
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.test.ts
+  s_bc85724adbd064::t_3799a5442cf495 348-364
+  s_bc85724adbd064::t_71b5934389f363 365-390
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/useScanImport.ts
+  s_bc85724adbd064::t_120a58824c013f 15-16,24-26,31,58,70-76,85-88,90-93
+  s_bc85724adbd064::t_29c46de356fcd6 17,89
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanOutline.ts
+  s_bc85724adbd064::t_29c46de356fcd6 115
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
+  s_bc85724adbd064::t_b92320126a75bd 16-22,279-282,285,287-288,291-315,319-373
+  s_bc85724adbd064::t_c9cf7b34f0a4f4 374
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.test.tsx
+  s_bc85724adbd064::t_0ddb2c6d7ddc06 1-56,58-102,112-126
+  s_bc85724adbd064::t_f99b246b5571ed 57,103-111
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_a0a343e8b48511 4202-4206
+  s_bc85724adbd064::t_29c46de356fcd6 4201
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+  s_bc85724adbd064::t_29c46de356fcd6 1122
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_29c46de356fcd6 1122
+  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_29c46de356fcd6 1170
+  s_bc85724adbd064::t_a0a343e8b48511 1171-1174
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_29c46de356fcd6 1122
+  s_bc85724adbd064::t_a0a343e8b48511 1123-1126
+apps/docs/cutouts/phone-scan.md
+  s_bc85724adbd064::t_f38c2bfaf3527b 116-120
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_bc85724adbd064::t_5aaf756b7ac5cd 115,137,176
+  s_bc85724adbd064::t_4b049b79b7ba1d 28,65-67,108-110,116,124,136,138-139,141-147,169,172,175,232-247,328-331,359-364,366
+  s_bc85724adbd064::t_d44df158de4c48 365,367
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.test.ts
+  s_bc85724adbd064::t_6640b9ab9a25f0 228
+  s_bc85724adbd064::t_f99b246b5571ed 52,61,76,82,111-135,138-217
+  s_bc85724adbd064::t_e3577a1549366f 136-137
+  s_bc85724adbd064::t_c391a2bd575410 31-38
+  s_bc85724adbd064::t_7015262832fe8f 1-30,39-51,53-60,62-75,77-81,83-110,218-227,229-261
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.tsx
+  s_bc85724adbd064::t_29c46de356fcd6 11,26-31,33,35-36,61,144-146,148,150
+  s_bc85724adbd064::t_cada4a35f7baf8 1-10,12-25,32,34,37-60,62-143,147,149,151-193
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_29c46de356fcd6 1146
+  s_bc85724adbd064::t_a0a343e8b48511 1147-1150
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_a0a343e8b48511 3361-3364
+  s_bc85724adbd064::t_29c46de356fcd6 3360
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_a0a343e8b48511 1195-1198
+  s_bc85724adbd064::t_29c46de356fcd6 1194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fb0b2d81f163e51e5dd54cbb994176efdccf657c",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
