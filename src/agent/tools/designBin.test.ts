@@ -1138,6 +1138,32 @@ describe('runDesignBin with pockets', () => {
       '0.openSides'
     );
 
+    const ring = await runDesignBin(
+      {
+        name: 'Ring',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: {
+              shape: 'rectangle',
+              x: 70,
+              y: 30,
+              width: 30,
+              depth: 10,
+              repeat: { mode: 'radial', count: 4, radius: 20 },
+              openSides: [{ side: 'front' }],
+            },
+          },
+        ],
+      },
+      context
+    );
+    expect(ring.isError, ring.content.slice(0, 300)).toBe(false);
+    expect(ring.data?.floor?.pockets.map((p) => p.openSides?.at(0)?.widthMm)).toEqual([
+      30, 10, 30, 10,
+    ]);
+
     const leaning = await runDesignBin(
       {
         name: 'Ruler',

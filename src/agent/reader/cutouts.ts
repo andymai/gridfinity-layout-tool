@@ -242,13 +242,28 @@ function pocketsOf(params: BinParams, cutouts: readonly Cutout[], fill: number):
   });
 }
 
-/** Each pocket with the walls that the builder's own channel plan opens for it. */
+/**
+ * Each pocket with the walls that the builder's own channel plan opens for it.
+ * A channel names its pocket and not the copy, and a repeat can turn each copy,
+ * so each channel goes to the copy whose middle it starts at.
+ */
 function withOpenSides(pockets: PocketSummary[], params: BinParams): PocketSummary[] {
-  const opened = new Map<string, NonNullable<PocketSummary['openSides']>>();
+  const opened = new Map<PocketSummary, NonNullable<PocketSummary['openSides']>>();
   for (const channel of openSideChannels(params)) {
-    const sides = opened.get(channel.ownerId) ?? [];
+    const across = (channel.lo + channel.hi) / 2;
+    const alongX = channel.side === 'left' || channel.side === 'right';
+    const at = alongX ? { x: channel.start, y: across } : { x: across, y: channel.start };
+    let copy: PocketSummary | undefined;
+    let least = Infinity;
+    for (const p of pockets) {
+      if (p.id !== channel.ownerId || p.uncut !== null) continue;
+      const off = Math.hypot(p.x + p.width / 2 - at.x, p.y + p.depth / 2 - at.y);
+      if (off < least) [copy, least] = [p, off];
+    }
+    if (copy === undefined) continue;
+    const sides = opened.get(copy) ?? [];
     if (sides.some((s) => s.side === channel.side)) continue;
-    opened.set(channel.ownerId, [
+    opened.set(copy, [
       ...sides,
       {
         side: channel.side,
@@ -259,7 +274,7 @@ function withOpenSides(pockets: PocketSummary[], params: BinParams): PocketSumma
   }
   if (opened.size === 0) return pockets;
   return pockets.map((p) => {
-    const openSides = p.uncut === null ? opened.get(p.id) : undefined;
+    const openSides = opened.get(p);
     return openSides ? { ...p, openSides } : p;
   });
 }
