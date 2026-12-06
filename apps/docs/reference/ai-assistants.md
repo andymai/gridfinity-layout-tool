@@ -24,6 +24,7 @@ Want to plan a drawer in a chat with Claude or another AI assistant? The Layout 
 | ----------------- | -------------------------------------------------------------------------------------- |
 | `drawer_fit`      | Fits the grid to a drawer that you measured, with the spare room and the tallest bins  |
 | `plan_layout`     | Places bins in a drawer, and gives a picture of the plan and a link that opens it      |
+| `check_layout`    | Checks a whole layout file, and gives a picture of it and a link that opens it         |
 | `split_plan`      | Splits a baseplate into pieces that fit your print bed                                 |
 | `baseplate_setup` | Sets up a baseplate for your drawer or grid and your print bed, and gives a link to it |
 | `bin_size_for`    | Gives the bin size that makers most often use for a label, such as "M3 screws"         |

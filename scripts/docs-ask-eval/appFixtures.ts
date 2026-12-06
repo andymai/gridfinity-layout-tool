@@ -89,7 +89,7 @@ interface BaseplateCode {
 // Computed paths, so the type-check of this folder does not follow them.
 const SOURCES = ['src/shared/plan/buildPlanLayout.ts', 'src/agent/reader/readers.ts'];
 const CHANGES = 'src/agent/reader/changes.ts';
-const BASEPLATE = ['src/agent/changes/baseplateChanges.ts', 'src/agent/reader/layoutChecks.ts'];
+const BASEPLATE = ['src/agent/changes/baseplateChanges.ts', 'src/agent/changes/layoutChecks.ts'];
 const DESIGN_CHANGES = [
   'src/agent/changes/designChanges.ts',
   'src/features/bin-designer/utils/designRules.ts',

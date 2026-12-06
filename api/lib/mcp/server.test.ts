@@ -357,6 +357,47 @@ describe('createMcpServer', () => {
 
   // A drawer link opens whole units only, so a drawer under one unit gets the
   // plan that opens its half-unit grid.
+  it('checks a layout file, and gives its picture and a link to it', async () => {
+    const client = await connect();
+    const layout = {
+      version: '1.0',
+      name: 'Bit drawer',
+      drawer: { width: 3, depth: 2, height: 6 },
+      gridUnitMm: 42,
+      heightUnitMm: 7,
+      categories: [{ id: 'cat', name: 'Bits', color: '#3b82f6' }],
+      layers: [{ id: 'base', name: 'Base', height: 6 }],
+      bins: [
+        {
+          id: 'a',
+          layerId: 'base',
+          x: 0,
+          y: 0,
+          width: 2,
+          depth: 1,
+          height: 3,
+          category: 'cat',
+          label: 'PH2',
+        },
+      ],
+    };
+    const checked = await client.callTool({ name: 'check_layout', arguments: { layout } });
+    const data = checked.structuredContent as { link: string; findings: unknown[] };
+    expect(data.findings).toEqual([]);
+    const parts = checked.content as { type: string; uri?: string; mimeType?: string }[];
+    expect(parts.find((part) => part.type === 'resource_link')?.uri).toBe(data.link);
+    expect(data.link).toContain('/#layout=v1.');
+    expect(parts.find((part) => part.type === 'image')?.mimeType).toBe('image/png');
+
+    const refused = await client.callTool({
+      name: 'check_layout',
+      arguments: { layout: { ...layout, bins: [{ ...layout.bins[0], x: 2 }] } },
+    });
+    expect(refused.isError).toBe(true);
+    expect(refused.structuredContent).toBeUndefined();
+    expect(JSON.stringify(refused.content)).toContain('Bin 0 ');
+  });
+
   it('sends a drawer under one grid unit to plan_layout with halfGrid', async () => {
     const client = await connect();
     const result = await client.callTool({

@@ -108,6 +108,7 @@ describe('the MCP server', () => {
     expect(tools.map((tool) => tool.name).sort()).toEqual([
       'baseplate_setup',
       'bin_size_for',
+      'check_layout',
       'design_bin',
       'docs_read',
       'docs_search',
@@ -225,7 +226,7 @@ describe('the MCP server', () => {
     expect(client.getServerVersion()?.name).toBe('gridfinity-layout-tool');
     expect(client.getInstructions()).toContain('plan_layout');
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(9);
+    expect(tools).toHaveLength(10);
     const fit = await client.callTool({
       name: 'drawer_fit',
       arguments: { widthMm: 300, depthMm: 200 },

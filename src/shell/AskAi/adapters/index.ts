@@ -15,7 +15,7 @@ const layoutAdapter: AskAiAdapter = {
   check: async () => {
     const { activeLayoutId, layout } = useLayoutStore.getState();
     if (!isRealLayoutId(activeLayoutId)) throw new CheckUnavailable();
-    const { checkLayout } = await import('@/agent/reader/layoutChecks');
+    const { checkLayout } = await import('@/agent/changes/layoutChecks');
     return checkLayout(layout);
   },
 };
