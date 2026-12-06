@@ -203,6 +203,16 @@ describe('the scoop in the read', () => {
     );
     expect(data.cutouts?.pockets).toMatchObject([{ scoop: 4 }, { scoop: 4 }]);
   });
+
+  it('gives no scoop for the one shape of a group that cuts, with its flags off', () => {
+    const data = readCutouts(
+      open([
+        pocket('a', { ...scooped, groupId: 'g', groupOp: 'union' }),
+        pocket('b', { ...scooped, groupId: 'g', groupOp: 'union', hidden: true }),
+      ])
+    );
+    expect(data.cutouts?.pockets.find((p) => p.id === 'a')).not.toHaveProperty('scoop');
+  });
 });
 
 describe('grouped pockets', () => {

@@ -39,19 +39,14 @@ function optionsOf(
   };
 }
 
-function floorOf(
-  c: Cutout,
-  deep: number,
-  through: boolean
-): Pick<PocketSummary, 'cradle' | 'scoop'> {
+function floorOf(c: Cutout, deep: number, facts: Facts): Pick<PocketSummary, 'cradle' | 'scoop'> {
   if (isCradle(c)) return { cradle: true };
-  if (through || c.shape === 'mesh' || c.shape === 'text') return {};
+  if (facts.through || c.shape === 'mesh' || c.shape === 'text') return {};
   const { w, d, edges } = resolveScoop(c, deep);
   // w rounds the left and right edges, d the front and back, each only where its flag is on.
-  // A group rounds an edge that two members share by their radii alone, so its members keep theirs.
-  const loose = c.groupId === null;
-  const across = !loose || edges.left || edges.right ? w : 0;
-  const along = !loose || edges.front || edges.back ? d : 0;
+  // An edge that two shapes of a group share rounds by their radii alone, so those keep theirs.
+  const across = !facts.alone || edges.left || edges.right ? w : 0;
+  const along = !facts.alone || edges.front || edges.back ? d : 0;
   const scoop = bounded(Math.max(across, along), 0, 10_000);
   return scoop > 0 ? { scoop } : {};
 }
@@ -90,6 +85,8 @@ interface Facts {
   readonly through: boolean;
   readonly groupOp: PocketSummary['groupOp'];
   readonly front: boolean;
+  /** No other shape cuts with this one, so no floor edge has a second owner. */
+  readonly alone: boolean;
   /** For a mesh imprint: the mesh stage has its model, so it cuts. */
   readonly modelled: boolean;
   /**
@@ -146,7 +143,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
     // Left out at the defaults: each field costs bytes on every pocket of a long list.
     ...optionsOf(copy, shallow),
-    ...floorOf(copy, deep, facts.through),
+    ...floorOf(copy, deep, facts),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
@@ -172,6 +169,7 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         through: unit.through,
         groupOp: null,
         front: false,
+        alone: true,
         modelled: false,
         meshTop: 0,
         fill,
@@ -180,7 +178,8 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
   }
   const front = subtractFront(unit);
   // With fewer than two shapes that cut, `combineGroupSolids` cuts the one shape whole.
-  const groupOp = unit.members.filter(hasCutSize).length < 2 ? 'union' : unit.op;
+  const alone = unit.members.filter(hasCutSize).length < 2;
+  const groupOp = alone ? 'union' : unit.op;
   return copies.flatMap((copy, i) =>
     copy.map((placed, j) =>
       pocketOf(placed, {
@@ -189,6 +188,7 @@ function unitPockets(unit: CutoutCutUnit, fill: number): PocketSummary[] {
         through: false,
         groupOp,
         front: unit.members[j] === front,
+        alone,
         modelled: false,
         meshTop: 0,
         fill,
@@ -203,6 +203,7 @@ const stored = (cutout: Cutout, fill: number | null): Facts => ({
   through: false,
   groupOp: null,
   front: false,
+  alone: true,
   modelled: false,
   meshTop: 0,
   fill,
