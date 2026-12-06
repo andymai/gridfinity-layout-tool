@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PROPOSAL_LIMITS, err, ok, storedProposal } from '../agent/index.js';
 import type { Result, StoredProposal } from '../agent/index.js';
+import { logger } from '../logger.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { userProfileKey, userProposalsKey } from '../redisKeys.js';
 import type { SaveError } from './accountStore.js';
@@ -171,7 +172,14 @@ export const redisProposals: ProposalStore = {
       `,"status":${JSON.stringify(status)},"decidedAt":${Date.now()}}`
     );
     if (decided !== 1) return err('notPending');
-    await kept(redis, userId, Date.now());
+    // The decision is saved, so a failure of the trim does not become the answer.
+    try {
+      await kept(redis, userId, Date.now());
+    } catch (error) {
+      logger.warn('proposal history trim failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     return ok(null);
   },
 

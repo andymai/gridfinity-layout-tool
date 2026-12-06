@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   redis: true,
+  readFails: false,
   allowed: true,
   hashes: new Map<string, Map<string, string>>(),
   profiles: new Set<string>(),
@@ -14,7 +15,11 @@ vi.mock('../rateLimit.js', () => ({
     mocks.redis
       ? {
           hgetall: (key: string) =>
-            Promise.resolve(Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())),
+            mocks.readFails
+              ? Promise.reject(new Error('redis down'))
+              : Promise.resolve(
+                  Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())
+                ),
           hdel: (key: string, ...fields: string[]) => {
             for (const field of fields) mocks.hashes.get(key)?.delete(field);
             return Promise.resolve(fields.length);
@@ -82,6 +87,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(Date.UTC(2026, 11, 1));
   mocks.redis = true;
+  mocks.readFails = false;
   mocks.allowed = true;
   mocks.hashes.clear();
   mocks.profiles = new Set(['users:u1:profile', 'users:u2:profile']);
@@ -252,5 +258,14 @@ describe('redisProposals', () => {
     expect(hash?.has(ids[1])).toBe(false);
     expect(hash?.has(ids[over - 1])).toBe(false);
     expect(hash?.has(ids[over])).toBe(true);
+  });
+
+  it('answers that the decision is saved when the trim after it fails', async () => {
+    const added = await redisProposals.add('u1', draft());
+    if (!added.ok) throw new Error(added.error.message);
+    mocks.readFails = true;
+    expect((await redisProposals.decide('u1', added.value.id, 'applied')).ok).toBe(true);
+    mocks.readFails = false;
+    expect((await redisProposals.list('u1'))?.[0].status).toBe('applied');
   });
 });
