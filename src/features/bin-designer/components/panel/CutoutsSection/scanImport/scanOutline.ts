@@ -112,7 +112,7 @@ function straightened(cluster: readonly Cutout[]): Cutout[] {
  * plastic they want between the cuts once each grows by its clearance and its
  * entry edge.
  */
-function packGap(cutouts: readonly Cutout[]): number {
+export function packGap(cutouts: readonly Cutout[]): number {
   const reach = Math.max(0, ...cutouts.map((c) => (c.clearance ?? 0) + (c.chamferWidth ?? 0)));
   return Math.max(PACK_GAP_MM, MIN_MATERIAL_MM + 2 * reach);
 }

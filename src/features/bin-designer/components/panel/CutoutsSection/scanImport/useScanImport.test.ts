@@ -345,6 +345,49 @@ describe('useScanImport', () => {
       expect(placed.x).toBeGreaterThan(0);
     });
 
+    it('grows for a caller that asks for it, with the setting of the editor off', () => {
+      const { result } = renderHook(() => useScanImport());
+      result.current.addScanCutouts([spec({ width: 150, depth: 30 })], undefined, { grow: true });
+
+      expect(mockSetParams).toHaveBeenCalledOnce();
+      expect(mockSetParams.mock.calls[0][0].width).toBeGreaterThan(2);
+    });
+
+    it('keeps the bin for a caller that asks for that, with the setting of the editor on', () => {
+      mockGrowBin = true;
+      const { result } = renderHook(() => useScanImport());
+      result.current.addScanCutouts([spec({ width: 150, depth: 30 })], undefined, { grow: false });
+
+      expect(mockSetParams).not.toHaveBeenCalled();
+      expect(mockAddCutout).toHaveBeenCalledOnce();
+    });
+
+    it('lands a scan clear of a cutout that the bin holds in the middle', () => {
+      const { innerW, innerD } = cutoutInterior(mockParams);
+      const old = {
+        id: 'old',
+        shape: 'rectangle',
+        x: innerW / 2 - 15,
+        y: innerD / 2 - 15,
+        width: 30,
+        depth: 30,
+        rotation: 0,
+      } as Cutout;
+      mockParams = { ...mockParams, cutouts: [old] };
+      const { result } = renderHook(() => useScanImport());
+      result.current.addScanCutouts([spec({ width: 30, depth: 20 })]);
+
+      const placed = getRotatedBounds(mockAddCutout.mock.calls[0][0]);
+      const taken = getRotatedBounds(old);
+      const apart =
+        placed.maxX <= taken.minX ||
+        taken.maxX <= placed.minX ||
+        placed.maxY <= taken.minY ||
+        taken.maxY <= placed.minY;
+      expect(apart).toBe(true);
+      expect(mockSetParams).not.toHaveBeenCalled();
+    });
+
     it('grows for a trace whose frame starts a hair before the origin', () => {
       mockGrowBin = true;
       const { result } = renderHook(() => useScanImport());

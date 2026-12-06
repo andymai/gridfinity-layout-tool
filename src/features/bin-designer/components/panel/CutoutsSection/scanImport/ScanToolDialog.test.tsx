@@ -13,6 +13,13 @@ vi.mock('./useScanImport', () => ({
   useScanImport: () => ({ addScanCutouts: mockAddScanCutouts }),
 }));
 
+// The preview has its own tests on the real store; here it only shows that it is up.
+vi.mock('./ScanLandingPreview', () => ({
+  ScanLandingPreview: ({ specs }: { readonly specs: readonly { readonly width: number }[] }) => (
+    <p data-testid="landing">{specs.map((s) => s.width).join(',')}</p>
+  ),
+}));
+
 // Keep the cross-device session out of these tests (no network / QR import).
 // A mutable hoisted handle lets tests drive the live "waiting for QR scan"
 // branch and see whether the dialog asked for a session.
@@ -59,7 +66,13 @@ vi.mock('@/core/store/toast', () => ({
     selector({ addToast: mockAddToast }),
 }));
 
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+// One `t` for every render, as the real hook gives. A new one each render
+// would start the dialog's effects again and hide a queue that stops.
+vi.mock('@/i18n', async () => {
+  const echo = await import('@/test/mocks/i18nEcho');
+  const t = echo.useTranslation();
+  return { ...echo, useTranslation: () => t };
+});
 
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
@@ -269,17 +282,147 @@ describe('ScanToolDialog', () => {
     expect(Math.max(...addedSpecs.map((s) => s.width))).toBeCloseTo(60, 5);
   });
 
-  it('skips scale-confirm and adds directly when the phone produced mm output', async () => {
+  const sized = (side: number): string =>
+    `<svg viewBox="0 0 ${side} ${side}" data-scan-units="mm"><rect x="0" y="0" width="${side}" height="${side}"/></svg>`;
+
+  it('shows a sized scan on the floor of the bin first, with no scale to confirm', async () => {
     const onClose = vi.fn();
     render(<ScanToolDialog open source="toolbar" onClose={onClose} />);
-    uploadSvg(
-      `<svg viewBox="0 0 100 100" data-scan-units="mm"><rect x="0" y="0" width="100" height="100"/></svg>`
-    );
+    uploadSvg(sized(100));
 
-    await waitFor(() => expect(mockAddScanCutouts).toHaveBeenCalledOnce());
+    expect(await screen.findByTestId('landing')).toHaveTextContent('100');
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByLabelText('binDesigner.cutouts.scanImport.scaleLabel')).toBeNull();
+    // Focus is on the preview, not on the button that adds it.
+    expect(screen.getByTestId('landing').parentElement).toHaveFocus();
+  });
+
+  it('adds the previewed scan on Add to bin, and lets the bin grow for it', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    uploadSvg(sized(100));
+    await screen.findByTestId('landing');
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.add'));
+
+    expect(mockAddScanCutouts).toHaveBeenCalledOnce();
+    const [specs, cutDepth, options] = mockAddScanCutouts.mock.calls[0] as [
+      { width: number }[],
+      unknown,
+      unknown,
+    ];
+    expect(specs.map((s) => s.width)).toEqual([100]);
+    expect(cutDepth).toBeUndefined();
+    expect(options).toEqual({ grow: true });
+    expect(trackEvent).toHaveBeenCalledWith(
+      'scan_import',
+      expect.objectContaining({ success: true, source: 'phone_mm' })
+    );
+    expect(screen.queryByTestId('landing')).toBeNull();
     expect(screen.getByText('binDesigner.cutouts.scanImport.added_one')).toBeInTheDocument();
+  });
+
+  it('drops the previewed scan on Discard, and adds nothing', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    uploadSvg(sized(100));
+    await screen.findByTestId('landing');
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('landing')).toBeNull();
+    expect(screen.queryByText('binDesigner.cutouts.scanImport.added_one')).toBeNull();
+    expect(screen.getByText('binDesigner.cutouts.scanImport.routePhone')).toBeInTheDocument();
+  });
+
+  it('holds each later scan behind the one on screen, in the order they came', async () => {
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    choosePhone();
+
+    act(() => session.onSvg?.(sized(100)));
+    act(() => session.onSvg?.(sized(40)));
+    act(() => session.onSvg?.(sized(70)));
+    expect(await screen.findByTestId('landing')).toHaveTextContent('100');
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.add'));
+    expect(await screen.findByTestId('landing')).toHaveTextContent('40');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+    expect(await screen.findByTestId('landing')).toHaveTextContent('70');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.add'));
+
+    expect(screen.queryByTestId('landing')).toBeNull();
+    expect(mockAddScanCutouts).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes on past a waiting scan that is added at once, to the scan behind it', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
+    await screen.findByText('trace view');
+    act(() => session.onSvg?.(sized(100)));
+    await screen.findByTestId('landing');
+
+    // A photo traced on this computer has no preview, so it changes no stage when its turn comes.
+    act(() => trace.onTraced?.(sized(55)));
+    act(() => session.onSvg?.(sized(40)));
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+
+    expect(await screen.findByTestId('landing')).toHaveTextContent('40');
+    expect(mockAddScanCutouts).toHaveBeenCalledOnce();
+    expect((mockAddScanCutouts.mock.calls[0][0] as { width: number }[])[0].width).toBe(55);
+  });
+
+  it('shows one scan and holds the other when two arrive in one tick', async () => {
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    choosePhone();
+
+    act(() => {
+      session.onSvg?.(sized(100));
+      session.onSvg?.(sized(40));
+    });
+
+    expect(await screen.findByTestId('landing')).toHaveTextContent('100');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+    expect(await screen.findByTestId('landing')).toHaveTextContent('40');
+  });
+
+  it('keeps focus in the dialog when the preview goes', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    uploadSvg(sized(100));
+    await screen.findByTestId('landing');
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+
+    const phoneCard = screen
+      .getByText('binDesigner.cutouts.scanImport.routePhone')
+      .closest('button');
+    expect(phoneCard).toHaveFocus();
+  });
+
+  it('drops the scans that wait when the dialog closes', async () => {
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    choosePhone();
+    act(() => session.onSvg?.(sized(100)));
+    act(() => session.onSvg?.(sized(40)));
+    await screen.findByTestId('landing');
+
+    fireEvent.click(screen.getByRole('button', { name: /close/i }));
+
+    expect(screen.queryByTestId('landing')).toBeNull();
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
+  });
+
+  it('hands a sized scan straight to a caller that takes the outlines itself', async () => {
+    const onImport = vi.fn(() => 1);
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} onImport={onImport} />);
+    uploadSvg(sized(100));
+
+    await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
+    expect(screen.queryByTestId('landing')).toBeNull();
   });
 
   it('buffers a scan that arrives during scale-confirm instead of clobbering it', async () => {

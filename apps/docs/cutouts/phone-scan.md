@@ -113,7 +113,11 @@ A soft shadow is usually fine. The phone looks at the change in color more than 
 
 ### What lands on the computer
 
-On the computer, each outline comes into the cutout editor as a cutout. It already has 0.4 mm of clearance and an entry chamfer, so the tool drops in. The editor then asks how thick the tool is, to set the depth. See [Set the tool thickness](./import-svg-stl#set-the-tool-thickness).
+On the computer, the dialog first shows the scan on the floor of your bin. You see each outline where it will go, the size of each tool, and the cutouts that the bin holds already. A line under the drawing tells you if the scan fits, or to which size the bin grows to hold it.
+
+Click <Ui k="binDesigner.cutouts.scanImport.add" /> to make the cutouts. The bin grows first when the scan needs more room, and the scan goes beside the cutouts that are already there. Click <Ui k="binDesigner.cutouts.scanImport.landing.discard" /> to drop the scan and change nothing.
+
+Each cutout already has 0.4 mm of clearance and an entry chamfer, so the tool drops in. The editor then asks how thick the tool is, to set the depth. See [Set the tool thickness](./import-svg-stl#set-the-tool-thickness).
 
 <Screenshot id="cutouts-phone-scan-arrives" alt="The scan dialog waits, then shows Added 1 cutout when the outline arrives from the phone. After Done, the new cutout is on the board, and the editor asks How thick is this tool?" spec="Cut editor, 2x4 bin, scan dialog waiting on fixture data. Let the fixture outline arrive, then click Done off camera. Cut to the board with the thickness prompt." />
 
