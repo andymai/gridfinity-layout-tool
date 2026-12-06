@@ -39,6 +39,7 @@ export type RateLimitAction =
   | 'docs.compact'
   | 'app.compact'
   | 'mcp.call'
+  | 'mcp.account'
   | 'oauth.token'
   | 'oauth.authorize'
   | 'oauth.consent'
@@ -152,6 +153,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // Hosted MCP clients share egress IPs across their users, so the per-IP
   // limit is loose; the daily cap in api/mcp.ts bounds the total.
   'mcp.call': { limit: 600, windowSeconds: 60 * 60 },
+  // By account, on top of the limit by address above.
+  'mcp.account': { limit: 300, windowSeconds: 60 * 60 },
   // A hosted client refreshes each user's token one time an hour, from shared addresses.
   'oauth.token': { limit: 600, windowSeconds: 60 * 60 },
   // Each call can make one request to a host that the caller chose, so this one is tight.

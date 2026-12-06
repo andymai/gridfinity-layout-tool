@@ -1,0 +1,183 @@
+/**
+ * The account door of the MCP server over HTTP. The token store, the rate
+ * limits and Redis are stand-ins.
+ */
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
+import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const TOKEN = 'A'.repeat(43);
+const ORIGIN = 'https://gridfinitylayouttool.com';
+
+const mocks = vi.hoisted(() => ({
+  limited: new Set<string>(),
+  redis: true,
+  count: 0,
+  read: [] as { token: string; resource: string }[],
+}));
+
+vi.mock('../lib/serverEvents.js', () => ({
+  captureServerEvent: () => undefined,
+  withRequestMetrics: (_route: string, handler: unknown) => handler,
+}));
+
+vi.mock('../lib/rateLimit.js', () => ({
+  checkRateLimit: (_who: string, action: string) =>
+    Promise.resolve({ allowed: !mocks.limited.has(action), retryAfterSeconds: 30 }),
+  getClientIP: () => '203.0.113.9',
+  getRedis: () =>
+    mocks.redis
+      ? {
+          multi: () => {
+            const chain = {
+              incrby: () => chain,
+              expire: () => chain,
+              exec: () =>
+                Promise.resolve([
+                  [null, ++mocks.count],
+                  [null, 1],
+                ]),
+            };
+            return chain;
+          },
+        }
+      : null,
+}));
+
+vi.mock('../lib/oauth/store.js', async (actual) => ({
+  ...(await actual<Record<string, unknown>>()),
+  readAccessToken: (_redis: unknown, token: string, resource: string) => {
+    mocks.read.push({ token, resource });
+    return Promise.resolve(
+      token === TOKEN
+        ? { grantId: 'g1', userId: 'u1', clientId: 'https://helper.example/c', scopes: [] }
+        : null
+    );
+  },
+}));
+
+let url: URL;
+let server: http.Server;
+
+beforeAll(async () => {
+  const { default: handler } = await import('./account.js');
+  server = http.createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString();
+      const vreq = Object.assign(req, { body: raw ? (JSON.parse(raw) as unknown) : undefined });
+      const vres = Object.assign(res, {
+        status(code: number) {
+          res.statusCode = code;
+          return vres;
+        },
+        json(body: unknown) {
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify(body));
+          return vres;
+        },
+      });
+      void handler(vreq as unknown as VercelRequest, vres as unknown as VercelResponse);
+    });
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  url = new URL(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/mcp/account`);
+});
+afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+
+beforeEach(() => {
+  mocks.limited.clear();
+  mocks.redis = true;
+  mocks.count = 0;
+  mocks.read = [];
+  vi.stubEnv('MCP_SERVER_ENABLED', 'true');
+  vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
+  vi.stubEnv('VERCEL_ENV', '');
+});
+afterEach(() => vi.unstubAllEnvs());
+
+function post(authorization?: string): Promise<Response> {
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      ...(authorization === undefined ? {} : { Authorization: authorization }),
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }),
+  });
+}
+
+const METADATA = `${ORIGIN}/.well-known/oauth-protected-resource/api/mcp/account`;
+
+describe('the account door of the MCP server', () => {
+  it('serves the tools to a call with a valid token', async () => {
+    const client = new Client(
+      { name: 'test-client', version: '1.0.0' },
+      { versionNegotiation: { mode: 'auto' } }
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+      })
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).toContain('plan_layout');
+    expect(mocks.read.every((read) => read.resource === `${ORIGIN}/api/mcp/account`)).toBe(true);
+    expect(mocks.count).toBeGreaterThan(0);
+  });
+
+  it('answers a call with no token with a challenge that names the metadata', async () => {
+    const res = await post();
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toBe(`Bearer resource_metadata="${METADATA}"`);
+    expect(await res.json()).toMatchObject({ jsonrpc: '2.0', error: { code: -32000 } });
+    expect(mocks.read).toEqual([]);
+    expect(mocks.count).toBe(0);
+  });
+
+  it.each([
+    ['a token that the store does not know', `Bearer ${'B'.repeat(43)}`, 1],
+    ['another scheme', `Basic ${TOKEN}`, 0],
+    ['a token with other characters', 'Bearer not a token', 0],
+    ['a token that is too long', `Bearer ${'A'.repeat(129)}`, 0],
+  ])('refuses %s as an invalid token', async (_name, authorization, reads) => {
+    const res = await post(authorization);
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toBe(
+      `Bearer resource_metadata="${METADATA}", error="invalid_token"`
+    );
+    expect(mocks.read).toHaveLength(reads);
+    expect(mocks.count).toBe(0);
+  });
+
+  it('is off unless both switches are on, and then reads no token', async () => {
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', '');
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(503);
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'true');
+    vi.stubEnv('MCP_SERVER_ENABLED', '');
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(503);
+    expect(mocks.read).toEqual([]);
+  });
+
+  it('limits calls by address before the token check, and by account after it', async () => {
+    mocks.limited.add('mcp.call');
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(429);
+    expect(mocks.read).toEqual([]);
+    mocks.limited.clear();
+    mocks.limited.add('mcp.account');
+    const res = await post(`Bearer ${TOKEN}`);
+    expect(res.status).toBe(429);
+    expect(res.headers.get('retry-after')).toBe('30');
+    expect(mocks.read).toHaveLength(1);
+    expect(mocks.count).toBe(0);
+  });
+
+  it('answers 503 with a token when Redis is not there', async () => {
+    mocks.redis = false;
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(503);
+  });
+});

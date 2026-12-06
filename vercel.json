@@ -33,6 +33,9 @@
     },
     "api/mcp.ts": {
       "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**,src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf}"
+    },
+    "api/mcp/account.ts": {
+      "includeFiles": "{dist/docs/ask/corpus.json,dist/docs/ask/labels/en.json,public/schema/*.schema.json,skills/**,src/shared/fonts/assets/AtkinsonHyperlegible-Regular.ttf}"
     }
   },
   "headers": [
@@ -71,6 +74,27 @@
     },
     {
       "source": "/api/mcp",
+      "headers": [
+        {
+          "key": "Access-Control-Allow-Origin",
+          "value": "*"
+        },
+        {
+          "key": "Access-Control-Allow-Methods",
+          "value": "POST, OPTIONS"
+        },
+        {
+          "key": "Access-Control-Allow-Headers",
+          "value": "Content-Type, Accept, Authorization, Mcp-Protocol-Version, Mcp-Session-Id, Mcp-Method, Mcp-Name"
+        },
+        {
+          "key": "Access-Control-Expose-Headers",
+          "value": "Mcp-Session-Id"
+        }
+      ]
+    },
+    {
+      "source": "/api/mcp/account",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",
@@ -142,7 +166,7 @@
       ]
     },
     {
-      "source": "/api/((?!mcp$|oauth/(?:token|metadata)$).*)",
+      "source": "/api/((?!mcp(?:/account)?$|oauth/(?:token|metadata)$).*)",
       "headers": [
         {
           "key": "Access-Control-Allow-Origin",

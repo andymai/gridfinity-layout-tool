@@ -79,7 +79,8 @@ const allSources = [
 // The API has no counterpart in the image, so its CORS headers and its rewrites have none either.
 const UNMIRRORED = new Set([
   '/api/mcp',
-  '/api/((?!mcp$|oauth/(?:token|metadata)$).*)',
+  '/api/mcp/account',
+  '/api/((?!mcp(?:/account)?$|oauth/(?:token|metadata)$).*)',
   '/api/oauth/token',
   '/api/oauth/metadata',
   '/.well-known/oauth-(.*)',
