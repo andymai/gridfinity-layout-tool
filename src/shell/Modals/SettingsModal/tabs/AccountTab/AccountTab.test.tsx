@@ -46,7 +46,7 @@ describe('AccountTab', () => {
     expect(screen.getByRole('button', { name: /sign in with github/i })).toBeTruthy();
   });
 
-  it('reads the assistants again when another account signs in', async () => {
+  it('reads the assistants and their proposals again when another account signs in', async () => {
     const grant = (clientName: string) => ({
       id: 'a'.repeat(32),
       clientName,
@@ -54,10 +54,30 @@ describe('AccountTab', () => {
       scopes: [],
       createdAt: 0,
     });
-    const fetchMock = vi
-      .fn<typeof fetch>()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ grants: [grant('First Bot')] })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ grants: [grant('Second Bot')] })));
+    const proposal = (name: string) => ({
+      id: '11111111-2222-3333-4444-555555555555',
+      kind: 'design',
+      name,
+      designId: 'design_1_abc123',
+      summary: 'Make it wider',
+      set: [{ path: 'width', value: 3 }],
+      pockets: [],
+      createdAt: 0,
+      status: 'pending',
+    });
+    const reads = { grants: 0, proposals: 0 };
+    const fetchMock = vi.fn<typeof fetch>((input) => {
+      const first = (kind: 'grants' | 'proposals') => reads[kind]++ === 0;
+      return Promise.resolve(
+        new Response(
+          JSON.stringify(
+            typeof input === 'string' && input.includes('/api/oauth/proposals')
+              ? { proposals: [proposal(first('proposals') ? 'First bin' : 'Second bin')] }
+              : { grants: [grant(first('grants') ? 'First Bot' : 'Second Bot')] }
+          )
+        )
+      );
+    });
     vi.stubGlobal('fetch', fetchMock);
     try {
       useSessionStore.setState({
@@ -66,6 +86,7 @@ describe('AccountTab', () => {
       });
       render(<AccountTab />);
       expect(await screen.findByText('First Bot')).toBeTruthy();
+      expect(await screen.findByText('Bin design: First bin')).toBeTruthy();
       act(() =>
         useSessionStore.setState({
           status: 'authenticated',
@@ -74,6 +95,8 @@ describe('AccountTab', () => {
       );
       expect(await screen.findByText('Second Bot')).toBeTruthy();
       expect(screen.queryByText('First Bot')).toBeNull();
+      expect(await screen.findByText('Bin design: Second bin')).toBeTruthy();
+      expect(screen.queryByText('Bin design: First bin')).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }

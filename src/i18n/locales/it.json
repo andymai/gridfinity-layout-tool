@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Collegato il {date}, da {host}",
   "connect.assistants.end": "Termina accesso",
   "connect.assistants.endLabel": "Termina l'accesso di {name}",
-  "connect.assistants.endError": "Non siamo riusciti a terminare l'accesso. Riprova."
+  "connect.assistants.endError": "Non siamo riusciti a terminare l'accesso. Riprova.",
+  "connect.proposals.heading": "Proposte degli assistenti",
+  "connect.proposals.description": "Un assistente collegato ha proposto queste modifiche. Una proposta da sola non cambia nulla.",
+  "connect.proposals.layout": "Layout: {name}",
+  "connect.proposals.design": "Design del contenitore: {name}",
+  "connect.proposals.meta": "Modifiche: {count}. Inviata il {date}.",
+  "connect.proposals.decline": "Rifiuta",
+  "connect.proposals.declineLabel": "Rifiuta la proposta per {name}",
+  "connect.proposals.declineError": "Non siamo riusciti a rifiutare la proposta. Riprova."
 }

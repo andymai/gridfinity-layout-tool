@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Conectado em {date}, de {host}",
   "connect.assistants.end": "Encerrar acesso",
   "connect.assistants.endLabel": "Encerrar o acesso de {name}",
-  "connect.assistants.endError": "Não foi possível encerrar o acesso. Tente de novo."
+  "connect.assistants.endError": "Não foi possível encerrar o acesso. Tente de novo.",
+  "connect.proposals.heading": "Propostas de assistentes",
+  "connect.proposals.description": "Um assistente conectado propôs estas alterações. Uma proposta não muda nada sozinha.",
+  "connect.proposals.layout": "Layout: {name}",
+  "connect.proposals.design": "Design de caixa: {name}",
+  "connect.proposals.meta": "Alterações: {count}. Enviada em {date}.",
+  "connect.proposals.decline": "Recusar",
+  "connect.proposals.declineLabel": "Recusar a proposta para {name}",
+  "connect.proposals.declineError": "Não foi possível recusar a proposta. Tente de novo."
 }

@@ -6017,5 +6017,13 @@
   "connect.assistants.since": "{date} に接続、接続元: {host}",
   "connect.assistants.end": "アクセスを終了",
   "connect.assistants.endLabel": "{name} のアクセスを終了",
-  "connect.assistants.endError": "アクセスを終了できませんでした。もう一度お試しください。"
+  "connect.assistants.endError": "アクセスを終了できませんでした。もう一度お試しください。",
+  "connect.proposals.heading": "アシスタントからの提案",
+  "connect.proposals.description": "接続済みのアシスタントがこれらの変更を提案しました。提案だけでは何も変わりません。",
+  "connect.proposals.layout": "レイアウト: {name}",
+  "connect.proposals.design": "ビンのデザイン: {name}",
+  "connect.proposals.meta": "変更: {count}件。送信日: {date}。",
+  "connect.proposals.decline": "却下",
+  "connect.proposals.declineLabel": "{name} への提案を却下",
+  "connect.proposals.declineError": "提案を却下できませんでした。もう一度お試しください。"
 }

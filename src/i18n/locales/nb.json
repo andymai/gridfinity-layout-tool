@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Koblet til {date}, fra {host}",
   "connect.assistants.end": "Avslutt tilgang",
   "connect.assistants.endLabel": "Avslutt tilgangen til {name}",
-  "connect.assistants.endError": "Vi kunne ikke avslutte tilgangen. Prøv igjen."
+  "connect.assistants.endError": "Vi kunne ikke avslutte tilgangen. Prøv igjen.",
+  "connect.proposals.heading": "Forslag fra assistenter",
+  "connect.proposals.description": "En tilkoblet assistent foreslo disse endringene. Et forslag endrer ingenting av seg selv.",
+  "connect.proposals.layout": "Oppsett: {name}",
+  "connect.proposals.design": "Boksdesign: {name}",
+  "connect.proposals.meta": "Endringer: {count}. Sendt {date}.",
+  "connect.proposals.decline": "Avslå",
+  "connect.proposals.declineLabel": "Avslå forslaget for {name}",
+  "connect.proposals.declineError": "Vi kunne ikke avslå forslaget. Prøv igjen."
 }

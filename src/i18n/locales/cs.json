@@ -6365,5 +6365,13 @@
   "connect.assistants.since": "Připojeno {date}, z {host}",
   "connect.assistants.end": "Ukončit přístup",
   "connect.assistants.endLabel": "Ukončit přístup pro {name}",
-  "connect.assistants.endError": "Přístup se nepodařilo ukončit. Zkuste to znovu."
+  "connect.assistants.endError": "Přístup se nepodařilo ukončit. Zkuste to znovu.",
+  "connect.proposals.heading": "Návrhy od asistentů",
+  "connect.proposals.description": "Tyto změny navrhl připojený asistent. Návrh sám nic nezmění.",
+  "connect.proposals.layout": "Rozvržení: {name}",
+  "connect.proposals.design": "Návrh binu: {name}",
+  "connect.proposals.meta": "Změny: {count}. Odesláno {date}.",
+  "connect.proposals.decline": "Odmítnout",
+  "connect.proposals.declineLabel": "Odmítnout návrh pro {name}",
+  "connect.proposals.declineError": "Návrh se nepodařilo odmítnout. Zkuste to znovu."
 }

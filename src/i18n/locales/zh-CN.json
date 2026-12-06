@@ -6017,5 +6017,13 @@
   "connect.assistants.since": "连接于 {date}，来自 {host}",
   "connect.assistants.end": "结束访问",
   "connect.assistants.endLabel": "结束 {name} 的访问",
-  "connect.assistants.endError": "无法结束访问。请重试。"
+  "connect.assistants.endError": "无法结束访问。请重试。",
+  "connect.proposals.heading": "来自助手的提议",
+  "connect.proposals.description": "已连接的助手提议了这些更改。提议本身不会更改任何内容。",
+  "connect.proposals.layout": "布局：{name}",
+  "connect.proposals.design": "收纳盒设计：{name}",
+  "connect.proposals.meta": "更改：{count} 项。发送于 {date}。",
+  "connect.proposals.decline": "拒绝",
+  "connect.proposals.declineLabel": "拒绝针对 {name} 的提议",
+  "connect.proposals.declineError": "无法拒绝该提议。请重试。"
 }
