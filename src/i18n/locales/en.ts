@@ -1789,7 +1789,7 @@ const en: Record<string, string> = {
   'scan.capture.tip.several': 'Scanning several tools? Leave a gap between each one',
   'scan.capture.exampleAlt':
     'Example photo: a tool and a bank card laid flat on a plain surface, photographed from straight above',
-  'scan.capture.privacy': 'Your photo stays on your phone — only the outline is sent.',
+  'scan.capture.privacy': 'Your photo stays on your phone. Only the outline is sent.',
   'scan.capture.privacyServer':
     'Your photo goes to our server for a sharper trace. The server keeps no copy.',
   'scan.serverTrace.ask.title': 'Get a sharper trace',
@@ -4198,6 +4198,8 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.scanImport.steps.status.sent': 'Received from the phone.',
   'binDesigner.cutouts.scanImport.showCode': 'Show the QR code',
   'binDesigner.cutouts.scanImport.hideCode': 'Hide the QR code',
+  'binDesigner.cutouts.scanImport.privacy':
+    'Only the outline comes to this computer, not the photo.',
   'binDesigner.cutouts.scanImport.landing.title': 'Your scan',
   'binDesigner.cutouts.scanImport.landing.fits': 'Fits your {width} × {depth} bin.',
   'binDesigner.cutouts.scanImport.landing.grows':

@@ -1119,6 +1119,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "휴대폰에서 받았습니다.",
   "binDesigner.cutouts.scanImport.showCode": "QR 코드 표시",
   "binDesigner.cutouts.scanImport.hideCode": "QR 코드 숨기기",
+  "binDesigner.cutouts.scanImport.privacy": "이 컴퓨터에는 윤곽선만 전송되며, 사진은 전송되지 않습니다.",
   "binDesigner.cutouts.scanImport.landing.title": "스캔 결과",
   "binDesigner.cutouts.scanImport.landing.fits": "{width} × {depth} 빈에 들어갑니다.",
   "binDesigner.cutouts.scanImport.landing.grows": "들어가도록 빈이 {fromWidth} × {fromDepth}에서 {width} × {depth}(으)로 커집니다.",

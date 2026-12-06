@@ -1191,6 +1191,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Отримано з телефону.",
   "binDesigner.cutouts.scanImport.showCode": "Показати QR-код",
   "binDesigner.cutouts.scanImport.hideCode": "Сховати QR-код",
+  "binDesigner.cutouts.scanImport.privacy": "На цей комп’ютер надходить лише контур, а не фото.",
   "binDesigner.cutouts.scanImport.landing.title": "Ваше сканування",
   "binDesigner.cutouts.scanImport.landing.fits": "Вміщується у ваш контейнер {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Контейнер збільшиться з {fromWidth} × {fromDepth} до {width} × {depth}, щоб усе вмістилося.",

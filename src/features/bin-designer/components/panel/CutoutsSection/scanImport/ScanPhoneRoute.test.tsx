@@ -97,7 +97,9 @@ describe('ScanPhoneRoute', () => {
 
   it('keeps the privacy line and the way back in every state', () => {
     const view = show({ ...WAITING, step: 'review' });
-    expect(screen.getByText(/stays on your phone/)).toBeInTheDocument();
+    expect(
+      screen.getByText('Only the outline comes to this computer, not the photo.')
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(view.onBack).toHaveBeenCalledTimes(1);
   });

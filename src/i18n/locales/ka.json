@@ -3357,6 +3357,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "მიღებულია ტელეფონიდან.",
   "binDesigner.cutouts.scanImport.showCode": "QR კოდის ჩვენება",
   "binDesigner.cutouts.scanImport.hideCode": "QR კოდის დამალვა",
+  "binDesigner.cutouts.scanImport.privacy": "ამ კომპიუტერზე მხოლოდ კონტური მოდის, ფოტო არა.",
   "binDesigner.cutouts.scanImport.landing.title": "თქვენი სკანი",
   "binDesigner.cutouts.scanImport.landing.fits": "ეტევა თქვენს {width} × {depth} ყუთში.",
   "binDesigner.cutouts.scanImport.landing.grows": "ყუთი იზრდება {fromWidth} × {fromDepth}-დან {width} × {depth}-მდე, რომ დაეტიოს.",

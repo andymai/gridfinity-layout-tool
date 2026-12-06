@@ -1143,6 +1143,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Vom Handy empfangen.",
   "binDesigner.cutouts.scanImport.showCode": "QR-Code anzeigen",
   "binDesigner.cutouts.scanImport.hideCode": "QR-Code ausblenden",
+  "binDesigner.cutouts.scanImport.privacy": "Nur die Kontur kommt auf diesen Computer, nicht das Foto.",
   "binDesigner.cutouts.scanImport.landing.title": "Dein Scan",
   "binDesigner.cutouts.scanImport.landing.fits": "Passt in deinen Behälter mit {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Der Behälter wächst von {fromWidth} × {fromDepth} auf {width} × {depth}, damit es passt.",

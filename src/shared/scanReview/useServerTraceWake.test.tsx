@@ -52,19 +52,20 @@ describe('useServerTraceUpload', () => {
     expect(checkServerTraceDoor).not.toHaveBeenCalled();
   });
 
-  it('says the photo goes only once the server answers that it is on', async () => {
+  it('says the photo goes with Always, also before the server answers', async () => {
     useServerTrace.setState({ answer: 'allowed' });
     render(<Line />);
-    expect(screen.getByText('device')).toBeInTheDocument();
+    expect(screen.getByText('server')).toBeInTheDocument();
     await act(async () => {});
     expect(checkServerTraceDoor).toHaveBeenCalledTimes(1);
     expect(screen.getByText('server')).toBeInTheDocument();
   });
 
-  it('says the photo stays when the server is off, even with Always', async () => {
+  it('says the photo stays once the server answers that it is off, even with Always', async () => {
     server.on = false;
     useServerTrace.setState({ answer: 'allowed' });
     render(<Line />);
+    expect(screen.getByText('server')).toBeInTheDocument();
     await act(async () => {});
     expect(screen.getByText('device')).toBeInTheDocument();
   });
