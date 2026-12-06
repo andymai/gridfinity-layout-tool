@@ -9,60 +9,27 @@
 import { useCallback } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore, remainingCutoutCapacity } from '@/features/bin-designer/store';
-import { defaultEntryChamfer } from '@/features/bin-designer/types';
-import type { Cutout } from '@/features/bin-designer/types';
 import { specToCutout, DEFAULT_CUT_DEPTH } from '../svgImport/specToCutout';
 import type { ParsedCutoutSpec } from '../svgImport/types';
 import { byDescendingArea } from '../importStackOrder';
-import { centerOffBoardCutouts } from '../offBoardCutouts';
-import { generateLayoutId, generateUUID } from '@/shared/utils/uuid';
-import { SCAN_CLEARANCE_MM } from '@/shared/scanReview/traceExport';
-import { computeGrowToFit } from '../growBinToFit';
-import { getRotatedBounds } from '../geometryCore';
-import { translateCutout } from '../cutoutHelpers';
-import { binBoard, packIntoBin } from '../packIntoBin';
+import { generateUUID } from '@/shared/utils/uuid';
+import { packIntoBin } from '../packIntoBin';
+import { landingNeighbours, planScanLanding, withScanFit } from './scanLanding';
 import { prepareScanCutouts } from './scanOutline';
 
 export interface UseScanImportReturn {
   /**
    * Hydrate and add scan specs as cutouts in one undo transaction. Returns the
    * count added. `pack` lays every cutout out on the floor afterwards, growing
-   * the bin to fit, for a phone, which has no editor to place them in.
+   * the bin to fit, for a phone, which has no editor to place them in. `grow`
+   * grows the bin for a scan that does not fit; left out, the editor's own
+   * setting decides.
    */
   readonly addScanCutouts: (
     specs: readonly ParsedCutoutSpec[],
     cutDepth?: number,
-    options?: { readonly pack?: boolean }
+    options?: { readonly pack?: boolean; readonly grow?: boolean }
   ) => number;
-}
-
-function withScanFit(cutout: Cutout, cutDepth: number): Cutout {
-  // Scanned outlines default to a fit clearance + self-centering entry
-  // chamfer (both applied at generation time, like parametric cutouts, and
-  // adjustable via the Fit controls). The traced outline itself stays the
-  // tool's exact silhouette.
-  if (cutout.shape !== 'path') return cutout;
-  return {
-    ...cutout,
-    clearance: SCAN_CLEARANCE_MM,
-    chamferWidth: defaultEntryChamfer(Math.min(cutout.width, cutout.depth), cutDepth),
-  };
-}
-
-/**
- * The batch moved so its far corner is its size. A trace's frame can sit a
- * hair before the origin, which `computeGrowToFit` refuses to size; the batch
- * is centred on the board right after, so where it starts doesn't matter.
- */
-function atOrigin(cutouts: readonly Cutout[]): Cutout[] {
-  let minX = 0;
-  let minY = 0;
-  for (const cutout of cutouts) {
-    const b = getRotatedBounds(cutout);
-    minX = Math.min(minX, b.minX);
-    minY = Math.min(minY, b.minY);
-  }
-  return cutouts.map((c) => translateCutout(c, -minX, -minY));
 }
 
 export function useScanImport(): UseScanImportReturn {
@@ -88,37 +55,25 @@ export function useScanImport(): UseScanImportReturn {
     (
       specs: readonly ParsedCutoutSpec[],
       cutDepth: number = DEFAULT_CUT_DEPTH,
-      { pack = false }: { readonly pack?: boolean } = {}
+      { pack = false, grow }: { readonly pack?: boolean; readonly grow?: boolean } = {}
     ): number => {
-      const hydrationOptions = { cutDepth, idFactory: generateUUID };
-
       // Checked before the history push, the same rule the store's own batch
       // paths state: a batch that cannot land a single shape must not spend an
       // undo slot or bump the generation epoch for unchanged geometry.
       const { ui, params } = useDesignerStore.getState();
       if (remainingCutoutCapacity(ui.cutoutTarget, params.lid.cutouts) < 1) return 0;
 
-      // Same stacking rule as the SVG path: a scan can trace an
-      // outer silhouette around smaller detail.
-      const traced = byDescendingArea(specs).map((spec) => specToCutout(spec, hydrationOptions));
-      // Several tools from one photo arrive packed in rows the bin's width,
-      // since each was turned in place, and in one arrange-only container, so
-      // the batch moves as a block. A container leaves every cut as it was.
-      // Packed tools are laid out one by one, so they get none.
-      const batch = !pack && traced.length > 1;
-      const finish = (cutout: Cutout) => withScanFit(cutout, cutDepth);
-      const hydrated = prepareScanCutouts(
-        traced,
-        batch ? { packWidth: binBoard(params).width, finish } : { finish }
-      );
-      const containerId = batch ? generateLayoutId() : null;
-      const cutouts = containerId
-        ? hydrated.map((c) => ({ ...c, parentGroups: [containerId] }))
-        : hydrated;
       const addedIds: string[] = [];
       startTransaction();
       try {
         if (pack) {
+          // Packed tools are laid out one by one, so they get no container.
+          const traced = byDescendingArea(specs).map((spec) =>
+            specToCutout(spec, { cutDepth, idFactory: generateUUID })
+          );
+          const cutouts = prepareScanCutouts(traced, {
+            finish: (cutout) => withScanFit(cutout, cutDepth),
+          });
           for (const cutout of cutouts) {
             if (addCutout(cutout)) addedIds.push(cutout.id);
           }
@@ -127,30 +82,15 @@ export function useScanImport(): UseScanImportReturn {
           if (packing.size) setParams(packing.size);
           updateCutoutsBatch(new Map(Object.entries(packing.placements)));
         } else {
-          // Grown before placing, so the scan centers on the floor it will have.
-          let board = params;
-          if (ui.growBinForScan) {
-            const grown = computeGrowToFit(
-              params,
-              [...params.cutouts, ...atOrigin(cutouts)],
-              ui.halfGridMode
-            );
-            if (grown) {
-              setParams({ width: grown.width, depth: grown.depth });
-              board = useDesignerStore.getState().params;
-            }
-          }
-          // Unlike an SVG, a scan has no layout to keep: its coordinates are the
-          // outline's own frame, corner at the origin, which sits flush in the bin's
-          // corner and a rounding hair past it. One scan moves to the middle as a
-          // block; a scan the bin cannot hold stays put and keeps its warning.
-          const moves = centerOffBoardCutouts(
-            cutouts,
-            binBoard(board),
-            new Set(cutouts.map((c) => c.id))
-          );
-          for (const cutout of cutouts) {
-            if (addCutout({ ...cutout, ...moves.get(cutout.id) })) addedIds.push(cutout.id);
+          const landing = planScanLanding(params, specs, {
+            cutDepth,
+            grow: grow ?? ui.growBinForScan,
+            halfGridMode: ui.halfGridMode,
+            beside: landingNeighbours(params, ui.cutoutTarget),
+          });
+          if (landing.size) setParams(landing.size);
+          for (const cutout of landing.cutouts) {
+            if (addCutout(cutout)) addedIds.push(cutout.id);
           }
         }
       } finally {

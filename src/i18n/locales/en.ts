@@ -4198,6 +4198,12 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.scanImport.steps.status.sent': 'Received from the phone.',
   'binDesigner.cutouts.scanImport.showCode': 'Show the QR code',
   'binDesigner.cutouts.scanImport.hideCode': 'Hide the QR code',
+  'binDesigner.cutouts.scanImport.landing.title': 'Your scan',
+  'binDesigner.cutouts.scanImport.landing.fits': 'Fits your {width} × {depth} bin.',
+  'binDesigner.cutouts.scanImport.landing.grows':
+    'The bin grows from {fromWidth} × {fromDepth} to {width} × {depth} to fit.',
+  'binDesigner.cutouts.scanImport.landing.discard': 'Discard',
+  'binDesigner.cutouts.scanImport.landing.boardAlt': 'The outlines on the floor of the bin',
   'binDesigner.cutouts.scanImport.emptyHelp':
     'Photograph any tool to trace its exact outline automatically.',
   'binDesigner.cutouts.dropPhoto': 'Drop a photo to trace it',
