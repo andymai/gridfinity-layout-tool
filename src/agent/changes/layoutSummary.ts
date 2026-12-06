@@ -53,11 +53,7 @@ function withinBudget(data: MyLayoutData): MyLayoutData {
   return fitted;
 }
 
-export function summarizeLayout(
-  layout: Layout,
-  modifiedAt?: number,
-  freeCells: (layout: Layout) => number = freeCellsOnFirstLayer
-): MyLayoutData {
+export function summarizeLayout(layout: Layout, modifiedAt?: number): MyLayoutData {
   const layerOf = new Map(layout.layers.map((layer, i) => [layer.id, i + 1]));
   const categoryOf = new Map(layout.categories.map((category) => [category.id, category.name]));
   const placed = layout.bins
@@ -102,7 +98,7 @@ export function summarizeLayout(
     categories: layout.categories
       .slice(0, 20)
       .map((category) => ({ id: clip(category.id, 64), name: clip(category.name, 24) })),
-    freeCells: freeCells(layout),
+    freeCells: freeCellsOnFirstLayer(layout),
     bins: placed.slice(0, READER_LIMITS.BINS).map(({ bin, layer }) => {
       const items = bin.items ?? [];
       return {

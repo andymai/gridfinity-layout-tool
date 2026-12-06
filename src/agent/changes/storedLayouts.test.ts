@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { myLayoutsData, readMyLayoutData } from '../contract/reader';
-import { summarizeLayout } from './layoutSummary';
 import { listStoredLayouts, readStoredLayout } from './storedLayouts';
 
 const DAY = Date.UTC(2026, 10, 3, 12);
@@ -65,25 +64,52 @@ describe('readStoredLayout', () => {
     expect(data.layout?.stashed.map((bin) => bin.label)).toEqual(['Spare']);
   });
 
-  it('counts the free cells of the first layer as the app does', () => {
-    const elsewhere = { ...withBins.bins[0], layerId: STAGING_ID, x: 5, y: 5 };
+  it('counts no cell outside a shaped drawer as free', () => {
+    const plain = readStoredLayout({ id: 'new', modifiedAt: DAY, layout: withBins });
+    const w = layout.drawer.width * layout.gridUnitMm;
+    const d = layout.drawer.depth * layout.gridUnitMm;
+    const cut = 2 * layout.gridUnitMm;
+    const outline = {
+      vertices: [
+        { x: 0, y: 0 },
+        { x: w, y: 0 },
+        { x: w, y: d - cut },
+        { x: w - cut, y: d - cut },
+        { x: w - cut, y: d },
+        { x: 0, y: d },
+      ],
+    };
+    const shaped = readStoredLayout({
+      id: 'new',
+      modifiedAt: DAY,
+      layout: { ...withBins, drawer: { ...layout.drawer, outline } },
+    });
+    expect(shaped.data?.layout?.shaped).toBe(true);
+    expect(shaped.data?.layout?.freeCells).toBe((plain.data?.layout?.freeCells ?? 0) - 4);
+  });
+
+  it('reads a layout whose stash holds more bin area than the drawer', () => {
+    const spare = { ...withBins.bins[1], width: 10, depth: 8 };
     const output = readStoredLayout({
       id: 'new',
       modifiedAt: DAY,
-      layout: { ...withBins, bins: [...withBins.bins, elsewhere] },
+      layout: { ...withBins, bins: [...withBins.bins, ...Array.from({ length: 40 }, () => spare)] },
     });
-    expect(output.data?.layout?.freeCells).toBe(summarizeLayout(withBins).freeCells);
-    expect(output.data?.layout?.freeCells).toBeLessThan(80);
+    expect(output.data?.layout?.name).toBe('Bench drawer');
   });
 
-  it('does no walk past the drawer for a bin that hangs over its edge', () => {
-    const over = { ...withBins.bins[0], x: 9.5, y: 7.5, width: 2, depth: 2 };
+  it('walks no cell past the drawer for a slant support of any length', () => {
+    const slanted = {
+      ...withBins.bins[0],
+      height: 600,
+      slant: { angleDeg: 45, side: 'right', endSupport: true },
+    };
     const output = readStoredLayout({
-      id: 'x',
+      id: 'new',
       modifiedAt: DAY,
-      layout: { ...withBins, bins: [over] },
+      layout: { ...withBins, bins: [slanted] },
     });
-    expect(output.data?.layout?.freeCells).toBe(79.75);
+    expect(output.data?.layout?.freeCells).toBe(80 - 1 - (10 - 1));
   });
 
   it('reads a layout that an older app saved, with no unit sizes', () => {
@@ -137,6 +163,20 @@ describe('readStoredLayout', () => {
         id: 'x',
         modifiedAt: DAY,
         layout: { ...withBins, bins: [{ ...withBins.bins[0], width: '2' }] },
+      },
+    ],
+    [
+      'a drawer outline with more vertices than the app makes',
+      {
+        id: 'x',
+        modifiedAt: DAY,
+        layout: {
+          ...withBins,
+          drawer: {
+            ...layout.drawer,
+            outline: { vertices: Array.from({ length: 300 }, (_, n) => ({ x: n, y: n % 2 })) },
+          },
+        },
       },
     ],
   ])('gives null for %s', (_name, stored) => {

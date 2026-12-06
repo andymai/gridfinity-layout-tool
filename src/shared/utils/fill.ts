@@ -60,17 +60,26 @@ export function createFootprintCellSet(
     if (bin.layerId === STAGING_ID) continue;
     const zone = slantZone(bin, layout);
     const held = bin.layerId === layerId ? zone.rects.slice(1) : zone.slanted ? zone.rects : [];
-    for (const rect of held) addCoveredCells(rect, step, occupied);
+    for (const rect of held) addCoveredCells(rect, step, layout.drawer, occupied);
   }
 
   return occupied;
 }
 
-function addCoveredCells(rect: Rect, step: number, into: Set<string>): void {
-  const x0 = Math.floor(rect.x / step) * step;
-  const y0 = Math.floor(rect.y / step) * step;
-  for (let bx = x0; bx < rect.x + rect.width; bx += step) {
-    for (let by = y0; by < rect.y + rect.depth; by += step) into.add(`${bx},${by}`);
+// A support's length comes from stored heights and unit sizes, which nothing
+// bounds, so the walk stays inside the drawer.
+function addCoveredCells(
+  rect: Rect,
+  step: number,
+  drawer: Pick<Layout['drawer'], 'width' | 'depth'>,
+  into: Set<string>
+): void {
+  const x0 = Math.max(0, Math.floor(rect.x / step) * step);
+  const y0 = Math.max(0, Math.floor(rect.y / step) * step);
+  const x1 = Math.min(rect.x + rect.width, drawer.width);
+  const y1 = Math.min(rect.y + rect.depth, drawer.depth);
+  for (let bx = x0; bx < x1; bx += step) {
+    for (let by = y0; by < y1; by += step) into.add(`${bx},${by}`);
   }
 }
 

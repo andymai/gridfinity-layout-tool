@@ -1,4 +1,6 @@
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
+import { drawerOutlineSchema } from '@/core/cqrs/validation/outlineSchema';
+import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import type { Layout } from '@/core/types';
 import { migrateLayoutFields } from '@/shared/utils/layoutMigration';
 import {
@@ -46,16 +48,25 @@ function listed(stored: StoredLayout): Listed | null {
 const within = (value: unknown, least: number, most: number): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= least && value <= most;
 
-// The sync server keeps any finite number, so a layout outside the app's own
-// limits gets no summary.
+// The summary walks the cells of each placed bin and tests each cell against
+// the drawer outline. The sync server keeps any finite number, so a layout
+// whose walk the app's own limits do not bound gets no summary.
 const BINS_MAX = 10_000;
 const AREA_FACTOR_MAX = 4;
+const OUTLINE_POINTS_MAX = 4096;
+
+function outlineWorkable(outline: unknown): boolean {
+  if (outline === undefined) return true;
+  const checked = drawerOutlineSchema.safeParse(outline);
+  return checked.success && flattenOutline(checked.data).length <= OUTLINE_POINTS_MAX;
+}
 
 function workable(layout: Record<string, unknown>): boolean {
   const drawer = record(layout.drawer);
   const { bins, layers, categories } = layout;
   if (
     drawer === null ||
+    !outlineWorkable(drawer.outline) ||
     !within(drawer.width, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
     !within(drawer.depth, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
     !Array.isArray(layers) ||
@@ -70,8 +81,9 @@ function workable(layout: Record<string, unknown>): boolean {
   let area = 0;
   for (const value of bins) {
     const bin = record(value);
+    if (bin === null) return false;
+    if (bin.layerId === STAGING_ID) continue;
     if (
-      bin === null ||
       !within(bin.x, 0, CONSTRAINTS.GRID_MAX) ||
       !within(bin.y, 0, CONSTRAINTS.GRID_MAX) ||
       !within(bin.width, CONSTRAINTS.GRID_MIN, CONSTRAINTS.GRID_MAX) ||
@@ -82,27 +94,6 @@ function workable(layout: Record<string, unknown>): boolean {
     area += bin.width * bin.depth;
   }
   return area <= drawer.width * drawer.depth * layers.length * AREA_FACTOR_MAX;
-}
-
-// The app's count walks cells from each bin, its slant supports and the
-// drawer outline, with no bound of its own. On the server the count stays in a
-// grid of the drawer's size: a cell is free when no bin of the first layer
-// covers it. It leaves out the outline of a shaped drawer and slant supports.
-function freeCellsInBounds(layout: Layout): number {
-  const across = Math.round(layout.drawer.width * 2);
-  const deep = Math.round(layout.drawer.depth * 2);
-  const taken = new Uint8Array(across * deep);
-  const first = layout.layers[0].id;
-  const cell = (value: number, most: number): number => Math.min(Math.max(value, 0), most);
-  for (const bin of layout.bins) {
-    if (bin.layerId !== first) continue;
-    const x1 = cell(Math.ceil((bin.x + bin.width) * 2), across);
-    const y1 = cell(Math.ceil((bin.y + bin.depth) * 2), deep);
-    for (let x = cell(Math.floor(bin.x * 2), across); x < x1; x++) {
-      for (let y = cell(Math.floor(bin.y * 2), deep); y < y1; y++) taken[y * across + x] = 1;
-    }
-  }
-  return taken.reduce((free, one) => free + (one === 0 ? 1 : 0), 0) / 4;
 }
 
 /** The list for `list_my_layouts`. `total` counts each saved layout, also one that is not in `stored`. */
@@ -125,11 +116,7 @@ export function readStoredLayout(stored: StoredLayout | null): ToolOutput<ReadMy
   let data = none;
   if (stored !== null && layout !== null && workable(layout)) {
     try {
-      const summary = summarizeLayout(
-        migrateLayoutFields(layout) as Layout,
-        stored.modifiedAt,
-        freeCellsInBounds
-      );
+      const summary = summarizeLayout(migrateLayoutFields(layout) as Layout, stored.modifiedAt);
       const checked = readMyLayoutData.safeParse({ layout: summary });
       if (checked.success) data = checked.data;
     } catch {
