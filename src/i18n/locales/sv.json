@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Ansluten {date}, från {host}",
   "connect.assistants.end": "Avsluta åtkomst",
   "connect.assistants.endLabel": "Avsluta åtkomsten för {name}",
-  "connect.assistants.endError": "Vi kunde inte avsluta åtkomsten. Försök igen."
+  "connect.assistants.endError": "Vi kunde inte avsluta åtkomsten. Försök igen.",
+  "connect.proposals.heading": "Förslag från assistenter",
+  "connect.proposals.description": "En ansluten assistent föreslog de här ändringarna. Ett förslag ändrar ingenting av sig självt.",
+  "connect.proposals.layout": "Layout: {name}",
+  "connect.proposals.design": "Lådkonstruktion: {name}",
+  "connect.proposals.meta": "Ändringar: {count}. Skickat {date}.",
+  "connect.proposals.decline": "Avvisa",
+  "connect.proposals.declineLabel": "Avvisa förslaget för {name}",
+  "connect.proposals.declineError": "Vi kunde inte avvisa förslaget. Försök igen."
 }

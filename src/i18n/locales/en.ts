@@ -5572,6 +5572,15 @@ const en: Record<string, string> = {
   'connect.assistants.end': 'End access',
   'connect.assistants.endLabel': 'End access for {name}',
   'connect.assistants.endError': 'We could not end the access. Try again.',
+  'connect.proposals.heading': 'Proposals from assistants',
+  'connect.proposals.description':
+    'A connected assistant proposed these changes. A proposal changes nothing by itself.',
+  'connect.proposals.layout': 'Layout: {name}',
+  'connect.proposals.design': 'Bin design: {name}',
+  'connect.proposals.meta': 'Changes: {count}. Sent on {date}.',
+  'connect.proposals.decline': 'Decline',
+  'connect.proposals.declineLabel': 'Decline the proposal for {name}',
+  'connect.proposals.declineError': 'We could not decline the proposal. Try again.',
 
   // Loading States
   'loading.gallery': 'Loading gallery',

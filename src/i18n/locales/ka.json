@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "დაკავშირებულია {date}, {host}-დან",
   "connect.assistants.end": "წვდომის შეწყვეტა",
   "connect.assistants.endLabel": "წვდომის შეწყვეტა: {name}",
-  "connect.assistants.endError": "წვდომის შეწყვეტა ვერ მოხერხდა. სცადეთ ხელახლა."
+  "connect.assistants.endError": "წვდომის შეწყვეტა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "connect.proposals.heading": "ასისტენტების წინადადებები",
+  "connect.proposals.description": "ეს ცვლილებები დაკავშირებულმა ასისტენტმა შემოგთავაზათ. წინადადება თავისით არაფერს ცვლის.",
+  "connect.proposals.layout": "განლაგება: {name}",
+  "connect.proposals.design": "ყუთის დიზაინი: {name}",
+  "connect.proposals.meta": "ცვლილებები: {count}. გამოგზავნილია {date}.",
+  "connect.proposals.decline": "უარყოფა",
+  "connect.proposals.declineLabel": "წინადადების უარყოფა: {name}",
+  "connect.proposals.declineError": "წინადადების უარყოფა ვერ მოხერხდა. სცადეთ ხელახლა."
 }

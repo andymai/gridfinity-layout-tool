@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Verbonden op {date}, vanaf {host}",
   "connect.assistants.end": "Toegang beëindigen",
   "connect.assistants.endLabel": "Toegang van {name} beëindigen",
-  "connect.assistants.endError": "We konden de toegang niet beëindigen. Probeer het opnieuw."
+  "connect.assistants.endError": "We konden de toegang niet beëindigen. Probeer het opnieuw.",
+  "connect.proposals.heading": "Voorstellen van assistenten",
+  "connect.proposals.description": "Een verbonden assistent stelde deze wijzigingen voor. Een voorstel verandert uit zichzelf niets.",
+  "connect.proposals.layout": "Indeling: {name}",
+  "connect.proposals.design": "Bakontwerp: {name}",
+  "connect.proposals.meta": "Wijzigingen: {count}. Verstuurd op {date}.",
+  "connect.proposals.decline": "Afwijzen",
+  "connect.proposals.declineLabel": "Het voorstel voor {name} afwijzen",
+  "connect.proposals.declineError": "We konden het voorstel niet afwijzen. Probeer het opnieuw."
 }

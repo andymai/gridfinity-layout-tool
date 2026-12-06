@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Verbunden am {date}, von {host}",
   "connect.assistants.end": "Zugriff beenden",
   "connect.assistants.endLabel": "Zugriff für {name} beenden",
-  "connect.assistants.endError": "Der Zugriff konnte nicht beendet werden. Versuche es noch einmal."
+  "connect.assistants.endError": "Der Zugriff konnte nicht beendet werden. Versuche es noch einmal.",
+  "connect.proposals.heading": "Vorschläge von Assistenten",
+  "connect.proposals.description": "Ein verbundener Assistent hat diese Änderungen vorgeschlagen. Ein Vorschlag ändert von selbst nichts.",
+  "connect.proposals.layout": "Layout: {name}",
+  "connect.proposals.design": "Behälter-Design: {name}",
+  "connect.proposals.meta": "Änderungen: {count}. Gesendet am {date}.",
+  "connect.proposals.decline": "Ablehnen",
+  "connect.proposals.declineLabel": "Vorschlag für {name} ablehnen",
+  "connect.proposals.declineError": "Der Vorschlag konnte nicht abgelehnt werden. Versuche es noch einmal."
 }

@@ -1,0 +1,1 @@
+export { AssistantProposals } from './AssistantProposals';

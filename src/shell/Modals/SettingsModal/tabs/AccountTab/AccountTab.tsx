@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { Button, Switch } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -10,7 +11,7 @@ import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
-import { ConnectedAssistants } from '@/features/connect';
+import { AssistantProposals, ConnectedAssistants } from '@/features/connect';
 
 const PROVIDER_LABEL_KEY = {
   google: 'auth.providerGoogle',
@@ -131,7 +132,12 @@ export function AccountTab() {
         </section>
       )}
 
-      {status === 'authenticated' && user && <ConnectedAssistants key={user.userId} />}
+      {status === 'authenticated' && user && (
+        <Fragment key={user.userId}>
+          <AssistantProposals />
+          <ConnectedAssistants />
+        </Fragment>
+      )}
 
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>

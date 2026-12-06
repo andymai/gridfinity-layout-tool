@@ -6536,5 +6536,13 @@
   "connect.assistants.since": "Підключено {date}, з {host}",
   "connect.assistants.end": "Припинити доступ",
   "connect.assistants.endLabel": "Припинити доступ для {name}",
-  "connect.assistants.endError": "Не вдалося припинити доступ. Спробуйте ще раз."
+  "connect.assistants.endError": "Не вдалося припинити доступ. Спробуйте ще раз.",
+  "connect.proposals.heading": "Пропозиції від асистентів",
+  "connect.proposals.description": "Підключений асистент запропонував ці зміни. Сама пропозиція нічого не змінює.",
+  "connect.proposals.layout": "Розкладка: {name}",
+  "connect.proposals.design": "Дизайн контейнера: {name}",
+  "connect.proposals.meta": "Зміни: {count}. Надіслано {date}.",
+  "connect.proposals.decline": "Відхилити",
+  "connect.proposals.declineLabel": "Відхилити пропозицію для {name}",
+  "connect.proposals.declineError": "Не вдалося відхилити пропозицію. Спробуйте ще раз."
 }

@@ -6536,5 +6536,13 @@
   "connect.assistants.since": "Połączono {date}, z {host}",
   "connect.assistants.end": "Zakończ dostęp",
   "connect.assistants.endLabel": "Zakończ dostęp dla {name}",
-  "connect.assistants.endError": "Nie udało się zakończyć dostępu. Spróbuj ponownie."
+  "connect.assistants.endError": "Nie udało się zakończyć dostępu. Spróbuj ponownie.",
+  "connect.proposals.heading": "Propozycje od asystentów",
+  "connect.proposals.description": "Połączony asystent zaproponował te zmiany. Sama propozycja niczego nie zmienia.",
+  "connect.proposals.layout": "Układ: {name}",
+  "connect.proposals.design": "Projekt pojemnika: {name}",
+  "connect.proposals.meta": "Zmiany: {count}. Wysłano {date}.",
+  "connect.proposals.decline": "Odrzuć",
+  "connect.proposals.declineLabel": "Odrzuć propozycję dla {name}",
+  "connect.proposals.declineError": "Nie udało się odrzucić propozycji. Spróbuj ponownie."
 }

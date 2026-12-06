@@ -6190,5 +6190,13 @@
   "connect.assistants.since": "Connecté le {date}, depuis {host}",
   "connect.assistants.end": "Mettre fin à l'accès",
   "connect.assistants.endLabel": "Mettre fin à l'accès de {name}",
-  "connect.assistants.endError": "Impossible de mettre fin à l'accès. Réessayez."
+  "connect.assistants.endError": "Impossible de mettre fin à l'accès. Réessayez.",
+  "connect.proposals.heading": "Propositions des assistants",
+  "connect.proposals.description": "Un assistant connecté a proposé ces modifications. Une proposition ne change rien d'elle-même.",
+  "connect.proposals.layout": "Agencement : {name}",
+  "connect.proposals.design": "Design de bac : {name}",
+  "connect.proposals.meta": "Modifications : {count}. Envoyée le {date}.",
+  "connect.proposals.decline": "Refuser",
+  "connect.proposals.declineLabel": "Refuser la proposition pour {name}",
+  "connect.proposals.declineError": "Impossible de refuser la proposition. Réessayez."
 }

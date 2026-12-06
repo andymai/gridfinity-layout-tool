@@ -5,6 +5,7 @@ The consent page at `/connect`. An assistant that asks for account access sends 
 - `components/ConnectPage` reads `request` or `error` from the query. It shows the client's name and host, the scopes and the redirect target. It sends the answer to `/api/oauth/consent`, then leaves for the address in the answer.
 - `utils/consentApi.ts` holds the two calls. A 401 becomes a sign-in prompt and a 404 becomes "no longer open".
 - `components/ConnectedAssistants` lists the account's grants in the account settings, each with an End access button, through `utils/grantsApi.ts`. It shows nothing for an account with no grant.
+- `components/AssistantProposals` lists the pending proposals, each with Decline, through `utils/proposalsApi.ts`.
 - The sign-in round trip returns here through `saveAuthReturnPath`, which accepts only `/connect?request=<id>`.
 
 The server makes every decision. See `api/README.md` for the endpoints.
