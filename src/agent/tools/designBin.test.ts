@@ -716,17 +716,88 @@ describe('runDesignBin with pockets', () => {
       /^pockets toolSet\.1: Give a tool set in toolSet, /,
     ],
     [
-      [{ path: 'applyFix.1', value: { id: 'pocket-1' } }],
-      /^pockets applyFix\.1: pockets takes new\.<n>, /,
-    ],
-    [
-      [{ path: 'smooth.1', value: { id: 'pocket-1', simplify: 0.5 } }],
-      /^pockets smooth\.1: pockets takes /,
+      [{ path: 'applyFix.1', value: { id: 'nope' } }],
+      /^pockets applyFix\.1: The floor has no pocket with the id "nope"\.$/,
     ],
   ])('refuses %j with the path and the reason', async (pockets, reason) => {
     const output = await runDesignBin({ name: 'Insert', set: room, pockets }, context);
     expect(output.isError).toBe(true);
     expect(output.content).toMatch(reason);
+  });
+
+  it("applies the editor's fix for a thin floor, and cleans an outline", async () => {
+    const flat = [
+      { path: 'width', value: 3 },
+      { path: 'depth', value: 2 },
+      { path: 'height', value: 4 },
+      { path: 'base.style', value: 'flat' },
+    ];
+    const wavy = 'M0 0 L10 0.3 L20 0 L30 0.2 L40 0 L40 30 L20 30.4 L0 30 Z';
+    const tall = await runDesignBin(
+      {
+        name: 'Insert',
+        set: flat,
+        pockets: [
+          {
+            path: 'new.1',
+            value: { shape: 'rectangle', x: 10, y: 10, width: 30, depth: 20, cutDepth: 20.5 },
+          },
+          { path: 'new.2', value: { shape: 'path', x: 60, y: 10, d: wavy } },
+        ],
+      },
+      context
+    );
+    const lower = [{ path: 'height', value: 3 }];
+    const thin = await runDesignBin({ name: 'Insert', base: tall.data?.link, set: lower }, context);
+    expect(thin.data?.findings.map((f) => f.code)).toEqual(['pocketThinFloor']);
+
+    const unfixable = await runDesignBin(
+      {
+        name: 'Insert',
+        base: tall.data?.link,
+        set: lower,
+        pockets: [{ path: 'applyFix.1', value: { id: 'pocket-2' } }],
+      },
+      context
+    );
+    expect(unfixable.content).toMatch(/^pockets applyFix\.1: .* offer no fix for "pocket-2"/);
+
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        base: tall.data?.link,
+        set: lower,
+        pockets: [
+          { path: 'applyFix.1', value: { id: 'pocket-1' } },
+          { path: 'smooth.1', value: { id: 'pocket-2', simplify: 1 } },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 200)).toBe(false);
+    expect(output.data?.findings).toEqual([]);
+    expect(output.data?.floor).toMatchObject({ added: 0, changed: 2, removed: 0 });
+    expect(output.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', cutDepth: 19.8 });
+    const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
+      path?: unknown[];
+    }[];
+    expect(stored[1].path?.length).toBeLessThan(8);
+
+    const both = await runDesignBin(
+      {
+        name: 'Insert',
+        base: output.data?.link,
+        set: [],
+        pockets: [
+          { path: 'smooth.1', value: { id: 'pocket-2', simplify: 0.5 } },
+          { path: 'center.1', value: {} },
+        ],
+      },
+      context
+    );
+    expect(both.content).toMatch(
+      /^pockets center\.1: Run cleanups and arrange ops in separate calls\./
+    );
   });
 
   it('cuts a pocket from an outline of points and from SVG path data', async () => {

@@ -66,12 +66,12 @@ export function applyFix(
     case 'choose':
       return {
         path,
-        reason: `${named} has a fix for each of ${step.kinds.join(' and ')}. Set kind to the one that the reader asked for.`,
+        reason: `${named} has a fix for each of ${step.kinds.join(' and ')}. Set kind to the one to fix.`,
       };
     case 'stuck':
       return {
         path,
-        reason: `The cutout editor's fix for the ${WORDS[step.kind]} of ${named} would still leave it under 1.2 mm, as the fill is too thin. Make the fill deeper with propose_design_changes, or the cut shallower.`,
+        reason: `The cutout editor's fix for the ${WORDS[step.kind]} of ${named} would still leave it under 1.2 mm, as the fill is too thin. Make the fill deeper (cutoutConfig.topOffset of the design), or the cut shallower.`,
       };
     case 'fixed':
       added.set(head, id);
