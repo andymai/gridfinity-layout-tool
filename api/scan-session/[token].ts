@@ -8,15 +8,27 @@ import {
   methodNotAllowed,
   sendError,
 } from '../lib/shared.js';
-import { scanSessionKey } from '../lib/redisKeys.js';
-import { isValidScanToken, validateScanSvg, type ScanSessionRecord } from '../lib/scanSession.js';
+import { scanSessionKey, scanSessionStepKey } from '../lib/redisKeys.js';
+import {
+  SCAN_SESSION_TTL_SECONDS,
+  isScanPhoneStep,
+  isScanSeq,
+  scanStepMember,
+  isValidScanToken,
+  shownScanStep,
+  validateScanSvg,
+  type ScanSessionRecord,
+} from '../lib/scanSession.js';
 
 /**
  * Phone-scan handoff endpoint, keyed by session token.
  *
  *   POST  /api/scan-session/:token  — phone uploads a traced outline SVG
+ *                                     (`{ svg, seq }`), or reports where it is
+ *                                     (`{ step, seq }`)
  *   GET   /api/scan-session/:token  — desktop polls; a `ready` result is
- *                                     delivered idempotently until the TTL expires
+ *                                     delivered idempotently until the TTL expires,
+ *                                     with the phone's step beside it
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
@@ -35,6 +47,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const key = scanSessionKey(token);
 
   try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+
+    if (req.method === 'POST' && body.svg === undefined && body.step !== undefined) {
+      const rateLimit = await checkRateLimit(getClientIP(req), 'scan.step');
+      if (!rateLimit.allowed) {
+        return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many requests.');
+      }
+      if (!isScanPhoneStep(body.step) || !isScanSeq(body.seq)) {
+        return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid scan step.');
+      }
+      // The reports live as long as their session, and never past it.
+      const ttl = await redis.ttl(key);
+      if (ttl === -2) {
+        return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
+      }
+      const stepKey = scanSessionStepKey(token);
+      await redis
+        .multi()
+        .zadd(stepKey, body.seq, scanStepMember(body.step, body.seq))
+        // The poll reads the newest report only, so the set stays a few members long.
+        .zremrangebyrank(stepKey, 0, -4)
+        .expire(
+          stepKey,
+          // -1 is a session with no expiry, which the create handler never writes.
+          ttl === -1
+            ? SCAN_SESSION_TTL_SECONDS
+            : Math.max(1, Math.min(ttl, SCAN_SESSION_TTL_SECONDS))
+        )
+        .exec();
+      return res.status(200).json({ ok: true });
+    }
+
     if (req.method === 'POST') {
       const rateLimit = await checkRateLimit(getClientIP(req), 'scan.upload');
       if (!rateLimit.allowed) {
@@ -46,7 +90,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
       }
 
-      const body = (req.body ?? {}) as Record<string, unknown>;
       const validation = validateScanSvg(body.svg);
       if (!validation.valid) {
         const status = validation.code === ErrorCode.SIZE_LIMIT ? 413 : 400;
@@ -57,6 +100,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         status: 'ready',
         svg: validation.svg,
         createdAt: new Date().toISOString(),
+        ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
       };
       // KEEPTTL: keep the original expiry so an upload (or retry) near expiry
       // can't extend the session past its advertised lifetime.
@@ -70,7 +114,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many requests.');
       }
 
-      const stored = await redis.get(key);
+      // Two reads, not one multi-key command: a sharded Redis refuses a command over keys in two slots.
+      const [stored, [newestReport]] = await Promise.all([
+        redis.get(key),
+        redis.zrevrange(scanSessionStepKey(token), 0, 0),
+      ]);
       if (!stored) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session not found or expired.');
       }
@@ -90,9 +138,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: 'ready',
           svg: record.svg,
           createdAt: record.createdAt,
+          step: shownScanStep(record, newestReport),
         });
       }
-      return res.status(200).json({ status: 'pending' });
+      return res.status(200).json({ status: 'pending', step: shownScanStep(record, newestReport) });
     }
 
     return methodNotAllowed(res, 'GET, POST');

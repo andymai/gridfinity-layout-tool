@@ -575,4 +575,94 @@ describe('ScanPage', () => {
       expect(screen.queryByText('scan.cardSize.useStandard')).toBeNull();
     });
   });
+
+  describe('step reports', () => {
+    const bodies = (fetchMock: ReturnType<typeof vi.fn>): unknown[] =>
+      fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    const steps = (fetchMock: ReturnType<typeof vi.fn>): string[] =>
+      bodies(fetchMock).map((body) => (body as { step?: string }).step ?? 'upload');
+
+    beforeEach(() => mockTraceSegmented.mockReturnValue(ok(SCENE_MM)));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('tells the session each step in order, then leaves the upload to speak for itself', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened']));
+
+      await review();
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review']));
+
+      fireEvent.click(await screen.findByText('scan.use'));
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+      expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review', 'upload']);
+
+      fireEvent.click(screen.getByText('scan.sent.another'));
+      await waitFor(() => expect(steps(fetchMock).at(-1)).toBe('opened'));
+      expect(fetchMock.mock.calls.every(([url]) => url === `/api/scan-session/${TOKEN}`)).toBe(
+        true
+      );
+    });
+
+    it('numbers each report and the upload by the clock of the phone, in the order they happen', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      // A clock that stands still: the numbers must still grow.
+      vi.spyOn(Date, 'now').mockReturnValue(5000);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+      await screen.findByText('scan.sent.title');
+
+      const sent = bodies(fetchMock) as { step?: string; svg?: string; seq: number }[];
+      expect(sent.map((body) => body.step ?? 'upload')).toEqual([
+        'opened',
+        'photo',
+        'review',
+        'upload',
+      ]);
+      expect(sent.map((body) => body.seq)).toEqual([5000, 5001, 5002, 5003]);
+    });
+
+    it('sends each report by itself, so a stalled one holds no later one back', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+        (init.body as string).includes('"opened"')
+          ? new Promise(() => undefined)
+          : Promise.resolve({ ok: true, status: 200 })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+      expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review', 'upload']);
+    });
+
+    it('goes back to the open step when the photo shows no tool', async () => {
+      mockSegment.mockRejectedValue(new Error('model unavailable'));
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT' }));
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      selectPhoto();
+
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'opened']));
+    });
+
+    it('still uploads the outline when every report fails', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+        (init.body as string).includes('"svg"')
+          ? Promise.resolve({ ok: true, status: 200 })
+          : Promise.reject(new Error('offline'))
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+    });
+  });
 });

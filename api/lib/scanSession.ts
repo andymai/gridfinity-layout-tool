@@ -21,6 +21,58 @@ export interface ScanSessionRecord {
   readonly status: ScanSessionStatus;
   readonly svg?: string;
   readonly createdAt: string;
+  /** The upload's place among the phone's reports; none from a phone that reports no steps. */
+  readonly seq?: number;
+}
+
+/** What the phone reports while it works: the page is open, a photo is in, the trace is on screen. */
+export const SCAN_PHONE_STEPS = ['opened', 'photo', 'review'] as const;
+export type ScanPhoneStep = (typeof SCAN_PHONE_STEPS)[number];
+
+export function isScanPhoneStep(step: unknown): step is ScanPhoneStep {
+  return typeof step === 'string' && (SCAN_PHONE_STEPS as readonly string[]).includes(step);
+}
+
+/**
+ * The place of a report or an upload in the phone's own order of events: its
+ * clock in milliseconds, which only grows. The server orders by this number,
+ * not by arrival, so a report that the network held back cannot pass a newer
+ * one or undo an upload.
+ */
+export function isScanSeq(seq: unknown): seq is number {
+  return typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 0;
+}
+
+/** A report as a member of the session's sorted set, which its number scores. */
+export function scanStepMember(step: ScanPhoneStep, seq: number): string {
+  return `${seq}:${step}`;
+}
+
+function parseStepMember(
+  member: string | undefined
+): { readonly step: ScanPhoneStep; readonly seq: number } | null {
+  if (!member) return null;
+  const at = member.indexOf(':');
+  const seq = Number(member.slice(0, at));
+  const step = member.slice(at + 1);
+  return at > 0 && isScanSeq(seq) && isScanPhoneStep(step) ? { step, seq } : null;
+}
+
+/**
+ * The step to show the computer: the phone's newest report, or `sent` when the
+ * outlines are newer than it. Null when the phone reported nothing, as a phone
+ * on an older build does, and no outline came.
+ */
+export function shownScanStep(
+  record: ScanSessionRecord,
+  newestReport: string | undefined
+): ScanPhoneStep | 'sent' | null {
+  const reported = parseStepMember(newestReport);
+  if (record.status === 'ready') {
+    if (!reported) return 'sent';
+    if (record.seq !== undefined && record.seq > reported.seq) return 'sent';
+  }
+  return reported?.step ?? null;
 }
 
 /** Tokens are `crypto.randomUUID()` (v4) — matches the `/scan/:token` rewrite. */

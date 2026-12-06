@@ -216,5 +216,6 @@ scan bundle.
   one (`withServed`). A photo sized by a baseplate or a measuring strip stays on the device
   (`outlinesFromServer`). With no answer in `gridfinity:server-trace`, the run's `offer` stage
   asks first; Just this one lasts until the next photo (`allowThisPhoto`).
-- Handoff endpoint: `POST /api/scan-session/:token` (see `api/scan-session/[token].ts`).
+- Handoff endpoint: `POST /api/scan-session/:token` (see `api/scan-session/[token].ts`) takes the
+  outlines, and each step that `ScanPage` reports through `onStep` for the computer to show.
 - A Vercel rewrite maps `/scan/:token` → `/` (`vercel.json`).

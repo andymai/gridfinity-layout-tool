@@ -170,6 +170,11 @@ export function scanSessionKey(token: string): string {
   return `scan:session:${token}`;
 }
 
+/** The phone's step reports for a scan session, a sorted set. Apart from the record, so a step never overwrites an outline. */
+export function scanSessionStepKey(token: string): string {
+  return `scan:session:${token}:step`;
+}
+
 export function docsAskSpendKey(day: string): string {
   return `docsAsk:spend:${day}`;
 }
