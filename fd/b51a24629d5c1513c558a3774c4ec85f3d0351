@@ -1,0 +1,48 @@
+api/lib/mcp/proposalTools.ts
+  s_bc85724adbd064::t_907755394fa414 9-10,18-24,48,68-100
+  s_bc85724adbd064::t_3e881ff6dc89dd 101-103
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_907755394fa414 36,73,88
+src/agent/tools/designProposal.ts
+  s_bc85724adbd064::t_907755394fa414 1-102
+src/features/bin-designer/domain.ts
+  s_bc85724adbd064::t_907755394fa414 392-397,407
+api/lib/mcp/proposalStore.test.ts
+  s_bc85724adbd064::t_1e1b2f7543a374 55,59-61,102,130,136-138,178-194
+  s_bc85724adbd064::t_60e8cfb9f6380b 195
+src/agent/tools/designProposal.test.ts
+  s_bc85724adbd064::t_1e1b2f7543a374 1-38,40-53,55-99
+  s_bc85724adbd064::t_3991f00a210c7e 39,54
+api/lib/mcp/proposalTools.test.ts
+  s_bc85724adbd064::t_37d8b50dfe8ea1 5,49-51,53-59,80-83,95,100,130,189-238,243
+  s_bc85724adbd064::t_04b474da1fdced 4,45-48,52
+  s_bc85724adbd064::t_8e90addbc579be 239-242,244
+src/agent/contract/proposals.ts
+  s_bc85724adbd064::t_907755394fa414 3-5,36-40,42-64,67-90,98,125,129,131-132,146
+src/agent/changes/storedDesigns.ts
+  s_bc85724adbd064::t_907755394fa414 30
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_907755394fa414 10-11
+api/lib/mcp/proposalStore.ts
+  s_bc85724adbd064::t_907755394fa414 8-9
+src/agent/server.ts
+  s_bc85724adbd064::t_907755394fa414 157,164
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_37d8b50dfe8ea1 165-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fdb51a24629d5c1513c558a3774c4ec85f3d0351",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
