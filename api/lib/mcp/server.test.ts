@@ -357,6 +357,29 @@ describe('createMcpServer', () => {
 
   // A drawer link opens whole units only, so a drawer under one unit gets the
   // plan that opens its half-unit grid.
+  it('plans several drawers, with a picture and a link for each one', async () => {
+    const client = await connect();
+    const planned = await client.callTool({
+      name: 'plan_drawers',
+      arguments: {
+        drawers: [
+          { name: 'Top', grid: { width: 3, depth: 2, height: 6 } },
+          { name: 'Deep', grid: { width: 3, depth: 2, height: 12 } },
+        ],
+        bins: [
+          { label: 'PH2', width: 1, depth: 1, height: 3 },
+          { label: 'Drill', width: 3, depth: 2, height: 10 },
+        ],
+      },
+    });
+    const data = planned.structuredContent as { drawers: { link: string }[] };
+    const parts = planned.content as { type: string; uri?: string }[];
+    expect(parts.filter((part) => part.type === 'image')).toHaveLength(2);
+    expect(parts.filter((part) => part.type === 'resource_link').map((part) => part.uri)).toEqual(
+      data.drawers.map((drawer) => drawer.link)
+    );
+  });
+
   it('checks a layout file, and gives its picture and a link to it', async () => {
     const client = await connect();
     const layout = {

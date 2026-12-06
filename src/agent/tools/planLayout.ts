@@ -15,7 +15,7 @@ import type { PlanView } from '../contract/planLayout';
 import type { PlanLayoutData } from '../contract/results';
 import type { PlanLayoutOutput, ToolContext } from '../contract/tool';
 
-const REASONS: Readonly<Record<StashReason, string>> = {
+export const STASH_REASONS: Readonly<Record<StashReason, string>> = {
   'too-tall': 'taller than the drawer',
   'stack-too-tall': 'its stack would be higher than the drawer',
   'no-room': 'no room left on its layer',
@@ -183,7 +183,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
   }
   if (stashed.length > 0) {
     lines.push(
-      `In the stash, not placed: ${stashed.map((bin) => `${bin.label} (${REASONS[bin.reason]})`).join('; ')}.`
+      `In the stash, not placed: ${stashed.map((bin) => `${bin.label} (${STASH_REASONS[bin.reason]})`).join('; ')}.`
     );
   }
   const bedMm = {
@@ -228,7 +228,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
       layer: bin.layer,
       color: bin.color,
     })),
-    stashed: stashed.map((bin) => ({ label: bin.label, reason: REASONS[bin.reason] })),
+    stashed: stashed.map((bin) => ({ label: bin.label, reason: STASH_REASONS[bin.reason] })),
     ...(designBins > 0 ? { designBins } : {}),
     link: url.value,
   };

@@ -113,6 +113,7 @@ describe('the MCP server', () => {
       'docs_read',
       'docs_search',
       'drawer_fit',
+      'plan_drawers',
       'plan_layout',
       'print_estimate',
       'split_plan',
@@ -226,7 +227,7 @@ describe('the MCP server', () => {
     expect(client.getServerVersion()?.name).toBe('gridfinity-layout-tool');
     expect(client.getInstructions()).toContain('plan_layout');
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(10);
+    expect(tools).toHaveLength(11);
     const fit = await client.callTool({
       name: 'drawer_fit',
       arguments: { widthMm: 300, depthMm: 200 },
