@@ -27,7 +27,10 @@ export {
   readMyLayoutData,
   readMyLayoutInput,
   readMySettingsInput,
+  readSavedLayoutInput,
 } from './contract/reader';
+export { listStoredLayouts, readStoredLayout } from './changes/storedLayouts';
+export type { StoredLayout } from './changes/storedLayouts';
 export type {
   MyLayoutData,
   MyLayoutsData,

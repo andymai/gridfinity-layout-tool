@@ -31,6 +31,10 @@ export const readMyLayoutInput = z
   })
   .strict();
 export const readMySettingsInput = z.object({}).strict();
+/** For a caller outside the app, which has no open layout. */
+export const readSavedLayoutInput = z
+  .object({ layoutId: z.string().min(1).max(64).describe('A layout id from list_my_layouts.') })
+  .strict();
 
 const units = z.number().min(0).max(1000);
 const area = z.number().min(0).max(1_000_000);
