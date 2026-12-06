@@ -83,14 +83,39 @@ export const CUTOUT_CHANGE_PATH =
 export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center', 'fit'] as const;
 export type ArrangeOpKind = (typeof ARRANGE_OPS)[number];
 
+const isRing = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= CUTOUT_CHANGE_LIMITS.PATH_POINTS &&
+  value.every((point) => isBoundedJson(point, 0));
+
+/**
+ * A pocket of shape path within its own bounds: its rings and its path data
+ * are longer than the lists and texts of other values. The pocket schema
+ * checks what they hold.
+ */
+function isBoundedOutline(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const { points, holes, d, ...rest } = value as Record<string, unknown>;
+  return (
+    rest.shape === 'path' &&
+    isBoundedJson(rest, 0) &&
+    (points === undefined || isRing(points)) &&
+    (holes === undefined ||
+      (Array.isArray(holes) &&
+        holes.length <= CUTOUT_CHANGE_LIMITS.PATH_HOLES &&
+        holes.every(isRing))) &&
+    (d === undefined || (typeof d === 'string' && d.length <= CUTOUT_CHANGE_LIMITS.PATH_DATA))
+  );
+}
+
 export const cutoutChange = z
   .object({
     path: z.string().max(120).regex(CUTOUT_CHANGE_PATH),
     value: z
       .unknown()
       .refine(
-        (value) => value !== undefined && isBoundedJson(value, 0),
-        'A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key.'
+        (value) => value !== undefined && (isBoundedJson(value, 0) || isBoundedOutline(value)),
+        `A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key. A pocket of shape path takes ${CUTOUT_CHANGE_LIMITS.PATH_POINTS} points in a ring, ${CUTOUT_CHANGE_LIMITS.PATH_HOLES} rings in holes and ${CUTOUT_CHANGE_LIMITS.PATH_DATA} characters in d.`
       ),
   })
   .strict();

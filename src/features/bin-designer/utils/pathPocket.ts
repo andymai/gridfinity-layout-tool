@@ -2,6 +2,7 @@ import { SVGPathData } from 'svg-pathdata';
 import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import type { NewPathPocket } from '@/agent/contract';
 import { islandsApart } from '@/shared/outlineCleanup';
+import { flattenPath } from '@/shared/utils/pathGeometryBezier';
 import { IDENTITY } from '@/shared/utils/svg';
 import { drawnRegion } from '../components/OutlineCleanup/cleanupFrame';
 import { translatePathPoints } from '../components/panel/CutoutsSection/pathGeometry';
@@ -27,6 +28,18 @@ const corner = ([x, y]: readonly [number, number]): PathPoint => ({
 
 // SVG has y down and the floor has y up; a box of no height flips y about 0, and x and y then place the outline.
 const FLIP = { minX: 0, minY: 0, width: 0, height: 0 };
+
+/** Less than the smallest box, 2 mm on each side, can hold as a triangle. */
+const AREA_MIN_MM2 = 1;
+
+function ringArea(ring: readonly PathPoint[]): number {
+  const flat = flattenPath(ring);
+  const twice = flat.reduce((sum, p, i) => {
+    const q = flat[(i + 1) % flat.length];
+    return sum + p.x * q.y - q.x * p.y;
+  }, 0);
+  return Math.abs(twice) / 2;
+}
 
 const LENGTHS = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'rX', 'rY'] as const;
 
@@ -110,6 +123,9 @@ export function pathPocketCutout(pocket: NewPathPocket, id: string): Cutout | { 
     return {
       reason: 'A ring of the outline crosses itself, so the builder does not cut it as drawn.',
     };
+  }
+  if (rings.some((ring) => ringArea(ring) < AREA_MIN_MM2)) {
+    return { reason: 'A ring of the outline has no area, so it cuts no pocket.' };
   }
   const region = drawnRegion(drawn);
   if (region === null || !islandsApart(region)) {

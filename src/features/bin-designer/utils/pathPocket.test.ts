@@ -131,6 +131,35 @@ describe('pathPocketCutout', () => {
     ],
     [{ d: 'M0 0 H20 V20 H0 Z M50 0 H70 V20 H50 Z' }, /gives 2 outlines/],
     [{ d: 'not a path' }, /not SVG path data|no outline/],
+    [
+      {
+        points: [
+          [0, 0],
+          [10, 10],
+          [20, 20],
+        ],
+      },
+      /has no area/,
+    ],
+    [{ d: 'M0 0 L10 10 L20 20 Z' }, /has no area/],
+    [
+      {
+        points: [
+          [0, 0],
+          [40, 0],
+          [40, 40],
+          [0, 40],
+        ],
+        holes: [
+          [
+            [10, 10],
+            [15, 15],
+            [20, 20],
+          ],
+        ],
+      },
+      /has no area/,
+    ],
     [{ d: 'M0 0 C 1e9 0 1e9 30 0 30 Z' }, /Each number of d is in mm, from -1000 to 1000/],
     [{ d: 'M0 0 h1e308 h1e308 v9 Z' }, /Each number of d is in mm/],
     [{ d: 'M0 0h9v9z'.repeat(66) }, /d has 66 sub-paths/],
