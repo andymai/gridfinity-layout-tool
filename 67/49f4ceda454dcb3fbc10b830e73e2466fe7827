@@ -1,0 +1,69 @@
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_fc39c615d9271a 5575-5583
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/features/connect/README.md
+  s_bc85724adbd064::t_1a03d5a4fb0bd9 8
+src/features/connect/components/AssistantProposals/AssistantProposals.tsx
+  s_bc85724adbd064::t_fc39c615d9271a 1-90
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_fc39c615d9271a 6020-6028
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/features/connect/utils/proposalsApi.ts
+  s_bc85724adbd064::t_fc39c615d9271a 1-43
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_fc39c615d9271a 6368-6376
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_9071073f13da7e 6193-6201
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_fc39c615d9271a 6020-6028
+src/features/connect/components/AssistantProposals/AssistantProposals.test.tsx
+  s_bc85724adbd064::t_1a03d5a4fb0bd9 63
+  s_bc85724adbd064::t_9f3263ac751dbe 103
+  s_bc85724adbd064::t_9071073f13da7e 1-62,64-102,104-131
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_fc39c615d9271a 6539-6547
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_fc39c615d9271a 6539-6547
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/features/connect/index.ts
+  s_bc85724adbd064::t_fc39c615d9271a 2
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_fc39c615d9271a 6193-6201
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_bc85724adbd064::t_9f3263ac751dbe 74
+  s_bc85724adbd064::t_63654c8ee442be 49,57-73,75-80,89,98-99
+src/features/connect/components/AssistantProposals/index.ts
+  s_bc85724adbd064::t_fc39c615d9271a 1
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_bc85724adbd064::t_fc39c615d9271a 14
+  s_bc85724adbd064::t_de3b539dbd7748 1,135-140
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_fc39c615d9271a 6020-6028
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6749f4ceda454dcb3fbc10b830e73e2466fe7827",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
