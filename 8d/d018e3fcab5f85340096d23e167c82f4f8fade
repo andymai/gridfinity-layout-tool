@@ -1,0 +1,21 @@
+src/features/bin-designer/utils/pathPocket.test.ts
+  s_bc85724adbd064::t_703a0d015d24e1 134-136
+src/features/bin-designer/utils/pathPocket.ts
+  s_bc85724adbd064::t_703a0d015d24e1 1,18,31-55,64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8dd018e3fcab5f85340096d23e167c82f4f8fade",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
