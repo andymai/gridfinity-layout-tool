@@ -91,6 +91,7 @@ export const POCKET_OPTIONS = [
   'floorMm',
   'leanDeg',
   'repeat',
+  'finger',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
 
@@ -140,12 +141,13 @@ const pocketOptions = {
     .max(CUTOUT_CHANGE_LIMITS.LEAN_DEG)
     .optional(),
   repeat: pocketRepeat.optional(),
+  finger: z.enum(['curved', 'flat']).nullable().optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
-// applyFix.<n>, smooth.<n> or an arrange op with its number, then at most one field.
+// applyFix.<n>, smooth.<n>, fingerAccess.<n> or an arrange op with its number, then at most one field.
 export const CUTOUT_CHANGE_PATH =
-  /^((?:new|toolSet|arrange|align|distribute|center|fit|applyFix|smooth)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
+  /^((?:new|toolSet|arrange|align|distribute|center|fit|applyFix|smooth|fingerAccess)\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\.[A-Za-z]+)?$/;
 
 /** The cutout editor's arrange tools, which a change runs by name. */
 export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center', 'fit'] as const;
@@ -313,6 +315,9 @@ export const applyFixOp = z
     kind: z.enum(['floor', 'island']).optional(),
   })
   .strict();
+
+/** The cutout editor's Add finger access on one pocket: a finger cut beside it, where the editor puts it. */
+export const fingerAccessOp = z.object({ id: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/) }).strict();
 
 /** The Outline cleanup of one traced or drawn pocket, as its controls set it; mirror stays out. */
 export const smoothOp = z

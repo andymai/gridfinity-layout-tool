@@ -35,6 +35,19 @@ const rules: CutoutRules = {
     ...params,
     cutouts: [...list(params), { ...pocket, id, zIndex: list(params).length }],
   }),
+  // An editor that puts a finger cut 30 mm above a rectangle.
+  fingerAccess: (params, id, ids) => {
+    const pocket = list(params).find((p) => p.id === id);
+    return pocket?.shape === 'rectangle'
+      ? ok({
+          ...params,
+          cutouts: [
+            ...list(params),
+            { ...pocket, id: ids.id, shape: 'slot', y: (pocket.y ?? 0) + 30, label: ids.groupId },
+          ],
+        })
+      : err('No finger cut here.');
+  },
   // An editor whose only option control is the clearance of a circle.
   option: (params, id, field, value) =>
     field === 'clearance' && list(params).find((p) => p.id === id)?.shape === 'circle'
@@ -913,6 +926,38 @@ describe('a fit op', () => {
       kind: 'refused',
       data: { path: 'fit.1', reason: expect.stringContaining('custom footprint') },
     });
+  });
+});
+
+describe('finger access', () => {
+  const runFinger = (set: { path: string; value: unknown }[]) =>
+    prepareCutoutChanges(open, { summary: 'Finger', set }, rules);
+
+  it('adds the finger cut of the editor under a new id', () => {
+    const done = runFinger([{ path: 'fingerAccess.1', value: { id: 'p1' } }]);
+    if (done.kind !== 'preview') throw new Error(JSON.stringify(done));
+    expect(done.rows.map((r) => [r.kind, r.after?.shape])).toEqual([['add', 'slot']]);
+  });
+
+  it('refuses a pocket with no cut, an unknown id, a field of the op and a second op of one number', () => {
+    expect(runFinger([{ path: 'fingerAccess.1', value: { id: 'k1' } }])).toMatchObject({
+      data: { path: 'fingerAccess.1', reason: 'No finger cut here.' },
+    });
+    expect(runFinger([{ path: 'fingerAccess.1', value: { id: 'zz' } }])).toMatchObject({
+      data: { reason: 'The floor has no pocket with the id "zz".' },
+    });
+    expect(runFinger([{ path: 'fingerAccess.1.id', value: 'p1' }])).toMatchObject({
+      data: { path: 'fingerAccess.1.id', reason: expect.stringContaining('whole op') },
+    });
+    expect(runFinger([{ path: 'fingerAccess.1', value: { id: 'p1', side: 'x' } }])).toMatchObject({
+      data: { path: 'fingerAccess.1' },
+    });
+    expect(
+      runFinger([
+        { path: 'fingerAccess.1', value: { id: 'p1' } },
+        { path: 'fingerAccess.1', value: { id: 'p1' } },
+      ])
+    ).toMatchObject({ data: { reason: expect.stringContaining('already names a finger cut') } });
   });
 });
 

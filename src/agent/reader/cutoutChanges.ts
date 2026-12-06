@@ -20,6 +20,7 @@ import {
   type ArrangeRun,
   type Replay,
 } from './cutoutArrange';
+import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type NewPocketRules } from './cutoutNew';
@@ -64,6 +65,8 @@ export interface CutoutRules extends ArrangeRules, NewPocketRules {
   fix: PocketFix;
   /** The editor's Outline cleanup of one pocket, never inward of the original. */
   smooth: PocketSmooth;
+  /** The editor's Add finger access: a finger cut beside one pocket, bound to it. */
+  fingerAccess: FingerAccess;
   /** The design with a tool set where the editor's Add a tool set puts it, or what stops it. */
   toolSet(
     params: Settings,
@@ -308,6 +311,7 @@ function applyChange(
   if (isFixHead(set)) {
     return applyFix(params, path, set, value, rules.fix, added, run);
   }
+  if (isFingerHead(set)) return addFingerAccess(params, path, set, value, rules, added);
   if (isSmoothHead(set)) {
     return applySmooth(params, path, set, value, rules.smooth, added, run);
   }

@@ -105,8 +105,9 @@ export interface ToolSetOnDesign {
   readonly fingerChannel: boolean;
 }
 
-function freeSetId(design: BinParams): string {
+function freeSetId(design: BinParams, given: ReadonlySet<string> = new Set()): string {
   const taken = new Set([
+    ...given,
     ...Object.keys(design.cutoutToolSets ?? {}),
     ...design.cutouts.flatMap((cutout) => [cutout.groupId, ...(cutout.parentGroups ?? [])]),
   ]);
@@ -238,13 +239,18 @@ export function changePockets(
   if (pocketsOverLimit(settings) && !onlyRemoves) return err(tooMany);
   const taken = new Set(design.cutouts.map((cutout) => cutout.id));
   let last = 0;
+  const givenSets = new Set<string>();
   const rules = cutoutRules(RULES, {
     newId: () => {
       do last += 1;
       while (taken.has(`pocket-${last}`));
       return `pocket-${last}`;
     },
-    newSetId: () => freeSetId(design),
+    newSetId: () => {
+      const id = freeSetId(design, givenSets);
+      givenSets.add(id);
+      return id;
+    },
     toolSetNames: partNames,
     maxSetWidthMm: () => setLimitOnBed(CONSTRAINTS.PRINT_BED_MM_DEFAULT),
     halfGridMode: () => false,

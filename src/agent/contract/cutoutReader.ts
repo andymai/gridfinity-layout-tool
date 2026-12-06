@@ -76,6 +76,10 @@ const pocket = z
       .enum(['chamfer', 'round'])
       .optional()
       .describe('The form of the top edge, given with chamferWidth.'),
+    finger: z
+      .enum(['curved', 'flat'])
+      .optional()
+      .describe('The floor of a finger cut; left out for a pocket that is no finger cut.'),
     keepApart: z
       .boolean()
       .optional()
@@ -240,6 +244,7 @@ export function formatPocketLine(p: PocketSummary): string {
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
+    p.finger ? `finger cut with a ${p.finger} floor` : '',
     p.keepApart === true
       ? 'kept apart from other pockets'
       : p.keepApart === false

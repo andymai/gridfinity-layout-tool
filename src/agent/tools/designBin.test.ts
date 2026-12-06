@@ -937,6 +937,119 @@ describe('runDesignBin with pockets', () => {
     expect(both.content).toMatch(/^pockets new\.1: A pocket that cuts through does not lean\./);
   });
 
+  it('places a finger cut beside a pocket, and makes a slot a finger cut', async () => {
+    const tool = { shape: 'rectangle', x: 30, y: 30, width: 60, depth: 20, cutDepth: 12 };
+    const output = await runDesignBin(
+      {
+        name: 'Chisel',
+        set: room,
+        pockets: [
+          { path: 'new.1', value: tool },
+          { path: 'fingerAccess.1', value: { id: 'pocket-1' } },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    expect(output.data?.floor).toMatchObject({ total: 2, added: 2 });
+    expect(output.data?.floor?.pockets.at(-1)).toMatchObject({
+      id: 'pocket-2',
+      shape: 'slot',
+      width: 20,
+      finger: 'curved',
+      cutDepth: 11,
+    });
+    expect(output.content).toContain('finger cut with a curved floor');
+    const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
+      parentGroups?: string[];
+    }[];
+    expect(stored[0].parentGroups).toHaveLength(1);
+    expect(stored[1].parentGroups).toEqual(stored[0].parentGroups);
+
+    const again = (path: string, value: unknown) =>
+      runDesignBin(
+        { name: 'Chisel', base: output.data?.link, set: [], pockets: [{ path, value }] },
+        context
+      );
+    expect((await again('fingerAccess.1', { id: 'pocket-2' })).content).toMatch(
+      /^pockets fingerAccess\.1: This pocket is a finger cut itself\./
+    );
+    expect((await again('pocket-1.finger', 'flat')).content).toMatch(
+      /^pockets pocket-1\.finger: Only a slot or a circle is a finger cut\./
+    );
+    const flat = await again('pocket-2.finger', 'flat');
+    expect(flat.data?.floor?.pockets.at(-1)).toMatchObject({ finger: 'flat' });
+    const plain = await again('pocket-2.finger', null);
+    expect(plain.data?.floor?.pockets.at(-1)).not.toHaveProperty('finger');
+
+    const pair = await runDesignBin(
+      {
+        name: 'Two',
+        set: [
+          { path: 'width', value: 4 },
+          { path: 'depth', value: 3 },
+          { path: 'height', value: 6 },
+        ],
+        pockets: [
+          { path: 'new.1', value: { ...tool, width: 40 } },
+          { path: 'new.2', value: { ...tool, x: 100, width: 40 } },
+          { path: 'fingerAccess.1', value: { id: 'pocket-1' } },
+          { path: 'fingerAccess.2', value: { id: 'pocket-2' } },
+        ],
+      },
+      context
+    );
+    expect(pair.isError, pair.content.slice(0, 300)).toBe(false);
+    const bound = (await designIn(pair.data?.link ?? '')).params.cutouts as {
+      id: string;
+      parentGroups?: string[];
+    }[];
+    const container = (id: string) => bound.find((c) => c.id === id)?.parentGroups?.at(0);
+    expect(container('pocket-3')).toBe(container('pocket-1'));
+    expect(container('pocket-4')).toBe(container('pocket-2'));
+    expect(container('pocket-1')).not.toBe(container('pocket-2'));
+
+    const row = await runDesignBin(
+      {
+        name: 'Bits',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: {
+              shape: 'circle',
+              x: 8,
+              y: 8,
+              width: 10,
+              depth: 10,
+              repeat: { mode: 'grid', cols: 2, rows: 1, pitchX: 20, pitchY: 20 },
+            },
+          },
+          { path: 'fingerAccess.1', value: { id: 'pocket-1' } },
+        ],
+      },
+      context
+    );
+    expect(row.content).toMatch(/^pockets fingerAccess\.1: A pocket with a repeat takes no finger/);
+
+    const corner = await runDesignBin(
+      {
+        name: 'Corner',
+        set: [
+          { path: 'width', value: 1 },
+          { path: 'depth', value: 1 },
+          { path: 'height', value: 6 },
+        ],
+        pockets: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 4, y: 4, width: 30, depth: 30 } },
+          { path: 'fingerAccess.1', value: { id: 'pocket-1' } },
+        ],
+      },
+      context
+    );
+    expect(corner.content).toMatch(/^pockets fingerAccess\.1: No side of the pocket has room/);
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };
