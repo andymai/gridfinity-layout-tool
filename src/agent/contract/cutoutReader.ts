@@ -87,6 +87,21 @@ const pocket = z
       .describe(
         'The largest radius of the round between the floor and the walls as cut, in mm; left out for a square floor.'
       ),
+    openSides: z
+      .array(
+        z
+          .object({
+            side: z.enum(['front', 'back', 'left', 'right']),
+            widthMm: mm.describe('The width of the opening as cut, in mm.'),
+            tunnel: z.boolean().describe('True when the wall above the pocket stays.'),
+          })
+          .strict()
+      )
+      .max(4)
+      .optional()
+      .describe(
+        'The walls of the bin that the pocket opens through as cut, so a part slides in from the side; left out for a pocket with all its walls.'
+      ),
     finger: z
       .enum(['curved', 'flat'])
       .optional()
@@ -257,6 +272,10 @@ export function formatPocketLine(p: PocketSummary): string {
       : '',
     p.cradle ? 'a cradle, with an arc for a floor' : '',
     p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
+    ...(p.openSides ?? []).map(
+      (o) =>
+        `open through the ${o.side} wall, ${n(o.widthMm)} mm wide${o.tunnel ? ', under the wall top' : ''}`
+    ),
     p.finger ? `finger cut with a ${p.finger} floor` : '',
     p.keepApart === true
       ? 'kept apart from other pockets'

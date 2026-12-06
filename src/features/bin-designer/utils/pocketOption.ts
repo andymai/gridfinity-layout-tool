@@ -17,6 +17,7 @@ import type { CutoutThroughBlock } from '@/shared/utils/cutoutDepth';
 import { CHAMFER_SHAPES, CLEARANCE_SHAPES, LEAN_SHAPES, isCradle, maxEntryChamfer } from '../types';
 import type { BinParams, Cutout } from '../types';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
+import { openSidesPatch } from './pocketOpenSides';
 import { repeatPatch } from './pocketRepeat';
 import { scoopPatch } from './pocketScoop';
 
@@ -98,6 +99,8 @@ export function pocketOptionPatch(
     }
     case 'scoop':
       return scoopPatch(pocket, value, design);
+    case 'openSides':
+      return openSidesPatch(pocket, value, design);
     case 'cradle': {
       if (pocket.shape !== 'rectangle') return err('Only a rectangle is a cradle.');
       if (typeof value !== 'boolean') return err('cradle is true or false.');

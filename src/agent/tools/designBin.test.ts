@@ -1100,6 +1100,83 @@ describe('runDesignBin with pockets', () => {
     expect(flat.data?.floor?.pockets.at(1)).not.toHaveProperty('cradle');
   });
 
+  it('opens the walls of the bin beside a pocket', async () => {
+    const rule = { shape: 'rectangle', x: 0, y: 20, width: 60, depth: 20, cutDepth: 10 };
+    const output = await runDesignBin(
+      {
+        name: 'Ruler',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: { ...rule, openSides: [{ side: 'left', widthMm: 12 }, { side: 'front' }] },
+          },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    expect(output.data?.floor?.pockets.at(0)?.openSides).toEqual([
+      { side: 'front', widthMm: 60, tunnel: false },
+      { side: 'left', widthMm: 12, tunnel: false },
+    ]);
+    expect(output.content).toContain('open through the left wall, 12 mm wide');
+
+    const again = (path: string, value: unknown) =>
+      runDesignBin(
+        { name: 'Ruler', base: output.data?.link, set: [], pockets: [{ path, value }] },
+        context
+      );
+    const held = await again('pocket-1.openSides', [{ side: 'back', tunnel: true }]);
+    expect(held.data?.floor?.pockets.at(0)?.openSides).toEqual([
+      { side: 'back', widthMm: 60, tunnel: true },
+    ]);
+    expect(held.content).toContain('open through the back wall, 60 mm wide, under the wall top');
+    const closed = await again('pocket-1.openSides', null);
+    expect(closed.data?.floor?.pockets.at(0)).not.toHaveProperty('openSides');
+    expect((await designIn(closed.data?.link ?? '')).params.cutouts).not.toHaveProperty(
+      '0.openSides'
+    );
+
+    const ring = await runDesignBin(
+      {
+        name: 'Ring',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: {
+              shape: 'rectangle',
+              x: 70,
+              y: 30,
+              width: 30,
+              depth: 10,
+              repeat: { mode: 'radial', count: 4, radius: 20 },
+              openSides: [{ side: 'front' }],
+            },
+          },
+        ],
+      },
+      context
+    );
+    expect(ring.isError, ring.content.slice(0, 300)).toBe(false);
+    expect(ring.data?.floor?.pockets.map((p) => p.openSides?.at(0)?.widthMm)).toEqual([
+      30, 10, 30, 10,
+    ]);
+
+    const leaning = await runDesignBin(
+      {
+        name: 'Ruler',
+        set: room,
+        pockets: [
+          { path: 'new.1', value: { ...rule, x: 20, leanDeg: 20, openSides: [{ side: 'left' }] } },
+        ],
+      },
+      context
+    );
+    expect(leaning.content).toMatch(/^pockets new\.1: A leaning pocket opens no wall\./);
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };

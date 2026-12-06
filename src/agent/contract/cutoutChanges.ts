@@ -35,6 +35,7 @@ export const CUTOUT_CHANGE_LIMITS = {
   CHAMFER_MM: 5,
   LEAN_DEG: 80,
   FLOOR_MM: 350,
+  OPEN_SIDE_MIN_MM: 1,
   REPEAT_COUNT: 50,
   REPEAT_PITCH_MM: { min: 1, max: 200 },
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
@@ -94,6 +95,7 @@ export const POCKET_OPTIONS = [
   'finger',
   'cradle',
   'scoop',
+  'openSides',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
 
@@ -125,6 +127,20 @@ export const pocketRepeat = z
       })
       .strict(),
   ])
+  .nullable();
+
+/** The walls that one pocket opens through, as the open side chips set them. Null for none. */
+export const pocketOpenSides = z
+  .array(
+    z
+      .object({
+        side: z.enum(['front', 'back', 'left', 'right']),
+        widthMm: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM, CUTOUT_CHANGE_LIMITS.OPEN_SIDE_MIN_MM).optional(),
+        tunnel: z.boolean().optional(),
+      })
+      .strict()
+  )
+  .max(4)
   .nullable();
 
 const scoopMm = mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM);
@@ -168,6 +184,7 @@ const pocketOptions = {
   finger: z.enum(['curved', 'flat']).nullable().optional(),
   cradle: z.boolean().optional(),
   scoop: pocketScoop.optional(),
+  openSides: pocketOpenSides.optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
