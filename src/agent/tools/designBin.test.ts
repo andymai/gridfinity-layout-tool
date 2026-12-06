@@ -474,8 +474,13 @@ describe('runDesignBin', () => {
       const output = await run({ name: 'Tray', base: link });
       const pocket = output.data?.findings.filter((f) => f.code.startsWith('pocket'));
       expect(pocket).toEqual([
-        expect.objectContaining({ code: 'pocketsTooMany', severity: 'warning', count: 401 }),
+        {
+          code: 'pocketsTooMany',
+          severity: 'warning',
+          text: 'Warning: The design has more than 400 pocket copies, the most that the pocket checks run on, so no pocket is checked.',
+        },
       ]);
+      expect(designBinData.strict().safeParse(output.data).success).toBe(true);
     });
 
     it.each([

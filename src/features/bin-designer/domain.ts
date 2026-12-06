@@ -7,6 +7,7 @@ import type { PrintSettings } from '@/shared/printSettings';
 import { prepareDesignChanges } from '@/agent/changes/designChanges';
 import type { PreparedDesign } from '@/agent/changes/designChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
+import { CHECK_LIMITS } from '@/agent/contract';
 import type { CheckFinding } from '@/agent/contract';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
@@ -220,18 +221,15 @@ export function checkBinDesign(
   bedDepthMm: number
 ): CheckFinding[] {
   const params = settings as unknown as BinParams;
-  const copies = pocketCopies(params);
   return [
     ...checkDesignOnBed(params, bedWidthMm, bedDepthMm),
-    ...(copies > POCKET_COPIES_CHECKED
-      ? [{ code: 'pocketsTooMany' as const, severity: 'warning' as const, count: copies }]
+    ...(pocketCopies(params) > CHECK_LIMITS.POCKET_COPIES
+      ? [{ code: 'pocketsTooMany' as const, severity: 'warning' as const }]
       : pocketFindings(params)),
   ];
 }
 
 // A link is input from anyone, and the pair check grows with the square of the copies.
-export const POCKET_COPIES_CHECKED = 400;
-
 /** An upper bound of the copies that the pocket checks place: a group repeats each member. */
 function pocketCopies(params: BinParams): number {
   if (!params.base.solid) return 0;
