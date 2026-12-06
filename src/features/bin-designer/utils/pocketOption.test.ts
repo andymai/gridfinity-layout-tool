@@ -120,6 +120,15 @@ describe('pocketOptionPatch', () => {
     expect(set('rectangle', 'finger', 'curved')).toMatch(/use fingerAccess\.<n> with its id/);
   });
 
+  it('makes a rectangle a cradle, and holds the scoop off a cradle', () => {
+    expect(set('rectangle', 'cradle', true)).toEqual({ cradle: true });
+    expect(set('rectangle', 'cradle', false)).toEqual({ cradle: undefined });
+    expect(set('circle', 'cradle', true)).toBe('Only a rectangle is a cradle.');
+    expect(set('rectangle', 'cradle', 'yes')).toBe('cradle is true or false.');
+    expect(set('rectangle', 'scoop', 2, { cradle: true })).toMatch(/cradle/);
+    expect(set('rectangle', 'scoop', 2)).toEqual({ scoopRadiusW: 2, scoopRadiusD: 2 });
+  });
+
   it('has a rule for each option of the contract', () => {
     for (const field of POCKET_OPTIONS) {
       expect(typeof set('circle', field, undefined)).toBe('string');

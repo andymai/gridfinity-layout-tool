@@ -184,6 +184,37 @@ describe('a repeated pocket', () => {
   });
 });
 
+describe('the scoop in the read', () => {
+  const off = { left: false, right: false, front: false, back: false };
+  const scooped = { scoopRadiusW: 4, scoopRadiusD: 4, scoopEdges: off };
+
+  it('gives no scoop for a loose rectangle whose edge flags are all off', () => {
+    const data = readCutouts(open([pocket('a', scooped), pocket('b', { scoopRadiusW: 4 })]));
+    expect(data.cutouts?.pockets.at(0)).not.toHaveProperty('scoop');
+    expect(data.cutouts?.pockets.at(1)).toMatchObject({ scoop: 4 });
+  });
+
+  it('keeps the radius of a group member, whose shared edges the builder rounds', () => {
+    const data = readCutouts(
+      open([
+        pocket('a', { ...scooped, groupId: 'g', groupOp: 'union' }),
+        pocket('b', { ...scooped, groupId: 'g', groupOp: 'union', x: 20 }),
+      ])
+    );
+    expect(data.cutouts?.pockets).toMatchObject([{ scoop: 4 }, { scoop: 4 }]);
+  });
+
+  it('gives no scoop for the one shape of a group that cuts, with its flags off', () => {
+    const data = readCutouts(
+      open([
+        pocket('a', { ...scooped, groupId: 'g', groupOp: 'union' }),
+        pocket('b', { ...scooped, groupId: 'g', groupOp: 'union', hidden: true }),
+      ])
+    );
+    expect(data.cutouts?.pockets.find((p) => p.id === 'a')).not.toHaveProperty('scoop');
+  });
+});
+
 describe('grouped pockets', () => {
   it("marks a subtract group's front shape as an island it carves, not a pocket", () => {
     const data = readCutouts(

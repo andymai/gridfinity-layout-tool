@@ -18,12 +18,14 @@ import { CHAMFER_SHAPES, CLEARANCE_SHAPES, LEAN_SHAPES, isCradle, maxEntryChamfe
 import type { BinParams, Cutout } from '../types';
 import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { repeatPatch } from './pocketRepeat';
+import { scoopPatch } from './pocketScoop';
 
 const CRADLE_INERT: ReadonlySet<PocketOption> = new Set([
   'cornerRadius',
   'chamferWidth',
   'entryProfile',
   'leanDeg',
+  'scoop',
 ]);
 
 const round = (value: number): number => Math.round(value * 100) / 100;
@@ -93,6 +95,13 @@ export function pocketOptionPatch(
       return isLength(value) && value <= max
         ? ok({ chamferWidth: value })
         : err(`chamferWidth is in mm, from 0 to ${round(max)} at this cut depth.`);
+    }
+    case 'scoop':
+      return scoopPatch(pocket, value, design);
+    case 'cradle': {
+      if (pocket.shape !== 'rectangle') return err('Only a rectangle is a cradle.');
+      if (typeof value !== 'boolean') return err('cradle is true or false.');
+      return ok({ cradle: value ? true : undefined });
     }
     case 'finger': {
       if (!FINGER_SHAPES.includes(pocket.shape)) {
