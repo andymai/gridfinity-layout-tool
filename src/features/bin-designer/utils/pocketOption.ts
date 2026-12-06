@@ -131,10 +131,11 @@ export function pocketOptionPatch(
         pocket,
         value,
         binBoard(design),
-        design.cutouts.reduce(
-          (sum, c) => sum + (c.id === pocket.id ? 0 : c.array ? arrayInstanceCount(c.array) : 1),
-          0
-        )
+        // A hidden pocket cuts nothing, and the checks place none of its copies.
+        design.cutouts.reduce((sum, c) => {
+          if (c.id === pocket.id || c.hidden === true) return sum;
+          return sum + (c.array ? arrayInstanceCount(c.array) : 1);
+        }, 0)
       );
     case 'leanDeg': {
       if (!LEAN_SHAPES.includes(pocket.shape))
