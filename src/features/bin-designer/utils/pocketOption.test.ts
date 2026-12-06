@@ -32,6 +32,7 @@ describe('pocketOptionPatch', () => {
     expect(set('trapezoid', 'cornerRadius', 2)).toEqual({ cornerRadius: 2 });
     expect(set('slot', 'keepApart', true)).toEqual({ keepApart: true });
     expect(set('slot', 'keepApart', null)).toEqual({ keepApart: undefined });
+    expect(set('rectangle', 'keepApart', false, { cradle: true })).toEqual({ keepApart: false });
   });
 
   it.each<[CutoutShape, PocketOption, unknown, RegExp, Partial<Cutout>?]>([
@@ -48,6 +49,9 @@ describe('pocketOptionPatch', () => {
     ['rectangle', 'cornerRadius', 10.5, /cornerRadius is in mm, from 0 to 10 for this pocket/],
     ['circle', 'cornerRadius', 1, /Only a rectangle or a trapezoid/],
     ['text', 'keepApart', true, /has no spacing/],
+    ['rectangle', 'cornerRadius', 2, /A cradle takes no cornerRadius/, { cradle: true }],
+    ['rectangle', 'chamferWidth', 1, /A cradle takes no chamferWidth/, { cradle: true }],
+    ['rectangle', 'entryProfile', 'round', /A cradle takes no entryProfile/, { cradle: true }],
     ['slot', 'keepApart', 'yes', /keepApart is true, false, or null/],
   ])('refuses %s %s = %j', (shape, field, value, reason, extra) => {
     expect(set(shape, field, value, extra)).toMatch(reason);

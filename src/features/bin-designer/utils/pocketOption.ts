@@ -3,7 +3,7 @@ import type { PocketOption } from '@/agent/contract';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
-import { CHAMFER_SHAPES, CLEARANCE_SHAPES, maxEntryChamfer } from '../types';
+import { CHAMFER_SHAPES, CLEARANCE_SHAPES, isCradle, maxEntryChamfer } from '../types';
 import type { Cutout } from '../types';
 
 const round = (value: number): number => Math.round(value * 100) / 100;
@@ -11,15 +11,15 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 const isLength = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0;
 
-/**
- * The update that the control of one pocket option writes, or why the editor
- * shows no such control for the pocket or holds the value out of its range.
- */
 export function pocketOptionPatch(
   pocket: Cutout,
   field: PocketOption,
   value: unknown
 ): Result<Partial<Cutout>, string> {
+  // A cradle keeps these fields stored and inert, and the editor hides their controls.
+  if (isCradle(pocket) && field !== 'clearance' && field !== 'keepApart') {
+    return err(`A cradle takes no ${field}: its floor is an arc, with plain edges.`);
+  }
   switch (field) {
     case 'clearance': {
       if (!CLEARANCE_SHAPES.includes(pocket.shape)) {

@@ -311,6 +311,30 @@ describe('cut facts in the read', () => {
     expect(data.cutouts?.pockets[0]).toMatchObject({ cutDepth: 80, splitDepth: null });
   });
 
+  it('gives the edge and the corners as the builder cuts them', () => {
+    const data = readCutouts(
+      open([
+        pocket('c1', {
+          cutDepth: 10,
+          chamferWidth: 4,
+          cornerRadius: 40,
+          split: { a: { x: 0, y: -10 }, b: { x: 0, y: 10 }, cutDepth: 2 },
+        }),
+        pocket('c2', { cutDepth: 10, chamferWidth: 4, cornerRadius: 3, cradle: true }),
+        pocket('c3', { cutDepth: 10, chamferWidth: 4, entryProfile: 'round', keepApart: false }),
+      ])
+    );
+    const [split, cradle, round] = data.cutouts?.pockets ?? [];
+    expect(split).toMatchObject({ splitDepth: 2, chamferWidth: 1.8, entryProfile: 'chamfer' });
+    expect(split.cornerRadius).toBe(Math.min(split.width, split.depth) / 2);
+    expect(cradle).not.toHaveProperty('chamferWidth');
+    expect(cradle).not.toHaveProperty('cornerRadius');
+    expect(round).toMatchObject({ chamferWidth: 4, entryProfile: 'round', keepApart: false });
+    expect(formatReadMyCutouts(data)).toContain(
+      'top edge rounded 4 mm, free to meet other pockets'
+    );
+  });
+
   it('names the fill depth, a split depth, the fit clearance and how an exclude group cuts', () => {
     const text = formatReadMyCutouts(
       readCutouts(

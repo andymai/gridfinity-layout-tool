@@ -21,7 +21,6 @@ export interface NewPocketRules {
   newId(): string;
 }
 
-/** The design with each option that the new pocket names, set as its control sets it. */
 function withOptions(
   params: Settings,
   id: string,

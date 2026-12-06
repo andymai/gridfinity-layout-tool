@@ -2,12 +2,7 @@ import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutRead
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import {
-  CHAMFER_SHAPES,
-  binDimensions,
-  maxEntryChamfer,
-  resolveCutoutLeanDeg,
-} from '@/shared/types/bin';
+import { binDimensions, isCradle, resolveCutoutLeanDeg } from '@/shared/types/bin';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -20,19 +15,19 @@ import {
 } from '@/shared/utils/cutoutCutPlan';
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
-import { clearedProfile, cutoutEntryProfile } from '@/shared/utils/cutoutFit';
+import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 
+// The builder sizes the edge of a split pocket by its shallow side, and gives a cradle
+// plain edges and square ends.
 function optionsOf(
   c: Cutout,
-  deep: number
+  shallow: number
 ): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart'> {
-  const radius = bounded(cutRadius(c), 0, 10_000);
-  const chamfer = CHAMFER_SHAPES.includes(c.shape)
-    ? bounded(Math.min(c.chamferWidth ?? 0, maxEntryChamfer(deep)), 0, 10_000)
-    : 0;
+  const radius = isCradle(c) ? 0 : bounded(cutRadius(c), 0, 10_000);
+  const chamfer = bounded(entryChamferWidth({ ...c, cutDepth: shallow }), 0, 10_000);
   return {
     ...(radius > 0 ? { cornerRadius: radius } : {}),
     ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
@@ -129,7 +124,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     depthMode: facts.through ? 'through' : mode === 'floor' ? 'floor' : 'fixed',
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
     // Left out at the defaults: each field costs bytes on every pocket of a long list.
-    ...optionsOf(copy, deep),
+    ...optionsOf(copy, shallow),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
