@@ -13,6 +13,8 @@ import type { McpAccount } from './accountSource.js';
 import { syncStore } from './accountStore.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
 import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWriteTools.js';
+import { redisProposals } from './proposalStore.js';
+import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
@@ -27,6 +29,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...MCP_TOOL_NAMES,
   ...ACCOUNT_READ_TOOL_NAMES,
   ...ACCOUNT_WRITE_TOOL_NAMES,
+  ...ACCOUNT_PROPOSAL_TOOL_NAMES,
 ]);
 
 function serverFor(account: McpAccount | null): McpServer {
@@ -39,6 +42,7 @@ function serverFor(account: McpAccount | null): McpServer {
   if (account) {
     registerAccountTools(server, account, syncSource);
     registerAccountWriteTools(server, account, syncStore, appOrigin());
+    registerProposalTools(server, account, syncSource, redisProposals);
   }
   return server;
 }

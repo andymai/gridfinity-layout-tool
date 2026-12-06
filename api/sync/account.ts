@@ -25,6 +25,7 @@ import {
   userMeshesKey,
   userMeshUsageKey,
   userProfileKey,
+  userProposalsKey,
   userSessionsKey,
   userTombstoneSweptAtKey,
 } from '../lib/redisKeys.js';
@@ -277,6 +278,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       userTombstoneSweptAtKey(userId),
       userMeshesKey(userId),
       userMeshUsageKey(userId),
+      userProposalsKey(userId),
       communityLikedKey(userId),
       communityPublishedKey(userId),
       communityReportedKey(userId),

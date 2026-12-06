@@ -1,0 +1,55 @@
+import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
+import type { ChangeSet } from '@/core/cqrs/changeSet';
+import { err, isErr, ok } from '@/core/result';
+import type { Result } from '@/core/result';
+import type { McpProposeChangesInput } from '../contract/proposals';
+import { asLoaded, record, workable } from './storedLayouts';
+import type { StoredLayout } from './storedLayouts';
+
+export interface LayoutProposal {
+  readonly name: string;
+  readonly changeSet: ChangeSet;
+  readonly bins: number;
+}
+
+/**
+ * The change set for a saved layout, run with the same checks as an edit in
+ * the app. The app runs it again on the layout as the maker has it then.
+ */
+export function prepareLayoutProposal(
+  stored: StoredLayout | null,
+  input: McpProposeChangesInput
+): Result<LayoutProposal, string> {
+  const raw = record(stored?.layout);
+  if (stored === null || raw === null) {
+    return err('The account has no layout with this id. list_my_layouts gives the ids.');
+  }
+  if (!workable(raw)) {
+    return err('This layout is outside the limits that these tools work with.');
+  }
+  try {
+    const layout = asLoaded(raw);
+    const changeSet: ChangeSet = {
+      v: 1,
+      layoutId: stored.id,
+      baseRev: layoutRevision(layout),
+      summary: input.summary,
+      ops: input.ops,
+    };
+    const simulated = simulateChangeSet(layout, changeSet);
+    if (isErr(simulated)) {
+      const { opIndex, op, reason } = simulated.error;
+      const where = op === null ? 'the changes' : `change ${opIndex + 1} (${op})`;
+      return err(
+        `The app refuses ${where}: ${JSON.stringify(reason.slice(0, 400))}. Nothing was sent. Read the layout with read_my_layout, fix the changes and call propose_changes again.`
+      );
+    }
+    return ok({
+      name: layout.name.slice(0, 200),
+      changeSet,
+      bins: simulated.value.layout.bins.length,
+    });
+  } catch {
+    return err('The app could not run the changes on this layout. Nothing was sent.');
+  }
+}

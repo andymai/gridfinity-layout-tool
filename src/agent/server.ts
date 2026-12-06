@@ -148,6 +148,18 @@ export { runDesignBins } from './tools/designBins';
 export type { DesignBinsOutput } from './tools/designBins';
 export type { DesignBinData, DesignBinInput } from './contract/designBin';
 export { runDesignBin } from './tools/designBin';
+export {
+  PROPOSAL_LIMITS,
+  describeProposal,
+  formatProposals,
+  listProposalsInput,
+  mcpProposeChangesInput,
+  proposalsData,
+  proposedChangesData,
+  storedProposal,
+} from './contract/proposals';
+export type { StoredProposal } from './contract/proposals';
+export { prepareLayoutProposal } from './changes/layoutProposal';
 export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSetup';
 export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';
 export { runBaseplateSetup } from './tools/baseplateSetup';
