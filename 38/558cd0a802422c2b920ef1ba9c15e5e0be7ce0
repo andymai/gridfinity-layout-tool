@@ -1,0 +1,21 @@
+src/shared/scanReview/useServerTraceWake.ts
+  s_bc85724adbd064::t_7e5f60d01bbd44 25-26
+src/shared/scanReview/useServerTraceWake.test.tsx
+  s_bc85724adbd064::t_7e5f60d01bbd44 55,58,64,68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "38558cd0a802422c2b920ef1ba9c15e5e0be7ce0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
