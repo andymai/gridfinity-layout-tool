@@ -1,3 +1,4 @@
+import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import { describe, expect, it } from 'vitest';
 import { err, ok } from '@/core/result';
 import { formatProposeCutoutChanges, proposeCutoutChangesData } from '@/agent/contract';
@@ -314,6 +315,65 @@ describe('prepareCutoutChanges', () => {
     expect(run([{ path: 'new.1', value: { ...pocket, taper: 0.4 } }])).toMatchObject({
       kind: 'refused',
       data: { path: 'new.1', reason: 'Only a trapezoid takes a taper.' },
+    });
+  });
+
+  it('sets the sides of a polygon as the Sides field does, which no other pocket takes', () => {
+    const nut = { id: 'n1', shape: 'polygon', x: 20, y: 5, width: 11.547, depth: 10, sides: 6 };
+    const withNut = { cutouts: [...list(open), { ...nut, rotation: 0, cutDepth: 5 }] };
+    const four = run([{ path: 'n1.sides', value: 4 }], withNut);
+    if (four.kind !== 'preview') throw new Error(JSON.stringify(four));
+    const made = list(four.params).find((p) => p.id === 'n1') as unknown as typeof nut;
+    const box = polygonBoxFromAcrossFlats(4, 10);
+    expect(made).toMatchObject({ sides: 4, depth: 10, y: 5 });
+    expect(made.width).toBeCloseTo(box.width, 6);
+    expect(made.x + made.width / 2).toBeCloseTo(20 + 11.547 / 2, 6);
+
+    expect(run([{ path: 'n1.sides', value: 'six' }], withNut)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: 'sides takes a number.' },
+    });
+    for (const value of [2, 13, 4.5]) {
+      expect(run([{ path: 'n1.sides', value }], withNut)).toMatchObject({
+        kind: 'refused',
+        data: { path: 'n1.sides', reason: 'sides is a whole number, from 3 to 12.' },
+      });
+    }
+    expect(run([{ path: 'p1.sides', value: 5 }])).toMatchObject({
+      kind: 'refused',
+      data: { path: 'p1.sides', reason: 'Only a polygon takes sides.' },
+    });
+    const atWall = { cutouts: [{ ...nut, x: 0, width: 10, sides: 4, rotation: 0, cutDepth: 5 }] };
+    expect(run([{ path: 'n1.sides', value: 6 }], atWall)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: expect.stringContaining('0.77 mm past the floor') },
+    });
+    const square = { ...nut, x: 20, y: 9, width: 30, depth: 30, sides: 4, cutDepth: 5 };
+    const turned = { cutouts: [{ ...square, rotation: 90 }] };
+    expect(run([{ path: 'n1.sides', value: 6 }], turned)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: expect.stringContaining('1.32 mm past the floor') },
+    });
+    expect(
+      run([{ path: 'n1.sides', value: 6 }], { cutouts: [{ ...square, rotation: 0 }] })
+    ).toMatchObject({
+      kind: 'preview',
+    });
+    const array = {
+      mode: 'grid',
+      cols: 2,
+      rows: 1,
+      pitchX: 65,
+      pitchY: 20,
+      count: 2,
+      radius: 10,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const row = { cutouts: [{ ...square, x: 5, y: 5, width: 10, depth: 10, rotation: 0, array }] };
+    expect(run([{ path: 'n1.sides', value: 6 }], row)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: expect.stringContaining('0.77 mm past the floor') },
     });
   });
 

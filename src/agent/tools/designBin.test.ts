@@ -1216,6 +1216,36 @@ describe('runDesignBin with pockets', () => {
     expect(whole.data?.floor?.pockets.at(0)).toMatchObject({ cutDepth: 12, splitDepth: null });
   });
 
+  it('changes the count of sides of a polygon on the floor', async () => {
+    const nut = { shape: 'polygon', x: 20, y: 20, width: 11.547, depth: 10, sides: 6 };
+    const output = await runDesignBin(
+      designBinInput.parse({
+        name: 'Nuts',
+        set: room,
+        pockets: [{ path: 'new.1', value: nut }],
+      }),
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    expect(output.data?.floor?.pockets.at(0)).toMatchObject({ shape: 'polygon', sides: 6 });
+    expect(output.content).toContain('polygon of 6 sides');
+
+    const eight = await runDesignBin(
+      designBinInput.parse({
+        name: 'Nuts',
+        base: output.data?.link,
+        set: [],
+        pockets: [{ path: 'pocket-1.sides', value: 8 }],
+      }),
+      context
+    );
+    expect(eight.isError, eight.content.slice(0, 300)).toBe(false);
+    const made = eight.data?.floor?.pockets.at(0);
+    expect(made).toMatchObject({ sides: 8, depth: 10, y: 20 });
+    expect((made?.x ?? 0) + (made?.width ?? 0) / 2).toBeCloseTo(20 + 11.547 / 2, 2);
+    expect(made?.width).not.toBeCloseTo(11.547, 2);
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };

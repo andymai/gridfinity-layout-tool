@@ -2,7 +2,12 @@ import { CUTOUT_READER_LIMITS, POCKET_SHAPES } from '@/agent/contract/cutoutRead
 import type { PocketSummary, ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
 import { DESIGN_READER_LIMITS } from '@/agent/contract/designReader';
 import type { BinParams, Cutout } from '@/shared/types/bin';
-import { binDimensions, isCradle, resolveCutoutLeanDeg } from '@/shared/types/bin';
+import {
+  DEFAULT_POLYGON_SIDES,
+  binDimensions,
+  isCradle,
+  resolveCutoutLeanDeg,
+} from '@/shared/types/bin';
 import { visibleMeshImprintCutouts } from '@/shared/generation/meshAsset';
 import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
@@ -147,6 +152,9 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     ...floorOf(copy, deep, facts),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
+    ...(copy.shape === 'polygon'
+      ? { sides: bounded(Math.round(copy.sides ?? DEFAULT_POLYGON_SIDES), 3, 12) }
+      : {}),
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',
     group: typeof copy.groupId === 'string' ? copy.groupId.slice(0, 64) : null,
     uncut: uncutOf(copy, facts),
