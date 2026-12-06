@@ -9,6 +9,7 @@ import { PLAN_LINK_MAX_CHARS, planLinkUrl } from '@/shared/plan/planLink';
 import type { PlanInput } from '@/shared/plan/planInput';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
+import { resolveRestingStack } from '@/shared/utils/restingStack';
 import { getSplitPositions } from '@/shared/utils/splitPositions';
 import type { PlanView } from '../contract/planLayout';
 import type { PlanLayoutData } from '../contract/results';
@@ -16,6 +17,7 @@ import type { PlanLayoutOutput, ToolContext } from '../contract/tool';
 
 const REASONS: Readonly<Record<StashReason, string>> = {
   'too-tall': 'taller than the drawer',
+  'stack-too-tall': 'its stack would be higher than the drawer',
   'no-room': 'no room left on its layer',
   'no-support': 'no spot where bins on the layer below hold it fully and evenly',
 };
@@ -169,6 +171,16 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
   lines.push(
     `Free on layer 1: ${units(totalCells - usedCells)} of ${units(totalCells)} grid cells${free.width > 0 ? `; the largest free area is ${units(free.width)} x ${units(free.depth)} units` : ''}.`
   );
+  const stack = {
+    tallest: round(resolveRestingStack(layout.bins, layout.layers).tallest),
+    drawer: layout.drawer.height,
+    drawerHeightGiven: input.grid?.height !== undefined || input.drawer?.height !== undefined,
+  };
+  if (placed.length > 0) {
+    lines.push(
+      `The tallest stack is ${stack.tallest} of ${stack.drawer} height units${stack.drawerHeightGiven ? '' : '. The call gives no drawer height, so the plan uses the default. Give the height to check the stacks against the drawer'}.`
+    );
+  }
   if (stashed.length > 0) {
     lines.push(
       `In the stash, not placed: ${stashed.map((bin) => `${bin.label} (${REASONS[bin.reason]})`).join('; ')}.`
@@ -241,6 +253,7 @@ export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayou
         blocks: split.blocks,
       })),
       largestFirst: built.value.arrangement === 'largest-first',
+      stack,
       bedMm,
       printInPieces,
       link: plan.link,

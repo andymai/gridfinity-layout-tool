@@ -138,16 +138,23 @@ describe('zones across generated plans', () => {
         expect(uneven.has(bin.id), bin.label).toBe(false);
         expect(stack.bins.get(bin.id)?.stackTop).toBeLessThanOrEqual(layout.drawer.height);
       }
-      // A bin above layer 1 is "no-room" only when no spot takes it, support aside.
+      // Support aside: "no-support" has a spot, "stack-too-tall" has one only in a
+      // drawer with no top, and "no-room" has none.
       const staged = layout.bins.filter((bin) => bin.layerId === STAGING_ID);
       for (const [i, entry] of stashed.entries()) {
         if (entry.layer === 1 || entry.reason === 'too-tall') continue;
         const { width, depth, height } = staged[i];
         const on = layout.layers[entry.layer - 1].id;
-        const spot = findFirstFit(layout, on, width, depth, heightUnits(height), {
-          step: half ? 0.5 : 1,
-        });
-        expect(spot === null, `${entry.label}: ${entry.reason}`).toBe(entry.reason === 'no-room');
+        const spotIn = (drawer: typeof layout) =>
+          findFirstFit(drawer, on, width, depth, heightUnits(height), { step: half ? 0.5 : 1 });
+        const open = { ...layout.drawer, height: heightUnits(Number.MAX_SAFE_INTEGER) };
+        const expected =
+          spotIn(layout) !== null
+            ? 'no-support'
+            : spotIn({ ...layout, drawer: open }) !== null
+              ? 'stack-too-tall'
+              : 'no-room';
+        expect(entry.reason, entry.label).toBe(expected);
       }
     }
   });

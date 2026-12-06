@@ -33,7 +33,7 @@ const USE_RANK = { everyday: 0, occasional: 2 } as const;
  */
 export const PLAN_WORK_BUDGET = 40_000_000;
 
-export type StashReason = 'too-tall' | 'no-room' | 'no-support';
+export type StashReason = 'too-tall' | 'stack-too-tall' | 'no-room' | 'no-support';
 
 /**
  * `zones` gives each category one block of rows, never puts an occasional bin
@@ -257,10 +257,13 @@ export function placePlanBins(
     if (unit.bin.height > layout.drawer.height) return 'too-tall';
     const on = layout.layers[unit.layer - 1].id;
     const { width, depth, height } = unit.bin;
-    return unit.layer > 1 &&
-      findFirstFit(layout, on, width, depth, heightUnits(height), { step, prefilter }) !== null
-      ? 'no-support'
-      : 'no-room';
+    const fits = (d: Layout, f = prefilter): boolean =>
+      findFirstFit(d, on, width, depth, heightUnits(height), { step, prefilter: f }) !== null;
+    if (unit.layer === 1) return 'no-room';
+    if (fits(layout)) return 'no-support';
+    // The prefilter holds the real drawer height, so the open drawer goes without it.
+    const open = { ...layout.drawer, height: heightUnits(Number.MAX_SAFE_INTEGER) };
+    return fits({ ...layout, drawer: open }, () => true) ? 'stack-too-tall' : 'no-room';
   };
   const planned = (unit: Unit, rect: FitRect): PlannedBin => ({
     label: unit.bin.label,
