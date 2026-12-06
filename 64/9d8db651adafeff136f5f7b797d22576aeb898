@@ -1,0 +1,21 @@
+src/agent/changes/storedLayouts.ts
+  s_bc85724adbd064::t_715bbc8646322b 1,46-87,106
+src/agent/changes/storedLayouts.test.ts
+  s_bc85724adbd064::t_715bbc8646322b 85-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "649d8db651adafeff136f5f7b797d22576aeb898",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
