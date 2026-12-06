@@ -50,6 +50,25 @@ describe('prepareDesignProposal', () => {
     expect(both.value.pockets).toEqual(pockets);
   });
 
+  it('refuses pocket changes that leave each pocket as it is', async () => {
+    const stored = await saved({
+      name: 'Tray',
+      set: [{ path: 'style', value: 'solid' }],
+      pockets: [{ path: 'new.1', value: POCKET }],
+    });
+    const same = prepareDesignProposal(
+      stored,
+      input({ pockets: [{ path: 'pocket-1.x', value: 5 }] })
+    );
+    expect(same).toMatchObject({ ok: false });
+    if (!isOk(same)) expect(same.error).toContain('already');
+    const moved = prepareDesignProposal(
+      stored,
+      input({ pockets: [{ path: 'pocket-1.x', value: 8 }] })
+    );
+    expect(isOk(moved)).toBe(true);
+  });
+
   it('refuses a value that the designer cannot make, with the setting', async () => {
     const stored = await saved({ name: 'Screw bin', set: [{ path: 'width', value: 3 }] });
     const prepared = prepareDesignProposal(

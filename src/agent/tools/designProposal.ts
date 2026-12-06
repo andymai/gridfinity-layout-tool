@@ -7,6 +7,7 @@ import {
   loadBinDesign,
   prepareBinDesign,
 } from '@/features/bin-designer/domain';
+import { sameSettings } from '../changes/settingsPatch';
 import { unwrap } from '../changes/storedDesigns';
 import type { StoredDesign } from '../changes/storedDesigns';
 import { CHECK_LIMITS, formatCheckFinding } from '../contract/checks';
@@ -76,9 +77,6 @@ export function prepareDesignProposal(
           ? 'No setting moves: each one has that value.'
           : `Settings that move: ${prepared.changes.map((c) => `${c.path} from ${shown(c.from)} to ${shown(c.to)}`).join('; ')}.`
       );
-      if (prepared.changes.length === 0 && pockets.length === 0) {
-        return err(`The design has each of these values already. ${AGAIN}`);
-      }
     }
     if (pockets.length > 0) {
       const changed = changePockets(settings, pockets);
@@ -86,6 +84,9 @@ export function prepareDesignProposal(
       const { params, added, changed: edited, removed } = changed.value;
       settings = params;
       lines.push(`Pockets: ${added} added, ${edited} changed and ${removed} removed.`);
+    }
+    if (sameSettings(settings, base)) {
+      return err(`The design has each of these values already. ${AGAIN}`);
     }
     const bed = CONSTRAINTS.PRINT_BED_MM_DEFAULT;
     const findings = checkBinDesign(settings, bed, bed).slice(0, CHECK_LIMITS.FINDINGS);
