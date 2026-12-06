@@ -24,6 +24,7 @@
  *   users:{uid}:index:{kind}        → HASH of a user's synced layouts/designs
  *   users:{uid}:indexUpdatedAt      → ms timestamp for If-Modified-Since on /api/sync/manifest
  *   users:{uid}:meshes              → HASH of mesh file hash → JSON {sizeBytes,url} the account holds
+ *   users:{uid}:proposals           → HASH of proposal id → JSON record of a change that an assistant proposed, 30-day TTL
  *   users:{uid}:meshUsage           → HASH {bytes,count}: running totals of users:{uid}:meshes
  *   mesh:holders:{hash}             → SET of holder ids referencing a stored mesh file (refcount via SCARD)
  *   supporters:donors               → HASH of donorId → JSON {n,t,m} record (legacy: bare name)
@@ -152,6 +153,11 @@ export function oauthRequestKey(hash: string): string {
 /** Stops a grant that a replay ended from coming into being after the replay. */
 export function oauthDeadGrantKey(grantId: string): string {
   return `oauth:dead:${grantId}`;
+}
+
+/** An account's proposals from assistants: proposal id to its JSON record. */
+export function userProposalsKey(userId: string): string {
+  return `users:${userId}:proposals`;
 }
 
 /** A sorted set of an account's grant ids, by the time of each grant. */

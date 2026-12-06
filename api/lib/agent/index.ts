@@ -2,6 +2,15 @@
 // because api/ cannot resolve the app's `@/` imports. Vitest aliases the
 // generated file to the source.
 export {
+  PROPOSAL_LIMITS,
+  describeProposal,
+  formatProposals,
+  listProposalsInput,
+  mcpProposeChangesInput,
+  prepareLayoutProposal,
+  proposalsData,
+  proposedChangesData,
+  storedProposal,
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   CHANGES_DECLINED,
@@ -109,6 +118,7 @@ export {
   baseplateSetupInput,
 } from './_generated/server.js';
 export type {
+  StoredProposal,
   AskCommand,
   CheckCommand,
   CheckFinding,

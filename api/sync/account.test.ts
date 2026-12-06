@@ -352,6 +352,21 @@ describe('DELETE /api/sync/account', () => {
     expect(cookies.some((c) => c.includes('Max-Age=0'))).toBe(true);
   });
 
+  it('removes the proposals that assistants sent', async () => {
+    setHash('users:user-1:proposals', { p1: '{}' });
+    setHash('users:user-2:proposals', { p2: '{}' });
+    setSet('users:user-1:sessions', ['tok-a']);
+    redisStore.set('session:tok-a', 'a');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisHashes.has('users:user-1:proposals')).toBe(false);
+    expect(redisHashes.has('users:user-2:proposals')).toBe(true);
+  });
+
   it('leaves every mesh holder set but keeps the shared files', async () => {
     const mine = 'a'.repeat(64);
     const shared = 'b'.repeat(64);
