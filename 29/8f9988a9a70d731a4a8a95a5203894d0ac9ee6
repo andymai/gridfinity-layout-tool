@@ -1,0 +1,40 @@
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_f1984fb4e71bc3 129
+src/agent/contract/results.ts
+  s_bc85724adbd064::t_f1984fb4e71bc3 116-124
+src/shared/plan/buildPlanLayout.ts
+  s_bc85724adbd064::t_8bc24a699b2ce5 262
+  s_bc85724adbd064::t_81f3c8d80210cc 264,266
+  s_bc85724adbd064::t_d7c76753d59d3d 260-261
+  s_bc85724adbd064::t_f1984fb4e71bc3 36,263,265
+src/agent/tools/planLayout.test.ts
+  s_bc85724adbd064::t_d7c76753d59d3d 74-77
+  s_bc85724adbd064::t_ab938bf8ab1f44 29-73,78-86,89-98
+  s_bc85724adbd064::t_81f3c8d80210cc 87-88
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_f1984fb4e71bc3 102
+src/shared/plan/zonePack.test.ts
+  s_bc85724adbd064::t_cef9bbf57c5f26 141-142,148-157
+src/shared/plan/buildPlanLayout.test.ts
+  s_bc85724adbd064::t_cef9bbf57c5f26 293
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_f1984fb4e71bc3 12,20,174-183,256
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_1226e1fc64bfed 640-663,699
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "298f9988a9a70d731a4a8a95a5203894d0ac9ee6",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
