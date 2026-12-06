@@ -77,7 +77,7 @@ function fakeSource(down = false): { source: AccountSource; calls: Calls } {
 
 async function connect(scopes: string[], source: AccountSource): Promise<Client> {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
-  registerAccountTools(server, { userId: 'u1', scopes }, source);
+  registerAccountTools(server, { userId: 'u1', scopes, client: 'Desk Helper' }, source);
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'test', version: '1' });

@@ -1,0 +1,233 @@
+/**
+ * apply_changes from the tool call to the stores, against a real Redis: the
+ * index, the lock of a write and the kept copy are Redis data, and a fake
+ * runs none of their scripts. Only the blob store is in memory.
+ *
+ * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
+ */
+
+import { Client } from '@modelcontextprotocol/client';
+import { InMemoryTransport } from '@modelcontextprotocol/server';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Redis } from 'ioredis';
+
+const holder = vi.hoisted(() => ({
+  redis: null as unknown,
+  blobs: new Map<string, unknown>(),
+  /** Runs one time, between the kept copy and the write. */
+  beforeWrite: null as (() => Promise<void>) | null,
+}));
+
+vi.mock('../rateLimit.js', () => ({
+  getRedis: () => holder.redis,
+  checkRateLimit: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
+}));
+vi.mock('../blobStore.js', () => ({
+  getJson: (path: string) => Promise.resolve(holder.blobs.get(path) ?? null),
+  putJson: (path: string, value: unknown) => {
+    holder.blobs.set(path, structuredClone(value));
+    return Promise.resolve({});
+  },
+}));
+vi.mock('../serverEvents.js', () => ({
+  recordSyncCommit: () => undefined,
+  withRequestMetrics: (_route: string, handler: unknown) => handler,
+}));
+
+import { userAssistantWriteLockKey, userProfileKey } from '../redisKeys.js';
+import { getEntry, upsertEntry } from '../userIndex.js';
+import { syncSource } from './accountSource.js';
+import { accountStore } from './accountStore.js';
+import { registerEditTools } from './editTools.js';
+import { createMcpServer } from './server.js';
+import { redisVersions } from './versionStore.js';
+import type { VersionStore } from './versionStore.js';
+
+const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
+
+if (!REDIS_TEST_URL && process.env.CI) {
+  throw new Error('REDIS_TEST_URL must be set in CI: the integration project cannot be skipped');
+}
+
+const ID = 'aaaaaaaaaaaa';
+const PATH = `users/u1/layouts/${ID}.json`;
+const AT = Date.UTC(2026, 10, 3);
+const LAYOUT = {
+  version: '1.0',
+  name: 'Bench drawer',
+  folderId: 'folder_1_abc',
+  drawer: { width: 4, depth: 3, height: 6 },
+  gridUnitMm: 42,
+  heightUnitMm: 7,
+  printBedSize: 256,
+  layers: [{ id: 'layer-1', name: 'Layer 1', height: 3 }],
+  categories: [{ id: 'cat-1', name: 'Coral', color: '#ff0000' }],
+  bins: [
+    {
+      id: 'b1',
+      layerId: 'layer-1',
+      x: 0,
+      y: 0,
+      width: 2,
+      depth: 1,
+      height: 3,
+      label: 'Screws',
+      category: 'cat-1',
+      notes: '',
+    },
+  ],
+};
+const ENVELOPE = { layout: LAYOUT, modifiedAt: AT, schemaVersion: 3 };
+
+const addBin = (x: number, label: string) => ({
+  op: 'addBin',
+  ref: label.toLowerCase(),
+  layer: { id: 'layer-1' },
+  x,
+  y: 0,
+  width: 1,
+  depth: 1,
+  height: 3,
+  label,
+});
+const changes = (x: number, label: string) => ({
+  layoutId: ID,
+  summary: `Add a bin for ${label}`,
+  ops: [addBin(x, label)],
+});
+
+// The real version store, with a pause after the copy for a test to write in.
+const versions: VersionStore = {
+  ...redisVersions,
+  keep: async (...args) => {
+    const kept = await redisVersions.keep(...args);
+    const pause = holder.beforeWrite;
+    holder.beforeWrite = null;
+    await pause?.();
+    return kept;
+  },
+};
+
+async function connect(): Promise<Client> {
+  const server = createMcpServer('https://example.test', 'test', undefined, true);
+  registerEditTools(
+    server,
+    { userId: 'u1', scopes: ['library:edit'], client: 'Desk Helper' },
+    syncSource,
+    accountStore(versions)
+  );
+  const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
+  await server.connect(serverSide);
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(clientSide);
+  return client;
+}
+
+interface StoredEnvelope {
+  layout: { name: string; folderId?: string; bins: { label: string; x: number }[] };
+  modifiedAt: number;
+  schemaVersion: number;
+}
+const storedNow = (): StoredEnvelope => holder.blobs.get(PATH) as StoredEnvelope;
+const labels = (): string[] => storedNow().layout.bins.map((bin) => bin.label);
+
+describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
+  let redis: Redis;
+
+  beforeAll(() => {
+    redis = new Redis(REDIS_TEST_URL as string);
+    holder.redis = redis;
+  });
+
+  afterAll(async () => {
+    await redis.quit();
+  });
+
+  beforeEach(async () => {
+    await redis.flushdb();
+    holder.blobs.clear();
+    holder.beforeWrite = null;
+    await redis.set(userProfileKey('u1'), '{}');
+    holder.blobs.set(PATH, structuredClone(ENVELOPE));
+    await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+  });
+
+  it('changes the stored layout, moves its index entry, and keeps the copy from before', async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBeFalsy();
+    const { versionId } = result.structuredContent as { versionId: string };
+
+    expect(labels()).toEqual(['Screws', 'Nuts']);
+    expect(storedNow().layout.folderId).toBe('folder_1_abc');
+    expect(storedNow().schemaVersion).toBe(3);
+    expect(storedNow().modifiedAt).toBeGreaterThan(AT);
+    const entry = await getEntry(redis, 'u1', 'layouts', ID);
+    expect(entry?.modifiedAt).toBe(storedNow().modifiedAt);
+    expect(entry?.deletedAt).toBeUndefined();
+
+    const copy = await redisVersions.read('u1', versionId);
+    if (copy === null || copy === 'unavailable') throw new Error('the server kept no copy');
+    expect(copy.envelope).toEqual(ENVELOPE);
+    expect(copy.version).toMatchObject({
+      kind: 'layout',
+      itemId: ID,
+      name: 'Bench drawer',
+      cause: 'change',
+      by: 'Desk Helper',
+    });
+    expect(await redis.exists(userAssistantWriteLockKey('u1', 'layouts', ID))).toBe(0);
+  });
+
+  it('runs a second change on the layout as the first one left it', async () => {
+    const client = await connect();
+    await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    const second = await client.callTool({
+      name: 'apply_changes',
+      arguments: changes(3, 'Washers'),
+    });
+    expect(second.isError).toBeFalsy();
+    expect(labels()).toEqual(['Screws', 'Nuts', 'Washers']);
+    const kept = await redisVersions.list('u1');
+    expect(kept).toHaveLength(2);
+  });
+
+  it('lets one of two changes at the same time through, and loses no change that it reports', async () => {
+    const client = await connect();
+    const results = await Promise.all([
+      client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') }),
+      client.callTool({ name: 'apply_changes', arguments: changes(3, 'Washers') }),
+    ]);
+    const done = results.filter((result) => !result.isError);
+    expect(done.length).toBeGreaterThanOrEqual(1);
+    // Each change that reported success is in the stored layout.
+    expect(storedNow().layout.bins).toHaveLength(1 + done.length);
+  });
+
+  it('leaves the write of a device that came in while the server kept the copy', async () => {
+    const DEVICE = {
+      layout: { ...LAYOUT, name: 'Bench drawer, from the phone' },
+      modifiedAt: AT + 5,
+      schemaVersion: 5,
+    };
+    holder.beforeWrite = async () => {
+      holder.blobs.set(PATH, DEVICE);
+      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT + 5, sizeBytes: 420 });
+    };
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBe(true);
+    expect(holder.blobs.get(PATH)).toEqual(DEVICE);
+    expect((await getEntry(redis, 'u1', 'layouts', ID))?.modifiedAt).toBe(AT + 5);
+    expect(await redis.exists(userAssistantWriteLockKey('u1', 'layouts', ID))).toBe(0);
+  });
+
+  it('changes nothing in the layout of a deleted account', async () => {
+    await redis.del(userProfileKey('u1'));
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBe(true);
+    expect(holder.blobs.get(PATH)).toEqual(ENVELOPE);
+    expect(await redisVersions.list('u1')).toEqual([]);
+  });
+});

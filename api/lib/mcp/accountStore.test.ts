@@ -8,10 +8,29 @@ const mocks = vi.hoisted(() => ({
   entries: [] as { userId: string; kind: string; id: string; entry: unknown }[],
   quota: [] as unknown[],
   limited: [] as string[],
+  /** The index entry of the item, one for each read in turn. The last one stays. */
+  index: [] as ({ modifiedAt: number; sizeBytes: number; deletedAt?: number } | null)[],
+  stored: null as unknown,
+  unheld: [] as string[],
+  steps: [] as string[],
+  locks: new Map<string, string>(),
 }));
 
 vi.mock('../rateLimit.js', () => ({
-  getRedis: () => (mocks.redis ? {} : null),
+  getRedis: () =>
+    mocks.redis
+      ? {
+          set: (key: string, token: string) => {
+            if (mocks.locks.has(key)) return Promise.resolve(null);
+            mocks.locks.set(key, token);
+            return Promise.resolve('OK');
+          },
+          eval: (_script: string, _keys: number, key: string, token: string) => {
+            if (mocks.locks.get(key) === token) mocks.locks.delete(key);
+            return Promise.resolve(1);
+          },
+        }
+      : null,
   checkRateLimit: (scope: string, action: string) => {
     mocks.limited.push(`${scope} ${action}`);
     return Promise.resolve({ allowed: mocks.allowed, retryAfterSeconds: 30 });
@@ -20,15 +39,21 @@ vi.mock('../rateLimit.js', () => ({
 vi.mock('../userIndex.js', () => ({
   upsertEntry: (_redis: unknown, userId: string, kind: string, id: string, entry: unknown) => {
     mocks.entries.push({ userId, kind, id, entry });
+    mocks.steps.push('index');
     return Promise.resolve();
   },
+  getEntry: () =>
+    Promise.resolve(mocks.index.length > 1 ? mocks.index.shift() : (mocks.index[0] ?? null)),
 }));
 vi.mock('../blobStore.js', () => ({
   putJson: (path: string, value: unknown, options: unknown) => {
     mocks.blobs.push({ path, value, options });
+    mocks.steps.push('blob');
     return Promise.resolve({});
   },
+  getJson: () => Promise.resolve(mocks.stored),
 }));
+vi.mock('../meshIndex.js', () => ({ unheldMeshes: () => Promise.resolve(mocks.unheld) }));
 vi.mock('../quota.js', () => ({
   checkQuota: (_redis: unknown, userId: string, kind: string, intent: unknown) => {
     mocks.quota.push([userId, kind, intent]);
@@ -48,7 +73,8 @@ vi.mock('../serverEvents.js', () => ({
 }));
 
 import { planForSave, readStoredDesign, readStoredLayout, runDesignBin } from '../agent/index.js';
-import { syncStore } from './accountStore.js';
+import { accountStore, syncStore } from './accountStore.js';
+import type { KeptVersion, VersionDraft, VersionStore } from './versionStore.js';
 
 const planned = planForSave(
   {
@@ -73,6 +99,11 @@ beforeEach(() => {
   mocks.entries = [];
   mocks.quota = [];
   mocks.limited = [];
+  mocks.index = [];
+  mocks.stored = null;
+  mocks.unheld = [];
+  mocks.steps = [];
+  mocks.locks.clear();
 });
 
 describe('syncStore.addLayout', () => {
@@ -186,4 +217,184 @@ describe('syncStore.addDesign', () => {
     expect(mocks.blobs).toEqual([]);
     expect(mocks.entries).toEqual([]);
   });
+});
+
+describe('replaceLayout', () => {
+  const ID = 'aaaaaaaaaaaa';
+  const WRITE = { from: 5000, name: 'Bench drawer', by: 'Desk Helper' };
+  const VERSION_ID = '11111111-2222-3333-4444-555555555555';
+  const next = { ...planned, name: 'Bench drawer, sorted' };
+
+  function versions(fails = false): {
+    store: VersionStore;
+    kept: [string, VersionDraft, unknown][];
+  } {
+    const kept: [string, VersionDraft, unknown][] = [];
+    return {
+      kept,
+      store: {
+        keep: (userId, draft, envelope) => {
+          kept.push([userId, draft, envelope]);
+          mocks.steps.push('copy');
+          if (fails) {
+            return Promise.resolve({
+              ok: false,
+              error: { reason: 'invalid', message: 'The item is too large.' },
+            });
+          }
+          const version: KeptVersion = { ...draft, id: VERSION_ID, createdAt: 9, bytes: 1 };
+          return Promise.resolve({ ok: true, value: version });
+        },
+        list: () => Promise.resolve([]),
+        read: () => Promise.resolve(null),
+      },
+    };
+  }
+
+  beforeEach(() => {
+    mocks.index = [{ modifiedAt: 5000, sizeBytes: 10 }];
+    mocks.stored = { layout: planned, modifiedAt: 5000, schemaVersion: 3 };
+  });
+
+  it('keeps a copy of the stored layout, then writes the new one over it with the server clock', async () => {
+    const made = versions();
+    const before = Date.now();
+    const replaced = await accountStore(made.store).replaceLayout('u1', ID, next, WRITE);
+    if (!replaced.ok) throw new Error(replaced.error.message);
+
+    expect(replaced.value).toMatchObject({ id: ID, versionId: VERSION_ID });
+    expect(replaced.value.modifiedAt).toBeGreaterThanOrEqual(before);
+    expect(mocks.steps).toEqual(['copy', 'blob', 'index']);
+    expect(made.kept).toEqual([
+      [
+        'u1',
+        { kind: 'layout', itemId: ID, name: 'Bench drawer', cause: 'change', by: 'Desk Helper' },
+        mocks.stored,
+      ],
+    ]);
+    const [blob] = mocks.blobs;
+    expect(blob.path).toBe(`users/u1/layouts/${ID}.json`);
+    expect(blob.options).toEqual({ allowOverwrite: true });
+    expect(blob.value).toMatchObject({
+      layout: { name: 'Bench drawer, sorted' },
+      modifiedAt: replaced.value.modifiedAt,
+    });
+    const sizeBytes = Buffer.byteLength(
+      JSON.stringify({ layout: (blob.value as { layout: unknown }).layout }),
+      'utf8'
+    );
+    expect(mocks.quota).toEqual([['u1', 'layouts', { op: 'put', sizeBytes, replacingId: ID }]]);
+    expect(mocks.entries).toEqual([
+      {
+        userId: 'u1',
+        kind: 'layouts',
+        id: ID,
+        entry: { modifiedAt: replaced.value.modifiedAt, sizeBytes },
+      },
+    ]);
+  });
+
+  it('keeps the schema version of the stored copy, so a device clears no field that the copy lacks', async () => {
+    await accountStore(versions().store).replaceLayout('u1', ID, next, WRITE);
+    expect(mocks.blobs[0].value).toMatchObject({ schemaVersion: 3 });
+  });
+
+  it('sorts after a stored copy from a device clock that runs ahead', async () => {
+    const ahead = Date.now() + 60 * 60 * 1000;
+    mocks.index = [{ modifiedAt: ahead, sizeBytes: 10 }];
+    mocks.stored = { layout: planned, modifiedAt: ahead, schemaVersion: 5 };
+    const replaced = await accountStore(versions().store).replaceLayout('u1', ID, next, {
+      ...WRITE,
+      from: ahead,
+    });
+    expect(replaced.ok && replaced.value.modifiedAt).toBe(ahead + 1);
+  });
+
+  it.each([
+    ['the account has no such layout', () => (mocks.index = [null]), 'gone'],
+    [
+      'the layout is deleted',
+      () => (mocks.index = [{ modifiedAt: 5000, sizeBytes: 1, deletedAt: 6000 }]),
+      'gone',
+    ],
+    ['the stored copy is missing', () => (mocks.stored = null), 'gone'],
+    [
+      'a device wrote the blob and not yet the index',
+      () => (mocks.stored = { layout: planned, modifiedAt: 5001, schemaVersion: 5 }),
+      'changed',
+    ],
+    [
+      'the layout moved after the caller read it',
+      () => (mocks.index = [{ modifiedAt: 5001, sizeBytes: 10 }]),
+      'changed',
+    ],
+    ['the account is over its write limit', () => (mocks.allowed = false), 'rate'],
+    ['Redis is not there', () => (mocks.redis = false), 'unavailable'],
+    ['the account is full', () => (mocks.full = true), 'quota'],
+    [
+      'the layout names a model that the account does not hold',
+      () => (mocks.unheld = ['h']),
+      'invalid',
+    ],
+  ])('refuses when %s, and keeps no copy and writes nothing', async (_name, arrange, reason) => {
+    arrange();
+    const made = versions();
+    const replaced = await accountStore(made.store).replaceLayout('u1', ID, next, WRITE);
+    expect(replaced).toMatchObject({ ok: false, error: { reason } });
+    expect(made.kept).toEqual([]);
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.entries).toEqual([]);
+    expect(mocks.locks.size).toBe(0);
+  });
+
+  it('refuses while another assistant write to the same layout runs, and leaves its lock', async () => {
+    const LOCK = `users:u1:assistant-write:layouts:${ID}`;
+    mocks.locks.set(LOCK, 'the other write');
+    const made = versions();
+    const replaced = await accountStore(made.store).replaceLayout('u1', ID, next, WRITE);
+    expect(replaced).toMatchObject({ ok: false, error: { reason: 'changed' } });
+    expect(made.kept).toEqual([]);
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.locks.get(LOCK)).toBe('the other write');
+  });
+
+  it('frees its lock after a write, so the next change can run', async () => {
+    const store = accountStore(versions().store);
+    expect((await store.replaceLayout('u1', ID, next, WRITE)).ok).toBe(true);
+    expect(mocks.locks.size).toBe(0);
+  });
+
+  it('refuses an id that is not a layout id before any read', async () => {
+    const replaced = await accountStore(versions().store).replaceLayout('u1', '../x', next, WRITE);
+    expect(replaced).toMatchObject({ ok: false, error: { reason: 'gone' } });
+  });
+
+  it('refuses a layout that the sync store would refuse', async () => {
+    const made = versions();
+    const replaced = await accountStore(made.store).replaceLayout('u1', ID, { name: 'x' }, WRITE);
+    expect(replaced).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+    expect(made.kept).toEqual([]);
+    expect(mocks.blobs).toEqual([]);
+  });
+
+  it('writes nothing when the server cannot keep the copy first', async () => {
+    const replaced = await accountStore(versions(true).store).replaceLayout('u1', ID, next, WRITE);
+    expect(replaced).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.entries).toEqual([]);
+  });
+
+  it.each([
+    ['wrote', { modifiedAt: 5002, sizeBytes: 10 }],
+    ['deleted', { modifiedAt: 5000, sizeBytes: 10, deletedAt: 5003 }],
+  ])(
+    'writes nothing when a device %s the layout while the server kept the copy',
+    async (_n, now) => {
+      mocks.index = [{ modifiedAt: 5000, sizeBytes: 10 }, now];
+      const replaced = await accountStore(versions().store).replaceLayout('u1', ID, next, WRITE);
+      expect(replaced).toMatchObject({ ok: false, error: { reason: 'changed' } });
+      expect(mocks.blobs).toEqual([]);
+      expect(mocks.entries).toEqual([]);
+    }
+  );
 });

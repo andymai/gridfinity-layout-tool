@@ -170,6 +170,11 @@ export function userVersionCopyKey(userId: string, versionId: string): string {
   return `users:${userId}:assistant-version:${versionId}`;
 }
 
+/** Held while an assistant changes one item. It expires by itself in seconds. */
+export function userAssistantWriteLockKey(userId: string, kind: SyncItemKind, id: string): string {
+  return `users:${userId}:assistant-write:${kind}:${id}`;
+}
+
 /** A sorted set of an account's grant ids, by the time of each grant. */
 export function userOauthGrantsKey(userId: string): string {
   return `users:${userId}:oauth-grants`;

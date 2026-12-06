@@ -36,6 +36,7 @@ import {
   oauthRefreshKey,
   oauthRequestKey,
   oauthUsedKey,
+  userAssistantWriteLockKey,
   userOauthGrantsKey,
   userVersionCopyKey,
   userVersionsKey,
@@ -55,6 +56,9 @@ describe('redisKeys', () => {
       expect(userOauthGrantsKey('u')).toBe('users:u:oauth-grants');
       expect(userVersionsKey('u')).toBe('users:u:assistant-versions');
       expect(userVersionCopyKey('u', 'v')).toBe('users:u:assistant-version:v');
+      expect(userAssistantWriteLockKey('u', 'layouts', 'i')).toBe(
+        'users:u:assistant-write:layouts:i'
+      );
     });
   });
 

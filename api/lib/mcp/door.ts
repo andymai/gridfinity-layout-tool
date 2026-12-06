@@ -13,6 +13,7 @@ import type { McpAccount } from './accountSource.js';
 import { syncStore } from './accountStore.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
 import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWriteTools.js';
+import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
 import { redisProposals } from './proposalStore.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
@@ -30,6 +31,7 @@ const TOOL_NAMES: ReadonlySet<string> = new Set([
   ...ACCOUNT_READ_TOOL_NAMES,
   ...ACCOUNT_WRITE_TOOL_NAMES,
   ...ACCOUNT_PROPOSAL_TOOL_NAMES,
+  ...ACCOUNT_EDIT_TOOL_NAMES,
 ]);
 
 function serverFor(account: McpAccount | null): McpServer {
@@ -43,6 +45,7 @@ function serverFor(account: McpAccount | null): McpServer {
     registerAccountTools(server, account, syncSource);
     registerAccountWriteTools(server, account, syncStore, appOrigin());
     registerProposalTools(server, account, syncSource, redisProposals);
+    registerEditTools(server, account, syncSource, syncStore);
   }
   return server;
 }

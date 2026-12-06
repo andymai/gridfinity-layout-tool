@@ -61,6 +61,7 @@ export interface AccessRecord {
   readonly grantId: string;
   readonly userId: string;
   readonly clientId: string;
+  readonly clientName: string;
   readonly scopes: readonly OAuthScope[];
 }
 
@@ -371,6 +372,7 @@ export async function readAccessToken(
     grantId: grant.id,
     userId: grant.userId,
     clientId: grant.clientId,
+    clientName: grant.clientName,
     scopes: stored.scopes,
   };
 }

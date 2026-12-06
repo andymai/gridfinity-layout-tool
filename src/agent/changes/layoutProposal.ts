@@ -2,6 +2,7 @@ import { layoutRevision, simulateChangeSet } from '@/core/cqrs/changeSet';
 import type { ChangeSet } from '@/core/cqrs/changeSet';
 import { err, isErr, ok } from '@/core/result';
 import type { Result } from '@/core/result';
+import type { Layout } from '@/core/types';
 import type { McpProposeChangesInput } from '../contract/proposals';
 import { asLoaded, record, workable } from './storedLayouts';
 import type { StoredLayout } from './storedLayouts';
@@ -10,7 +11,17 @@ export interface LayoutProposal {
   readonly name: string;
   readonly changeSet: ChangeSet;
   readonly bins: number;
+  /** The layout after the changes, in the form that the sync store takes. */
+  readonly after: Layout;
 }
+
+/** The words of a refusal: what did not happen, and the tool to call again. */
+export interface RefusalWords {
+  readonly nothing: string;
+  readonly tool: string;
+}
+
+const PROPOSAL: RefusalWords = { nothing: 'Nothing was sent.', tool: 'propose_changes' };
 
 /**
  * The change set for a saved layout, run with the same checks as an edit in
@@ -18,7 +29,8 @@ export interface LayoutProposal {
  */
 export function prepareLayoutProposal(
   stored: StoredLayout | null,
-  input: McpProposeChangesInput
+  input: McpProposeChangesInput,
+  words: RefusalWords = PROPOSAL
 ): Result<LayoutProposal, string> {
   const raw = record(stored?.layout);
   if (stored === null || raw === null) {
@@ -41,15 +53,12 @@ export function prepareLayoutProposal(
       const { opIndex, op, reason } = simulated.error;
       const where = op === null ? 'the changes' : `change ${opIndex + 1} (${op})`;
       return err(
-        `The app refuses ${where}: ${JSON.stringify(reason.slice(0, 400))}. Nothing was sent. Read the layout with read_my_layout, fix the changes and call propose_changes again.`
+        `The app refuses ${where}: ${JSON.stringify(reason.slice(0, 400))}. ${words.nothing} Read the layout with read_my_layout, fix the changes and call ${words.tool} again.`
       );
     }
-    return ok({
-      name: layout.name.slice(0, 200),
-      changeSet,
-      bins: simulated.value.layout.bins.length,
-    });
+    const after = simulated.value.layout;
+    return ok({ name: layout.name.slice(0, 200), changeSet, bins: after.bins.length, after });
   } catch {
-    return err('The app could not run the changes on this layout. Nothing was sent.');
+    return err(`The app could not run the changes on this layout. ${words.nothing}`);
   }
 }
