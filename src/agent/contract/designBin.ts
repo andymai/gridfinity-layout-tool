@@ -170,3 +170,6 @@ export const designBinData = z.object({
     ),
 });
 export type DesignBinData = z.infer<typeof designBinData>;
+
+export const savedDesignData = z.object({ designId: z.string().max(64), design: designBinData });
+export type SavedDesignData = z.infer<typeof savedDesignData>;

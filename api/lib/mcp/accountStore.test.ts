@@ -47,7 +47,7 @@ vi.mock('../serverEvents.js', () => ({
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
-import { planForSave, readStoredLayout } from '../agent/index.js';
+import { planForSave, readStoredDesign, readStoredLayout, runDesignBin } from '../agent/index.js';
 import { syncStore } from './accountStore.js';
 
 const planned = planForSave(
@@ -134,6 +134,55 @@ describe('syncStore.addLayout', () => {
     Object.assign(mocks, arrange);
     const saved = await syncStore.addLayout('u1', layout);
     expect(saved).toMatchObject({ ok: false, error: { reason } });
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.entries).toEqual([]);
+  });
+});
+
+describe('syncStore.addDesign', () => {
+  const designed = async (input: Parameters<typeof runDesignBin>[0]) => {
+    const run = await runDesignBin(input, { origin: 'https://example.test' });
+    if (run.design === undefined) throw new Error(run.content);
+    return run.design;
+  };
+
+  it('writes a design as a new item of the account that the reads give back', async () => {
+    const design = await designed({ name: 'Screw bin', set: [{ path: 'width', value: 3 }] });
+    const saved = await syncStore.addDesign('u1', design);
+    if (!saved.ok) throw new Error(saved.error.message);
+    expect(saved.value.id).toMatch(UUID);
+    const [blob] = mocks.blobs;
+    expect(blob.path).toBe(`users/u1/designs/${saved.value.id}.json`);
+    expect(blob.value).toMatchObject({
+      modifiedAt: saved.value.modifiedAt,
+      schemaVersion: 2,
+      design: { name: 'Screw bin', tags: [] },
+    });
+    expect(mocks.quota[0]).toMatchObject(['u1', 'designs', { op: 'put' }]);
+    expect(mocks.entries[0]).toMatchObject({ userId: 'u1', kind: 'designs', id: saved.value.id });
+    const read = readStoredDesign({
+      id: saved.value.id,
+      modifiedAt: saved.value.modifiedAt,
+      design: (blob.value as { design: unknown }).design,
+    });
+    expect(read.data?.design).toMatchObject({ name: 'Screw bin', settings: { width: 3 } });
+  });
+
+  it('keeps the pockets of a tool set through the validation of sync', async () => {
+    const design = await designed({
+      name: 'Hex keys',
+      set: [],
+      toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
+    });
+    const saved = await syncStore.addDesign('u1', design);
+    expect(saved.ok).toBe(true);
+    const stored = (mocks.blobs[0].value as { design: { params: { cutouts: unknown[] } } }).design;
+    expect(stored.params.cutouts).toHaveLength((design.params.cutouts as unknown[]).length);
+  });
+
+  it('writes nothing for settings that the validation of sync refuses', async () => {
+    const saved = await syncStore.addDesign('u1', { name: 'x', params: { width: 'wide' } });
+    expect(saved).toMatchObject({ ok: false, error: { reason: 'invalid' } });
     expect(mocks.blobs).toEqual([]);
     expect(mocks.entries).toEqual([]);
   });

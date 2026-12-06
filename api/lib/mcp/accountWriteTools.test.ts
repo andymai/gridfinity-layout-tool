@@ -15,11 +15,18 @@ const ID = '11111111-2222-3333-4444-555555555555';
 function fakeStore(result: SaveResult = { ok: true, value: { id: ID, modifiedAt: 5 } }): {
   store: AccountStore;
   saves: [string, { name?: string; bins?: unknown[] }][];
+  designs: [string, { name: string; params: unknown }][];
 } {
   const saves: [string, { name?: string; bins?: unknown[] }][] = [];
+  const designs: [string, { name: string; params: unknown }][] = [];
   return {
     saves,
+    designs,
     store: {
+      addDesign: (userId, design) => {
+        designs.push([userId, design]);
+        return Promise.resolve(result);
+      },
       addLayout: (userId, layout) => {
         saves.push([userId, layout as { name?: string; bins?: unknown[] }]);
         return Promise.resolve(result);
@@ -46,12 +53,15 @@ describe('save_layout', () => {
       );
     expect(await tools(['library:read'])).toEqual([]);
     expect(await tools([])).toEqual([]);
-    const [save] = await tools(['library:write']);
-    expect(save.annotations).toMatchObject({
-      readOnlyHint: false,
-      destructiveHint: false,
-      idempotentHint: false,
-    });
+    const writes = await tools(['library:write']);
+    expect(writes.map((tool) => tool.name)).toEqual([...ACCOUNT_WRITE_TOOL_NAMES]);
+    for (const tool of writes) {
+      expect(tool.annotations).toMatchObject({
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      });
+    }
   });
 
   it('saves the planned layout to the account that the token names', async () => {
@@ -94,5 +104,67 @@ describe('save_layout', () => {
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
     expect(JSON.stringify(result.content)).toContain('not saved. The account is full.');
+  });
+});
+
+describe('save_design', () => {
+  const DESIGN = { name: 'Screw bin', set: [{ path: 'width', value: 3 }] };
+
+  it('saves the whole design to the account that the token names', async () => {
+    const { store, designs } = fakeStore();
+    const client = await connect(['library:write'], store);
+    const result = await client.callTool({ name: 'save_design', arguments: DESIGN });
+    expect(designs).toHaveLength(1);
+    expect(designs[0][0]).toBe('u1');
+    expect(designs[0][1]).toMatchObject({ name: 'Screw bin', params: { width: 3, depth: 2 } });
+    expect(result.structuredContent).toMatchObject({
+      designId: ID,
+      design: { name: 'Screw bin', size: { width: 3 } },
+    });
+    expect(JSON.stringify(result.content)).toContain('as a new bin design in the account');
+  });
+
+  it('saves the pockets of a tool set, which the result leaves out', async () => {
+    const { store, designs } = fakeStore();
+    const client = await connect(['library:write'], store);
+    const result = await client.callTool({
+      name: 'save_design',
+      arguments: {
+        name: 'Hex keys',
+        toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
+      },
+    });
+    expect(result.isError).toBeFalsy();
+    const params = designs[0][1].params as { cutouts?: unknown[] };
+    expect(params.cutouts?.length).toBeGreaterThan(0);
+    const shown = (result.structuredContent as { design: { settings: object } }).design.settings;
+    expect(shown).not.toHaveProperty('cutouts');
+  });
+
+  it('saves nothing for a setting that the designer refuses or an input with an account id', async () => {
+    const { store, designs } = fakeStore();
+    const client = await connect(['library:write'], store);
+    const refused = await client.callTool({
+      name: 'save_design',
+      arguments: { name: 'x', set: [{ path: 'width', value: 9000 }] },
+    });
+    const forged = await client.callTool({
+      name: 'save_design',
+      arguments: { ...DESIGN, userId: 'u2' },
+    });
+    expect([refused.isError, forged.isError]).toEqual([true, true]);
+    expect(designs).toEqual([]);
+  });
+
+  it('answers with an error and no design id when the store refuses', async () => {
+    const { store } = fakeStore({
+      ok: false,
+      error: { reason: 'rate', message: 'Too many saves.' },
+    });
+    const client = await connect(['library:write'], store);
+    const result = await client.callTool({ name: 'save_design', arguments: DESIGN });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+    expect(JSON.stringify(result.content)).toContain('not saved. Too many saves.');
   });
 });

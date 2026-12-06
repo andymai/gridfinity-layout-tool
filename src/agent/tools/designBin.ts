@@ -120,10 +120,16 @@ async function baseDesign(
  * gives it back as a link. The server keeps nothing: a later call takes the
  * link as `base` to change the same design.
  */
+export interface DesignBinOutput extends ToolOutput<DesignBinData> {
+  readonly drawing?: BinDrawing;
+  /** The whole design, with the cutouts that `data.settings` leaves out. */
+  readonly design?: { readonly name: string; readonly params: Record<string, unknown> };
+}
+
 export async function runDesignBin(
   input: DesignBinInput,
   context: ToolContext
-): Promise<ToolOutput<DesignBinData> & { readonly drawing?: BinDrawing }> {
+): Promise<DesignBinOutput> {
   const loaded = input.base === undefined ? null : await baseDesign(input.base);
   const base = loaded?.params ?? null;
   if (input.base !== undefined && base === null) {
@@ -309,6 +315,7 @@ export async function runDesignBin(
     isError: false,
     content: lines.join('\n'),
     drawing: binDesignDrawing(settings),
+    design: { name, params: settings },
     data: {
       name,
       size,
