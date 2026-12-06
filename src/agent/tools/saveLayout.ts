@@ -7,7 +7,6 @@ import { runPlanLayout } from './planLayout';
 
 export interface PlanForSave {
   readonly output: PlanLayoutOutput;
-  /** Null when the plan was refused. */
   readonly layout: Layout | null;
 }
 
