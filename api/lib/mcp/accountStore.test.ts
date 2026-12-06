@@ -79,15 +79,15 @@ describe('syncStore.addLayout', () => {
   it('writes a planned layout as a new item of the account, with the server clock', async () => {
     const before = Date.now();
     const saved = await syncStore.addLayout('u1', planned);
-    if (!saved.ok) throw new Error(saved.message);
-    expect(saved.id).toMatch(UUID);
-    expect(saved.modifiedAt).toBeGreaterThanOrEqual(before);
+    if (!saved.ok) throw new Error(saved.error.message);
+    expect(saved.value.id).toMatch(UUID);
+    expect(saved.value.modifiedAt).toBeGreaterThanOrEqual(before);
     expect(mocks.limited).toEqual(['u1 sync.write']);
     expect(mocks.blobs).toHaveLength(1);
     const [blob] = mocks.blobs;
-    expect(blob.path).toBe(`users/u1/layouts/${saved.id}.json`);
+    expect(blob.path).toBe(`users/u1/layouts/${saved.value.id}.json`);
     expect(blob.options).toBeUndefined();
-    expect(blob.value).toMatchObject({ modifiedAt: saved.modifiedAt, schemaVersion: 5 });
+    expect(blob.value).toMatchObject({ modifiedAt: saved.value.modifiedAt, schemaVersion: 5 });
     const sizeBytes = Buffer.byteLength(
       JSON.stringify({ layout: (blob.value as { layout: unknown }).layout }),
       'utf8'
@@ -97,17 +97,21 @@ describe('syncStore.addLayout', () => {
       {
         userId: 'u1',
         kind: 'layouts',
-        id: saved.id,
-        entry: { modifiedAt: saved.modifiedAt, sizeBytes },
+        id: saved.value.id,
+        entry: { modifiedAt: saved.value.modifiedAt, sizeBytes },
       },
     ]);
   });
 
   it('stores a layout that the account reads give back whole', async () => {
     const saved = await syncStore.addLayout('u1', planned);
-    if (!saved.ok) throw new Error(saved.message);
+    if (!saved.ok) throw new Error(saved.error.message);
     const stored = (mocks.blobs[0].value as { layout: unknown }).layout;
-    const read = readStoredLayout({ id: saved.id, modifiedAt: saved.modifiedAt, layout: stored });
+    const read = readStoredLayout({
+      id: saved.value.id,
+      modifiedAt: saved.value.modifiedAt,
+      layout: stored,
+    });
     expect(read.data?.layout).toMatchObject({
       name: 'Bench drawer',
       bins: [{ label: 'M3', category: 'Screws' }, { label: 'M3' }],
@@ -118,7 +122,7 @@ describe('syncStore.addLayout', () => {
   it('gives each save its own id', async () => {
     const a = await syncStore.addLayout('u1', planned);
     const b = await syncStore.addLayout('u1', planned);
-    expect(a.ok && b.ok && a.id !== b.id).toBe(true);
+    expect(a.ok && b.ok && a.value.id !== b.value.id).toBe(true);
   });
 
   it.each([
@@ -129,7 +133,7 @@ describe('syncStore.addLayout', () => {
   ] as const)('writes nothing when %s', async (_name, arrange, reason, layout) => {
     Object.assign(mocks, arrange);
     const saved = await syncStore.addLayout('u1', layout);
-    expect(saved).toMatchObject({ ok: false, reason });
+    expect(saved).toMatchObject({ ok: false, error: { reason } });
     expect(mocks.blobs).toEqual([]);
     expect(mocks.entries).toEqual([]);
   });

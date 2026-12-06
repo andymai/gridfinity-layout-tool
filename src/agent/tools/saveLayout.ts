@@ -12,8 +12,7 @@ export interface PlanForSave {
 }
 
 export function planForSave(input: PlanInput, context: ToolContext): PlanForSave {
-  const output = runPlanLayout(input, context);
-  if (output.isError) return { output, layout: null };
   const built = buildPlanLayout(input);
-  return { output, layout: isOk(built) ? built.value.layout : null };
+  const output = runPlanLayout(input, context, built);
+  return { output, layout: !output.isError && isOk(built) ? built.value.layout : null };
 }

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { err, ok } from '../agent/index.js';
+import type { Result } from '../agent/index.js';
 import { resource as layouts, SCHEMA_VERSION } from '../../sync/layouts/[id].js';
 import { putJson } from '../blobStore.js';
 import { checkQuota } from '../quota.js';
@@ -8,20 +10,22 @@ import { upsertEntry } from '../userIndex.js';
 
 export type SaveRefusal = 'unavailable' | 'rate' | 'invalid' | 'quota';
 
-export type SaveResult =
-  | { readonly ok: true; readonly id: string; readonly modifiedAt: number }
-  | { readonly ok: false; readonly reason: SaveRefusal; readonly message: string };
+export interface Saved {
+  readonly id: string;
+  readonly modifiedAt: number;
+}
+export interface SaveError {
+  readonly reason: SaveRefusal;
+  readonly message: string;
+}
+export type SaveResult = Result<Saved, SaveError>;
 
 /** The writes to one account. Each save makes a new item, so no save meets an item that a device edits. */
 export interface AccountStore {
   addLayout(userId: string, layout: unknown): Promise<SaveResult>;
 }
 
-const refused = (reason: SaveRefusal, message: string): SaveResult => ({
-  ok: false,
-  reason,
-  message,
-});
+const refused = (reason: SaveRefusal, message: string): SaveResult => err({ reason, message });
 
 export const syncStore: AccountStore = {
   async addLayout(userId, layout) {
@@ -48,6 +52,6 @@ export const syncStore: AccountStore = {
     await putJson(`users/${userId}/layouts/${id}.json`, built.envelope);
     await upsertEntry(redis, userId, 'layouts', id, { modifiedAt, sizeBytes: built.sizeBytes });
     recordSyncCommit('layouts', 'put');
-    return { ok: true, id, modifiedAt };
+    return ok({ id, modifiedAt });
   },
 };

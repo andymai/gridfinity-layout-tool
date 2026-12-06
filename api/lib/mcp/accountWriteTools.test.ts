@@ -12,7 +12,7 @@ const PLAN = {
 };
 const ID = '11111111-2222-3333-4444-555555555555';
 
-function fakeStore(result: SaveResult = { ok: true, id: ID, modifiedAt: 5 }): {
+function fakeStore(result: SaveResult = { ok: true, value: { id: ID, modifiedAt: 5 } }): {
   store: AccountStore;
   saves: [string, { name?: string; bins?: unknown[] }][];
 } {
@@ -85,7 +85,10 @@ describe('save_layout', () => {
   });
 
   it('answers with an error and no layout id when the store refuses', async () => {
-    const { store } = fakeStore({ ok: false, reason: 'quota', message: 'The account is full.' });
+    const { store } = fakeStore({
+      ok: false,
+      error: { reason: 'quota', message: 'The account is full.' },
+    });
     const client = await connect(['library:write'], store);
     const result = await client.callTool({ name: 'save_layout', arguments: PLAN });
     expect(result.isError).toBe(true);

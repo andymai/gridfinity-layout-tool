@@ -1,5 +1,5 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { mcpPlanLayoutInput, planForSave, savedLayoutData } from '../agent/index.js';
+import { isOk, mcpPlanLayoutInput, planForSave, savedLayoutData } from '../agent/index.js';
 import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
 
@@ -37,16 +37,19 @@ export function registerAccountWriteTools(
         return { content: [text(output.content)], isError: true };
       }
       const saved = await store.addLayout(account.userId, layout);
-      if (!saved.ok) {
-        return { content: [text(`The layout was not saved. ${saved.message}`)], isError: true };
+      if (!isOk(saved)) {
+        return {
+          content: [text(`The layout was not saved. ${saved.error.message}`)],
+          isError: true,
+        };
       }
       return {
         content: [
           text(
-            `Saved "${output.data.title}" as a new layout in the account (id ${JSON.stringify(saved.id)}). It shows in the app after the next sync.\n${output.content}`
+            `Saved "${output.data.title}" as a new layout in the account (id ${JSON.stringify(saved.value.id)}). It shows in the app after the next sync.\n${output.content}`
           ),
         ],
-        structuredContent: { layoutId: saved.id, plan: output.data },
+        structuredContent: { layoutId: saved.value.id, plan: output.data },
       };
     }
   );
