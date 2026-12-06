@@ -7,6 +7,9 @@ import { MAX_INFLATED_BYTES, canInflate, fromBase64Url, inflateRaw, toBase64Url 
 export const DESIGN_LINK_VERSION = 2;
 export const DESIGN_LINK_MAX_CHARS = 8192;
 export const DESIGN_HASH_PREFIX = '#design=';
+export const DESIGN_EXPORT_PARAM = 'export';
+export const DESIGN_EXPORT_FORMATS = ['stl', '3mf', 'step'] as const;
+export type DesignExportFormat = (typeof DESIGN_EXPORT_FORMATS)[number];
 
 export interface LinkedDesign {
   readonly name: string;
@@ -54,10 +57,20 @@ export function encodeDesignLink(design: LinkedDesign): Result<string, DesignToo
 
 export function designLinkUrl(
   origin: string,
-  design: LinkedDesign
+  design: LinkedDesign,
+  exportFormat?: DesignExportFormat
 ): Result<string, DesignTooLarge> {
   const encoded = encodeDesignLink(design);
-  return isOk(encoded) ? ok(`${origin}/designer${DESIGN_HASH_PREFIX}${encoded.value}`) : encoded;
+  // In the query, so an app from before this parameter still opens the design.
+  const query = exportFormat === undefined ? '' : `?${DESIGN_EXPORT_PARAM}=${exportFormat}`;
+  return isOk(encoded)
+    ? ok(`${origin}/designer${query}${DESIGN_HASH_PREFIX}${encoded.value}`)
+    : encoded;
+}
+
+export function designExportFormat(search: string): DesignExportFormat | null {
+  const asked = new URLSearchParams(search).get(DESIGN_EXPORT_PARAM);
+  return DESIGN_EXPORT_FORMATS.find((format) => format === asked) ?? null;
 }
 
 /** The design file JSON in a link. The file import validates what it holds. */

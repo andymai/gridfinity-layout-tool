@@ -33,6 +33,16 @@ describe('useDesignLink', () => {
     expect(vi.mocked(openDesignLink).mock.calls[0][0]).toBe('v1.abc');
   });
 
+  it('gives the opener the export format of the address, and null without one', async () => {
+    window.history.replaceState({}, '', '/designer?export=3mf#design=v1.abc');
+    renderHook(() => useDesignLink());
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(openDesignLink).mock.calls[0][3]).toBe('3mf');
+    arrive('/designer?export=obj#design=v1.next');
+    await vi.waitFor(() => expect(openDesignLink).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(openDesignLink).mock.calls[1][3]).toBeNull();
+  });
+
   it('does nothing for an address with no design', async () => {
     window.history.replaceState({}, '', '/designer?id=one#other');
     renderHook(() => useDesignLink());

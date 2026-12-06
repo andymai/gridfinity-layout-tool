@@ -1517,6 +1517,15 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           ],
           "type": "object",
         },
+        "exportFormat": {
+          "description": "Gives exportLink in the result, for a person who wants the file to print: stl for each slicer, 3mf for a design with more than one color, step for CAD.",
+          "enum": [
+            "stl",
+            "3mf",
+            "step",
+          ],
+          "type": "string",
+        },
         "listPockets": {
           "description": "True lists the pockets on the floor with their ids in the result, for a call that changes none. A tool set has many.",
           "type": "boolean",
@@ -1687,6 +1696,10 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "type": "object",
           },
           "type": "array",
+        },
+        "exportLink": {
+          "description": "With exportFormat: opens the design as link does, with the export dialog open on that format. The person starts the download there with one click. The app changes a format that the design cannot have, such as stl for a design with colors.",
+          "type": "string",
         },
         "findings": {
           "description": "The bin designer's checks of the design: its ranges, features that the other settings rule out, the lid, and the fit on the print bed. A problem stops a good print; a warning is a thing to tell the person. It includes the pockets on a solid floor: pockets that meet, a thin wall or floor beside a pocket, a pocket in the wall or past the floor, and a cut that stops short. Empty when the checks find nothing.",

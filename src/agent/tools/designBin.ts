@@ -229,12 +229,15 @@ export async function runDesignBin(
           ...(pocketRun.room ? { room: [...pocketRun.room] } : {}),
         }))(read);
   const compact = compactToolSets(settings);
-  const url = designLinkUrl(
-    context.origin,
+  const linked =
     compact === null
       ? { name, params: settings }
-      : { name, params: compact.params, toolSets: compact.sets }
-  );
+      : { name, params: compact.params, toolSets: compact.sets };
+  const url = designLinkUrl(context.origin, linked);
+  const exportUrl =
+    input.exportFormat === undefined
+      ? null
+      : designLinkUrl(context.origin, linked, input.exportFormat);
   if (!isOk(url)) {
     return refused(
       `The design is too large for a link (${url.error.chars} of ${DESIGN_LINK_MAX_CHARS} characters).`
@@ -293,6 +296,11 @@ export async function runDesignBin(
       : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
     ...findings.map((finding) => `- ${finding.text}`),
     `Open it in the bin designer as a new design: ${url.value}`,
+    ...(exportUrl !== null && isOk(exportUrl)
+      ? [
+          `For the ${input.exportFormat?.toUpperCase()} file, give the person this link. It opens the design with the export dialog open, and the person starts the download there: ${exportUrl.value}`,
+        ]
+      : []),
     'To change this design again, call design_bin with this link as base.',
     `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,
     JSON.stringify(stored),
@@ -311,6 +319,7 @@ export async function runDesignBin(
       bedMm,
       findings,
       link: url.value,
+      ...(exportUrl !== null && isOk(exportUrl) ? { exportLink: exportUrl.value } : {}),
     },
   };
 }

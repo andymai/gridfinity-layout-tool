@@ -1246,6 +1246,33 @@ describe('runDesignBin with pockets', () => {
     expect(made?.width).not.toBeCloseTo(11.547, 2);
   });
 
+  it('gives a link that opens the export dialog, when the call asks for a format', async () => {
+    const plain = await runDesignBin(designBinInput.parse({ name: 'Tray', set: room }), context);
+    expect(plain.data).not.toHaveProperty('exportLink');
+    expect(plain.content).not.toContain('export dialog');
+
+    const output = await runDesignBin(
+      designBinInput.parse({ name: 'Tray', set: room, exportFormat: '3mf' }),
+      context
+    );
+    const { link, exportLink } = output.data ?? {};
+    expect(exportLink).toBe(link?.replace('/designer#', '/designer?export=3mf#'));
+    expect(output.content).toContain(`For the 3MF file, give the person this link.`);
+    expect(output.content).toContain(exportLink);
+    expect(designBinData.safeParse(output.data).success).toBe(true);
+
+    const again = await runDesignBin(
+      designBinInput.parse({ name: 'Tray', base: exportLink, exportFormat: 'step' }),
+      context
+    );
+    expect(again.isError, again.content.slice(0, 300)).toBe(false);
+    expect(again.data?.link).toBe(link);
+    expect(again.data?.exportLink).toContain('/designer?export=step#design=');
+    expect(designBinInput.safeParse({ name: 'Tray', set: room, exportFormat: 'obj' }).success).toBe(
+      false
+    );
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };
