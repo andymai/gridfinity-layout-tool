@@ -1,0 +1,44 @@
+apps/docs/reference/ai-assistants.md
+  s_bc85724adbd064::t_fcb07f9008134f 45
+src/features/bin-designer/hooks/useDesignLink.ts
+  s_bc85724adbd064::t_c9ed5a780dc5c9 5,21,32-33
+src/shared/plan/designLink.ts
+  s_bc85724adbd064::t_c9ed5a780dc5c9 10-12,58,61-62,65-75
+src/features/bin-designer/hooks/useDesignLink.test.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 36-45
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_c2af71a4e60aa0 1249-1275
+src/features/bin-designer/utils/openDesignLink.ts
+  s_bc85724adbd064::t_c9ed5a780dc5c9 9,54-56,61-62,103-106
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_fcb07f9008134f 63
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_c9ed5a780dc5c9 3-7,87-92,165-170
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 232,235-240,299-303,322
+src/features/bin-designer/utils/openDesignLink.test.ts
+  s_bc85724adbd064::t_c2af71a4e60aa0 73
+  s_bc85724adbd064::t_0c2a8b58830165 31
+  s_bc85724adbd064::t_ab1547bbca5a33 58-72,74-78
+src/shared/plan/designLink.test.ts
+  s_bc85724adbd064::t_ab1547bbca5a33 33-46
+  s_bc85724adbd064::t_c2af71a4e60aa0 8,11
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_e1c5a1efcf1c7a 1520-1528,1700-1703
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c3bf5b7d494453ecbd15a8a960b33433955623a5",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
