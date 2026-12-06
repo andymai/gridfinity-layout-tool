@@ -3,6 +3,7 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { err, ok } from '../agent/index.js';
 import type { Result } from '../agent/index.js';
+import { logger } from '../logger.js';
 import { getRedis } from '../rateLimit.js';
 import { userProfileKey, userVersionCopyKey, userVersionsKey } from '../redisKeys.js';
 import type { SaveError } from './accountStore.js';
@@ -16,16 +17,18 @@ export const VERSION_LIMITS = {
   ACCOUNT_BYTES_MAX: 4_000_000,
 } as const;
 
+const TEXT_MAX = 200;
+
 const keptVersion = z.object({
   id: z.string().min(1).max(64),
   kind: z.enum(['layout', 'design']),
   itemId: z.string().min(1).max(64),
   /** The name of the item when the server kept the copy. */
-  name: z.string().max(200),
+  name: z.string().max(TEXT_MAX),
   /** What the assistant did to the item after the copy. */
   cause: z.enum(['change', 'delete', 'restore']),
   /** The name of the assistant, as the maker saw it at consent. */
-  by: z.string().max(200),
+  by: z.string().max(TEXT_MAX),
   createdAt: z.number().int().nonnegative(),
   bytes: z.number().int().nonnegative(),
 });
@@ -86,6 +89,16 @@ function commands(redis: Redis): VersionCommands {
   return client;
 }
 
+// The limit of a client name counts graphemes, and one grapheme can take many code units.
+function clipped(text: string): string {
+  let out = '';
+  for (const character of text) {
+    if (out.length + character.length > TEXT_MAX) break;
+    out += character;
+  }
+  return out;
+}
+
 function parsed(json: string): KeptVersion | null {
   try {
     const read = keptVersion.safeParse(JSON.parse(json));
@@ -114,8 +127,12 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
     return false;
   });
   if (dead.length > 0) {
-    await redis.hdel(key, ...dead);
-    await redis.del(...dead.map((id) => userVersionCopyKey(userId, id)));
+    // One transaction: the account deletion finds a copy only through its record.
+    await redis
+      .multi()
+      .del(...dead.map((id) => userVersionCopyKey(userId, id)))
+      .hdel(key, ...dead)
+      .exec();
   }
   return shown;
 }
@@ -145,7 +162,18 @@ export const redisVersions: VersionStore = {
       });
     }
     const now = Date.now();
-    const version: KeptVersion = { ...draft, id: randomUUID(), createdAt: now, bytes };
+    const record = keptVersion.safeParse({
+      ...draft,
+      name: clipped(draft.name),
+      by: clipped(draft.by),
+      id: randomUUID(),
+      createdAt: now,
+      bytes,
+    });
+    if (!record.success) {
+      return err({ reason: 'invalid', message: 'The server cannot keep a copy of this item.' });
+    }
+    const version = record.data;
     const added = await commands(redis).versionKeep(
       userVersionsKey(userId),
       userProfileKey(userId),
@@ -158,7 +186,14 @@ export const redisVersions: VersionStore = {
     if (added !== 1) {
       return err({ reason: 'unavailable', message: 'The account is not there.' });
     }
-    await kept(redis, userId, now);
+    // The copy is kept, so a failure of the trim does not become the answer.
+    try {
+      await kept(redis, userId, now);
+    } catch (error) {
+      logger.warn('version trim failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
     return ok(version);
   },
 

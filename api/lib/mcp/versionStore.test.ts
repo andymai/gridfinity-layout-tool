@@ -7,6 +7,9 @@ const mocks = vi.hoisted(() => ({
   strings: new Map<string, string>(),
   profiles: new Set<string>(),
   ttls: [] as [string, number][],
+  /** The transaction with this number fails, counted from 1 in each test. */
+  failedExec: 0,
+  execs: 0,
 }));
 
 vi.mock('../rateLimit.js', () => ({
@@ -18,9 +21,26 @@ vi.mock('../rateLimit.js', () => ({
           hget: (key: string, field: string) =>
             Promise.resolve(mocks.hashes.get(key)?.get(field) ?? null),
           hkeys: (key: string) => Promise.resolve([...(mocks.hashes.get(key)?.keys() ?? [])]),
-          hdel: (key: string, ...fields: string[]) => {
-            for (const field of fields) mocks.hashes.get(key)?.delete(field);
-            return Promise.resolve(fields.length);
+          // The commands of a transaction run together at exec, or not at all.
+          multi: () => {
+            const queued: (() => void)[] = [];
+            const chain = {
+              del: (...keys: string[]) => {
+                queued.push(() => keys.forEach((key) => mocks.strings.delete(key)));
+                return chain;
+              },
+              hdel: (key: string, ...fields: string[]) => {
+                queued.push(() => fields.forEach((field) => mocks.hashes.get(key)?.delete(field)));
+                return chain;
+              },
+              exec: () => {
+                if (++mocks.execs === mocks.failedExec)
+                  return Promise.reject(new Error('redis down'));
+                queued.forEach((run) => run());
+                return Promise.resolve([]);
+              },
+            };
+            return chain;
           },
           get: (key: string) => Promise.resolve(mocks.strings.get(key) ?? null),
           del: (...keys: string[]) => {
@@ -89,6 +109,8 @@ beforeEach(() => {
   mocks.strings.clear();
   mocks.profiles = new Set(['users:u1:profile', 'users:u2:profile']);
   mocks.ttls = [];
+  mocks.failedExec = 0;
+  mocks.execs = 0;
 });
 afterEach(() => vi.useRealTimers());
 
@@ -150,6 +172,47 @@ describe('redisVersions', () => {
     expect(listed.length).toBeGreaterThanOrEqual(most);
     expect(listed.length).toBeLessThan(most + 8);
     expect(listed[0].name).toBe(String(most + 7));
+  });
+
+  it.each([1, 2])(
+    'removes a record and its copy together or not at all when transaction %i fails, and still keeps the new copy',
+    async (failed) => {
+      const old = await keep('Old');
+      vi.advanceTimersByTime(VERSION_LIMITS.KEPT_DAYS * DAY + 1000);
+      mocks.failedExec = failed;
+      const fresh = await keep('Fresh');
+      // A copy with no record is out of reach of the account deletion.
+      expect(mocks.strings.has(copyKey(old.id))).toBe(
+        mocks.hashes.get(VERSIONS)?.has(old.id) ?? false
+      );
+      expect(mocks.strings.has(copyKey(old.id))).toBe(failed === 1);
+      expect(await redisVersions.read('u1', fresh.id)).toMatchObject({ version: fresh });
+
+      expect(await redisVersions.list('u1')).toEqual([fresh]);
+      expect(mocks.hashes.get(VERSIONS)?.has(old.id)).toBe(false);
+      expect(mocks.strings.has(copyKey(old.id))).toBe(false);
+    }
+  );
+
+  it('keeps the copy for a name that takes more code units than the record holds', async () => {
+    // 80 graphemes, the most that a client name has, each with four combining marks.
+    const by = 'e\u0301\u0302\u0303\u0304'.repeat(80);
+    const kept = await redisVersions.keep('u1', { ...draft('😀'.repeat(150)), by }, envelope());
+    if (!kept.ok) throw new Error(kept.error.message);
+    expect(kept.value.by).toBe(by.slice(0, 200));
+    expect(kept.value.name).toBe('😀'.repeat(100));
+    expect(await redisVersions.list('u1')).toEqual([kept.value]);
+    expect(await redisVersions.read('u1', kept.value.id)).toEqual({
+      version: kept.value,
+      envelope: envelope(),
+    });
+  });
+
+  it('refuses a draft that cannot be a record, and writes nothing', async () => {
+    const kept = await redisVersions.keep('u1', { ...draft(), itemId: 'a'.repeat(65) }, envelope());
+    expect(kept).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+    expect(mocks.strings.size).toBe(0);
+    expect(mocks.hashes.size).toBe(0);
   });
 
   it('refuses an item that is too large to keep, and writes nothing', async () => {
