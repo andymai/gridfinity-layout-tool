@@ -160,6 +160,16 @@ export function userProposalsKey(userId: string): string {
   return `users:${userId}:proposals`;
 }
 
+/** The copies that the server kept before an assistant's writes: version id to its record. */
+export function userVersionsKey(userId: string): string {
+  return `users:${userId}:assistant-versions`;
+}
+
+/** The stored copy of one such version. It expires by itself. */
+export function userVersionCopyKey(userId: string, versionId: string): string {
+  return `users:${userId}:assistant-version:${versionId}`;
+}
+
 /** A sorted set of an account's grant ids, by the time of each grant. */
 export function userOauthGrantsKey(userId: string): string {
   return `users:${userId}:oauth-grants`;

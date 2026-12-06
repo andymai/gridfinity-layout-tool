@@ -1,0 +1,220 @@
+import { randomUUID } from 'node:crypto';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { z } from 'zod';
+import { err, ok } from '../agent/index.js';
+import type { Result } from '../agent/index.js';
+import { logger } from '../logger.js';
+import { getRedis } from '../rateLimit.js';
+import { userProfileKey, userVersionCopyKey, userVersionsKey } from '../redisKeys.js';
+import type { SaveError } from './accountStore.js';
+
+export const VERSION_LIMITS = {
+  KEPT: 50,
+  KEPT_DAYS: 30,
+  /** The most that one stored copy takes, after compression. */
+  COPY_BYTES_MAX: 256_000,
+  /** The most that the copies of one account take together. */
+  ACCOUNT_BYTES_MAX: 4_000_000,
+} as const;
+
+const TEXT_MAX = 200;
+
+const keptVersion = z.object({
+  id: z.string().min(1).max(64),
+  kind: z.enum(['layout', 'design']),
+  itemId: z.string().min(1).max(64),
+  /** The name of the item when the server kept the copy. */
+  name: z.string().max(TEXT_MAX),
+  /** What the assistant did to the item after the copy. */
+  cause: z.enum(['change', 'delete', 'restore']),
+  /** The name of the assistant, as the maker saw it at consent. */
+  by: z.string().max(TEXT_MAX),
+  createdAt: z.number().int().nonnegative(),
+  bytes: z.number().int().nonnegative(),
+});
+export type KeptVersion = z.infer<typeof keptVersion>;
+export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes'>;
+
+export interface KeptCopy {
+  readonly version: KeptVersion;
+  /** The stored envelope of the item, as it was before the write. */
+  readonly envelope: unknown;
+}
+
+/**
+ * The copies of items from before an assistant changed or deleted them. A copy
+ * does not depend on its item, so it is there after a delete also.
+ */
+export interface VersionStore {
+  keep(
+    userId: string,
+    draft: VersionDraft,
+    envelope: unknown
+  ): Promise<Result<KeptVersion, SaveError>>;
+  /** Newest first. Null when the store cannot answer. */
+  list(userId: string): Promise<KeptVersion[] | null>;
+  read(userId: string, id: string): Promise<KeptCopy | null | 'unavailable'>;
+}
+
+type Redis = NonNullable<ReturnType<typeof getRedis>>;
+
+const KEPT_SECONDS = VERSION_LIMITS.KEPT_DAYS * 24 * 60 * 60;
+
+// One step, so that a deleted account gets no copy when requests overlap.
+const KEEP_LUA = `
+if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
+redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4])
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[4])
+return 1
+`;
+
+interface VersionCommands extends Redis {
+  versionKeep(
+    versionsKey: string,
+    profileKey: string,
+    copyKey: string,
+    id: string,
+    record: string,
+    copy: string,
+    ttlSeconds: number
+  ): Promise<number>;
+}
+
+function commands(redis: Redis): VersionCommands {
+  const client = redis as VersionCommands;
+  if (typeof client.versionKeep !== 'function') {
+    client.defineCommand('versionKeep', { numberOfKeys: 3, lua: KEEP_LUA });
+  }
+  return client;
+}
+
+// The limit of a client name counts graphemes, and one grapheme can take many code units.
+function clipped(text: string): string {
+  let out = '';
+  for (const character of text) {
+    if (out.length + character.length > TEXT_MAX) break;
+    out += character;
+  }
+  return out;
+}
+
+function parsed(json: string): KeptVersion | null {
+  try {
+    const read = keptVersion.safeParse(JSON.parse(json));
+    return read.success ? read.data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The versions inside the limits, newest first. The others go, each with its copy. */
+async function kept(redis: Redis, userId: string, now: number): Promise<KeptVersion[]> {
+  const key = userVersionsKey(userId);
+  const live: KeptVersion[] = [];
+  const dead: string[] = [];
+  for (const [id, json] of Object.entries(await redis.hgetall(key))) {
+    const version = parsed(json);
+    if (version === null || now - version.createdAt > KEPT_SECONDS * 1000) dead.push(id);
+    else live.push(version);
+  }
+  live.sort((a, b) => b.createdAt - a.createdAt);
+  let bytes = 0;
+  const shown = live.filter((version, index) => {
+    bytes += version.bytes;
+    if (index < VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;
+    dead.push(version.id);
+    return false;
+  });
+  if (dead.length > 0) {
+    // One transaction: the account deletion finds a copy only through its record.
+    await redis
+      .multi()
+      .del(...dead.map((id) => userVersionCopyKey(userId, id)))
+      .hdel(key, ...dead)
+      .exec();
+  }
+  return shown;
+}
+
+/**
+ * Removes each copy of a deleted account. Call it after the profile key is
+ * gone: from then on `keep` adds nothing, so no copy comes into being behind it.
+ */
+export async function dropAccountVersions(redis: Redis, userId: string): Promise<void> {
+  const key = userVersionsKey(userId);
+  const ids = await redis.hkeys(key);
+  await redis.del(key, ...ids.map((id) => userVersionCopyKey(userId, id)));
+}
+
+export const redisVersions: VersionStore = {
+  async keep(userId, draft, envelope) {
+    const redis = getRedis();
+    if (redis === null) {
+      return err({ reason: 'unavailable', message: 'The account is not available at this time.' });
+    }
+    const copy = gzipSync(JSON.stringify(envelope)).toString('base64');
+    const bytes = Buffer.byteLength(copy, 'utf8');
+    if (bytes > VERSION_LIMITS.COPY_BYTES_MAX) {
+      return err({
+        reason: 'invalid',
+        message: 'The item is too large for the server to keep a copy of it first.',
+      });
+    }
+    const now = Date.now();
+    const record = keptVersion.safeParse({
+      ...draft,
+      name: clipped(draft.name),
+      by: clipped(draft.by),
+      id: randomUUID(),
+      createdAt: now,
+      bytes,
+    });
+    if (!record.success) {
+      return err({ reason: 'invalid', message: 'The server cannot keep a copy of this item.' });
+    }
+    const version = record.data;
+    const added = await commands(redis).versionKeep(
+      userVersionsKey(userId),
+      userProfileKey(userId),
+      userVersionCopyKey(userId, version.id),
+      version.id,
+      JSON.stringify(version),
+      copy,
+      KEPT_SECONDS
+    );
+    if (added !== 1) {
+      return err({ reason: 'unavailable', message: 'The account is not there.' });
+    }
+    // The copy is kept, so a failure of the trim does not become the answer.
+    try {
+      await kept(redis, userId, now);
+    } catch (error) {
+      logger.warn('version trim failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return ok(version);
+  },
+
+  async list(userId) {
+    const redis = getRedis();
+    return redis === null ? null : kept(redis, userId, Date.now());
+  },
+
+  async read(userId, id) {
+    const redis = getRedis();
+    if (redis === null) return 'unavailable';
+    const record = await redis.hget(userVersionsKey(userId), id);
+    const version = record === null ? null : parsed(record);
+    if (version === null || Date.now() - version.createdAt > KEPT_SECONDS * 1000) return null;
+    const copy = await redis.get(userVersionCopyKey(userId, id));
+    if (copy === null) return null;
+    try {
+      const envelope: unknown = JSON.parse(gunzipSync(Buffer.from(copy, 'base64')).toString());
+      return { version, envelope };
+    } catch {
+      return null;
+    }
+  },
+};

@@ -367,6 +367,25 @@ describe('DELETE /api/sync/account', () => {
     expect(redisHashes.has('users:user-2:proposals')).toBe(true);
   });
 
+  it('removes the copies that the server kept before the writes of assistants', async () => {
+    setHash('users:user-1:assistant-versions', { v1: '{}', v2: '{}' });
+    setHash('users:user-2:assistant-versions', { v3: '{}' });
+    redisStore.set('users:user-1:assistant-version:v1', 'copy');
+    redisStore.set('users:user-1:assistant-version:v2', 'copy');
+    redisStore.set('users:user-2:assistant-version:v3', 'copy');
+
+    const { default: handler } = await import('./account');
+    const res = makeRes();
+    await handler(makeReq(), res as unknown as VercelResponse);
+
+    expect(res._status).toBe(204);
+    expect(redisHashes.has('users:user-1:assistant-versions')).toBe(false);
+    expect([...redisStore.keys()].filter((key) => key.includes('assistant-version'))).toEqual([
+      'users:user-2:assistant-version:v3',
+    ]);
+    expect(redisHashes.has('users:user-2:assistant-versions')).toBe(true);
+  });
+
   it('leaves every mesh holder set but keeps the shared files', async () => {
     const mine = 'a'.repeat(64);
     const shared = 'b'.repeat(64);

@@ -43,6 +43,7 @@ import {
   syncCommunityPrintCount,
 } from '../lib/communityPrintStore.js';
 import { deriveAuthorPublicId } from '../lib/communityIds.js';
+import { dropAccountVersions } from '../lib/mcp/versionStore.js';
 import { revokeAllGrants } from '../lib/oauth/store.js';
 import { unlinkSupporterAccount } from '../lib/supporterLink.js';
 import { requireSyncContext } from './lib/requireSyncContext.js';
@@ -67,7 +68,8 @@ import { requireSyncContext } from './lib/requireSyncContext.js';
  *   4. KV keys    : drop indexes, profile, sessions set, indexUpdatedAt,
  *                   tombstoneSweptAt, held meshes, liked/published/reported
  *                   sets, author set
- *   4b. Assistants: end every OAuth grant, so each connected assistant loses access
+ *   4b. Assistants: end every OAuth grant, so each connected assistant loses access,
+ *                   and drop the copies kept before the writes of assistants
  *   5. Cookie     : clear the session cookie on the responding device
  *
  * Deny-list membership survives deletion on purpose: the userId is a
@@ -290,6 +292,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     // 4b. This must stay after step 4: a pending authorization code makes a grant only
     //     while the profile exists, so no grant comes into being behind this.
     await revokeAllGrants(redis, userId);
+    await dropAccountVersions(redis, userId);
 
     // 5. Clear the session cookie on the device making this request.
     clearSessionCookie(res);

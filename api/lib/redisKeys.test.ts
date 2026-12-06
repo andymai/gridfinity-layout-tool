@@ -37,6 +37,8 @@ import {
   oauthRequestKey,
   oauthUsedKey,
   userOauthGrantsKey,
+  userVersionCopyKey,
+  userVersionsKey,
 } from './redisKeys';
 
 describe('redisKeys', () => {
@@ -51,6 +53,8 @@ describe('redisKeys', () => {
       expect(oauthClientKey('h')).toBe('oauth:client:h');
       expect(oauthRequestKey('h')).toBe('oauth:request:h');
       expect(userOauthGrantsKey('u')).toBe('users:u:oauth-grants');
+      expect(userVersionsKey('u')).toBe('users:u:assistant-versions');
+      expect(userVersionCopyKey('u', 'v')).toBe('users:u:assistant-version:v');
     });
   });
 
