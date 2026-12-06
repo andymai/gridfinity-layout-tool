@@ -92,6 +92,8 @@ export const POCKET_OPTIONS = [
   'leanDeg',
   'repeat',
   'finger',
+  'cradle',
+  'scoop',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
 
@@ -125,6 +127,28 @@ export const pocketRepeat = z
   ])
   .nullable();
 
+const scoopMm = mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM);
+
+/** The scoop of one pocket, as the inspector sets it: one radius, or one for each axis of a rectangle. */
+export const pocketScoop = z.union([
+  scoopMm,
+  z
+    .object({
+      w: scoopMm,
+      d: scoopMm,
+      edges: z
+        .object({
+          left: z.boolean().optional(),
+          right: z.boolean().optional(),
+          front: z.boolean().optional(),
+          back: z.boolean().optional(),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict(),
+]);
+
 // The editor's rules hold each option to its pocket: the shape, and the range at its size and depth.
 const pocketOptions = {
   clearance: mm(CUTOUT_CHANGE_LIMITS.CLEARANCE_MM).optional(),
@@ -142,6 +166,8 @@ const pocketOptions = {
     .optional(),
   repeat: pocketRepeat.optional(),
   finger: z.enum(['curved', 'flat']).nullable().optional(),
+  cradle: z.boolean().optional(),
+  scoop: pocketScoop.optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,

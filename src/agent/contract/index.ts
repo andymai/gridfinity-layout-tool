@@ -94,6 +94,7 @@ export {
   POCKET_FIELDS,
   POCKET_OPTIONS,
   pocketRepeat,
+  pocketScoop,
   PROPOSE_CUTOUT_CHANGES,
   applyFixOp,
   fingerAccessOp,

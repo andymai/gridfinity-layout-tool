@@ -76,6 +76,17 @@ const pocket = z
       .enum(['chamfer', 'round'])
       .optional()
       .describe('The form of the top edge, given with chamferWidth.'),
+    cradle: z
+      .literal(true)
+      .optional()
+      .describe(
+        'Given for a cradle: the floor is an arc across the width, so a can or a bottle lies in it, and cutDepth is the depth at the middle.'
+      ),
+    scoop: mm
+      .optional()
+      .describe(
+        'The largest radius of the round between the floor and the walls as cut, in mm; left out for a square floor.'
+      ),
     finger: z
       .enum(['curved', 'flat'])
       .optional()
@@ -244,6 +255,8 @@ export function formatPocketLine(p: PocketSummary): string {
     p.chamferWidth
       ? `top edge ${p.entryProfile === 'round' ? 'rounded' : 'beveled'} ${n(p.chamferWidth)} mm`
       : '',
+    p.cradle ? 'a cradle, with an arc for a floor' : '',
+    p.scoop ? `floor scooped ${n(p.scoop)} mm` : '',
     p.finger ? `finger cut with a ${p.finger} floor` : '',
     p.keepApart === true
       ? 'kept apart from other pockets'

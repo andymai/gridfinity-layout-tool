@@ -16,6 +16,7 @@ import {
 import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
+import { resolveScoop } from '@/shared/utils/cutoutScoopHelpers';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
 import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
@@ -36,6 +37,18 @@ function optionsOf(
     ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
     ...(finger === null ? {} : { finger }),
   };
+}
+
+function floorOf(
+  c: Cutout,
+  deep: number,
+  through: boolean
+): Pick<PocketSummary, 'cradle' | 'scoop'> {
+  if (isCradle(c)) return { cradle: true };
+  if (through || c.shape === 'mesh' || c.shape === 'text') return {};
+  const { w, d } = resolveScoop(c, deep);
+  const scoop = bounded(Math.max(w, d), 0, 10_000);
+  return scoop > 0 ? { scoop } : {};
 }
 
 /** The corner radius that the builder cuts, which the size of the pocket holds. */
@@ -128,6 +141,7 @@ function pocketOf(copy: Cutout, facts: Facts): PocketSummary {
     clearance: bounded(clearedProfile(copy).clearance, 0, 10_000),
     // Left out at the defaults: each field costs bytes on every pocket of a long list.
     ...optionsOf(copy, shallow),
+    ...floorOf(copy, deep, facts.through),
     leanDeg: bounded(resolveCutoutLeanDeg(copy), -90, 90),
     taper: copy.shape === 'trapezoid' ? resolveTrapezoidTaper(copy.taper) : null,
     label: typeof copy.label === 'string' ? copy.label.slice(0, CUTOUT_READER_LIMITS.LABEL) : '',

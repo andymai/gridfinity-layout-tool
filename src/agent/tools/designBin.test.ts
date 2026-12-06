@@ -1050,6 +1050,52 @@ describe('runDesignBin with pockets', () => {
     expect(corner.content).toMatch(/^pockets fingerAccess\.1: No side of the pocket has room/);
   });
 
+  it('scoops the floor of a pocket, and makes a rectangle a cradle', async () => {
+    const box = { shape: 'rectangle', x: 10, y: 10, width: 40, depth: 30, cutDepth: 12 };
+    const output = await runDesignBin(
+      {
+        name: 'Cans',
+        set: room,
+        pockets: [
+          { path: 'new.1', value: { ...box, scoop: 6 } },
+          { path: 'new.2', value: { ...box, x: 60, cradle: true } },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    const [scooped, cradle] = output.data?.floor?.pockets ?? [];
+    expect(scooped).toMatchObject({ id: 'pocket-1', scoop: 6 });
+    expect(scooped).not.toHaveProperty('cradle');
+    expect(cradle).toMatchObject({ id: 'pocket-2', cradle: true });
+    expect(cradle).not.toHaveProperty('scoop');
+    expect(output.content).toContain('floor scooped 6 mm');
+    expect(output.content).toContain('a cradle, with an arc for a floor');
+
+    const again = (path: string, value: unknown) =>
+      runDesignBin(
+        { name: 'Cans', base: output.data?.link, set: [], pockets: [{ path, value }] },
+        context
+      );
+    expect((await again('pocket-1.scoop', 13)).content).toMatch(
+      /^pockets pocket-1\.scoop: The scoop of this pocket is 12 mm at most/
+    );
+    expect((await again('pocket-2.scoop', 2)).content).toMatch(
+      /^pockets pocket-2\.scoop: .*cradle/
+    );
+    const split = await again('pocket-1.scoop', { w: 8, d: 0, edges: { left: false } });
+    expect((await designIn(split.data?.link ?? '')).params.cutouts).toMatchObject([
+      {
+        scoopRadiusW: 8,
+        scoopRadiusD: 0,
+        scoopEdges: { left: false, right: true, front: true, back: true },
+      },
+      { cradle: true },
+    ]);
+    const flat = await again('pocket-2.cradle', false);
+    expect(flat.data?.floor?.pockets.at(1)).not.toHaveProperty('cradle');
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };
