@@ -1,0 +1,21 @@
+src/agent/reader/cutouts.test.ts
+  s_bc85724adbd064::t_9ab22a2164a4f6 187-207
+src/agent/reader/cutouts.ts
+  s_bc85724adbd064::t_0a92538a8a4112 51-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12dd4eb41f1e13cdeb17e3fd767d77d533f70ce9",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
