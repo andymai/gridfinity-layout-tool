@@ -1486,7 +1486,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "additionalProperties": false,
       "properties": {
         "base": {
-          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing: the design keeps its own name.",
+          "description": "The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set, no toolSet and no pockets, the call checks that design and changes nothing: the design keeps its own name.",
           "maxLength": 8392,
           "type": "string",
         },
@@ -1517,11 +1517,36 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           ],
           "type": "object",
         },
+        "listPockets": {
+          "description": "True lists the pockets on the floor with their ids in the result, for a call that changes none. A tool set has many.",
+          "type": "boolean",
+        },
         "name": {
           "description": "The name of the design.",
           "maxLength": 64,
           "minLength": 1,
           "type": "string",
+        },
+        "pockets": {
+          "description": "Changes to the pockets on the floor of a solid bin, in order, as the cutout editor makes them. They run after set and toolSet, and a later change sees the earlier ones. "new.<n>" with a pocket object adds a pocket: shape (rectangle, circle, slot, polygon or trapezoid), x and y (its lower-left corner in mm, from the left and the front inner walls), width and depth in mm, and optional rotation (degrees clockwise about its center), cutDepth in mm, label, sides (a polygon, 3 to 12) and taper (a trapezoid: its top end is width × (1 − taper) wide, from -0.95 to 0.95). "<id>.<field>" sets one field of the pocket with that id: x, y, width, depth, rotation, cutDepth, label or taper. "<id>" with null removes the pocket. The arrange tools take pocket ids: "arrange.<n>" packs the pockets that ids names, or every pocket (optional gap in mm, staggered, turn); "align.<n>" aligns two or more (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more (axis horizontal or vertical); "center.<n>" centers them in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them. The bin becomes solid when the call names no style. The result lists the pockets with their ids.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "maxLength": 120,
+                "pattern": "^((?:new|toolSet|arrange|align|distribute|center|fit|applyFix|smooth)\\.[1-9][0-9]?|[A-Za-z0-9_-]{1,64})(\\.[A-Za-z]+)?$",
+                "type": "string",
+              },
+              "value": {},
+            },
+            "required": [
+              "path",
+              "value",
+            ],
+            "type": "object",
+          },
+          "maxItems": 40,
+          "type": "array",
         },
         "set": {
           "default": [],
@@ -1737,6 +1762,348 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             "type": "object",
           },
           "type": "array",
+        },
+        "floor": {
+          "additionalProperties": false,
+          "description": "The floor of a solid bin and its pockets, as the cutout editor lists them, when the call changes pockets or asks for the list. Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls, before any turn. Use an id as a path in pockets in a later call.",
+          "properties": {
+            "added": {
+              "description": "The pockets that this call added.",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+            },
+            "changed": {
+              "description": "The pockets that this call changed.",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+            },
+            "fillMm": {
+              "anyOf": [
+                {
+                  "maximum": 10000,
+                  "minimum": 0,
+                  "type": "number",
+                },
+                {
+                  "type": "null",
+                },
+              ],
+              "description": "The fill above the floor, in mm, which a pocket other than a through cut or a mesh imprint cannot pass. Null when the app cannot plan the cuts.",
+            },
+            "floorMm": {
+              "additionalProperties": false,
+              "description": "The floor that the pockets sit on, inside the walls, in mm.",
+              "properties": {
+                "depth": {
+                  "maximum": 10000,
+                  "minimum": 0,
+                  "type": "number",
+                },
+                "width": {
+                  "maximum": 10000,
+                  "minimum": 0,
+                  "type": "number",
+                },
+              },
+              "required": [
+                "width",
+                "depth",
+              ],
+              "type": "object",
+            },
+            "pockets": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "clearance": {
+                    "description": "Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "cutDepth": {
+                    "description": "How deep the tool cuts at its deepest point, in mm.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "depth": {
+                    "description": "In mm on the floor, before any turn.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "depthMode": {
+                    "description": "fixed: cutDepth from the top; floor: down to the floor; through: through the bottom.",
+                    "enum": [
+                      "fixed",
+                      "floor",
+                      "through",
+                    ],
+                    "type": "string",
+                  },
+                  "front": {
+                    "description": "The shape that a subtract group cuts away from the rest of its group.",
+                    "type": "boolean",
+                  },
+                  "group": {
+                    "anyOf": [
+                      {
+                        "maxLength": 64,
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                  },
+                  "groupOp": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "union",
+                          "subtract",
+                          "intersect",
+                          "exclude",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "How its group cuts; null outside a group's boolean, as a mesh imprint is. A subtract group with fewer than two shapes that cut reads as a union.",
+                  },
+                  "id": {
+                    "maxLength": 64,
+                    "type": "string",
+                  },
+                  "label": {
+                    "maxLength": 64,
+                    "type": "string",
+                  },
+                  "leanDeg": {
+                    "description": "The tilt of a leaning pocket, in degrees; its depth runs along the tilt.",
+                    "maximum": 90,
+                    "minimum": -90,
+                    "type": "number",
+                  },
+                  "repeat": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "index": {
+                            "maximum": 10000,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                          "of": {
+                            "maximum": 10000,
+                            "minimum": 1,
+                            "type": "integer",
+                          },
+                        },
+                        "required": [
+                          "index",
+                          "of",
+                        ],
+                        "type": "object",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "One copy of a repeated pocket, which moves with the pocket of the same id: its number and the number of copies.",
+                  },
+                  "rotation": {
+                    "description": "Clockwise about the pocket's center, in degrees.",
+                    "maximum": 360,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "shape": {
+                    "enum": [
+                      "rectangle",
+                      "circle",
+                      "path",
+                      "polygon",
+                      "slot",
+                      "trapezoid",
+                      "mesh",
+                      "knifeSlot",
+                      "text",
+                    ],
+                    "type": "string",
+                  },
+                  "splitDepth": {
+                    "anyOf": [
+                      {
+                        "maximum": 10000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "The depth on the shallow side of a split line, in mm; null for a pocket with one depth.",
+                  },
+                  "taper": {
+                    "anyOf": [
+                      {
+                        "maximum": 1,
+                        "minimum": -1,
+                        "type": "number",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "A trapezoid's taper: the top end is width × (1 − taper) wide, or the bottom end width × (1 + taper) when it is negative. Null for any other shape.",
+                  },
+                  "uncut": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "hidden",
+                          "caption",
+                          "noSize",
+                          "noFill",
+                          "noModel",
+                        ],
+                        "type": "string",
+                      },
+                      {
+                        "type": "null",
+                      },
+                    ],
+                    "description": "Null for a copy that cuts, else why it cuts nothing.",
+                  },
+                  "width": {
+                    "description": "In mm, before any turn.",
+                    "maximum": 10000,
+                    "minimum": 0,
+                    "type": "number",
+                  },
+                  "x": {
+                    "description": "In mm, from the left inner wall to the lower-left corner.",
+                    "maximum": 10000,
+                    "minimum": -10000,
+                    "type": "number",
+                  },
+                  "y": {
+                    "description": "In mm, from the front inner wall to the lower-left corner.",
+                    "maximum": 10000,
+                    "minimum": -10000,
+                    "type": "number",
+                  },
+                },
+                "required": [
+                  "id",
+                  "shape",
+                  "x",
+                  "y",
+                  "width",
+                  "depth",
+                  "rotation",
+                  "cutDepth",
+                  "splitDepth",
+                  "depthMode",
+                  "clearance",
+                  "leanDeg",
+                  "taper",
+                  "label",
+                  "group",
+                  "uncut",
+                  "repeat",
+                  "groupOp",
+                  "front",
+                ],
+                "type": "object",
+              },
+              "maxItems": 100,
+              "type": "array",
+            },
+            "removed": {
+              "description": "The pockets that this call removed.",
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+            },
+            "room": {
+              "description": "After a fit: the smaller bin that holds the pockets, as settings for set in a later call.",
+              "items": {
+                "anyOf": [
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "enum": [
+                          "width",
+                          "depth",
+                          "height",
+                        ],
+                        "type": "string",
+                      },
+                      "value": {
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000,
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "path",
+                      "value",
+                    ],
+                    "type": "object",
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "const": "cutoutConfig.topOffset",
+                        "type": "string",
+                      },
+                      "value": {
+                        "maximum": 1000,
+                        "minimum": 0,
+                        "type": "number",
+                      },
+                    },
+                    "required": [
+                      "path",
+                      "value",
+                    ],
+                    "type": "object",
+                  },
+                ],
+              },
+              "type": "array",
+            },
+            "shapedFloor": {
+              "description": "The floor follows a custom footprint, not a plain rectangle.",
+              "type": "boolean",
+            },
+            "total": {
+              "maximum": 100000,
+              "minimum": 0,
+              "type": "integer",
+            },
+          },
+          "required": [
+            "floorMm",
+            "fillMm",
+            "shapedFloor",
+            "total",
+            "pockets",
+            "added",
+            "changed",
+            "removed",
+          ],
+          "type": "object",
         },
         "link": {
           "description": "Opens the design in the bin designer as a new design.",

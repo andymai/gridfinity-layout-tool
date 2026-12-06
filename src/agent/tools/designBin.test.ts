@@ -497,7 +497,7 @@ describe('runDesignBin', () => {
     const output = await runDesignBin({ name: 'Empty', set: [] }, context);
     expect(output.isError).toBe(true);
     expect(output.content).toBe(
-      'Give one setting or more in set, a toolSet, or a base link to check.'
+      'Give one setting or more in set, a toolSet, pockets, or a base link to check.'
     );
   });
 
@@ -590,5 +590,225 @@ describe('readDesignFile', () => {
     ['settings with no structure', file({ width: 1 })],
   ])('refuses %s', (_name, json) => {
     expect(readDesignFile(json)).toBeNull();
+  });
+});
+
+describe('runDesignBin with pockets', () => {
+  const room = [
+    { path: 'width', value: 3 },
+    { path: 'depth', value: 2 },
+    { path: 'height', value: 6 },
+  ];
+  const two = [
+    { path: 'new.1', value: { shape: 'rectangle', x: 10, y: 10, width: 30, depth: 20 } },
+    { path: 'new.2', value: { shape: 'circle', x: 60, y: 12, width: 16, depth: 16, cutDepth: 8 } },
+  ];
+  const tray = { name: 'Insert', set: room, pockets: two };
+  const idsIn = async (link: string | undefined): Promise<string[]> =>
+    ((await designIn(link ?? '')).params.cutouts as { id: string }[]).map((cutout) => cutout.id);
+
+  it('makes the bin solid and adds each pocket with an id that the result lists', async () => {
+    const output = await runDesignBin(designBinInput.parse(tray), context);
+    expect(output.isError).toBe(false);
+    const data = designBinData.strict().parse(output.data);
+    expect(data.settings.style).toBe('solid');
+    expect(data.floor).toMatchObject({ added: 2, changed: 0, removed: 0, total: 2 });
+    expect(data.floor?.pockets.map(({ id, shape, x, width }) => ({ id, shape, x, width }))).toEqual(
+      [
+        { id: 'pocket-1', shape: 'rectangle', x: 10, width: 30 },
+        { id: 'pocket-2', shape: 'circle', x: 60, width: 16 },
+      ]
+    );
+    expect(await idsIn(data.link)).toEqual(['pocket-1', 'pocket-2']);
+    expect(output.content).toContain('Pockets: 2 added, 0 changed and 0 removed.');
+    expect(output.content).toContain('- id "pocket-2": circle, 16 mm across at x 60, y 12');
+    expect((await runDesignBin(designBinInput.parse(tray), context)).data?.link).toBe(data.link);
+  });
+
+  it('changes and removes a pocket of a base link by its id, and gives a new one a free id', async () => {
+    const first = await runDesignBin(tray, context);
+    const second = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: first.data?.link,
+        pockets: [
+          { path: 'pocket-1.width', value: 40 },
+          { path: 'pocket-2', value: null },
+          { path: 'new.1', value: { shape: 'slot', x: 60, y: 40, width: 40, depth: 10 } },
+        ],
+      },
+      context
+    );
+    expect(second.isError).toBe(false);
+    expect(second.data?.floor).toMatchObject({ added: 1, changed: 1, removed: 1, total: 2 });
+    expect(second.data?.floor?.pockets.map(({ id, width }) => ({ id, width }))).toEqual([
+      { id: 'pocket-1', width: 40 },
+      { id: 'pocket-3', width: 40 },
+    ]);
+    expect(second.data?.changes).toEqual([]);
+  });
+
+  it('runs an arrange tool on the pockets, and names the smaller bin after a fit', async () => {
+    const packed = await runDesignBin(
+      { ...tray, pockets: [...two, { path: 'arrange.1', value: { gap: 4 } }] },
+      context
+    );
+    expect(packed.isError).toBe(false);
+    expect(packed.data?.floor?.pockets.map(({ x, y }) => ({ x, y }))).not.toEqual([
+      { x: 10, y: 10 },
+      { x: 60, y: 12 },
+    ]);
+    expect(packed.data?.floor?.room).toBeUndefined();
+
+    const tight = await runDesignBin(
+      { ...tray, pockets: [two[0], { path: 'fit.1', value: {} }] },
+      context
+    );
+    expect(tight.data?.floor?.room).toEqual([
+      { path: 'width', value: 1 },
+      { path: 'depth', value: 1 },
+    ]);
+    expect(tight.content).toContain(
+      'call design_bin with this link as base and set [{"path":"width","value":1},{"path":"depth","value":1}]'
+    );
+    const shrunk = await runDesignBin(
+      { name: 'Insert', set: tight.data?.floor?.room ?? [], base: tight.data?.link },
+      context
+    );
+    expect(shrunk.data?.size).toMatchObject({ width: 1, depth: 1 });
+    expect(shrunk.data?.findings.filter((f) => f.code.startsWith('pocket'))).toEqual([]);
+  });
+
+  it('lists the pockets of a design for a call that changes none', async () => {
+    const first = await runDesignBin(tray, context);
+    const read = await runDesignBin(
+      { name: 'x', set: [], base: first.data?.link, listPockets: true },
+      context
+    );
+    expect(read.data?.name).toBe('Insert');
+    expect(read.data?.floor).toMatchObject({ added: 0, changed: 0, removed: 0, total: 2 });
+    expect(read.content).toContain('The call changed nothing');
+
+    const open = await runDesignBin({ name: 'Open', set: room, listPockets: true }, context);
+    expect(open.data?.floor).toBeUndefined();
+    expect(open.content).toContain('The design is not a solid bin, so its floor cuts no pockets.');
+    expect((await runDesignBin({ name: 'Open', set: room }, context)).content).not.toContain(
+      'floor cuts no pockets'
+    );
+  });
+
+  it.each([
+    [
+      [{ path: 'new.1', value: { shape: 'rectangle', x: 500, y: 10, width: 30, depth: 20 } }],
+      /^pockets new\.1: The pocket would start off the floor, which is /,
+    ],
+    [
+      [{ path: 'new.1', value: { shape: 'star', x: 5, y: 5, width: 30, depth: 20 } }],
+      /^pockets new\.1: shape: /,
+    ],
+    [
+      [{ path: 'nope.width', value: 12 }],
+      /^pockets nope\.width: The floor has no pocket with the id "nope"\.$/,
+    ],
+    [
+      [{ path: 'toolSet.1', value: { family: 'hexKey', units: 'metric', sizes: ['2'] } }],
+      /^pockets toolSet\.1: Give a tool set in toolSet, /,
+    ],
+    [
+      [{ path: 'applyFix.1', value: { id: 'pocket-1' } }],
+      /^pockets applyFix\.1: pockets takes new\.<n>, /,
+    ],
+    [
+      [{ path: 'smooth.1', value: { id: 'pocket-1', simplify: 0.5 } }],
+      /^pockets smooth\.1: pockets takes /,
+    ],
+  ])('refuses %j with the path and the reason', async (pockets, reason) => {
+    const output = await runDesignBin({ name: 'Insert', set: room, pockets }, context);
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(reason);
+  });
+
+  it('refuses pockets in a bin whose style the call sets to one that is not solid', async () => {
+    const output = await runDesignBin(
+      { name: 'Insert', set: [...room, { path: 'style', value: 'standard' }], pockets: two },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(/^pockets: The design is not a solid bin after these settings/);
+  });
+
+  it('changes and lists no pocket of a design with more copies than the limit', async () => {
+    const solid = await runDesignBin({ name: 'Insert', set: room, pockets: [two[0]] }, context);
+    const base = await designIn(solid.data?.link ?? '');
+    const repeat = { mode: 'grid', cols: 21, rows: 20, pitchX: 3, pitchY: 3 };
+    const cutouts = [
+      { ...createDefaultCutout('a', 'rectangle', 5, 5, 2, 2), array: repeat },
+      createDefaultCutout('b', 'rectangle', 6.5, 5, 2, 2),
+    ];
+    const link = expectOk(
+      designLinkUrl(context.origin, { name: 'Insert', params: { ...base.params, cutouts } })
+    );
+    const output = await runDesignBin(
+      { name: 'Insert', set: [], base: link, pockets: [{ path: 'a.x', value: 6 }] },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(/^pockets: The design has more than 400 pocket copies/);
+
+    const removed = await runDesignBin(
+      { name: 'Insert', set: [], base: link, pockets: [{ path: 'b', value: null }] },
+      context
+    );
+    expect(removed.data?.floor).toMatchObject({ removed: 1, total: 400 });
+    const full = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: removed.data?.link,
+        pockets: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 90, y: 60, width: 10, depth: 10 } },
+        ],
+      },
+      context
+    );
+    expect(full.content).toMatch(/^pockets: These changes leave more than 400 pocket copies/);
+    const centered = await runDesignBin(
+      { name: 'Insert', set: [], base: removed.data?.link, pockets: [{ path: 'a.x', value: 6 }] },
+      context
+    );
+    expect(designBinData.strict().safeParse(centered.data).success).toBe(true);
+
+    const read = await runDesignBin(
+      { name: 'Insert', set: [], base: link, listPockets: true },
+      context
+    );
+    expect(read.isError).toBe(false);
+    expect(read.data?.floor).toBeUndefined();
+    expect(read.content).toContain('so the result lists no pocket.');
+  });
+
+  it('gives the settings that make room when an arrange tool needs a larger bin', async () => {
+    const wide = { shape: 'rectangle', x: 5, y: 5, width: 60, depth: 30 };
+    const output = await runDesignBin(
+      {
+        name: 'Tight',
+        set: [
+          { path: 'width', value: 2 },
+          { path: 'depth', value: 1 },
+          { path: 'height', value: 6 },
+        ],
+        pockets: [
+          { path: 'new.1', value: wide },
+          { path: 'new.2', value: { ...wide, y: 6 } },
+          { path: 'arrange.1', value: {} },
+        ],
+      },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(
+      /To make room, give these in set in the same call: \[\{"path":"width"/
+    );
   });
 });

@@ -3,7 +3,9 @@ import { CONSTRAINTS } from '@/core/constants';
 import { DESIGN_HASH_PREFIX, DESIGN_LINK_MAX_CHARS } from '@/shared/plan/designLink';
 import { settingChange } from './baseplateChanges';
 import { checkFinding } from './checks';
+import { CUTOUT_CHANGE_LIMITS, cutoutChange, roomChange } from './cutoutChanges';
 import { newToolSet } from './cutoutChanges';
+import { myCutoutsData } from './cutoutReader';
 import { MAX_SETTING_CHANGES } from './designChanges';
 
 const designSetting = settingChange.extend({
@@ -43,6 +45,19 @@ export const designBinInput = z
       .describe(
         'A set of hand tools to cut into the floor, as Add a tool set in the cutout editor: a shaped pocket for each size, with the size engraved beside it and a finger channel across the handles. family is combinationWrench or hexKey, units is metric or sae, and sizes are keys of that catalog, such as "10" or "1/2". The bin becomes solid and grows to hold the set. One set for each call: give the result link as base to add a second set.'
       ),
+    pockets: z
+      .array(cutoutChange)
+      .max(CUTOUT_CHANGE_LIMITS.CHANGES)
+      .optional()
+      .describe(
+        'Changes to the pockets on the floor of a solid bin, in order, as the cutout editor makes them. They run after set and toolSet, and a later change sees the earlier ones. "new.<n>" with a pocket object adds a pocket: shape (rectangle, circle, slot, polygon or trapezoid), x and y (its lower-left corner in mm, from the left and the front inner walls), width and depth in mm, and optional rotation (degrees clockwise about its center), cutDepth in mm, label, sides (a polygon, 3 to 12) and taper (a trapezoid: its top end is width × (1 − taper) wide, from -0.95 to 0.95). "<id>.<field>" sets one field of the pocket with that id: x, y, width, depth, rotation, cutDepth, label or taper. "<id>" with null removes the pocket. The arrange tools take pocket ids: "arrange.<n>" packs the pockets that ids names, or every pocket (optional gap in mm, staggered, turn); "align.<n>" aligns two or more (mode left, centerX, right, top, middleY or bottom); "distribute.<n>" spaces three or more (axis horizontal or vertical); "center.<n>" centers them in the bin (axis both, x or y); "fit.<n>" packs every pocket into the corner of the floor, as for the smallest bin that holds them. The bin becomes solid when the call names no style. The result lists the pockets with their ids.'
+      ),
+    listPockets: z
+      .boolean()
+      .optional()
+      .describe(
+        'True lists the pockets on the floor with their ids in the result, for a call that changes none. A tool set has many.'
+      ),
     base: z
       .string()
       .max(DESIGN_LINK_MAX_CHARS + 200)
@@ -52,7 +67,7 @@ export const designBinInput = z
       )
       .optional()
       .describe(
-        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set and no toolSet, the call checks that design and changes nothing: the design keeps its own name.'
+        'The link from an earlier design_bin result. The changes then apply to that design, not to the defaults. With no set, no toolSet and no pockets, the call checks that design and changes nothing: the design keeps its own name.'
       ),
     bed: z
       .object({
@@ -70,6 +85,8 @@ export const designBinInput = z
 export type DesignBinInput = z.infer<typeof designBinInput>;
 
 const mm = z.number().describe('In mm.');
+// One arrange tool moves every pocket of the floor, so the changes do not bound the counts.
+const count = z.number().int().min(0).max(100_000);
 
 export const designBinData = z.object({
   name: z.string(),
@@ -111,6 +128,23 @@ export const designBinData = z.object({
     })
     .optional()
     .describe('The tool set that this call cut into the floor.'),
+  floor: myCutoutsData
+    .omit({ design: true })
+    .extend({
+      added: count.describe('The pockets that this call added.'),
+      changed: count.describe('The pockets that this call changed.'),
+      removed: count.describe('The pockets that this call removed.'),
+      room: z
+        .array(roomChange)
+        .optional()
+        .describe(
+          'After a fit: the smaller bin that holds the pockets, as settings for set in a later call.'
+        ),
+    })
+    .optional()
+    .describe(
+      "The floor of a solid bin and its pockets, as the cutout editor lists them, when the call changes pockets or asks for the list. Each pocket's x and y are its lower-left corner in mm, from the left and the front inner walls, before any turn. Use an id as a path in pockets in a later call."
+    ),
   bedMm: z.object({ width: mm, depth: mm }).describe('The print bed of the checks.'),
   findings: z
     .array(checkFinding.extend({ text: z.string().describe('The finding in a sentence.') }))

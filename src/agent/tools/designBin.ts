@@ -4,12 +4,15 @@ import {
   addToolSet,
   binDesignDefaults,
   binDesignDrawing,
+  binDesignPockets,
   binDesignSizeMm,
+  changePockets,
+  pocketsOverLimit,
   checkBinDesign,
   prepareBinDesign,
   readDesignFile,
 } from '@/features/bin-designer/domain';
-import type { BinDrawing } from '@/features/bin-designer/domain';
+import type { BinDrawing, PocketsRefusal } from '@/features/bin-designer/domain';
 import {
   DESIGN_HASH_PREFIX,
   DESIGN_LINK_MAX_CHARS,
@@ -21,6 +24,7 @@ import { toMm } from '@/shared/utils/lengthUnit';
 import { valueAt } from '../changes/settingsPatch';
 import { catalogProblem, toolSetSpecOf } from '../changes/toolSetSpec';
 import { CHECK_LIMITS, formatCheckFinding } from '../contract/checks';
+import { formatPocketLine } from '../contract/cutoutReader';
 import { MAX_SETTING_CHANGES } from '../contract/designChanges';
 import type { DesignBinData, DesignBinInput } from '../contract/designBin';
 import type { ToolContext, ToolOutput } from '../contract/tool';
@@ -74,6 +78,37 @@ const round = (value: number): number => Math.round(value * 100) / 100;
 
 const BED_CODES: ReadonlySet<string> = new Set(['needsSplit', 'partOverBed']);
 
+const OTHER_HEADS = /^(toolSet|applyFix|smooth)\./;
+
+/** Why a path of the cutout editor's other tools does not go in pockets, or null. */
+function otherTool(path: string): string | null {
+  if (!OTHER_HEADS.test(path)) return null;
+  return path.startsWith('toolSet.')
+    ? 'Give a tool set in toolSet, which grows the bin to hold it.'
+    : 'pockets takes new.<n>, a pocket id, and the arrange tools arrange, align, distribute, center and fit.';
+}
+
+function pocketRefusal({ path, reason, room }: PocketsRefusal): string {
+  const where = path === null ? 'pockets' : `pockets ${path}`;
+  return room === undefined
+    ? `${where}: ${reason}`
+    : `${where}: ${reason} To make room, give these in set in the same call: ${JSON.stringify(room)}.`;
+}
+
+function pocketLines(floor: DesignBinData['floor'], asked: boolean): string[] {
+  if (!asked) return [];
+  if (floor === undefined) return ['The design is not a solid bin, so its floor cuts no pockets.'];
+  const fill = floor.fillMm === null ? '' : `, under a fill ${round(floor.fillMm)} mm deep`;
+  const shown =
+    floor.pockets.length < floor.total
+      ? ` (the first ${floor.pockets.length} of ${floor.total})`
+      : '';
+  return [
+    `The floor inside the walls is ${round(floor.floorMm.width)} x ${round(floor.floorMm.depth)} mm${fill}. It has ${floor.total === 1 ? '1 pocket' : `${floor.total} pockets`}${shown}. Each x and y is the lower-left corner of the pocket in mm, from the left and the front inner walls, before any turn.`,
+    ...floor.pockets.map(formatPocketLine),
+  ];
+}
+
 async function baseDesign(
   link: string
 ): Promise<{ name: string; params: Record<string, unknown> } | null> {
@@ -102,10 +137,15 @@ export async function runDesignBin(
   const spec = input.toolSet === undefined ? null : toolSetSpecOf(input.toolSet);
   const unknownSize = spec === null ? null : catalogProblem(spec);
   if (unknownSize !== null) return refused(`toolSet: ${unknownSize}`);
+  const pockets = input.pockets ?? [];
+  const misplaced = pockets.find((change) => otherTool(change.path) !== null);
+  if (misplaced !== undefined) {
+    return refused(`pockets ${misplaced.path}: ${otherTool(misplaced.path) ?? ''}`);
+  }
   const start = base ?? binDesignDefaults();
-  // A set goes into a solid bin, so the call makes the bin solid where it does not name a style.
+  // Pockets go into a solid bin, so the call makes the bin solid where it does not name a style.
   const makeSolid =
-    spec !== null &&
+    (spec !== null || pockets.length > 0) &&
     !isSolid(start) &&
     !input.set.some((change) => change.path === 'style' || change.path === 'base.solid');
   // One run checks the solid change after the caller's settings clear what blocks it. A full
@@ -116,11 +156,11 @@ export async function runDesignBin(
     ...(makeSolid && fits ? [[solid, ...input.set]] : input.set.length > 0 ? [input.set] : []),
     ...(makeSolid && !fits ? [[solid]] : []),
   ];
-  if (runs.length === 0 && spec === null && base === null) {
-    return refused('Give one setting or more in set, a toolSet, or a base link to check.');
+  if (runs.length === 0 && spec === null && pockets.length === 0 && base === null) {
+    return refused('Give one setting or more in set, a toolSet, pockets, or a base link to check.');
   }
   // A check changes nothing, so the design keeps the name that its link gives it.
-  const checkOnly = runs.length === 0 && spec === null;
+  const checkOnly = runs.length === 0 && spec === null && pockets.length === 0;
   const name = checkOnly && loaded !== null ? loaded.name : input.name;
   const bedMm =
     input.bed === undefined
@@ -165,6 +205,32 @@ export async function runDesignBin(
     const { setId: id, pockets, fingerChannel } = added.value;
     toolSet = { id, pockets, fingerChannel };
   }
+  let pocketRun: {
+    added: number;
+    changed: number;
+    removed: number;
+    room?: PocketsRefusal['room'];
+  } = { added: 0, changed: 0, removed: 0 };
+  if (pockets.length > 0) {
+    const changed = changePockets(settings, pockets);
+    if (isErr(changed)) return refused(pocketRefusal(changed.error));
+    const { params, ...counts } = changed.value;
+    settings = params;
+    pocketRun = counts;
+  }
+  const listed = pockets.length > 0 || input.listPockets === true;
+  const tooMany = listed && pocketsOverLimit(settings);
+  const read = listed && !tooMany ? binDesignPockets(settings, name) : null;
+  const floor =
+    read === null
+      ? undefined
+      : (({ design: _design, ...rest }) => ({
+          ...rest,
+          added: pocketRun.added,
+          changed: pocketRun.changed,
+          removed: pocketRun.removed,
+          ...(pocketRun.room ? { room: [...pocketRun.room] } : {}),
+        }))(read);
   const compact = compactToolSets(settings);
   const url = designLinkUrl(
     context.origin,
@@ -188,7 +254,7 @@ export async function runDesignBin(
   };
   // The outlines of a tool set are many times the size of all other settings.
   const { cutouts: _cutouts, meshAssets: _meshes, ...rest } = settings;
-  const listed = hasCutouts(rest.lid) ? { ...rest, lid: withoutCutouts(rest.lid) } : rest;
+  const stored = hasCutouts(rest.lid) ? { ...rest, lid: withoutCutouts(rest.lid) } : rest;
   const changes = moved.map((change) => ({
     path: change.path,
     from: change.from ?? null,
@@ -210,6 +276,16 @@ export async function runDesignBin(
       : [
           `Tool set ${toolSet.id}: ${toolSet.pockets} pockets for ${spec.units} ${spec.family === 'hexKey' ? 'hex keys' : 'combination wrenches'} (${spec.sizes.join(', ')})${spec.labelSizeMm > 0 ? ', each with its size engraved' : ''}${toolSet.fingerChannel ? ', and a finger channel' : ''}. The link holds the pockets.`,
         ]),
+    ...(pockets.length === 0
+      ? []
+      : [
+          `Pockets: ${pocketRun.added} added, ${pocketRun.changed} changed and ${pocketRun.removed} removed.${pocketRun.room ? ` The pockets now fit a smaller bin: to shrink the bin to it, call design_bin with this link as base and set ${JSON.stringify(pocketRun.room)}.` : ''}`,
+        ]),
+    ...(tooMany
+      ? [
+          `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool lists, so the result lists no pocket.`,
+        ]
+      : pocketLines(floor, listed)),
     checkOnly
       ? 'The call changed nothing: it checked the design of the base link.'
       : changes.length === 0
@@ -222,7 +298,7 @@ export async function runDesignBin(
     `Open it in the bin designer as a new design: ${url.value}`,
     'To change this design again, call design_bin with this link as base.',
     `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,
-    JSON.stringify(listed),
+    JSON.stringify(stored),
   ];
   return {
     isError: false,
@@ -232,8 +308,9 @@ export async function runDesignBin(
       name,
       size,
       changes,
-      settings: listed,
+      settings: stored,
       ...(toolSet === undefined ? {} : { toolSet }),
+      ...(floor === undefined ? {} : { floor }),
       bedMm,
       findings,
       link: url.value,

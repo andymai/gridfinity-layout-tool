@@ -4,16 +4,13 @@ import {
   drawnRegion,
   storedPatch,
   type OutlinePatch,
-} from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
-import { binBoard } from '@/features/bin-designer/components/panel/CutoutsSection/packIntoBin';
-import { isSelfIntersecting } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometrySegments';
-import {
-  checkPockets,
-  MIN_MATERIAL_MM,
-} from '@/features/bin-designer/components/panel/CutoutsSection/pocketChecks';
-import { getPathBounds } from '@/features/bin-designer/components/panel/CutoutsSection/pathGeometry';
-import type { PathPoint } from '@/features/bin-designer/types';
-import type { BinParams, Cutout } from '@/features/bin-designer/types';
+} from '../components/OutlineCleanup/cleanupFrame';
+import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
+import { isSelfIntersecting } from '../components/panel/CutoutsSection/pathGeometrySegments';
+import { checkPockets, MIN_MATERIAL_MM } from '../components/panel/CutoutsSection/pocketChecks';
+import { getPathBounds } from '../components/panel/CutoutsSection/pathGeometry';
+import type { PathPoint } from '../types';
+import type { BinParams, Cutout } from '../types';
 import { minAreaRect } from '@/shared/scanTrace/minAreaRect';
 import {
   cleanOutline,
@@ -31,7 +28,7 @@ import {
 } from '@/shared/utils/cutoutCutPlan';
 import { clearedProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { cuttablePolyline, pathHoleCuts } from '@/shared/utils/pathCutoutOutline';
-import { withoutIslands } from './arrangeRules';
+import { withoutIslands } from './cutoutArrangeRules';
 
 type Settings = Record<string, unknown>;
 type Update = (params: Settings, id: string, patch: Readonly<Partial<Cutout>>) => Settings;

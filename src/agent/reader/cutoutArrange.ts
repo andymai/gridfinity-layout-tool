@@ -283,7 +283,7 @@ export function arrangeProblem(
     if (!off.grows) {
       return {
         path,
-        reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once, or ask the reader to make room in the bin designer.`,
+        reason: `${what}, and this tool cannot grow a bin with a custom footprint. Arrange fewer pockets at once. Only the bin designer makes room in such a bin.`,
       };
     }
     // Inside a replay, the room is the next size to try.

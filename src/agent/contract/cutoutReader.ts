@@ -39,46 +39,67 @@ const pocket = z
   .object({
     id: z.string().max(64),
     shape: z.enum(POCKET_SHAPES),
-    x: position,
-    y: position,
-    width: mm,
-    depth: mm,
-    /** Clockwise about the pocket's center, in degrees. */
-    rotation: z.number().min(0).max(360),
-    /** How deep the tool cuts at its deepest point, in mm. */
-    cutDepth: mm,
-    /** The depth on the shallow side of a split line, in mm; null for a pocket with one depth. */
-    splitDepth: mm.nullable(),
-    /** fixed: cutDepth from the top; floor: down to the floor; through: through the bottom. */
-    depthMode: z.enum(['fixed', 'floor', 'through']),
-    /** Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh. */
-    clearance: mm,
-    /** The tilt of a leaning pocket, in degrees; its depth runs along the tilt. */
-    leanDeg: z.number().min(-90).max(90),
-    /**
-     * A trapezoid's taper: the top end is width × (1 − taper) wide, or the
-     * bottom end width × (1 + taper) when it is negative. Null for any other shape.
-     */
-    taper: z.number().min(-1).max(1).nullable(),
+    x: position.describe('In mm, from the left inner wall to the lower-left corner.'),
+    y: position.describe('In mm, from the front inner wall to the lower-left corner.'),
+    width: mm.describe('In mm, before any turn.'),
+    depth: mm.describe('In mm on the floor, before any turn.'),
+    rotation: z
+      .number()
+      .min(0)
+      .max(360)
+      .describe("Clockwise about the pocket's center, in degrees."),
+    cutDepth: mm.describe('How deep the tool cuts at its deepest point, in mm.'),
+    splitDepth: mm
+      .nullable()
+      .describe(
+        'The depth on the shallow side of a split line, in mm; null for a pocket with one depth.'
+      ),
+    depthMode: z
+      .enum(['fixed', 'floor', 'through'])
+      .describe(
+        'fixed: cutDepth from the top; floor: down to the floor; through: through the bottom.'
+      ),
+    clearance: mm.describe(
+      'Fit clearance in mm: across for a circle, polygon, slot or trapezoid, on each side for a path or mesh.'
+    ),
+    leanDeg: z
+      .number()
+      .min(-90)
+      .max(90)
+      .describe('The tilt of a leaning pocket, in degrees; its depth runs along the tilt.'),
+    taper: z
+      .number()
+      .min(-1)
+      .max(1)
+      .nullable()
+      .describe(
+        "A trapezoid's taper: the top end is width × (1 − taper) wide, or the bottom end width × (1 + taper) when it is negative. Null for any other shape."
+      ),
     label: z.string().max(CUTOUT_READER_LIMITS.LABEL),
     group: z.string().max(64).nullable(),
-    /** Null for a copy that cuts, else why it cuts nothing. */
-    uncut: z.enum(UNCUT_REASONS).nullable(),
-    /** One copy of a repeated pocket, which moves with the pocket of the same id. */
+    uncut: z
+      .enum(UNCUT_REASONS)
+      .nullable()
+      .describe('Null for a copy that cuts, else why it cuts nothing.'),
     repeat: z
       .object({
         index: z.number().int().min(1).max(10_000),
         of: z.number().int().min(1).max(10_000),
       })
       .strict()
-      .nullable(),
-    /**
-     * How its group cuts; null outside a group's boolean, as a mesh imprint is.
-     * A subtract group with fewer than two shapes that cut reads as a union.
-     */
-    groupOp: z.enum(GROUP_OPS).nullable(),
-    /** The shape that a subtract group cuts away from the rest of its group. */
-    front: z.boolean(),
+      .nullable()
+      .describe(
+        'One copy of a repeated pocket, which moves with the pocket of the same id: its number and the number of copies.'
+      ),
+    groupOp: z
+      .enum(GROUP_OPS)
+      .nullable()
+      .describe(
+        "How its group cuts; null outside a group's boolean, as a mesh imprint is. A subtract group with fewer than two shapes that cut reads as a union."
+      ),
+    front: z
+      .boolean()
+      .describe('The shape that a subtract group cuts away from the rest of its group.'),
   })
   .strict();
 export type PocketSummary = z.infer<typeof pocket>;
@@ -86,15 +107,18 @@ export type PocketSummary = z.infer<typeof pocket>;
 export const myCutoutsData = z
   .object({
     design: z.string().max(64),
-    /** The floor that the pockets sit on, inside the walls, in mm. */
-    floorMm: z.object({ width: mm, depth: mm }).strict(),
-    /**
-     * The fill above the floor, in mm, which a pocket other than a through cut
-     * or a mesh imprint cannot pass. Null when the app cannot plan the cuts.
-     */
-    fillMm: mm.nullable(),
-    /** The floor follows a custom footprint, not a plain rectangle. */
-    shapedFloor: z.boolean(),
+    floorMm: z
+      .object({ width: mm, depth: mm })
+      .strict()
+      .describe('The floor that the pockets sit on, inside the walls, in mm.'),
+    fillMm: mm
+      .nullable()
+      .describe(
+        'The fill above the floor, in mm, which a pocket other than a through cut or a mesh imprint cannot pass. Null when the app cannot plan the cuts.'
+      ),
+    shapedFloor: z
+      .boolean()
+      .describe('The floor follows a custom footprint, not a plain rectangle.'),
     total: z.number().int().min(0).max(100_000),
     pockets: z.array(pocket).max(CUTOUT_READER_LIMITS.POCKETS),
   })
@@ -176,7 +200,7 @@ function trapezoidSize(p: PocketSummary, taper: number): string {
   return `${n(top)} mm wide at its top end (toward +y before any turn) and ${n(bottom)} mm at its bottom end, ${n(p.depth)} mm long (taper ${n(taper)})`;
 }
 
-function pocketLine(p: PocketSummary): string {
+export function formatPocketLine(p: PocketSummary): string {
   const round = p.shape === 'circle';
   const size =
     p.taper !== null
@@ -227,7 +251,7 @@ export function formatReadMyCutouts(data: ReadMyCutoutsData): string {
   if (cut.total === 0) lines.push('The floor has no pockets.');
   else {
     const shown = cut.pockets.length < cut.total ? ` (the first ${cut.pockets.length})` : '';
-    lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(pocketLine));
+    lines.push(`${plural(cut.total)}${shown}:`, ...cut.pockets.map(formatPocketLine));
   }
   return lines.join('\n');
 }
