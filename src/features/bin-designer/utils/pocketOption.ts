@@ -130,6 +130,12 @@ export function pocketOptionPatch(
       if (typeof value !== 'number' || !Number.isInteger(value) || Math.abs(value) > max) {
         return err(`leanDeg is in whole degrees, from ${-max} to ${max}.`);
       }
+      // The builder leaves a bottom under a leaning pocket, so its through mode would be inert.
+      if (value !== 0 && cutoutDepthMode(pocket) === 'through') {
+        return err(
+          'A pocket that cuts through does not lean. Set depthMode to fixed or floor first.'
+        );
+      }
       return ok({ leanDeg: value === 0 ? undefined : value });
     }
   }

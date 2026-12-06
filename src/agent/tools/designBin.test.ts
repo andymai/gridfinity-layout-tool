@@ -925,6 +925,16 @@ describe('runDesignBin with pockets', () => {
     expect(refused.content).toMatch(
       /^pockets pocket-3\.depthMode: A leaning pocket does not cut through\. Set leanDeg to 0 first\.$/
     );
+
+    const both = await runDesignBin(
+      {
+        name: 'Insert',
+        set: flat,
+        pockets: [{ path: 'new.1', value: { ...circle, depthMode: 'through', leanDeg: 30 } }],
+      },
+      context
+    );
+    expect(both.content).toMatch(/^pockets new\.1: A pocket that cuts through does not lean\./);
   });
 
   it('cuts a pocket from an outline of points and from SVG path data', async () => {

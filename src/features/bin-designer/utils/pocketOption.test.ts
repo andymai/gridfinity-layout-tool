@@ -46,6 +46,7 @@ describe('pocketOptionPatch', () => {
     expect(set('rectangle', 'keepApart', false, { cradle: true })).toEqual({ keepApart: false });
     expect(set('circle', 'leanDeg', -30)).toEqual({ leanDeg: -30 });
     expect(set('circle', 'leanDeg', 0, { leanDeg: 20 })).toEqual({ leanDeg: undefined });
+    expect(set('circle', 'leanDeg', 0, { depthMode: 'through' })).toEqual({ leanDeg: undefined });
     expect(set('circle', 'depthMode', 'through')).toEqual({ depthMode: 'through' });
     expect(set('circle', 'depthMode', 'fixed', { depthMode: 'floor', floorMm: 2 })).toEqual({
       depthMode: undefined,
@@ -81,6 +82,7 @@ describe('pocketOptionPatch', () => {
     ['rectangle', 'leanDeg', 10, /A cradle takes no leanDeg/, { cradle: true }],
     ['knifeSlot', 'leanDeg', 10, /A knifeSlot pocket does not lean/],
     ['circle', 'leanDeg', 81, /whole degrees, from -80 to 80/],
+    ['circle', 'leanDeg', 30, /cuts through does not lean/, { depthMode: 'through' }],
     ['circle', 'leanDeg', 10.5, /whole degrees/],
     ['mesh', 'depthMode', 'floor', /A mesh pocket has a fixed depth only/],
     ['circle', 'depthMode', 'deep', /depthMode is fixed, floor or through/],
