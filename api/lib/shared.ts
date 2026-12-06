@@ -22,6 +22,10 @@ export const MAX_NAME_LENGTH = 100;
  * - Base36 timestamp: {timestamp}-{random 7 chars} e.g., "lszwz1k7v-8j2kqp1"
  * - Legacy 12-char: alphanumeric only
  */
+export function isValidDesignId(id: unknown): id is string {
+  return (typeof id === 'string' && /^design_\d+_[a-z0-9]{6}$/.test(id)) || isValidShareId(id);
+}
+
 export function isValidShareId(id: unknown): id is string {
   if (typeof id !== 'string') return false;
   // Standard UUID format (8-4-4-4-12 hex chars)

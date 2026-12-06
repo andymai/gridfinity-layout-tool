@@ -1,4 +1,4 @@
-import { ErrorCode, isValidShareId, MAX_NAME_LENGTH } from '../../lib/shared.js';
+import { ErrorCode, isValidDesignId, isValidShareId, MAX_NAME_LENGTH } from '../../lib/shared.js';
 import { validateDesignerShare, sanitizeTags } from '../../lib/designerValidation.js';
 import { meshRefHashes } from '../../lib/designerCutoutValidation.js';
 import { validateAssemblyContent } from '../../lib/assemblyValidation.js';
@@ -294,7 +294,7 @@ export const resource: SyncResourceConfig<DesignEnvelope> = {
   // Locally-minted design ids plus the share formats (UUID, base36
   // timestamp, 12-char alphanumeric) so ids round-trip with the share
   // feature without renaming.
-  isValidId: (id) => /^design_\d+_[a-z0-9]{6}$/.test(id) || isValidShareId(id),
+  isValidId: isValidDesignId,
   invalidIdError: 'Invalid design id',
   deletedError: 'Design was deleted on another device. Save again to restore.',
   buildPut: (design, modifiedAt, _id, body) => {

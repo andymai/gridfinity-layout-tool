@@ -134,7 +134,14 @@ describe('the account door of the MCP server', () => {
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
     expect(names).toContain('plan_layout');
-    expect(names).toEqual(expect.arrayContaining(['list_my_layouts', 'read_my_layout']));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'list_my_layouts',
+        'read_my_layout',
+        'list_my_designs',
+        'read_my_design',
+      ])
+    );
     expect(mocks.read.every((read) => read.resource === `${ORIGIN}/api/mcp/account`)).toBe(true);
     expect(mocks.count).toBeGreaterThan(0);
   });

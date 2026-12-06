@@ -1,8 +1,8 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
-import type { StoredLayout } from '../agent/index.js';
-import { LISTED_LAYOUTS_MAX } from './accountSource.js';
+import type { StoredDesign, StoredLayout } from '../agent/index.js';
+import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource } from './accountSource.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
 import { createMcpServer } from './server.js';
@@ -36,13 +36,20 @@ const STORED: StoredLayout = {
   layout: LAYOUT,
 };
 
+const DESIGN: StoredDesign = {
+  id: 'cccccccccccc',
+  modifiedAt: Date.UTC(2026, 10, 4),
+  design: { name: 'Screw bin', params: { width: 2, depth: 1, height: 3 } },
+};
+
 interface Calls {
   list: [string, number][];
   read: [string, string][];
+  designs: [string, number | string][];
 }
 
 function fakeSource(down = false): { source: AccountSource; calls: Calls } {
-  const calls: Calls = { list: [], read: [] };
+  const calls: Calls = { list: [], read: [], designs: [] };
   return {
     calls,
     source: {
@@ -54,6 +61,15 @@ function fakeSource(down = false): { source: AccountSource; calls: Calls } {
         calls.read.push([userId, id]);
         if (down) return Promise.resolve('unavailable');
         return Promise.resolve(id === STORED.id ? STORED : null);
+      },
+      designs: (userId, most) => {
+        calls.designs.push([userId, most]);
+        return Promise.resolve(down ? null : { total: 3, stored: [DESIGN] });
+      },
+      design: (userId, id) => {
+        calls.designs.push([userId, id]);
+        if (down) return Promise.resolve('unavailable');
+        return Promise.resolve(id === DESIGN.id ? DESIGN : null);
       },
     },
   };
@@ -114,6 +130,39 @@ describe('the account read tools', () => {
     ]);
   });
 
+  it('list and read the designs of the account that the token names', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const list = await client.callTool({ name: 'list_my_designs', arguments: {} });
+    expect(list.structuredContent).toMatchObject({
+      total: 3,
+      designs: [{ id: DESIGN.id, name: 'Screw bin', size: { width: 2, depth: 1, height: 3 } }],
+    });
+    const found = await client.callTool({
+      name: 'read_my_design',
+      arguments: { designId: DESIGN.id },
+    });
+    expect(found.structuredContent).toMatchObject({
+      design: { name: 'Screw bin', settings: { width: 2 } },
+      missing: null,
+    });
+    const missing = await client.callTool({
+      name: 'read_my_design',
+      arguments: { designId: 'dddddddddddd' },
+    });
+    expect(missing.structuredContent).toEqual({ design: null, missing: 'notFound' });
+    const forged = await client.callTool({
+      name: 'read_my_design',
+      arguments: { designId: DESIGN.id, userId: 'u2' },
+    });
+    expect(forged.isError).toBe(true);
+    expect(calls.designs).toEqual([
+      ['u1', LISTED_DESIGNS_MAX],
+      ['u1', DESIGN.id],
+      ['u1', 'dddddddddddd'],
+    ]);
+  });
+
   it('take no account id from the caller', async () => {
     const { source, calls } = fakeSource();
     const client = await connect(['library:read'], source);
@@ -132,6 +181,16 @@ describe('the account read tools', () => {
       name: 'read_my_layout',
       arguments: { layoutId: STORED.id },
     });
-    expect([list.isError, read.isError]).toEqual([true, true]);
+    const designs = await client.callTool({ name: 'list_my_designs', arguments: {} });
+    const design = await client.callTool({
+      name: 'read_my_design',
+      arguments: { designId: DESIGN.id },
+    });
+    expect([list.isError, read.isError, designs.isError, design.isError]).toEqual([
+      true,
+      true,
+      true,
+      true,
+    ]);
   });
 });

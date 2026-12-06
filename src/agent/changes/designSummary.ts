@@ -1,0 +1,93 @@
+import { DESIGN_READER_LIMITS } from '../contract/designReader';
+import type { MyDesignData, MyDesignsData } from '../contract/designReader';
+
+const LEFT_OUT = new Set(['meshAssets']);
+// JSON.parse makes `__proto__` an own key, and an assignment of it sets a prototype.
+const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype']);
+const encoder = new TextEncoder();
+const bytes = (value: unknown): number => encoder.encode(JSON.stringify(value)).length;
+export const clip = (text: string, max: number): string => text.slice(0, max);
+
+export function day(iso: string | undefined): string | null {
+  if (iso === undefined) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const text = date.toISOString();
+  return /^\d{4}-\d{2}-\d{2}/.test(text) ? text.slice(0, 10) : null;
+}
+
+interface Settings {
+  readonly settings: Record<string, unknown>;
+  readonly cut: { path: string; total: number }[];
+}
+
+// Plain JSON within the contract's bounds: a long list keeps its first items
+// and is named in `cut`, so the model knows that it sees part of it.
+function plain(value: unknown, path: string, depth: number, cut: Settings['cut']): unknown {
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') return clip(value, DESIGN_READER_LIMITS.STRING);
+  if (depth >= DESIGN_READER_LIMITS.DEPTH - 1) return null;
+  if (Array.isArray(value)) {
+    if (value.length > DESIGN_READER_LIMITS.LIST_ITEMS && cut.length < DESIGN_READER_LIMITS.CUT) {
+      cut.push({
+        path: clip(path, DESIGN_READER_LIMITS.CUT_PATH),
+        total: Math.min(value.length, 100_000),
+      });
+    }
+    return value
+      .slice(0, DESIGN_READER_LIMITS.LIST_ITEMS)
+      .map((item, i) => plain(item, `${path}.${i}`, depth + 1, cut));
+  }
+  if (typeof value !== 'object') return null;
+  const out: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value).slice(0, DESIGN_READER_LIMITS.KEYS)) {
+    if (item === undefined || typeof item === 'function' || PROTOTYPE_KEYS.has(key)) continue;
+    out[clip(key, DESIGN_READER_LIMITS.KEY)] = plain(
+      item,
+      path === '' ? key : `${path}.${key}`,
+      depth + 1,
+      cut
+    );
+  }
+  return out;
+}
+
+export function settingsOf(params: unknown): Settings {
+  const cut: Settings['cut'] = [];
+  if (params === null || typeof params !== 'object' || Array.isArray(params)) {
+    return { settings: {}, cut };
+  }
+  const kept = Object.fromEntries(Object.entries(params).filter(([key]) => !LEFT_OUT.has(key)));
+  return { settings: plain(kept, '', 0, cut) as Record<string, unknown>, cut };
+}
+
+// Over the byte budget, the largest settings go first, and each one that
+// goes is named, so the model can say what it did not see.
+export function withinBudget(data: MyDesignData): MyDesignData {
+  let fitted = data;
+  const over = (): boolean => bytes({ design: fitted, missing: null }) > DESIGN_READER_LIMITS.BYTES;
+  while (over()) {
+    const entries = Object.entries(fitted.settings);
+    if (entries.length === 0) break;
+    const [largest] = entries.reduce((a, b) => (bytes(b[1]) > bytes(a[1]) ? b : a));
+    fitted = {
+      ...fitted,
+      settings: Object.fromEntries(entries.filter(([key]) => key !== largest)),
+      cut: fitted.cut.filter(
+        (entry) => entry.path !== largest && !entry.path.startsWith(`${largest}.`)
+      ),
+      omitted: [...fitted.omitted, largest],
+    };
+  }
+  return fitted;
+}
+
+const isSize = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1000;
+
+export function footprint(params: unknown): MyDesignsData['designs'][number]['size'] {
+  if (params === null || typeof params !== 'object') return null;
+  const { width, depth, height } = params as Record<string, unknown>;
+  return isSize(width) && isSize(depth) && isSize(height) ? { width, depth, height } : null;
+}
