@@ -1,0 +1,63 @@
+apps/docs/cutouts/phone-scan.md
+  s_bc85724adbd064::t_c82121702b9ddc 78-79
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureGuide.tsx
+  s_bc85724adbd064::t_5243730dac7fce 280-281
+  s_bc85724adbd064::t_c3dac15595b9ec 3-4,69-82,91-92,94,97-99,101-135
+  s_bc85724adbd064::t_b937dee5098f68 100,290-292,297-302,305,307,310-311,316,318-321
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_c3dac15595b9ec 1421-1424
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4696-4699
+src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
+  s_bc85724adbd064::t_b937dee5098f68 136-138
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4485-4488
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4800-4803
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureGuide.test.tsx
+  s_bc85724adbd064::t_372e14c184677f 2,27-34,40-64
+  s_bc85724adbd064::t_aff851480510cb 35-39
+  s_bc85724adbd064::t_715824d74dcbf7 65
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4800-4803
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4485-4488
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_c3dac15595b9ec 1777-1780
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4590-4593
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_c3dac15595b9ec 4485-4488
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_bc85724adbd064::t_5243730dac7fce 459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0a70a78e66c33f553f8c8394972d92474c75cfc1",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
