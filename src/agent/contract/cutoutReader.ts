@@ -102,6 +102,13 @@ const pocket = z
       .describe(
         'The walls of the bin that the pocket opens through as cut, so a part slides in from the side; left out for a pocket with all its walls.'
       ),
+    sides: z
+      .number()
+      .int()
+      .min(3)
+      .max(12)
+      .optional()
+      .describe('For a polygon, its count of sides.'),
     finger: z
       .enum(['curved', 'flat'])
       .optional()
@@ -261,7 +268,7 @@ export function formatPocketLine(p: PocketSummary): string {
           ? `an ellipse ${n(p.width)} x ${n(p.depth)} mm`
           : `${n(p.width)} x ${n(p.depth)} mm${p.shape === 'path' || p.shape === 'polygon' || p.shape === 'mesh' ? ' (its bounding box)' : ''}`;
   const parts = [
-    `${p.shape}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
+    `${p.shape}${p.sides === undefined ? '' : ` of ${p.sides} sides`}${p.label === '' ? '' : ` ${quote(p.label)}`}`,
     `${size} at x ${n(p.x)}, y ${n(p.y)}`,
     p.rotation === 0 ? '' : `turned ${n(p.rotation)}°`,
     p.leanDeg === 0 ? '' : `leaning ${n(p.leanDeg)}°, with its depth along the lean`,

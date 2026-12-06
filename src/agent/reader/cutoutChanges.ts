@@ -8,6 +8,7 @@ import {
 } from '@/agent/contract';
 import type { BinRoom, PocketOption, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
+import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { SettingDiff } from '../changes/settingsPatch';
 import {
@@ -143,7 +144,7 @@ const recipesOf = (params: Settings): Readonly<Record<string, unknown>> =>
 const find = (params: Settings, id: string): Cutout | undefined =>
   cutoutsOf(params).find((c) => c.id === id);
 
-const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL, TAPER } =
+const { POSITION_MM, SIZE_MIN_MM, SIZE_MM, DEPTH_MIN_MM, DEPTH_MM, LABEL, TAPER, POLYGON_SIDES } =
   CUTOUT_CHANGE_LIMITS;
 
 /** Why the value cannot go in `field`, or null when it can. */
@@ -163,6 +164,11 @@ function fieldProblem(field: Field, value: unknown): string | null {
     return value >= 0 && value < 360
       ? null
       : 'rotation is in degrees, clockwise, from 0 up to but not 360.';
+  }
+  if (field === 'sides') {
+    return Number.isInteger(value) && value >= POLYGON_SIDES.min && value <= POLYGON_SIDES.max
+      ? null
+      : `sides is a whole number, from ${POLYGON_SIDES.min} to ${POLYGON_SIDES.max}.`;
   }
   if (field === 'taper') {
     return Math.abs(value) <= TAPER
@@ -355,6 +361,9 @@ function applyChange(
   if (named === 'taper' && pocket.shape !== 'trapezoid') {
     return { path, reason: 'Only a trapezoid takes a taper.' };
   }
+  if (named === 'sides' && pocket.shape !== 'polygon') {
+    return { path, reason: 'Only a polygon takes sides.' };
+  }
   if (pocket.shape === 'text' && named === 'cutDepth') {
     return { path, reason: 'A text caption cuts no pocket, so it has no depth.' };
   }
@@ -362,6 +371,18 @@ function applyChange(
   if (problem !== null) return { path, reason: problem };
   // A pocket placed by this change is checked by the single-change rules, as well as an op's.
   if (named === 'x' || named === 'y' || named === 'rotation') run.placed.add(id);
+  if (named === 'sides') {
+    // As the Sides field: a regular polygon of the same depth, about the same middle.
+    const { width } = polygonBoxFromAcrossFlats(value as number, pocket.depth);
+    const x = pocket.x + (pocket.width - width) / 2;
+    if (x < 0 || x + width > rules.floor(params).width) {
+      return {
+        path,
+        reason: `With ${String(value)} sides the polygon is ${Math.round(width * 100) / 100} mm wide, and it would leave the floor. Move it or make it smaller first.`,
+      };
+    }
+    return { params: rules.update(params, id, { sides: value as number, x, width }) };
+  }
   return { params: rules.update(params, id, { [named]: value }) };
 }
 
