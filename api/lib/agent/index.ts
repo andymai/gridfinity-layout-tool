@@ -13,6 +13,7 @@ export {
   DESIGN_READER_LIMITS,
   DESIGN_READER_TOOL_NAMES,
   designBinData,
+  savedDesignData,
   designBinInput,
   DESIGN_BINS_MAX,
   designBinsData,
