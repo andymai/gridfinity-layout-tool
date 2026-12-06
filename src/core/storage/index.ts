@@ -96,6 +96,7 @@ export {
   getSharedLayoutResult,
   PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
+  getLayoutLinkFromURL,
   clearSharedLayoutFromURL,
   getCloudShareIdFromURL,
   isShareURL,

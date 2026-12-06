@@ -14,6 +14,7 @@ const { NEEDS_UPDATE } = vi.hoisted(() => ({
 // place before the module is imported. The decoder loads on demand.
 vi.mock('@/core/storage', () => ({
   getSharedLayoutFromURL: vi.fn(() => null),
+  getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => 'v9.abc'),
   clearSharedLayoutFromURL: vi.fn(),
   getCloudShareIdFromURL: vi.fn(() => null),

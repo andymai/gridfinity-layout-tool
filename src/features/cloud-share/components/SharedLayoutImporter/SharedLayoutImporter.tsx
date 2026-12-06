@@ -10,6 +10,7 @@ import {
   clearCloudShareFromURL,
   PLAN_LINK_NEEDS_UPDATE,
   getPlanLinkFromURL,
+  getLayoutLinkFromURL,
 } from '@/core/storage';
 import { fetchShare } from '@/core/api/share';
 import { isOk, getUserMessage } from '@/core/result';
@@ -22,6 +23,7 @@ import { isOwnedShare } from '@/features/cloud-share/utils';
 // Check for shared layout once at module load time (URL-encoded shares)
 const initialShareResult = getSharedLayoutFromURL();
 const initialPlanLink = getPlanLinkFromURL();
+const initialLayoutLink = getLayoutLinkFromURL();
 // Check for cloud share ID at module load time
 const initialCloudShareId = getCloudShareIdFromURL();
 
@@ -141,7 +143,8 @@ export function SharedLayoutImporter() {
     // Skip if we have a cloud share to process instead
     if (initialCloudShareId) return;
     const planLink = initialPlanLink;
-    if (!initialShareResult && planLink === null) return;
+    const layoutLink = initialLayoutLink;
+    if (!initialShareResult && planLink === null && layoutLink === null) return;
     // Only process once per session
     if (hasProcessedUrlShare.current) return;
     hasProcessedUrlShare.current = true;
@@ -179,7 +182,15 @@ export function SharedLayoutImporter() {
       open(initialShareResult);
       return;
     }
-    if (planLink === null) return;
+    if (planLink === null) {
+      if (layoutLink === null) return;
+      void import('@/core/storage/layoutLinkImport')
+        .then(async ({ importLayoutLink }) => open(await importLayoutLink(layoutLink)))
+        .catch(() =>
+          open({ layout: null, errors: ['The layout link could not load. Reload and try again.'] })
+        );
+      return;
+    }
     void import('@/core/storage/planLinkImport')
       .then(async ({ importPlanLink }) => open(await importPlanLink(planLink), 'plan'))
       .catch(() =>

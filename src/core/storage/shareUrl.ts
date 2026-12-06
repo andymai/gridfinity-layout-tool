@@ -1,6 +1,7 @@
 /**
  * Layouts carried in a link: `#share=` (the whole layout), `#plan=` (a plan
- * that the agent tools wrote; `planLinkImport` builds it), and `/l/{id}` cloud
+ * that the agent tools wrote; `planLinkImport` builds it), `#layout=` (a
+ * layout file, deflated; `layoutLinkImport` opens it), and `/l/{id}` cloud
  * shares.
  */
 import { err, ok, validationImportFailed } from '@/core/result';
@@ -112,6 +113,15 @@ export function getPlanLinkFromURL(): string | null {
   return hash.startsWith(PLAN_HASH) ? hash.slice(PLAN_HASH.length) : null;
 }
 
+const LAYOUT_HASH = '#layout=';
+
+/** The encoded layout file in a `#layout=` link, which `layoutLinkImport` opens. */
+export function getLayoutLinkFromURL(): string | null {
+  if (typeof window === 'undefined') return null;
+  const { hash } = window.location;
+  return hash.startsWith(LAYOUT_HASH) ? hash.slice(LAYOUT_HASH.length) : null;
+}
+
 export function getSharedLayoutFromURL(): { layout: Layout | null; errors: string[] } | null {
   if (typeof window === 'undefined') return null;
 
@@ -177,6 +187,7 @@ export function isShareURL(): boolean {
   return (
     window.location.hash.includes('share=') ||
     window.location.hash.startsWith(PLAN_HASH) ||
+    window.location.hash.startsWith(LAYOUT_HASH) ||
     getCloudShareIdFromURL() !== null
   );
 }

@@ -12,6 +12,7 @@ const { NEEDS_UPDATE } = vi.hoisted(() => ({
 
 vi.mock('@/core/storage', () => ({
   getSharedLayoutFromURL: vi.fn(() => null),
+  getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => 'v9.abc'),
   clearSharedLayoutFromURL: vi.fn(),
   getCloudShareIdFromURL: vi.fn(() => null),

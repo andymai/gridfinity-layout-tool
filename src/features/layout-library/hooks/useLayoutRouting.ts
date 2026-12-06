@@ -5,7 +5,7 @@ import { queueLibraryWrite } from '@/core/store/libraryWrites';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useSelectionStore } from '@/core/store/selection';
 import { useSharedPreviewStore } from '@/core/store/sharedPreview';
-import { getPlanLinkFromURL, loadLayoutAsync } from '@/core/storage';
+import { getLayoutLinkFromURL, getPlanLinkFromURL, loadLayoutAsync } from '@/core/storage';
 import { changeLinkInAddressBar } from '@/shared/changes/changeLinkFragment';
 import { validateLayoutIntegrity } from '@/shared/utils/validation';
 import {
@@ -91,9 +91,14 @@ export function useLayoutRouting(options: { skip?: boolean } = {}) {
   const shouldSkipRouting = useCallback(
     (checkUrl = false): boolean => {
       if (options.skip || sharedLayoutPreview) return true;
-      // A plan or changes link opens after an async decode. Until its opener
+      // A plan, layout or changes link opens after an async decode. Until its opener
       // clears it, routing must not replace the URL, or a stale-bundle reload loses it.
-      if (getPlanLinkFromURL() !== null || changeLinkInAddressBar()) return true;
+      if (
+        getPlanLinkFromURL() !== null ||
+        getLayoutLinkFromURL() !== null ||
+        changeLinkInAddressBar()
+      )
+        return true;
       if (checkUrl) {
         const urlInfo = parseLayoutFromURL();
         if (urlInfo && !findEntry(urlInfo.layoutId)) return true;
