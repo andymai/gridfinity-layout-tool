@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Anslutningar för assistenter är inte tillgängliga just nu.",
   "connect.error.rateLimited": "För många förfrågningar. Vänta några minuter och börja sedan om från din assistent.",
   "connect.error.failed": "Något gick fel. Försök igen.",
-  "connect.openApp": "Öppna appen"
+  "connect.openApp": "Öppna appen",
+  "connect.assistants.heading": "Anslutna assistenter",
+  "connect.assistants.description": "De här assistenterna kan använda ditt konto. Avsluta åtkomsten för dem du inte längre använder.",
+  "connect.assistants.since": "Ansluten {date}, från {host}",
+  "connect.assistants.end": "Avsluta åtkomst",
+  "connect.assistants.endLabel": "Avsluta åtkomsten för {name}",
+  "connect.assistants.endError": "Vi kunde inte avsluta åtkomsten. Försök igen."
 }

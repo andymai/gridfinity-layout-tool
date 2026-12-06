@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Les connexions d'assistants ne sont pas disponibles pour le moment.",
   "connect.error.rateLimited": "Trop de demandes. Attendez quelques minutes, puis relancez depuis votre assistant.",
   "connect.error.failed": "Une erreur s'est produite. Réessayez.",
-  "connect.openApp": "Ouvrir l'application"
+  "connect.openApp": "Ouvrir l'application",
+  "connect.assistants.heading": "Assistants connectés",
+  "connect.assistants.description": "Ces assistants peuvent utiliser votre compte. Mettez fin à l'accès de ceux que vous n'utilisez plus.",
+  "connect.assistants.since": "Connecté le {date}, depuis {host}",
+  "connect.assistants.end": "Mettre fin à l'accès",
+  "connect.assistants.endLabel": "Mettre fin à l'accès de {name}",
+  "connect.assistants.endError": "Impossible de mettre fin à l'accès. Réessayez."
 }

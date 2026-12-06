@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Verbindungen mit Assistenten sind derzeit nicht verfügbar.",
   "connect.error.rateLimited": "Zu viele Anfragen. Warte ein paar Minuten und starte dann in deinem Assistenten neu.",
   "connect.error.failed": "Etwas ist schiefgegangen. Versuche es noch einmal.",
-  "connect.openApp": "App öffnen"
+  "connect.openApp": "App öffnen",
+  "connect.assistants.heading": "Verbundene Assistenten",
+  "connect.assistants.description": "Diese Assistenten können dein Konto verwenden. Beende den Zugriff eines Assistenten, den du nicht mehr nutzt.",
+  "connect.assistants.since": "Verbunden am {date}, von {host}",
+  "connect.assistants.end": "Zugriff beenden",
+  "connect.assistants.endLabel": "Zugriff für {name} beenden",
+  "connect.assistants.endError": "Der Zugriff konnte nicht beendet werden. Versuche es noch einmal."
 }

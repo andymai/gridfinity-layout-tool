@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "ასისტენტების დაკავშირება ამჟამად მიუწვდომელია.",
   "connect.error.rateLimited": "ძალიან ბევრი მოთხოვნა. დაელოდეთ რამდენიმე წუთს და დაიწყეთ თავიდან თქვენი ასისტენტიდან.",
   "connect.error.failed": "რაღაც შეცდომა მოხდა. სცადეთ ხელახლა.",
-  "connect.openApp": "აპის გახსნა"
+  "connect.openApp": "აპის გახსნა",
+  "connect.assistants.heading": "დაკავშირებული ასისტენტები",
+  "connect.assistants.description": "ამ ასისტენტებს შეუძლიათ თქვენი ანგარიშის გამოყენება. შეუწყვიტეთ წვდომა მათ, რომლებსაც აღარ იყენებთ.",
+  "connect.assistants.since": "დაკავშირებულია {date}, {host}-დან",
+  "connect.assistants.end": "წვდომის შეწყვეტა",
+  "connect.assistants.endLabel": "წვდომის შეწყვეტა: {name}",
+  "connect.assistants.endError": "წვდომის შეწყვეტა ვერ მოხერხდა. სცადეთ ხელახლა."
 }

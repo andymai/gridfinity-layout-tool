@@ -6359,5 +6359,11 @@
   "connect.error.unavailable": "Připojení asistentů teď není k dispozici.",
   "connect.error.rateLimited": "Příliš mnoho žádostí. Počkejte několik minut a začněte znovu ve svém asistentovi.",
   "connect.error.failed": "Něco se pokazilo. Zkuste to znovu.",
-  "connect.openApp": "Otevřít aplikaci"
+  "connect.openApp": "Otevřít aplikaci",
+  "connect.assistants.heading": "Připojení asistenti",
+  "connect.assistants.description": "Tito asistenti mohou používat váš účet. Ukončete přístup těm, které už nepoužíváte.",
+  "connect.assistants.since": "Připojeno {date}, z {host}",
+  "connect.assistants.end": "Ukončit přístup",
+  "connect.assistants.endLabel": "Ukončit přístup pro {name}",
+  "connect.assistants.endError": "Přístup se nepodařilo ukončit. Zkuste to znovu."
 }

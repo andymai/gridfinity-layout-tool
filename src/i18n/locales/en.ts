@@ -5565,6 +5565,13 @@ const en: Record<string, string> = {
     'Too many requests. Wait a few minutes, then start again from your assistant.',
   'connect.error.failed': 'Something went wrong. Try again.',
   'connect.openApp': 'Open the app',
+  'connect.assistants.heading': 'Connected assistants',
+  'connect.assistants.description':
+    'These assistants can use your account. End the access of one that you no longer use.',
+  'connect.assistants.since': 'Connected on {date}, from {host}',
+  'connect.assistants.end': 'End access',
+  'connect.assistants.endLabel': 'End access for {name}',
+  'connect.assistants.endError': 'We could not end the access. Try again.',
 
   // Loading States
   'loading.gallery': 'Loading gallery',

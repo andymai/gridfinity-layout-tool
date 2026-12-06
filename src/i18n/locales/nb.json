@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Tilkoblinger for assistenter er ikke tilgjengelige akkurat nå.",
   "connect.error.rateLimited": "For mange forespørsler. Vent noen minutter, og start på nytt fra assistenten din.",
   "connect.error.failed": "Noe gikk galt. Prøv igjen.",
-  "connect.openApp": "Åpne appen"
+  "connect.openApp": "Åpne appen",
+  "connect.assistants.heading": "Tilkoblede assistenter",
+  "connect.assistants.description": "Disse assistentene kan bruke kontoen din. Avslutt tilgangen til dem du ikke bruker lenger.",
+  "connect.assistants.since": "Koblet til {date}, fra {host}",
+  "connect.assistants.end": "Avslutt tilgang",
+  "connect.assistants.endLabel": "Avslutt tilgangen til {name}",
+  "connect.assistants.endError": "Vi kunne ikke avslutte tilgangen. Prøv igjen."
 }
