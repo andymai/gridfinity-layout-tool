@@ -982,6 +982,33 @@ describe('runDesignBin with pockets', () => {
     const plain = await again('pocket-2.finger', null);
     expect(plain.data?.floor?.pockets.at(-1)).not.toHaveProperty('finger');
 
+    const pair = await runDesignBin(
+      {
+        name: 'Two',
+        set: [
+          { path: 'width', value: 4 },
+          { path: 'depth', value: 3 },
+          { path: 'height', value: 6 },
+        ],
+        pockets: [
+          { path: 'new.1', value: { ...tool, width: 40 } },
+          { path: 'new.2', value: { ...tool, x: 100, width: 40 } },
+          { path: 'fingerAccess.1', value: { id: 'pocket-1' } },
+          { path: 'fingerAccess.2', value: { id: 'pocket-2' } },
+        ],
+      },
+      context
+    );
+    expect(pair.isError, pair.content.slice(0, 300)).toBe(false);
+    const bound = (await designIn(pair.data?.link ?? '')).params.cutouts as {
+      id: string;
+      parentGroups?: string[];
+    }[];
+    const container = (id: string) => bound.find((c) => c.id === id)?.parentGroups?.at(0);
+    expect(container('pocket-3')).toBe(container('pocket-1'));
+    expect(container('pocket-4')).toBe(container('pocket-2'));
+    expect(container('pocket-1')).not.toBe(container('pocket-2'));
+
     const row = await runDesignBin(
       {
         name: 'Bits',
