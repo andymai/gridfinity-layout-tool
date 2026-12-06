@@ -965,6 +965,18 @@ describe('runDesignBin with pockets', () => {
     );
     expect(wide.content).toMatch(/^pockets pocket-1\.repeat: From where the pocket stands/);
 
+    const crowd = Array.from({ length: 3 }, (_, i) => ({
+      path: `new.${i + 1}`,
+      value: { ...hole, repeat: { mode: 'grid', cols: 50, rows: 4, pitchX: 1, pitchY: 1 } },
+    }));
+    const many = await runDesignBin(
+      { name: 'Bits', set: room, pockets: [...crowd, { path: 'center.1', value: {} }] },
+      context
+    );
+    expect(many.content).toMatch(
+      /^pockets new\.3: A design has 400 pocket copies at most, and its other pockets make 400\./
+    );
+
     const single = await runDesignBin(
       {
         name: 'Bits',

@@ -11,6 +11,7 @@ import {
   hasDepthModes,
   throughBlockedReason,
 } from '@/shared/utils/cutoutDepth';
+import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import type { CutoutThroughBlock } from '@/shared/utils/cutoutDepth';
 import { CHAMFER_SHAPES, CLEARANCE_SHAPES, LEAN_SHAPES, isCradle, maxEntryChamfer } from '../types';
 import type { BinParams, Cutout } from '../types';
@@ -126,7 +127,15 @@ export function pocketOptionPatch(
     case 'floorMm':
       return depthPatch(pocket, field, value, design);
     case 'repeat':
-      return repeatPatch(pocket, value, binBoard(design));
+      return repeatPatch(
+        pocket,
+        value,
+        binBoard(design),
+        design.cutouts.reduce(
+          (sum, c) => sum + (c.id === pocket.id ? 0 : c.array ? arrayInstanceCount(c.array) : 1),
+          0
+        )
+      );
     case 'leanDeg': {
       if (!LEAN_SHAPES.includes(pocket.shape))
         return err(`A ${pocket.shape} pocket does not lean.`);
