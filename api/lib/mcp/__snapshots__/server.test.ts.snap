@@ -1769,13 +1769,13 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           "properties": {
             "added": {
               "description": "The pockets that this call added.",
-              "maximum": 40,
+              "maximum": 100000,
               "minimum": 0,
               "type": "integer",
             },
             "changed": {
               "description": "The pockets that this call changed.",
-              "maximum": 40,
+              "maximum": 100000,
               "minimum": 0,
               "type": "integer",
             },
@@ -2029,7 +2029,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
             },
             "removed": {
               "description": "The pockets that this call removed.",
-              "maximum": 40,
+              "maximum": 100000,
               "minimum": 0,
               "type": "integer",
             },

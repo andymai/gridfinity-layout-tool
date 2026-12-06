@@ -229,12 +229,13 @@ export function changePockets(
         'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.',
     });
   }
-  if (pocketsOverLimit(settings)) {
-    return err({
-      path: null,
-      reason: `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool changes pockets on. Change them in the bin designer.`,
-    });
-  }
+  const tooMany = {
+    path: null,
+    reason: `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool changes pockets on. Remove pockets by id first, or change them in the bin designer.`,
+  };
+  // A removal runs no arrange check, and it is the way back under the limit.
+  const onlyRemoves = set.every((change) => change.value === null && !change.path.includes('.'));
+  if (pocketsOverLimit(settings) && !onlyRemoves) return err(tooMany);
   const taken = new Set(design.cutouts.map((cutout) => cutout.id));
   let last = 0;
   const rules = cutoutRules(RULES, {
@@ -257,6 +258,12 @@ export function changePockets(
   }
   const problem = RULES.limits(prepared.params);
   if (problem !== null) return err({ path: problem.path, reason: problem.reason });
+  if (pocketsOverLimit(prepared.params) && !onlyRemoves) {
+    return err({
+      path: null,
+      reason: `These changes leave more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool changes pockets on. Add fewer pockets.`,
+    });
+  }
   const count = (kind: 'add' | 'change' | 'remove'): number =>
     prepared.rows.filter((row) => row.kind === kind).length;
   return ok({

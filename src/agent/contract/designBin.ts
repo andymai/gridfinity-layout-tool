@@ -85,7 +85,8 @@ export const designBinInput = z
 export type DesignBinInput = z.infer<typeof designBinInput>;
 
 const mm = z.number().describe('In mm.');
-const count = z.number().int().min(0).max(CUTOUT_CHANGE_LIMITS.CHANGES);
+// One arrange tool moves every pocket of the floor, so the changes do not bound the counts.
+const count = z.number().int().min(0).max(100_000);
 
 export const designBinData = z.object({
   name: z.string(),

@@ -756,6 +756,29 @@ describe('runDesignBin with pockets', () => {
     expect(output.isError).toBe(true);
     expect(output.content).toMatch(/^pockets: The design has more than 400 pocket copies/);
 
+    const removed = await runDesignBin(
+      { name: 'Insert', set: [], base: link, pockets: [{ path: 'b', value: null }] },
+      context
+    );
+    expect(removed.data?.floor).toMatchObject({ removed: 1, total: 400 });
+    const full = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: removed.data?.link,
+        pockets: [
+          { path: 'new.1', value: { shape: 'rectangle', x: 90, y: 60, width: 10, depth: 10 } },
+        ],
+      },
+      context
+    );
+    expect(full.content).toMatch(/^pockets: These changes leave more than 400 pocket copies/);
+    const centered = await runDesignBin(
+      { name: 'Insert', set: [], base: removed.data?.link, pockets: [{ path: 'a.x', value: 6 }] },
+      context
+    );
+    expect(designBinData.strict().safeParse(centered.data).success).toBe(true);
+
     const read = await runDesignBin(
       { name: 'Insert', set: [], base: link, listPockets: true },
       context
