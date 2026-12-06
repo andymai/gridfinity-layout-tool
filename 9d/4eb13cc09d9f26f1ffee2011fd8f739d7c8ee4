@@ -1,0 +1,29 @@
+src/shared/scanReview/outlineKey.test.ts
+  s_bc85724adbd064::t_d14863f265f8ab 1-11
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.tsx
+  s_bc85724adbd064::t_d14863f265f8ab 59-60
+  s_bc85724adbd064::t_9d408e0b8b6a97 5
+src/shared/scanReview/outlineKey.ts
+  s_bc85724adbd064::t_d14863f265f8ab 1-18
+src/shared/scanReview/components/ScanCaptureFlow/ScanReviewBar.test.tsx
+  s_bc85724adbd064::t_9d408e0b8b6a97 81-104
+src/shared/scanReview/components/ScanToolList/ScanToolList.tsx
+  s_bc85724adbd064::t_9d408e0b8b6a97 6
+  s_bc85724adbd064::t_d14863f265f8ab 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d4eb13cc09d9f26f1ffee2011fd8f739d7c8ee4",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
