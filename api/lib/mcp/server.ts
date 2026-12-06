@@ -8,6 +8,8 @@ import {
   checkLayoutInput,
   designBinData,
   designBinInput,
+  designBinsData,
+  designBinsInput,
   drawerFitData,
   drawerFitInput,
   planDrawersData,
@@ -21,6 +23,7 @@ import {
   runBinSizeFor,
   runCheckLayout,
   runDesignBin,
+  runDesignBins,
   runDrawerFit,
   runPlanDrawers,
   runPlanLayout,
@@ -48,6 +51,7 @@ export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'bin_size_for',
   'print_estimate',
   'design_bin',
+  'design_bins',
   'docs_search',
   'docs_read',
 ]);
@@ -340,6 +344,49 @@ export function createMcpServer(
     }
   );
   registerBinApp(server);
+
+  server.registerTool(
+    'design_bins',
+    {
+      title: 'Design several bins',
+      description:
+        'Design up to 8 custom Gridfinity bins in one call, such as the trays of one drawer. Each design is an input of design_bin, with its name, its settings, its pockets and its base, and gets the result that design_bin gives it. No design reads another design of the call. When the tool refuses a design, it gives the reason for that design and still makes the others. Returns one result for each design in the order of the call, with a drawing and a link for each design that it made.',
+      inputSchema: designBinsInput,
+      outputSchema: designBinsData,
+      annotations: { ...COMPUTE, title: 'Design several bins' },
+    },
+    async (input) => {
+      const run = await runDesignBins(input, context);
+      if (run.isError || run.data === undefined) return refusal(run);
+      const drawings = await Promise.all(
+        run.drawings.map((drawing) => svgPng(drawing.svg, drawing.width))
+      );
+      return {
+        content: [
+          text(run.content),
+          ...drawings.flatMap((drawing) =>
+            drawing === null
+              ? []
+              : [{ type: 'image' as const, data: drawing, mimeType: 'image/png' }]
+          ),
+          ...run.data.results.flatMap(({ design }) =>
+            design === null
+              ? []
+              : [
+                  {
+                    type: 'resource_link' as const,
+                    uri: design.link,
+                    name: design.name,
+                    title: `Open “${design.name}” in the Gridfinity Layout Tool`,
+                    mimeType: 'text/html',
+                  },
+                ]
+          ),
+        ],
+        structuredContent: run.data,
+      };
+    }
+  );
 
   registerDocs(server, origin, docs);
   registerPrompts(server);
