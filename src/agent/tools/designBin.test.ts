@@ -1177,6 +1177,45 @@ describe('runDesignBin with pockets', () => {
     expect(leaning.content).toMatch(/^pockets new\.1: A leaning pocket opens no wall\./);
   });
 
+  it('cuts the two sides of a line across a pocket to two depths', async () => {
+    const tool = { shape: 'rectangle', x: 20, y: 20, width: 60, depth: 20, cutDepth: 12 };
+    const line = { a: [10, -20], b: [10, 20] };
+    const output = await runDesignBin(
+      {
+        name: 'Driver',
+        set: room,
+        pockets: [{ path: 'new.1', value: { ...tool, split: { ...line, cutDepth: 5 } } }],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    expect(output.data?.floor?.pockets.at(0)).toMatchObject({ cutDepth: 12, splitDepth: 5 });
+    expect(output.content).toContain('12 mm deep on one side of its split line and 5 mm');
+
+    const again = (path: string, value: unknown) =>
+      runDesignBin(
+        { name: 'Driver', base: output.data?.link, set: [], pockets: [{ path, value }] },
+        context
+      );
+    const held = await again('pocket-1.split', { ...line, floorMm: 20 });
+    const stored = (await designIn(held.data?.link ?? '')).params.cutouts as {
+      split?: { cutDepth: number; depthMode?: string; floorMm?: number };
+    }[];
+    expect(stored[0].split).toMatchObject({ depthMode: 'floor', floorMm: 20 });
+    // The floor of side B sits lower than the pocket's own, so side B is now the deep side.
+    expect(stored[0].split?.cutDepth).toBeGreaterThan(12);
+    expect(held.data?.floor?.pockets.at(0)).toMatchObject({
+      cutDepth: stored[0].split?.cutDepth,
+      splitDepth: 12,
+    });
+
+    expect(
+      (await again('pocket-1.split', { a: [40, -20], b: [40, 20], cutDepth: 5 })).content
+    ).toMatch(/^pockets pocket-1\.split: The line from a to b must cross the outline/);
+    const whole = await again('pocket-1.split', null);
+    expect(whole.data?.floor?.pockets.at(0)).toMatchObject({ cutDepth: 12, splitDepth: null });
+  });
+
   it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
     const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
     const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };
