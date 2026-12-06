@@ -1233,6 +1233,48 @@ describe('runDesignBin with pockets', () => {
     });
     expect(output.data?.findings.filter((f) => f.severity === 'problem')).toEqual([]);
 
+    const named = await runDesignBin(
+      {
+        name: 'Bits',
+        base: output.data?.link,
+        set: [],
+        pockets: [
+          { path: 'pocket-1.repeat', value: { ...repeat, labels: ['PH0', 'PH1', 'PH2'] } },
+          { path: 'pocket-1.label', value: 'bit' },
+        ],
+      },
+      context
+    );
+    expect(named.isError, named.content.slice(0, 300)).toBe(false);
+    const top = named.data?.floor?.pockets.filter((p) => p.y === 48).sort((m, n) => m.x - n.x);
+    expect(top?.map((p) => p.label)).toEqual(['PH0', 'PH1', 'PH2', 'bit', 'bit']);
+
+    const names = Array.from({ length: 49 }, (_, i) => `n${i + 1}`);
+    const dense = { mode: 'grid', cols: 7, rows: 7, pitchX: 6, pitchY: 6, labels: names };
+    const small = { ...hole, width: 4, depth: 4 };
+    const full = await runDesignBin(
+      designBinInput.parse({
+        name: 'Bits',
+        set: room,
+        pockets: [
+          { path: 'new.1', value: { ...small, repeat: dense } },
+          { path: 'pocket-1.repeat', value: dense },
+        ],
+      }),
+      context
+    );
+    expect(full.isError, full.content.slice(0, 300)).toBe(false);
+    expect(new Set(full.data?.floor?.pockets.map((p) => p.label))).toEqual(new Set(names));
+    const bad = (value: unknown) =>
+      designBinInput.safeParse({ name: 'Bits', set: room, pockets: [{ path: 'new.1', value }] })
+        .success;
+    expect(bad({ ...small, repeat: { ...dense, labels: [...names, 7] } })).toBe(false);
+    expect(bad({ ...small, repeat: { ...dense, labels: Array<string>(401).fill('a') } })).toBe(
+      false
+    );
+    expect(bad({ ...small, tags: names, repeat: dense })).toBe(false);
+    expect(bad({ ...small, repeat: { ...dense, repeat: dense } })).toBe(false);
+
     const wide = await runDesignBin(
       {
         name: 'Bits',
