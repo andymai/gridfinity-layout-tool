@@ -5,8 +5,10 @@ import { compactToolSets } from '@/shared/toolSets/linkedSets';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { expectErr, expectOk } from '@/test/testUtils';
 import {
+  DESIGN_EXPORT_FORMATS,
   DESIGN_LINK_MAX_CHARS,
   decodeDesignLink,
+  designExportFormat,
   designLinkUrl,
   encodeDesignLink,
 } from './designLink';
@@ -26,6 +28,20 @@ describe('design link', () => {
 
   it('gives the same link for the same design', () => {
     expect(encodeDesignLink(design)).toEqual(encodeDesignLink(structuredClone(design)));
+  });
+
+  it('asks for the export dialog in the query, which the hash of the design follows', () => {
+    const plain = expectOk(designLinkUrl('https://example.test', design));
+    const stepLink = expectOk(designLinkUrl('https://example.test', design, 'step'));
+    expect(stepLink).toBe(plain.replace('/designer#', '/designer?export=step#'));
+    expect(designExportFormat(new URL(stepLink).search)).toBe('step');
+    expect(new URL(stepLink).hash).toBe(new URL(plain).hash);
+    for (const format of DESIGN_EXPORT_FORMATS) {
+      expect(designExportFormat(`?id=one&export=${format}`)).toBe(format);
+    }
+    for (const search of ['', '?export=', '?export=obj', '?export=STL', '?exports=stl']) {
+      expect(designExportFormat(search)).toBeNull();
+    }
   });
 
   it('opens the bin designer', () => {

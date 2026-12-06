@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { createLogger } from '@/core/logger';
 import { useTranslation } from '@/i18n';
 import { useLatestRef } from '@/shared/hooks/useLatestRef';
-import { DESIGN_HASH_PREFIX } from '@/shared/plan/designLink';
+import { DESIGN_HASH_PREFIX, designExportFormat } from '@/shared/plan/designLink';
 
 const logger = createLogger('DesignLink');
 
@@ -18,7 +18,7 @@ export function useDesignLink(): void {
     let live = true;
     let latest = 0;
     const open = (): void => {
-      const { hash } = window.location;
+      const { hash, search } = window.location;
       // Counted for any address, so a link in work goes stale when the hash moves on.
       latest += 1;
       const mine = latest;
@@ -29,7 +29,8 @@ export function useDesignLink(): void {
           openDesignLink(
             hash.slice(DESIGN_HASH_PREFIX.length),
             t.current,
-            () => live && mine === latest
+            () => live && mine === latest,
+            designExportFormat(search)
           )
         )
         .catch((error: unknown) => {

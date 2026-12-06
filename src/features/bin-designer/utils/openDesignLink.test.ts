@@ -28,6 +28,7 @@ describe('openDesignLink', () => {
     _resetDesignSaveGate();
     useToastStore.setState({ toasts: [] });
     useDesignerStore.setState({ currentDesignId: 'open' });
+    useDesignerStore.getState().setExportDialogOpen(false);
     window.history.replaceState({}, '', '/designer#design=x');
     vi.mocked(DesignerStorage.saveDesign).mockImplementation((design) =>
       Promise.resolve(
@@ -52,6 +53,27 @@ describe('openDesignLink', () => {
     expect(window.location.search).toBe('?id=made');
     expect(window.location.hash).toBe('');
     expect(toasts()).toEqual(['binDesigner.importDesignSuccess']);
+  });
+
+  it('opens the export dialog on the format of the link, after the design opens', async () => {
+    await openDesignLink(link(), t, () => true, '3mf');
+    const designer = useDesignerStore.getState();
+    expect(designer.currentDesignId).toBe('made');
+    expect(designer.ui.exportDialogOpen).toBe(true);
+    expect(designer.exportFileNameConfig.format).toBe('3mf');
+    expect(window.location.search).toBe('?id=made');
+  });
+
+  it('leaves the export dialog closed for a plain link, a bad link and a failed save', async () => {
+    await openDesignLink(link(), t);
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    await openDesignLink('v1.bad', t, () => true, 'stl');
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
+    vi.mocked(DesignerStorage.saveDesign).mockResolvedValue(
+      err({ code: 'QUOTA_EXCEEDED', message: 'full' } as never)
+    );
+    await openDesignLink(link(), t, () => true, 'stl');
+    expect(useDesignerStore.getState().ui.exportDialogOpen).toBe(false);
   });
 
   it('builds the pockets of a tool set that the link holds as a recipe', async () => {

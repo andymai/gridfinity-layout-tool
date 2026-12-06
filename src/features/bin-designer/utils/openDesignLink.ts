@@ -6,6 +6,7 @@ import { useDesignerStore } from '@/features/bin-designer/store';
 import { settleDesignSaves } from '@/features/bin-designer/hooks/designSaveGate';
 import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useDesignerRouting';
 import { decodeDesignLink } from '@/shared/plan/designLink';
+import type { DesignExportFormat } from '@/shared/plan/designLink';
 import type { BinParams } from '../types';
 import { parseDesignJSON } from './designJson';
 import { linkedParams } from './linkedParams';
@@ -50,12 +51,15 @@ function toast(message: string, type: 'success' | 'error'): void {
  * of a file import. The design that was open stays as it is. The link leaves
  * the address either way, so a reload does not make the design a second time.
  * When `isCurrent` turns false, the designer closed or the address changed, so
- * the rest of the work changes neither the editor nor the address.
+ * the rest of the work changes neither the editor nor the address. With
+ * `exportFormat`, the export dialog opens on that format, and the maker starts
+ * the download there.
  */
 export async function openDesignLink(
   value: string,
   t: TFunction,
-  isCurrent: () => boolean = () => true
+  isCurrent: () => boolean = () => true,
+  exportFormat: DesignExportFormat | null = null
 ): Promise<void> {
   const leave = (id: string | null): void => {
     window.history.replaceState({ designId: id }, '', buildDesignerUrl(id));
@@ -96,4 +100,8 @@ export async function openDesignLink(
   useDesignerStore.getState().loadDesign(saved.value);
   leave(saved.value.id);
   toast(t('binDesigner.importDesignSuccess', { name: saved.value.name }), 'success');
+  if (exportFormat === null) return;
+  const designer = useDesignerStore.getState();
+  designer.setExportFileNameConfig({ ...designer.exportFileNameConfig, format: exportFormat });
+  designer.setExportDialogOpen(true);
 }
