@@ -1191,6 +1191,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Odebrano z telefonu.",
   "binDesigner.cutouts.scanImport.showCode": "Pokaż kod QR",
   "binDesigner.cutouts.scanImport.hideCode": "Ukryj kod QR",
+  "binDesigner.cutouts.scanImport.privacy": "Na ten komputer trafia tylko obrys, nie zdjęcie.",
   "binDesigner.cutouts.scanImport.landing.title": "Twój skan",
   "binDesigner.cutouts.scanImport.landing.fits": "Mieści się w Twoim pojemniku {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Pojemnik powiększy się z {fromWidth} × {fromDepth} do {width} × {depth}, aby wszystko się zmieściło.",

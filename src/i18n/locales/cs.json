@@ -1167,6 +1167,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Přijato z telefonu.",
   "binDesigner.cutouts.scanImport.showCode": "Zobrazit QR kód",
   "binDesigner.cutouts.scanImport.hideCode": "Skrýt QR kód",
+  "binDesigner.cutouts.scanImport.privacy": "Do tohoto počítače dorazí jen obrys, ne fotka.",
   "binDesigner.cutouts.scanImport.landing.title": "Tvůj sken",
   "binDesigner.cutouts.scanImport.landing.fits": "Vejde se do tvého boxu {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Box se zvětší z {fromWidth} × {fromDepth} na {width} × {depth}, aby se vešly.",

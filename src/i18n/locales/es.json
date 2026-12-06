@@ -1143,6 +1143,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Recibido del teléfono.",
   "binDesigner.cutouts.scanImport.showCode": "Mostrar el código QR",
   "binDesigner.cutouts.scanImport.hideCode": "Ocultar el código QR",
+  "binDesigner.cutouts.scanImport.privacy": "A este ordenador solo llega el contorno, no la foto.",
   "binDesigner.cutouts.scanImport.landing.title": "Tu escaneo",
   "binDesigner.cutouts.scanImport.landing.fits": "Cabe en tu contenedor de {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "El contenedor crece de {fromWidth} × {fromDepth} a {width} × {depth} para que quepa.",

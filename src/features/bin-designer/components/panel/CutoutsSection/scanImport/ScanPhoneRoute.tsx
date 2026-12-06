@@ -105,7 +105,7 @@ export function ScanPhoneRoute({
               {t('binDesigner.cutouts.scanImport.measuringStripsHelp')}
             </p>
           </div>
-          <PrivacyHint text={t('scan.capture.privacy')} />
+          <PrivacyHint text={t('binDesigner.cutouts.scanImport.privacy')} />
         </>
       ) : (
         <p className="flex items-center gap-2 py-6 text-sm text-content-secondary">

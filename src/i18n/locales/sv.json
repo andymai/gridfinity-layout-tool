@@ -1143,6 +1143,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Mottaget från telefonen.",
   "binDesigner.cutouts.scanImport.showCode": "Visa QR-koden",
   "binDesigner.cutouts.scanImport.hideCode": "Dölj QR-koden",
+  "binDesigner.cutouts.scanImport.privacy": "Bara konturen kommer till den här datorn, inte fotot.",
   "binDesigner.cutouts.scanImport.landing.title": "Din skanning",
   "binDesigner.cutouts.scanImport.landing.fits": "Får plats i din låda på {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Lådan växer från {fromWidth} × {fromDepth} till {width} × {depth} för att få plats.",

@@ -1119,6 +1119,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "スマホから受信しました。",
   "binDesigner.cutouts.scanImport.showCode": "QRコードを表示",
   "binDesigner.cutouts.scanImport.hideCode": "QRコードを隠す",
+  "binDesigner.cutouts.scanImport.privacy": "このパソコンに届くのは輪郭だけで、写真は届きません。",
   "binDesigner.cutouts.scanImport.landing.title": "スキャン結果",
   "binDesigner.cutouts.scanImport.landing.fits": "{width} × {depth} のビンに収まります。",
   "binDesigner.cutouts.scanImport.landing.grows": "収まるように、ビンが {fromWidth} × {fromDepth} から {width} × {depth} に広がります。",

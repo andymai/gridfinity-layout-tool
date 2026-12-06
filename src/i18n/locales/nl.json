@@ -1143,6 +1143,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Ontvangen van de telefoon.",
   "binDesigner.cutouts.scanImport.showCode": "QR-code tonen",
   "binDesigner.cutouts.scanImport.hideCode": "QR-code verbergen",
+  "binDesigner.cutouts.scanImport.privacy": "Alleen de omtrek komt op deze computer, niet de foto.",
   "binDesigner.cutouts.scanImport.landing.title": "Je scan",
   "binDesigner.cutouts.scanImport.landing.fits": "Past in je bak van {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "De bak groeit van {fromWidth} × {fromDepth} naar {width} × {depth} zodat het past.",

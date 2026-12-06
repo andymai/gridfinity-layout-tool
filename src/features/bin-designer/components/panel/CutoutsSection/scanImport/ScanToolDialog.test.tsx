@@ -212,12 +212,12 @@ describe('ScanToolDialog', () => {
     expect(screen.getByText('binDesigner.cutouts.scanImport.upload')).toBeInTheDocument();
   });
 
-  it('shows the on-device privacy note while awaiting a QR scan', () => {
+  it('says that only the outline comes to this computer while awaiting a QR scan', () => {
     session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
     expect(screen.queryByAltText('scan.capture.exampleAlt')).toBeNull();
-    expect(screen.getByText('scan.capture.privacy')).toBeInTheDocument();
+    expect(screen.getByText('binDesigner.cutouts.scanImport.privacy')).toBeInTheDocument();
   });
 
   // The sheet is printed on the computer, not the phone, so the offer lives

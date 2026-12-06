@@ -1143,6 +1143,7 @@
   "binDesigner.cutouts.scanImport.steps.status.sent": "Mottatt fra telefonen.",
   "binDesigner.cutouts.scanImport.showCode": "Vis QR-koden",
   "binDesigner.cutouts.scanImport.hideCode": "Skjul QR-koden",
+  "binDesigner.cutouts.scanImport.privacy": "Bare omrisset kommer til denne datamaskinen, ikke bildet.",
   "binDesigner.cutouts.scanImport.landing.title": "Skanningen din",
   "binDesigner.cutouts.scanImport.landing.fits": "Passer i kassen din på {width} × {depth}.",
   "binDesigner.cutouts.scanImport.landing.grows": "Kassen vokser fra {fromWidth} × {fromDepth} til {width} × {depth} for å få plass.",
