@@ -95,6 +95,7 @@ export const POCKET_OPTIONS = [
   'finger',
   'cradle',
   'scoop',
+  'split',
   'openSides',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
@@ -143,6 +144,25 @@ export const pocketOpenSides = z
   .max(4)
   .nullable();
 
+const splitPoint = z.tuple([
+  z.number().min(-CUTOUT_CHANGE_LIMITS.SIZE_MM).max(CUTOUT_CHANGE_LIMITS.SIZE_MM),
+  z.number().min(-CUTOUT_CHANGE_LIMITS.SIZE_MM).max(CUTOUT_CHANGE_LIMITS.SIZE_MM),
+]);
+
+/** A line across one pocket that cuts side B to its own depth, as the editor's Split pocket draws it. Null for none. */
+export const pocketSplit = z
+  .object({
+    a: splitPoint,
+    b: splitPoint,
+    cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM, CUTOUT_CHANGE_LIMITS.DEPTH_MIN_MM).optional(),
+    floorMm: mm(CUTOUT_CHANGE_LIMITS.FLOOR_MM).optional(),
+  })
+  .strict()
+  .refine((split) => (split.cutDepth === undefined) !== (split.floorMm === undefined), {
+    message: 'Give the depth of side B as cutDepth or as floorMm, not both.',
+  })
+  .nullable();
+
 const scoopMm = mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM);
 
 /** The scoop of one pocket, as the inspector sets it: one radius, or one for each axis of a rectangle. */
@@ -185,6 +205,7 @@ const pocketOptions = {
   cradle: z.boolean().optional(),
   scoop: pocketScoop.optional(),
   openSides: pocketOpenSides.optional(),
+  split: pocketSplit.optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,

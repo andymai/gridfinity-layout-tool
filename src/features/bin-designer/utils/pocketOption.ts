@@ -20,6 +20,7 @@ import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
 import { openSidesPatch } from './pocketOpenSides';
 import { repeatPatch } from './pocketRepeat';
 import { scoopPatch } from './pocketScoop';
+import { splitPatch } from './pocketSplit';
 
 const CRADLE_INERT: ReadonlySet<PocketOption> = new Set([
   'cornerRadius',
@@ -101,6 +102,8 @@ export function pocketOptionPatch(
       return scoopPatch(pocket, value, design);
     case 'openSides':
       return openSidesPatch(pocket, value, design);
+    case 'split':
+      return splitPatch(pocket, value, design);
     case 'cradle': {
       if (pocket.shape !== 'rectangle') return err('Only a rectangle is a cradle.');
       if (typeof value !== 'boolean') return err('cradle is true or false.');
