@@ -12,7 +12,8 @@ import {
   takePendingRequest,
 } from '../lib/oauth/request.js';
 import type { PendingRequest } from '../lib/oauth/request.js';
-import { createAuthorizationCode } from '../lib/oauth/store.js';
+import { OPT_IN_SCOPES, createAuthorizationCode } from '../lib/oauth/store.js';
+import type { OAuthScope } from '../lib/oauth/store.js';
 import { checkRateLimit, getClientIP, getRedis } from '../lib/rateLimit.js';
 import { requireSession } from '../lib/session.js';
 import {
@@ -33,6 +34,17 @@ function requestId(value: unknown): string | null {
 function redirectTarget(redirectUri: string): string {
   const url = new URL(redirectUri);
   return url.host === '' ? url.protocol : url.host;
+}
+
+const optionalOf = (request: PendingRequest): OAuthScope[] =>
+  request.scopes.filter((scope) => OPT_IN_SCOPES.includes(scope));
+
+/** The scopes of the grant: null for a choice that the request does not offer. */
+function grantedScopes(request: PendingRequest, optIn: unknown): readonly OAuthScope[] | null {
+  const chosen: unknown[] = optIn === undefined ? [] : Array.isArray(optIn) ? optIn : [null];
+  const optional = optionalOf(request);
+  if (!chosen.every((scope) => optional.some((offered) => offered === scope))) return null;
+  return request.scopes.filter((scope) => !optional.includes(scope) || chosen.includes(scope));
 }
 
 async function requestOfBrowser(
@@ -78,6 +90,7 @@ export default async function handler(
         clientHost: request.clientHost,
         redirectTarget: redirectTarget(request.redirectUri),
         scopes: request.scopes,
+        optional: optionalOf(request),
       });
     }
 
@@ -85,7 +98,10 @@ export default async function handler(
     if (contentType !== 'application/json') {
       return sendError(res, 415, ErrorCode.VALIDATION_ERROR);
     }
-    const body = req.body as { request?: unknown; approve?: unknown } | null | undefined;
+    const body = req.body as
+      | { request?: unknown; approve?: unknown; optIn?: unknown }
+      | null
+      | undefined;
     const id = requestId(body?.request);
     if (id === null || typeof body?.approve !== 'boolean') {
       return sendError(res, 400, ErrorCode.VALIDATION_ERROR);
@@ -102,6 +118,10 @@ export default async function handler(
         .status(200)
         .json({ redirectTo: clientRedirect(request, origin, { error: 'access_denied' }) });
     }
+    const scopes = grantedScopes(request, body.optIn);
+    if (scopes === null || scopes.length === 0) {
+      return sendError(res, 400, ErrorCode.VALIDATION_ERROR);
+    }
     // The code comes before the take, so a failed write leaves the request for a retry.
     // When two approvals overlap, only the one that takes the request sends its code out.
     // The other code stays unknown and expires.
@@ -110,7 +130,7 @@ export default async function handler(
       clientId: request.clientId,
       clientName: request.clientName,
       redirectUri: request.redirectUri,
-      scopes: request.scopes,
+      scopes,
       resource: request.resource,
       codeChallenge: request.codeChallenge,
     });

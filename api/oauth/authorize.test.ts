@@ -302,8 +302,76 @@ describe('/api/oauth/consent', () => {
       clientHost: 'client.test',
       redirectTarget: 'client.test',
       scopes: ['library:read', 'library:write'],
+      optional: [],
     });
     expect(res._headers['Cache-Control']).toBe('no-store');
+  });
+
+  describe('for a request that asks to edit', () => {
+    const EDIT = { ...QUERY, scope: 'library:read library:write library:edit' };
+    const granted = () =>
+      (mocks.createAuthorizationCode.mock.calls[0]?.[1] as { scopes: string[] } | undefined)
+        ?.scopes;
+
+    it('names the edit scope as the one that the maker turns on', async () => {
+      const res = await consent({ query: { request: await pendingId(EDIT) } });
+      expect(res._body).toMatchObject({
+        scopes: ['library:read', 'library:write', 'library:edit'],
+        optional: ['library:edit'],
+      });
+    });
+
+    it('leaves the edit scope out of the grant when the answer does not name it', async () => {
+      const id = await pendingId(EDIT);
+      const res = await consent({ method: 'POST', body: { request: id, approve: true } });
+      expect(res._status).toBe(200);
+      expect(granted()).toEqual(['library:read', 'library:write']);
+    });
+
+    it('puts the edit scope in the grant when the answer names it', async () => {
+      const id = await pendingId(EDIT);
+      await consent({
+        method: 'POST',
+        body: { request: id, approve: true, optIn: ['library:edit'] },
+      });
+      expect(granted()).toEqual(['library:read', 'library:write', 'library:edit']);
+    });
+
+    it.each([
+      ['a scope that comes with Allow', ['library:write']],
+      ['a scope that the server does not have', ['library:admin']],
+      ['text in place of a list', 'library:edit'],
+      ['a list that holds no text', [['library:edit']]],
+    ])('refuses %s as a choice, and keeps the request', async (_name, optIn) => {
+      const id = await pendingId(EDIT);
+      const res = await consent({ method: 'POST', body: { request: id, approve: true, optIn } });
+      expect(res._status).toBe(400);
+      expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+      expect(store.values.size).toBe(1);
+    });
+
+    it('refuses a choice that the request did not ask for', async () => {
+      const id = await pendingId();
+      const res = await consent({
+        method: 'POST',
+        body: { request: id, approve: true, optIn: ['library:edit'] },
+      });
+      expect(res._status).toBe(400);
+      expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+    });
+
+    it('makes no grant with no scope in it', async () => {
+      const id = await pendingId({ ...QUERY, scope: 'library:edit' });
+      const res = await consent({ method: 'POST', body: { request: id, approve: true } });
+      expect(res._status).toBe(400);
+      expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+      const chosen = await consent({
+        method: 'POST',
+        body: { request: id, approve: true, optIn: ['library:edit'] },
+      });
+      expect(chosen._status).toBe(200);
+      expect(granted()).toEqual(['library:edit']);
+    });
   });
 
   it('shows the scheme of an app redirect, which has no host', async () => {

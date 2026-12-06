@@ -7,6 +7,8 @@ export interface ConsentRequest {
   readonly clientHost: string;
   readonly redirectTarget: string;
   readonly scopes: readonly string[];
+  /** The scopes that the maker turns on one by one. The others come with Allow. */
+  readonly optional: readonly string[];
 }
 
 /** `expired` also covers an id that the server never made: it tells the two apart to no one. */
@@ -19,16 +21,30 @@ function errorOf(status: number): ConsentError {
   return 'failed';
 }
 
-function isConsentRequest(value: unknown): value is ConsentRequest {
-  if (typeof value !== 'object' || value === null) return false;
-  const record = value as Record<string, unknown>;
-  return (
-    typeof record.clientName === 'string' &&
-    typeof record.clientHost === 'string' &&
-    typeof record.redirectTarget === 'string' &&
-    Array.isArray(record.scopes) &&
-    record.scopes.every((scope) => typeof scope === 'string')
-  );
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((one) => typeof one === 'string');
+
+function consentRequest(value: unknown): ConsentRequest | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { clientName, clientHost, redirectTarget, scopes, optional } = value as Record<
+    string,
+    unknown
+  >;
+  if (
+    typeof clientName !== 'string' ||
+    typeof clientHost !== 'string' ||
+    typeof redirectTarget !== 'string' ||
+    !isStrings(scopes)
+  ) {
+    return null;
+  }
+  return {
+    clientName,
+    clientHost,
+    redirectTarget,
+    scopes,
+    optional: isStrings(optional) ? optional : [],
+  };
 }
 
 export async function readConsentRequest(
@@ -37,8 +53,8 @@ export async function readConsentRequest(
   try {
     const res = await apiFetch(`/api/oauth/consent?request=${encodeURIComponent(id)}`);
     if (!res.ok) return err(errorOf(res.status));
-    const body: unknown = await res.json();
-    return isConsentRequest(body) ? ok(body) : err('failed');
+    const request = consentRequest(await res.json());
+    return request === null ? err('failed') : ok(request);
   } catch {
     return err('failed');
   }
@@ -46,13 +62,14 @@ export async function readConsentRequest(
 
 export async function answerConsentRequest(
   id: string,
-  approve: boolean
+  approve: boolean,
+  optIn: readonly string[] = []
 ): Promise<Result<string, ConsentError>> {
   try {
     const res = await apiFetch('/api/oauth/consent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ request: id, approve }),
+      body: JSON.stringify(approve ? { request: id, approve, optIn } : { request: id, approve }),
     });
     if (!res.ok) return err(errorOf(res.status));
     const body = (await res.json()) as { redirectTo?: unknown };
