@@ -11,8 +11,11 @@ import {
   userProfileKey,
 } from '../redisKeys.js';
 
-export const OAUTH_SCOPES = ['library:read', 'library:write'] as const;
+export const OAUTH_SCOPES = ['library:read', 'library:write', 'library:edit'] as const;
 export type OAuthScope = (typeof OAUTH_SCOPES)[number];
+
+/** A grant holds one of these only when the maker turned it on at consent. */
+export const OPT_IN_SCOPES: readonly OAuthScope[] = ['library:edit'];
 
 export const CODE_TTL_SECONDS = 60;
 export const ACCESS_TTL_SECONDS = 60 * 60;

@@ -118,7 +118,7 @@ describe('the discovery documents', () => {
     expect(res._body).toMatchObject({
       resource: `${ORIGIN}/api/mcp/account`,
       authorization_servers: [ORIGIN],
-      scopes_supported: ['library:read', 'library:write'],
+      scopes_supported: ['library:read', 'library:write', 'library:edit'],
       bearer_methods_supported: ['header'],
     });
   });

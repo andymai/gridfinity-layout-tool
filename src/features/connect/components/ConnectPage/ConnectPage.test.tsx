@@ -74,7 +74,74 @@ describe('ConnectPage', () => {
     expect(init?.method).toBe('POST');
     expect(new Headers(init?.headers).get('X-Requested-With')).toBe('gflt');
     expect(new Headers(init?.headers).get('Content-Type')).toBe('application/json');
-    expect(sentBody(1)).toEqual({ request: REQUEST, approve: true });
+    expect(sentBody(1)).toEqual({ request: REQUEST, approve: true, optIn: [] });
+  });
+
+  describe('with a scope that the maker turns on', () => {
+    const EDIT = {
+      ...DETAILS,
+      scopes: ['library:read', 'library:write', 'library:edit'],
+      optional: ['library:edit'],
+    };
+    const edit = () =>
+      screen.findByRole('checkbox', { name: /Change, rename and delete your saved layouts/ });
+
+    it('shows it as a choice that starts off, apart from the scopes that come with Allow', async () => {
+      answerWith(200, EDIT);
+      open(`?request=${REQUEST}`);
+
+      expect(await edit()).not.toBeChecked();
+      expect(screen.getAllByRole('listitem')).toHaveLength(2);
+      expect(screen.getByText(/With this off, it sends each change/)).toBeInTheDocument();
+    });
+
+    it('leaves it out of the answer until the maker turns it on', async () => {
+      answerWith(200, EDIT);
+      answerWith(200, { redirectTo: 'https://helper.example/cb?code=1' });
+      open(`?request=${REQUEST}`);
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Allow' }));
+
+      await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+      expect(sentBody(1)).toEqual({ request: REQUEST, approve: true, optIn: [] });
+    });
+
+    it('sends it with the answer when the maker turns it on, and not after the maker turns it off again', async () => {
+      answerWith(200, EDIT);
+      answerWith(500);
+      answerWith(200, { redirectTo: 'https://helper.example/cb?code=1' });
+      open(`?request=${REQUEST}`);
+
+      await userEvent.click(await edit());
+      await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+      await waitFor(() =>
+        expect(sentBody(1)).toEqual({ request: REQUEST, approve: true, optIn: ['library:edit'] })
+      );
+
+      await userEvent.click(await edit());
+      await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
+      await waitFor(() => expect(navigate).toHaveBeenCalledTimes(1));
+      expect(sentBody(2)).toEqual({ request: REQUEST, approve: true, optIn: [] });
+    });
+
+    it('does not say what happens with it off when the assistant cannot send changes', async () => {
+      answerWith(200, { ...EDIT, scopes: ['library:read', 'library:edit'] });
+      open(`?request=${REQUEST}`);
+
+      await edit();
+      expect(screen.queryByText(/With this off/)).not.toBeInTheDocument();
+    });
+
+    it('keeps Allow off while the answer would give nothing', async () => {
+      answerWith(200, { ...EDIT, scopes: ['library:edit'] });
+      open(`?request=${REQUEST}`);
+
+      const box = await edit();
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
+      expect(screen.queryByText('It can:')).not.toBeInTheDocument();
+      await userEvent.click(box);
+      expect(screen.getByRole('button', { name: 'Allow' })).toBeEnabled();
+    });
   });
 
   it('sends a denial as approve false', async () => {

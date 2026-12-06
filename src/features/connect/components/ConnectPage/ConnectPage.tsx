@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Card, Spinner } from '@/design-system';
+import { Alert, Button, Card, Checkbox, Spinner } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import { signInUrl } from '@/core/sync/session/sessionApi';
@@ -58,6 +58,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
   const [signedOut, setSignedOut] = useState(false);
   const [sending, setSending] = useState(false);
   const [answerFailed, setAnswerFailed] = useState(false);
+  const [optIn, setOptIn] = useState<readonly string[]>([]);
   const { requestId } = query;
 
   useEffect(() => {
@@ -83,7 +84,7 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
     if (requestId === null || sending) return;
     setSending(true);
     setAnswerFailed(false);
-    const result = await answerConsentRequest(requestId, approve);
+    const result = await answerConsentRequest(requestId, approve, optIn);
     if (isOk(result)) {
       navigate(result.value);
       return;
@@ -96,6 +97,11 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
 
   const needsSignIn = error === null && (status === 'anonymous' || signedOut);
   const loading = error === null && !needsSignIn && request === null;
+  const optional = request?.optional ?? [];
+  const included = request?.scopes.filter((scope) => !optional.includes(scope)) ?? [];
+  const nothingChosen = included.length === 0 && optIn.length === 0;
+  const sendsChangesWhenOff =
+    included.includes('library:write') && optional.includes('library:edit');
 
   return (
     <div className="flex h-dvh flex-col items-center overflow-y-auto bg-surface px-4 py-10 text-content">
@@ -133,14 +139,36 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
             <>
               <p className="text-sm">{t('connect.request', { name: request.clientName })}</p>
               <Alert intent="warning">{t('connect.host', { host: request.clientHost })}</Alert>
-              <div>
-                <p className="text-sm font-medium">{t('connect.scopesHeading')}</p>
-                <ul className="mt-1 list-disc pl-5 text-sm text-content-secondary">
-                  {request.scopes.map((scope) => (
-                    <li key={scope}>{scope in SCOPE_KEYS ? t(SCOPE_KEYS[scope]) : scope}</li>
+              {included.length > 0 && (
+                <div>
+                  <p className="text-sm font-medium">{t('connect.scopesHeading')}</p>
+                  <ul className="mt-1 list-disc pl-5 text-sm text-content-secondary">
+                    {included.map((scope) => (
+                      <li key={scope}>{scope in SCOPE_KEYS ? t(SCOPE_KEYS[scope]) : scope}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {optional.length > 0 && (
+                <div className="flex flex-col gap-2">
+                  <p className="text-sm font-medium">{t('connect.optionalHeading')}</p>
+                  {optional.map((scope) => (
+                    <Checkbox
+                      key={scope}
+                      size="lg"
+                      label={scope in SCOPE_KEYS ? t(SCOPE_KEYS[scope]) : scope}
+                      checked={optIn.includes(scope)}
+                      disabled={sending}
+                      onChange={(checked) =>
+                        setOptIn(checked ? [...optIn, scope] : optIn.filter((one) => one !== scope))
+                      }
+                    />
                   ))}
-                </ul>
-              </div>
+                  {sendsChangesWhenOff && (
+                    <p className="text-xs text-content-tertiary">{t('connect.scope.editOff')}</p>
+                  )}
+                </div>
+              )}
               <p className="text-xs text-content-tertiary">
                 {t('connect.redirect', { target: request.redirectTarget })}
               </p>
@@ -149,7 +177,11 @@ export function ConnectPage({ navigate = leaveTo }: ConnectPageProps) {
                 <Button variant="secondary" disabled={sending} onClick={() => void answer(false)}>
                   {t('connect.deny')}
                 </Button>
-                <Button variant="primary" disabled={sending} onClick={() => void answer(true)}>
+                <Button
+                  variant="primary"
+                  disabled={sending || nothingChosen}
+                  onClick={() => void answer(true)}
+                >
                   {t('connect.allow')}
                 </Button>
               </div>
