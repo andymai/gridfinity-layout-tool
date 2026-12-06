@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Cambios: {count}. Enviada el {date}.",
   "connect.proposals.decline": "Rechazar",
   "connect.proposals.declineLabel": "Rechazar la propuesta para {name}",
-  "connect.proposals.declineError": "No pudimos rechazar la propuesta. Inténtalo de nuevo."
+  "connect.proposals.declineError": "No pudimos rechazar la propuesta. Inténtalo de nuevo.",
+  "askAi.proposal.title": "Cambios de un asistente",
+  "askAi.proposal.noLayout": "El diseño al que corresponden estos cambios todavía no está en este dispositivo. Espera a que termine la sincronización y revisa la propuesta de nuevo.",
+  "askAi.proposal.applied": "Se aplicaron los cambios del asistente. Un solo Deshacer los revierte.",
+  "connect.proposals.review": "Revisar",
+  "connect.proposals.reviewLabel": "Revisar la propuesta para {name}"
 }

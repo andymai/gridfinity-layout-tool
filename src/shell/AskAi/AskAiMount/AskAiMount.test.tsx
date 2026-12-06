@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
+import type * as BaseplateRouting from '@/shared/hooks/useBaseplateRouting';
+import type * as DesignerRouting from '@/shared/hooks/useDesignerRouting';
 import type * as Loader from '../askAiPanelLoader';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { useAskAiShell } from '../AskAiShell';
@@ -22,6 +25,44 @@ vi.mock('@/shared/pwa/staleRecovery', () => ({
     error instanceof Error && error.message.includes('dynamically imported module'),
   recoverStaleBundle: vi.fn(() => Promise.resolve(false)),
 }));
+
+vi.mock('@/features/ask-ai/components/AskAiProposalReview', () => ({
+  AskAiProposalReview: () => <div data-testid="proposal-review" />,
+}));
+const routing = vi.hoisted(() => ({ leaveDesigner: vi.fn(), leaveBaseplate: vi.fn() }));
+// The real routing runs, and the test counts each leave.
+vi.mock('@/shared/hooks/useDesignerRouting', async (importOriginal) => {
+  const real = await importOriginal<typeof DesignerRouting>();
+  return {
+    ...real,
+    useDesignerRouting: () => {
+      const routes = real.useDesignerRouting();
+      return {
+        ...routes,
+        navigateToPlanner: () => {
+          routing.leaveDesigner();
+          routes.navigateToPlanner();
+        },
+      };
+    },
+  };
+});
+vi.mock('@/shared/hooks/useBaseplateRouting', async (importOriginal) => {
+  const real = await importOriginal<typeof BaseplateRouting>();
+  return {
+    ...real,
+    useBaseplateRouting: () => {
+      const routes = real.useBaseplateRouting();
+      return {
+        ...routes,
+        navigateToPlanner: () => {
+          routing.leaveBaseplate();
+          routes.navigateToPlanner();
+        },
+      };
+    },
+  };
+});
 
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
@@ -53,6 +94,9 @@ beforeEach(() => {
   Object.assign(screenSize, { isMobile: false, isTablet: false, viewportWidth: 1440 });
   vi.restoreAllMocks();
   useAskAiStore.setState({ available: true, open: false });
+  useProposalReviewStore.setState({ review: null });
+  routing.leaveDesigner.mockReset();
+  routing.leaveBaseplate.mockReset();
 });
 
 describe('AskAiMount', () => {
@@ -248,5 +292,35 @@ describe('AskAiMount', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByTestId('panel')).toBeInTheDocument();
+  });
+
+  it('shows a proposal that the maker reviews in the layout editor, with Ask AI closed', async () => {
+    render(<AskAiMount variant="desktop" mode="layout" />);
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+    act(() =>
+      useProposalReviewStore.getState().startReview({
+        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+        onApplied: () => undefined,
+      })
+    );
+    expect(await screen.findByTestId('proposal-review')).toBeInTheDocument();
+    expect(routing.leaveDesigner).not.toHaveBeenCalled();
+    act(() => useProposalReviewStore.getState().endReview());
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['designer', 'leaveDesigner'],
+    ['baseplate', 'leaveBaseplate'],
+  ] as const)('goes from the %s to the layout editor for a review', (mode, leave) => {
+    render(<AskAiMount variant="desktop" mode={mode} />);
+    act(() =>
+      useProposalReviewStore.getState().startReview({
+        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+        onApplied: () => undefined,
+      })
+    );
+    expect(routing[leave]).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
   });
 });

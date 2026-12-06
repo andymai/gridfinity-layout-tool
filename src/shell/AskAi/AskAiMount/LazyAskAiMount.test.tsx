@@ -6,6 +6,7 @@ import {
   resetAskAiAvailability,
   useAskAiStore,
 } from '@/features/ask-ai/store/askAiStore';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import { LazyAskAiMount } from './LazyAskAiMount';
 
@@ -37,6 +38,7 @@ beforeEach(() => {
   link.value = null;
   loads.mountThrows = false;
   useAskAiStore.setState({ available: false, open: false });
+  useProposalReviewStore.setState({ review: null });
 });
 
 afterEach(() => {
@@ -65,6 +67,21 @@ describe('LazyAskAiMount', () => {
     render(<LazyAskAiMount variant="phone" mode="layout" />);
     expect(await screen.findByTestId('mount')).toHaveAttribute('data-variant', 'phone');
     expect(loads.changesDialog).toBe(1);
+  });
+
+  it('loads the mount when the maker reviews a proposal while Ask AI is off', async () => {
+    render(<LazyAskAiMount variant="desktop" mode="layout" />);
+    await act(async () => {});
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
+    act(() =>
+      useProposalReviewStore.getState().startReview({
+        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+        onApplied: () => undefined,
+      })
+    );
+    expect(await screen.findByTestId('mount')).toBeInTheDocument();
+    act(() => useProposalReviewStore.getState().endReview());
+    expect(screen.queryByTestId('mount')).not.toBeInTheDocument();
   });
 
   it('shows the panel error with a retry when the mount fails under a #changes= link', async () => {

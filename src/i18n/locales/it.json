@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Modifiche: {count}. Inviata il {date}.",
   "connect.proposals.decline": "Rifiuta",
   "connect.proposals.declineLabel": "Rifiuta la proposta per {name}",
-  "connect.proposals.declineError": "Non siamo riusciti a rifiutare la proposta. Riprova."
+  "connect.proposals.declineError": "Non siamo riusciti a rifiutare la proposta. Riprova.",
+  "askAi.proposal.title": "Modifiche di un assistente",
+  "askAi.proposal.noLayout": "Il layout a cui si riferiscono queste modifiche non è ancora su questo dispositivo. Attendi la fine della sincronizzazione, poi controlla di nuovo la proposta.",
+  "askAi.proposal.applied": "Modifiche dell'assistente applicate. Un solo Annulla le annulla.",
+  "connect.proposals.review": "Controlla",
+  "connect.proposals.reviewLabel": "Controlla la proposta per {name}"
 }

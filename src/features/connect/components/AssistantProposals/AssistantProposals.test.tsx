@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
 import { AssistantProposals } from './AssistantProposals';
 
@@ -46,6 +47,7 @@ function answerWith(status: number, body?: unknown): void {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   resetAllStores();
+  useProposalReviewStore.setState({ review: null });
 });
 
 afterEach(() => {
@@ -127,5 +129,30 @@ describe('AssistantProposals', () => {
     expect(
       screen.getByRole('button', { name: 'Decline the proposal for Screw bin' })
     ).toBeEnabled();
+  });
+
+  it('starts the review of a layout proposal, and records it as applied after the changes apply', async () => {
+    answerWith(200, { proposals: [LAYOUT, DESIGN] });
+    render(<AssistantProposals />);
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Review the proposal for Bench drawer' })
+    );
+    const review = useProposalReviewStore.getState().review;
+    expect(review?.changeSet).toEqual(LAYOUT.changeSet);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    answerWith(204);
+    review?.onApplied();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(fetchMock.mock.calls[1][1]?.body as string)).toEqual({
+      id: LAYOUT.id,
+      status: 'applied',
+    });
+  });
+
+  it('offers no review for a bin design proposal', async () => {
+    answerWith(200, { proposals: [DESIGN] });
+    render(<AssistantProposals />);
+    expect(await screen.findByText('Bin design: Screw bin')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Review/ })).not.toBeInTheDocument();
   });
 });

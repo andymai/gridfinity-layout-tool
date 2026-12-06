@@ -6373,5 +6373,10 @@
   "connect.proposals.meta": "Změny: {count}. Odesláno {date}.",
   "connect.proposals.decline": "Odmítnout",
   "connect.proposals.declineLabel": "Odmítnout návrh pro {name}",
-  "connect.proposals.declineError": "Návrh se nepodařilo odmítnout. Zkuste to znovu."
+  "connect.proposals.declineError": "Návrh se nepodařilo odmítnout. Zkuste to znovu.",
+  "askAi.proposal.title": "Změny od asistenta",
+  "askAi.proposal.noLayout": "Rozvržení, pro které jsou tyto změny, v tomto zařízení ještě není. Počkej, až skončí synchronizace, a pak návrh zkontroluj znovu.",
+  "askAi.proposal.applied": "Změny od asistenta byly použity. Jedno Zpět je vrátí.",
+  "connect.proposals.review": "Zkontrolovat",
+  "connect.proposals.reviewLabel": "Zkontrolovat návrh pro {name}"
 }

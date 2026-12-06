@@ -5578,6 +5578,8 @@ const en: Record<string, string> = {
   'connect.proposals.layout': 'Layout: {name}',
   'connect.proposals.design': 'Bin design: {name}',
   'connect.proposals.meta': 'Changes: {count}. Sent on {date}.',
+  'connect.proposals.review': 'Review',
+  'connect.proposals.reviewLabel': 'Review the proposal for {name}',
   'connect.proposals.decline': 'Decline',
   'connect.proposals.declineLabel': 'Decline the proposal for {name}',
   'connect.proposals.declineError': 'We could not decline the proposal. Try again.',
@@ -7492,6 +7494,10 @@ const en: Record<string, string> = {
   'askAi.handoff.applied': 'Applied the changes from Ask AI. One Undo reverts them.',
   'askAi.handoff.failed': 'The changes could not apply. Your layout did not change.',
   'askAi.handoff.close': 'Close',
+  'askAi.proposal.title': 'Changes from an assistant',
+  'askAi.proposal.noLayout':
+    'The layout that these changes are for is not on this device yet. Wait for sync to finish, then review the proposal again.',
+  'askAi.proposal.applied': 'Applied the changes from the assistant. One Undo reverts them.',
   'askAi.labsOffer.turnOn': 'Turn on Ask AI',
   'askAi.labsOffer.on': 'Ask AI is on. Open it from the Ask AI button at the top of the page.',
 };

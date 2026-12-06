@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "Änderungen: {count}. Gesendet am {date}.",
   "connect.proposals.decline": "Ablehnen",
   "connect.proposals.declineLabel": "Vorschlag für {name} ablehnen",
-  "connect.proposals.declineError": "Der Vorschlag konnte nicht abgelehnt werden. Versuche es noch einmal."
+  "connect.proposals.declineError": "Der Vorschlag konnte nicht abgelehnt werden. Versuche es noch einmal.",
+  "askAi.proposal.title": "Änderungen von einem Assistenten",
+  "askAi.proposal.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist noch nicht auf diesem Gerät. Warte, bis die Synchronisierung fertig ist, und prüfe den Vorschlag dann noch einmal.",
+  "askAi.proposal.applied": "Änderungen des Assistenten angewendet. Ein einziges Rückgängig nimmt sie zurück.",
+  "connect.proposals.review": "Prüfen",
+  "connect.proposals.reviewLabel": "Vorschlag für {name} prüfen"
 }

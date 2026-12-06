@@ -6025,5 +6025,10 @@
   "connect.proposals.meta": "変更: {count}件。送信日: {date}。",
   "connect.proposals.decline": "却下",
   "connect.proposals.declineLabel": "{name} への提案を却下",
-  "connect.proposals.declineError": "提案を却下できませんでした。もう一度お試しください。"
+  "connect.proposals.declineError": "提案を却下できませんでした。もう一度お試しください。",
+  "askAi.proposal.title": "アシスタントからの変更",
+  "askAi.proposal.noLayout": "これらの変更の対象となるレイアウトは、まだこのデバイスにありません。同期が終わるまで待ってから、もう一度提案を確認してください。",
+  "askAi.proposal.applied": "アシスタントからの変更を適用しました。1 回の「元に戻す」で取り消せます。",
+  "connect.proposals.review": "確認",
+  "connect.proposals.reviewLabel": "{name} への提案を確認"
 }

@@ -6544,5 +6544,10 @@
   "connect.proposals.meta": "Zmiany: {count}. Wysłano {date}.",
   "connect.proposals.decline": "Odrzuć",
   "connect.proposals.declineLabel": "Odrzuć propozycję dla {name}",
-  "connect.proposals.declineError": "Nie udało się odrzucić propozycji. Spróbuj ponownie."
+  "connect.proposals.declineError": "Nie udało się odrzucić propozycji. Spróbuj ponownie.",
+  "askAi.proposal.title": "Zmiany od asystenta",
+  "askAi.proposal.noLayout": "Układu, którego dotyczą te zmiany, nie ma jeszcze na tym urządzeniu. Poczekaj na koniec synchronizacji, a potem sprawdź propozycję ponownie.",
+  "askAi.proposal.applied": "Zastosowano zmiany od asystenta. Jedno Cofnij je wycofuje.",
+  "connect.proposals.review": "Sprawdź",
+  "connect.proposals.reviewLabel": "Sprawdź propozycję dla {name}"
 }

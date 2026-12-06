@@ -4,6 +4,7 @@ import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { Dialog } from '@/design-system';
 import { getEnglishTranslation, useTranslation } from '@/i18n';
 import { changeLinkFromURL } from '@/shared/changes/changeLinkFragment';
+import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { jumpToHelpTarget } from '@/shared/help/helpJumpDispatcher';
 import { useBaseplateRouting } from '@/shared/hooks/useBaseplateRouting';
 import { useDesignerRouting } from '@/shared/hooks/useDesignerRouting';
@@ -17,6 +18,12 @@ import { findLabelTarget, labelTargetsFor } from '../labelTargets';
 
 const AskAiChangesLink = lazyWithRetry(() =>
   import('@/features/ask-ai/components/AskAiChangesLink').then(namedExport('AskAiChangesLink'))
+);
+
+const AskAiProposalReview = lazyWithRetry(() =>
+  import('@/features/ask-ai/components/AskAiProposalReview').then(
+    namedExport('AskAiProposalReview')
+  )
 );
 
 const FOCUSABLE =
@@ -50,6 +57,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   const reloadPanel = useCallback(() => setAskAiPanel(() => reloadAskAiPanel()), []);
   // The app reads a link's fragment once, at load, as it does for #plan=.
   const [changesLink] = useState(() => changeLinkFromURL() !== null);
+  const reviewing = useProposalReviewStore((s) => s.review !== null);
 
   useEffect(() => {
     if (open) onOpen?.();
@@ -140,6 +148,13 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     [variant, mode, close, onShowSidebar, leaveDesigner, leaveBaseplate]
   );
 
+  // A proposal shows on its layout, so a review from another tool goes to the layout editor.
+  useEffect(() => {
+    if (!reviewing) return;
+    if (mode === 'designer') leaveDesigner();
+    if (mode === 'baseplate') leaveBaseplate();
+  }, [reviewing, mode, leaveDesigner, leaveBaseplate]);
+
   const panel = (kind: 'docked' | 'side' | 'overlay' | 'sheet') => (
     <PanelErrorBoundary panelName="Ask AI">
       <AskAiOfflineBoundary variant={kind} onClose={close} onOffline={reloadPanel}>
@@ -158,10 +173,11 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
   );
 
   // Changes from Ask AI on the docs apply in the layout editor whether or not Ask AI is on in the app.
-  const handoff = changesLink && mode === 'layout' && (
+  const handoff = (changesLink || reviewing) && mode === 'layout' && (
     <PanelErrorBoundary panelName="Ask AI changes">
       <Suspense fallback={null}>
-        <AskAiChangesLink />
+        {changesLink && <AskAiChangesLink />}
+        {reviewing && <AskAiProposalReview />}
       </Suspense>
     </PanelErrorBoundary>
   );

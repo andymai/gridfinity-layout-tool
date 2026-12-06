@@ -6544,5 +6544,10 @@
   "connect.proposals.meta": "Зміни: {count}. Надіслано {date}.",
   "connect.proposals.decline": "Відхилити",
   "connect.proposals.declineLabel": "Відхилити пропозицію для {name}",
-  "connect.proposals.declineError": "Не вдалося відхилити пропозицію. Спробуйте ще раз."
+  "connect.proposals.declineError": "Не вдалося відхилити пропозицію. Спробуйте ще раз.",
+  "askAi.proposal.title": "Зміни від асистента",
+  "askAi.proposal.noLayout": "Розкладки, для якої призначені ці зміни, ще немає на цьому пристрої. Зачекайте, доки завершиться синхронізація, а потім перегляньте пропозицію ще раз.",
+  "askAi.proposal.applied": "Зміни від асистента застосовано. Одне «Скасувати» їх відмінить.",
+  "connect.proposals.review": "Переглянути",
+  "connect.proposals.reviewLabel": "Переглянути пропозицію для {name}"
 }

@@ -6198,5 +6198,10 @@
   "connect.proposals.meta": "ცვლილებები: {count}. გამოგზავნილია {date}.",
   "connect.proposals.decline": "უარყოფა",
   "connect.proposals.declineLabel": "წინადადების უარყოფა: {name}",
-  "connect.proposals.declineError": "წინადადების უარყოფა ვერ მოხერხდა. სცადეთ ხელახლა."
+  "connect.proposals.declineError": "წინადადების უარყოფა ვერ მოხერხდა. სცადეთ ხელახლა.",
+  "askAi.proposal.title": "ცვლილებები ასისტენტისგან",
+  "askAi.proposal.noLayout": "განლაგება, რომლისთვისაც ეს ცვლილებებია, ამ მოწყობილობაზე ჯერ არ არის. დაელოდეთ სინქრონიზაციის დასრულებას და შემდეგ ხელახლა გადახედეთ წინადადებას.",
+  "askAi.proposal.applied": "ასისტენტის ცვლილებები გამოყენებულია. ერთი „გაუქმება“ მათ დააბრუნებს.",
+  "connect.proposals.review": "გადახედვა",
+  "connect.proposals.reviewLabel": "წინადადების გადახედვა: {name}"
 }
