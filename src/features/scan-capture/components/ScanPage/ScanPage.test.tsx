@@ -575,4 +575,79 @@ describe('ScanPage', () => {
       expect(screen.queryByText('scan.cardSize.useStandard')).toBeNull();
     });
   });
+
+  describe('step reports', () => {
+    const bodies = (fetchMock: ReturnType<typeof vi.fn>): unknown[] =>
+      fetchMock.mock.calls.map(([, init]) => JSON.parse((init as RequestInit).body as string));
+    const steps = (fetchMock: ReturnType<typeof vi.fn>): string[] =>
+      bodies(fetchMock).map((body) => (body as { step?: string }).step ?? 'upload');
+
+    beforeEach(() => mockTraceSegmented.mockReturnValue(ok(SCENE_MM)));
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('tells the session each step in order, then leaves the upload to speak for itself', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened']));
+
+      await review();
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review']));
+
+      fireEvent.click(await screen.findByText('scan.use'));
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+      expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review', 'upload']);
+
+      fireEvent.click(screen.getByText('scan.sent.another'));
+      await waitFor(() => expect(steps(fetchMock).at(-1)).toBe('opened'));
+      expect(fetchMock.mock.calls.every(([url]) => url === `/api/scan-session/${TOKEN}`)).toBe(
+        true
+      );
+    });
+
+    it('sends one report at a time, so a slow one cannot land after the next', async () => {
+      const release: (() => void)[] = [];
+      const fetchMock = vi.fn(
+        () =>
+          new Promise((resolve) => {
+            release.push(() => resolve({ ok: true, status: 200 }));
+          })
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      await screen.findByText('scan.use');
+
+      expect(steps(fetchMock)).toEqual(['opened']);
+      release[0]?.();
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo']));
+      release[1]?.();
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review']));
+    });
+
+    it('goes back to the open step when the photo shows no tool', async () => {
+      mockSegment.mockRejectedValue(new Error('model unavailable'));
+      mockTrace.mockReturnValue(err({ code: 'NO_OBJECT' }));
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      selectPhoto();
+
+      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'opened']));
+    });
+
+    it('still uploads the outline when every report fails', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+        (init.body as string).includes('"svg"')
+          ? Promise.resolve({ ok: true, status: 200 })
+          : Promise.reject(new Error('offline'))
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+    });
+  });
 });

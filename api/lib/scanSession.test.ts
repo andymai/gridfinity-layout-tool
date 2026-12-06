@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { isValidScanToken, validateScanSvg, MAX_SCAN_SVG_BYTES } from './scanSession.js';
+import {
+  isScanPhoneStep,
+  isValidScanToken,
+  shownScanStep,
+  validateScanSvg,
+  MAX_SCAN_SVG_BYTES,
+} from './scanSession.js';
 
 const VALID_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0 L10 0 L10 10 Z"/></svg>';
@@ -68,6 +74,45 @@ describe('validateScanSvg', () => {
       const result = validateScanSvg(svg);
       expect(result.valid).toBe(false);
       if (!result.valid) expect(result.code).toBe('CONTENT_BLOCKED');
+    }
+  });
+});
+
+describe('isScanPhoneStep', () => {
+  it('takes the three steps that a phone reports, and nothing else', () => {
+    expect(['opened', 'photo', 'review'].every(isScanPhoneStep)).toBe(true);
+    // `sent` is the server's own reading, never a report.
+    expect(['sent', 'OPENED', '', 0, null, undefined, {}].some(isScanPhoneStep)).toBe(false);
+  });
+});
+
+describe('shownScanStep', () => {
+  const at = (minute: number): string => `2026-12-06T10:0${minute}:00.000Z`;
+  const step = (name: string, minute: number): string =>
+    JSON.stringify({ step: name, at: at(minute) });
+
+  it('gives the last report while no outline came', () => {
+    expect(shownScanStep(null, step('photo', 1))).toBe('photo');
+  });
+
+  it('gives nothing for a phone that reported nothing', () => {
+    expect(shownScanStep(null, null)).toBeNull();
+  });
+
+  it('reads an outline with no report before it as sent', () => {
+    expect(shownScanStep(at(2), null)).toBe('sent');
+  });
+
+  it('reads an outline as sent until the phone reports a later step', () => {
+    expect(shownScanStep(at(2), step('review', 1))).toBe('sent');
+    expect(shownScanStep(at(2), step('review', 2))).toBe('sent');
+    expect(shownScanStep(at(2), step('opened', 3))).toBe('opened');
+  });
+
+  it('drops a stored step that it cannot read', () => {
+    for (const stored of ['{not json', '"photo"', '{"step":"sent","at":"x"}', '{"step":"photo"}']) {
+      expect(shownScanStep(null, stored)).toBeNull();
+      expect(shownScanStep(at(2), stored)).toBe('sent');
     }
   });
 });

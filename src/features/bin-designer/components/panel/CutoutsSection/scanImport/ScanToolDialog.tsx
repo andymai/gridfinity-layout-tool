@@ -8,9 +8,7 @@
  */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import type { RefObject } from 'react';
-import { Dialog, Button, Spinner } from '@/design-system';
-import { ArrowLeftIcon } from '@/design-system/Icon';
+import { Dialog, Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
 import { trackEvent } from '@/shared/analytics/posthog';
@@ -29,8 +27,8 @@ import {
 } from './scanIngest';
 import { ScanScaleField } from './ScanScaleField';
 import { useScanImport } from './useScanImport';
-import { useScanSession, type ScanSessionState } from './useScanSession';
-import { ScanQrCode } from './ScanQrCode';
+import { useScanSession } from './useScanSession';
+import { ScanPhoneRoute } from './ScanPhoneRoute';
 import { ScanRouteChoice } from './ScanRouteChoice';
 import { buildCalibrationSheetSvg, CALIBRATION_SHEET_FILENAME } from './calibrationSheetSvg';
 import { buildMeasuringStripsSvg, MEASURING_STRIPS_FILENAME } from './measuringStripsSvg';
@@ -359,105 +357,5 @@ export function ScanToolDialog({
         </Suspense>
       )}
     </>
-  );
-}
-
-interface ScanPhoneRouteProps {
-  readonly scan: ScanSessionState;
-  readonly onBack: () => void;
-  readonly backButtonRef: RefObject<HTMLButtonElement | null>;
-  readonly onDownloadSheet: () => void;
-  readonly onDownloadStrips: () => void;
-}
-
-function ScanPhoneRoute({
-  scan,
-  onBack,
-  backButtonRef,
-  onDownloadSheet,
-  onDownloadStrips,
-}: ScanPhoneRouteProps) {
-  const t = useTranslation();
-  return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
-        ref={backButtonRef}
-        onClick={onBack}
-        leftIcon={<ArrowLeftIcon size="xs" />}
-        className="self-start"
-      >
-        {t('binDesigner.cutouts.scanImport.back')}
-      </Button>
-      {scan.phase === 'unavailable' || scan.phase === 'expired' ? (
-        <p className="text-sm text-content-secondary">
-          {t(
-            scan.phase === 'expired'
-              ? 'binDesigner.cutouts.scanImport.expired'
-              : 'binDesigner.cutouts.scanImport.unavailable'
-          )}
-        </p>
-      ) : scan.phase === 'waiting' && scan.url ? (
-        <>
-          <ScanQrCode url={scan.url} alt={t('binDesigner.cutouts.scanImport.qrAlt')} />
-          <p className="text-sm text-content-secondary">
-            {t('binDesigner.cutouts.scanImport.hint')}
-          </p>
-          {/* Fallback if the QR can't be scanned/rendered: the link itself. */}
-          <p className="max-w-full break-all font-mono text-micro text-content-tertiary">
-            {scan.url}
-          </p>
-          <p className="flex items-center gap-2 text-xs text-content-tertiary">
-            <Spinner size="sm" />
-            {t('binDesigner.cutouts.scanImport.waiting')}
-          </p>
-          <div className="flex w-full flex-col items-center gap-1 rounded-lg border border-stroke-subtle bg-surface-elevated px-3 py-2.5">
-            <Button type="button" variant="ghost" size="sm" onClick={onDownloadSheet}>
-              {t('binDesigner.cutouts.scanImport.calibrationSheet')}
-            </Button>
-            <p className="text-xs text-content-tertiary">
-              {t('binDesigner.cutouts.scanImport.calibrationSheetHelp')}
-            </p>
-            <Button type="button" variant="ghost" size="sm" onClick={onDownloadStrips}>
-              {t('binDesigner.cutouts.scanImport.measuringStrips')}
-            </Button>
-            <p className="text-xs text-content-tertiary">
-              {t('binDesigner.cutouts.scanImport.measuringStripsHelp')}
-            </p>
-          </div>
-          <PrivacyHint text={t('scan.capture.privacy')} />
-        </>
-      ) : (
-        <p className="flex items-center gap-2 py-6 text-sm text-content-secondary">
-          <Spinner size="sm" />
-          {t('binDesigner.cutouts.scanImport.waiting')}
-        </p>
-      )}
-    </>
-  );
-}
-
-function PrivacyHint({ text }: { readonly text: string }) {
-  return (
-    <span className="flex items-center justify-center gap-1.5 text-label text-content-tertiary">
-      <svg
-        width="12"
-        height="12"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <rect x="3" y="11" width="18" height="11" rx="2" />
-        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-      </svg>
-      {text}
-    </span>
   );
 }

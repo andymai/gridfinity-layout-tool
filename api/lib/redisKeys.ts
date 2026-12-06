@@ -170,6 +170,11 @@ export function scanSessionKey(token: string): string {
   return `scan:session:${token}`;
 }
 
+/** Where the phone is in a scan session. Apart from the record, so a step never races an upload. */
+export function scanSessionStepKey(token: string): string {
+  return `scan:session:${token}:step`;
+}
+
 export function docsAskSpendKey(day: string): string {
   return `docsAsk:spend:${day}`;
 }

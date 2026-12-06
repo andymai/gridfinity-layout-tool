@@ -23,6 +23,44 @@ export interface ScanSessionRecord {
   readonly createdAt: string;
 }
 
+/** What the phone reports while it works: the page is open, a photo is in, the trace is on screen. */
+export const SCAN_PHONE_STEPS = ['opened', 'photo', 'review'] as const;
+export type ScanPhoneStep = (typeof SCAN_PHONE_STEPS)[number];
+
+export function isScanPhoneStep(step: unknown): step is ScanPhoneStep {
+  return typeof step === 'string' && (SCAN_PHONE_STEPS as readonly string[]).includes(step);
+}
+
+/** The phone's last report, with the server's time for it. */
+export interface ScanStepRecord {
+  readonly step: ScanPhoneStep;
+  readonly at: string;
+}
+
+/**
+ * The step to show the computer: the phone's last report, or `sent` when the
+ * outlines came at `sentAt`, after that report. Null when the phone reported
+ * nothing, as a phone on an older build does, and no outline came.
+ */
+export function shownScanStep(
+  sentAt: string | null,
+  storedStep: string | null
+): ScanPhoneStep | 'sent' | null {
+  let reported: ScanStepRecord | null = null;
+  if (storedStep) {
+    try {
+      const parsed = JSON.parse(storedStep) as Partial<ScanStepRecord>;
+      if (isScanPhoneStep(parsed.step) && typeof parsed.at === 'string') {
+        reported = { step: parsed.step, at: parsed.at };
+      }
+    } catch {
+      reported = null;
+    }
+  }
+  const sent = sentAt !== null && (!reported || sentAt >= reported.at);
+  return sent ? 'sent' : (reported?.step ?? null);
+}
+
 /** Tokens are `crypto.randomUUID()` (v4) — matches the `/scan/:token` rewrite. */
 const TOKEN_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 

@@ -3,9 +3,10 @@
  * outlines to the scan session the desktop is polling.
  */
 
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import {
   ScanCaptureFlow,
+  type ScanPhoneStep,
   type ScanUseOutcome,
 } from '@/shared/scanReview/components/ScanCaptureFlow';
 
@@ -33,5 +34,23 @@ export function ScanPage({ token }: ScanPageProps) {
     },
     [token]
   );
-  return <ScanCaptureFlow layout="page" onUse={upload} />;
+  // One report at a time, in order: a late `photo` must not land after its `review`.
+  const reports = useRef<Promise<unknown>>(Promise.resolve());
+  const report = useCallback(
+    (step: ScanPhoneStep) => {
+      reports.current = reports.current
+        .then(() =>
+          fetch(`/api/scan-session/${token}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ step }),
+          })
+        )
+        // The steps are a courtesy to the computer. A lost one must not stop the scan.
+        .catch(() => undefined);
+    },
+    [token]
+  );
+
+  return <ScanCaptureFlow layout="page" onUse={upload} onStep={report} />;
 }

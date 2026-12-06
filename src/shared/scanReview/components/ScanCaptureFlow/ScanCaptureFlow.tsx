@@ -64,6 +64,7 @@ import {
   withSheetResized,
   type Status,
 } from './scanStatus';
+import { phoneStepOf, type ScanPhoneStep } from '../../scanPhoneStep';
 import { useScanSharpen } from './useScanSharpen';
 import type { Step } from './ScanCaptureGuide';
 
@@ -81,9 +82,11 @@ interface ScanCaptureFlowProps {
   readonly onUse: (svg: string, count: number) => Promise<ScanUseOutcome>;
   /** `page` fills the phone's screen with its own title; `embedded` sits in a dialog that has one. */
   readonly layout: 'page' | 'embedded';
+  /** Hears each step of the scan as the flow reaches it, for a second device that follows along. */
+  readonly onStep?: (step: ScanPhoneStep) => void;
 }
 
-export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
+export function ScanCaptureFlow({ onUse, layout, onStep }: ScanCaptureFlowProps) {
   const t = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
@@ -105,6 +108,11 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
     actions: serverActions,
   } = useScanSharpen(setStatus);
   const search = useScanSearch(setStatus, startSharpen);
+
+  const phoneStep = phoneStepOf(status.kind);
+  useEffect(() => {
+    if (phoneStep) onStep?.(phoneStep);
+  }, [phoneStep, onStep]);
 
   // Warm the model while the user reads the guidance and frames the shot, so
   // the first segmentation isn't gated on the download.

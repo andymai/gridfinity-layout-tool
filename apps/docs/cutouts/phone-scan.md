@@ -69,6 +69,8 @@ Keep the tool inside the ring of squares, and don't let it cover a square. The s
 1. In the bin designer, click <Ui k="binDesigner.cutouts.scanImport.title" />, then <Ui k="binDesigner.cutouts.scanImport.routePhone" />.
 2. Point the phone camera at the QR code and open the link.
 
+When the phone opens the link, the dialog on the computer shows four steps in place of the QR code. It marks each step as the phone does it: connect, take a photo, trace the photo, and send. <Ui k="binDesigner.cutouts.scanImport.showCode" /> brings the code back, for example after you close the page on the phone.
+
 <Screenshot id="cutouts-phone-scan-start" alt="Clicking Scan a tool, then With your phone. The dialog shows a QR code, the link and Waiting for your photo, with Print calibration sheet and Print measuring strips below." spec="Cut editor, 2x4 bin, with the scan session requests answered by fixture data. Click Scan a tool, then With your phone. Hold on the QR code." />
 
 Took longer than 10 minutes? No problem. Click <Ui k="binDesigner.cutouts.scanImport.back" />, then click <Ui k="binDesigner.cutouts.scanImport.routePhone" /> again for a new code. If phone scanning isn't available, <Ui k="binDesigner.cutouts.scanImport.upload" /> accepts an outline that you traced in another app.

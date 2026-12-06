@@ -123,6 +123,107 @@ describe('useScanSession', () => {
     expect(onSvg).toHaveBeenLastCalledWith('<svg id="b"/>');
   });
 
+  it('gives the step of the phone from each poll, and none before the phone opens the link', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { token: 't', url: '/scan/t' }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: null }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: 'photo' }))
+      .mockResolvedValueOnce(
+        jsonResponse(200, { status: 'ready', svg: '<svg/>', createdAt: 'A', step: 'sent' })
+      )
+      .mockResolvedValueOnce(
+        jsonResponse(200, { status: 'ready', svg: '<svg/>', createdAt: 'A', step: 'opened' })
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useScanSession(true, vi.fn()));
+    await flush();
+    expect(result.current.step).toBeNull();
+
+    const seen: (string | null)[] = [];
+    for (let poll = 0; poll < 4; poll += 1) {
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1500);
+      });
+      seen.push(result.current.step);
+    }
+    expect(seen).toEqual([null, 'photo', 'sent', 'opened']);
+  });
+
+  it('reads a step it does not know, or none from an older API, as no step', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { token: 't', url: '/scan/t' }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: 'review' }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: 'teleported' }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useScanSession(true, vi.fn()));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(result.current.step).toBe('review');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(result.current.step).toBeNull();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(result.current.step).toBeNull();
+  });
+
+  it('keeps the newer step when an older poll answers late', async () => {
+    let answerFirst: (response: Response) => void = () => undefined;
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { token: 't', url: '/scan/t' }))
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          answerFirst = resolve;
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: 'review' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result } = renderHook(() => useScanSession(true, vi.fn()));
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+    expect(result.current.step).toBe('review');
+
+    answerFirst(jsonResponse(200, { status: 'pending', step: 'photo' }));
+    await flush();
+    expect(result.current.step).toBe('review');
+  });
+
+  it('drops the step when the session starts again', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse(201, { token: 't', url: '/scan/t' }))
+      .mockResolvedValueOnce(jsonResponse(200, { status: 'pending', step: 'photo' }))
+      .mockResolvedValueOnce(jsonResponse(201, { token: 'u', url: '/scan/u' }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const { result, rerender } = renderHook(
+      ({ attempt }) => useScanSession(true, vi.fn(), attempt),
+      { initialProps: { attempt: 0 } }
+    );
+    await flush();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+    expect(result.current.step).toBe('photo');
+
+    rerender({ attempt: 1 });
+    await flush();
+    expect(result.current.step).toBeNull();
+  });
+
   it('marks the session expired even after delivering when polling 404s', async () => {
     const onSvg = vi.fn();
     const fetchMock = vi

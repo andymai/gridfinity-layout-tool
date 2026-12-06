@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   getRedis: vi.fn(),
   exists: vi.fn(),
   get: vi.fn(),
+  ttl: vi.fn(),
   set: vi.fn(),
   validateScanSvg: vi.fn(),
 }));
@@ -63,11 +64,24 @@ async function handle(method: string, token: unknown = TOKEN, body: unknown = {}
   return res;
 }
 
+/** What Redis holds for the session, and for the step of its phone. */
+function stored(record: string | null, step: string | null = null): void {
+  mocks.get.mockImplementation((key: string) =>
+    Promise.resolve(key.endsWith(':step') ? step : record)
+  );
+}
+
 describe('scan-session/[token]', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.checkRateLimit.mockResolvedValue({ allowed: true });
-    mocks.getRedis.mockReturnValue({ exists: mocks.exists, get: mocks.get, set: mocks.set });
+    mocks.getRedis.mockReturnValue({
+      exists: mocks.exists,
+      get: mocks.get,
+      ttl: mocks.ttl,
+      set: mocks.set,
+    });
+    mocks.ttl.mockResolvedValue(420);
     mocks.exists.mockResolvedValue(1);
     mocks.set.mockResolvedValue('OK');
     mocks.validateScanSvg.mockReturnValue({ valid: true, svg: '<svg/>' });
@@ -119,18 +133,111 @@ describe('scan-session/[token]', () => {
     });
   });
 
+  describe('POST (phone step)', () => {
+    it('keeps the step in its own key, for the time the session has left', async () => {
+      const res = await handle('POST', TOKEN, { step: 'photo' });
+      expect(res._status).toBe(200);
+      expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'scan.step');
+      const [key, value, flag, seconds] = mocks.set.mock.calls[0] as [
+        string,
+        string,
+        string,
+        number,
+      ];
+      expect(key).toBe(`scan:session:${TOKEN}:step`);
+      expect(JSON.parse(value)).toMatchObject({ step: 'photo', at: expect.any(String) });
+      expect([flag, seconds]).toEqual(['EX', 420]);
+      // The outline's record is not read or written.
+      expect(mocks.validateScanSvg).not.toHaveBeenCalled();
+      expect(mocks.set).toHaveBeenCalledTimes(1);
+    });
+
+    it('400s on a step it does not know, and writes nothing', async () => {
+      for (const step of ['sent', 'done', 3, null, { step: 'photo' }]) {
+        const res = await handle('POST', TOKEN, { step });
+        expect(res._status).toBe(400);
+      }
+      expect(mocks.set).not.toHaveBeenCalled();
+    });
+
+    it('never lets the step outlive a session in its last second, or one with no expiry', async () => {
+      const seconds = async (ttl: number): Promise<number> => {
+        mocks.set.mockClear();
+        mocks.ttl.mockResolvedValue(ttl);
+        await handle('POST', TOKEN, { step: 'photo' });
+        return (mocks.set.mock.calls[0] as [string, string, string, number])[3];
+      };
+      expect(await seconds(0)).toBe(1);
+      expect(await seconds(-1)).toBe(600);
+      expect(await seconds(9000)).toBe(600);
+    });
+
+    it('404s with EXPIRED when the session is gone, and writes nothing', async () => {
+      mocks.ttl.mockResolvedValue(-2);
+      const res = await handle('POST', TOKEN, { step: 'opened' });
+      expect(res._status).toBe(404);
+      expect((res._body as { code: string }).code).toBe('EXPIRED');
+      expect(mocks.set).not.toHaveBeenCalled();
+    });
+
+    it('429s steps when rate limited', async () => {
+      mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
+      const res = await handle('POST', TOKEN, { step: 'opened' });
+      expect(res._status).toBe(429);
+      expect(mocks.set).not.toHaveBeenCalled();
+    });
+
+    it('takes a body with an outline as an upload, whatever step is beside it', async () => {
+      const res = await handle('POST', TOKEN, { svg: '<svg/>', step: 'photo' });
+      expect(res._status).toBe(200);
+      expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'scan.upload');
+      expect((mocks.set.mock.calls[0] as [string])[0]).toBe(`scan:session:${TOKEN}`);
+    });
+  });
+
   describe('GET (desktop poll)', () => {
+    it('gives the step of the phone beside a pending session', async () => {
+      stored(
+        JSON.stringify({ status: 'pending', createdAt: '2026-12-06T10:00:00.000Z' }),
+        JSON.stringify({ step: 'photo', at: '2026-12-06T10:01:00.000Z' })
+      );
+      const res = await handle('GET');
+      expect(res._body).toEqual({ status: 'pending', step: 'photo' });
+      expect(mocks.get.mock.calls.map(([key]) => key as string)).toEqual([
+        `scan:session:${TOKEN}`,
+        `scan:session:${TOKEN}:step`,
+      ]);
+    });
+
+    it('reads an outline that came after the last step as sent', async () => {
+      stored(
+        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: '2026-12-06T10:02:00.000Z' }),
+        JSON.stringify({ step: 'review', at: '2026-12-06T10:01:00.000Z' })
+      );
+      expect((await handle('GET'))._body).toMatchObject({ status: 'ready', step: 'sent' });
+    });
+
+    it('follows the phone into its next scan, with the last outline still there', async () => {
+      stored(
+        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: '2026-12-06T10:02:00.000Z' }),
+        JSON.stringify({ step: 'opened', at: '2026-12-06T10:03:00.000Z' })
+      );
+      expect((await handle('GET'))._body).toMatchObject({
+        status: 'ready',
+        svg: '<svg/>',
+        step: 'opened',
+      });
+    });
+
     it('reports pending while the phone has not uploaded', async () => {
-      mocks.get.mockResolvedValue(JSON.stringify({ status: 'pending', createdAt: 'x' }));
+      stored(JSON.stringify({ status: 'pending', createdAt: 'x' }), null);
       const res = await handle('GET');
       expect(res._status).toBe(200);
-      expect((res._body as { status: string }).status).toBe('pending');
+      expect(res._body).toEqual({ status: 'pending', step: null });
     });
 
     it('delivers a ready result and keeps it available for retry (idempotent)', async () => {
-      mocks.get.mockResolvedValue(
-        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: 'x' })
-      );
+      stored(JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: 'x' }), null);
       const res = await handle('GET');
       expect(res._status).toBe(200);
       expect(res._body).toMatchObject({ status: 'ready', svg: '<svg/>' });
@@ -139,14 +246,14 @@ describe('scan-session/[token]', () => {
     });
 
     it('404s with EXPIRED when the session vanished', async () => {
-      mocks.get.mockResolvedValue(null);
+      stored(null, null);
       const res = await handle('GET');
       expect(res._status).toBe(404);
       expect((res._body as { code: string }).code).toBe('EXPIRED');
     });
 
     it('treats a corrupt record as expired rather than 500', async () => {
-      mocks.get.mockResolvedValue('{not json');
+      stored('{not json', null);
       const res = await handle('GET');
       expect(res._status).toBe(404);
       expect((res._body as { code: string }).code).toBe('EXPIRED');

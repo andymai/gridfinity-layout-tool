@@ -20,6 +20,7 @@ export type RateLimitAction =
   | 'mesh.read'
   | 'scan.create'
   | 'scan.upload'
+  | 'scan.step'
   | 'scan.poll'
   | 'trace.token'
   | 'kofi.webhook'
@@ -94,6 +95,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   // scan; poll is generous because the desktop polls every ~1.5s while waiting.
   'scan.create': { limit: 30, windowSeconds: 60 }, // 30/minute per IP
   'scan.upload': { limit: 30, windowSeconds: 60 }, // 30/minute per IP
+  'scan.step': { limit: 60, windowSeconds: 60 }, // 60/minute per IP, a few for each photo
   'scan.poll': { limit: 240, windowSeconds: 60 }, // 240/minute per IP
   // Each GPU trace token is one photo traced on a paid GPU, keyed by IP.
   'trace.token': { limit: 30, windowSeconds: 3600 }, // 30/hour per IP

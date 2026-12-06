@@ -4187,6 +4187,17 @@ const en: Record<string, string> = {
     'Phone scanning isn’t available right now. Upload a traced outline instead.',
   'binDesigner.cutouts.scanImport.expired':
     'This scan link expired. Close and reopen to try again.',
+  'binDesigner.cutouts.scanImport.steps.connect': 'Connect the phone',
+  'binDesigner.cutouts.scanImport.steps.photo': 'Take a photo',
+  'binDesigner.cutouts.scanImport.steps.trace': 'Trace the photo',
+  'binDesigner.cutouts.scanImport.steps.send': 'Send to this computer',
+  'binDesigner.cutouts.scanImport.steps.status.opened': 'Take a photo of your tool on the phone.',
+  'binDesigner.cutouts.scanImport.steps.status.photo': 'The phone is tracing the photo…',
+  'binDesigner.cutouts.scanImport.steps.status.review':
+    'Check the result on the phone, then send it.',
+  'binDesigner.cutouts.scanImport.steps.status.sent': 'Received from the phone.',
+  'binDesigner.cutouts.scanImport.showCode': 'Show the QR code',
+  'binDesigner.cutouts.scanImport.hideCode': 'Hide the QR code',
   'binDesigner.cutouts.scanImport.emptyHelp':
     'Photograph any tool to trace its exact outline automatically.',
   'binDesigner.cutouts.dropPhoto': 'Drop a photo to trace it',

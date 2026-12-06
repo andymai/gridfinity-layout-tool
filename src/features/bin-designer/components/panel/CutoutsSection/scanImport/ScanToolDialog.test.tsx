@@ -17,7 +17,7 @@ vi.mock('./useScanImport', () => ({
 // A mutable hoisted handle lets tests drive the live "waiting for QR scan"
 // branch and see whether the dialog asked for a session.
 const session = vi.hoisted(() => ({
-  current: { phase: 'unavailable', url: null as string | null },
+  current: { phase: 'unavailable', url: null as string | null, step: null as string | null },
   onSvg: null as ((svg: string) => void) | null,
   active: false,
   attempt: 0,
@@ -27,7 +27,7 @@ vi.mock('./useScanSession', () => ({
     session.active = active;
     session.attempt = attempt;
     session.onSvg = onSvg;
-    return active ? session.current : { phase: 'idle', url: null };
+    return active ? session.current : { phase: 'idle', url: null, step: null };
   },
 }));
 
@@ -81,7 +81,7 @@ function uploadSvg(svg: string): void {
 describe('ScanToolDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    session.current = { phase: 'unavailable', url: null };
+    session.current = { phase: 'unavailable', url: null, step: null };
     session.active = false;
     session.attempt = 0;
     trace.onTraced = null;
@@ -115,7 +115,7 @@ describe('ScanToolDialog', () => {
   });
 
   it('keeps the phone session alive after going back to the routes', () => {
-    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc' };
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
     expect(session.active).toBe(true);
@@ -137,7 +137,7 @@ describe('ScanToolDialog', () => {
   });
 
   it('keeps keyboard focus inside the dialog across route changes', () => {
-    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc' };
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
     expect(document.activeElement).toBe(
@@ -200,7 +200,7 @@ describe('ScanToolDialog', () => {
   });
 
   it('shows the on-device privacy note while awaiting a QR scan', () => {
-    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc' };
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
     expect(screen.queryByAltText('scan.capture.exampleAlt')).toBeNull();
@@ -210,7 +210,7 @@ describe('ScanToolDialog', () => {
   // The sheet is printed on the computer, not the phone, so the offer lives
   // beside the QR code rather than on the capture page.
   it('downloads the calibration sheet from the awaiting state', () => {
-    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc' };
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
 
@@ -283,7 +283,7 @@ describe('ScanToolDialog', () => {
   });
 
   it('buffers a scan that arrives during scale-confirm instead of clobbering it', async () => {
-    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc' };
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
     render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
     choosePhone();
 
