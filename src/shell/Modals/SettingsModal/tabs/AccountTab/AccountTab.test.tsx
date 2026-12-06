@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { AccountTab } from './AccountTab';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import { useSyncStatusStore } from '@/core/sync/status';
@@ -44,6 +44,39 @@ describe('AccountTab', () => {
     expect(screen.getByText(/never lose a layout/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /sign in with google/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /sign in with github/i })).toBeTruthy();
+  });
+
+  it('reads the assistants again when another account signs in', async () => {
+    const grant = (clientName: string) => ({
+      id: 'a'.repeat(32),
+      clientName,
+      clientHost: 'helper.example',
+      scopes: [],
+      createdAt: 0,
+    });
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ grants: [grant('First Bot')] })))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ grants: [grant('Second Bot')] })));
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      useSessionStore.setState({
+        status: 'authenticated',
+        user: { userId: 'u1', provider: 'google', email: 'a@x' },
+      });
+      render(<AccountTab />);
+      expect(await screen.findByText('First Bot')).toBeTruthy();
+      act(() =>
+        useSessionStore.setState({
+          status: 'authenticated',
+          user: { userId: 'u2', provider: 'google', email: 'b@x' },
+        })
+      );
+      expect(await screen.findByText('Second Bot')).toBeTruthy();
+      expect(screen.queryByText('First Bot')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('uses the universal "Account" heading regardless of auth state', () => {

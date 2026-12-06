@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useToastStore } from '@/core/store';
+import { resetAllStores } from '@/test/testUtils';
 import { ConnectedAssistants } from './ConnectedAssistants';
 
 const HELPER = {
@@ -23,7 +24,7 @@ function answerWith(status: number, body?: unknown): void {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
-  useToastStore.setState({ toasts: [] });
+  resetAllStores();
 });
 
 afterEach(() => {

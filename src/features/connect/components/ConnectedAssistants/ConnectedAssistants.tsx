@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { isOk } from '@/core/result';
 import { useToastStore } from '@/core/store';
 import { Button } from '@/design-system';
-import { useTranslation } from '@/i18n';
+import { useFormatting, useTranslation } from '@/i18n';
 import { endGrant, readGrants } from '../../utils/grantsApi';
 import type { AssistantGrant } from '../../utils/grantsApi';
 import { SCOPE_KEYS } from '../../utils/scopeKeys';
 
 export function ConnectedAssistants() {
   const t = useTranslation();
+  const { formatDate } = useFormatting();
   const addToast = useToastStore((s) => s.addToast);
   const [grants, setGrants] = useState<readonly AssistantGrant[]>([]);
   const [ending, setEnding] = useState<string | null>(null);
@@ -49,9 +50,7 @@ export function ConnectedAssistants() {
               <div className="text-xs text-content-tertiary break-words">
                 {t('connect.assistants.since', {
                   host: grant.clientHost,
-                  date: new Date(grant.createdAt).toLocaleDateString(undefined, {
-                    dateStyle: 'medium',
-                  }),
+                  date: formatDate(grant.createdAt, { dateStyle: 'medium' }),
                 })}
               </div>
               <ul className="text-xs text-content-secondary list-disc pl-5">
