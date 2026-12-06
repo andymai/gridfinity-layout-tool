@@ -1,0 +1,41 @@
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.test.tsx
+  s_bc85724adbd064::t_231e12f9db6120 360-361,366,399-401
+  s_bc85724adbd064::t_7975c03bf481f3 358-359,362-365,367-398,402-404
+  s_bc85724adbd064::t_7fdd0df9d65d7d 69-75
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.test.ts
+  s_bc85724adbd064::t_231e12f9db6120 200-202
+  s_bc85724adbd064::t_7975c03bf481f3 7,180-199,203-208,216
+  s_bc85724adbd064::t_7fdd0df9d65d7d 209-215
+  s_bc85724adbd064::t_523169e87f03be 217
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.test.tsx
+  s_bc85724adbd064::t_231e12f9db6120 115-124,127-148
+  s_bc85724adbd064::t_fe319a83ec0268 7,125-126
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLandingDrawing.test.ts
+  s_bc85724adbd064::t_231e12f9db6120 1-3,5-15,17-35,37-54,56-63,65-91
+  s_bc85724adbd064::t_fe319a83ec0268 4,16,36,55,64
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanLandingPreview.tsx
+  s_bc85724adbd064::t_a297623afffd1c 7-8,12,63-65,81-112,190,193-205
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/ScanToolDialog.tsx
+  s_bc85724adbd064::t_7975c03bf481f3 175
+  s_bc85724adbd064::t_a297623afffd1c 117-122,151,168,178-180,182-186,252-255,257-259,261-264
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLanding.ts
+  s_bc85724adbd064::t_a297623afffd1c 77-79,93,107,162-165,167,173-175
+src/features/bin-designer/components/panel/CutoutsSection/scanImport/scanLandingDrawing.ts
+  s_bc85724adbd064::t_a297623afffd1c 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "527bd617b2fae48fc5ca8ab514493fc02ad8d717",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
