@@ -876,6 +876,67 @@ describe('runDesignBin with pockets', () => {
     );
   });
 
+  it('sets the depth mode, the floor and the lean of a pocket', async () => {
+    const flat = [...room, { path: 'base.style', value: 'flat' }];
+    const circle = { shape: 'circle', x: 10, y: 10, width: 16, depth: 16 };
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: flat,
+        pockets: [
+          { path: 'new.1', value: { ...circle, depthMode: 'floor' } },
+          { path: 'pocket-1.floorMm', value: 3 },
+          { path: 'new.2', value: { ...circle, x: 40, depthMode: 'through' } },
+          { path: 'new.3', value: { ...circle, x: 70, leanDeg: 30 } },
+        ],
+      },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    const fill = output.data?.floor?.fillMm ?? 0;
+    expect(output.data?.floor?.pockets).toMatchObject([
+      { id: 'pocket-1', depthMode: 'floor', cutDepth: fill - 3 },
+      { id: 'pocket-2', depthMode: 'through' },
+      { id: 'pocket-3', depthMode: 'fixed', leanDeg: 30 },
+    ]);
+
+    const taller = await runDesignBin(
+      {
+        name: 'Insert',
+        base: output.data?.link,
+        set: [{ path: 'height', value: 8 }],
+        listPockets: true,
+      },
+      context
+    );
+    const deeper = taller.data?.floor?.fillMm ?? 0;
+    expect(deeper).toBeGreaterThan(fill);
+    expect(taller.data?.floor?.pockets[0]).toMatchObject({ cutDepth: deeper - 3 });
+
+    const refused = await runDesignBin(
+      {
+        name: 'Insert',
+        base: output.data?.link,
+        set: [],
+        pockets: [{ path: 'pocket-3.depthMode', value: 'through' }],
+      },
+      context
+    );
+    expect(refused.content).toMatch(
+      /^pockets pocket-3\.depthMode: A leaning pocket does not cut through\. Set leanDeg to 0 first\.$/
+    );
+
+    const both = await runDesignBin(
+      {
+        name: 'Insert',
+        set: flat,
+        pockets: [{ path: 'new.1', value: { ...circle, depthMode: 'through', leanDeg: 30 } }],
+      },
+      context
+    );
+    expect(both.content).toMatch(/^pockets new\.1: A pocket that cuts through does not lean\./);
+  });
+
   it('cuts a pocket from an outline of points and from SVG path data', async () => {
     const outline = [
       [0, 0],

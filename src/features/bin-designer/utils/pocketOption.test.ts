@@ -4,7 +4,9 @@ import type { PocketOption } from '@/agent/contract';
 import { isErr } from '@/core/result';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { MAX_CUTOUT_CHAMFER, MAX_CUTOUT_CLEARANCE } from '../types';
-import type { Cutout, CutoutShape } from '../types';
+import { DEFAULT_BIN_PARAMS } from '../constants';
+import type { BinParams, Cutout, CutoutShape } from '../types';
+import { cutoutDepthFrame, cutoutFloorRange } from '@/shared/utils/cutoutDepth';
 import { pocketOptionPatch } from './pocketOption';
 
 const pocket = (shape: CutoutShape, extra: Partial<Cutout> = {}): Cutout => ({
@@ -12,8 +14,17 @@ const pocket = (shape: CutoutShape, extra: Partial<Cutout> = {}): Cutout => ({
   cutDepth: 5,
   ...extra,
 });
+// A solid bin on a flat base, 6 units tall: the floor under a pocket is the fill alone.
+const design = {
+  ...DEFAULT_BIN_PARAMS,
+  width: 3,
+  depth: 2,
+  height: 6,
+  style: 'solid',
+  base: { ...DEFAULT_BIN_PARAMS.base, style: 'flat', solid: true },
+} as BinParams;
 const set = (shape: CutoutShape, field: PocketOption, value: unknown, extra?: Partial<Cutout>) => {
-  const made = pocketOptionPatch(pocket(shape, extra), field, value);
+  const made = pocketOptionPatch(pocket(shape, extra), field, value, design);
   return isErr(made) ? made.error : made.value;
 };
 
@@ -33,6 +44,25 @@ describe('pocketOptionPatch', () => {
     expect(set('slot', 'keepApart', true)).toEqual({ keepApart: true });
     expect(set('slot', 'keepApart', null)).toEqual({ keepApart: undefined });
     expect(set('rectangle', 'keepApart', false, { cradle: true })).toEqual({ keepApart: false });
+    expect(set('circle', 'leanDeg', -30)).toEqual({ leanDeg: -30 });
+    expect(set('circle', 'leanDeg', 0, { leanDeg: 20 })).toEqual({ leanDeg: undefined });
+    expect(set('circle', 'leanDeg', 0, { depthMode: 'through' })).toEqual({ leanDeg: undefined });
+    expect(set('circle', 'depthMode', 'through')).toEqual({ depthMode: 'through' });
+    expect(set('circle', 'depthMode', 'fixed', { depthMode: 'floor', floorMm: 2 })).toEqual({
+      depthMode: undefined,
+    });
+    expect(set('circle', 'floorMm', 3, { depthMode: 'floor', floorMm: 2 })).toEqual({ floorMm: 3 });
+  });
+
+  it('starts the floor mode from the floor that the pocket has', () => {
+    const frame = cutoutDepthFrame(design);
+    const held = set('circle', 'depthMode', 'floor') as Partial<Cutout>;
+    expect(held).toEqual({ depthMode: 'floor', floorMm: frame.fillDepthMm - 5 });
+    const range = cutoutFloorRange(frame);
+    expect(set('circle', 'depthMode', 'floor', { cutDepth: frame.fillDepthMm })).toEqual({
+      depthMode: 'floor',
+      floorMm: range.min,
+    });
   });
 
   it.each<[CutoutShape, PocketOption, unknown, RegExp, Partial<Cutout>?]>([
@@ -49,6 +79,18 @@ describe('pocketOptionPatch', () => {
     ['rectangle', 'cornerRadius', 10.5, /cornerRadius is in mm, from 0 to 10 for this pocket/],
     ['circle', 'cornerRadius', 1, /Only a rectangle or a trapezoid/],
     ['text', 'keepApart', true, /has no spacing/],
+    ['rectangle', 'leanDeg', 10, /A cradle takes no leanDeg/, { cradle: true }],
+    ['knifeSlot', 'leanDeg', 10, /A knifeSlot pocket does not lean/],
+    ['circle', 'leanDeg', 81, /whole degrees, from -80 to 80/],
+    ['circle', 'leanDeg', 30, /cuts through does not lean/, { depthMode: 'through' }],
+    ['circle', 'leanDeg', 10.5, /whole degrees/],
+    ['mesh', 'depthMode', 'floor', /A mesh pocket has a fixed depth only/],
+    ['circle', 'depthMode', 'deep', /depthMode is fixed, floor or through/],
+    ['circle', 'depthMode', 'through', /A leaning pocket does not cut through/, { leanDeg: 20 }],
+    ['circle', 'depthMode', 'through', /in a group does not cut through/, { groupId: 'g' }],
+    ['circle', 'floorMm', 3, /Set depthMode to floor first/],
+    ['circle', 'floorMm', 0.1, /floorMm is in mm, from 0\.6 to /, { depthMode: 'floor' }],
+    ['circle', 'floorMm', 400, /floorMm is in mm/, { depthMode: 'floor' }],
     ['rectangle', 'cornerRadius', 2, /A cradle takes no cornerRadius/, { cradle: true }],
     ['rectangle', 'chamferWidth', 1, /A cradle takes no chamferWidth/, { cradle: true }],
     ['rectangle', 'entryProfile', 'round', /A cradle takes no entryProfile/, { cradle: true }],

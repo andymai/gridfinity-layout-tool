@@ -33,6 +33,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   TAPER: 0.95,
   CLEARANCE_MM: 5,
   CHAMFER_MM: 5,
+  LEAN_DEG: 80,
+  FLOOR_MM: 350,
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
@@ -83,6 +85,9 @@ export const POCKET_OPTIONS = [
   'entryProfile',
   'cornerRadius',
   'keepApart',
+  'depthMode',
+  'floorMm',
+  'leanDeg',
 ] as const;
 export type PocketOption = (typeof POCKET_OPTIONS)[number];
 
@@ -93,6 +98,14 @@ const pocketOptions = {
   entryProfile: z.enum(['chamfer', 'round']).optional(),
   cornerRadius: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM / 2).optional(),
   keepApart: z.boolean().nullable().optional(),
+  depthMode: z.enum(['fixed', 'floor', 'through']).optional(),
+  floorMm: mm(CUTOUT_CHANGE_LIMITS.FLOOR_MM).optional(),
+  leanDeg: z
+    .number()
+    .int()
+    .min(-CUTOUT_CHANGE_LIMITS.LEAN_DEG)
+    .max(CUTOUT_CHANGE_LIMITS.LEAN_DEG)
+    .optional(),
 };
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,

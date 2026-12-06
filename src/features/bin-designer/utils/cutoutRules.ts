@@ -72,8 +72,10 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     option: (params, id, field, value) => {
       const pocket = listOf(params).find((c) => c.id === id);
       if (pocket === undefined) return err('The floor has no such pocket.');
-      const patch = pocketOptionPatch(pocket, field, value);
-      return isErr(patch) ? patch : ok(update(params, id, patch.value));
+      const patch = pocketOptionPatch(pocket, field, value, params as unknown as BinParams);
+      if (isErr(patch)) return patch;
+      // A depth held from the floor follows the floor only once the designer writes the design.
+      return ok(design.write(update(params, id, patch.value), {}));
     },
     addPath: (params, pocket, id) => {
       const list = listOf(params);
