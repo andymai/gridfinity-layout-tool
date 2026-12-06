@@ -23,6 +23,8 @@ export interface ProposalStore {
 
 const KEPT_MS = PROPOSAL_LIMITS.KEPT_DAYS * 24 * 60 * 60 * 1000;
 export const PROPOSAL_BYTES_MAX = 64_000;
+// With the pending limit, this keeps a list under the most that list_proposals gives.
+export const DECIDED_KEPT = 100;
 
 function parsed(json: string): StoredProposal | null {
   try {
@@ -102,8 +104,15 @@ async function kept(redis: Redis, userId: string, now: number): Promise<StoredPr
     if (proposal === null || now - proposal.createdAt > KEPT_MS) dead.push(id);
     else live.push(proposal);
   }
+  live.sort((a, b) => b.createdAt - a.createdAt);
+  let decided = 0;
+  const shown = live.filter((proposal) => {
+    if (proposal.status === 'pending' || decided++ < DECIDED_KEPT) return true;
+    dead.push(proposal.id);
+    return false;
+  });
   if (dead.length > 0) await redis.hdel(key, ...dead);
-  return live.sort((a, b) => b.createdAt - a.createdAt);
+  return shown;
 }
 
 export const redisProposals: ProposalStore = {
@@ -161,7 +170,9 @@ export const redisProposals: ProposalStore = {
       PENDING_END,
       `,"status":${JSON.stringify(status)},"decidedAt":${Date.now()}}`
     );
-    return decided === 1 ? ok(null) : err('notPending');
+    if (decided !== 1) return err('notPending');
+    await kept(redis, userId, Date.now());
+    return ok(null);
   },
 
   async list(userId) {

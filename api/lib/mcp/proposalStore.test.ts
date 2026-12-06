@@ -59,7 +59,7 @@ vi.mock('../rateLimit.js', () => ({
 }));
 
 import { PROPOSAL_LIMITS, describeProposal } from '../agent/index.js';
-import { PROPOSAL_BYTES_MAX, redisProposals } from './proposalStore.js';
+import { DECIDED_KEPT, PROPOSAL_BYTES_MAX, redisProposals } from './proposalStore.js';
 import type { ProposalDraft } from './proposalStore.js';
 
 type LayoutDraft = Extract<ProposalDraft, { kind: 'layout' }>;
@@ -229,5 +229,28 @@ describe('redisProposals', () => {
       ok: false,
       error: 'unavailable',
     });
+  });
+
+  it('keeps the newest decided proposals only, with each pending one', async () => {
+    const over = 3;
+    const ids: string[] = [];
+    for (let at = 0; at < DECIDED_KEPT + over; at++) {
+      const added = await redisProposals.add('u1', draft(`Set ${at}`));
+      if (!added.ok) throw new Error(added.error.message);
+      ids.push(added.value.id);
+      vi.advanceTimersByTime(1000);
+      if (at > 0)
+        expect((await redisProposals.decide('u1', added.value.id, 'declined')).ok).toBe(true);
+    }
+    const hash = mocks.hashes.get('users:u1:proposals');
+    expect(hash?.size).toBe(DECIDED_KEPT + 1);
+    const listed = (await redisProposals.list('u1')) ?? [];
+    expect(listed).toHaveLength(DECIDED_KEPT + 1);
+    expect(listed.length).toBeLessThanOrEqual(200 - PROPOSAL_LIMITS.PENDING_MAX);
+    // The oldest is pending, so it stays. The oldest decided ones go.
+    expect(listed.at(-1)).toMatchObject({ id: ids[0], status: 'pending' });
+    expect(hash?.has(ids[1])).toBe(false);
+    expect(hash?.has(ids[over - 1])).toBe(false);
+    expect(hash?.has(ids[over])).toBe(true);
   });
 });

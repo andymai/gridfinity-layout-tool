@@ -54,10 +54,14 @@ function createResponse() {
   return res as unknown as VercelResponse & typeof res;
 }
 
-async function call(method: string, body?: unknown) {
+async function call(
+  method: string,
+  body?: unknown,
+  headers: Record<string, string> = { 'content-type': 'application/json; charset=utf-8' }
+) {
   const res = createResponse();
   const mod = await import('./proposals.js');
-  await mod.default({ method, headers: {}, query: {}, body } as unknown as VercelRequest, res);
+  await mod.default({ method, headers, query: {}, body } as unknown as VercelRequest, res);
   return res;
 }
 
@@ -134,6 +138,14 @@ describe('POST /api/oauth/proposals', () => {
     expect((await call('POST', { id: ID, status: 'applied' }))._status).toBe(404);
     mocks.decide.mockResolvedValue({ ok: false, error: 'unavailable' });
     expect((await call('POST', { id: ID, status: 'applied' }))._status).toBe(503);
+  });
+
+  it.each([
+    ['no content type', {}],
+    ['a content type that is not JSON', { 'content-type': 'text/plain' }],
+  ])('refuses a POST with %s, and writes nothing', async (_name, headers) => {
+    expect((await call('POST', { id: ID, status: 'applied' }, headers))._status).toBe(415);
+    expect(mocks.decide).not.toHaveBeenCalled();
   });
 
   it('refuses other methods', async () => {

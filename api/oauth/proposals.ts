@@ -41,6 +41,10 @@ export default async function handler(
       return res.status(200).json({ proposals });
     }
 
+    const contentType = (req.headers['content-type'] ?? '').split(';')[0].trim().toLowerCase();
+    if (contentType !== 'application/json') {
+      return sendError(res, 415, ErrorCode.VALIDATION_ERROR);
+    }
     const { id, status } = (req.body ?? {}) as { id?: unknown; status?: unknown };
     if (
       typeof id !== 'string' ||
