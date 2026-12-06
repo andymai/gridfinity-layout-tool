@@ -178,6 +178,7 @@ async function replace<T extends SyncEnvelope, R>(
   if (latest?.deletedAt === undefined && latest?.modifiedAt === entry.modifiedAt) {
     await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
   }
+  await versions.confirm(userId, kept.value);
   recordSyncCommit(resource.kind, 'put');
   return ok({ id, modifiedAt, versionId: kept.value.id, report });
 }

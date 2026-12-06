@@ -242,12 +242,15 @@ describe('replaceLayout', () => {
     store: VersionStore;
     kept: [string, VersionDraft, unknown][];
     dropped: [string, string][];
+    confirmed: [string, string][];
   } {
     const kept: [string, VersionDraft, unknown][] = [];
     const dropped: [string, string][] = [];
+    const confirmed: [string, string][] = [];
     return {
       kept,
       dropped,
+      confirmed,
       store: {
         keep: (userId, draft, envelope) => {
           kept.push([userId, draft, envelope]);
@@ -258,8 +261,19 @@ describe('replaceLayout', () => {
               error: { reason: 'invalid', message: 'The item is too large.' },
             });
           }
-          const version: KeptVersion = { ...draft, id: VERSION_ID, createdAt: 9, bytes: 1 };
+          const version: KeptVersion = {
+            ...draft,
+            id: VERSION_ID,
+            createdAt: 9,
+            bytes: 1,
+            pending: true,
+          };
           return Promise.resolve({ ok: true, value: version });
+        },
+        confirm: (userId, version) => {
+          confirmed.push([userId, version.id]);
+          mocks.steps.push('confirm');
+          return Promise.resolve();
         },
         drop: (userId, id) => {
           dropped.push([userId, id]);
@@ -299,7 +313,8 @@ describe('replaceLayout', () => {
 
     expect(replaced.value).toMatchObject({ id: ID, versionId: VERSION_ID });
     expect(replaced.value.modifiedAt).toBeGreaterThanOrEqual(before);
-    expect(mocks.steps).toEqual(['copy', 'blob', 'index']);
+    expect(mocks.steps).toEqual(['copy', 'blob', 'index', 'confirm']);
+    expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
     expect(made.kept).toEqual([
       [
         'u1',
@@ -433,6 +448,7 @@ describe('replaceLayout', () => {
     expect(mocks.blobs).toEqual([]);
     expect(mocks.entries).toEqual([]);
     expect(made.dropped).toEqual([['u1', VERSION_ID]]);
+    expect(made.confirmed).toEqual([]);
   });
 
   it.each([

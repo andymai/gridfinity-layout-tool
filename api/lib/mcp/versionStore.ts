@@ -31,9 +31,11 @@ const keptVersion = z.object({
   by: z.string().max(TEXT_MAX),
   createdAt: z.number().int().nonnegative(),
   bytes: z.number().int().nonnegative(),
+  /** There until the write that the copy is for happened. Such a copy does not count for the limits. */
+  pending: z.literal(true).optional(),
 });
 export type KeptVersion = z.infer<typeof keptVersion>;
-export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes'>;
+export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes' | 'pending'>;
 
 export interface KeptCopy {
   readonly version: KeptVersion;
@@ -46,11 +48,14 @@ export interface KeptCopy {
  * does not depend on its item, so it is there after a delete also.
  */
 export interface VersionStore {
+  /** Keeps a pending copy. Call `confirm` after the write, or `drop` when it did not happen. */
   keep(
     userId: string,
     draft: VersionDraft,
     envelope: unknown
   ): Promise<Result<KeptVersion, SaveError>>;
+  /** The write happened: the copy counts from now on, and the oldest copies past the limits go. */
+  confirm(userId: string, version: KeptVersion): Promise<void>;
   /** Removes a copy whose write did not happen. */
   drop(userId: string, id: string): Promise<void>;
   /** Newest first. Null when the store cannot answer. */
@@ -71,7 +76,15 @@ redis.call('EXPIRE', KEYS[1], ARGV[4])
 return 1
 `;
 
+// A record that the account deletion removed must not come back.
+const CONFIRM_LUA = `
+if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 0 then return 0 end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
+return 1
+`;
+
 interface VersionCommands extends Redis {
+  versionConfirm(versionsKey: string, id: string, record: string): Promise<number>;
   versionKeep(
     versionsKey: string,
     profileKey: string,
@@ -87,6 +100,7 @@ function commands(redis: Redis): VersionCommands {
   const client = redis as VersionCommands;
   if (typeof client.versionKeep !== 'function') {
     client.defineCommand('versionKeep', { numberOfKeys: 3, lua: KEEP_LUA });
+    client.defineCommand('versionConfirm', { numberOfKeys: 1, lua: CONFIRM_LUA });
   }
   return client;
 }
@@ -130,10 +144,14 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
     else live.push(version);
   }
   live.sort((a, b) => b.createdAt - a.createdAt);
+  let count = 0;
   let bytes = 0;
-  const shown = live.filter((version, index) => {
+  const shown = live.filter((version) => {
+    // A copy for a write that can still fail must not push an older copy out.
+    if (version.pending) return true;
+    count += 1;
     bytes += version.bytes;
-    if (index < VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;
+    if (count <= VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;
     dead.push(version.id);
     return false;
   });
@@ -175,6 +193,7 @@ export const redisVersions: VersionStore = {
       id: randomUUID(),
       createdAt: now,
       bytes,
+      pending: true,
     });
     if (!record.success) {
       return err({ reason: 'invalid', message: 'The server cannot keep a copy of this item.' });
@@ -192,15 +211,25 @@ export const redisVersions: VersionStore = {
     if (added !== 1) {
       return err({ reason: 'unavailable', message: 'The account is not there.' });
     }
-    // The copy is kept, so a failure of the trim does not become the answer.
+    return ok(version);
+  },
+
+  async confirm(userId, { pending: _pending, ...version }) {
+    const redis = getRedis();
+    if (redis === null) return;
+    // The write happened, so a failure here does not become the answer. The copy stays, as pending.
     try {
-      await kept(redis, userId, now);
+      await commands(redis).versionConfirm(
+        userVersionsKey(userId),
+        version.id,
+        JSON.stringify(version)
+      );
+      await kept(redis, userId, Date.now());
     } catch (error) {
-      logger.warn('version trim failed', {
+      logger.warn('version confirm failed', {
         error: error instanceof Error ? error.message : String(error),
       });
     }
-    return ok(version);
   },
 
   async drop(userId, id) {

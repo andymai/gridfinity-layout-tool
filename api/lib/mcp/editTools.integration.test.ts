@@ -56,7 +56,7 @@ import { getEntry, upsertEntry } from '../userIndex.js';
 import { accountStore } from './accountStore.js';
 import { registerEditTools } from './editTools.js';
 import { createMcpServer } from './server.js';
-import { redisVersions } from './versionStore.js';
+import { VERSION_LIMITS, redisVersions } from './versionStore.js';
 import type { VersionStore } from './versionStore.js';
 
 const REDIS_TEST_URL = process.env.REDIS_TEST_URL;
@@ -241,6 +241,37 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     expect(storedNow()).toEqual(DEVICE);
     expect((await getEntry(redis, 'u1', 'layouts', ID))?.modifiedAt).toBe(indexed ? AT + 5 : AT);
     expect(await redisVersions.list('u1')).toEqual([]);
+  });
+
+  it('pushes no older copy out for a change that did not happen', async () => {
+    for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+      const old = await redisVersions.keep(
+        'u1',
+        { kind: 'layout', itemId: ID, name: String(at), cause: 'change', by: 'Desk Helper' },
+        ENVELOPE
+      );
+      if (old.ok) await redisVersions.confirm('u1', old.value);
+    }
+    const ids = async () => ((await redisVersions.list('u1')) ?? []).map((one) => one.id).sort();
+    const before = await ids();
+    expect(before).toHaveLength(VERSION_LIMITS.KEPT);
+
+    holder.beforeWrite = () => Promise.resolve(holder.put(PATH, DEVICE));
+    const client = await connect();
+    const refused = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(refused.isError).toBe(true);
+    expect(await ids()).toEqual(before);
+
+    holder.put(PATH, ENVELOPE);
+    const results = await Promise.all([
+      client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') }),
+      client.callTool({ name: 'apply_changes', arguments: changes(3, 'Washers') }),
+    ]);
+    // Each change that happened took the place of one older copy.
+    const done = results.filter((result) => !result.isError).length;
+    const after = await ids();
+    expect(after).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(after.filter((id) => before.includes(id))).toHaveLength(VERSION_LIMITS.KEPT - done);
   });
 
   it('refuses while the index entry of a device write is not there yet', async () => {
