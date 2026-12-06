@@ -33,6 +33,7 @@ export { listStoredLayouts, readStoredLayout } from './changes/storedLayouts';
 export type { StoredLayout } from './changes/storedLayouts';
 export { listStoredDesigns, readStoredDesign } from './changes/storedDesigns';
 export type { StoredDesign } from './changes/storedDesigns';
+export { readStoredBaseplate } from './changes/storedBaseplate';
 export type {
   MyLayoutData,
   MyLayoutsData,
@@ -52,6 +53,7 @@ export {
   readMyBaseplateInput,
   readMyDesignData,
   readMyDesignInput,
+  readSavedBaseplateInput,
   readSavedDesignInput,
 } from './contract/designReader';
 export type {

@@ -1,10 +1,7 @@
-import { migrateBaseplateParams } from '@/core/baseplateDefaults';
 import { err, isOk, ok, validationImportFailed } from '@/core/result';
 import type { Result, StorageError, ValidationImportError } from '@/core/result';
 import type { DesignSummary } from '@/core/storage/designStorePort';
 import type { Layout } from '@/core/types';
-import { effectiveGridUnitMmY } from '@/core/types';
-import { plateFootprint } from '@/shared/utils/outlineFrame';
 import {
   DESIGN_READER_LIMITS,
   listMyDesignsInput,
@@ -13,11 +10,11 @@ import {
 } from '@/agent/contract';
 import { readMyCutoutsInput } from '@/agent/contract/cutoutReader';
 import type { ReadMyCutoutsData } from '@/agent/contract/cutoutReader';
+import { summarizeBaseplate } from '../changes/baseplateSummary';
 import { clip, day, footprint, settingsOf, withinBudget } from '../changes/designSummary';
 import { readCutouts } from './cutouts';
 import type {
   DesignReaderToolName,
-  MyBaseplateData,
   MyDesignData,
   MyDesignsData,
   ReadMyBaseplateData,
@@ -105,24 +102,6 @@ export function summarizeDesigns(
   };
 }
 
-export function summarizeBaseplate(layout: Layout): MyBaseplateData {
-  const measured = layout.drawer.measuredMm;
-  const stored = migrateBaseplateParams(layout.baseplateParams);
-  const { settings, cut } = settingsOf(stored);
-  const pitchY = effectiveGridUnitMmY(layout);
-  const { grid, plateMm } = plateFootprint(layout.drawer, stored, layout.gridUnitMm, pitchY);
-  return {
-    layout: clip(layout.name, 64),
-    grid,
-    pitchMm: { x: layout.gridUnitMm, y: pitchY },
-    ...(measured ? { drawerMm: { width: measured.width, depth: measured.depth } } : {}),
-    printBedMm: { width: layout.printBedSize, depth: layout.printBedDepth ?? layout.printBedSize },
-    plateMm: { width: plateMm.widthMm, depth: plateMm.depthMm },
-    settings,
-    cut,
-  };
-}
-
 export type DesignReaderData =
   | MyDesignsData
   | ReadMyDesignData
@@ -189,3 +168,5 @@ export async function runDesignReaderTool(
   const layout = source.openLayout();
   return ok({ baseplate: layout === null ? null : summarizeBaseplate(layout) });
 }
+
+export { summarizeBaseplate };

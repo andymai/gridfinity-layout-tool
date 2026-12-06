@@ -138,6 +138,7 @@ describe('the account door of the MCP server', () => {
       expect.arrayContaining([
         'list_my_layouts',
         'read_my_layout',
+        'read_my_baseplate',
         'list_my_designs',
         'read_my_design',
       ])

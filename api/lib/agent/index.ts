@@ -85,6 +85,8 @@ export {
   readStoredDesign,
   listStoredDesigns,
   readSavedDesignInput,
+  readSavedBaseplateInput,
+  readStoredBaseplate,
   runBaseplateSetup,
   runBinSizeFor,
   runDesignBin,

@@ -23,7 +23,7 @@ export interface StoredLayout {
 
 type Listed = MyLayoutsData['layouts'][number];
 
-const record = (value: unknown): Record<string, unknown> | null =>
+export const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
@@ -61,7 +61,7 @@ function outlineWorkable(outline: unknown): boolean {
   return checked.success && flattenOutline(checked.data).length <= OUTLINE_POINTS_MAX;
 }
 
-function workable(layout: Record<string, unknown>): boolean {
+export function workable(layout: Record<string, unknown>): boolean {
   const drawer = record(layout.drawer);
   const { bins, layers, categories } = layout;
   if (
