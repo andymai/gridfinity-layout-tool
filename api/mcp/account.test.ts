@@ -236,6 +236,18 @@ describe('the account door of the MCP server', () => {
     expect(mocks.read).toEqual([]);
   });
 
+  it('in the staff stage, serves a token of a listed account only', async () => {
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'staff');
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_STAFF', 'u2');
+    const shut = await post(`Bearer ${TOKEN}`);
+    expect(shut.status).toBe(503);
+    expect(mocks.count).toBe(0);
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_STAFF', 'u2,u1');
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(200);
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_STAFF', '');
+    expect((await post(`Bearer ${TOKEN}`)).status).toBe(503);
+  });
+
   it('limits calls by address before the token check, and by account after it', async () => {
     mocks.limited.add('mcp.call');
     expect((await post(`Bearer ${TOKEN}`)).status).toBe(429);

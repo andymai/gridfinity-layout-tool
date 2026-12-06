@@ -93,10 +93,22 @@ afterEach(() => {
 
 describe('the discovery documents', () => {
   it('are off unless the switch is the string true', async () => {
-    for (const value of ['', 'false', '1', 'TRUE']) {
+    for (const value of ['', 'false', '1', 'TRUE', 'staff', 'STAFF']) {
       vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', value);
       const res = await call('metadata', { method: 'GET', query: { doc: 'server' } });
       expect(res._status).toBe(503);
+    }
+  });
+
+  it('are on in the staff stage only while the staff list names an account', async () => {
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'staff');
+    for (const [list, status] of [
+      [' , ', 503],
+      ['user-1, user-2', 200],
+    ] as const) {
+      vi.stubEnv('MCP_ACCOUNT_ACCESS_STAFF', list);
+      const res = await call('metadata', { method: 'GET', query: { doc: 'server' } });
+      expect(res._status).toBe(status);
     }
   });
 

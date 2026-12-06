@@ -1,9 +1,26 @@
 import { OAUTH_SCOPES } from './store.js';
 
-export function accountAccessEnabled(
-  env: Readonly<Record<string, string | undefined>> = process.env
-): boolean {
-  return env.MCP_ACCOUNT_ACCESS_ENABLED === 'true';
+type Env = Readonly<Record<string, string | undefined>>;
+
+function staffIds(env: Env): ReadonlySet<string> {
+  const listed = (env.MCP_ACCOUNT_ACCESS_STAFF ?? '').split(',').map((id) => id.trim());
+  return new Set(listed.filter((id) => id !== ''));
+}
+
+/** The endpoints answer. With `staff`, they answer only while the staff list names an account. */
+export function accountAccessEnabled(env: Env = process.env): boolean {
+  const flag = env.MCP_ACCOUNT_ACCESS_ENABLED;
+  return flag === 'true' || (flag === 'staff' && staffIds(env).size > 0);
+}
+
+/**
+ * `MCP_ACCOUNT_ACCESS_ENABLED=staff` gives account access only to the accounts in
+ * `MCP_ACCOUNT_ACCESS_STAFF`. The two callers take the account from a verified session or
+ * from a token's grant, never from the request.
+ */
+export function accountAccessFor(userId: string, env: Env = process.env): boolean {
+  const flag = env.MCP_ACCOUNT_ACCESS_ENABLED;
+  return flag === 'true' || (flag === 'staff' && staffIds(env).has(userId));
 }
 
 export function accountResource(origin: string): string {

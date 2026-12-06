@@ -352,6 +352,25 @@ describe('/api/oauth/consent', () => {
     });
   });
 
+  it('in the staff stage, answers a listed account and makes no code for another one', async () => {
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_ENABLED', 'staff');
+    vi.stubEnv('MCP_ACCOUNT_ACCESS_STAFF', 'user-2, user-1');
+    const id = await pendingId();
+    expect((await consent({ query: { request: id } }))._status).toBe(200);
+    mocks.requireSession.mockResolvedValue({ userId: 'user-3' });
+    expect((await consent({ query: { request: id } }))._status).toBe(503);
+    const refused = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(refused._status).toBe(503);
+    expect(mocks.createAuthorizationCode).not.toHaveBeenCalled();
+    // A part of a listed id is no match.
+    mocks.requireSession.mockResolvedValue({ userId: 'user' });
+    expect((await consent({ query: { request: id } }))._status).toBe(503);
+    mocks.requireSession.mockResolvedValue({ userId: 'user-1' });
+    const approved = await consent({ method: 'POST', body: { request: id, approve: true } });
+    expect(approved._status).toBe(200);
+    expect(mocks.createAuthorizationCode).toHaveBeenCalledTimes(1);
+  });
+
   it('answers only the browser that made the request', async () => {
     const id = await pendingId();
     const name = browserCookies[0].split('=')[0];
