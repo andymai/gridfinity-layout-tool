@@ -101,8 +101,11 @@ function binsInPieces(
   return [...kinds.values()];
 }
 
-export function runPlanLayout(input: PlanInput, context: ToolContext): PlanLayoutOutput {
-  const built = buildPlanLayout(input);
+export function runPlanLayout(
+  input: PlanInput,
+  context: ToolContext,
+  built: ReturnType<typeof buildPlanLayout> = buildPlanLayout(input)
+): PlanLayoutOutput {
   if (!isOk(built)) return { isError: true, content: getUserMessage(built.error), plan: null };
   const url = planLinkUrl(context.origin, input);
   if (!isOk(url)) {

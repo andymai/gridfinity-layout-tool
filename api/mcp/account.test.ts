@@ -159,7 +159,9 @@ describe('the account door of the MCP server', () => {
       })
     );
     const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name).filter((name) => name.includes('_my_'))).toEqual([]);
+    const names = tools.map((tool) => tool.name);
+    expect(names.filter((name) => name.includes('_my_'))).toEqual([]);
+    expect(names).toContain('save_layout');
   });
 
   it('tells a client to keep no list in a shared cache', async () => {
