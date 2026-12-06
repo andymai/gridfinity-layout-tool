@@ -1,11 +1,12 @@
 import {
   CUTOUT_CHANGE_LIMITS,
   POCKET_FIELDS,
+  POCKET_OPTIONS,
   SIZED_POCKET_SHAPES,
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { BinRoom, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
+import type { BinRoom, PocketOption, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { SettingDiff } from '../changes/settingsPatch';
@@ -126,6 +127,7 @@ const MOVE_FIELDS: ReadonlySet<Field> = new Set(['x', 'y', 'rotation', 'label', 
 const NEW_HEAD = /^new\.[1-9][0-9]?$/;
 const TOOL_SET_HEAD = /^toolSet\.[1-9][0-9]?$/;
 const FIELDS: ReadonlySet<string> = new Set(POCKET_FIELDS);
+const OPTIONS: ReadonlySet<string> = new Set(POCKET_OPTIONS);
 
 const cutoutsOf = (params: Settings): readonly Cutout[] =>
   Array.isArray(params.cutouts) ? (params.cutouts as Cutout[]) : [];
@@ -329,10 +331,14 @@ function applyChange(
     run.placed.delete(id);
     return { params: rules.remove(params, id) };
   }
+  if (OPTIONS.has(field)) {
+    const set = rules.option(params, id, field as PocketOption, value);
+    return isOk(set) ? { params: set.value } : { path, reason: set.error };
+  }
   if (!FIELDS.has(field)) {
     return {
       path,
-      reason: `${field} is not a field that a change sets. Set one of ${POCKET_FIELDS.join(', ')}.`,
+      reason: `${field} is not a field that a change sets. Set one of ${[...POCKET_FIELDS, ...POCKET_OPTIONS].join(', ')}.`,
     };
   }
   const named = field as Field;

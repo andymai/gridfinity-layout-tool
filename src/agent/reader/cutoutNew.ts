@@ -1,5 +1,5 @@
-import { newPathPocket, newPocket } from '@/agent/contract';
-import type { NewPathPocket, NewPocket } from '@/agent/contract';
+import { POCKET_OPTIONS, newPathPocket, newPocket } from '@/agent/contract';
+import type { NewPathPocket, NewPocket, PocketOption } from '@/agent/contract';
 import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 
@@ -11,7 +11,32 @@ export interface NewPocketRules {
   add(params: Settings, pocket: NewPocket, id: string): Settings;
   /** The same for a pocket with its own outline, or why the builder would not cut that outline. */
   addPath(params: Settings, pocket: NewPathPocket, id: string): Result<Settings, string>;
+  /** The design after the control of one option writes the value, or why it does not take it. */
+  option(
+    params: Settings,
+    id: string,
+    field: PocketOption,
+    value: unknown
+  ): Result<Settings, string>;
   newId(): string;
+}
+
+/** The design with each option that the new pocket names, set as its control sets it. */
+function withOptions(
+  params: Settings,
+  id: string,
+  pocket: NewPocket | NewPathPocket,
+  rules: NewPocketRules
+): Result<Settings, string> {
+  let next = params;
+  for (const field of POCKET_OPTIONS) {
+    const value = pocket[field];
+    if (value === undefined) continue;
+    const set = rules.option(next, id, field, value);
+    if (!isOk(set)) return set;
+    next = set.value;
+  }
+  return ok(next);
 }
 
 export const parseReason = (
@@ -35,8 +60,9 @@ export function addNewPocket(
       return err(parseReason(drawn.error.issues.at(0), 'the pocket', 'not a pocket'));
     const id = rules.newId();
     const placed = rules.addPath(params, drawn.data, id);
-    if (isOk(placed)) added.set(head, id);
-    return placed;
+    if (!isOk(placed)) return placed;
+    added.set(head, id);
+    return withOptions(placed.value, id, drawn.data, rules);
   }
   const pocket = newPocket.safeParse(value);
   if (!pocket.success)
@@ -45,5 +71,5 @@ export function addNewPocket(
     return err('Only a trapezoid takes a taper.');
   const id = rules.newId();
   added.set(head, id);
-  return ok(rules.add(params, pocket.data, id));
+  return withOptions(rules.add(params, pocket.data, id), id, pocket.data, rules);
 }

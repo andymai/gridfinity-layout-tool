@@ -31,6 +31,8 @@ export const CUTOUT_CHANGE_LIMITS = {
   PATH_DATA: 8000,
   /** How far a trapezoid's narrow end may narrow, as a fraction of its width, either way. */
   TAPER: 0.95,
+  CLEARANCE_MM: 5,
+  CHAMFER_MM: 5,
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
   /** The widest gap that Auto-arrange's control takes, in mm. */
@@ -73,6 +75,25 @@ export const POCKET_FIELDS = [
   'label',
   'taper',
 ] as const;
+
+/** The options of a pocket that a change sets as the editor's own controls do. */
+export const POCKET_OPTIONS = [
+  'clearance',
+  'chamferWidth',
+  'entryProfile',
+  'cornerRadius',
+  'keepApart',
+] as const;
+export type PocketOption = (typeof POCKET_OPTIONS)[number];
+
+// The editor's rules hold each option to its pocket: the shape, and the range at its size and depth.
+const pocketOptions = {
+  clearance: mm(CUTOUT_CHANGE_LIMITS.CLEARANCE_MM).optional(),
+  chamferWidth: mm(CUTOUT_CHANGE_LIMITS.CHAMFER_MM).optional(),
+  entryProfile: z.enum(['chamfer', 'round']).optional(),
+  cornerRadius: mm(CUTOUT_CHANGE_LIMITS.SIZE_MM / 2).optional(),
+  keepApart: z.boolean().nullable().optional(),
+};
 
 // A pocket id from read_my_cutouts (letters, digits, - and _), or new.<n>, toolSet.<n>,
 // applyFix.<n>, smooth.<n> or an arrange op with its number, then at most one field.
@@ -139,6 +160,7 @@ export const newPocket = z
       .max(CUTOUT_CHANGE_LIMITS.POLYGON_SIDES.max)
       .optional(),
     taper: z.number().min(-CUTOUT_CHANGE_LIMITS.TAPER).max(CUTOUT_CHANGE_LIMITS.TAPER).optional(),
+    ...pocketOptions,
   })
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
@@ -165,6 +187,7 @@ export const newPathPocket = z
     rotation: z.number().min(0).lt(360).optional(),
     cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM, CUTOUT_CHANGE_LIMITS.DEPTH_MIN_MM).optional(),
     label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
+    ...pocketOptions,
   })
   .strict()
   .refine((pocket) => (pocket.points === undefined) !== (pocket.d === undefined), {
