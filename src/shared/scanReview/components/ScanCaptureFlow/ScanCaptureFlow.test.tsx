@@ -87,12 +87,21 @@ const points = [
 ];
 const TOOL: SceneShape = { imagePoints: points, outputPoints: points };
 const SCENE: SceneTrace = { shapes: [TOOL], units: 'px', card: null, grid: null, reference: null };
+const SIZED: SceneTrace = { ...SCENE, units: 'mm' };
 
 function selectPhoto(): void {
   const input = document.querySelector('input[type="file"]') as HTMLInputElement;
   const file = new File(['x'], 'photo.jpg', { type: 'image/jpeg' });
   Object.defineProperty(input, 'files', { value: [file], configurable: true });
   fireEvent.change(input);
+}
+
+/** Picks a photo, waits for its trace, and opens the details that the review keeps folded. */
+async function review(): Promise<void> {
+  selectPhoto();
+  await waitFor(() => expect(screen.queryByText('scan.processing')).toBeNull());
+  const details = screen.queryByRole('button', { name: 'scan.review.details' });
+  if (details) fireEvent.click(details);
 }
 
 describe('ScanCaptureFlow', () => {
@@ -119,7 +128,7 @@ describe('ScanCaptureFlow', () => {
 
     it("shows the device's trace, then offers the server", async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await screen.findByRole('button', { name: 'scan.serverTrace.ask.always' });
       expect(mockTrace).toHaveBeenCalled();
@@ -128,7 +137,7 @@ describe('ScanCaptureFlow', () => {
 
     it('sends this photo on Just this one, and keeps no answer', async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.once' }));
 
@@ -138,7 +147,7 @@ describe('ScanCaptureFlow', () => {
 
     it("keeps the device's trace on Not now, and sends nothing", async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
@@ -148,7 +157,7 @@ describe('ScanCaptureFlow', () => {
 
     it('brings the offer back from the band after Not now', async () => {
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
       fireEvent.click(await screen.findByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
 
       fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.askAgain' }));
@@ -161,7 +170,7 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await screen.findByRole('group', { name: 'scan.serverTrace.ask.titleNoTool' });
       fireEvent.click(screen.getByRole('button', { name: 'scan.serverTrace.ask.notNow' }));
@@ -193,11 +202,11 @@ describe('ScanCaptureFlow', () => {
   it('sizes an unsized scan from the one tool’s length, sends it in millimetres, and undoes it', async () => {
     const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
     render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
-    selectPhoto();
+    await review();
     expect(await screen.findByText('scan.noReferenceHint')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
-    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+    expect(screen.getByRole('button', { name: 'scan.use' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('scan.review.lengthAskOne'), {
       target: { value: '90' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
@@ -207,8 +216,8 @@ describe('ScanCaptureFlow', () => {
     fireEvent.click(screen.getByText('scan.review.undo'));
     expect(screen.getByText('scan.noReferenceHint')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'scan.review.setLength' }));
-    fireEvent.change(screen.getByLabelText('scan.review.lengthLabel'), {
+    expect(screen.getByRole('button', { name: 'scan.use' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('scan.review.lengthAskOne'), {
       target: { value: '90' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
@@ -221,10 +230,38 @@ describe('ScanCaptureFlow', () => {
     expect(svg).toMatch(/viewBox="[-\d.]+ [-\d.]+ 50 90"/);
   });
 
+  it('keeps the details folded until the reader opens them, and folds them for a new photo', async () => {
+    mockTrace.mockReturnValue(ok(SIZED));
+    render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
+    selectPhoto();
+    const toggle = await screen.findByRole('button', { name: 'scan.review.details' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('region', { name: 'scan.review.details' })).toBeNull();
+    // Folded, the bar gives the size and the photo keeps the tap hint.
+    expect(screen.getByText('binDesigner.cutouts.scanImport.resultSize')).toBeInTheDocument();
+    expect(screen.getByText('scan.review.tapHint')).toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('region', { name: 'scan.review.details' })).toHaveAttribute(
+      'id',
+      toggle.getAttribute('aria-controls')
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'scan.retake' }));
+    selectPhoto();
+    expect(await screen.findByRole('button', { name: 'scan.review.details' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.queryByRole('region', { name: 'scan.review.details' })).toBeNull();
+  });
+
   it('hands the outline on and starts over once the caller has taken it', async () => {
+    mockTrace.mockReturnValue(ok(SIZED));
     const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
     render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     await waitFor(() => expect(onUse).toHaveBeenCalledWith(expect.stringContaining('<svg'), 1));
@@ -243,7 +280,7 @@ describe('ScanCaptureFlow', () => {
     mockDetect.mockReturnValue(sizedByCard);
     mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', card, reference: sizedByCard }));
     render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    selectPhoto();
+    await review();
     expect(await screen.findByText('scan.cardMeasured')).toBeInTheDocument();
 
     mockDetect.mockReturnValue(null);
@@ -279,7 +316,7 @@ describe('ScanCaptureFlow', () => {
     mockDetect.mockReturnValue(sizedByCard);
     mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', card, reference: sizedByCard }));
     const { container } = render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    selectPhoto();
+    await review();
     expect(await screen.findByText('scan.cardMeasured')).toBeInTheDocument();
     expect(screen.getByText('scan.reference.card')).toBeInTheDocument();
 
@@ -321,7 +358,7 @@ describe('ScanCaptureFlow', () => {
     });
     mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
     render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
     expect(screen.getByRole('radio', { checked: true })).toHaveTextContent(
@@ -360,9 +397,10 @@ describe('ScanCaptureFlow', () => {
   });
 
   it('keeps the review open to try again when the caller throws', async () => {
+    mockTrace.mockReturnValue(ok(SIZED));
     const onUse = vi.fn(() => Promise.reject(new Error('store refused')));
     render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     await waitFor(() => expect(onUse).toHaveBeenCalledTimes(1));
@@ -387,7 +425,7 @@ describe('ScanCaptureFlow', () => {
     it("puts the server's trace in place of the device's", async () => {
       server.sharpen.mockResolvedValue(SERVED);
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
@@ -402,17 +440,42 @@ describe('ScanCaptureFlow', () => {
       expect(screen.getByRole('radio', { name: 'scan.serverTrace.side.server' })).toBeChecked();
     });
 
+    it("keeps the length the reader typed when the server's trace takes the photo", async () => {
+      let arrive: (scene: SceneTrace) => void = () => undefined;
+      server.sharpen.mockReturnValue(
+        new Promise<SceneTrace>((resolve) => {
+          arrive = resolve;
+        })
+      );
+      const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
+      render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
+      await review();
+      fireEvent.change(screen.getByLabelText('scan.review.lengthAskOne'), {
+        target: { value: '90' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'scan.review.lengthApply' }));
+      expect(screen.queryByLabelText(/scan\.review\.lengthAsk/)).toBeNull();
+
+      await act(async () => arrive(SERVED));
+      await screen.findByRole('radio', { name: 'scan.serverTrace.side.server' });
+      expect(screen.queryByLabelText(/scan\.review\.lengthAsk/)).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'scan.useMany' }));
+      await waitFor(() =>
+        expect(onUse).toHaveBeenCalledWith(expect.stringContaining('data-scan-units="mm"'), 2)
+      );
+    });
+
     it("keeps each side's edits, and sends the side on screen", async () => {
       const low = points.map((p) => ({ x: p.x + 50, y: p.y + 60 }));
       const THREE: SceneTrace = {
         ...SERVED,
         shapes: [...SERVED.shapes, { imagePoints: low, outputPoints: low }],
       };
-      mockTrace.mockReturnValue(ok(SERVED));
-      server.sharpen.mockResolvedValue(THREE);
+      mockTrace.mockReturnValue(ok({ ...SERVED, units: 'mm' }));
+      server.sharpen.mockResolvedValue({ ...THREE, units: 'mm' });
       const onUse = vi.fn(async () => ({ kind: 'taken' as const }));
       render(<ScanCaptureFlow layout="embedded" onUse={onUse} />);
-      selectPhoto();
+      await review();
       await screen.findByRole('radio', { name: 'scan.serverTrace.side.server' });
       const removeFirst = () =>
         fireEvent.click(screen.getAllByRole('button', { name: /scan\.review\.removeTool/ })[0]);
@@ -436,7 +499,7 @@ describe('ScanCaptureFlow', () => {
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       server.sharpen.mockResolvedValue(SERVED);
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await waitFor(() =>
         expect(screen.getByRole('button', { name: 'scan.useMany' })).toBeTruthy()
@@ -449,7 +512,7 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).toHaveBeenCalledTimes(1);
@@ -475,7 +538,7 @@ describe('ScanCaptureFlow', () => {
       );
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
       expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
       await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
 
@@ -517,7 +580,7 @@ describe('ScanCaptureFlow', () => {
       );
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: sheet(297, 210) }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
       expect(await screen.findByText('scan.paperMeasured')).toBeInTheDocument();
       await waitFor(() => expect(server.sharpen).toHaveBeenCalled());
 
@@ -552,7 +615,7 @@ describe('ScanCaptureFlow', () => {
         .mockImplementationOnce(() => new Promise(() => {}));
       mockTrace.mockReturnValue(ok({ ...SCENE, units: 'mm', reference: a4 }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
       await screen.findByRole('radiogroup', { name: 'scan.serverTrace.side.label' });
 
       mockTrace.mockReturnValue(ok({ ...SCENE }));
@@ -568,7 +631,7 @@ describe('ScanCaptureFlow', () => {
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       server.sharpen.mockImplementation(() => new Promise(() => {}));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       fireEvent.click(await screen.findByRole('button', { name: 'scan.retake' }));
 
@@ -580,7 +643,7 @@ describe('ScanCaptureFlow', () => {
       mockTrace.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       mockSegmented.mockReturnValue(err({ code: 'NO_OBJECT', detail: '' }));
       render(<ScanCaptureFlow layout="embedded" onUse={vi.fn()} />);
-      selectPhoto();
+      await review();
 
       await waitFor(() => expect(screen.getByText('scan.error.noObject')).toBeTruthy());
       expect(server.sharpen).not.toHaveBeenCalled();
