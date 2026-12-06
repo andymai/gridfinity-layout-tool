@@ -1,0 +1,32 @@
+src/features/bin-designer/utils/pocketRepeat.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 39-41,43,47-50,52
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 1236-1251
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 53
+src/features/bin-designer/utils/pocketRepeat.test.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 2,52-79
+  s_bc85724adbd064::t_29f24e699db68c 80-81
+src/agent/contract/cutoutChanges.ts
+  s_bc85724adbd064::t_e36a5df6f9eaff 40,111-116,126,136
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_8e79ff512ae0e7 41-62
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_535d8b572d962e 1531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "994af755186eeb5194e868e2b9f9713f3f2ac5bb",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
