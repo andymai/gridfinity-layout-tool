@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STAGING_ID } from '@/core/constants';
 import { createTestBin, createTestLayout } from '@/test/testUtils';
 import { myLayoutsData, readMyLayoutData } from '../contract/reader';
+import { summarizeLayout } from './layoutSummary';
 import { listStoredLayouts, readStoredLayout } from './storedLayouts';
 
 const DAY = Date.UTC(2026, 10, 3, 12);
@@ -62,6 +63,27 @@ describe('readStoredLayout', () => {
     expect(data.layout).toMatchObject({ name: 'Bench drawer', modified: '2026-11-03' });
     expect(data.layout?.bins.map((bin) => bin.label)).toEqual(['Screws']);
     expect(data.layout?.stashed.map((bin) => bin.label)).toEqual(['Spare']);
+  });
+
+  it('counts the free cells of the first layer as the app does', () => {
+    const elsewhere = { ...withBins.bins[0], layerId: STAGING_ID, x: 5, y: 5 };
+    const output = readStoredLayout({
+      id: 'new',
+      modifiedAt: DAY,
+      layout: { ...withBins, bins: [...withBins.bins, elsewhere] },
+    });
+    expect(output.data?.layout?.freeCells).toBe(summarizeLayout(withBins).freeCells);
+    expect(output.data?.layout?.freeCells).toBeLessThan(80);
+  });
+
+  it('does no walk past the drawer for a bin that hangs over its edge', () => {
+    const over = { ...withBins.bins[0], x: 9.5, y: 7.5, width: 2, depth: 2 };
+    const output = readStoredLayout({
+      id: 'x',
+      modifiedAt: DAY,
+      layout: { ...withBins, bins: [over] },
+    });
+    expect(output.data?.layout?.freeCells).toBe(79.75);
   });
 
   it('reads a layout that an older app saved, with no unit sizes', () => {
