@@ -103,4 +103,27 @@ describe.skipIf(!REDIS_TEST_URL)('the proposal store (real Redis)', () => {
     expect(await redis.hexists(key, 'bad')).toBe(0);
     expect((await redisProposals.add('u1', draft())).ok).toBe(false);
   });
+
+  it('decides a pending proposal one time, and keeps the record whole', async () => {
+    const added = await redisProposals.add('u1', {
+      kind: 'design',
+      name: 'Screw bin',
+      designId: 'design_1_abc123',
+      summary: 'Make it wider',
+      set: [{ path: 'width', value: 3 }],
+      pockets: [],
+    });
+    if (!added.ok) throw new Error(added.error.message);
+    expect((await redisProposals.decide('u2', added.value.id, 'declined')).ok).toBe(false);
+    expect((await redisProposals.decide('u1', 'no-such-id', 'declined')).ok).toBe(false);
+    expect((await redisProposals.decide('u1', added.value.id, 'declined')).ok).toBe(true);
+    expect((await redisProposals.decide('u1', added.value.id, 'applied')).ok).toBe(false);
+    const [kept] = (await redisProposals.list('u1')) ?? [];
+    expect(kept).toMatchObject({ ...added.value, status: 'declined' });
+    expect(kept.decidedAt).toBeGreaterThanOrEqual(added.value.createdAt);
+    // A decided proposal frees its place under the limit.
+    for (let at = 0; at < PROPOSAL_LIMITS.PENDING_MAX; at++) {
+      expect((await redisProposals.add('u1', draft())).ok).toBe(true);
+    }
+  });
 });

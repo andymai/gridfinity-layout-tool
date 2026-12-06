@@ -102,6 +102,7 @@ function fakes(options: { full?: boolean; down?: boolean } = {}): {
         return Promise.resolve(ok(proposal));
       },
       list: (userId) => Promise.resolve(options.down || userId !== 'u1' ? null : kept),
+      decide: () => Promise.resolve(ok(null)),
     },
   };
 }

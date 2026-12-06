@@ -20,6 +20,12 @@ vi.mock('../rateLimit.js', () => ({
             return Promise.resolve(fields.length);
           },
           defineCommand: () => undefined,
+          proposalDecide: (key: string, id: string, pendingEnd: string, decidedEnd: string) => {
+            const record = mocks.hashes.get(key)?.get(id);
+            if (record === undefined || !record.endsWith(pendingEnd)) return Promise.resolve(0);
+            mocks.hashes.get(key)?.set(id, record.slice(0, -pendingEnd.length) + decidedEnd);
+            return Promise.resolve(1);
+          },
           // The script in JS. The integration test runs the script itself.
           proposalAdd: (
             key: string,
@@ -192,5 +198,36 @@ describe('redisProposals', () => {
       { kind: 'design', targetId: 'design_1_abc123', summary: 'Make it wider', changes: 1 },
       { kind: 'layout', targetId: 'aaaaaaaaaaaa', summary: 'Layout', changes: 1 },
     ]);
+  });
+
+  it('records what the maker did with a pending proposal, one time', async () => {
+    const added = await redisProposals.add('u1', {
+      kind: 'design',
+      name: 'Screw bin',
+      designId: 'design_1_abc123',
+      summary: 'Ends with ,"status":"pending"}',
+      set: [{ path: 'width', value: 3 }],
+      pockets: [],
+    });
+    if (!added.ok) throw new Error(added.error.message);
+    vi.advanceTimersByTime(5000);
+    expect(await redisProposals.decide('u2', added.value.id, 'applied')).toMatchObject({
+      ok: false,
+      error: 'notPending',
+    });
+    expect((await redisProposals.decide('u1', added.value.id, 'applied')).ok).toBe(true);
+    expect(await redisProposals.list('u1')).toEqual([
+      { ...added.value, status: 'applied', decidedAt: added.value.createdAt + 5000 },
+    ]);
+    expect(await redisProposals.decide('u1', added.value.id, 'declined')).toMatchObject({
+      ok: false,
+      error: 'notPending',
+    });
+    expect((await redisProposals.list('u1'))?.[0].status).toBe('applied');
+    mocks.redis = false;
+    expect(await redisProposals.decide('u1', added.value.id, 'declined')).toMatchObject({
+      ok: false,
+      error: 'unavailable',
+    });
   });
 });
