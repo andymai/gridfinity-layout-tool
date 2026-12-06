@@ -32,6 +32,18 @@ export function toolCallIn(body: unknown, knownTools: ReadonlySet<string>): Tool
   return { tool: typeof name === 'string' && knownTools.has(name) ? name : 'unknown' };
 }
 
+/**
+ * How many calls a request counts as against the daily cap. A design_bins call
+ * does the work of one design_bin call for each design.
+ */
+export function callWeight(body: unknown, most: number): number {
+  const message = record(body);
+  const params = record(message?.params);
+  if (message?.method !== 'tools/call' || params?.name !== 'design_bins') return 1;
+  const designs = record(params.arguments)?.designs;
+  return Array.isArray(designs) ? Math.min(Math.max(designs.length, 1), most) : 1;
+}
+
 /** How a tool call ended, from the JSON-RPC response that went out. */
 export function outcomeOf(response: unknown): ToolCallOutcome {
   const message = record(response);

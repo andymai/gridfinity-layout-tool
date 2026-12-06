@@ -30,7 +30,10 @@ vi.mock('./lib/rateLimit.js', () => ({
   getRedis: () => ({
     multi: () => {
       const chain = {
-        incr: () => chain,
+        incrby: (_key: string, uses: number) => {
+          mocks.count += uses - 1;
+          return chain;
+        },
         expire: () => chain,
         exec: () =>
           mocks.redisFails
@@ -110,6 +113,7 @@ describe('the MCP server', () => {
       'bin_size_for',
       'check_layout',
       'design_bin',
+      'design_bins',
       'docs_read',
       'docs_search',
       'drawer_fit',
@@ -221,13 +225,23 @@ describe('the MCP server', () => {
     expect(body.result).toMatchObject({ ttlMs: 3_600_000, cacheScope: 'public' });
   });
 
+  it('counts a design_bins call once for each design against the daily cap', async () => {
+    const client = await connect();
+    const before = mocks.count;
+    await client.callTool({
+      name: 'design_bins',
+      arguments: { designs: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] },
+    });
+    expect(mocks.count - before).toBe(3);
+  });
+
   // Hosted clients move to a new revision on their own schedule.
   it('serves a 2025-era client that opens with initialize', async () => {
     const client = await connectLegacy();
     expect(client.getServerVersion()?.name).toBe('gridfinity-layout-tool');
     expect(client.getInstructions()).toContain('plan_layout');
     const { tools } = await client.listTools();
-    expect(tools).toHaveLength(11);
+    expect(tools).toHaveLength(12);
     const fit = await client.callTool({
       name: 'drawer_fit',
       arguments: { widthMm: 300, depthMm: 200 },

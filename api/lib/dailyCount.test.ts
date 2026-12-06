@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ getRedis: vi.fn(), exec: vi.fn() }));
+const mocks = vi.hoisted(() => ({ getRedis: vi.fn(), exec: vi.fn(), incrby: vi.fn() }));
 
 vi.mock('./rateLimit.js', () => ({ getRedis: mocks.getRedis }));
 
 import { capFromEnv, countToday } from './dailyCount.js';
 
 function redisReplying() {
-  const chain = { incr: () => chain, expire: () => chain, exec: mocks.exec };
+  const chain = { incrby: mocks.incrby, expire: () => chain, exec: mocks.exec };
+  mocks.incrby.mockReturnValue(chain);
   return { multi: () => chain };
 }
 
@@ -21,6 +22,13 @@ describe('countToday', () => {
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('counts the uses that it gets, and one when it gets none', async () => {
+    mocks.exec.mockResolvedValue([[null, 9]]);
+    await countToday(key, 'Test');
+    await countToday(key, 'Test', 8);
+    expect(mocks.incrby.mock.calls.map((call) => call[1])).toEqual([1, 8]);
+  });
 
   it("returns the day's count", async () => {
     mocks.exec.mockResolvedValue([

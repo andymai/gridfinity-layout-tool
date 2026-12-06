@@ -9,11 +9,15 @@ export function capFromEnv(value: string | undefined, fallback: number): number 
 }
 
 /**
- * Counts one use against today's counter and returns the day's count. Without
+ * Counts the uses (one when not given) against today's counter and returns the day's count. Without
  * Redis, or when Redis or its INCR fails, production counts as over any cap:
  * these caps bound what a public endpoint costs.
  */
-export async function countToday(keyFor: (day: string) => string, label: string): Promise<number> {
+export async function countToday(
+  keyFor: (day: string) => string,
+  label: string,
+  uses = 1
+): Promise<number> {
   const closed = process.env.VERCEL_ENV === 'production' ? Number.POSITIVE_INFINITY : 1;
   const redis = getRedis();
   if (!redis) return closed;
@@ -21,7 +25,7 @@ export async function countToday(keyFor: (day: string) => string, label: string)
   try {
     const results = await redis
       .multi()
-      .incr(key)
+      .incrby(key, uses)
       .expire(key, DAY_SECONDS * 2)
       .exec();
     // ioredis reports a failed command inside MULTI as [error], with no value.

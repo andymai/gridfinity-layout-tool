@@ -2,9 +2,16 @@ import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { appOrigin } from './lib/docsAsk/origin.js';
 import { logger } from './lib/logger.js';
+import { DESIGN_BINS_MAX } from './lib/agent/index.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './lib/mcp/server.js';
 import { attachSkills } from './lib/mcp/skills.js';
-import { clientOf, outcomeOf, protocolVersion, toolCallIn } from './lib/mcp/telemetry.js';
+import {
+  callWeight,
+  clientOf,
+  outcomeOf,
+  protocolVersion,
+  toolCallIn,
+} from './lib/mcp/telemetry.js';
 import { capFromEnv, countToday } from './lib/dailyCount.js';
 import { checkRateLimit, getClientIP } from './lib/rateLimit.js';
 import { mcpCallsKey } from './lib/redisKeys.js';
@@ -88,12 +95,12 @@ async function handler(req: VercelRequest, res: VercelResponse) {
         'Retry-After': String(limit.retryAfterSeconds ?? 60),
       });
     }
-    const count = await countToday(mcpCallsKey, 'MCP');
+    const body: unknown = req.body;
+    const message = single(body);
+    const count = await countToday(mcpCallsKey, 'MCP', callWeight(message, DESIGN_BINS_MAX));
     if (count > capFromEnv(process.env.MCP_DAILY_CALL_CAP, DEFAULT_DAILY_CAP)) {
       return refuse(res, 429, 'The server reached its calls for today. Try again tomorrow.');
     }
-    const body: unknown = req.body;
-    const message = single(body);
     const call = count <= EVENT_CEILING ? toolCallIn(message, MCP_TOOL_NAMES) : null;
     const start = performance.now();
     const response = await mcp.fetch(webRequest(req), { parsedBody: body });

@@ -380,6 +380,31 @@ describe('createMcpServer', () => {
     );
   });
 
+  it('designs several bins, with a drawing and a link for each one that it made', async () => {
+    const client = await connect();
+    const made = await client.callTool({
+      name: 'design_bins',
+      arguments: {
+        designs: [
+          { name: 'Screws', set: [{ path: 'width', value: 3 }] },
+          { name: 'Broken', set: [{ path: 'width', value: 999 }] },
+          { name: 'Tall', set: [{ path: 'height', value: 6 }] },
+        ],
+      },
+    });
+    const data = made.structuredContent as {
+      results: { design: { link: string } | null; refusal: string | null }[];
+    };
+    expect(data.results.map((result) => result.design === null)).toEqual([false, true, false]);
+    expect(data.results[1].refusal).toBeTruthy();
+    const parts = made.content as { type: string; uri?: string }[];
+    expect(parts.filter((part) => part.type === 'image')).toHaveLength(2);
+    expect(parts.filter((part) => part.type === 'resource_link').map((part) => part.uri)).toEqual([
+      data.results[0].design?.link,
+      data.results[2].design?.link,
+    ]);
+  });
+
   it('checks a layout file, and gives its picture and a link to it', async () => {
     const client = await connect();
     const layout = {
