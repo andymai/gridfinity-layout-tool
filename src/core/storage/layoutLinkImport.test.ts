@@ -1,15 +1,66 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { encodeLayoutLink } from '@/shared/plan/layoutLink';
-import { createTestLayout, expectOk } from '@/test/testUtils';
+import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { designId } from '@/core/types';
+import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
+import { registerDesignStorePort, resetDesignStorePort } from './designStorePort';
+import type { DesignStorePort } from './designStorePort';
 import { importLayoutLink } from './layoutLinkImport';
 import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
 
 const layout = createTestLayout({ name: 'Bit drawer' });
 const link = expectOk(encodeLayoutLink(layout));
 
+const saveDesign = vi.fn();
+const port: DesignStorePort = {
+  loadDesign: vi.fn(),
+  saveDesign,
+  upsertRegistryEntry: vi.fn(),
+  registryEdgeFields: async () => ({}),
+  registryPlacementFields: async () => ({}),
+  prepareBinParams: prepareBinParamsAsIs,
+  listDesignSummaries: listNoDesignSummaries,
+};
+
 describe('importLayoutLink', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    resetDesignStorePort();
+    saveDesign.mockReset();
+  });
+
+  it('saves the designs of the file and points their bins at the saved copies', async () => {
+    registerDesignStorePort(port);
+    saveDesign.mockImplementation(async (design: { id: string; name: string }) => ({
+      ok: true,
+      value: { ...design, params: DEFAULT_BIN_PARAMS, updatedAt: '2024-01-01T00:00:00.000Z' },
+    }));
+    const withDesign = {
+      ...layout,
+      bins: [createTestBin({ layerId: layout.layers[0].id, linkedDesignId: designId('pens') })],
+      linkedDesigns: [
+        { id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS },
+        { id: 7, name: 'No id' },
+      ],
+    };
+    const encoded = expectOk(encodeLayoutLink(withDesign));
+    const first = await importLayoutLink(encoded);
+    const second = await importLayoutLink(encoded);
+    expect(saveDesign).toHaveBeenCalledTimes(2);
+    const savedId = (saveDesign.mock.calls[0][0] as { id: string }).id;
+    expect(savedId).toMatch(/^design_shared_/);
+    expect(first.layout?.bins[0].linkedDesignId).toBe(savedId);
+    expect(second.layout?.bins[0].linkedDesignId).toBe(savedId);
+  });
+
+  it('opens the layout when the designs cannot be saved', async () => {
+    registerDesignStorePort(port);
+    saveDesign.mockRejectedValue(new Error('no storage'));
+    const encoded = expectOk(
+      encodeLayoutLink({ ...layout, linkedDesigns: [{ id: 'pens', name: 'Pen tray', params: {} }] })
+    );
+    expect((await importLayoutLink(encoded)).layout?.name).toBe('Bit drawer');
   });
 
   it('imports the layout file of the link, with fresh ids', async () => {

@@ -115,7 +115,6 @@ export function getPlanLinkFromURL(): string | null {
 
 const LAYOUT_HASH = '#layout=';
 
-/** The encoded layout file in a `#layout=` link, which `layoutLinkImport` opens. */
 export function getLayoutLinkFromURL(): string | null {
   if (typeof window === 'undefined') return null;
   const { hash } = window.location;

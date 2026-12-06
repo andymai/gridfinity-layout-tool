@@ -3,7 +3,6 @@ import { err, isOk, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { MAX_INFLATED_BYTES, canInflate, fromBase64Url, inflateRaw, toBase64Url } from './planLink';
 
-/** The newest link version that this app reads. */
 export const LAYOUT_LINK_VERSION = 1;
 export const LAYOUT_LINK_MAX_CHARS = 8192;
 export const LAYOUT_HASH_PREFIX = '#layout=';
@@ -37,7 +36,6 @@ export function layoutLinkUrl(origin: string, layout: object): Result<string, La
   return isOk(encoded) ? ok(`${origin}/${LAYOUT_HASH_PREFIX}${encoded.value}`) : encoded;
 }
 
-/** The layout file JSON in a link. The file import validates what it holds. */
 export async function decodeLayoutLink(value: string): Promise<Result<string, LayoutLinkError>> {
   if (value.length > LAYOUT_LINK_MAX_CHARS) return err({ kind: 'malformed' });
   const match = /^v(\d+)\.([A-Za-z0-9_-]+)$/.exec(value);
