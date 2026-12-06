@@ -205,6 +205,9 @@ function refinePlan(plan: RefinedPlan, ctx: z.RefinementCtx): void {
   }
 }
 
+/** The parts of a plan that the planner of several drawers shares. */
+export const planParts = { bin: planBin, ...planFields, ...bedField, shortName };
+
 /** A plan as the docs door and MCP take it: its bins name no design. */
 export const publicPlanInput = z
   .object({ ...planFields, bins: binsOf(planBin) })

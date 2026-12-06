@@ -10,6 +10,8 @@ import {
   designBinInput,
   drawerFitData,
   drawerFitInput,
+  planDrawersData,
+  planDrawersInput,
   planLayoutData,
   planMapSvg,
   printEstimateData,
@@ -20,6 +22,7 @@ import {
   runCheckLayout,
   runDesignBin,
   runDrawerFit,
+  runPlanDrawers,
   runPlanLayout,
   runPrintEstimate,
   runSplitPlan,
@@ -38,6 +41,7 @@ import { registerPrompts } from './prompts.js';
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'drawer_fit',
   'plan_layout',
+  'plan_drawers',
   'check_layout',
   'split_plan',
   'baseplate_setup',
@@ -157,6 +161,46 @@ export function createMcpServer(
     }
   );
   registerPlanApp(server);
+
+  server.registerTool(
+    'plan_drawers',
+    {
+      title: 'Plan several drawers',
+      description:
+        "Plan a cabinet or a tool trolley: share bins between up to 8 drawers, then plan each drawer with the Layout Tool's placement code. Give the drawers, the top one first, each with its measured size or grid and its height, and one list of bins in grid units of 42 mm and height units of 7 mm. A bin goes only to a drawer that is high enough and whose floor takes it. A bin that names a drawer goes there. A category goes whole into the first drawer with the floor area for it, and the categories with more everyday than occasional bins go first, so they end in the top drawers. A category that no drawer holds whole goes bin by bin, the largest first. When a drawer cannot place a bin, the tool tries the other drawers. Each bin goes on the bottom layer. Returns the bins of each drawer with their places, the bins that found no place or no drawer with the reason, each category that is in more than one drawer, a picture of each drawer that has a bin, and one link for each drawer that opens its plan in the app. The tool does not check a bin size against the things that the bin holds.",
+      inputSchema: planDrawersInput,
+      outputSchema: planDrawersData,
+      annotations: { ...COMPUTE, title: 'Plan several drawers' },
+    },
+    async (input) => {
+      const run = runPlanDrawers(input, context);
+      if (run.isError || run.data === undefined) return refusal(run);
+      const pictures = await Promise.all(
+        run.maps.map(async ({ map }) => {
+          const drawn = planMapSvg(map);
+          return svgPng(drawn.svg, drawn.width);
+        })
+      );
+      return {
+        content: [
+          text(run.content),
+          ...pictures.flatMap((picture) =>
+            picture === null
+              ? []
+              : [{ type: 'image' as const, data: picture, mimeType: 'image/png' }]
+          ),
+          ...run.data.drawers.map((drawer) => ({
+            type: 'resource_link' as const,
+            uri: drawer.link,
+            name: drawer.title,
+            title: `Open “${drawer.title}” in the Gridfinity Layout Tool`,
+            mimeType: 'text/html',
+          })),
+        ],
+        structuredContent: run.data,
+      };
+    }
+  );
 
   server.registerTool(
     'check_layout',
