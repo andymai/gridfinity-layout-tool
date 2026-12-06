@@ -2,7 +2,7 @@ import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { StoredDesign, StoredLayout } from '../agent/index.js';
 import { getJson } from '../blobStore.js';
 import { getRedis } from '../rateLimit.js';
-import { isValidShareId } from '../shared.js';
+import { isValidDesignId, isValidShareId } from '../shared.js';
 import { getEntry, getIndex } from '../userIndex.js';
 
 export interface McpAccount {
@@ -33,6 +33,10 @@ export const LISTED_DESIGNS_MAX = 25;
 const BLOB_READS_AT_ONCE = 5;
 
 type Kind = 'layouts' | 'designs';
+const VALID_ID: Record<Kind, (id: string) => boolean> = {
+  layouts: isValidShareId,
+  designs: isValidDesignId,
+};
 type Make<T> = (id: string, modifiedAt: number, envelope: Record<string, unknown>) => T;
 
 async function stored<T>(
@@ -50,7 +54,7 @@ async function newest<T>(kind: Kind, userId: string, most: number, make: Make<T>
   const redis = getRedis();
   if (redis === null) return null;
   const live = Object.entries(await getIndex(redis, userId, kind))
-    .filter(([id, entry]) => entry.deletedAt === undefined && isValidShareId(id))
+    .filter(([id, entry]) => entry.deletedAt === undefined && VALID_ID[kind](id))
     .sort(([, a], [, b]) => b.modifiedAt - a.modifiedAt);
   const first = live.slice(0, most);
   const read: T[] = [];
@@ -68,7 +72,7 @@ async function newest<T>(kind: Kind, userId: string, most: number, make: Make<T>
 async function one<T>(kind: Kind, userId: string, id: string, make: Make<T>): One<T> {
   const redis = getRedis();
   if (redis === null) return 'unavailable';
-  if (!isValidShareId(id)) return null;
+  if (!VALID_ID[kind](id)) return null;
   const entry = await getEntry(redis, userId, kind, id);
   if (entry === null || entry.deletedAt !== undefined) return null;
   return stored(kind, userId, id, entry.modifiedAt, make);

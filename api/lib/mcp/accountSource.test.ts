@@ -116,6 +116,19 @@ describe('syncSource', () => {
     expect(mocks.paths.every((one) => one.startsWith('users/u1/designs/'))).toBe(true);
   });
 
+  it('takes the id that the app gives a new design, for designs only', async () => {
+    const own = 'design_1730000000000_abc123';
+    mocks.designIndex[own] = { modifiedAt: 5, sizeBytes: 1 };
+    mocks.index[own] = { modifiedAt: 5, sizeBytes: 1 };
+    mocks.blobs[`users/u1/designs/${own}.json`] = { design: { name: 'D' } };
+    mocks.blobs[`users/u1/layouts/${own}.json`] = { layout: {} };
+    expect((await syncSource.designs('u1', 8))?.stored.map((one) => one.id)).toEqual([own]);
+    expect(await syncSource.design('u1', own)).toMatchObject({ id: own });
+    expect(await syncSource.design('u1', 'design_../../x_abc123')).toBeNull();
+    expect((await syncSource.layouts('u1', 8))?.total).toBe(0);
+    expect(await syncSource.layout('u1', own)).toBeNull();
+  });
+
   it('says so when Redis is not there', async () => {
     mocks.redis = false;
     expect(await syncSource.layouts('u1', 8)).toBeNull();
