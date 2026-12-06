@@ -729,6 +729,84 @@ describe('runDesignBin with pockets', () => {
     expect(output.content).toMatch(reason);
   });
 
+  it('cuts a pocket from an outline of points and from SVG path data', async () => {
+    const outline = [
+      [0, 0],
+      [40, 0],
+      [40, 12],
+      [14, 12],
+      [14, 30],
+      [0, 30],
+    ];
+    const ring = 'M0 0 H30 V30 H0 Z M10 10 V20 H20 V10 Z';
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: { shape: 'path', x: 10, y: 10, points: outline, label: 'Square' },
+          },
+          { path: 'new.2', value: { shape: 'path', x: 70, y: 20, d: ring } },
+        ],
+      },
+      context
+    );
+    expect(output.isError).toBe(false);
+    expect(designBinData.strict().safeParse(output.data).success).toBe(true);
+    expect(
+      output.data?.floor?.pockets.map(({ id, shape, x, y, width, depth }) => ({
+        id,
+        shape,
+        x,
+        y,
+        width,
+        depth,
+      }))
+    ).toEqual([
+      { id: 'pocket-1', shape: 'path', x: 10, y: 10, width: 40, depth: 30 },
+      { id: 'pocket-2', shape: 'path', x: 70, y: 20, width: 30, depth: 30 },
+    ]);
+    const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
+      path?: unknown[];
+      holes?: unknown[][];
+    }[];
+    expect(stored[0].path).toHaveLength(6);
+    expect(stored[1].holes).toHaveLength(1);
+    expect(output.data?.findings.filter((f) => f.severity === 'problem')).toEqual([]);
+
+    const moved = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: output.data?.link,
+        pockets: [{ path: 'pocket-1.x', value: 20 }],
+      },
+      context
+    );
+    expect(moved.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', x: 20, width: 40 });
+  });
+
+  it('refuses an outline that crosses itself, with its path', async () => {
+    const bow = [
+      [0, 0],
+      [30, 0],
+      [0, 30],
+      [30, 30],
+    ];
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: room,
+        pockets: [{ path: 'new.1', value: { shape: 'path', x: 5, y: 5, points: bow } }],
+      },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(/^pockets new\.1: A ring of the outline crosses itself/);
+  });
+
   it('refuses pockets in a bin whose style the call sets to one that is not solid', async () => {
     const output = await runDesignBin(
       { name: 'Insert', set: [...room, { path: 'style', value: 'standard' }], pockets: two },

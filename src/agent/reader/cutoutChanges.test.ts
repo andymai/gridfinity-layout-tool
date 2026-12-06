@@ -34,6 +34,16 @@ const rules: CutoutRules = {
     ...params,
     cutouts: [...list(params), { ...pocket, id, zIndex: list(params).length }],
   }),
+  // An editor that cuts an outline of points, and no SVG path data.
+  addPath: (params, pocket, id) =>
+    pocket.points === undefined
+      ? { reason: 'No outline.' }
+      : {
+          params: {
+            ...params,
+            cutouts: [...list(params), { id, shape: 'path', x: pocket.x, y: pocket.y }],
+          },
+        },
   update: (params, id, patch) => ({
     ...params,
     cutouts: list(params).map((p) => (p.id === id ? { ...p, ...patch } : p)),
@@ -152,6 +162,25 @@ describe('prepareCutoutChanges', () => {
     ]);
     expect(Object.keys(done.patch)).toEqual(['cutouts']);
     expect(list(done.params).map((p) => p.id)).toEqual(['p1', 'k1', 'off', 't1', 'n1']);
+  });
+
+  it('adds a pocket with its own outline, and refuses one that the editor does not cut', () => {
+    const square = [
+      [0, 0],
+      [9, 0],
+      [9, 9],
+      [0, 9],
+    ];
+    const drawn = run([{ path: 'new.1', value: { shape: 'path', x: 3, y: 4, points: square } }]);
+    if (drawn.kind !== 'preview') throw new Error(JSON.stringify(drawn));
+    expect(drawn.rows.map((r) => [r.kind, r.after?.shape])).toEqual([['add', 'path']]);
+
+    expect(run([{ path: 'new.1', value: { shape: 'path', x: 3, y: 4, d: 'M0 0' } }])).toMatchObject(
+      { kind: 'refused', data: { path: 'new.1', reason: 'No outline.' } }
+    );
+    expect(
+      run([{ path: 'new.1', value: { shape: 'path', x: 3, y: 4, points: square, width: 9 } }])
+    ).toMatchObject({ kind: 'refused', data: { path: 'new.1' } });
   });
 
   it('refuses a pocket that is not there, a field it does not take, and a second new.<n> of one number', () => {
