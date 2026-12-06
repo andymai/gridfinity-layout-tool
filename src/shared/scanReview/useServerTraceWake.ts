@@ -22,5 +22,6 @@ export function useServerTraceUpload(): boolean {
   useEffect(() => {
     if (allowed) void checkServerTraceDoor();
   }, [allowed]);
-  return allowed && door === true;
+  // Until the door answers, a promise that the photo stays could be false, so the line says it goes.
+  return allowed && door !== false;
 }
