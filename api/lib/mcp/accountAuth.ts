@@ -15,7 +15,6 @@ export function challenge(origin: string, error?: 'invalid_token'): string {
   return `Bearer resource_metadata="${metadata}"${error ? `, error="${error}"` : ''}`;
 }
 
-/** The account behind the request's token. Sends the refusal and returns null without one. */
 export async function authorizeAccount(
   req: VercelRequest,
   res: VercelResponse
