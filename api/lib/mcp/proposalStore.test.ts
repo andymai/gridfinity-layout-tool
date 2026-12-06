@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   redis: true,
+  readFails: false,
   allowed: true,
   hashes: new Map<string, Map<string, string>>(),
   profiles: new Set<string>(),
@@ -14,12 +15,22 @@ vi.mock('../rateLimit.js', () => ({
     mocks.redis
       ? {
           hgetall: (key: string) =>
-            Promise.resolve(Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())),
+            mocks.readFails
+              ? Promise.reject(new Error('redis down'))
+              : Promise.resolve(
+                  Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())
+                ),
           hdel: (key: string, ...fields: string[]) => {
             for (const field of fields) mocks.hashes.get(key)?.delete(field);
             return Promise.resolve(fields.length);
           },
           defineCommand: () => undefined,
+          proposalDecide: (key: string, id: string, pendingEnd: string, decidedEnd: string) => {
+            const record = mocks.hashes.get(key)?.get(id);
+            if (record === undefined || !record.endsWith(pendingEnd)) return Promise.resolve(0);
+            mocks.hashes.get(key)?.set(id, record.slice(0, -pendingEnd.length) + decidedEnd);
+            return Promise.resolve(1);
+          },
           // The script in JS. The integration test runs the script itself.
           proposalAdd: (
             key: string,
@@ -53,7 +64,7 @@ vi.mock('../rateLimit.js', () => ({
 }));
 
 import { PROPOSAL_LIMITS, describeProposal } from '../agent/index.js';
-import { PROPOSAL_BYTES_MAX, redisProposals } from './proposalStore.js';
+import { DECIDED_KEPT, PROPOSAL_BYTES_MAX, redisProposals } from './proposalStore.js';
 import type { ProposalDraft } from './proposalStore.js';
 
 type LayoutDraft = Extract<ProposalDraft, { kind: 'layout' }>;
@@ -76,6 +87,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(Date.UTC(2026, 11, 1));
   mocks.redis = true;
+  mocks.readFails = false;
   mocks.allowed = true;
   mocks.hashes.clear();
   mocks.profiles = new Set(['users:u1:profile', 'users:u2:profile']);
@@ -192,5 +204,68 @@ describe('redisProposals', () => {
       { kind: 'design', targetId: 'design_1_abc123', summary: 'Make it wider', changes: 1 },
       { kind: 'layout', targetId: 'aaaaaaaaaaaa', summary: 'Layout', changes: 1 },
     ]);
+  });
+
+  it('records what the maker did with a pending proposal, one time', async () => {
+    const added = await redisProposals.add('u1', {
+      kind: 'design',
+      name: 'Screw bin',
+      designId: 'design_1_abc123',
+      summary: 'Ends with ,"status":"pending"}',
+      set: [{ path: 'width', value: 3 }],
+      pockets: [],
+    });
+    if (!added.ok) throw new Error(added.error.message);
+    vi.advanceTimersByTime(5000);
+    expect(await redisProposals.decide('u2', added.value.id, 'applied')).toMatchObject({
+      ok: false,
+      error: 'notPending',
+    });
+    expect((await redisProposals.decide('u1', added.value.id, 'applied')).ok).toBe(true);
+    expect(await redisProposals.list('u1')).toEqual([
+      { ...added.value, status: 'applied', decidedAt: added.value.createdAt + 5000 },
+    ]);
+    expect(await redisProposals.decide('u1', added.value.id, 'declined')).toMatchObject({
+      ok: false,
+      error: 'notPending',
+    });
+    expect((await redisProposals.list('u1'))?.[0].status).toBe('applied');
+    mocks.redis = false;
+    expect(await redisProposals.decide('u1', added.value.id, 'declined')).toMatchObject({
+      ok: false,
+      error: 'unavailable',
+    });
+  });
+
+  it('keeps the newest decided proposals only, with each pending one', async () => {
+    const over = 3;
+    const ids: string[] = [];
+    for (let at = 0; at < DECIDED_KEPT + over; at++) {
+      const added = await redisProposals.add('u1', draft(`Set ${at}`));
+      if (!added.ok) throw new Error(added.error.message);
+      ids.push(added.value.id);
+      vi.advanceTimersByTime(1000);
+      if (at > 0)
+        expect((await redisProposals.decide('u1', added.value.id, 'declined')).ok).toBe(true);
+    }
+    const hash = mocks.hashes.get('users:u1:proposals');
+    expect(hash?.size).toBe(DECIDED_KEPT + 1);
+    const listed = (await redisProposals.list('u1')) ?? [];
+    expect(listed).toHaveLength(DECIDED_KEPT + 1);
+    expect(listed.length).toBeLessThanOrEqual(200 - PROPOSAL_LIMITS.PENDING_MAX);
+    // The oldest is pending, so it stays. The oldest decided ones go.
+    expect(listed.at(-1)).toMatchObject({ id: ids[0], status: 'pending' });
+    expect(hash?.has(ids[1])).toBe(false);
+    expect(hash?.has(ids[over - 1])).toBe(false);
+    expect(hash?.has(ids[over])).toBe(true);
+  });
+
+  it('answers that the decision is saved when the trim after it fails', async () => {
+    const added = await redisProposals.add('u1', draft());
+    if (!added.ok) throw new Error(added.error.message);
+    mocks.readFails = true;
+    expect((await redisProposals.decide('u1', added.value.id, 'applied')).ok).toBe(true);
+    mocks.readFails = false;
+    expect((await redisProposals.list('u1'))?.[0].status).toBe('applied');
   });
 });

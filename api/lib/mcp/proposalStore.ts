@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { PROPOSAL_LIMITS, err, ok, storedProposal } from '../agent/index.js';
 import type { Result, StoredProposal } from '../agent/index.js';
+import { logger } from '../logger.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { userProfileKey, userProposalsKey } from '../redisKeys.js';
 import type { SaveError } from './accountStore.js';
@@ -13,10 +14,18 @@ export interface ProposalStore {
   add(userId: string, draft: ProposalDraft): Promise<Result<StoredProposal, SaveError>>;
   /** Newest first. Null when the store cannot answer. */
   list(userId: string): Promise<StoredProposal[] | null>;
+  /** Records what the maker did with a pending proposal. A decided proposal stays as it is. */
+  decide(
+    userId: string,
+    id: string,
+    status: 'applied' | 'declined'
+  ): Promise<Result<null, 'unavailable' | 'notPending'>>;
 }
 
 const KEPT_MS = PROPOSAL_LIMITS.KEPT_DAYS * 24 * 60 * 60 * 1000;
 export const PROPOSAL_BYTES_MAX = 64_000;
+// With the pending limit, this keeps a list under the most that list_proposals gives.
+export const DECIDED_KEPT = 100;
 
 function parsed(json: string): StoredProposal | null {
   try {
@@ -50,7 +59,23 @@ redis.call('EXPIRE', KEYS[1], ARGV[3])
 return 1
 `;
 
+// The script changes the end of the record as text. A decode and an encode in Lua
+// turn an empty list into an object, which the record schema then refuses.
+const PENDING_END = ',"status":"pending"}';
+const DECIDE_LUA = `
+local record = redis.call('HGET', KEYS[1], ARGV[1])
+if not record or string.sub(record, -#ARGV[2]) ~= ARGV[2] then return 0 end
+redis.call('HSET', KEYS[1], ARGV[1], string.sub(record, 1, -#ARGV[2] - 1) .. ARGV[3])
+return 1
+`;
+
 interface ProposalCommands extends Redis {
+  proposalDecide(
+    proposalsKey: string,
+    id: string,
+    pendingEnd: string,
+    decidedEnd: string
+  ): Promise<number>;
   proposalAdd(
     proposalsKey: string,
     profileKey: string,
@@ -66,6 +91,7 @@ function commands(redis: Redis): ProposalCommands {
   const client = redis as ProposalCommands;
   if (typeof client.proposalAdd !== 'function') {
     client.defineCommand('proposalAdd', { numberOfKeys: 2, lua: ADD_LUA });
+    client.defineCommand('proposalDecide', { numberOfKeys: 1, lua: DECIDE_LUA });
   }
   return client;
 }
@@ -79,8 +105,15 @@ async function kept(redis: Redis, userId: string, now: number): Promise<StoredPr
     if (proposal === null || now - proposal.createdAt > KEPT_MS) dead.push(id);
     else live.push(proposal);
   }
+  live.sort((a, b) => b.createdAt - a.createdAt);
+  let decided = 0;
+  const shown = live.filter((proposal) => {
+    if (proposal.status === 'pending' || decided++ < DECIDED_KEPT) return true;
+    dead.push(proposal.id);
+    return false;
+  });
   if (dead.length > 0) await redis.hdel(key, ...dead);
-  return live.sort((a, b) => b.createdAt - a.createdAt);
+  return shown;
 }
 
 export const redisProposals: ProposalStore = {
@@ -104,6 +137,7 @@ export const redisProposals: ProposalStore = {
       status: 'pending',
     };
     const json = JSON.stringify(proposal);
+    if (!json.endsWith(PENDING_END)) throw new Error('proposal record: status must be last');
     if (Buffer.byteLength(json, 'utf8') > PROPOSAL_BYTES_MAX) {
       return err({ reason: 'invalid', message: 'The changes are too large for one proposal.' });
     }
@@ -126,6 +160,27 @@ export const redisProposals: ProposalStore = {
       });
     }
     return ok(proposal);
+  },
+
+  async decide(userId, id, status) {
+    const redis = getRedis();
+    if (redis === null) return err('unavailable');
+    const decided = await commands(redis).proposalDecide(
+      userProposalsKey(userId),
+      id,
+      PENDING_END,
+      `,"status":${JSON.stringify(status)},"decidedAt":${Date.now()}}`
+    );
+    if (decided !== 1) return err('notPending');
+    // The decision is saved, so a failure of the trim does not become the answer.
+    try {
+      await kept(redis, userId, Date.now());
+    } catch (error) {
+      logger.warn('proposal history trim failed', {
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+    return ok(null);
   },
 
   async list(userId) {
