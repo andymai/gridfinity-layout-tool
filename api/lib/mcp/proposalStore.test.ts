@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   redis: true,
   allowed: true,
   hashes: new Map<string, Map<string, string>>(),
+  profiles: new Set<string>(),
   expires: [] as [string, number][],
   limited: [] as string[],
 }));
@@ -14,18 +15,33 @@ vi.mock('../rateLimit.js', () => ({
       ? {
           hgetall: (key: string) =>
             Promise.resolve(Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())),
-          hset: (key: string, field: string, value: string) => {
-            const hash = mocks.hashes.get(key) ?? new Map<string, string>();
-            hash.set(field, value);
-            mocks.hashes.set(key, hash);
-            return Promise.resolve(1);
-          },
           hdel: (key: string, ...fields: string[]) => {
             for (const field of fields) mocks.hashes.get(key)?.delete(field);
             return Promise.resolve(fields.length);
           },
-          expire: (key: string, seconds: number) => {
-            mocks.expires.push([key, seconds]);
+          defineCommand: () => undefined,
+          // The script in JS. The integration test runs the script itself.
+          proposalAdd: (
+            key: string,
+            profile: string,
+            id: string,
+            json: string,
+            ttl: number,
+            max: number,
+            oldest: number
+          ) => {
+            if (!mocks.profiles.has(profile)) return Promise.resolve(-1);
+            const hash = mocks.hashes.get(key) ?? new Map<string, string>();
+            let pending = 0;
+            for (const [field, value] of hash) {
+              const one = JSON.parse(value) as { createdAt?: number; status?: string };
+              if (typeof one.createdAt !== 'number' || one.createdAt < oldest) hash.delete(field);
+              else if (one.status === 'pending') pending++;
+            }
+            if (pending >= max) return Promise.resolve(0);
+            hash.set(id, json);
+            mocks.hashes.set(key, hash);
+            mocks.expires.push([key, ttl]);
             return Promise.resolve(1);
           },
         }
@@ -60,6 +76,7 @@ beforeEach(() => {
   mocks.redis = true;
   mocks.allowed = true;
   mocks.hashes.clear();
+  mocks.profiles = new Set(['users:u1:profile', 'users:u2:profile']);
   mocks.expires = [];
   mocks.limited = [];
 });
@@ -120,6 +137,7 @@ describe('redisProposals', () => {
 
   it.each([
     ['Redis is not there', { redis: false }, draft(), 'unavailable'],
+    ['the account is gone', { profiles: new Set<string>() }, draft(), 'unavailable'],
     ['the account is over its write limit', { allowed: false }, draft(), 'rate'],
     [
       'the record is too large',
