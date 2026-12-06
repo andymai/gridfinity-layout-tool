@@ -251,14 +251,33 @@ function isBoundedOutline(value: unknown): boolean {
   );
 }
 
+const isLabelList = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= CUTOUT_CHANGE_LIMITS.REPEAT_LABELS &&
+  value.every((name) => typeof name === 'string' && name.length <= CUTOUT_CHANGE_LIMITS.LABEL);
+
+/**
+ * A repeat, or a new pocket with one, within its own bounds: its labels are a
+ * longer list than other values hold.
+ */
+function isBoundedRepeat(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const { labels, repeat, ...rest } = value as Record<string, unknown>;
+  if (labels !== undefined)
+    return repeat === undefined && isLabelList(labels) && isBoundedJson(rest, 0);
+  return isBoundedJson(rest, 0) && isBoundedRepeat(repeat) && !('repeat' in (repeat as object));
+}
+
 export const cutoutChange = z
   .object({
     path: z.string().max(120).regex(CUTOUT_CHANGE_PATH),
     value: z
       .unknown()
       .refine(
-        (value) => value !== undefined && (isBoundedJson(value, 0) || isBoundedOutline(value)),
-        `A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key. A pocket of shape path takes ${CUTOUT_CHANGE_LIMITS.PATH_POINTS} points in a ring, ${CUTOUT_CHANGE_LIMITS.PATH_HOLES} rings in holes and ${CUTOUT_CHANGE_LIMITS.PATH_DATA} characters in d.`
+        (value) =>
+          value !== undefined &&
+          (isBoundedJson(value, 0) || isBoundedOutline(value) || isBoundedRepeat(value)),
+        `A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key. A pocket of shape path takes ${CUTOUT_CHANGE_LIMITS.PATH_POINTS} points in a ring, ${CUTOUT_CHANGE_LIMITS.PATH_HOLES} rings in holes and ${CUTOUT_CHANGE_LIMITS.PATH_DATA} characters in d. The labels of a repeat take ${CUTOUT_CHANGE_LIMITS.REPEAT_LABELS} names.`
       ),
   })
   .strict();
