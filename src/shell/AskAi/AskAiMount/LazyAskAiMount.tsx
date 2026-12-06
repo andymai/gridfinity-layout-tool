@@ -41,6 +41,17 @@ export function LazyAskAiMount(props: AskAiMountProps) {
   const [dismissed, setDismissed] = useState(false);
   const recovered = useCallback(() => setFailed(false), []);
 
+  // A failed mount that the reader closed gets a new try with each review.
+  useEffect(
+    () =>
+      useProposalReviewStore.subscribe((state, before) => {
+        if (state.review === null || state.review === before.review) return;
+        setFailed(false);
+        setDismissed(false);
+      }),
+    []
+  );
+
   // The mount loads the changes dialog lazily too: start both loads together.
   useEffect(() => {
     if (changesLink) void import('@/features/ask-ai/components/AskAiChangesLink').catch(() => {});

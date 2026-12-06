@@ -3,8 +3,6 @@ import { act, createEvent, fireEvent, render, screen, within } from '@testing-li
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { resetAllStores } from '@/test/testUtils';
-import type * as BaseplateRouting from '@/shared/hooks/useBaseplateRouting';
-import type * as DesignerRouting from '@/shared/hooks/useDesignerRouting';
 import type * as Loader from '../askAiPanelLoader';
 import { askAiPanel, reloadAskAiPanel } from '../askAiPanelLoader';
 import { useAskAiShell } from '../AskAiShell';
@@ -29,41 +27,6 @@ vi.mock('@/shared/pwa/staleRecovery', () => ({
 vi.mock('@/features/ask-ai/components/AskAiProposalReview', () => ({
   AskAiProposalReview: () => <div data-testid="proposal-review" />,
 }));
-const routing = vi.hoisted(() => ({ leaveDesigner: vi.fn(), leaveBaseplate: vi.fn() }));
-// The real routing runs, and the test counts each leave.
-vi.mock('@/shared/hooks/useDesignerRouting', async (importOriginal) => {
-  const real = await importOriginal<typeof DesignerRouting>();
-  return {
-    ...real,
-    useDesignerRouting: () => {
-      const routes = real.useDesignerRouting();
-      return {
-        ...routes,
-        navigateToPlanner: () => {
-          routing.leaveDesigner();
-          routes.navigateToPlanner();
-        },
-      };
-    },
-  };
-});
-vi.mock('@/shared/hooks/useBaseplateRouting', async (importOriginal) => {
-  const real = await importOriginal<typeof BaseplateRouting>();
-  return {
-    ...real,
-    useBaseplateRouting: () => {
-      const routes = real.useBaseplateRouting();
-      return {
-        ...routes,
-        navigateToPlanner: () => {
-          routing.leaveBaseplate();
-          routes.navigateToPlanner();
-        },
-      };
-    },
-  };
-});
-
 vi.mock('@/features/ask-ai/components/AskAiPanel', () => ({
   AskAiPanel: ({
     variant,
@@ -95,9 +58,12 @@ beforeEach(() => {
   vi.restoreAllMocks();
   useAskAiStore.setState({ available: true, open: false });
   useProposalReviewStore.setState({ review: null });
-  routing.leaveDesigner.mockReset();
-  routing.leaveBaseplate.mockReset();
 });
+
+const REVIEW = {
+  changeSet: { v: 1 as const, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+  onApplied: () => undefined,
+};
 
 describe('AskAiMount', () => {
   it('docks the panel at the right edge on a desktop, once it is open', async () => {
@@ -304,23 +270,27 @@ describe('AskAiMount', () => {
       })
     );
     expect(await screen.findByTestId('proposal-review')).toBeInTheDocument();
-    expect(routing.leaveDesigner).not.toHaveBeenCalled();
     act(() => useProposalReviewStore.getState().endReview());
     expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['designer', 'leaveDesigner'],
-    ['baseplate', 'leaveBaseplate'],
-  ] as const)('goes from the %s to the layout editor for a review', (mode, leave) => {
+  it.each(['designer', 'baseplate'] as const)('shows no review in the %s', (mode) => {
     render(<AskAiMount variant="desktop" mode={mode} />);
-    act(() =>
-      useProposalReviewStore.getState().startReview({
-        changeSet: { v: 1, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
-        onApplied: () => undefined,
-      })
-    );
-    expect(routing[leave]).toHaveBeenCalledTimes(1);
+    act(() => useProposalReviewStore.getState().startReview(REVIEW));
     expect(screen.queryByTestId('proposal-review')).not.toBeInTheDocument();
+  });
+
+  it('leaves the keys to the review while the tablet overlay is open', async () => {
+    const editor = vi.fn();
+    window.addEventListener('keydown', editor);
+    render(<AskAiMount variant="tablet" mode="layout" />);
+    act(() => useAskAiStore.getState().setOpen(true));
+    await screen.findByRole('dialog', { name: 'Ask AI' });
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(editor).not.toHaveBeenCalled();
+    act(() => useProposalReviewStore.getState().startReview(REVIEW));
+    fireEvent.keyDown(await screen.findByTestId('proposal-review'), { key: 'Enter' });
+    expect(editor).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', editor);
   });
 });

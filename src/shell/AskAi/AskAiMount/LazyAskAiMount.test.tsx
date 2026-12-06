@@ -122,6 +122,24 @@ describe('LazyAskAiMount', () => {
     }
   );
 
+  it('tries the mount again for a new review after the maker closed a failed one', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const review = () => ({
+      changeSet: { v: 1 as const, layoutId: 'desk', baseRev: '0', summary: 'Add a bin', ops: [] },
+      onApplied: () => undefined,
+    });
+    loads.mountThrows = true;
+    render(<LazyAskAiMount variant="phone" mode="layout" />);
+    act(() => useProposalReviewStore.getState().startReview(review()));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(useProposalReviewStore.getState().review).toBeNull();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    loads.mountThrows = false;
+    act(() => useProposalReviewStore.getState().startReview(review()));
+    expect(await screen.findByTestId('mount')).toBeInTheDocument();
+  });
+
   it('settles a failed #changes= link on Close, so a remount does not offer it again', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     link.value = 'encoded';
