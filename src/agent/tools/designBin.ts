@@ -7,6 +7,7 @@ import {
   binDesignPockets,
   binDesignSizeMm,
   changePockets,
+  pocketsOverLimit,
   checkBinDesign,
   prepareBinDesign,
   readDesignFile,
@@ -218,7 +219,8 @@ export async function runDesignBin(
     pocketRun = counts;
   }
   const listed = pockets.length > 0 || input.listPockets === true;
-  const read = listed ? binDesignPockets(settings, name) : null;
+  const tooMany = listed && pocketsOverLimit(settings);
+  const read = listed && !tooMany ? binDesignPockets(settings, name) : null;
   const floor =
     read === null
       ? undefined
@@ -279,7 +281,11 @@ export async function runDesignBin(
       : [
           `Pockets: ${pocketRun.added} added, ${pocketRun.changed} changed and ${pocketRun.removed} removed.${pocketRun.room ? ` The pockets now fit a smaller bin: to shrink the bin to it, call design_bin with this link as base and set ${JSON.stringify(pocketRun.room)}.` : ''}`,
         ]),
-    ...pocketLines(floor, listed),
+    ...(tooMany
+      ? [
+          `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool lists, so the result lists no pocket.`,
+        ]
+      : pocketLines(floor, listed)),
     checkOnly
       ? 'The call changed nothing: it checked the design of the base link.'
       : changes.length === 0

@@ -229,8 +229,7 @@ export function changePockets(
         'The design is not a solid bin after these settings, so its floor cuts no pockets. Set style to solid in the same set.',
     });
   }
-  // A link is input from anyone, and the editor's arrange checks grow with the square of the copies.
-  if (Math.max(pocketCopies(design), design.cutouts.length) > CHECK_LIMITS.POCKET_COPIES) {
+  if (pocketsOverLimit(settings)) {
     return err({
       path: null,
       reason: `The design has more than ${CHECK_LIMITS.POCKET_COPIES} pocket copies, the most that this tool changes pockets on. Change them in the bin designer.`,
@@ -267,6 +266,14 @@ export function changePockets(
     removed: count('remove'),
     ...(prepared.room ? { room: prepared.room } : {}),
   });
+}
+
+// A link is input from anyone. The arrange checks grow with the square of the copies, and the
+// list plans the cut of each one.
+/** Whether the design has more pocket copies than a tool changes or lists. */
+export function pocketsOverLimit(settings: Settings): boolean {
+  const design = settings as unknown as BinParams;
+  return Math.max(pocketCopies(design), design.cutouts.length) > CHECK_LIMITS.POCKET_COPIES;
 }
 
 /** The pockets on the floor, as the cutout editor lists them, or null for a bin that is not solid. */

@@ -738,7 +738,7 @@ describe('runDesignBin with pockets', () => {
     expect(output.content).toMatch(/^pockets: The design is not a solid bin after these settings/);
   });
 
-  it('changes no pocket of a design with more copies than the limit', async () => {
+  it('changes and lists no pocket of a design with more copies than the limit', async () => {
     const solid = await runDesignBin({ name: 'Insert', set: room, pockets: [two[0]] }, context);
     const base = await designIn(solid.data?.link ?? '');
     const repeat = { mode: 'grid', cols: 21, rows: 20, pitchX: 3, pitchY: 3 };
@@ -755,6 +755,14 @@ describe('runDesignBin with pockets', () => {
     );
     expect(output.isError).toBe(true);
     expect(output.content).toMatch(/^pockets: The design has more than 400 pocket copies/);
+
+    const read = await runDesignBin(
+      { name: 'Insert', set: [], base: link, listPockets: true },
+      context
+    );
+    expect(read.isError).toBe(false);
+    expect(read.data?.floor).toBeUndefined();
+    expect(read.content).toContain('so the result lists no pocket.');
   });
 
   it('gives the settings that make room when an arrange tool needs a larger bin', async () => {
