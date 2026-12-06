@@ -326,7 +326,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
   return (
     <div
-      className={`flex flex-col bg-surface text-content ${
+      // On a short screen the header, the server's band and the buttons leave the photo no room, so nothing stays pinned and the whole flow scrolls.
+      className={`flex flex-col bg-surface text-content [@media(max-height:560px)]:overflow-y-auto ${
         layout === 'page' ? 'h-[100dvh] min-h-[100dvh]' : 'h-full min-h-0'
       }`}
       style={layout === 'page' ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
@@ -341,7 +342,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         />
       </header>
 
-      <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain">
+      <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain [@media(max-height:560px)]:flex-none [@media(max-height:560px)]:overflow-visible">
         <div className="m-auto flex w-full flex-col items-center px-5 py-4">
           {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
