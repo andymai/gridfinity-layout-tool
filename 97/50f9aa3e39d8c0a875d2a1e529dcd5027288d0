@@ -1,0 +1,55 @@
+src/core/storage/index.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 99
+src/shared/plan/layoutLink.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 1-53
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.planLink.test.tsx
+  s_bc85724adbd064::t_05b5b7e187bf34 17
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.tsx
+  s_bc85724adbd064::t_05b5b7e187bf34 13,26,146-147,185-193
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.planSource.test.tsx
+  s_bc85724adbd064::t_05b5b7e187bf34 11
+src/core/storage/shareUrl.test.ts
+  s_bc85724adbd064::t_5bd499befa1345 3-8,23-39
+  s_bc85724adbd064::t_e2c3d6624b79e4 40
+src/core/storage/layoutLinkImport.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 1-27
+src/features/layout-library/hooks/useLayoutRouting.scenario.cloudShare.test.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 34
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.planLinkFallback.test.tsx
+  s_bc85724adbd064::t_05b5b7e187bf34 15
+src/shared/plan/layoutLink.test.ts
+  s_bc85724adbd064::t_152e8bb5611f57 30-35
+  s_bc85724adbd064::t_5bd499befa1345 1-29,36-56
+src/features/layout-library/hooks/useLayoutRouting.test.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 17
+src/features/layout-library/hooks/useLayoutRouting.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 8,94,96-101
+src/core/storage/shareUrl.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 3-4,116-124,190
+src/shared/analytics/posthog/linkHash.test.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 16-17
+src/core/storage/layoutLinkImport.test.ts
+  s_bc85724adbd064::t_5bd499befa1345 1-50
+src/shared/analytics/posthog/linkHash.ts
+  s_bc85724adbd064::t_05b5b7e187bf34 2,9-12
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.layoutLink.test.tsx
+  s_bc85724adbd064::t_5bd499befa1345 1-48
+src/features/cloud-share/components/SharedLayoutImporter/SharedLayoutImporter.test.tsx
+  s_bc85724adbd064::t_05b5b7e187bf34 12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9750f9aa3e39d8c0a875d2a1e529dcd5027288d0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
