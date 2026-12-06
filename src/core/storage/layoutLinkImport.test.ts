@@ -42,6 +42,7 @@ describe('importLayoutLink', () => {
       linkedDesigns: [
         { id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS },
         { id: 7, name: 'No id' },
+        { id: 'rack', name: 'Rack', kind: 'assembly', envelope: {}, structure: {} },
       ],
     };
     const encoded = expectOk(encodeLayoutLink(withDesign));
@@ -49,7 +50,7 @@ describe('importLayoutLink', () => {
     const second = await importLayoutLink(encoded);
     expect(saveDesign).toHaveBeenCalledTimes(2);
     const savedId = (saveDesign.mock.calls[0][0] as { id: string }).id;
-    expect(savedId).toMatch(/^design_shared_/);
+    expect(savedId).toMatch(/^design_link_[0-9a-f]{40}$/);
     expect(first.layout?.bins[0].linkedDesignId).toBe(savedId);
     expect(second.layout?.bins[0].linkedDesignId).toBe(savedId);
   });
