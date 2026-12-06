@@ -51,6 +51,8 @@ export interface VersionStore {
     draft: VersionDraft,
     envelope: unknown
   ): Promise<Result<KeptVersion, SaveError>>;
+  /** Removes a copy whose write did not happen. */
+  drop(userId: string, id: string): Promise<void>;
   /** Newest first. Null when the store cannot answer. */
   list(userId: string): Promise<KeptVersion[] | null>;
   read(userId: string, id: string): Promise<KeptCopy | null | 'unavailable'>;
@@ -108,6 +110,15 @@ function parsed(json: string): KeptVersion | null {
   }
 }
 
+// One transaction: the account deletion finds a copy only through its record.
+async function removed(redis: Redis, userId: string, ids: readonly string[]): Promise<void> {
+  await redis
+    .multi()
+    .del(...ids.map((id) => userVersionCopyKey(userId, id)))
+    .hdel(userVersionsKey(userId), ...ids)
+    .exec();
+}
+
 /** The versions inside the limits, newest first. The others go, each with its copy. */
 async function kept(redis: Redis, userId: string, now: number): Promise<KeptVersion[]> {
   const key = userVersionsKey(userId);
@@ -127,12 +138,7 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
     return false;
   });
   if (dead.length > 0) {
-    // One transaction: the account deletion finds a copy only through its record.
-    await redis
-      .multi()
-      .del(...dead.map((id) => userVersionCopyKey(userId, id)))
-      .hdel(key, ...dead)
-      .exec();
+    await removed(redis, userId, dead);
   }
   return shown;
 }
@@ -195,6 +201,11 @@ export const redisVersions: VersionStore = {
       });
     }
     return ok(version);
+  },
+
+  async drop(userId, id) {
+    const redis = getRedis();
+    if (redis !== null) await removed(redis, userId, [id]);
   },
 
   async list(userId) {

@@ -64,6 +64,15 @@ describe.skipIf(!REDIS_TEST_URL)('the version store (real Redis)', () => {
     }
   });
 
+  it('drops a copy and its record together', async () => {
+    const kept = await redisVersions.keep('u1', draft, envelope);
+    if (!kept.ok) throw new Error(kept.error.message);
+    await redisVersions.drop('u1', kept.value.id);
+    expect(await redisVersions.list('u1')).toEqual([]);
+    expect(await redis.exists(userVersionCopyKey('u1', kept.value.id))).toBe(0);
+    expect(await redis.hlen(userVersionsKey('u1'))).toBe(0);
+  });
+
   it('writes nothing for an account that is gone', async () => {
     await redis.del(userProfileKey('u1'));
     const kept = await redisVersions.keep('u1', draft, envelope);

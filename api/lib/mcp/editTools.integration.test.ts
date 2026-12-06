@@ -1,7 +1,8 @@
 /**
  * apply_changes from the tool call to the stores, against a real Redis: the
- * index, the lock of a write and the kept copy are Redis data, and a fake
- * runs none of their scripts. Only the blob store is in memory.
+ * index and the kept copy are Redis data, and a fake runs none of their
+ * scripts. The blob store is in memory, with the tag of each blob and the
+ * conditional write of the real one.
  *
  * Requires REDIS_TEST_URL (CI supplies a redis:7-alpine service container).
  */
@@ -11,22 +12,38 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Redis } from 'ioredis';
 
-const holder = vi.hoisted(() => ({
-  redis: null as unknown,
-  blobs: new Map<string, unknown>(),
+interface Holder {
+  redis: unknown;
+  blobs: Map<string, { value: unknown; etag: string }>;
+  put(path: string, value: unknown): void;
   /** Runs one time, between the kept copy and the write. */
-  beforeWrite: null as (() => Promise<void>) | null,
-}));
+  beforeWrite: (() => Promise<void>) | null;
+}
+
+const holder = vi.hoisted((): Holder => {
+  const blobs: Holder['blobs'] = new Map();
+  let writes = 0;
+  return {
+    redis: null,
+    blobs,
+    put: (path, value) => {
+      blobs.set(path, { value: structuredClone(value), etag: `"e${++writes}"` });
+    },
+    beforeWrite: null,
+  };
+});
 
 vi.mock('../rateLimit.js', () => ({
   getRedis: () => holder.redis,
   checkRateLimit: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
 }));
 vi.mock('../blobStore.js', () => ({
-  getJson: (path: string) => Promise.resolve(holder.blobs.get(path) ?? null),
-  putJson: (path: string, value: unknown) => {
-    holder.blobs.set(path, structuredClone(value));
-    return Promise.resolve({});
+  getJsonVersion: (path: string) =>
+    Promise.resolve(structuredClone(holder.blobs.get(path)) ?? null),
+  putJsonIfMatch: (path: string, value: unknown, etag: string) => {
+    if (holder.blobs.get(path)?.etag !== etag) return Promise.resolve(false);
+    holder.put(path, value);
+    return Promise.resolve(true);
   },
 }));
 vi.mock('../serverEvents.js', () => ({
@@ -34,9 +51,8 @@ vi.mock('../serverEvents.js', () => ({
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
-import { userAssistantWriteLockKey, userProfileKey } from '../redisKeys.js';
+import { userProfileKey } from '../redisKeys.js';
 import { getEntry, upsertEntry } from '../userIndex.js';
-import { syncSource } from './accountSource.js';
 import { accountStore } from './accountStore.js';
 import { registerEditTools } from './editTools.js';
 import { createMcpServer } from './server.js';
@@ -113,7 +129,6 @@ async function connect(): Promise<Client> {
   registerEditTools(
     server,
     { userId: 'u1', scopes: ['library:edit'], client: 'Desk Helper' },
-    syncSource,
     accountStore(versions)
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
@@ -128,7 +143,7 @@ interface StoredEnvelope {
   modifiedAt: number;
   schemaVersion: number;
 }
-const storedNow = (): StoredEnvelope => holder.blobs.get(PATH) as StoredEnvelope;
+const storedNow = (): StoredEnvelope => holder.blobs.get(PATH)?.value as StoredEnvelope;
 const labels = (): string[] => storedNow().layout.bins.map((bin) => bin.label);
 
 describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
@@ -148,7 +163,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     holder.blobs.clear();
     holder.beforeWrite = null;
     await redis.set(userProfileKey('u1'), '{}');
-    holder.blobs.set(PATH, structuredClone(ENVELOPE));
+    holder.put(PATH, ENVELOPE);
     await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
   });
 
@@ -176,7 +191,6 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       cause: 'change',
       by: 'Desk Helper',
     });
-    expect(await redis.exists(userAssistantWriteLockKey('u1', 'layouts', ID))).toBe(0);
   });
 
   it('runs a second change on the layout as the first one left it', async () => {
@@ -192,7 +206,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     expect(kept).toHaveLength(2);
   });
 
-  it('lets one of two changes at the same time through, and loses no change that it reports', async () => {
+  it('writes one of two changes at the same time, and keeps a copy only for a change that it made', async () => {
     const client = await connect();
     const results = await Promise.all([
       client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') }),
@@ -202,24 +216,39 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     expect(done.length).toBeGreaterThanOrEqual(1);
     // Each change that reported success is in the stored layout.
     expect(storedNow().layout.bins).toHaveLength(1 + done.length);
+    expect(await redisVersions.list('u1')).toHaveLength(done.length);
   });
 
-  it('leaves the write of a device that came in while the server kept the copy', async () => {
-    const DEVICE = {
-      layout: { ...LAYOUT, name: 'Bench drawer, from the phone' },
-      modifiedAt: AT + 5,
-      schemaVersion: 5,
-    };
+  const DEVICE = {
+    layout: { ...LAYOUT, name: 'Bench drawer, from the phone' },
+    modifiedAt: AT + 5,
+    schemaVersion: 5,
+  };
+
+  it.each([
+    ['its blob and its index entry', true],
+    ['its blob and not yet its index entry', false],
+  ])('leaves the write of a device that wrote %s during the call', async (_name, indexed) => {
     holder.beforeWrite = async () => {
-      holder.blobs.set(PATH, DEVICE);
-      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT + 5, sizeBytes: 420 });
+      holder.put(PATH, DEVICE);
+      if (indexed) {
+        await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT + 5, sizeBytes: 420 });
+      }
     };
     const client = await connect();
     const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
     expect(result.isError).toBe(true);
-    expect(holder.blobs.get(PATH)).toEqual(DEVICE);
-    expect((await getEntry(redis, 'u1', 'layouts', ID))?.modifiedAt).toBe(AT + 5);
-    expect(await redis.exists(userAssistantWriteLockKey('u1', 'layouts', ID))).toBe(0);
+    expect(storedNow()).toEqual(DEVICE);
+    expect((await getEntry(redis, 'u1', 'layouts', ID))?.modifiedAt).toBe(indexed ? AT + 5 : AT);
+    expect(await redisVersions.list('u1')).toEqual([]);
+  });
+
+  it('refuses while the index entry of a device write is not there yet', async () => {
+    holder.put(PATH, DEVICE);
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBe(true);
+    expect(storedNow()).toEqual(DEVICE);
   });
 
   it('changes nothing in the layout of a deleted account', async () => {
@@ -227,7 +256,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     const client = await connect();
     const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
     expect(result.isError).toBe(true);
-    expect(holder.blobs.get(PATH)).toEqual(ENVELOPE);
+    expect(storedNow()).toEqual(ENVELOPE);
     expect(await redisVersions.list('u1')).toEqual([]);
   });
 });

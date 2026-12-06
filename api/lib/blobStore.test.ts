@@ -17,8 +17,16 @@ vi.mock('@vercel/blob', async () => {
   };
 });
 
-import { BlobNotFoundError } from '@vercel/blob';
-import { putJson, getJson, headBlob, deleteBlob, putContentAddressed } from './blobStore';
+import { BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
+import {
+  putJson,
+  getJson,
+  getJsonVersion,
+  putJsonIfMatch,
+  headBlob,
+  deleteBlob,
+  putContentAddressed,
+} from './blobStore';
 
 describe('blobStore', () => {
   beforeEach(() => {
@@ -155,6 +163,80 @@ describe('blobStore', () => {
       (globalThis.fetch as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('network down'));
 
       await expect(getJson('x.json')).rejects.toThrow('network down');
+    });
+  });
+
+  describe('getJsonVersion', () => {
+    const body = (etag: string | null, status = 200) => ({
+      ok: status === 200,
+      status,
+      statusText: 'x',
+      headers: new Headers(etag === null ? {} : { etag }),
+      json: async () => ({ hello: 'world' }),
+    });
+    const fetched = (response: unknown): void => {
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(response);
+    };
+
+    it('gives the body with the tag of the blob', async () => {
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      fetched(body('"abc"'));
+      expect(await getJsonVersion('x.json')).toEqual({ value: { hello: 'world' }, etag: '"abc"' });
+    });
+
+    it('takes the weak tag of a compressed body as the tag of its blob', async () => {
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      fetched(body('W/"abc"'));
+      expect(await getJsonVersion('x.json')).toEqual({ value: { hello: 'world' }, etag: '"abc"' });
+    });
+
+    it.each([
+      ['the body of an older blob', '"old"'],
+      ['a body with no tag', null],
+    ])('says stale for %s', async (_name, etag) => {
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      fetched(body(etag));
+      expect(await getJsonVersion('x.json')).toBe('stale');
+    });
+
+    it('returns null for a blob that is not there', async () => {
+      mockHead.mockRejectedValueOnce(new BlobNotFoundError());
+      expect(await getJsonVersion('x.json')).toBeNull();
+      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      fetched(body('"abc"', 404));
+      expect(await getJsonVersion('x.json')).toBeNull();
+    });
+
+    it('throws on a failed fetch, with no path in the message', async () => {
+      mockHead.mockResolvedValue({ url: 'https://blob/users/u1/x.json', etag: '"abc"' });
+      fetched(body('"abc"', 500));
+      const error = await getJsonVersion('users/u1/x.json').catch((thrown: unknown) => thrown);
+      expect(String(error)).toContain('500');
+      expect(String(error)).not.toContain('u1');
+    });
+  });
+
+  describe('putJsonIfMatch', () => {
+    it('overwrites only the blob that the tag names', async () => {
+      mockPut.mockResolvedValue({});
+      expect(await putJsonIfMatch('x.json', { a: 1 }, '"abc"')).toBe(true);
+      expect(mockPut).toHaveBeenCalledWith('x.json', '{"a":1}', {
+        access: 'public',
+        contentType: 'application/json',
+        addRandomSuffix: false,
+        allowOverwrite: true,
+        ifMatch: '"abc"',
+      });
+    });
+
+    it('says false when another write replaced the blob', async () => {
+      mockPut.mockRejectedValue(new BlobPreconditionFailedError());
+      expect(await putJsonIfMatch('x.json', { a: 1 }, '"abc"')).toBe(false);
+    });
+
+    it('propagates each other failure', async () => {
+      mockPut.mockRejectedValue(new Error('outage'));
+      await expect(putJsonIfMatch('x.json', { a: 1 }, '"abc"')).rejects.toThrow('outage');
     });
   });
 

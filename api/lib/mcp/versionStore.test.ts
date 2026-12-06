@@ -246,6 +246,17 @@ describe('redisVersions', () => {
     expect(mocks.hashes.get(VERSIONS)?.has('bad')).toBe(false);
   });
 
+  it('drops one copy with its record, and leaves the others', async () => {
+    const first = await keep('First');
+    vi.advanceTimersByTime(1000);
+    const second = await keep('Second');
+    await redisVersions.drop('u1', first.id);
+    expect(await redisVersions.list('u1')).toEqual([second]);
+    expect(await redisVersions.read('u1', first.id)).toBeNull();
+    expect(mocks.strings.has(copyKey(first.id))).toBe(false);
+    expect(mocks.strings.has(copyKey(second.id))).toBe(true);
+  });
+
   it('says so when the store cannot answer', async () => {
     mocks.redis = false;
     expect(await redisVersions.keep('u1', draft(), envelope())).toMatchObject({
