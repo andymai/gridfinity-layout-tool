@@ -1,0 +1,211 @@
+import { randomBytes } from 'node:crypto';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const mocks = vi.hoisted(() => ({
+  redis: true,
+  hashes: new Map<string, Map<string, string>>(),
+  strings: new Map<string, string>(),
+  profiles: new Set<string>(),
+  ttls: [] as [string, number][],
+}));
+
+vi.mock('../rateLimit.js', () => ({
+  getRedis: () =>
+    mocks.redis
+      ? {
+          hgetall: (key: string) =>
+            Promise.resolve(Object.fromEntries(mocks.hashes.get(key) ?? new Map<string, string>())),
+          hget: (key: string, field: string) =>
+            Promise.resolve(mocks.hashes.get(key)?.get(field) ?? null),
+          hkeys: (key: string) => Promise.resolve([...(mocks.hashes.get(key)?.keys() ?? [])]),
+          hdel: (key: string, ...fields: string[]) => {
+            for (const field of fields) mocks.hashes.get(key)?.delete(field);
+            return Promise.resolve(fields.length);
+          },
+          get: (key: string) => Promise.resolve(mocks.strings.get(key) ?? null),
+          del: (...keys: string[]) => {
+            for (const key of keys) {
+              mocks.strings.delete(key);
+              mocks.hashes.delete(key);
+            }
+            return Promise.resolve(keys.length);
+          },
+          defineCommand: () => undefined,
+          // The script in JS. The integration test runs the script itself.
+          versionKeep: (
+            versions: string,
+            profile: string,
+            copyKey: string,
+            id: string,
+            record: string,
+            copy: string,
+            ttl: number
+          ) => {
+            if (!mocks.profiles.has(profile)) return Promise.resolve(0);
+            mocks.strings.set(copyKey, copy);
+            const hash = mocks.hashes.get(versions) ?? new Map<string, string>();
+            hash.set(id, record);
+            mocks.hashes.set(versions, hash);
+            mocks.ttls.push([copyKey, ttl], [versions, ttl]);
+            return Promise.resolve(1);
+          },
+        }
+      : null,
+}));
+
+import { getRedis } from '../rateLimit.js';
+import { VERSION_LIMITS, dropAccountVersions, redisVersions } from './versionStore.js';
+import type { VersionDraft } from './versionStore.js';
+
+const DAY = 24 * 60 * 60 * 1000;
+const VERSIONS = 'users:u1:assistant-versions';
+const copyKey = (id: string): string => `users:u1:assistant-version:${id}`;
+
+const draft = (name = 'Bench drawer'): VersionDraft => ({
+  kind: 'layout',
+  itemId: 'aaaaaaaaaaaa',
+  name,
+  cause: 'change',
+  by: 'Desk Helper',
+});
+
+const envelope = (text = 'a layout') => ({
+  layout: { name: text },
+  modifiedAt: 5,
+  schemaVersion: 5,
+});
+
+async function keep(name?: string, stored: unknown = envelope(name)) {
+  const kept = await redisVersions.keep('u1', draft(name), stored);
+  if (!kept.ok) throw new Error(kept.error.message);
+  return kept.value;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(Date.UTC(2026, 11, 6));
+  mocks.redis = true;
+  mocks.hashes.clear();
+  mocks.strings.clear();
+  mocks.profiles = new Set(['users:u1:profile', 'users:u2:profile']);
+  mocks.ttls = [];
+});
+afterEach(() => vi.useRealTimers());
+
+describe('redisVersions', () => {
+  it('keeps the copy of an item under the account, and gives it back as it was', async () => {
+    const version = await keep();
+    expect(version).toMatchObject({ ...draft(), createdAt: Date.UTC(2026, 11, 6) });
+    expect(version.bytes).toBeGreaterThan(0);
+    expect(await redisVersions.read('u1', version.id)).toEqual({ version, envelope: envelope() });
+    const seconds = VERSION_LIMITS.KEPT_DAYS * 86_400;
+    expect(mocks.ttls).toEqual([
+      [copyKey(version.id), seconds],
+      [VERSIONS, seconds],
+    ]);
+  });
+
+  it('lists the newest first, and only for the account that owns them', async () => {
+    const first = await keep('First');
+    vi.advanceTimersByTime(1000);
+    const second = await keep('Second');
+    expect(await redisVersions.list('u1')).toEqual([second, first]);
+    expect(await redisVersions.list('u2')).toEqual([]);
+    expect(await redisVersions.read('u2', first.id)).toBeNull();
+  });
+
+  it('drops a version after its days, with its copy', async () => {
+    const old = await keep('Old');
+    vi.advanceTimersByTime(VERSION_LIMITS.KEPT_DAYS * DAY + 1000);
+    expect(await redisVersions.read('u1', old.id)).toBeNull();
+    const fresh = await keep('Fresh');
+    expect(await redisVersions.list('u1')).toEqual([fresh]);
+    expect([...mocks.strings.keys()]).toEqual([copyKey(fresh.id)]);
+  });
+
+  it('keeps the newest versions up to the count limit, and drops the oldest with its copy', async () => {
+    const first = await keep('0');
+    for (let at = 1; at <= VERSION_LIMITS.KEPT; at++) {
+      vi.advanceTimersByTime(1000);
+      await keep(String(at));
+    }
+    const listed = await redisVersions.list('u1');
+    expect(listed).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(listed?.at(-1)?.name).toBe('1');
+    expect(mocks.strings.has(copyKey(first.id))).toBe(false);
+    expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
+  });
+
+  it('keeps the copies of one account under the bytes limit', async () => {
+    // Random text does not compress, so each copy is near its own limit.
+    const large = () => envelope(randomBytes(150_000).toString('base64'));
+    const most = Math.floor(VERSION_LIMITS.ACCOUNT_BYTES_MAX / VERSION_LIMITS.COPY_BYTES_MAX);
+    for (let at = 0; at < most + 8; at++) {
+      vi.advanceTimersByTime(1000);
+      await keep(String(at), large());
+    }
+    const listed = (await redisVersions.list('u1')) ?? [];
+    const total = listed.reduce((sum, version) => sum + version.bytes, 0);
+    expect(total).toBeLessThanOrEqual(VERSION_LIMITS.ACCOUNT_BYTES_MAX);
+    expect(listed.length).toBeGreaterThanOrEqual(most);
+    expect(listed.length).toBeLessThan(most + 8);
+    expect(listed[0].name).toBe(String(most + 7));
+  });
+
+  it('refuses an item that is too large to keep, and writes nothing', async () => {
+    const kept = await redisVersions.keep(
+      'u1',
+      draft(),
+      envelope(randomBytes(VERSION_LIMITS.COPY_BYTES_MAX).toString('base64'))
+    );
+    expect(kept).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+    expect(mocks.strings.size).toBe(0);
+    expect(mocks.hashes.size).toBe(0);
+  });
+
+  it('keeps nothing for an account that is gone', async () => {
+    mocks.profiles.clear();
+    const kept = await redisVersions.keep('u1', draft(), envelope());
+    expect(kept).toMatchObject({ ok: false, error: { reason: 'unavailable' } });
+    expect(mocks.strings.size).toBe(0);
+  });
+
+  it('reads nothing for a record that is not a version, or a copy that is gone', async () => {
+    const version = await keep();
+    mocks.hashes.get(VERSIONS)?.set('bad', 'not json');
+    expect(await redisVersions.read('u1', 'bad')).toBeNull();
+    expect(await redisVersions.read('u1', 'unknown')).toBeNull();
+    mocks.strings.set(copyKey(version.id), 'not a copy');
+    expect(await redisVersions.read('u1', version.id)).toBeNull();
+    mocks.strings.delete(copyKey(version.id));
+    expect(await redisVersions.read('u1', version.id)).toBeNull();
+    expect(await redisVersions.list('u1')).toEqual([version]);
+    expect(mocks.hashes.get(VERSIONS)?.has('bad')).toBe(false);
+  });
+
+  it('says so when the store cannot answer', async () => {
+    mocks.redis = false;
+    expect(await redisVersions.keep('u1', draft(), envelope())).toMatchObject({
+      ok: false,
+      error: { reason: 'unavailable' },
+    });
+    expect(await redisVersions.list('u1')).toBeNull();
+    expect(await redisVersions.read('u1', 'x')).toBe('unavailable');
+  });
+});
+
+describe('dropAccountVersions', () => {
+  it('removes the versions and the copies of one account only', async () => {
+    await keep('One');
+    await keep('Two');
+    const other = await redisVersions.keep('u2', draft(), envelope());
+    const redis = getRedis();
+    if (redis === null || !other.ok) throw new Error('no store');
+
+    await dropAccountVersions(redis, 'u1');
+
+    expect(mocks.hashes.has(VERSIONS)).toBe(false);
+    expect([...mocks.strings.keys()]).toEqual([`users:u2:assistant-version:${other.value.id}`]);
+    expect(await redisVersions.list('u2')).toEqual([other.value]);
+  });
+});
