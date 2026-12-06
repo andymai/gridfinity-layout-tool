@@ -729,6 +729,138 @@ describe('runDesignBin with pockets', () => {
     expect(output.content).toMatch(reason);
   });
 
+  it('cuts a pocket from an outline of points and from SVG path data', async () => {
+    const outline = [
+      [0, 0],
+      [40, 0],
+      [40, 12],
+      [14, 12],
+      [14, 30],
+      [0, 30],
+    ];
+    const ring = 'M0 0 H30 V30 H0 Z M10 10 V20 H20 V10 Z';
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: room,
+        pockets: [
+          {
+            path: 'new.1',
+            value: { shape: 'path', x: 10, y: 10, points: outline, label: 'Square' },
+          },
+          { path: 'new.2', value: { shape: 'path', x: 70, y: 20, d: ring } },
+        ],
+      },
+      context
+    );
+    expect(output.isError).toBe(false);
+    expect(designBinData.strict().safeParse(output.data).success).toBe(true);
+    expect(
+      output.data?.floor?.pockets.map(({ id, shape, x, y, width, depth }) => ({
+        id,
+        shape,
+        x,
+        y,
+        width,
+        depth,
+      }))
+    ).toEqual([
+      { id: 'pocket-1', shape: 'path', x: 10, y: 10, width: 40, depth: 30 },
+      { id: 'pocket-2', shape: 'path', x: 70, y: 20, width: 30, depth: 30 },
+    ]);
+    const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
+      path?: unknown[];
+      holes?: unknown[][];
+    }[];
+    expect(stored[0].path).toHaveLength(6);
+    expect(stored[1].holes).toHaveLength(1);
+    expect(output.data?.findings.filter((f) => f.severity === 'problem')).toEqual([]);
+
+    const moved = await runDesignBin(
+      {
+        name: 'Insert',
+        set: [],
+        base: output.data?.link,
+        pockets: [{ path: 'pocket-1.x', value: 20 }],
+      },
+      context
+    );
+    expect(moved.data?.floor?.pockets[0]).toMatchObject({ id: 'pocket-1', x: 20, width: 40 });
+  });
+
+  it('takes an outline at each of its limits, and refuses one past them', async () => {
+    const circle = (count: number, r: number, cx = r, cy = r): number[][] =>
+      Array.from({ length: count }, (_, i) => {
+        const a = (2 * Math.PI * i) / count;
+        return [Math.round(cx + r * Math.cos(a)), Math.round(cy + r * Math.sin(a))];
+      });
+    const square = (x: number, y: number, side: number): number[][] => [
+      [x, y],
+      [x + side, y],
+      [x + side, y + side],
+      [x, y + side],
+    ];
+    const dots = Array.from({ length: 64 }, (_, i) =>
+      square(4 + (i % 8) * 9, 4 + Math.floor(i / 8) * 9, 3)
+    );
+    const teeth = Array.from({ length: 60 }, (_, i) => `L${i + 1} ${i % 2 === 0 ? 40 : 39}`);
+    const d = `M0 0 ${teeth.join(' ')} L60 0 Z`.padEnd(401, ' ');
+    const cut = async (value: Record<string, unknown>) => {
+      const output = await runDesignBin(
+        {
+          name: 'Insert',
+          set: [
+            { path: 'width', value: 6 },
+            { path: 'depth', value: 4 },
+            { path: 'height', value: 6 },
+          ],
+          pockets: [{ path: 'new.1', value: { shape: 'path', x: 5, y: 5, ...value } }],
+        },
+        context
+      );
+      expect(output.isError, output.content.slice(0, 200)).toBe(false);
+      const stored = (await designIn(output.data?.link ?? '')).params.cutouts as {
+        path: unknown[];
+        holes?: unknown[][];
+      }[];
+      return stored[0];
+    };
+    expect((await cut({ points: circle(200, 60) })).path).toHaveLength(200);
+    expect((await cut({ points: square(0, 0, 80), holes: dots })).holes).toHaveLength(64);
+    expect((await cut({ d })).path).toHaveLength(62);
+
+    for (const [value, limit] of [
+      [{ points: circle(201, 60) }, '200 points in a ring'],
+      [{ points: square(0, 0, 80), holes: [...dots, square(76, 76, 3)] }, '64 rings in holes'],
+      [{ d: d.padEnd(8001, ' ') }, '8000 characters in d'],
+    ] as const) {
+      const over = designBinInput.safeParse({
+        name: 'Insert',
+        pockets: [{ path: 'new.1', value: { shape: 'path', x: 5, y: 5, ...value } }],
+      });
+      expect(JSON.stringify(over.error?.issues)).toContain(limit);
+    }
+  });
+
+  it('refuses an outline that crosses itself, with its path', async () => {
+    const bow = [
+      [0, 0],
+      [30, 0],
+      [0, 30],
+      [30, 30],
+    ];
+    const output = await runDesignBin(
+      {
+        name: 'Insert',
+        set: room,
+        pockets: [{ path: 'new.1', value: { shape: 'path', x: 5, y: 5, points: bow } }],
+      },
+      context
+    );
+    expect(output.isError).toBe(true);
+    expect(output.content).toMatch(/^pockets new\.1: A ring of the outline crosses itself/);
+  });
+
   it('refuses pockets in a bin whose style the call sets to one that is not solid', async () => {
     const output = await runDesignBin(
       { name: 'Insert', set: [...room, { path: 'style', value: 'standard' }], pockets: two },

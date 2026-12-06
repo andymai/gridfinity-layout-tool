@@ -24,6 +24,11 @@ export const CUTOUT_CHANGE_LIMITS = {
   DEPTH_MM: 500,
   LABEL: 50,
   POLYGON_SIDES: { min: 3, max: 12 },
+  /** The most points of one ring of a drawn pocket, and the most islands in it. */
+  PATH_POINTS: 200,
+  PATH_HOLES: 64,
+  /** The longest SVG path data of a drawn pocket, in characters. */
+  PATH_DATA: 8000,
   /** How far a trapezoid's narrow end may narrow, as a fraction of its width, either way. */
   TAPER: 0.95,
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
@@ -78,14 +83,39 @@ export const CUTOUT_CHANGE_PATH =
 export const ARRANGE_OPS = ['arrange', 'align', 'distribute', 'center', 'fit'] as const;
 export type ArrangeOpKind = (typeof ARRANGE_OPS)[number];
 
+const isRing = (value: unknown): boolean =>
+  Array.isArray(value) &&
+  value.length <= CUTOUT_CHANGE_LIMITS.PATH_POINTS &&
+  value.every((point) => isBoundedJson(point, 0));
+
+/**
+ * A pocket of shape path within its own bounds: its rings and its path data
+ * are longer than the lists and texts of other values. The pocket schema
+ * checks what they hold.
+ */
+function isBoundedOutline(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const { points, holes, d, ...rest } = value as Record<string, unknown>;
+  return (
+    rest.shape === 'path' &&
+    isBoundedJson(rest, 0) &&
+    (points === undefined || isRing(points)) &&
+    (holes === undefined ||
+      (Array.isArray(holes) &&
+        holes.length <= CUTOUT_CHANGE_LIMITS.PATH_HOLES &&
+        holes.every(isRing))) &&
+    (d === undefined || (typeof d === 'string' && d.length <= CUTOUT_CHANGE_LIMITS.PATH_DATA))
+  );
+}
+
 export const cutoutChange = z
   .object({
     path: z.string().max(120).regex(CUTOUT_CHANGE_PATH),
     value: z
       .unknown()
       .refine(
-        (value) => value !== undefined && isBoundedJson(value, 0),
-        'A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key.'
+        (value) => value !== undefined && (isBoundedJson(value, 0) || isBoundedOutline(value)),
+        `A plain JSON value: finite numbers, short texts, short lists, no __proto__, constructor or prototype key. A pocket of shape path takes ${CUTOUT_CHANGE_LIMITS.PATH_POINTS} points in a ring, ${CUTOUT_CHANGE_LIMITS.PATH_HOLES} rings in holes and ${CUTOUT_CHANGE_LIMITS.PATH_DATA} characters in d.`
       ),
   })
   .strict();
@@ -112,6 +142,38 @@ export const newPocket = z
   })
   .strict();
 export type NewPocket = z.infer<typeof newPocket>;
+
+const outlinePoint = z.tuple([
+  z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+  z.number().min(-CUTOUT_CHANGE_LIMITS.POSITION_MM).max(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+]);
+const outlineRing = z.array(outlinePoint).min(3).max(CUTOUT_CHANGE_LIMITS.PATH_POINTS);
+
+/**
+ * A new pocket with its own outline, as `new.<n>` takes it with shape path:
+ * closed rings of points, or the data of one SVG path. The outline is in mm
+ * in its own frame, and x and y place the lower-left corner of its box.
+ */
+export const newPathPocket = z
+  .object({
+    shape: z.literal('path'),
+    x: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    y: mm(CUTOUT_CHANGE_LIMITS.POSITION_MM),
+    points: outlineRing.optional(),
+    holes: z.array(outlineRing).max(CUTOUT_CHANGE_LIMITS.PATH_HOLES).optional(),
+    d: z.string().min(1).max(CUTOUT_CHANGE_LIMITS.PATH_DATA).optional(),
+    rotation: z.number().min(0).lt(360).optional(),
+    cutDepth: mm(CUTOUT_CHANGE_LIMITS.DEPTH_MM, CUTOUT_CHANGE_LIMITS.DEPTH_MIN_MM).optional(),
+    label: z.string().max(CUTOUT_CHANGE_LIMITS.LABEL).optional(),
+  })
+  .strict()
+  .refine((pocket) => (pocket.points === undefined) !== (pocket.d === undefined), {
+    message: 'Give the outline as points or as d, not both.',
+  })
+  .refine((pocket) => pocket.holes === undefined || pocket.points !== undefined, {
+    message: 'holes go with points. In d, an island is a sub-path inside the outline.',
+  });
+export type NewPathPocket = z.infer<typeof newPathPocket>;
 
 const FAMILIES = ['combinationWrench', 'hexKey'] as const satisfies readonly ToolFamilyId[];
 const UNITS = ['metric', 'sae'] as const satisfies readonly ToolUnits[];

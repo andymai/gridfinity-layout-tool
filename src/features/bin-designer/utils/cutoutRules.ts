@@ -1,5 +1,5 @@
-import type { NewPocket } from '@/agent/contract';
 import type { CutoutRules } from '@/agent/reader/cutoutChanges';
+import { isErr, ok } from '@/core/result';
 import type { DesignRules } from '@/agent/changes/designChanges';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
 import { dissolveSingletonGroups } from './cutoutHierarchy';
@@ -17,6 +17,7 @@ import { cutoutInterior } from './binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { BinParams, ToolSetSpec } from '../types';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import { pathPocketCutout } from './pathPocket';
 import { afterCutoutWrite, toolSetStep } from './toolSetStep';
 import { arrangeRules } from './cutoutArrangeRules';
 import { smoothRule } from './cutoutSmoothRule';
@@ -67,7 +68,19 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     design,
     newId: env.newId,
     newSetId: env.newSetId,
-    add: (params, pocket: NewPocket, id) => {
+    addPath: (params, pocket, id) => {
+      const list = listOf(params);
+      const made = pathPocketCutout(pocket, id);
+      if (isErr(made)) return made;
+      const drawn = made.value;
+      const extra: Partial<Cutout> = {
+        ...(pocket.rotation === undefined ? {} : { rotation: pocket.rotation }),
+        ...(pocket.label === undefined ? {} : { label: pocket.label }),
+      };
+      const cutout = { ...mergeCutoutUpdate(drawn, extra), zIndex: nextTopZIndexIn(list) };
+      return ok(settled(params, withList(params, [...list, cutout])));
+    },
+    add: (params, pocket, id) => {
       const list = listOf(params);
       const placed = createDefaultCutout(
         id,

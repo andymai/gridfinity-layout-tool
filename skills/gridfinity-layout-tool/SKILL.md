@@ -34,7 +34,7 @@ The tools come from the Layout Tool's MCP server at `https://gridfinitylayouttoo
 - For a bin that the standard sizes do not cover, call `design_bin` with a name and the settings to change. It starts from the default bin: 2 x 2 grid units, 3 height units, one compartment. Give the `bed` when you know the printer. In the result, fix each problem in `findings` before you give the link, and tell the person each warning. The drawing is a preview: it leaves out wall features and the foot and lip shape.
 - Set `width`, `depth` and `height` first, then `compartments.cols` and `compartments.rows`, `label.enabled` or `scoop.enabled` where they help. The result lists every setting by name.
 - For a set of combination wrenches or hex keys, give `toolSet` with the family, the units and the sizes. The bin becomes solid and grows to hold a pocket for each size. The refusal of an unknown size lists the sizes of the catalog.
-- For other items, give `pockets`: `new.<n>` with a shape, `x`, `y`, `width` and `depth` in mm adds a pocket to a solid bin. The result lists each pocket with its id, which a later call uses to change it.
+- For other items, give `pockets`: `new.<n>` with a shape, `x`, `y`, `width` and `depth` in mm adds a pocket to a solid bin. Shape `path` takes an outline: `points` or SVG path data. A later call changes a pocket by its id.
 - To change the same design again, give the link from the result as `base`. A second tool set goes in the same way.
 - Give the person the link, unchanged. It opens the bin designer and saves the design as a new one.
 

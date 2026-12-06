@@ -33,7 +33,16 @@ export function convertPath(
 ): ParsedCutoutSpec[] | null {
   const d = el.getAttribute('d');
   if (!d) return null;
+  return convertPathData(d, matrix, viewBox, fillRuleOf(el));
+}
 
+/** The pockets of one path's `d`, as `rule` paints its sub-paths. Bad path data throws. */
+export function convertPathData(
+  d: string,
+  matrix: Matrix,
+  viewBox: ViewBox,
+  rule: 'nonzero' | 'evenodd'
+): ParsedCutoutSpec[] | null {
   const pathData = new SVGPathData(d).transform(SVGPathDataTransformer.NORMALIZE_HVZ()).toAbs();
 
   // Split into sub-paths (each M starts a new contour)
@@ -47,7 +56,7 @@ export function convertPath(
     }
   }
 
-  const nested = nestContours(specs, fillRuleOf(el));
+  const nested = nestContours(specs, rule);
   return nested.length > 0 ? nested : null;
 }
 

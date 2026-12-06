@@ -2,11 +2,10 @@ import {
   CUTOUT_CHANGE_LIMITS,
   POCKET_FIELDS,
   SIZED_POCKET_SHAPES,
-  newPocket,
   newToolSet,
   proposeCutoutChangesInput,
 } from '@/agent/contract';
-import type { BinRoom, NewPocket, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
+import type { BinRoom, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { SettingDiff } from '../changes/settingsPatch';
@@ -21,6 +20,8 @@ import {
   type Replay,
 } from './cutoutArrange';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
+import { isOk } from '@/core/result';
+import { addNewPocket, parseReason, type NewPocketRules } from './cutoutNew';
 import {
   applySmooth,
   besideTheirPockets,
@@ -52,10 +53,8 @@ export type ToolSetStep =
   | { readonly kind: 'empty' };
 
 /** The cutout editor's own steps on a design, given to the preparer. */
-export interface CutoutRules extends ArrangeRules {
+export interface CutoutRules extends ArrangeRules, NewPocketRules {
   readonly design: DesignRules;
-  /** The design with a new pocket on top of the others, as the editor places one. */
-  add(params: Settings, pocket: NewPocket, id: string): Settings;
   /** The design after the editor's update of one pocket. */
   update(params: Settings, id: string, patch: Readonly<Partial<Cutout>>): Settings;
   /** The design after the editor removes one pocket, with the groups and models that it leaves. */
@@ -70,7 +69,6 @@ export interface CutoutRules extends ArrangeRules {
     spec: ToolSetSpec,
     ids: { readonly setId: string; readonly partId: () => string }
   ): ToolSetStep;
-  newId(): string;
   newSetId(): string;
   /** The floor inside the walls and the fill above it, in mm. */
   floor(params: Settings): {
@@ -224,12 +222,6 @@ function placeProblem(
   return null;
 }
 
-const parseReason = (
-  issue: { path: PropertyKey[]; message: string } | undefined,
-  subject: string,
-  fallback: string
-): string => `${issue?.path.join('.') || subject}: ${issue?.message ?? fallback}`;
-
 /** The refusal for a set that needs a larger bin, with the settings that make room. */
 function growStep(path: string, step: Extract<ToolSetStep, { kind: 'grow' }>): Step {
   // A taller bin holds a fill kept from the floor at its height; naming the fill's top keeps
@@ -323,16 +315,8 @@ function applyChange(
   if (isNew) {
     if (field !== undefined)
       return { path, reason: `Set the whole new pocket at ${head}, as one object.` };
-    if (added.has(head))
-      return { path, reason: `${head} already names a new pocket in these changes.` };
-    const pocket = newPocket.safeParse(value);
-    if (!pocket.success)
-      return { path, reason: parseReason(pocket.error.issues.at(0), 'the pocket', 'not a pocket') };
-    if (pocket.data.taper !== undefined && pocket.data.shape !== 'trapezoid')
-      return { path, reason: 'Only a trapezoid takes a taper.' };
-    const id = rules.newId();
-    added.set(head, id);
-    return { params: rules.add(params, pocket.data, id) };
+    const placed = addNewPocket(params, head, value, rules, added);
+    return isOk(placed) ? { params: placed.value } : { path, reason: placed.error };
   }
   const id = head;
   const pocket = find(params, id);
