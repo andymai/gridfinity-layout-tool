@@ -55,7 +55,6 @@ export function encodeDesignLink(design: LinkedDesign): Result<string, DesignToo
     : ok(encoded);
 }
 
-/** With `exportFormat`, the designer also opens its export dialog on that format. */
 export function designLinkUrl(
   origin: string,
   design: LinkedDesign,
@@ -69,7 +68,6 @@ export function designLinkUrl(
     : encoded;
 }
 
-/** The export format that the query of a design link asks for, or null. */
 export function designExportFormat(search: string): DesignExportFormat | null {
   const asked = new URLSearchParams(search).get(DESIGN_EXPORT_PARAM);
   return DESIGN_EXPORT_FORMATS.find((format) => format === asked) ?? null;
