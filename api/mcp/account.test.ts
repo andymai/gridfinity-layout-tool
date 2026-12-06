@@ -130,6 +130,11 @@ describe('the account door of the MCP server', () => {
     expect(mocks.count).toBeGreaterThan(0);
   });
 
+  it('reads the scheme of the header in any case', async () => {
+    expect((await post(`bearer ${TOKEN}`)).status).toBe(200);
+    expect((await post(`BEARER ${TOKEN}`)).status).toBe(200);
+  });
+
   it('answers a call with no token with a challenge that names the metadata', async () => {
     const res = await post();
     expect(res.status).toBe(401);

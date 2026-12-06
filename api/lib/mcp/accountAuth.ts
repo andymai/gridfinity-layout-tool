@@ -7,7 +7,7 @@ import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { refuse } from './door.js';
 
 // An access token is 43 base64url characters. The bound keeps a long header out of the hash.
-const BEARER = /^Bearer ([A-Za-z0-9_-]{20,128})$/;
+const BEARER = /^Bearer ([A-Za-z0-9_-]{20,128})$/i;
 
 /** RFC 9728, 5.1: the challenge names the metadata document, so a client can find the sign-in. */
 export function challenge(origin: string, error?: 'invalid_token'): string {

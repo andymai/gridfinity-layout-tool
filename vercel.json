@@ -110,7 +110,7 @@
         },
         {
           "key": "Access-Control-Expose-Headers",
-          "value": "Mcp-Session-Id"
+          "value": "Mcp-Session-Id, WWW-Authenticate, Retry-After"
         }
       ]
     },
