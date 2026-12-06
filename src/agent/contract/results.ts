@@ -126,6 +126,9 @@ export const planLayoutData = z.object({
 });
 export type PlanLayoutData = z.infer<typeof planLayoutData>;
 
+export const savedLayoutData = z.object({ layoutId: z.string().max(64), plan: planLayoutData });
+export type SavedLayoutData = z.infer<typeof savedLayoutData>;
+
 export const splitPlanData = z.object({
   plateMm: z.object({ width: mm, depth: mm }),
   bedMm: z.object({ width: mm, depth: mm }),

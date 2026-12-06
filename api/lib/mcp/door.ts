@@ -10,7 +10,9 @@ import { mcpCallsKey } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
 import { accountOf, syncSource } from './accountSource.js';
 import type { McpAccount } from './accountSource.js';
+import { syncStore } from './accountStore.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
+import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWriteTools.js';
 import { createMcpServer, MCP_TOOL_NAMES } from './server.js';
 import { attachSkills } from './skills.js';
 import { callWeight, clientOf, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
@@ -21,7 +23,11 @@ const DEFAULT_DAILY_CAP = 20_000;
 // PostHog event budget.
 const EVENT_CEILING = 2_000;
 
-const TOOL_NAMES: ReadonlySet<string> = new Set([...MCP_TOOL_NAMES, ...ACCOUNT_READ_TOOL_NAMES]);
+const TOOL_NAMES: ReadonlySet<string> = new Set([
+  ...MCP_TOOL_NAMES,
+  ...ACCOUNT_READ_TOOL_NAMES,
+  ...ACCOUNT_WRITE_TOOL_NAMES,
+]);
 
 function serverFor(account: McpAccount | null): McpServer {
   const server = createMcpServer(
@@ -30,7 +36,10 @@ function serverFor(account: McpAccount | null): McpServer {
     undefined,
     account !== null
   );
-  if (account) registerAccountTools(server, account, syncSource);
+  if (account) {
+    registerAccountTools(server, account, syncSource);
+    registerAccountWriteTools(server, account, syncStore, appOrigin());
+  }
   return server;
 }
 
