@@ -1,0 +1,22 @@
+src/core/storage/layoutLinkImport.test.ts
+  s_bc85724adbd064::t_551ea6d6297b71 3,41
+  s_bc85724adbd064::t_bb2a67245fb751 4-8,15-25,29-40,42-63
+src/core/storage/layoutLinkImport.ts
+  s_bc85724adbd064::t_bb2a67245fb751 3,5,8-23,25-27,33-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "40b7ee6395f2b55e653069ca480d1af8bf4b4daf",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
