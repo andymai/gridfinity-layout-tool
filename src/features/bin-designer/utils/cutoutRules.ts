@@ -17,6 +17,7 @@ import { cutoutInterior } from './binDimensions';
 import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import type { BinParams, ToolSetSpec } from '../types';
 import type { ToolSetNames } from '@/shared/toolSets/generateToolSet';
+import { fingerAccessCutouts } from './fingerAccessRule';
 import { pathPocketCutout } from './pathPocket';
 import { pocketOptionPatch } from './pocketOption';
 import { afterCutoutWrite, toolSetStep } from './toolSetStep';
@@ -116,6 +117,10 @@ export function cutoutRules(design: DesignRules, env: CutoutEnv): CutoutRules {
     update,
     ...arrangeRules(update, env.halfGridMode),
     smooth: smoothRule(update),
+    fingerAccess: (params, id, ids) => {
+      const list = fingerAccessCutouts(params as unknown as BinParams, id, ids);
+      return isErr(list) ? list : ok(settled(params, withList(params, list.value)));
+    },
     // As the check list's Fix button on the issue of that kind.
     fix: (params, id, kind) => {
       const issuesOf = (design: Settings) => {

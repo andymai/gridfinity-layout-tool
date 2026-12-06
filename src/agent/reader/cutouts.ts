@@ -17,6 +17,7 @@ import type { CutoutCutUnit } from '@/shared/utils/cutoutCutPlan';
 import { cutoutDepthFrame, cutoutDepthMode, cutterDepth } from '@/shared/utils/cutoutDepth';
 import { clearedProfile, cutoutEntryProfile, entryChamferWidth } from '@/shared/utils/cutoutFit';
 import { shallowerDepth } from '@/shared/utils/cutoutSplit';
+import { fingerBottom } from '@/shared/utils/fingerAccess';
 import { resolveTrapezoidTaper, trapezoidMaxCornerRadius } from '@/shared/utils/cutoutTrapezoid';
 import type { OpenDesign } from './designs';
 
@@ -25,13 +26,15 @@ import type { OpenDesign } from './designs';
 function optionsOf(
   c: Cutout,
   shallow: number
-): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart'> {
+): Pick<PocketSummary, 'cornerRadius' | 'chamferWidth' | 'entryProfile' | 'keepApart' | 'finger'> {
   const radius = isCradle(c) ? 0 : bounded(cutRadius(c), 0, 10_000);
   const chamfer = bounded(entryChamferWidth({ ...c, cutDepth: shallow }), 0, 10_000);
+  const finger = fingerBottom(c);
   return {
     ...(radius > 0 ? { cornerRadius: radius } : {}),
     ...(chamfer > 0 ? { chamferWidth: chamfer, entryProfile: cutoutEntryProfile(c) } : {}),
     ...(typeof c.keepApart === 'boolean' ? { keepApart: c.keepApart } : {}),
+    ...(finger === null ? {} : { finger }),
   };
 }
 

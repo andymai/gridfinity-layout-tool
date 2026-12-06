@@ -96,6 +96,7 @@ export {
   pocketRepeat,
   PROPOSE_CUTOUT_CHANGES,
   applyFixOp,
+  fingerAccessOp,
   smoothOp,
   arrangeOps,
   SIZED_POCKET_SHAPES,

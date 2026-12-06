@@ -12,6 +12,7 @@ import {
   throughBlockedReason,
 } from '@/shared/utils/cutoutDepth';
 import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
+import { FINGER_SHAPES } from '@/shared/utils/fingerAccess';
 import type { CutoutThroughBlock } from '@/shared/utils/cutoutDepth';
 import { CHAMFER_SHAPES, CLEARANCE_SHAPES, LEAN_SHAPES, isCradle, maxEntryChamfer } from '../types';
 import type { BinParams, Cutout } from '../types';
@@ -92,6 +93,17 @@ export function pocketOptionPatch(
       return isLength(value) && value <= max
         ? ok({ chamferWidth: value })
         : err(`chamferWidth is in mm, from 0 to ${round(max)} at this cut depth.`);
+    }
+    case 'finger': {
+      if (!FINGER_SHAPES.includes(pocket.shape)) {
+        return err(
+          `Only a slot or a circle is a finger cut. For a finger cut beside this ${pocket.shape} pocket, use fingerAccess.<n> with its id.`
+        );
+      }
+      if (value !== null && value !== 'curved' && value !== 'flat') {
+        return err('finger is curved, flat or null.');
+      }
+      return ok({ finger: value === null ? undefined : { bottom: value } });
     }
     case 'entryProfile': {
       if (!CHAMFER_SHAPES.includes(pocket.shape)) {

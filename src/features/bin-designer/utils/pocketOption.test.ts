@@ -112,6 +112,14 @@ describe('pocketOptionPatch', () => {
     expect(isErr(on([{ ...pocket('circle'), array }]))).toBe(false);
   });
 
+  it('makes a slot or a circle a finger cut, and no other shape', () => {
+    expect(set('slot', 'finger', 'curved')).toEqual({ finger: { bottom: 'curved' } });
+    expect(set('circle', 'finger', 'flat')).toEqual({ finger: { bottom: 'flat' } });
+    expect(set('slot', 'finger', null)).toEqual({ finger: undefined });
+    expect(set('slot', 'finger', 'deep')).toBe('finger is curved, flat or null.');
+    expect(set('rectangle', 'finger', 'curved')).toMatch(/use fingerAccess\.<n> with its id/);
+  });
+
   it('has a rule for each option of the contract', () => {
     for (const field of POCKET_OPTIONS) {
       expect(typeof set('circle', field, undefined)).toBe('string');
