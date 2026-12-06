@@ -358,9 +358,8 @@ export function createMcpServer(
     async (input) => {
       const run = await runDesignBins(input, context);
       if (run.isError || run.data === undefined) return refusal(run);
-      const drawings = await Promise.all(
-        run.drawings.map((drawing) => svgPng(drawing.svg, drawing.width))
-      );
+      const drawings: (string | null)[] = [];
+      for (const drawing of run.drawings) drawings.push(await svgPng(drawing.svg, drawing.width));
       return {
         content: [
           text(run.content),

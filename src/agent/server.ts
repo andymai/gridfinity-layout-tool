@@ -130,7 +130,7 @@ export type {
   SplitPlanData,
 } from './contract/results';
 export { designBinData, designBinInput } from './contract/designBin';
-export { designBinsData, designBinsInput } from './contract/designBins';
+export { DESIGN_BINS_MAX, designBinsData, designBinsInput } from './contract/designBins';
 export type { DesignBinsData, DesignBinsInput } from './contract/designBins';
 export { runDesignBins } from './tools/designBins';
 export type { DesignBinsOutput } from './tools/designBins';

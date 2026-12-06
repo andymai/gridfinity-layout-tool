@@ -30,7 +30,10 @@ vi.mock('./lib/rateLimit.js', () => ({
   getRedis: () => ({
     multi: () => {
       const chain = {
-        incr: () => chain,
+        incrby: (_key: string, uses: number) => {
+          mocks.count += uses - 1;
+          return chain;
+        },
         expire: () => chain,
         exec: () =>
           mocks.redisFails
@@ -220,6 +223,16 @@ describe('the MCP server', () => {
     };
     expect(body.result.supportedVersions).toEqual(['2026-07-28']);
     expect(body.result).toMatchObject({ ttlMs: 3_600_000, cacheScope: 'public' });
+  });
+
+  it('counts a design_bins call once for each design against the daily cap', async () => {
+    const client = await connect();
+    const before = mocks.count;
+    await client.callTool({
+      name: 'design_bins',
+      arguments: { designs: [{ name: 'A' }, { name: 'B' }, { name: 'C' }] },
+    });
+    expect(mocks.count - before).toBe(3);
   });
 
   // Hosted clients move to a new revision on their own schedule.

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { clientOf, clientToken, outcomeOf, protocolVersion, toolCallIn } from './telemetry.js';
+import {
+  callWeight,
+  clientOf,
+  clientToken,
+  outcomeOf,
+  protocolVersion,
+  toolCallIn,
+} from './telemetry.js';
 
 const KNOWN = new Set(['drawer_fit']);
 const call = (name: unknown, meta?: Record<string, unknown>): unknown => ({
@@ -7,6 +14,28 @@ const call = (name: unknown, meta?: Record<string, unknown>): unknown => ({
   id: 1,
   method: 'tools/call',
   params: { name, arguments: {}, ...(meta ? { _meta: meta } : {}) },
+});
+
+describe('callWeight', () => {
+  const bins = (designs: unknown): unknown => ({
+    jsonrpc: '2.0',
+    id: 1,
+    method: 'tools/call',
+    params: { name: 'design_bins', arguments: { designs } },
+  });
+
+  it('counts a design_bins call once for each design, to the most it takes', () => {
+    expect(callWeight(bins([{}, {}, {}]), 8)).toBe(3);
+    expect(callWeight(bins(Array(50).fill({})), 8)).toBe(8);
+  });
+
+  it('counts each other request, and a design_bins call with no list, once', () => {
+    expect(callWeight(call('drawer_fit'), 8)).toBe(1);
+    expect(callWeight(bins([]), 8)).toBe(1);
+    expect(callWeight(bins('x'), 8)).toBe(1);
+    expect(callWeight({ method: 'tools/list' }, 8)).toBe(1);
+    expect(callWeight(null, 8)).toBe(1);
+  });
 });
 
 describe('toolCallIn', () => {

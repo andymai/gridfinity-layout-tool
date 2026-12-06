@@ -14,6 +14,7 @@ export {
   DESIGN_READER_TOOL_NAMES,
   designBinData,
   designBinInput,
+  DESIGN_BINS_MAX,
   designBinsData,
   designBinsInput,
   MARGIN_NOTE,

@@ -51,7 +51,7 @@ async function handle(method = 'POST', headers: Record<string, string> = {}) {
 
 function redisCounting(count: number) {
   const chain = {
-    incr: () => chain,
+    incrby: () => chain,
     expire: () => chain,
     exec: mocks.exec,
   };
