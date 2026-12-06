@@ -27,7 +27,7 @@ interface Unwrapped {
 
 // The sync store keeps three shapes: a wrapper with `params`, a wrapper of
 // another kind (an assembly, an imported model), and the bare params of an old app.
-function unwrap(design: unknown): Unwrapped | null {
+export function unwrap(design: unknown): Unwrapped | null {
   const wrapper = record(design);
   if (wrapper === null) return null;
   const name = typeof wrapper.name === 'string' ? wrapper.name : UNNAMED;

@@ -5,7 +5,8 @@ import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { userProfileKey, userProposalsKey } from '../redisKeys.js';
 import type { SaveError } from './accountStore.js';
 
-export type ProposalDraft = Pick<StoredProposal, 'kind' | 'name' | 'changeSet'>;
+type Draft<T> = T extends unknown ? Omit<T, 'id' | 'createdAt' | 'status' | 'decidedAt'> : never;
+export type ProposalDraft = Draft<StoredProposal>;
 
 /** The proposals of one account. A proposal changes nothing until the maker applies it in the app. */
 export interface ProposalStore {

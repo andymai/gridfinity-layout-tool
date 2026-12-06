@@ -52,11 +52,13 @@ vi.mock('../rateLimit.js', () => ({
   },
 }));
 
-import { PROPOSAL_LIMITS } from '../agent/index.js';
+import { PROPOSAL_LIMITS, describeProposal } from '../agent/index.js';
 import { PROPOSAL_BYTES_MAX, redisProposals } from './proposalStore.js';
 import type { ProposalDraft } from './proposalStore.js';
 
-const draft = (summary = 'Add a bin for nuts'): ProposalDraft => ({
+type LayoutDraft = Extract<ProposalDraft, { kind: 'layout' }>;
+
+const draft = (summary = 'Add a bin for nuts'): LayoutDraft => ({
   kind: 'layout',
   name: 'Bench drawer',
   changeSet: {
@@ -97,7 +99,7 @@ describe('redisProposals', () => {
       PROPOSAL_LIMITS.KEPT_DAYS * 86_400,
     ]);
     const listed = await redisProposals.list('u1');
-    expect(listed?.map((one) => one.changeSet.summary)).toEqual(['Second', 'First']);
+    expect(listed?.map((one) => describeProposal(one).summary)).toEqual(['Second', 'First']);
     expect(await redisProposals.list('u2')).toEqual([]);
   });
 
@@ -125,13 +127,15 @@ describe('redisProposals', () => {
     mocks.hashes.get('users:u1:proposals')?.set('bad', '{"id":"bad"}');
     vi.advanceTimersByTime(PROPOSAL_LIMITS.KEPT_DAYS * DAY - 1000);
     await redisProposals.add('u1', draft('New'));
-    expect((await redisProposals.list('u1'))?.map((one) => one.changeSet.summary)).toEqual([
+    expect((await redisProposals.list('u1'))?.map((one) => describeProposal(one).summary)).toEqual([
       'New',
       'Old',
     ]);
     expect(mocks.hashes.get('users:u1:proposals')?.has('bad')).toBe(false);
     vi.advanceTimersByTime(2000);
-    expect((await redisProposals.list('u1'))?.map((one) => one.changeSet.summary)).toEqual(['New']);
+    expect((await redisProposals.list('u1'))?.map((one) => describeProposal(one).summary)).toEqual([
+      'New',
+    ]);
     expect(mocks.hashes.get('users:u1:proposals')?.size).toBe(1);
   });
 
@@ -170,5 +174,23 @@ describe('redisProposals', () => {
   it('answers null for a list when Redis is not there', async () => {
     mocks.redis = false;
     expect(await redisProposals.list('u1')).toBeNull();
+  });
+
+  it('keeps a proposal for a bin design beside one for a layout', async () => {
+    await redisProposals.add('u1', draft('Layout'));
+    vi.advanceTimersByTime(1000);
+    const design = await redisProposals.add('u1', {
+      kind: 'design',
+      name: 'Screw bin',
+      designId: 'design_1_abc123',
+      summary: 'Make it wider',
+      set: [{ path: 'width', value: 3 }],
+      pockets: [],
+    });
+    expect(design.ok).toBe(true);
+    expect((await redisProposals.list('u1'))?.map(describeProposal)).toMatchObject([
+      { kind: 'design', targetId: 'design_1_abc123', summary: 'Make it wider', changes: 1 },
+      { kind: 'layout', targetId: 'aaaaaaaaaaaa', summary: 'Layout', changes: 1 },
+    ]);
   });
 });

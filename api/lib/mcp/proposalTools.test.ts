@@ -1,8 +1,8 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
-import { err, ok } from '../agent/index.js';
-import type { StoredLayout, StoredProposal } from '../agent/index.js';
+import { err, ok, runDesignBin } from '../agent/index.js';
+import type { StoredDesign, StoredLayout, StoredProposal } from '../agent/index.js';
 import type { AccountSource } from './accountSource.js';
 import type { ProposalDraft, ProposalStore } from './proposalStore.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
@@ -42,6 +42,21 @@ const CHANGES = {
   ],
 };
 
+const designed = await runDesignBin(
+  { name: 'Screw bin', set: [{ path: 'depth', value: 1 }] },
+  { origin: 'https://example.test' }
+);
+const DESIGN: StoredDesign = {
+  id: 'design_1_abc123',
+  modifiedAt: Date.UTC(2026, 10, 4),
+  design: { ...designed.design, tags: [] },
+};
+const DESIGN_CHANGES = {
+  designId: DESIGN.id,
+  summary: 'Make it wider',
+  set: [{ path: 'width', value: 3 }],
+};
+
 const PROPOSAL_ID = '11111111-2222-3333-4444-555555555555';
 
 function fakes(options: { full?: boolean; down?: boolean } = {}): {
@@ -62,7 +77,10 @@ function fakes(options: { full?: boolean; down?: boolean } = {}): {
     source: {
       layouts: none,
       designs: none,
-      design: none,
+      design: (userId, id) => {
+        reads.push([userId, id]);
+        return Promise.resolve(options.down ? 'unavailable' : id === DESIGN.id ? DESIGN : null);
+      },
       layout: (userId, id) => {
         reads.push([userId, id]);
         return Promise.resolve(options.down ? 'unavailable' : id === STORED.id ? STORED : null);
@@ -74,12 +92,12 @@ function fakes(options: { full?: boolean; down?: boolean } = {}): {
         if (options.full) {
           return Promise.resolve(err({ reason: 'quota' as const, message: 'Too many pending.' }));
         }
-        const proposal: StoredProposal = {
+        const proposal = {
           ...draft,
           id: PROPOSAL_ID,
           createdAt: Date.UTC(2026, 11, 1),
           status: 'pending',
-        };
+        } as StoredProposal;
         kept.push(proposal);
         return Promise.resolve(ok(proposal));
       },
@@ -109,6 +127,7 @@ describe('the proposal tools', () => {
     const there = await tools(['library:write']);
     expect(there.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([
       ['propose_changes', false],
+      ['propose_design_changes', false],
       ['list_proposals', true],
     ]);
     for (const tool of there) expect(tool.annotations?.destructiveHint).toBe(false);
@@ -161,6 +180,62 @@ describe('the proposal tools', () => {
     const made = fakes();
     const client = await connect(['library:write'], made);
     const result = await client.callTool({ name: 'propose_changes', arguments: input });
+    expect(result.isError).toBe(true);
+    expect(result.structuredContent).toBeUndefined();
+    expect(JSON.stringify(result.content)).toContain(why);
+    expect(made.added).toEqual([]);
+  });
+
+  it('sends a proposal for a bin design of the account that the token names', async () => {
+    const made = fakes();
+    const client = await connect(['library:write'], made);
+    const result = await client.callTool({
+      name: 'propose_design_changes',
+      arguments: DESIGN_CHANGES,
+    });
+    expect(made.reads).toEqual([['u1', DESIGN.id]]);
+    expect(made.added).toEqual([
+      [
+        'u1',
+        {
+          kind: 'design',
+          name: 'Screw bin',
+          designId: DESIGN.id,
+          summary: 'Make it wider',
+          set: [{ path: 'width', value: 3 }],
+          pockets: [],
+        },
+      ],
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      proposal: { kind: 'design', targetId: DESIGN.id, name: 'Screw bin', changes: 1 },
+    });
+    const said = JSON.stringify(result.content);
+    expect(said).toContain('The design did not change');
+    expect(said).toContain('width from 2 to 3');
+  });
+
+  it.each([
+    [
+      'a design that the account does not have',
+      { ...DESIGN_CHANGES, designId: 'design_2_abc123' },
+      'no bin design with this id',
+    ],
+    [
+      'a value that the designer refuses',
+      { ...DESIGN_CHANGES, set: [{ path: 'width', value: 9000 }] },
+      'width',
+    ],
+    [
+      'a setting that is no bin setting',
+      { ...DESIGN_CHANGES, set: [{ path: 'nope', value: 1 }] },
+      'nope',
+    ],
+    ['an input that names an account', { ...DESIGN_CHANGES, userId: 'u2' }, 'userId'],
+  ])('sends no design proposal for %s, and says why', async (_name, input, why) => {
+    const made = fakes();
+    const client = await connect(['library:write'], made);
+    const result = await client.callTool({ name: 'propose_design_changes', arguments: input });
     expect(result.isError).toBe(true);
     expect(result.structuredContent).toBeUndefined();
     expect(JSON.stringify(result.content)).toContain(why);
