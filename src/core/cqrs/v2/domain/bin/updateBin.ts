@@ -11,8 +11,7 @@ import { ok, err } from '@/core/result';
 import { STAGING_ID, CONSTRAINTS } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
-import { toPlacementError } from '@/core/store/layout/helpers';
-import { layoutInvalidOperation } from '@/core/result';
+import { layoutInvalidOperation, toPlacementError } from '@/core/result';
 import type { Bin, BinId } from '@/core/types';
 import {
   binId as toBinId,

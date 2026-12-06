@@ -7,6 +7,7 @@ import {
   storageNetworkError,
   validationOutOfBounds,
   validationCollision,
+  toPlacementError,
   validationInvalidLayer,
   validationHeightExceeded,
   validationBlockedZone,
@@ -200,6 +201,19 @@ describe('error constructors', () => {
       expect(getSeverity('API_SERVER_ERROR')).toBe('error');
       expect(getSeverity('VALIDATION_COLLISION')).toBe('warning');
       expect(getSeverity('API_RATE_LIMITED')).toBe('warning');
+    });
+  });
+
+  describe('toPlacementError', () => {
+    const rect = { x: 1, y: 2, width: 3, depth: 4 };
+
+    it('returns a collision error for a collision', () => {
+      expect(toPlacementError('collision', rect).code).toBe('VALIDATION_COLLISION');
+    });
+
+    it('returns an out of bounds error, with the rectangle, for each other reason', () => {
+      const error = toPlacementError('out_of_bounds', rect);
+      expect(error).toMatchObject({ code: 'VALIDATION_OUT_OF_BOUNDS', binData: rect });
     });
   });
 });

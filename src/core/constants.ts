@@ -418,6 +418,9 @@ export interface LayoutSettings {
   defaultCategories: Category[] | null;
 }
 
+/** The height of a new layer, in height units, where no device setting is at hand. */
+export const DEFAULT_LAYER_HEIGHT = 3;
+
 export const createLayoutWithSettings = (settings: LayoutSettings): Layout => {
   // Use custom categories if set, otherwise fall back to app defaults
   const categories = settings.defaultCategories

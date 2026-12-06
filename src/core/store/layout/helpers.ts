@@ -1,12 +1,6 @@
 import type { Bin, BinId, Layer, LayerId, Category, CategoryId } from '@/core/types';
-import type { Result, LayoutError, ValidationError, ValidationFailureReason } from '@/core/result';
-import {
-  ok,
-  err,
-  layoutInvalidOperation,
-  validationOutOfBounds,
-  validationCollision,
-} from '@/core/result';
+import type { Result, LayoutError } from '@/core/result';
+import { ok, err, layoutInvalidOperation } from '@/core/result';
 
 export function findBin(bins: Bin[], id: BinId): Bin | undefined {
   return bins.find((b) => b.id === id);
@@ -32,12 +26,4 @@ export function requireCategory(
   const category = categories.find((c) => c.id === id);
   if (!category) return err(layoutInvalidOperation(op, `Category ${id} not found`));
   return ok(category);
-}
-
-export function toPlacementError(
-  reason: ValidationFailureReason,
-  rect: { x: number; y: number; width: number; depth: number }
-): ValidationError {
-  if (reason === 'collision') return validationCollision();
-  return validationOutOfBounds(reason, rect);
 }

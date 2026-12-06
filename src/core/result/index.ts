@@ -162,6 +162,7 @@ export {
   // Validation errors
   validationOutOfBounds,
   validationCollision,
+  toPlacementError,
   validationInvalidLayer,
   validationHeightExceeded,
   validationBlockedZone,

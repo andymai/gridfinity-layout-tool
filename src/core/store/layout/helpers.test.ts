@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import type { Bin, Layer, Category } from '@/core/types';
 import { binId, layerId, categoryId, gridUnits, heightUnits } from '@/core/types';
 import { isOk, isErr } from '@/core/result';
-import { findBin, requireBin, requireLayer, requireCategory, toPlacementError } from './helpers';
+import { findBin, requireBin, requireLayer, requireCategory } from './helpers';
 
 const makeBin = (id: string): Bin => ({
   id: binId(id),
@@ -95,20 +95,6 @@ describe('helpers', () => {
     it('returns Err when category not found', () => {
       const result = requireCategory([], categoryId('missing'), 'deleteCategory');
       expect(isErr(result)).toBe(true);
-    });
-  });
-
-  describe('toPlacementError', () => {
-    const rect = { x: 1, y: 2, width: 3, depth: 4 };
-
-    it('returns collision error for collision reason', () => {
-      const error = toPlacementError('collision', rect);
-      expect(error.code).toBe('VALIDATION_COLLISION');
-    });
-
-    it('returns out of bounds error for non-collision reasons', () => {
-      const error = toPlacementError('out_of_bounds', rect);
-      expect(error.code).toBe('VALIDATION_OUT_OF_BOUNDS');
     });
   });
 });

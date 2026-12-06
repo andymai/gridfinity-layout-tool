@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { produce } from 'immer';
 import { isOk } from '@/core/result';
-import { CONSTRAINTS } from '@/core/constants';
+import { CONSTRAINTS, DEFAULT_LAYER_HEIGHT } from '@/core/constants';
+import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import { addLayer } from './addLayer';
 import { makeLayout, makeLayer } from './_testHelpers';
 
@@ -17,6 +18,17 @@ describe('v2 layer.add', () => {
       CONSTRAINTS.MIN_LAYER_HEIGHT
     );
     expect(result.value.event.payload.layer.id).toBe(result.value.value);
+  });
+
+  it('takes the default layer height of its caller, and the app default without one', () => {
+    const layout = makeLayout();
+    const heightWith = (ctx: { defaultLayerHeight?: number }) => {
+      const result = addLayer.handle(undefined, { ...ctx, aggregate: layout });
+      return isOk(result) ? result.value.event.payload.layer.height : null;
+    };
+    expect(heightWith({ defaultLayerHeight: 5 })).toBe(5);
+    expect(heightWith({})).toBe(DEFAULT_LAYER_HEIGHT);
+    expect(DEFAULT_SETTINGS.defaultLayerHeight).toBe(DEFAULT_LAYER_HEIGHT);
   });
 
   it('errors when the layer-count limit is reached', () => {

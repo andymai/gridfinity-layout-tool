@@ -8,8 +8,7 @@ import { ok, err } from '@/core/result';
 import { generateBinId, STAGING_ID, CONSTRAINTS } from '@/core/constants';
 import { canPlaceBin } from '@/shared/utils/validation';
 import { sanitizeBinItems } from '@/shared/utils/binItems';
-import { toPlacementError } from '@/core/store/layout/helpers';
-import { validationInvalidLayer } from '@/core/result';
+import { toPlacementError, validationInvalidLayer } from '@/core/result';
 import type { Bin } from '@/core/types';
 import {
   layerId as toLayerId,
