@@ -14,6 +14,17 @@ import type { WhatsNewEntry } from './types';
  */
 export const WHATS_NEW_ENTRIES: WhatsNewEntry[] = [
   {
+    id: 'phone-scan-preview',
+    date: '2026-12-06',
+    kind: 'improved',
+    featured: false,
+    title: { en: 'See a phone scan on your bin before you add it' },
+    body: {
+      en: 'Scan a tool with your phone, and the dialog on your computer follows each step: connect, photo, trace, send. When the outline arrives, you see it on the floor of your bin with its size. Click Add to bin, and the bin grows to fit. A new scan lands beside the cutouts that you already have. The phone is simpler too: three short steps to take the photo, and one button to send it.',
+    },
+    action: { kind: 'scanTool' },
+  },
+  {
     id: 'cutout-keep-apart',
     date: '2026-12-03',
     kind: 'new',
