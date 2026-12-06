@@ -14,6 +14,8 @@ import {
 import type { CutoutThroughBlock } from '@/shared/utils/cutoutDepth';
 import { CHAMFER_SHAPES, CLEARANCE_SHAPES, LEAN_SHAPES, isCradle, maxEntryChamfer } from '../types';
 import type { BinParams, Cutout } from '../types';
+import { binBoard } from '../components/panel/CutoutsSection/packIntoBin';
+import { repeatPatch } from './pocketRepeat';
 
 const CRADLE_INERT: ReadonlySet<PocketOption> = new Set([
   'cornerRadius',
@@ -123,6 +125,8 @@ export function pocketOptionPatch(
     case 'depthMode':
     case 'floorMm':
       return depthPatch(pocket, field, value, design);
+    case 'repeat':
+      return repeatPatch(pocket, value, binBoard(design));
     case 'leanDeg': {
       if (!LEAN_SHAPES.includes(pocket.shape))
         return err(`A ${pocket.shape} pocket does not lean.`);

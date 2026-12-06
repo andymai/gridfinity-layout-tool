@@ -93,6 +93,7 @@ export {
   CUTOUT_CHANGE_LIMITS,
   POCKET_FIELDS,
   POCKET_OPTIONS,
+  pocketRepeat,
   PROPOSE_CUTOUT_CHANGES,
   applyFixOp,
   smoothOp,

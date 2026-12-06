@@ -937,6 +937,47 @@ describe('runDesignBin with pockets', () => {
     expect(both.content).toMatch(/^pockets new\.1: A pocket that cuts through does not lean\./);
   });
 
+  it('repeats a pocket in rows and columns, and takes the repeat away', async () => {
+    const hole = { shape: 'circle', x: 8, y: 8, width: 10, depth: 10 };
+    const repeat = { mode: 'grid', cols: 5, rows: 3, pitchX: 20, pitchY: 20 };
+    const output = await runDesignBin(
+      { name: 'Bits', set: room, pockets: [{ path: 'new.1', value: { ...hole, repeat } }] },
+      context
+    );
+    expect(output.isError, output.content.slice(0, 300)).toBe(false);
+    expect(output.data?.floor).toMatchObject({ total: 15, added: 1 });
+    expect(output.data?.floor?.pockets.at(-1)).toMatchObject({
+      id: 'pocket-1',
+      x: 88,
+      y: 48,
+      repeat: { index: 15, of: 15 },
+    });
+    expect(output.data?.findings.filter((f) => f.severity === 'problem')).toEqual([]);
+
+    const wide = await runDesignBin(
+      {
+        name: 'Bits',
+        base: output.data?.link,
+        set: [],
+        pockets: [{ path: 'pocket-1.repeat', value: { ...repeat, cols: 9 } }],
+      },
+      context
+    );
+    expect(wide.content).toMatch(/^pockets pocket-1\.repeat: From where the pocket stands/);
+
+    const single = await runDesignBin(
+      {
+        name: 'Bits',
+        base: output.data?.link,
+        set: [],
+        pockets: [{ path: 'pocket-1.repeat', value: null }],
+      },
+      context
+    );
+    expect(single.data?.floor).toMatchObject({ total: 1 });
+    expect((await designIn(single.data?.link ?? '')).params.cutouts).not.toHaveProperty('0.array');
+  });
+
   it('cuts a pocket from an outline of points and from SVG path data', async () => {
     const outline = [
       [0, 0],
