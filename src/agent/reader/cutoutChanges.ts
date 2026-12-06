@@ -8,7 +8,6 @@ import {
 } from '@/agent/contract';
 import type { BinRoom, PocketOption, ProposeCutoutChangesData, RoomChange } from '@/agent/contract';
 import { resolveCutoutLeanDeg, type Cutout } from '@/shared/types/bin';
-import { polygonBoxFromAcrossFlats } from '@/shared/utils/cutoutPolygon';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import type { SettingDiff } from '../changes/settingsPatch';
 import {
@@ -23,6 +22,7 @@ import {
 } from './cutoutArrange';
 import { addFingerAccess, isFingerHead, type FingerAccess } from './cutoutFinger';
 import { applyFix, isFixHead, type PocketFix } from './cutoutFix';
+import { sidesUpdate } from './cutoutSides';
 import { isOk } from '@/core/result';
 import { addNewPocket, parseReason, type NewPocketRules } from './cutoutNew';
 import {
@@ -372,16 +372,10 @@ function applyChange(
   // A pocket placed by this change is checked by the single-change rules, as well as an op's.
   if (named === 'x' || named === 'y' || named === 'rotation') run.placed.add(id);
   if (named === 'sides') {
-    // As the Sides field: a regular polygon of the same depth, about the same middle.
-    const { width } = polygonBoxFromAcrossFlats(value as number, pocket.depth);
-    const x = pocket.x + (pocket.width - width) / 2;
-    if (x < 0 || x + width > rules.floor(params).width) {
-      return {
-        path,
-        reason: `With ${String(value)} sides the polygon is ${Math.round(width * 100) / 100} mm wide, and it would leave the floor. Move it or make it smaller first.`,
-      };
-    }
-    return { params: rules.update(params, id, { sides: value as number, x, width }) };
+    const made = sidesUpdate(pocket, value as number, rules.floor(params));
+    return 'reason' in made
+      ? { path, reason: made.reason }
+      : { params: rules.update(params, id, made.update) };
   }
   return { params: rules.update(params, id, { [named]: value }) };
 }

@@ -321,9 +321,9 @@ describe('prepareCutoutChanges', () => {
   it('sets the sides of a polygon as the Sides field does, which no other pocket takes', () => {
     const nut = { id: 'n1', shape: 'polygon', x: 20, y: 5, width: 11.547, depth: 10, sides: 6 };
     const withNut = { cutouts: [...list(open), { ...nut, rotation: 0, cutDepth: 5 }] };
-    const square = run([{ path: 'n1.sides', value: 4 }], withNut);
-    if (square.kind !== 'preview') throw new Error(JSON.stringify(square));
-    const made = list(square.params).find((p) => p.id === 'n1') as unknown as typeof nut;
+    const four = run([{ path: 'n1.sides', value: 4 }], withNut);
+    if (four.kind !== 'preview') throw new Error(JSON.stringify(four));
+    const made = list(four.params).find((p) => p.id === 'n1') as unknown as typeof nut;
     const box = polygonBoxFromAcrossFlats(4, 10);
     expect(made).toMatchObject({ sides: 4, depth: 10, y: 5 });
     expect(made.width).toBeCloseTo(box.width, 6);
@@ -346,7 +346,34 @@ describe('prepareCutoutChanges', () => {
     const atWall = { cutouts: [{ ...nut, x: 0, width: 10, sides: 4, rotation: 0, cutDepth: 5 }] };
     expect(run([{ path: 'n1.sides', value: 6 }], atWall)).toMatchObject({
       kind: 'refused',
-      data: { path: 'n1.sides', reason: expect.stringContaining('would leave the floor') },
+      data: { path: 'n1.sides', reason: expect.stringContaining('0.77 mm past the floor') },
+    });
+    const square = { ...nut, x: 20, y: 9, width: 30, depth: 30, sides: 4, cutDepth: 5 };
+    const turned = { cutouts: [{ ...square, rotation: 90 }] };
+    expect(run([{ path: 'n1.sides', value: 6 }], turned)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: expect.stringContaining('1.32 mm past the floor') },
+    });
+    expect(
+      run([{ path: 'n1.sides', value: 6 }], { cutouts: [{ ...square, rotation: 0 }] })
+    ).toMatchObject({
+      kind: 'preview',
+    });
+    const array = {
+      mode: 'grid',
+      cols: 2,
+      rows: 1,
+      pitchX: 65,
+      pitchY: 20,
+      count: 2,
+      radius: 10,
+      startAngle: 0,
+      rotateToCenter: false,
+    };
+    const row = { cutouts: [{ ...square, x: 5, y: 5, width: 10, depth: 10, rotation: 0, array }] };
+    expect(run([{ path: 'n1.sides', value: 6 }], row)).toMatchObject({
+      kind: 'refused',
+      data: { path: 'n1.sides', reason: expect.stringContaining('0.77 mm past the floor') },
     });
   });
 
