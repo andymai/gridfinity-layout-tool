@@ -30,6 +30,7 @@ export const CHECK_CODES = [
   'pocketOffFloor',
   'pocketCutShort',
   'pocketsUnchecked',
+  'pocketsTooMany',
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
@@ -125,6 +126,8 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} partly past the floor, where the print cuts ${it(finding.count)} off${names}.`;
       case 'pocketsUnchecked':
         return `${pockets(finding.count)} ${verb(finding.count, 'comes', 'come')} from a 3D model whose outline is not on this device, so the pocket checks skip ${it(finding.count)}${names}.`;
+      case 'pocketsTooMany':
+        return `The design has ${finding.count} pocket copies, more than the pocket checks run on, so no pocket is checked.`;
       case 'pocketCutShort':
         return `${pockets(finding.count)} ${verb(finding.count, 'cuts', 'cut')} ${most(finding)} less deep than set, as the fill depth or a wall stops ${it(finding.count)}${names}.`;
     }
@@ -150,6 +153,7 @@ const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
   'pocketOffFloor',
   'pocketCutShort',
   'pocketsUnchecked',
+  'pocketsTooMany',
 ]);
 
 const POCKET_FIXES =

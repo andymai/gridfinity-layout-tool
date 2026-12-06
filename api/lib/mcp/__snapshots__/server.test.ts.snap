@@ -1690,6 +1690,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
                   "pocketOffFloor",
                   "pocketCutShort",
                   "pocketsUnchecked",
+                  "pocketsTooMany",
                 ],
                 "type": "string",
               },

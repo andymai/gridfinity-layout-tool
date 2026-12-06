@@ -72,6 +72,8 @@ const number = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 const round = (value: number): number => Math.round(value * 100) / 100;
 
+const BED_CODES: ReadonlySet<string> = new Set(['needsSplit', 'partOverBed']);
+
 async function baseDesign(
   link: string
 ): Promise<{ name: string; params: Record<string, unknown> } | null> {
@@ -196,7 +198,9 @@ export async function runDesignBin(
     .slice(0, CHECK_LIMITS.FINDINGS)
     // A finding holds one bed length, which says too little for a bed with two sides.
     .map(({ mm, ...finding }) =>
-      mm === undefined || bedMm.width !== bedMm.depth ? finding : { ...finding, mm }
+      mm === undefined || (BED_CODES.has(finding.code) && bedMm.width !== bedMm.depth)
+        ? finding
+        : { ...finding, mm }
     )
     .map((finding) => ({ ...finding, text: formatCheckFinding(finding).slice(2) }));
   const lines = [

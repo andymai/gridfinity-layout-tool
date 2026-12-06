@@ -9,6 +9,7 @@ import type { PreparedDesign } from '@/agent/changes/designChanges';
 import type { SettingDiff } from '@/agent/changes/settingsPatch';
 import type { CheckFinding } from '@/agent/contract';
 import { setLimitOnBed, TOOL_FAMILIES } from '@/shared/toolSets/catalog';
+import { arrayInstanceCount } from '@/shared/utils/cutoutArray';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
 import { DEFAULT_BIN_PARAMS } from './constants/defaults';
 import { migrateParams } from './constants/paramMigration';
@@ -219,7 +220,38 @@ export function checkBinDesign(
   bedDepthMm: number
 ): CheckFinding[] {
   const params = settings as unknown as BinParams;
-  return [...checkDesignOnBed(params, bedWidthMm, bedDepthMm), ...pocketFindings(params)];
+  const copies = pocketCopies(params);
+  return [
+    ...checkDesignOnBed(params, bedWidthMm, bedDepthMm),
+    ...(copies > POCKET_COPIES_CHECKED
+      ? [{ code: 'pocketsTooMany' as const, severity: 'warning' as const, count: copies }]
+      : pocketFindings(params)),
+  ];
+}
+
+// A link is input from anyone, and the pair check grows with the square of the copies.
+export const POCKET_COPIES_CHECKED = 400;
+
+/** An upper bound of the copies that the pocket checks place: a group repeats each member. */
+function pocketCopies(params: BinParams): number {
+  if (!params.base.solid) return 0;
+  const groups = new Map<string, { members: number; repeat: number }>();
+  let copies = 0;
+  for (const cutout of params.cutouts) {
+    if (cutout.hidden === true) continue;
+    const repeat = cutout.array ? arrayInstanceCount(cutout.array) : 1;
+    if (cutout.groupId === null) {
+      copies += repeat;
+      continue;
+    }
+    const group = groups.get(cutout.groupId) ?? { members: 0, repeat: 1 };
+    groups.set(cutout.groupId, {
+      members: group.members + 1,
+      repeat: Math.max(group.repeat, repeat),
+    });
+  }
+  for (const group of groups.values()) copies += group.members * group.repeat;
+  return copies;
 }
 
 /**

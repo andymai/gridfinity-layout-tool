@@ -449,6 +449,33 @@ describe('runDesignBin', () => {
         expect.objectContaining({ code: 'pocketThinWall', severity: 'warning', count: 2 })
       );
       expect(output.content).toContain('found:');
+
+      const oblong = await run({
+        name: 'Tray',
+        base: link,
+        bed: { width: 250, depth: 200, unit: 'mm' },
+      });
+      const thin = oblong.data?.findings.find((f) => f.code === 'pocketThinWall');
+      expect(thin?.mm).toBeGreaterThan(0);
+      expect(oblong.data?.findings.find((f) => f.code === 'needsSplit')).not.toHaveProperty('mm');
+    });
+
+    it('runs no pocket check on more copies than the limit', async () => {
+      const solid = await run({ name: 'Tray', set: [{ path: 'style', value: 'solid' }, ...wide] });
+      const base = await designIn(solid.data?.link ?? '');
+      const repeat = { mode: 'grid', cols: 21, rows: 20, pitchX: 3, pitchY: 3 };
+      const cutouts = [
+        { ...createDefaultCutout('a', 'rectangle', 5, 5, 2, 2), array: repeat },
+        createDefaultCutout('b', 'rectangle', 6.5, 5, 2, 2),
+      ];
+      const link = expectOk(
+        designLinkUrl(context.origin, { name: 'Tray', params: { ...base.params, cutouts } })
+      );
+      const output = await run({ name: 'Tray', base: link });
+      const pocket = output.data?.findings.filter((f) => f.code.startsWith('pocket'));
+      expect(pocket).toEqual([
+        expect.objectContaining({ code: 'pocketsTooMany', severity: 'warning', count: 401 }),
+      ]);
     });
 
     it.each([
