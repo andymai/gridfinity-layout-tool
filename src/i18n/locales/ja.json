@@ -6011,5 +6011,11 @@
   "connect.error.unavailable": "現在、アシスタントの接続は利用できません。",
   "connect.error.rateLimited": "リクエストが多すぎます。数分待ってから、アシスタントからやり直してください。",
   "connect.error.failed": "問題が発生しました。もう一度お試しください。",
-  "connect.openApp": "アプリを開く"
+  "connect.openApp": "アプリを開く",
+  "connect.assistants.heading": "接続済みのアシスタント",
+  "connect.assistants.description": "これらのアシスタントはあなたのアカウントを利用できます。使わなくなったものはアクセスを終了してください。",
+  "connect.assistants.since": "{date} に接続、接続元: {host}",
+  "connect.assistants.end": "アクセスを終了",
+  "connect.assistants.endLabel": "{name} のアクセスを終了",
+  "connect.assistants.endError": "アクセスを終了できませんでした。もう一度お試しください。"
 }

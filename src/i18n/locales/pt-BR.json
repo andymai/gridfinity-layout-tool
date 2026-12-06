@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "As conexões de assistentes não estão disponíveis no momento.",
   "connect.error.rateLimited": "Muitas solicitações. Aguarde alguns minutos e comece de novo pelo seu assistente.",
   "connect.error.failed": "Algo deu errado. Tente de novo.",
-  "connect.openApp": "Abrir o aplicativo"
+  "connect.openApp": "Abrir o aplicativo",
+  "connect.assistants.heading": "Assistentes conectados",
+  "connect.assistants.description": "Estes assistentes podem usar sua conta. Encerre o acesso dos que você não usa mais.",
+  "connect.assistants.since": "Conectado em {date}, de {host}",
+  "connect.assistants.end": "Encerrar acesso",
+  "connect.assistants.endLabel": "Encerrar o acesso de {name}",
+  "connect.assistants.endError": "Não foi possível encerrar o acesso. Tente de novo."
 }

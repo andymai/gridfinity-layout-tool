@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Le connessioni degli assistenti non sono disponibili in questo momento.",
   "connect.error.rateLimited": "Troppe richieste. Attendi qualche minuto, poi ricomincia dal tuo assistente.",
   "connect.error.failed": "Qualcosa è andato storto. Riprova.",
-  "connect.openApp": "Apri l'app"
+  "connect.openApp": "Apri l'app",
+  "connect.assistants.heading": "Assistenti collegati",
+  "connect.assistants.description": "Questi assistenti possono usare il tuo account. Termina l'accesso di quelli che non usi più.",
+  "connect.assistants.since": "Collegato il {date}, da {host}",
+  "connect.assistants.end": "Termina accesso",
+  "connect.assistants.endLabel": "Termina l'accesso di {name}",
+  "connect.assistants.endError": "Non siamo riusciti a terminare l'accesso. Riprova."
 }

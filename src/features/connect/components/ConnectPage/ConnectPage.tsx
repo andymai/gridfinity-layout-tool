@@ -8,6 +8,7 @@ import { useSessionStore } from '@/core/sync/session/useSession';
 import { saveAuthReturnPath } from '@/shared/utils/communityReturnPath';
 import { answerConsentRequest, readConsentRequest } from '../../utils/consentApi';
 import type { ConsentError, ConsentRequest } from '../../utils/consentApi';
+import { SCOPE_KEYS } from '../../utils/scopeKeys';
 
 type PageError =
   | Exclude<ConsentError, 'signedOut'>
@@ -20,11 +21,6 @@ const QUERY_ERRORS: Readonly<Record<string, PageError>> = {
   invalid_redirect: 'invalidRedirect',
   rate_limited: 'rateLimited',
   unavailable: 'unavailable',
-};
-
-const SCOPE_KEYS: Readonly<Record<string, string>> = {
-  'library:read': 'connect.scope.read',
-  'library:write': 'connect.scope.write',
 };
 
 const REQUEST_ID = /^[A-Za-z0-9_-]{43}$/;

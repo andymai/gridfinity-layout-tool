@@ -6530,5 +6530,11 @@
   "connect.error.unavailable": "Підключення асистентів зараз недоступні.",
   "connect.error.rateLimited": "Забагато запитів. Зачекайте кілька хвилин і почніть знову зі свого асистента.",
   "connect.error.failed": "Щось пішло не так. Спробуйте ще раз.",
-  "connect.openApp": "Відкрити застосунок"
+  "connect.openApp": "Відкрити застосунок",
+  "connect.assistants.heading": "Підключені асистенти",
+  "connect.assistants.description": "Ці асистенти можуть використовувати ваш обліковий запис. Припиніть доступ тих, якими ви більше не користуєтеся.",
+  "connect.assistants.since": "Підключено {date}, з {host}",
+  "connect.assistants.end": "Припинити доступ",
+  "connect.assistants.endLabel": "Припинити доступ для {name}",
+  "connect.assistants.endError": "Не вдалося припинити доступ. Спробуйте ще раз."
 }

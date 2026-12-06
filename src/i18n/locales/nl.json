@@ -6184,5 +6184,11 @@
   "connect.error.unavailable": "Verbindingen met assistenten zijn op dit moment niet beschikbaar.",
   "connect.error.rateLimited": "Te veel verzoeken. Wacht een paar minuten en begin dan opnieuw vanuit je assistent.",
   "connect.error.failed": "Er ging iets mis. Probeer het opnieuw.",
-  "connect.openApp": "De app openen"
+  "connect.openApp": "De app openen",
+  "connect.assistants.heading": "Verbonden assistenten",
+  "connect.assistants.description": "Deze assistenten kunnen je account gebruiken. Beëindig de toegang van een assistent die je niet meer gebruikt.",
+  "connect.assistants.since": "Verbonden op {date}, vanaf {host}",
+  "connect.assistants.end": "Toegang beëindigen",
+  "connect.assistants.endLabel": "Toegang van {name} beëindigen",
+  "connect.assistants.endError": "We konden de toegang niet beëindigen. Probeer het opnieuw."
 }

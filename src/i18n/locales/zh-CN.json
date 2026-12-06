@@ -6011,5 +6011,11 @@
   "connect.error.unavailable": "目前无法连接助手。",
   "connect.error.rateLimited": "请求过多。请等待几分钟，然后从你的助手重新开始。",
   "connect.error.failed": "出了点问题。请重试。",
-  "connect.openApp": "打开应用"
+  "connect.openApp": "打开应用",
+  "connect.assistants.heading": "已连接的助手",
+  "connect.assistants.description": "这些助手可以使用你的账户。不再使用的助手，请结束其访问权限。",
+  "connect.assistants.since": "连接于 {date}，来自 {host}",
+  "connect.assistants.end": "结束访问",
+  "connect.assistants.endLabel": "结束 {name} 的访问",
+  "connect.assistants.endError": "无法结束访问。请重试。"
 }

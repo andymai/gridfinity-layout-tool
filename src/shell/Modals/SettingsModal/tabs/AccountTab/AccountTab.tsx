@@ -10,6 +10,7 @@ import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
+import { ConnectedAssistants } from '@/features/connect';
 
 const PROVIDER_LABEL_KEY = {
   google: 'auth.providerGoogle',
@@ -129,6 +130,8 @@ export function AccountTab() {
           </div>
         </section>
       )}
+
+      {status === 'authenticated' && user && <ConnectedAssistants key={user.userId} />}
 
       <section>
         <h3 className="text-base font-semibold text-content mb-3">{t('account.sync.heading')}</h3>

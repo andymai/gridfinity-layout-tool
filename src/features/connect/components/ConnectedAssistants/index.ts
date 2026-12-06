@@ -1,0 +1,1 @@
+export { ConnectedAssistants } from './ConnectedAssistants';
