@@ -12,19 +12,20 @@ import { scanSessionKey, scanSessionStepKey } from '../lib/redisKeys.js';
 import {
   SCAN_SESSION_TTL_SECONDS,
   isScanPhoneStep,
+  isScanSeq,
+  scanStepMember,
   isValidScanToken,
   shownScanStep,
   validateScanSvg,
   type ScanSessionRecord,
-  type ScanStepRecord,
 } from '../lib/scanSession.js';
 
 /**
  * Phone-scan handoff endpoint, keyed by session token.
  *
  *   POST  /api/scan-session/:token  — phone uploads a traced outline SVG
- *                                     (`{ svg }`), or reports where it is
- *                                     (`{ step }`)
+ *                                     (`{ svg, seq }`), or reports where it is
+ *                                     (`{ step, seq }`)
  *   GET   /api/scan-session/:token  — desktop polls; a `ready` result is
  *                                     delivered idempotently until the TTL expires,
  *                                     with the phone's step beside it
@@ -53,22 +54,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!rateLimit.allowed) {
         return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many requests.');
       }
-      if (!isScanPhoneStep(body.step)) {
+      if (!isScanPhoneStep(body.step) || !isScanSeq(body.seq)) {
         return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid scan step.');
       }
-      // The step lives as long as its session, and never past it.
+      // The reports live as long as their session, and never past it.
       const ttl = await redis.ttl(key);
       if (ttl === -2) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session expired.');
       }
-      const step: ScanStepRecord = { step: body.step, at: new Date().toISOString() };
-      await redis.set(
-        scanSessionStepKey(token),
-        JSON.stringify(step),
-        'EX',
-        // -1 is a session with no expiry, which the create handler never writes.
-        ttl === -1 ? SCAN_SESSION_TTL_SECONDS : Math.max(1, Math.min(ttl, SCAN_SESSION_TTL_SECONDS))
-      );
+      const stepKey = scanSessionStepKey(token);
+      await redis
+        .multi()
+        .zadd(stepKey, body.seq, scanStepMember(body.step, body.seq))
+        // The poll reads the newest report only, so the set stays a few members long.
+        .zremrangebyrank(stepKey, 0, -4)
+        .expire(
+          stepKey,
+          // -1 is a session with no expiry, which the create handler never writes.
+          ttl === -1
+            ? SCAN_SESSION_TTL_SECONDS
+            : Math.max(1, Math.min(ttl, SCAN_SESSION_TTL_SECONDS))
+        )
+        .exec();
       return res.status(200).json({ ok: true });
     }
 
@@ -93,6 +100,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         status: 'ready',
         svg: validation.svg,
         createdAt: new Date().toISOString(),
+        ...(isScanSeq(body.seq) ? { seq: body.seq } : {}),
       };
       // KEEPTTL: keep the original expiry so an upload (or retry) near expiry
       // can't extend the session past its advertised lifetime.
@@ -106,10 +114,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return rateLimited(res, rateLimit.retryAfterSeconds, 'Too many requests.');
       }
 
-      // Two reads, not one MGET: a sharded Redis refuses a command over keys in two slots.
-      const [stored, storedStep] = await Promise.all([
+      // Two reads, not one multi-key command: a sharded Redis refuses a command over keys in two slots.
+      const [stored, [newestReport]] = await Promise.all([
         redis.get(key),
-        redis.get(scanSessionStepKey(token)),
+        redis.zrevrange(scanSessionStepKey(token), 0, 0),
       ]);
       if (!stored) {
         return sendError(res, 404, ErrorCode.EXPIRED, 'Scan session not found or expired.');
@@ -130,10 +138,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           status: 'ready',
           svg: record.svg,
           createdAt: record.createdAt,
-          step: shownScanStep(record.createdAt, storedStep),
+          step: shownScanStep(record, newestReport),
         });
       }
-      return res.status(200).json({ status: 'pending', step: shownScanStep(null, storedStep) });
+      return res.status(200).json({ status: 'pending', step: shownScanStep(record, newestReport) });
     }
 
     return methodNotAllowed(res, 'GET, POST');

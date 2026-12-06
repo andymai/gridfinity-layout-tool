@@ -15,6 +15,12 @@ const mocks = vi.hoisted(() => ({
   exists: vi.fn(),
   get: vi.fn(),
   ttl: vi.fn(),
+  zrevrange: vi.fn(),
+  multi: vi.fn(),
+  zadd: vi.fn(),
+  zremrangebyrank: vi.fn(),
+  expire: vi.fn(),
+  exec: vi.fn(),
   set: vi.fn(),
   validateScanSvg: vi.fn(),
 }));
@@ -64,11 +70,10 @@ async function handle(method: string, token: unknown = TOKEN, body: unknown = {}
   return res;
 }
 
-/** What Redis holds for the session, and for the step of its phone. */
-function stored(record: string | null, step: string | null = null): void {
-  mocks.get.mockImplementation((key: string) =>
-    Promise.resolve(key.endsWith(':step') ? step : record)
-  );
+/** What Redis holds for the session, and the newest report of its phone. */
+function stored(record: string | null, newestReport: string | null = null): void {
+  mocks.get.mockResolvedValue(record);
+  mocks.zrevrange.mockResolvedValue(newestReport === null ? [] : [newestReport]);
 }
 
 describe('scan-session/[token]', () => {
@@ -79,9 +84,23 @@ describe('scan-session/[token]', () => {
       exists: mocks.exists,
       get: mocks.get,
       ttl: mocks.ttl,
+      zrevrange: mocks.zrevrange,
+      multi: mocks.multi,
       set: mocks.set,
     });
     mocks.ttl.mockResolvedValue(420);
+    mocks.zrevrange.mockResolvedValue([]);
+    const chain = {
+      zadd: mocks.zadd,
+      zremrangebyrank: mocks.zremrangebyrank,
+      expire: mocks.expire,
+      exec: mocks.exec,
+    };
+    mocks.multi.mockReturnValue(chain);
+    mocks.zadd.mockReturnValue(chain);
+    mocks.zremrangebyrank.mockReturnValue(chain);
+    mocks.expire.mockReturnValue(chain);
+    mocks.exec.mockResolvedValue([]);
     mocks.exists.mockResolvedValue(1);
     mocks.set.mockResolvedValue('OK');
     mocks.validateScanSvg.mockReturnValue({ valid: true, svg: '<svg/>' });
@@ -134,38 +153,44 @@ describe('scan-session/[token]', () => {
   });
 
   describe('POST (phone step)', () => {
-    it('keeps the step in its own key, for the time the session has left', async () => {
-      const res = await handle('POST', TOKEN, { step: 'photo' });
+    it('adds the report to the set of its session, scored by the number of the phone', async () => {
+      const res = await handle('POST', TOKEN, { step: 'photo', seq: 1700 });
       expect(res._status).toBe(200);
       expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'scan.step');
-      const [key, value, flag, seconds] = mocks.set.mock.calls[0] as [
-        string,
-        string,
-        string,
-        number,
-      ];
-      expect(key).toBe(`scan:session:${TOKEN}:step`);
-      expect(JSON.parse(value)).toMatchObject({ step: 'photo', at: expect.any(String) });
-      expect([flag, seconds]).toEqual(['EX', 420]);
+      const stepKey = `scan:session:${TOKEN}:step`;
+      expect(mocks.zadd).toHaveBeenCalledWith(stepKey, 1700, '1700:photo');
+      expect(mocks.zremrangebyrank).toHaveBeenCalledWith(stepKey, 0, -4);
+      expect(mocks.expire).toHaveBeenCalledWith(stepKey, 420);
+      expect(mocks.exec).toHaveBeenCalledTimes(1);
       // The outline's record is not read or written.
       expect(mocks.validateScanSvg).not.toHaveBeenCalled();
-      expect(mocks.set).toHaveBeenCalledTimes(1);
-    });
-
-    it('400s on a step it does not know, and writes nothing', async () => {
-      for (const step of ['sent', 'done', 3, null, { step: 'photo' }]) {
-        const res = await handle('POST', TOKEN, { step });
-        expect(res._status).toBe(400);
-      }
       expect(mocks.set).not.toHaveBeenCalled();
     });
 
-    it('never lets the step outlive a session in its last second, or one with no expiry', async () => {
+    it('400s on a step or a number it cannot take, and writes nothing', async () => {
+      const bad = [
+        { step: 'sent', seq: 1 },
+        { step: 'done', seq: 1 },
+        { step: 3, seq: 1 },
+        { step: null, seq: 1 },
+        { step: 'photo' },
+        { step: 'photo', seq: '1' },
+        { step: 'photo', seq: -1 },
+        { step: 'photo', seq: 1.5 },
+        { step: 'photo', seq: 2 ** 60 },
+      ];
+      for (const body of bad) {
+        expect((await handle('POST', TOKEN, body))._status).toBe(400);
+      }
+      expect(mocks.multi).not.toHaveBeenCalled();
+    });
+
+    it('never lets the reports outlive a session in its last second, or one with no expiry', async () => {
       const seconds = async (ttl: number): Promise<number> => {
-        mocks.set.mockClear();
+        mocks.expire.mockClear();
         mocks.ttl.mockResolvedValue(ttl);
-        await handle('POST', TOKEN, { step: 'photo' });
-        return (mocks.set.mock.calls[0] as [string, string, string, number])[3];
+        await handle('POST', TOKEN, { step: 'photo', seq: 1 });
+        return (mocks.expire.mock.calls[0] as [string, number])[1];
       };
       expect(await seconds(0)).toBe(1);
       expect(await seconds(-1)).toBe(600);
@@ -174,53 +199,60 @@ describe('scan-session/[token]', () => {
 
     it('404s with EXPIRED when the session is gone, and writes nothing', async () => {
       mocks.ttl.mockResolvedValue(-2);
-      const res = await handle('POST', TOKEN, { step: 'opened' });
+      const res = await handle('POST', TOKEN, { step: 'opened', seq: 1 });
       expect(res._status).toBe(404);
       expect((res._body as { code: string }).code).toBe('EXPIRED');
-      expect(mocks.set).not.toHaveBeenCalled();
+      expect(mocks.multi).not.toHaveBeenCalled();
     });
 
     it('429s steps when rate limited', async () => {
       mocks.checkRateLimit.mockResolvedValue({ allowed: false, retryAfterSeconds: 30 });
-      const res = await handle('POST', TOKEN, { step: 'opened' });
+      const res = await handle('POST', TOKEN, { step: 'opened', seq: 1 });
       expect(res._status).toBe(429);
-      expect(mocks.set).not.toHaveBeenCalled();
+      expect(mocks.multi).not.toHaveBeenCalled();
     });
 
-    it('takes a body with an outline as an upload, whatever step is beside it', async () => {
-      const res = await handle('POST', TOKEN, { svg: '<svg/>', step: 'photo' });
+    it('takes a body with an outline as an upload, and keeps its number in the record', async () => {
+      const res = await handle('POST', TOKEN, { svg: '<svg/>', step: 'photo', seq: 1800 });
       expect(res._status).toBe(200);
       expect(mocks.checkRateLimit).toHaveBeenCalledWith('203.0.113.1', 'scan.upload');
-      expect((mocks.set.mock.calls[0] as [string])[0]).toBe(`scan:session:${TOKEN}`);
+      const [key, value] = mocks.set.mock.calls[0] as [string, string];
+      expect(key).toBe(`scan:session:${TOKEN}`);
+      expect(JSON.parse(value)).toMatchObject({ status: 'ready', seq: 1800 });
+      expect(mocks.multi).not.toHaveBeenCalled();
+    });
+
+    it('stores an outline with no number, or a bad one, with none', async () => {
+      for (const seq of [undefined, '5', -2]) {
+        mocks.set.mockClear();
+        await handle('POST', TOKEN, { svg: '<svg/>', seq });
+        const [, value] = mocks.set.mock.calls[0] as [string, string];
+        expect(JSON.parse(value)).not.toHaveProperty('seq');
+      }
     });
   });
 
   describe('GET (desktop poll)', () => {
-    it('gives the step of the phone beside a pending session', async () => {
-      stored(
-        JSON.stringify({ status: 'pending', createdAt: '2026-12-06T10:00:00.000Z' }),
-        JSON.stringify({ step: 'photo', at: '2026-12-06T10:01:00.000Z' })
-      );
+    it('gives the newest report of the phone beside a pending session', async () => {
+      stored(JSON.stringify({ status: 'pending', createdAt: 'x' }), '1700:photo');
       const res = await handle('GET');
       expect(res._body).toEqual({ status: 'pending', step: 'photo' });
-      expect(mocks.get.mock.calls.map(([key]) => key as string)).toEqual([
-        `scan:session:${TOKEN}`,
-        `scan:session:${TOKEN}:step`,
-      ]);
+      expect(mocks.get).toHaveBeenCalledWith(`scan:session:${TOKEN}`);
+      expect(mocks.zrevrange).toHaveBeenCalledWith(`scan:session:${TOKEN}:step`, 0, 0);
     });
 
-    it('reads an outline that came after the last step as sent', async () => {
+    it('reads an outline that is newer than every report as sent', async () => {
       stored(
-        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: '2026-12-06T10:02:00.000Z' }),
-        JSON.stringify({ step: 'review', at: '2026-12-06T10:01:00.000Z' })
+        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: 'x', seq: 1800 }),
+        '1750:review'
       );
       expect((await handle('GET'))._body).toMatchObject({ status: 'ready', step: 'sent' });
     });
 
     it('follows the phone into its next scan, with the last outline still there', async () => {
       stored(
-        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: '2026-12-06T10:02:00.000Z' }),
-        JSON.stringify({ step: 'opened', at: '2026-12-06T10:03:00.000Z' })
+        JSON.stringify({ status: 'ready', svg: '<svg/>', createdAt: 'x', seq: 1800 }),
+        '1900:opened'
       );
       expect((await handle('GET'))._body).toMatchObject({
         status: 'ready',

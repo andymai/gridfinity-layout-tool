@@ -1,10 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
   isScanPhoneStep,
+  isScanSeq,
   isValidScanToken,
+  scanStepMember,
   shownScanStep,
   validateScanSvg,
   MAX_SCAN_SVG_BYTES,
+  type ScanSessionRecord,
 } from './scanSession.js';
 
 const VALID_SVG =
@@ -86,33 +89,54 @@ describe('isScanPhoneStep', () => {
   });
 });
 
-describe('shownScanStep', () => {
-  const at = (minute: number): string => `2026-12-06T10:0${minute}:00.000Z`;
-  const step = (name: string, minute: number): string =>
-    JSON.stringify({ step: name, at: at(minute) });
+describe('isScanSeq', () => {
+  it('takes a whole number that a clock in milliseconds can give', () => {
+    expect([0, 1, Date.now()].every(isScanSeq)).toBe(true);
+    expect([-1, 1.5, NaN, Infinity, 2 ** 60, '7', null, undefined].some(isScanSeq)).toBe(false);
+  });
+});
 
-  it('gives the last report while no outline came', () => {
-    expect(shownScanStep(null, step('photo', 1))).toBe('photo');
+describe('shownScanStep', () => {
+  const pending: ScanSessionRecord = { status: 'pending', createdAt: 'x' };
+  const outline = (seq?: number): ScanSessionRecord => ({
+    status: 'ready',
+    svg: '<svg/>',
+    createdAt: 'x',
+    ...(seq === undefined ? {} : { seq }),
+  });
+
+  it('gives the newest report while no outline came', () => {
+    expect(shownScanStep(pending, scanStepMember('photo', 20))).toBe('photo');
   });
 
   it('gives nothing for a phone that reported nothing', () => {
-    expect(shownScanStep(null, null)).toBeNull();
+    expect(shownScanStep(pending, undefined)).toBeNull();
   });
 
-  it('reads an outline with no report before it as sent', () => {
-    expect(shownScanStep(at(2), null)).toBe('sent');
+  it('reads an outline from a phone that reports no steps as sent', () => {
+    expect(shownScanStep(outline(), undefined)).toBe('sent');
+    expect(shownScanStep(outline(30), undefined)).toBe('sent');
   });
 
-  it('reads an outline as sent until the phone reports a later step', () => {
-    expect(shownScanStep(at(2), step('review', 1))).toBe('sent');
-    expect(shownScanStep(at(2), step('review', 2))).toBe('sent');
-    expect(shownScanStep(at(2), step('opened', 3))).toBe('opened');
+  it('reads an outline as sent while it is newer than every report', () => {
+    expect(shownScanStep(outline(30), scanStepMember('review', 20))).toBe('sent');
   });
 
-  it('drops a stored step that it cannot read', () => {
-    for (const stored of ['{not json', '"photo"', '{"step":"sent","at":"x"}', '{"step":"photo"}']) {
-      expect(shownScanStep(null, stored)).toBeNull();
-      expect(shownScanStep(at(2), stored)).toBe('sent');
+  it('keeps sent when a report from before the upload lands after it', () => {
+    // The network held `review` (20) back until after the upload (30): by number it is still older.
+    expect(shownScanStep(outline(30), scanStepMember('review', 20))).toBe('sent');
+    expect(shownScanStep(outline(30), scanStepMember('photo', 29))).toBe('sent');
+  });
+
+  it('follows the phone into its next scan, with the last outline still there', () => {
+    expect(shownScanStep(outline(30), scanStepMember('opened', 31))).toBe('opened');
+    expect(shownScanStep(outline(30), scanStepMember('photo', 40))).toBe('photo');
+  });
+
+  it('drops a report that it cannot read', () => {
+    for (const member of ['', 'photo', ':photo', '20:sent', 'x:photo', '1.5:photo', '-3:photo']) {
+      expect(shownScanStep(pending, member)).toBeNull();
+      expect(shownScanStep(outline(30), member)).toBe('sent');
     }
   });
 });

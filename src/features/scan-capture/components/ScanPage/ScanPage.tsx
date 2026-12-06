@@ -15,13 +15,21 @@ interface ScanPageProps {
 }
 
 export function ScanPage({ token }: ScanPageProps) {
+  // The phone's clock numbers each report and each upload. The server orders by
+  // that number, so a report that the network held back cannot undo a newer one.
+  const lastSeq = useRef(0);
+  const nextSeq = useCallback((): number => {
+    lastSeq.current = Math.max(Date.now(), lastSeq.current + 1);
+    return lastSeq.current;
+  }, []);
+
   const upload = useCallback(
     async (svg: string): Promise<ScanUseOutcome> => {
       try {
         const res = await fetch(`/api/scan-session/${token}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ svg }),
+          body: JSON.stringify({ svg, seq: nextSeq() }),
         });
         if (res.ok) return { kind: 'sent' };
         return {
@@ -32,24 +40,19 @@ export function ScanPage({ token }: ScanPageProps) {
         return { kind: 'error', messageKey: 'scan.error.send' };
       }
     },
-    [token]
+    [token, nextSeq]
   );
-  // One report at a time, in order: a late `photo` must not land after its `review`.
-  const reports = useRef<Promise<unknown>>(Promise.resolve());
+
   const report = useCallback(
     (step: ScanPhoneStep) => {
-      reports.current = reports.current
-        .then(() =>
-          fetch(`/api/scan-session/${token}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ step }),
-          })
-        )
-        // The steps are a courtesy to the computer. A lost one must not stop the scan.
-        .catch(() => undefined);
+      // The steps are a courtesy to the computer. A lost one must not stop the scan.
+      void fetch(`/api/scan-session/${token}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ step, seq: nextSeq() }),
+      }).catch(() => undefined);
     },
-    [token]
+    [token, nextSeq]
   );
 
   return <ScanCaptureFlow layout="page" onUse={upload} onStep={report} />;

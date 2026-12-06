@@ -605,24 +605,39 @@ describe('ScanPage', () => {
       );
     });
 
-    it('sends one report at a time, so a slow one cannot land after the next', async () => {
-      const release: (() => void)[] = [];
-      const fetchMock = vi.fn(
-        () =>
-          new Promise((resolve) => {
-            release.push(() => resolve({ ok: true, status: 200 }));
-          })
+    it('numbers each report and the upload by the clock of the phone, in the order they happen', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
+      vi.stubGlobal('fetch', fetchMock);
+      // A clock that stands still: the numbers must still grow.
+      vi.spyOn(Date, 'now').mockReturnValue(5000);
+      render(<ScanPage token={TOKEN} />);
+      await review();
+      fireEvent.click(await screen.findByText('scan.use'));
+      await screen.findByText('scan.sent.title');
+
+      const sent = bodies(fetchMock) as { step?: string; svg?: string; seq: number }[];
+      expect(sent.map((body) => body.step ?? 'upload')).toEqual([
+        'opened',
+        'photo',
+        'review',
+        'upload',
+      ]);
+      expect(sent.map((body) => body.seq)).toEqual([5000, 5001, 5002, 5003]);
+    });
+
+    it('sends each report by itself, so a stalled one holds no later one back', async () => {
+      const fetchMock = vi.fn((_url: string, init: RequestInit) =>
+        (init.body as string).includes('"opened"')
+          ? new Promise(() => undefined)
+          : Promise.resolve({ ok: true, status: 200 })
       );
       vi.stubGlobal('fetch', fetchMock);
       render(<ScanPage token={TOKEN} />);
       await review();
-      await screen.findByText('scan.use');
+      fireEvent.click(await screen.findByText('scan.use'));
 
-      expect(steps(fetchMock)).toEqual(['opened']);
-      release[0]?.();
-      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo']));
-      release[1]?.();
-      await waitFor(() => expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review']));
+      expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
+      expect(steps(fetchMock)).toEqual(['opened', 'photo', 'review', 'upload']);
     });
 
     it('goes back to the open step when the photo shows no tool', async () => {

@@ -14,9 +14,10 @@ export function phoneStepOf(kind: Status['kind']): ScanPhoneStep | null {
     case 'error':
       return 'opened';
     case 'processing':
+    case 'serverOnly':
+      // In `serverOnly` the device found no tool and the photo waits on the server: there is no trace to check yet.
       return 'photo';
     case 'review':
-    case 'serverOnly':
       return 'review';
     case 'sent':
     case 'finished':

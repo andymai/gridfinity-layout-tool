@@ -21,6 +21,8 @@ export interface ScanSessionRecord {
   readonly status: ScanSessionStatus;
   readonly svg?: string;
   readonly createdAt: string;
+  /** The upload's place among the phone's reports; none from a phone that reports no steps. */
+  readonly seq?: number;
 }
 
 /** What the phone reports while it works: the page is open, a photo is in, the trace is on screen. */
@@ -31,34 +33,46 @@ export function isScanPhoneStep(step: unknown): step is ScanPhoneStep {
   return typeof step === 'string' && (SCAN_PHONE_STEPS as readonly string[]).includes(step);
 }
 
-/** The phone's last report, with the server's time for it. */
-export interface ScanStepRecord {
-  readonly step: ScanPhoneStep;
-  readonly at: string;
+/**
+ * The place of a report or an upload in the phone's own order of events: its
+ * clock in milliseconds, which only grows. The server orders by this number,
+ * not by arrival, so a report that the network held back cannot pass a newer
+ * one or undo an upload.
+ */
+export function isScanSeq(seq: unknown): seq is number {
+  return typeof seq === 'number' && Number.isSafeInteger(seq) && seq >= 0;
+}
+
+/** A report as a member of the session's sorted set, which its number scores. */
+export function scanStepMember(step: ScanPhoneStep, seq: number): string {
+  return `${seq}:${step}`;
+}
+
+function parseStepMember(
+  member: string | undefined
+): { readonly step: ScanPhoneStep; readonly seq: number } | null {
+  if (!member) return null;
+  const at = member.indexOf(':');
+  const seq = Number(member.slice(0, at));
+  const step = member.slice(at + 1);
+  return at > 0 && isScanSeq(seq) && isScanPhoneStep(step) ? { step, seq } : null;
 }
 
 /**
- * The step to show the computer: the phone's last report, or `sent` when the
- * outlines came at `sentAt`, after that report. Null when the phone reported
- * nothing, as a phone on an older build does, and no outline came.
+ * The step to show the computer: the phone's newest report, or `sent` when the
+ * outlines are newer than it. Null when the phone reported nothing, as a phone
+ * on an older build does, and no outline came.
  */
 export function shownScanStep(
-  sentAt: string | null,
-  storedStep: string | null
+  record: ScanSessionRecord,
+  newestReport: string | undefined
 ): ScanPhoneStep | 'sent' | null {
-  let reported: ScanStepRecord | null = null;
-  if (storedStep) {
-    try {
-      const parsed = JSON.parse(storedStep) as Partial<ScanStepRecord>;
-      if (isScanPhoneStep(parsed.step) && typeof parsed.at === 'string') {
-        reported = { step: parsed.step, at: parsed.at };
-      }
-    } catch {
-      reported = null;
-    }
+  const reported = parseStepMember(newestReport);
+  if (record.status === 'ready') {
+    if (!reported) return 'sent';
+    if (record.seq !== undefined && record.seq > reported.seq) return 'sent';
   }
-  const sent = sentAt !== null && (!reported || sentAt >= reported.at);
-  return sent ? 'sent' : (reported?.step ?? null);
+  return reported?.step ?? null;
 }
 
 /** Tokens are `crypto.randomUUID()` (v4) — matches the `/scan/:token` rewrite. */

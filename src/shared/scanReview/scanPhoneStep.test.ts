@@ -6,7 +6,10 @@ describe('phoneStepOf', () => {
     expect(phoneStepOf('capture')).toBe('opened');
     expect(phoneStepOf('processing')).toBe('photo');
     expect(phoneStepOf('review')).toBe('review');
-    expect(phoneStepOf('serverOnly')).toBe('review');
+  });
+
+  it('stays at the photo while the server is the only one that can trace it', () => {
+    expect(phoneStepOf('serverOnly')).toBe('photo');
   });
 
   it('puts a failed photo back at the open page', () => {

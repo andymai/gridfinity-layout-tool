@@ -4148,7 +4148,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.scanImport.routePhoneHelp':
     'Scan a QR code, then photograph the tool with your phone.',
   'binDesigner.cutouts.scanImport.hint':
-    'Photograph an object on a plain background to trace its outline, or upload a traced outline below.',
+    'Photograph an object on a plain background to trace it, or upload a traced outline below.',
   'binDesigner.cutouts.scanImport.upload': 'Upload outline (SVG)',
   'binDesigner.cutouts.scanImport.calibrationSheet': 'Print calibration sheet',
   'binDesigner.cutouts.scanImport.calibrationSheetHelp':
