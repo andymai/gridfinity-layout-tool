@@ -4,11 +4,9 @@ import type { ToolContext, ToolOutput } from '../contract/tool';
 import { runDesignBin } from './designBin';
 
 export interface DesignBinsOutput extends ToolOutput<DesignBinsData> {
-  /** The drawing of each design that the tool made, in the order of the results. */
   readonly drawings: readonly BinDrawing[];
 }
 
-/** Runs design_bin on each design. A design that the tool refuses does not stop the others. */
 export async function runDesignBins(
   input: DesignBinsInput,
   context: ToolContext
