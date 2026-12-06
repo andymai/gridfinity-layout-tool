@@ -1092,6 +1092,10 @@ describe('runDesignBin with pockets', () => {
       },
       { cradle: true },
     ]);
+    expect(split.data?.floor?.pockets.at(0)).toMatchObject({ scoop: 8 });
+    const sharp = { left: false, right: false, front: true, back: true };
+    const none = await again('pocket-1.scoop', { w: 8, d: 0, edges: sharp });
+    expect(none.data?.floor?.pockets.at(0)).not.toHaveProperty('scoop');
     const flat = await again('pocket-2.cradle', false);
     expect(flat.data?.floor?.pockets.at(1)).not.toHaveProperty('cradle');
   });

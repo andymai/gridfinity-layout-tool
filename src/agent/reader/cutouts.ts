@@ -46,8 +46,11 @@ function floorOf(
 ): Pick<PocketSummary, 'cradle' | 'scoop'> {
   if (isCradle(c)) return { cradle: true };
   if (through || c.shape === 'mesh' || c.shape === 'text') return {};
-  const { w, d } = resolveScoop(c, deep);
-  const scoop = bounded(Math.max(w, d), 0, 10_000);
+  const { w, d, edges } = resolveScoop(c, deep);
+  // w rounds the left and right edges, d the front and back, each only where its flag is on.
+  const across = edges.left || edges.right ? w : 0;
+  const along = edges.front || edges.back ? d : 0;
+  const scoop = bounded(Math.max(across, along), 0, 10_000);
   return scoop > 0 ? { scoop } : {};
 }
 
