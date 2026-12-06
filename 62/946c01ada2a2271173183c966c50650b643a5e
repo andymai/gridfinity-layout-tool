@@ -1,0 +1,38 @@
+api/lib/redisKeys.ts
+  s_bc85724adbd064::t_5463af14c87193 173
+api/lib/scanSession.test.ts
+  s_bc85724adbd064::t_d30f5bffdbc5c4 4,6,10,92-98,100-106,108-109,113-122,125-128,131-133,136-139
+src/features/scan-capture/components/ScanPage/ScanPage.test.tsx
+  s_bc85724adbd064::t_d30f5bffdbc5c4 608-632,637,639-640
+src/shared/scanReview/scanPhoneStep.ts
+  s_bc85724adbd064::t_5463af14c87193 17
+  s_bc85724adbd064::t_ced40c8f892c25 18
+api/scan-session/[token].ts
+  s_bc85724adbd064::t_5463af14c87193 15-16,27-28,57,60,65-78,103,117-118,120,141,144
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_5463af14c87193 4151
+api/lib/scanSession.ts
+  s_bc85724adbd064::t_5463af14c87193 24-25,36-58,62-64,67-68,70-73,75
+src/features/scan-capture/components/ScanPage/ScanPage.tsx
+  s_bc85724adbd064::t_5463af14c87193 18-25,32,43,45,48-53,55
+api/scan-session/[token].test.ts
+  s_bc85724adbd064::t_d30f5bffdbc5c4 18-23,73-76,87-88,92-103,156-157,160-164,167,170-183,185,188,190,192-193,202,205,210,212,215-216,219-231,236-237,240-241,244,246-247,254-255
+src/shared/scanReview/scanPhoneStep.test.ts
+  s_bc85724adbd064::t_d30f5bffdbc5c4 9-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "62946c01ada2a2271173183c966c50650b643a5e",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
