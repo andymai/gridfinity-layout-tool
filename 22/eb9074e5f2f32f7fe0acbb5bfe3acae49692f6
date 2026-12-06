@@ -1,0 +1,32 @@
+skills/gridfinity-layout-tool/references/tools.md
+  s_bc85724adbd064::t_10a6af89317a0b 41-62
+src/agent/contract/designBin.ts
+  s_bc85724adbd064::t_cb775ce8f02e0c 53
+src/agent/reader/cutoutFix.ts
+  s_bc85724adbd064::t_d741cb6b51626a 69,74
+src/agent/reader/cutoutSmooth.ts
+  s_bc85724adbd064::t_d741cb6b51626a 111,116,123
+src/agent/tools/designBin.ts
+  s_bc85724adbd064::t_d741cb6b51626a 81,85
+src/agent/tools/designBin.test.ts
+  s_bc85724adbd064::t_c92b53f6dcf278 719-720,728-800
+  s_bc85724adbd064::t_d4c0f484e4a250 801-802
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_bc85724adbd064::t_7f1984b087215e 1531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "22eb9074e5f2f32f7fe0acbb5bfe3acae49692f6",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
