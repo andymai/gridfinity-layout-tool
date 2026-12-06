@@ -41,6 +41,9 @@ export const readMyDesignInput = z
   })
   .strict();
 export const readMyBaseplateInput = z.object({}).strict();
+export const readSavedBaseplateInput = z
+  .object({ layoutId: z.string().min(1).max(64).describe('A layout id from list_my_layouts.') })
+  .strict();
 /** For a caller outside the app, which has no open design. */
 export const readSavedDesignInput = z
   .object({ designId: z.string().min(1).max(64).describe('A design id from list_my_designs.') })

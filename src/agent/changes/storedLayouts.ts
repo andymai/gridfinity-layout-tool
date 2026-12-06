@@ -1,5 +1,6 @@
 import { CONSTRAINTS, STAGING_ID } from '@/core/constants';
 import { drawerOutlineSchema } from '@/core/cqrs/validation/outlineSchema';
+import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
 import { flattenOutline } from '@/shared/utils/drawerOutlineGeometry';
 import type { Layout } from '@/core/types';
 import { migrateLayoutFields } from '@/shared/utils/layoutMigration';
@@ -23,7 +24,7 @@ export interface StoredLayout {
 
 type Listed = MyLayoutsData['layouts'][number];
 
-const record = (value: unknown): Record<string, unknown> | null =>
+export const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
@@ -61,7 +62,7 @@ function outlineWorkable(outline: unknown): boolean {
   return checked.success && flattenOutline(checked.data).length <= OUTLINE_POINTS_MAX;
 }
 
-function workable(layout: Record<string, unknown>): boolean {
+export function workable(layout: Record<string, unknown>): boolean {
   const drawer = record(layout.drawer);
   const { bins, layers, categories } = layout;
   if (
@@ -96,6 +97,11 @@ function workable(layout: Record<string, unknown>): boolean {
   return area <= drawer.width * drawer.depth * layers.length * AREA_FACTOR_MAX;
 }
 
+// The app clips or drops an outline past the drawer when it loads a layout,
+// and the sync store keeps the outline as an older app saved it.
+export const asLoaded = (layout: Record<string, unknown>): Layout =>
+  normalizeDrawerOutline(migrateLayoutFields(layout) as Layout);
+
 /** The list for `list_my_layouts`. `total` counts each saved layout, also one that is not in `stored`. */
 export function listStoredLayouts(
   total: number,
@@ -116,7 +122,7 @@ export function readStoredLayout(stored: StoredLayout | null): ToolOutput<ReadMy
   let data = none;
   if (stored !== null && layout !== null && workable(layout)) {
     try {
-      const summary = summarizeLayout(migrateLayoutFields(layout) as Layout, stored.modifiedAt);
+      const summary = summarizeLayout(asLoaded(layout), stored.modifiedAt);
       const checked = readMyLayoutData.safeParse({ layout: summary });
       if (checked.success) data = checked.data;
     } catch {

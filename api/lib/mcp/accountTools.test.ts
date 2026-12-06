@@ -130,6 +130,27 @@ describe('the account read tools', () => {
     ]);
   });
 
+  it('read the baseplate of a layout of the account', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const found = await client.callTool({
+      name: 'read_my_baseplate',
+      arguments: { layoutId: STORED.id },
+    });
+    expect(found.structuredContent).toMatchObject({
+      baseplate: { layout: 'Bench drawer', grid: { width: 4, depth: 3 } },
+    });
+    const missing = await client.callTool({
+      name: 'read_my_baseplate',
+      arguments: { layoutId: 'bbbbbbbbbbbb' },
+    });
+    expect(missing.structuredContent).toEqual({ baseplate: null });
+    expect(calls.read).toEqual([
+      ['u1', STORED.id],
+      ['u1', 'bbbbbbbbbbbb'],
+    ]);
+  });
+
   it('list and read the designs of the account that the token names', async () => {
     const { source, calls } = fakeSource();
     const client = await connect(['library:read'], source);
