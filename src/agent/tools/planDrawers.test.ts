@@ -116,6 +116,32 @@ describe('runPlanDrawers', () => {
     expect(data?.drawers.map((drawer) => drawer.stashed.length)).toEqual([1, 1]);
   });
 
+  it('moves the bin that the plan did not place, also when a placed bin has its label', () => {
+    // A 4 x 4 floor has the area for both, but no place for the 2 x 2 beside the 3 x 3.
+    const data = run({
+      drawers: [
+        { name: 'A', grid: { width: 4, depth: 4, height: 6 } },
+        { name: 'B', grid: { width: 2, depth: 2, height: 6 } },
+      ],
+      bins: [
+        { label: 'Tray', width: 3, depth: 3, height: 3 },
+        { label: 'Tray', width: 2, depth: 2, height: 3 },
+      ],
+    }).data;
+    expect(data?.drawers.flatMap((drawer) => drawer.stashed)).toEqual([]);
+    expect(data?.drawers.map((drawer) => drawer.bins.map((bin) => bin.width))).toEqual([[3], [2]]);
+  });
+
+  it('sizes each drawer in half units when a bin has half units', async () => {
+    const result = run({
+      drawers: [{ name: 'Small', drawer: { width: 64, depth: 64, unit: 'mm' } }],
+      bins: [{ label: 'Half', width: 1.5, depth: 1.5, height: 3 }],
+    });
+    expect(result.data?.left).toEqual([]);
+    expect(result.data?.drawers[0].grid).toEqual({ width: 1.5, depth: 1.5 });
+    expect(result.data?.drawers[0].bins).toHaveLength(1);
+  });
+
   it('keeps a bin in the drawer that it names, in the stash when it finds no place', () => {
     const result = run({
       drawers: [
@@ -156,6 +182,10 @@ describe('runPlanDrawers', () => {
     );
     expect(bad({ bins: [{ label: 'X', width: 1, depth: 1, height: 3, layer: 2 }] })).toBe(false);
     expect(bad({ bins: [{ label: 'X', width: 1, depth: 1, height: 3, count: 241 }] })).toBe(false);
+    expect(bad({ bins: [{ label: 'X', width: 1, depth: 1, height: 3, category: 'Bitz' }] })).toBe(
+      false
+    );
+    expect(bad({ categories: ['Bits', 'bits'], bins: [] })).toBe(false);
     expect(bad({})).toBe(true);
   });
 });

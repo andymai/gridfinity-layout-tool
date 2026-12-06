@@ -41,7 +41,9 @@ export const planDrawersInput = z
         'The drawers, the top one first. Each has a measured drawer or a grid. Give the height: the tool sends a bin only to a drawer that is high enough.'
       ),
     categories: planParts.categories,
-    bed: planParts.bed,
+    bed: planParts.bed.describe(
+      `The print bed, from ${CONSTRAINTS.PRINT_BED_MM_MIN} to ${CONSTRAINTS.PRINT_BED_MM_MAX} mm on each side. Without a depth, the bed is square. Each plan opens with this bed. ${CONSTRAINTS.PRINT_BED_MM_DEFAULT} mm square when not given.`
+    ),
     bins: z
       .array(drawerBin)
       .max(PLAN_DRAWERS_LIMITS.BINS_MAX)
@@ -60,7 +62,17 @@ export const planDrawersInput = z
         message: `The drawers hold at most ${PLAN_DRAWERS_LIMITS.BINS_MAX} bins after counts; this call has ${total}.`,
       });
     }
+    const categories = (plan.categories ?? []).map((name) => name.toLowerCase());
+    if (new Set(categories).size !== categories.length) {
+      ctx.addIssue({ code: 'custom', message: 'Category names must differ.' });
+    }
     for (const bin of plan.bins) {
+      if (bin.category !== undefined && !categories.includes(bin.category.toLowerCase())) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `Bin "${bin.label}" names category "${bin.category}", which is not in categories.`,
+        });
+      }
       if (bin.drawer !== undefined && !names.includes(bin.drawer.toLowerCase())) {
         ctx.addIssue({
           code: 'custom',

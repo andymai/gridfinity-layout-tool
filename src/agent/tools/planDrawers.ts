@@ -46,10 +46,33 @@ function drawerPlan(input: PlanDrawersInput, at: number, units: readonly Unit[])
   return {
     title: title.slice(0, CONSTRAINTS.NAME_MAX_LENGTH),
     ...space,
+    // A bin in half units turns half units on for its drawer, so every drawer
+    // gets them: the grid that shares the bins is then the grid of each plan.
+    ...(halfUnits(input) ? { halfGrid: true } : {}),
     ...(input.categories === undefined ? {} : { categories: input.categories }),
     ...(input.bed === undefined ? {} : { bed: input.bed }),
     bins,
   };
+}
+
+const halfUnits = (input: PlanDrawersInput): boolean =>
+  input.bins.some((bin) => !Number.isInteger(bin.width) || !Number.isInteger(bin.depth));
+
+// The plan names a stashed bin by its label only, and labels can repeat, so
+// the units that the plan did not place are what is left of the list.
+function unplaced(list: readonly Unit[], plan: PlanResult | null): Unit[] {
+  const left = [...list];
+  for (const bin of plan?.placed ?? []) {
+    const at = left.findIndex(
+      (unit) =>
+        unit.label === bin.label &&
+        unit.height === bin.height &&
+        ((unit.width === bin.width && unit.depth === bin.depth) ||
+          (unit.width === bin.depth && unit.depth === bin.width))
+    );
+    if (at >= 0) left.splice(at, 1);
+  }
+  return left;
 }
 
 const plural = (count: number, one: string, many: string): string =>
@@ -91,15 +114,10 @@ export function runPlanDrawers(input: PlanDrawersInput, context: ToolContext): P
   // bin tries the other drawers, and moves only where the plan then places it.
   let moves = 0;
   for (let from = 0; from < held.length && moves < PLAN_DRAWERS_LIMITS.MOVES_MAX; from++) {
-    const tried = new Set<Unit>();
     let movedOut = false;
-    for (const stashed of plans[from]?.stashed ?? []) {
-      const unit = held[from].find(
-        (one) => one.label === stashed.label && one.drawer === undefined && !tried.has(one)
-      );
-      if (unit === undefined || moves >= PLAN_DRAWERS_LIMITS.MOVES_MAX) continue;
-      tried.add(unit);
-      for (let to = 0; to < held.length; to++) {
+    for (const unit of unplaced(held[from], plans[from])) {
+      if (unit.drawer !== undefined) continue;
+      for (let to = 0; to < held.length && moves < PLAN_DRAWERS_LIMITS.MOVES_MAX; to++) {
         const before = plans[to];
         if (to === from || before === null || !unitFits(unit, spaces[to])) continue;
         if (held[to].length >= PLAN_LIMITS.BINS_MAX) continue;

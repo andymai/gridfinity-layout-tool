@@ -709,7 +709,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
       "properties": {
         "bed": {
           "additionalProperties": false,
-          "description": "The print bed, from 42 to 3000 mm on each side. Without a depth, the bed is square. The plan opens with this bed, and the result names the bins that print in pieces on it. 256 mm square when not given.",
+          "description": "The print bed, from 42 to 3000 mm on each side. Without a depth, the bed is square. Each plan opens with this bed. 256 mm square when not given.",
           "properties": {
             "depth": {
               "exclusiveMinimum": 0,
