@@ -1,0 +1,19 @@
+src/shared/scanReview/components/ScanCaptureFlow/ScanCaptureFlow.tsx
+  s_bc85724adbd064::t_26a61f941d6f8d 329-330,345
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5b6c76ce7d5e6414f0d5c0bf758523ce81cf5acc",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
