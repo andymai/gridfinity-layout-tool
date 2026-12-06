@@ -373,9 +373,9 @@ function applyChange(
   if (named === 'x' || named === 'y' || named === 'rotation') run.placed.add(id);
   if (named === 'sides') {
     const made = sidesUpdate(pocket, value as number, rules.floor(params));
-    return 'reason' in made
-      ? { path, reason: made.reason }
-      : { params: rules.update(params, id, made.update) };
+    return isOk(made)
+      ? { params: rules.update(params, id, made.value) }
+      : { path, reason: made.error };
   }
   return { params: rules.update(params, id, { [named]: value }) };
 }

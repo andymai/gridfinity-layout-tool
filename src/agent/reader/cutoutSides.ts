@@ -1,3 +1,5 @@
+import { err, ok } from '@/core/result';
+import type { Result } from '@/core/result';
 import type { Cutout } from '@/shared/types/bin';
 import { expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { cutoutOutlineRing } from '@/shared/utils/cutoutOutline';
@@ -31,14 +33,14 @@ export function sidesUpdate(
   pocket: Cutout,
   sides: number,
   floor: Floor
-): { readonly update: Partial<Cutout> } | { readonly reason: string } {
+): Result<Partial<Cutout>, string> {
   const { width } = polygonBoxFromAcrossFlats(sides, pocket.depth);
   const update = { sides, x: pocket.x + (pocket.width - width) / 2, width };
   const past = overhang({ ...pocket, ...update }, floor);
   if (past > EDGE_MM && past > overhang(pocket, floor) + EDGE_MM) {
-    return {
-      reason: `With ${sides} sides the polygon is ${round(width)} mm wide, and it would reach ${round(past)} mm past the floor. Move it or make it smaller first.`,
-    };
+    return err(
+      `With ${sides} sides the polygon is ${round(width)} mm wide, and it would reach ${round(past)} mm past the floor. Move it or make it smaller first.`
+    );
   }
-  return { update };
+  return ok(update);
 }
