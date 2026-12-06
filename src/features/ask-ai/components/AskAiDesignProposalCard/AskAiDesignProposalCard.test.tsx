@@ -90,4 +90,50 @@ describe('AskAiDesignProposalCard', () => {
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
     expect(screen.getByRole('button', { name: "Don't apply" })).toBeDisabled();
   });
+
+  it('takes the focus, and closes on Escape', () => {
+    const { onClose } = show();
+    const card = screen.getByRole('dialog');
+    expect(card).toHaveFocus();
+    const page = vi.fn();
+    window.addEventListener('keydown', page);
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Apply' }), { key: 'Enter' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Apply' }), { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(page).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', page);
+  });
+
+  it('keeps Escape from a card that applies', () => {
+    const { onClose } = show({ busy: true });
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the control that had the focus', true],
+    ['the first control of the designer when that control is gone', false],
+  ])('gives the focus on close to %s', (_name, stays) => {
+    document.body.innerHTML =
+      '<button id="opener">Open</button><main><button id="first">First</button></main>';
+    const opener = document.getElementById('opener');
+    opener?.focus();
+    const view = render(
+      <AskAiDesignProposalCard
+        name="Screw bin"
+        summary="Make it wider"
+        call={CALL}
+        missing={false}
+        refusal={null}
+        busy={false}
+        onApply={() => undefined}
+        onClose={() => undefined}
+      />
+    );
+    if (!stays) opener?.remove();
+    view.unmount();
+    expect(document.activeElement?.id).toBe(stays ? 'opener' : 'first');
+    document.body.innerHTML = '';
+  });
 });

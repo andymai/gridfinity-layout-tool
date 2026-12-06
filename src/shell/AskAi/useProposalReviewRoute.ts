@@ -10,17 +10,16 @@ import { buildDesignerUrl, dispatchSyntheticPopstate } from '@/shared/hooks/useD
  */
 export function useProposalReviewRoute(isNonLayoutRoute: boolean): void {
   const review = useProposalReviewStore((s) => s.review);
-  const reviewing = review !== null;
-  const designId = review?.kind === 'design' ? review.designId : null;
-  // Read at the start of a review only: the route changes as the review goes to its tool, and
-  // the maker can leave that tool while the review is open.
+  // Each review is a new object, so a second Review of one proposal goes to its tool again,
+  // and a maker who leaves that tool with the review open stays where they went.
   const elsewhere = useRef(isNonLayoutRoute);
   useEffect(() => {
     elsewhere.current = isNonLayoutRoute;
   }, [isNonLayoutRoute]);
   useEffect(() => {
-    if (!reviewing) return;
-    if (designId !== null) {
+    if (review === null) return;
+    if (review.kind === 'design') {
+      const { designId } = review;
       const url = buildDesignerUrl(designId);
       if (window.location.pathname + window.location.search === url) return;
       window.history.pushState({ designId }, '', url);
@@ -30,5 +29,5 @@ export function useProposalReviewRoute(isNonLayoutRoute: boolean): void {
     if (!elsewhere.current) return;
     window.history.pushState(null, '', '/');
     dispatchSyntheticPopstate();
-  }, [reviewing, designId]);
+  }, [review]);
 }

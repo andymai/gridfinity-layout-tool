@@ -4,6 +4,7 @@ import type { PreparedCall } from '@/agent/client/session';
 import { PROPOSE_DESIGN_CHANGES } from '@/agent/contract/designChanges';
 import { isOk } from '@/core/result';
 import { useToastStore } from '@/core/store/toast';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { AskAiDesignProposalCard } from '@/features/ask-ai/components/AskAiDesignProposalCard';
 import { listDesigns, useDesignerStore } from '@/features/bin-designer';
 import { useTranslation } from '@/i18n';
@@ -60,7 +61,16 @@ export function DesignProposalReview() {
     };
   }, [review, here]);
 
-  // The maker opened another design, so the review of this one ends.
+  // Ask AI shows its own design change in the same canvas, so one of the two shows at a time:
+  // a review closes Ask AI, and Ask AI ends the review when the maker opens it.
+  useEffect(() => {
+    if (review === null) return;
+    useAskAiStore.getState().setOpen(false);
+    return useAskAiStore.subscribe((state, before) => {
+      if (state.open && !before.open) endReview();
+    });
+  }, [review, endReview]);
+
   const left = review !== null && !here && shown?.review === review && shown.call !== null;
   useEffect(() => {
     if (left) endReview();
@@ -77,12 +87,12 @@ export function DesignProposalReview() {
     };
     void prepareDesignCall({ id: callId, name: PROPOSE_DESIGN_CHANGES, input }).then((call) => {
       if (!live || call === null) return;
-      setShown((before) => ({
+      setShown({
         review,
         call,
         missing: false,
-        refusal: before?.review === review ? before.refusal : null,
-      }));
+        refusal: null,
+      });
       previewDesignCall(call);
     });
     return () => {

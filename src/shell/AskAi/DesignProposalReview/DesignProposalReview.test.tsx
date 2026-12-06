@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import { useLayoutStore } from '@/core/store';
 import { useToastStore } from '@/core/store/toast';
+import { binId, designId } from '@/core/types';
+import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import { useDesignerStore } from '@/features/bin-designer';
 import { closeDesignerDb } from '@/features/bin-designer/storage/DesignerStorage';
 import { useDesignPreviewStore } from '@/features/bin-designer/store/designPreview';
 import { useProposalReviewStore } from '@/shared/changes/proposalReview';
 import { LocalMutationsProvider } from '@/shared/contexts';
-import { resetAllStores } from '@/test/testUtils';
+import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
 import { DesignProposalReview } from './DesignProposalReview';
 
 const designs = vi.hoisted(() => ({ ids: ['d1', 'd2'] }));
@@ -52,6 +55,7 @@ beforeEach(() => {
   closeDesignerDb();
   designs.ids = ['d1', 'd2'];
   useProposalReviewStore.setState({ review: null });
+  useAskAiStore.setState({ available: false, open: false });
   useDesignerStore.setState({ currentDesignId: 'd1', designName: 'Screw bin' });
   useDesignerStore.getState().setParams({ width: 1, depth: 1, height: 3 });
   useDesignerStore.setState({ history: { past: [], future: [] } });
@@ -129,6 +133,38 @@ describe('DesignProposalReview', () => {
     await screen.findByRole('button', { name: 'Apply' });
     act(() => useDesignerStore.setState({ currentDesignId: 'd2' }));
     await waitFor(() => expect(useProposalReviewStore.getState().review).toBeNull());
+    expect(useDesignPreviewStore.getState().session).toBeNull();
+  });
+
+  it('offers Apply again after a hand edit, when Apply refused the changes before', async () => {
+    show();
+    start();
+    const apply = await screen.findByRole('button', { name: 'Apply' });
+    // The card showed no placed bin, so Apply refuses the plan that a new linked bin makes.
+    act(() =>
+      useLayoutStore.setState({
+        layout: createTestLayout({
+          bins: [createTestBin({ id: binId('a'), linkedDesignId: designId('d1') })],
+        }),
+      })
+    );
+    fireEvent.click(apply);
+    expect(await screen.findByText(/changed since the card showed/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(useDesignerStore.getState().params.width).toBe(1);
+    act(() => useDesignerStore.getState().setParams({ depth: 2 }));
+    expect(await screen.findByRole('button', { name: 'Apply' })).toBeInTheDocument();
+  });
+
+  it('closes Ask AI for the review, and ends the review when the maker opens Ask AI', async () => {
+    useAskAiStore.setState({ available: true, open: true });
+    show();
+    start();
+    await screen.findByRole('button', { name: 'Apply' });
+    expect(useAskAiStore.getState().open).toBe(false);
+    expect(useProposalReviewStore.getState().review).not.toBeNull();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(useProposalReviewStore.getState().review).toBeNull();
     expect(useDesignPreviewStore.getState().session).toBeNull();
   });
 });

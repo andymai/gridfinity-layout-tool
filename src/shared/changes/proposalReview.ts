@@ -29,11 +29,6 @@ interface ProposalReviewState {
   endReview: () => void;
 }
 
-/**
- * The proposal from an assistant that the maker reviews now. The inbox sets
- * it, and the tool that it is for shows it: the layout editor for a layout,
- * the bin designer for a bin design.
- */
 export const useProposalReviewStore = create<ProposalReviewState>((set) => ({
   review: null,
   startReview: (review) => set({ review }),

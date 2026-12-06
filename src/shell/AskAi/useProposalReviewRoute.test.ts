@@ -80,6 +80,18 @@ describe('useProposalReviewRoute', () => {
     expect(window.history.length).toBe(before);
   });
 
+  it('goes to the bin designer again when the maker starts the review a second time', () => {
+    const { result } = renderHook(() => useRoutes());
+    act(() => useProposalReviewStore.getState().startReview(DESIGN_REVIEW));
+    act(() => {
+      window.history.pushState(null, '', '/');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    act(() => useProposalReviewStore.getState().startReview({ ...DESIGN_REVIEW }));
+    expect(window.location.pathname + window.location.search).toBe('/designer?id=d%201');
+    expect(result.current).toBe(true);
+  });
+
   it('lets the maker leave the bin designer while the review is open', () => {
     const { result } = renderHook(() => useRoutes());
     act(() => useProposalReviewStore.getState().startReview(DESIGN_REVIEW));

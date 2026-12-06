@@ -181,7 +181,6 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
       </Suspense>
     </PanelErrorBoundary>
   );
-  // A proposal for a bin design shows on that design in the bin designer.
   const designReview = reviewKind === 'design' && mode === 'designer' && (
     <PanelErrorBoundary panelName="Ask AI changes">
       <Suspense fallback={null}>

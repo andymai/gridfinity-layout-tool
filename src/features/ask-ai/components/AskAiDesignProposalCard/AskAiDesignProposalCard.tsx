@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { PreparedCall } from '@/agent/client/session';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
@@ -16,6 +17,8 @@ interface AskAiDesignProposalCardProps {
   readonly onApply: () => void;
   readonly onClose: () => void;
 }
+
+const FIRST_CONTROL = 'main button:not([disabled]), main input:not([disabled])';
 
 const reasonOf = (settled: unknown): string | null => {
   const reason = (settled as { reason?: unknown } | undefined)?.reason;
@@ -39,14 +42,35 @@ export function AskAiDesignProposalCard({
 }: AskAiDesignProposalCardProps) {
   const t = useTranslation();
   const title = t('askAi.proposal.designTitle', { name });
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const before = document.activeElement;
+    card.current?.focus();
+    return () => {
+      // The inbox that opened the review is closed by now, so the designer's first control is next.
+      const back =
+        before instanceof HTMLElement && before !== document.body && before.isConnected
+          ? before
+          : document.querySelector<HTMLElement>(FIRST_CONTROL);
+      back?.focus();
+    };
+  }, []);
   const refused = refusal ?? (call === null ? null : reasonOf(call.settled));
   const ready = call !== null && call.data !== null && refused === null;
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape closes the card, as it closes a design-system dialog
     <section
+      ref={card}
       role="dialog"
       aria-label={title}
       data-ask-ai
-      className="fixed bottom-4 left-1/2 z-50 flex max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 flex-col rounded-lg border border-stroke-subtle bg-surface shadow-[var(--shadow-floating)]"
+      tabIndex={-1}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || busy) return;
+        event.stopPropagation();
+        onClose();
+      }}
+      className="fixed bottom-4 left-1/2 z-50 flex max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 flex-col rounded-lg border outline-none border-stroke-subtle bg-surface shadow-[var(--shadow-floating)]"
     >
       <div className="space-y-1 px-3.5 py-3">
         <h2 className="text-sm font-semibold text-content">{title}</h2>
