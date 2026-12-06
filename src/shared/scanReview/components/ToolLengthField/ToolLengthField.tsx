@@ -8,7 +8,12 @@ interface ToolLengthFieldProps {
   /** The tool's long side now, in millimetres, to start from; null while the photo has no scale. */
   readonly currentMm: number | null;
   readonly onSet: (lengthMm: number) => void;
-  readonly onCancel: () => void;
+  /** Closes the field; a field that is always there has none. */
+  readonly onCancel?: () => void;
+  /** The question above the field, in place of the tool's number. */
+  readonly label?: string;
+  /** False for a field that is there from the start, which must not raise a phone's keyboard by itself. */
+  readonly autoFocus?: boolean;
   /** A redraw or an upload is under way, so the scale cannot change yet. */
   readonly disabled?: boolean;
 }
@@ -23,6 +28,8 @@ export function ToolLengthField({
   currentMm,
   onSet,
   onCancel,
+  label,
+  autoFocus = true,
   disabled = false,
 }: ToolLengthFieldProps) {
   const t = useTranslation();
@@ -34,9 +41,10 @@ export function ToolLengthField({
     currentMm === null ? '' : String(Math.round(currentMm * 10) / 10)
   );
   useEffect(() => {
+    if (!autoFocus) return;
     field.current?.focus();
     field.current?.select();
-  }, []);
+  }, [autoFocus]);
   const mm = parseMm(text);
   const valid = Number.isFinite(mm) && mm > 0;
   const wrong = text !== '' && !valid;
@@ -47,7 +55,7 @@ export function ToolLengthField({
   return (
     <div className="flex w-full flex-col gap-1">
       <label htmlFor={id} className="text-xs font-medium text-content">
-        {t('scan.review.lengthLabel', { index })}
+        {label ?? t('scan.review.lengthLabel', { index })}
       </label>
       <div className="flex items-center gap-2">
         <Input
@@ -66,9 +74,11 @@ export function ToolLengthField({
             if (e.key === 'Enter') set();
           }}
         />
-        <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
-          {t('common.cancel')}
-        </Button>
+        {onCancel && (
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
+            {t('common.cancel')}
+          </Button>
+        )}
         <Button
           type="button"
           variant="primary"

@@ -13,9 +13,8 @@
  * inside the bin designer on phones, which adds the tools to the open bin.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Button, Spinner } from '@/design-system';
-import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { useTranslation } from '@/i18n';
 import { isOk } from '@/core/result';
 import {
@@ -31,11 +30,8 @@ import {
 } from '@/shared/scanTrace';
 import {
   cardOptions,
-  CardSizeEditor,
-  PaperSizeSwitch,
   loadCardSize,
   saveCardSize,
-  ScanToolList,
   usePointedTool,
   shownPaperChoice,
   svgFromShapes,
@@ -45,16 +41,16 @@ import {
   withPaperChoice,
   type CardSizeMm,
   type PaperChoice,
-  TraceExportMenu,
   toolsFromShapes,
   toolsGained,
 } from '../..';
-import { ProgressSteps, CaptureGuide, ReviewHint, SentScreen } from './ScanCaptureGuide';
+import { ProgressSteps, CaptureGuide, SentScreen } from './ScanCaptureGuide';
 import { useServerTraceUpload, useServerTraceWake } from '../../useServerTraceWake';
 import { serverTraceAllowed, serverTraceUnasked } from '../../serverTraceConsent';
 import { ScanPhoto } from './ScanPhoto';
+import { ScanReviewBar } from './ScanReviewBar';
+import { ScanReviewDetails } from './ScanReviewDetails';
 import { ServerTraceStatus } from '../ServerTraceStatus';
-import { ScanScaleStatus } from './ScanScaleStatus';
 import { useListEdits } from './useListEdits';
 import { useScanSearch } from './useScanSearch';
 import {
@@ -94,6 +90,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const [status, setStatus] = useState<Status>({ kind: 'capture' });
   const [cardSize, setCardSize] = useState<CardSizeMm>(loadCardSize);
   const [keepHoles, setKeepHoles] = useState(false);
+  const [details, setDetails] = useState(false);
+  const detailsId = useId();
   // The user's word on the sheet under the tools; null until they give one.
   const [paper, setPaper] = useState<PaperChoice | null>(null);
   useServerTraceWake();
@@ -125,6 +123,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
   const handleFile = useCallback(
     async (file: File) => {
       resetSharpen();
+      setDetails(false);
       setStatus({ kind: 'processing' });
       let canvas: HTMLCanvasElement;
       try {
@@ -326,8 +325,8 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
 
   return (
     <div
-      // On a short screen the header, the server's band and the buttons leave the photo no room, so nothing stays pinned and the whole flow scrolls.
-      className={`flex flex-col bg-surface text-content [@media(max-height:560px)]:overflow-y-auto ${
+      // The photo keeps a least height. When the parts around it leave less, the flow scrolls and only the buttons stay pinned.
+      className={`flex flex-col overflow-y-auto bg-surface text-content ${
         layout === 'page' ? 'h-[100dvh] min-h-[100dvh]' : 'h-full min-h-0'
       }`}
       style={layout === 'page' ? { paddingTop: 'env(safe-area-inset-top)' } : undefined}
@@ -342,97 +341,45 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         />
       </header>
 
-      <main className="flex flex-1 flex-col overflow-y-auto overscroll-contain [@media(max-height:560px)]:flex-none [@media(max-height:560px)]:overflow-visible">
-        <div className="m-auto flex w-full flex-col items-center px-5 py-4">
+      <main
+        className={`flex flex-1 flex-col overflow-y-auto overscroll-contain [@media(max-height:560px)]:flex-none [@media(max-height:560px)]:overflow-visible ${
+          status.kind === 'review' || status.kind === 'serverOnly' ? 'min-h-[12rem]' : ''
+        }`}
+      >
+        {(status.kind === 'serverOnly' || (status.kind === 'review' && scene)) && (
+          <div className="flex min-h-[9rem] flex-1 flex-col px-4 py-3 [@media(max-height:560px)]:h-[55dvh] [@media(max-height:560px)]:flex-none">
+            <ScanPhoto
+              photoUrl={status.photoUrl}
+              image={status.image}
+              sharpen={sharpenState}
+              trace={
+                status.kind === 'review' && scene
+                  ? {
+                      scene,
+                      shapes: shown,
+                      keepHoles,
+                      onServer: status.fromServer,
+                      redrawing: status.resegmenting,
+                      pointed,
+                    }
+                  : null
+              }
+              onTap={status.kind === 'review' && status.canRefine ? handleTap : undefined}
+            />
+            {status.kind === 'review' && status.canRefine && !details && (
+              <p className="shrink-0 pt-2 text-center text-xs text-content-tertiary">
+                {t(toolCount > 1 ? 'scan.review.tapHintMany' : 'scan.review.tapHint')}
+              </p>
+            )}
+          </div>
+        )}
+        <div className="m-auto flex w-full flex-col items-center px-5 py-4 empty:hidden">
           {status.kind === 'capture' && <CaptureGuide t={t} serverUpload={serverUpload} />}
 
           {status.kind === 'processing' && (
             <div className="flex flex-col items-center gap-3 py-16 text-content-secondary">
               <Spinner size="md" />
               <p className="text-sm">{t('scan.processing')}</p>
-            </div>
-          )}
-
-          {status.kind === 'serverOnly' && (
-            <div className="flex w-full max-w-md flex-col items-center gap-3">
-              <ScanPhoto
-                photoUrl={status.photoUrl}
-                image={status.image}
-                sharpen={sharpenState}
-                trace={null}
-              />
-            </div>
-          )}
-
-          {status.kind === 'review' && scene && (
-            <div className="flex w-full max-w-md flex-col items-center gap-3">
-              <ScanPhoto
-                photoUrl={status.photoUrl}
-                image={status.image}
-                sharpen={sharpenState}
-                trace={{
-                  scene,
-                  shapes: shown,
-                  keepHoles,
-                  onServer: status.fromServer,
-                  redrawing: status.resegmenting,
-                  pointed,
-                }}
-                onTap={status.canRefine ? handleTap : undefined}
-              />
-
-              {status.previous && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="md"
-                  className="self-end"
-                  disabled={busy(status)}
-                  onClick={handleUndo}
-                >
-                  {t('scan.review.undo')}
-                </Button>
-              )}
-
-              <ScanScaleStatus
-                scene={scene}
-                shown={shown}
-                cardSteep={cardSteep}
-                onNotCard={busy(status) ? undefined : handleNotCard}
-                onSetLength={(mm) => handleSetLength(0, mm)}
-                disabled={busy(status)}
-              />
-
-              {scene.card && <CardSizeEditor size={cardSize} onChange={handleCardSize} />}
-
-              {paperShown && <PaperSizeSwitch value={paperShown} onChange={handlePaper} />}
-
-              {holesFound && (
-                <div className="w-full">
-                  <FeatureToggle
-                    label={t('scan.review.keepHoles')}
-                    info={t('scan.review.keepHolesHint')}
-                    checked={keepHoles}
-                    onChange={() => setKeepHoles(!keepHoles)}
-                    disabled={busy(status)}
-                    variant="mobile"
-                  />
-                </div>
-              )}
-
-              {toolCount > 1 && (
-                <ScanToolList
-                  shapes={shown}
-                  units={scene.units}
-                  disabled={busy(status)}
-                  onRemove={handleRemove}
-                  pointed={pointed}
-                  onPoint={onPoint}
-                  onSetLength={handleSetLength}
-                />
-              )}
-
-              <ReviewHint t={t} canRefine={status.canRefine} many={toolCount > 1} />
             </div>
           )}
 
@@ -453,6 +400,46 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
         </div>
       </main>
 
+      {status.kind === 'review' && scene && (
+        <>
+          <ScanReviewBar
+            scene={scene}
+            shown={shown}
+            open={details}
+            detailsId={detailsId}
+            onToggle={() => setDetails(!details)}
+            onSetLength={(mm) => handleSetLength(0, mm)}
+            onAskedTool={(asking) => onPoint(asking ? 0 : null)}
+            onUndo={status.previous ? handleUndo : undefined}
+            disabled={busy(status)}
+          />
+          {details && (
+            <ScanReviewDetails
+              id={detailsId}
+              scene={scene}
+              shown={shown}
+              disabled={busy(status)}
+              exportDisabled={status.sending || status.resegmenting}
+              canRefine={status.canRefine}
+              cardSteep={cardSteep}
+              cardSize={cardSize}
+              paper={paperShown}
+              holesFound={holesFound}
+              keepHoles={keepHoles}
+              exportTools={exportTools}
+              pointed={pointed}
+              onPoint={onPoint}
+              onNotCard={handleNotCard}
+              onSetLength={handleSetLength}
+              onCardSize={handleCardSize}
+              onPaper={handlePaper}
+              onKeepHoles={setKeepHoles}
+              onRemove={handleRemove}
+            />
+          )}
+        </>
+      )}
+
       {(status.kind === 'review' || status.kind === 'serverOnly') && (
         <ServerTraceStatus
           state={sharpenState}
@@ -467,7 +454,7 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
       )}
 
       {status.kind !== 'processing' && status.kind !== 'finished' && (
-        <footer className="shrink-0 border-t border-stroke-subtle bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <footer className="sticky bottom-0 z-10 shrink-0 border-t border-stroke-subtle bg-surface px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {status.kind === 'capture' && (
             <div className="flex flex-col gap-2">
               <Button
@@ -495,17 +482,6 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
           )}
 
           {status.kind === 'review' && (
-            <TraceExportMenu
-              tools={exportTools}
-              source="phone"
-              trigger="download"
-              placement="top-start"
-              fullWidth
-              disabled={status.sending || status.resegmenting}
-            />
-          )}
-
-          {status.kind === 'review' && (
             <div className="flex gap-3">
               <Button
                 type="button"
@@ -520,7 +496,9 @@ export function ScanCaptureFlow({ onUse, layout }: ScanCaptureFlowProps) {
                 type="button"
                 variant="primary"
                 fullWidth
-                disabled={status.sending || status.resegmenting || toolCount === 0}
+                disabled={
+                  status.sending || status.resegmenting || toolCount === 0 || scene?.units !== 'mm'
+                }
                 onClick={() => void handleUse()}
               >
                 {status.sending

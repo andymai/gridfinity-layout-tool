@@ -86,6 +86,14 @@ function selectPhoto(): void {
   fireEvent.change(input);
 }
 
+/** Picks a photo, waits for its trace, and opens the details that the review keeps folded. */
+async function review(): Promise<void> {
+  selectPhoto();
+  await waitFor(() => expect(screen.queryByText('scan.processing')).toBeNull());
+  const details = screen.queryByRole('button', { name: 'scan.review.details' });
+  if (details) fireEvent.click(details);
+}
+
 describe('ScanPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -134,7 +142,7 @@ describe('ScanPage', () => {
   it('segments a photo and shows the review overlay with the tap hint', async () => {
     render(<ScanPage token={TOKEN} />);
 
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.review.tapHint')).toBeInTheDocument();
     // The "is this your tool?" confirm prompt makes the tap-to-reselect explicit.
@@ -167,7 +175,8 @@ describe('ScanPage', () => {
     Object.defineProperty(uploadInput!, 'files', { value: [file], configurable: true });
     fireEvent.change(uploadInput!);
 
-    expect(await screen.findByText('scan.review.tapHint')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'scan.review.details' }));
+    expect(screen.getByText('scan.review.tapHint')).toBeInTheDocument();
   });
 
   it('cautions about accuracy when the card was shot at a steep angle', async () => {
@@ -175,7 +184,7 @@ describe('ScanPage', () => {
     mockCardSkew.mockReturnValue(0.5);
     render(<ScanPage token={TOKEN} />);
 
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.cardSteepAngle')).toBeInTheDocument();
   });
@@ -184,7 +193,7 @@ describe('ScanPage', () => {
     mockTrace.mockReturnValue(ok(SCENE_PX));
     render(<ScanPage token={TOKEN} />);
 
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('binDesigner.cutouts.traceView.scale.none')).toBeInTheDocument();
     expect(screen.getByText('scan.noReferenceHint')).toBeInTheDocument();
@@ -193,7 +202,7 @@ describe('ScanPage', () => {
 
   it('re-segments at the tapped point', async () => {
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     const img = await screen.findByAltText('scan.photoAlt');
     expect(mockSegment).toHaveBeenCalledTimes(1);
@@ -210,7 +219,7 @@ describe('ScanPage', () => {
     mockTrace.mockReturnValue(ok(SCENE_PX));
     render(<ScanPage token={TOKEN} />);
 
-    selectPhoto();
+    await review();
 
     // Classical mode → no tap-to-reselect, so no confirm prompt; retake guidance instead.
     expect(await screen.findByText('scan.review.retakeHint')).toBeInTheDocument();
@@ -240,7 +249,7 @@ describe('ScanPage', () => {
       })
     );
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     expect(await screen.findByText('scan.review.underStrip')).toBeInTheDocument();
     expect(screen.getByText('scan.stripMeasured')).toBeInTheDocument();
   });
@@ -250,7 +259,7 @@ describe('ScanPage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.review.confirmTitleMany')).toBeInTheDocument();
     expect(screen.getAllByText('scan.review.toolLabel')).toHaveLength(2);
@@ -272,7 +281,7 @@ describe('ScanPage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     fireEvent.click((await screen.findAllByLabelText('scan.review.removeTool'))[1]);
 
@@ -287,7 +296,7 @@ describe('ScanPage', () => {
   it('holds removal until a tap’s redraw has landed', async () => {
     mockTrace.mockReturnValue(ok(SCENE_TWO));
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     const img = await screen.findByAltText('scan.photoAlt');
 
     mockSegment.mockReturnValue(new Promise(() => {}));
@@ -303,7 +312,7 @@ describe('ScanPage', () => {
   it('undoes a tap that swallowed other tools', async () => {
     mockTrace.mockReturnValue(ok(SCENE_TWO));
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     const img = await screen.findByAltText('scan.photoAlt');
     expect(screen.queryByText('scan.review.undo')).toBeNull();
 
@@ -325,7 +334,7 @@ describe('ScanPage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     // Off: one tool, its outline alone.
     expect(await screen.findByText('scan.review.keepHoles')).toBeInTheDocument();
@@ -349,7 +358,7 @@ describe('ScanPage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     const toggle = await screen.findByRole('switch', { name: 'scan.review.keepHoles' });
 
     fireEvent.click(toggle);
@@ -370,7 +379,7 @@ describe('ScanPage', () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     fireEvent.click(await screen.findByRole('switch', { name: 'scan.review.keepHoles' }));
     expect(screen.getAllByText('scan.review.toolLabel')).toHaveLength(2);
@@ -388,7 +397,7 @@ describe('ScanPage', () => {
 
   it('offers no hole switch when nothing has a hole', async () => {
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     await screen.findByAltText('scan.photoAlt');
     expect(screen.queryByText('scan.review.keepHoles')).toBeNull();
   });
@@ -397,7 +406,7 @@ describe('ScanPage', () => {
     const redrawn = box(11, 11, 34, 54);
     mockTraceSegmented.mockReturnValue(ok({ ...SCENE_MM, shapes: [redrawn] }));
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     await screen.findByAltText('scan.photoAlt');
     const outline = document.querySelector('path[fill-rule="evenodd"]');
@@ -407,7 +416,7 @@ describe('ScanPage', () => {
   it('asks the model for the middle of the frame when the colour pass finds nothing', async () => {
     mockTrace.mockReturnValue(err({ code: 'NO_OBJECT' }));
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.review.confirmTitle')).toBeInTheDocument();
     expect(mockSegment).toHaveBeenCalledWith(expect.anything(), { x: 0.5, y: 0.5 });
@@ -419,7 +428,7 @@ describe('ScanPage', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     expect(await screen.findByText('scan.sent.title')).toBeInTheDocument();
@@ -434,7 +443,7 @@ describe('ScanPage', () => {
     mockTraceSegmented.mockReturnValue(ok(SCENE_MM));
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     fireEvent.click(await screen.findByText('scan.sent.another'));
@@ -449,7 +458,7 @@ describe('ScanPage', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
     const closeSpy = vi.spyOn(window, 'close').mockImplementation(() => {});
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     fireEvent.click(await screen.findByText('scan.sent.done'));
@@ -464,7 +473,7 @@ describe('ScanPage', () => {
     mockTrace.mockReturnValue(err({ code: 'NO_OBJECT' }));
     render(<ScanPage token={TOKEN} />);
 
-    selectPhoto();
+    await review();
 
     expect(await screen.findByText('scan.error.noObject')).toBeInTheDocument();
   });
@@ -474,7 +483,7 @@ describe('ScanPage', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404 }));
 
     render(<ScanPage token={TOKEN} />);
-    selectPhoto();
+    await review();
     fireEvent.click(await screen.findByText('scan.use'));
 
     expect(await screen.findByText('scan.error.expired')).toBeInTheDocument();
@@ -484,14 +493,14 @@ describe('ScanPage', () => {
   describe('reference card size', () => {
     async function openEditor(): Promise<void> {
       render(<ScanPage token={TOKEN} />);
-      selectPhoto();
+      await review();
       fireEvent.click(await screen.findByText('scan.cardSize.change'));
     }
 
     it('is offered only when a card was actually detected', async () => {
       mockTrace.mockReturnValue(ok(SCENE_PX));
       render(<ScanPage token={TOKEN} />);
-      selectPhoto();
+      await review();
 
       expect(
         await screen.findByText('binDesigner.cutouts.traceView.scale.none')
@@ -501,7 +510,7 @@ describe('ScanPage', () => {
 
     it('starts collapsed on the nominal ID-1 card', async () => {
       render(<ScanPage token={TOKEN} />);
-      selectPhoto();
+      await review();
 
       expect(await screen.findByText('scan.cardSize.label')).toBeInTheDocument();
       expect(screen.queryByLabelText('scan.cardSize.longSide')).toBeNull();
@@ -537,7 +546,7 @@ describe('ScanPage', () => {
         target: { value: '54.1' },
       });
       fireEvent.click(screen.getByText('scan.retake'));
-      selectPhoto();
+      await review();
 
       await waitFor(() =>
         expect(mockTrace).toHaveBeenLastCalledWith(IMAGE, { widthMm: 85.6, heightMm: 54.1 }, null)

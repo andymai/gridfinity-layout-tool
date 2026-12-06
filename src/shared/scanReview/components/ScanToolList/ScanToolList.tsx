@@ -3,6 +3,7 @@ import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import type { Point, SceneShape } from '@/shared/scanTrace';
+import { outlineKey } from '../../outlineKey';
 import { toolSize } from '../../scanFlow';
 import { ToolLengthField } from '../ToolLengthField';
 
@@ -16,18 +17,6 @@ interface ScanToolListProps {
   readonly onPoint?: (index: number | null) => void;
   /** Sizes every tool from the length the reader knows for one, in millimetres. */
   readonly onSetLength?: (index: number, lengthMm: number) => void;
-}
-
-// A row keyed by its tool's outline keeps its state, such as a length being typed, when rows above it go.
-const outlineKeys = new WeakMap<readonly Point[], number>();
-let nextOutlineKey = 0;
-function keyOf(outline: readonly Point[]): number {
-  let key = outlineKeys.get(outline);
-  if (key === undefined) {
-    key = nextOutlineKey++;
-    outlineKeys.set(outline, key);
-  }
-  return key;
 }
 
 export function ScanToolList({
@@ -51,7 +40,7 @@ export function ScanToolList({
         const open = editing === shape.imagePoints;
         return (
           <li
-            key={keyOf(shape.imagePoints)}
+            key={outlineKey(shape.imagePoints)}
             className={cn('flex flex-col', pointed === i && 'bg-surface-hover')}
             // A mouse points by hovering; a finger has no hover, so a touch keeps the row pointed.
             onPointerEnter={(e) => {

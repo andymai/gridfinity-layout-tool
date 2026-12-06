@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Spinner, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import type { ImageDataLike, Point, SceneShape, SceneTrace } from '@/shared/scanTrace';
@@ -30,6 +30,26 @@ interface ScanPhotoProps {
 export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoProps) {
   const t = useTranslation();
   const box = useRef<HTMLDivElement | null>(null);
+  const area = useRef<HTMLDivElement | null>(null);
+  // The largest box of the photo's shape that the area holds, so the overlay stays on the photo at any height.
+  const [fit, setFit] = useState<{ width: number; height: number } | null>(null);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const { clientWidth, clientHeight } = el;
+      if (clientWidth === 0 || clientHeight === 0) return setFit(null);
+      const scale = Math.min(clientWidth / image.width, clientHeight / image.height);
+      setFit({
+        width: Math.floor(image.width * scale),
+        height: Math.floor(image.height * scale),
+      });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [image.width, image.height]);
 
   const tap = (e: React.PointerEvent<HTMLDivElement>) => {
     const rect = box.current?.getBoundingClientRect();
@@ -39,37 +59,41 @@ export function ScanPhoto({ photoUrl, image, sharpen, trace, onTap }: ScanPhotoP
   const reference = trace?.scene.reference;
 
   return (
-    <div
-      ref={box}
-      onPointerDown={onTap ? tap : undefined}
-      className={cn(
-        'relative w-full overflow-hidden rounded-xl border border-stroke',
-        onTap && 'cursor-pointer'
-      )}
-    >
-      <img
-        src={photoUrl}
-        alt={t('scan.photoAlt')}
-        className="block h-auto w-full select-none"
-        draggable={false}
-      />
-      {trace && (
-        <ScanOverlay
-          image={image}
-          scene={trace.scene}
-          shapes={trace.shapes}
-          keepHoles={trace.keepHoles}
-          side={trace.onServer ? 'server' : 'device'}
-          sheet={reference?.kind === 'paper' ? reference.paper.corners : undefined}
-          pointed={trace.pointed}
+    <div ref={area} className="flex min-h-0 w-full flex-1 items-center justify-center">
+      <div
+        ref={box}
+        onPointerDown={onTap ? tap : undefined}
+        style={fit ?? undefined}
+        className={cn(
+          'relative shrink-0 overflow-hidden rounded-xl border border-stroke',
+          !fit && 'w-full',
+          onTap && 'cursor-pointer'
+        )}
+      >
+        <img
+          src={photoUrl}
+          alt={t('scan.photoAlt')}
+          className="block h-auto w-full select-none"
+          draggable={false}
         />
-      )}
-      <ServerTraceLayer width={image.width} height={image.height} state={sharpen} />
-      {trace?.redrawing && (
-        <div className="absolute inset-0 flex items-center justify-center bg-surface/40">
-          <Spinner size="sm" />
-        </div>
-      )}
+        {trace && (
+          <ScanOverlay
+            image={image}
+            scene={trace.scene}
+            shapes={trace.shapes}
+            keepHoles={trace.keepHoles}
+            side={trace.onServer ? 'server' : 'device'}
+            sheet={reference?.kind === 'paper' ? reference.paper.corners : undefined}
+            pointed={trace.pointed}
+          />
+        )}
+        <ServerTraceLayer width={image.width} height={image.height} state={sharpen} />
+        {trace?.redrawing && (
+          <div className="absolute inset-0 flex items-center justify-center bg-surface/40">
+            <Spinner size="sm" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

@@ -1885,6 +1885,9 @@ const en: Record<string, string> = {
   'scan.review.lengthApply': 'Set',
   'scan.review.lengthHint': 'Measure its longest side. Every size in the photo comes from it.',
   'scan.review.lengthInvalid': 'Type a length above 0.',
+  'scan.review.details': 'More details',
+  'scan.review.lengthAskOne': 'How long is your tool, in mm?',
+  'scan.review.lengthAsk': 'How long is tool {index}, in mm?',
   'scan.review.undo': 'Undo',
   'scan.review.keepHoles': 'Keep holes',
   'scan.review.keepHolesHint':
