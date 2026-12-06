@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import { clearConsentBrowserCookie, readConsentBrowserCookie } from '../lib/cookies.js';
 import { appOrigin } from '../lib/docsAsk/origin.js';
 import { logger } from '../lib/logger.js';
-import { accountAccessEnabled } from '../lib/oauth/metadata.js';
+import { accountAccessEnabled, accountAccessFor } from '../lib/oauth/metadata.js';
 import {
   browserCookieTag,
   clientRedirect,
@@ -63,6 +63,8 @@ export default async function handler(
     if (!byAddress.allowed) return rateLimited(res, byAddress.retryAfterSeconds);
     const session = await requireSession(req, res);
     if (!session) return undefined;
+    // Only this endpoint makes a code, so an account outside the staff stage gets no grant.
+    if (!accountAccessFor(session.userId)) return serviceUnavailable(res);
     const limit = await checkRateLimit(session.userId, 'oauth.consent');
     if (!limit.allowed) return rateLimited(res, limit.retryAfterSeconds);
     const redis = getRedis();

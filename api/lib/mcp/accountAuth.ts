@@ -1,7 +1,7 @@
 import type { AuthInfo } from '@modelcontextprotocol/server';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { appOrigin } from '../docsAsk/origin.js';
-import { accountResource } from '../oauth/metadata.js';
+import { accountAccessFor, accountResource } from '../oauth/metadata.js';
 import { readAccessToken } from '../oauth/store.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { refuse } from './door.js';
@@ -40,6 +40,11 @@ export async function authorizeAccount(
   }
   const access = await readAccessToken(redis, token, accountResource(origin));
   if (access === null) return invalid();
+  // A grant from before the staff stage, or of an account that left the staff list, stays shut.
+  if (!accountAccessFor(access.userId)) {
+    refuse(res, 503, 'Account access is not available at this time.');
+    return null;
+  }
   const limit = await checkRateLimit(access.userId, 'mcp.account');
   if (!limit.allowed) {
     refuse(res, 429, 'Too many calls. Try again later.', {
