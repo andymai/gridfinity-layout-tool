@@ -1,0 +1,33 @@
+api/lib/mcp/accountWriteTools.test.ts
+  s_bc85724adbd064::t_47300319618ea3 15,88-91
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_47300319618ea3 61-63,128
+src/agent/tools/saveLayout.ts
+  s_bc85724adbd064::t_47300319618ea3 16-17
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_47300319618ea3 2-3,13-21,28,55
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_47300319618ea3 82-84,88,90,100-101,108,110-114,125,136
+api/lib/mcp/accountWriteTools.ts
+  s_bc85724adbd064::t_47300319618ea3 2,40-44,49,52
+src/agent/tools/planLayout.ts
+  s_bc85724adbd064::t_47300319618ea3 104-108
+src/agent/server.ts
+  s_bc85724adbd064::t_47300319618ea3 9-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "276c4dd4ef198085577e3abb12acfb9345d98e7f",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
