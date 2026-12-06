@@ -1233,6 +1233,22 @@ describe('runDesignBin with pockets', () => {
     });
     expect(output.data?.findings.filter((f) => f.severity === 'problem')).toEqual([]);
 
+    const named = await runDesignBin(
+      {
+        name: 'Bits',
+        base: output.data?.link,
+        set: [],
+        pockets: [
+          { path: 'pocket-1.repeat', value: { ...repeat, labels: ['PH0', 'PH1', 'PH2'] } },
+          { path: 'pocket-1.label', value: 'bit' },
+        ],
+      },
+      context
+    );
+    expect(named.isError, named.content.slice(0, 300)).toBe(false);
+    const top = named.data?.floor?.pockets.filter((p) => p.y === 48).sort((m, n) => m.x - n.x);
+    expect(top?.map((p) => p.label)).toEqual(['PH0', 'PH1', 'PH2', 'bit', 'bit']);
+
     const wide = await runDesignBin(
       {
         name: 'Bits',

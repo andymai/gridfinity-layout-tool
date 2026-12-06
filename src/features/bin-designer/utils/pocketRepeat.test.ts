@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
+import { CHECK_LIMITS, CUTOUT_CHANGE_LIMITS } from '@/agent/contract';
 import { isErr } from '@/core/result';
 import { ARRAY_MAX_PITCH, ARRAY_MIN_PITCH, expandCutoutArray } from '@/shared/utils/cutoutArray';
 import { createDefaultCutout } from '../components/panel/CutoutsSection/cutoutHelpers';
@@ -47,6 +47,36 @@ describe('repeatPatch', () => {
 
   it('takes a repeat that fills the limit of a design', () => {
     expect(set(grid, pocket(), 392)).toHaveProperty('array');
+  });
+
+  it('names each copy in the order of the editor, and removes the names with null', () => {
+    expect(CUTOUT_CHANGE_LIMITS.REPEAT_LABELS).toBe(CHECK_LIMITS.POCKET_COPIES);
+    const names = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    const made = set({ ...grid, labels: names }) as Partial<Cutout>;
+    const copies = expandCutoutArray({ ...pocket(), ...made });
+    const top = Math.max(...copies.map((c) => c.y));
+    expect(
+      copies
+        .filter((c) => c.y === top)
+        .sort((m, n) => m.x - n.x)
+        .map((c) => c.label)
+    ).toEqual(['a', 'b', 'c', 'd']);
+    expect(copies.find((c) => c.x === 10 && c.y === 10)?.label).toBe('e');
+
+    const short = set({ ...grid, labels: ['a'] }, pocket('circle', { label: 'bit' }));
+    expect(
+      expandCutoutArray({ ...pocket('circle', { label: 'bit' }), ...(short as Partial<Cutout>) })
+        .map((c) => c.label)
+        .filter((l) => l === 'bit')
+    ).toHaveLength(7);
+    expect(set({ ...grid, labels: [...names, 'i'] })).toBe(
+      'labels has 9 names, and the repeat makes 8 copies.'
+    );
+    const named = { ...pocket(), ...made };
+    expect((set({ ...grid, labels: null }, named) as Partial<Cutout>).array).not.toHaveProperty(
+      'labels'
+    );
+    expect(set({ ...grid, labels: [7] })).toMatch(/^repeat /);
   });
 
   it('keeps the labels of a repeat that it changes, and removes a repeat with null', () => {

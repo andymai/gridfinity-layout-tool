@@ -36,15 +36,20 @@ export function repeatPatch(
     const issue = parsed.error?.issues.at(0);
     return err(`repeat ${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a repeat'}`);
   }
-  const asked = parsed.data;
-  const labels = pocket.array?.labels;
+  const { labels: given, ...asked } = parsed.data;
+  const labels = given === undefined ? pocket.array?.labels : (given ?? undefined);
+  const { labels: _old, ...old } = pocket.array ?? defaultArrayConfig(pocket.width, pocket.depth);
   const config: CutoutArrayConfig = {
-    ...(pocket.array ?? defaultArrayConfig(pocket.width, pocket.depth)),
+    ...old,
     ...asked,
     ...(labels === undefined ? {} : { labels }),
   };
+  const copies = arrayInstanceCount(config);
+  if (given && given.length > copies) {
+    return err(`labels has ${given.length} names, and the repeat makes ${copies} copies.`);
+  }
   // An arrange tool later in the call checks each pair of copies, so the limit of a design holds here.
-  if (others + arrayInstanceCount(config) > CHECK_LIMITS.POCKET_COPIES) {
+  if (others + copies > CHECK_LIMITS.POCKET_COPIES) {
     return err(
       `A design has ${CHECK_LIMITS.POCKET_COPIES} pocket copies at most, and its other pockets make ${others}. Give fewer copies.`
     );

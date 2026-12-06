@@ -37,6 +37,7 @@ export const CUTOUT_CHANGE_LIMITS = {
   FLOOR_MM: 350,
   OPEN_SIDE_MIN_MM: 1,
   REPEAT_COUNT: 50,
+  REPEAT_LABELS: 400,
   REPEAT_PITCH_MM: { min: 1, max: 200 },
   /** The smallest engraved size of a tool set, the type controls' fixed size floor; 0 leaves it off. */
   TOOL_SET_LABEL_MIN_MM: 2,
@@ -107,6 +108,12 @@ const repeatMm = mm(
 );
 
 /** The repeat of one pocket, as the Repeat section sets it: rows and columns, or a ring. Null for none. */
+const repeatLabels = z
+  .array(z.string().max(CUTOUT_CHANGE_LIMITS.LABEL))
+  .max(CUTOUT_CHANGE_LIMITS.REPEAT_LABELS)
+  .nullable()
+  .optional();
+
 export const pocketRepeat = z
   .union([
     z
@@ -116,6 +123,7 @@ export const pocketRepeat = z
         rows: repeatCount,
         pitchX: repeatMm,
         pitchY: repeatMm,
+        labels: repeatLabels,
       })
       .strict(),
     z
@@ -125,6 +133,7 @@ export const pocketRepeat = z
         radius: repeatMm,
         startAngle: z.number().min(0).max(359).optional(),
         rotateToCenter: z.boolean().optional(),
+        labels: repeatLabels,
       })
       .strict(),
   ])
