@@ -1,0 +1,22 @@
+src/features/whats-new/entries.ts
+  s_bc85724adbd064::t_1cbd9c7936f156 17-26
+  s_bc85724adbd064::t_f8fb4800d02d06 16
+src/features/whats-new/latest.ts
+  s_bc85724adbd064::t_0c04e39f019f86 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2e769866153f240ed753788684d560568f24bc46",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
