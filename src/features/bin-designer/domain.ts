@@ -389,6 +389,12 @@ export function readDesignFile(json: string): { name: string; params: Settings }
     return null;
   }
   if (typeof version !== 'string' || version === '') return null;
+  const loaded = loadBinDesign(params);
+  return loaded === null ? null : { name: name.trim().slice(0, 64), params: loaded };
+}
+
+/** Settings from outside the designer, as it loads them. Null for settings that it refuses. */
+export function loadBinDesign(params: unknown): Settings | null {
   if (!validateImportedBinParams(params, plain).valid) return null;
   let migrated: BinParams;
   try {
@@ -398,5 +404,5 @@ export function readDesignFile(json: string): { name: string; params: Settings }
   }
   const linked = linkedParams(migrated);
   if (linked === null || RULES.limits(linked as unknown as Settings) !== null) return null;
-  return { name: name.trim().slice(0, 64), params: linked as unknown as Settings };
+  return linked as unknown as Settings;
 }

@@ -154,12 +154,14 @@ export {
   formatProposals,
   listProposalsInput,
   mcpProposeChangesInput,
+  mcpProposeDesignChangesInput,
   proposalsData,
   proposedChangesData,
   storedProposal,
 } from './contract/proposals';
 export type { StoredProposal } from './contract/proposals';
 export { prepareLayoutProposal } from './changes/layoutProposal';
+export { prepareDesignProposal } from './tools/designProposal';
 export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSetup';
 export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';
 export { runBaseplateSetup } from './tools/baseplateSetup';

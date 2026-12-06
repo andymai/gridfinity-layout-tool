@@ -7,6 +7,8 @@ export {
   formatProposals,
   listProposalsInput,
   mcpProposeChangesInput,
+  mcpProposeDesignChangesInput,
+  prepareDesignProposal,
   prepareLayoutProposal,
   proposalsData,
   proposedChangesData,

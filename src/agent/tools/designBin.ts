@@ -33,7 +33,7 @@ const UNITS =
   'width and depth are in grid units, and height in height units. Most other lengths are in mm, but walls.<side>.width and depth are percentages of the wall (widthMm and depthMm, when set, replace them in mm), handles.width is a percentage of the wall and handles.verticalPosition a fraction of its height, and label.width is a percentage of the compartment width.';
 
 /** The settings beside a refused path, so the next call can name a real one. */
-function siblings(settings: Record<string, unknown>, path: string): string {
+export function siblings(settings: Record<string, unknown>, path: string): string {
   const parent = path.includes('.') ? path.slice(0, path.lastIndexOf('.')) : '';
   const holder = parent === '' ? settings : valueAt(settings, parent);
   if (typeof holder !== 'object' || holder === null || Array.isArray(holder)) return '';
@@ -70,7 +70,7 @@ function merged(first: readonly Moved[], second: readonly Moved[]): Moved[] {
     (change) => JSON.stringify(change.from) !== JSON.stringify(change.to)
   );
 }
-const shown = (value: unknown): string =>
+export const shown = (value: unknown): string =>
   value === undefined || value === null ? 'not set' : JSON.stringify(value);
 const number = (value: unknown, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -85,7 +85,7 @@ function otherTool(path: string): string | null {
     : null;
 }
 
-function pocketRefusal({ path, reason, room }: PocketsRefusal): string {
+export function pocketRefusal({ path, reason, room }: PocketsRefusal): string {
   const where = path === null ? 'pockets' : `pockets ${path}`;
   return room === undefined
     ? `${where}: ${reason}`

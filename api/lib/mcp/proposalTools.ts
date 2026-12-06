@@ -6,6 +6,8 @@ import {
   isOk,
   listProposalsInput,
   mcpProposeChangesInput,
+  mcpProposeDesignChangesInput,
+  prepareDesignProposal,
   prepareLayoutProposal,
   proposalsData,
   proposedChangesData,
@@ -13,7 +15,13 @@ import {
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { ProposalStore } from './proposalStore.js';
 
-export const ACCOUNT_PROPOSAL_TOOL_NAMES = ['propose_changes', 'list_proposals'] as const;
+export const ACCOUNT_PROPOSAL_TOOL_NAMES = [
+  'propose_changes',
+  'propose_design_changes',
+  'list_proposals',
+] as const;
+
+const SEND = { readOnlyHint: false, idempotentHint: false } as const;
 
 const CLOSED = { destructiveHint: false, openWorldHint: false } as const;
 
@@ -37,8 +45,7 @@ export function registerProposalTools(
       outputSchema: proposedChangesData,
       annotations: {
         ...CLOSED,
-        readOnlyHint: false,
-        idempotentHint: false,
+        ...SEND,
         title: 'Propose changes to a saved layout',
       },
     },
@@ -55,6 +62,42 @@ export function registerProposalTools(
         content: [
           text(
             `Sent proposal ${proposal.proposalId} for layout ${JSON.stringify(name)}: ${proposal.changes} changes, which leave ${bins} bins. The layout did not change. The maker previews the proposal in the app and applies or declines it there, so do not say that the changes are applied. list_proposals gives the outcome.`
+          ),
+        ],
+        structuredContent: { proposal },
+      };
+    }
+  );
+
+  server.registerTool(
+    'propose_design_changes',
+    {
+      title: 'Propose changes to a saved bin design',
+      description: `Propose new settings and pocket changes for a bin design that the signed-in maker saved. The proposal changes nothing. The maker sees it in the app with a preview of the bin, and applies or declines it there. Read the design with read_my_design first: it gives each setting with its value, and the bin design JSON Schema resource names all of them. The tool runs the changes on the saved design with the bin designer's own rules, and refuses a value that the designer cannot make, with the setting and the reason. The result gives the settings that move and the findings of the designer's checks on the design after the changes. The app runs the changes again on the design as the maker has it then. For a new design, call save_design. The account keeps ${PROPOSAL_LIMITS.PENDING_MAX} pending proposals at most, each for ${PROPOSAL_LIMITS.KEPT_DAYS} days. list_proposals tells which ones the maker applied or declined.`,
+      inputSchema: mcpProposeDesignChangesInput,
+      outputSchema: proposedChangesData,
+      annotations: { ...CLOSED, ...SEND, title: 'Propose changes to a saved bin design' },
+    },
+    async (input) => {
+      const stored = await source.design(account.userId, input.designId);
+      if (stored === 'unavailable') return failed('The account is not available at this time.');
+      const prepared = prepareDesignProposal(stored, input);
+      if (!isOk(prepared)) return failed(prepared.error);
+      const { name, set, pockets, effect } = prepared.value;
+      const added = await proposals.add(account.userId, {
+        kind: 'design',
+        name,
+        designId: input.designId,
+        summary: input.summary,
+        set,
+        pockets,
+      });
+      if (!isOk(added)) return failed(`The proposal was not sent. ${added.error.message}`);
+      const proposal = describeProposal(added.value);
+      return {
+        content: [
+          text(
+            `Sent proposal ${proposal.proposalId} for bin design ${JSON.stringify(name)}. The design did not change. The maker previews the proposal in the app and applies or declines it there, so do not say that the changes are applied. list_proposals gives the outcome.\n${effect}`
           ),
         ],
         structuredContent: { proposal },

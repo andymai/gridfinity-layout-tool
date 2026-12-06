@@ -162,7 +162,13 @@ describe('the account door of the MCP server', () => {
     const names = tools.map((tool) => tool.name);
     expect(names.filter((name) => name.includes('_my_'))).toEqual([]);
     expect(names).toEqual(
-      expect.arrayContaining(['save_layout', 'save_design', 'propose_changes', 'list_proposals'])
+      expect.arrayContaining([
+        'save_layout',
+        'save_design',
+        'propose_changes',
+        'propose_design_changes',
+        'list_proposals',
+      ])
     );
   });
 
