@@ -1,0 +1,26 @@
+src/features/connect/components/ConnectedAssistants/ConnectedAssistants.test.tsx
+  s_bc85724adbd064::t_647d3b0570c3b8 5,27
+src/features/connect/components/ConnectedAssistants/ConnectedAssistants.tsx
+  s_bc85724adbd064::t_647d3b0570c3b8 5,12,53
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_bc85724adbd064::t_333b3e001afbdd 3
+  s_bc85724adbd064::t_912bcd0655b9ad 49-81
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_bc85724adbd064::t_647d3b0570c3b8 13,134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "618c13b29535b17dda4f741fb38483bbd35da5bc",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
