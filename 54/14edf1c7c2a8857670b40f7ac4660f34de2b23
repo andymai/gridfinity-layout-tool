@@ -1,0 +1,25 @@
+src/agent/changes/layoutSummary.ts
+  s_bc85724adbd064::t_6d88b76b98bbd6 56-60,105
+src/agent/changes/storedLayouts.ts
+  s_bc85724adbd064::t_6d88b76b98bbd6 49-50,87-107,128-132
+src/agent/changes/storedLayouts.test.ts
+  s_bc85724adbd064::t_6d88b76b98bbd6 5,68-74,76-80,82,88
+  s_bc85724adbd064::t_c67598a9a07be9 75,81
+  s_bc85724adbd064::t_859412fb678a04 83-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5414edf1c7c2a8857670b40f7ac4660f34de2b23",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
