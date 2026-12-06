@@ -2,6 +2,7 @@ import { isOk } from '@/core/result';
 import { designId as toDesignId } from '@/core/types';
 import type { DesignId, Layout } from '@/core/types';
 import { hasOversizedMeshAsset } from '@/shared/generation/meshAsset';
+import { sha256Hex } from '@/shared/generation/sha256';
 import { decodeLayoutLink } from '@/shared/plan/layoutLink';
 import { importLayoutJSON, restoreSharedDesigns } from './ShareService';
 import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
@@ -33,10 +34,8 @@ async function linkDesignIds(
 ): Promise<Map<string, DesignId>> {
   const ids = new Map<string, DesignId>();
   for (const { id } of designs) {
-    const bytes = new TextEncoder().encode(`${value}\n${id}`);
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-    const hex = Array.from(digest.subarray(0, 20), (b) => b.toString(16).padStart(2, '0')).join('');
-    ids.set(id, toDesignId(`design_link_${hex}`));
+    const hex = await sha256Hex(new TextEncoder().encode(`${value}\n${id}`));
+    ids.set(id, toDesignId(`design_link_${hex.slice(0, 40)}`));
   }
   return ids;
 }
