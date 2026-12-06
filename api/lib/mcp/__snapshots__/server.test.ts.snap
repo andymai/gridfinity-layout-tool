@@ -637,6 +637,30 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
           },
           "type": "array",
         },
+        "stack": {
+          "additionalProperties": false,
+          "description": "Heights in height units of 7 mm.",
+          "properties": {
+            "drawer": {
+              "description": "The drawer height that the plan checks each stack against.",
+              "type": "number",
+            },
+            "drawerHeightGiven": {
+              "description": "False when the call gave no drawer height, so drawer is the default.",
+              "type": "boolean",
+            },
+            "tallest": {
+              "description": "The top of the tallest stack of placed bins. 0 with no bin.",
+              "type": "number",
+            },
+          },
+          "required": [
+            "tallest",
+            "drawer",
+            "drawerHeightGiven",
+          ],
+          "type": "object",
+        },
         "stashed": {
           "description": "The bins that did not fit. They open in the stash.",
           "items": {
@@ -672,6 +696,7 @@ exports[`createMcpServer > keeps the input and output schema of each tool 1`] = 
         "largestFirst",
         "bedMm",
         "printInPieces",
+        "stack",
         "link",
       ],
       "type": "object",

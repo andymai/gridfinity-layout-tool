@@ -113,6 +113,15 @@ export const planLayoutData = z.object({
     .describe(
       'The placed bins that are larger than bedMm, which is the 256 mm default when the call names no bed. The print list of the app cuts each one into equal pieces. A bin that names a design is not in this list, because its design can keep it whole. Empty when each bin prints in one piece.'
     ),
+  stack: z
+    .object({
+      tallest: z.number().describe('The top of the tallest stack of placed bins. 0 with no bin.'),
+      drawer: z.number().describe('The drawer height that the plan checks each stack against.'),
+      drawerHeightGiven: z
+        .boolean()
+        .describe('False when the call gave no drawer height, so drawer is the default.'),
+    })
+    .describe('Heights in height units of 7 mm.'),
   link: z.string().describe('Opens the plan in the layout editor.'),
 });
 export type PlanLayoutData = z.infer<typeof planLayoutData>;

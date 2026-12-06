@@ -26,6 +26,76 @@ describe('runPlanLayout', () => {
     expect(result.plan?.link).toMatch(/^https:\/\/example\.test\/#plan=v4\./);
   });
 
+  const stacked = (height?: number) =>
+    planInput.parse({
+      grid: { width: 2, depth: 2, ...(height === undefined ? {} : { height }) },
+      bins: [
+        { label: 'Low', width: 2, depth: 2, height: 3 },
+        { label: 'High', width: 2, depth: 2, height: 4, layer: 2 },
+      ],
+    });
+
+  it('stashes a bin whose stack would be higher than the drawer, with that reason', () => {
+    const result = runPlanLayout(stacked(6), context);
+    expect(result.plan?.stashed).toEqual([
+      { label: 'High', reason: 'its stack would be higher than the drawer' },
+    ]);
+    expect(result.content).toContain('The tallest stack is 3 of 6 height units.');
+    expect(result.data?.stack).toEqual({ tallest: 3, drawer: 6, drawerHeightGiven: true });
+  });
+
+  it('gives the height of the tallest stack against the drawer height', () => {
+    const fits = runPlanLayout(stacked(7), context);
+    expect(fits.plan?.stashed).toEqual([]);
+    expect(fits.content).toContain('The tallest stack is 7 of 7 height units.');
+    expect(fits.data?.stack).toEqual({ tallest: 7, drawer: 7, drawerHeightGiven: true });
+  });
+
+  it('says so when the call gives no drawer height', () => {
+    const result = runPlanLayout(stacked(), context);
+    expect(result.content).toContain(
+      'The tallest stack is 7 of 12 height units. The call gives no drawer height, so the plan uses the default.'
+    );
+    expect(result.data?.stack.drawerHeightGiven).toBe(false);
+    const measured = runPlanLayout(
+      planInput.parse({
+        drawer: { width: 100, depth: 100, height: 50, unit: 'mm' },
+        bins: [{ label: 'Low', width: 1, depth: 1, height: 3 }],
+      }),
+      context
+    );
+    expect(measured.data?.stack.drawerHeightGiven).toBe(true);
+  });
+
+  it('keeps the reasons of a higher bin that has no room or no support', () => {
+    const noSupport = runPlanLayout(
+      planInput.parse({
+        grid: { width: 2, depth: 2, height: 12 },
+        bins: [
+          { label: 'Low', width: 1, depth: 1, height: 3 },
+          { label: 'Float', width: 2, depth: 2, height: 3, layer: 2 },
+        ],
+      }),
+      context
+    );
+    expect(noSupport.plan?.stashed[0].reason).toContain('hold it fully and evenly');
+    const noRoom = runPlanLayout(
+      planInput.parse({
+        grid: { width: 2, depth: 2, height: 12 },
+        bins: [
+          { label: 'Low', width: 2, depth: 2, height: 3 },
+          { label: 'Up', width: 2, depth: 2, height: 3, layer: 2 },
+          { label: 'Wide', width: 2, depth: 2, height: 3, layer: 2 },
+        ],
+      }),
+      context
+    );
+    expect(noRoom.plan?.stashed[0].reason).toBe('no room left on its layer');
+    expect(
+      runPlanLayout(planInput.parse({ grid: { width: 2, depth: 2 }, bins: [] }), context).content
+    ).not.toContain('tallest stack');
+  });
+
   it('names the categories with their colors when the plan gives them', () => {
     const result = runPlanLayout(
       planInput.parse({ ...plan, categories: ['Meters', 'Probes'] }),

@@ -290,7 +290,7 @@ describe('buildPlanLayout', () => {
         },
         arrangement
       );
-      expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('no-room'));
+      expect(result.stashed.map((bin) => bin.reason)).toEqual(Array(59).fill('stack-too-tall'));
       expect(performance.now() - started).toBeLessThan(timeBudget(5000));
     }
   );
