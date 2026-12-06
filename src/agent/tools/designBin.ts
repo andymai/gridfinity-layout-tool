@@ -199,7 +199,6 @@ export async function runDesignBin(
       mm === undefined || bedMm.width !== bedMm.depth ? finding : { ...finding, mm }
     )
     .map((finding) => ({ ...finding, text: formatCheckFinding(finding).slice(2) }));
-  const pockets = isSolid(settings) && Array.isArray(_cutouts) && _cutouts.length > 0;
   const lines = [
     `Bin design ${JSON.stringify(name)}: ${size.width} x ${size.depth} units, ${size.height}u tall (${size.widthMm} x ${size.depthMm} x ${size.heightMm} mm as it stands).`,
     ...(toolSet === undefined || spec === null
@@ -216,7 +215,6 @@ export async function runDesignBin(
       ? `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found no problem.`
       : `The checks of the bin designer on a ${bedMm.width} x ${bedMm.depth} mm print bed found:`,
     ...findings.map((finding) => `- ${finding.text}`),
-    ...(pockets ? ['These checks do not cover the pockets on the floor.'] : []),
     `Open it in the bin designer as a new design: ${url.value}`,
     'To change this design again, call design_bin with this link as base.',
     `The settings, as the bin designer stores them, with no cutouts: the link holds those. ${UNITS}`,

@@ -8,7 +8,7 @@ import { cutoutDepthFrame } from '@/shared/utils/cutoutDepth';
 import { resetAllStores } from '@/test/testUtils';
 import { cutoutRules } from './cutoutRules';
 import { DESIGN_RULES } from './designerChanges';
-import { pocketFindings } from './pocketFindings';
+import { pocketFindings } from '@/features/bin-designer/utils/pocketFindings';
 
 type Settings = Record<string, unknown>;
 

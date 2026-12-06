@@ -13,9 +13,10 @@ import { decodeMeshData, meshEntryKey } from './meshAsset';
 import type { MeshAssetEntry } from './meshAsset';
 import { resolveMeshAsset } from './meshRefs';
 import { minTopShoulder, type ToolShape } from './meshSection';
+import { shapesByKey } from './meshToolShapeCache';
 
-/** Insertion order is recency order. */
-const shapesByKey = new Map<string, ToolShape>();
+export { meshToolShape } from './meshToolShapeCache';
+
 const holds = new Map<string, number>();
 const loading = new Map<string, Promise<void>>();
 // Asked for while a read of them ran, which may have found the file missing
@@ -58,11 +59,6 @@ export function holdMeshToolShapes(entries: Iterable<MeshAssetEntry>): () => voi
     // An effect lets go just before its next run holds the same tools again.
     queueMicrotask(trimUnheld);
   };
-}
-
-/** The entry's decoded tool, or undefined until it is read on this thread. */
-export function meshToolShape(entry: MeshAssetEntry | undefined): ToolShape | undefined {
-  return entry ? shapesByKey.get(meshEntryKey(entry)) : undefined;
 }
 
 async function readTool(entry: MeshAssetEntry): Promise<ToolShape | null> {

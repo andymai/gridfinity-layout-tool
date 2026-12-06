@@ -115,7 +115,7 @@ export const designBinData = z.object({
   findings: z
     .array(checkFinding.extend({ text: z.string().describe('The finding in a sentence.') }))
     .describe(
-      "The bin designer's checks of the design: its ranges, features that the other settings rule out, the lid, and the fit on the print bed. A problem stops a good print; a warning is a thing to tell the person. Empty when the checks find nothing. The pockets on a solid floor are not checked."
+      "The bin designer's checks of the design: its ranges, features that the other settings rule out, the lid, and the fit on the print bed. A problem stops a good print; a warning is a thing to tell the person. It includes the pockets on a solid floor: pockets that meet, a thin wall or floor beside a pocket, a pocket in the wall or past the floor, and a cut that stops short. Empty when the checks find nothing."
     ),
   link: z.string().describe('Opens the design in the bin designer as a new design.'),
 });

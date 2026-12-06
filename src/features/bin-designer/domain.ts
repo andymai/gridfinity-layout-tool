@@ -18,6 +18,7 @@ import type { BinDrawing } from './utils/binDrawing';
 import { checkDesignOnBed } from './utils/designChecks';
 import { designRules } from './utils/designRules';
 import { linkedParams } from './utils/linkedParams';
+import { pocketFindings } from './utils/pocketFindings';
 import { toolSetStep } from './utils/toolSetStep';
 import { validateImportedBinParams } from './utils/importedParams';
 import type { Translate } from './utils/importedParams';
@@ -207,13 +208,18 @@ export function binDesignDrawing(settings: Settings): BinDrawing {
   return binDrawingSvg(settings as unknown as BinParams);
 }
 
-/** The designer's checks of a design on a print bed. The pockets of a solid bin are not part of them. */
+/**
+ * The designer's checks of a design on a print bed, then the cutout editor's
+ * checks of the pockets on a solid floor. A pocket of a 3D model whose file
+ * is not in memory, as on a server, gives a finding that it is not checked.
+ */
 export function checkBinDesign(
   settings: Settings,
   bedWidthMm: number,
   bedDepthMm: number
 ): CheckFinding[] {
-  return checkDesignOnBed(settings as unknown as BinParams, bedWidthMm, bedDepthMm);
+  const params = settings as unknown as BinParams;
+  return [...checkDesignOnBed(params, bedWidthMm, bedDepthMm), ...pocketFindings(params)];
 }
 
 /**

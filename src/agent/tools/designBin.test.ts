@@ -11,6 +11,7 @@ import {
   designLinkUrl,
 } from '@/shared/plan/designLink';
 import type { ToolSetSpec } from '@/shared/types/toolSet';
+import { createDefaultCutout } from '@/features/bin-designer/components/panel/CutoutsSection/cutoutHelpers';
 import { toolSetStep } from '@/features/bin-designer/utils/toolSetStep';
 import { expectOk } from '@/test/testUtils';
 import { runDesignBin } from './designBin';
@@ -425,12 +426,29 @@ describe('runDesignBin', () => {
       expect(output.content).toContain('on a 300 x 100 mm print bed found:');
     });
 
-    it('says that the checks leave out the pockets of a tool set', async () => {
+    it('finds no pocket problem in a tool set that the editor placed', async () => {
       const output = await run({
         name: 'Keys',
         toolSet: { family: 'hexKey', units: 'metric', sizes: ['2', '3', '4'] },
       });
-      expect(output.content).toContain('These checks do not cover the pockets on the floor.');
+      expect(output.data?.findings.filter((f) => f.code.startsWith('pocket'))).toEqual([]);
+    });
+
+    it('names a thin wall between two pockets in the design of a base link', async () => {
+      const solid = await run({ name: 'Tray', set: [{ path: 'style', value: 'solid' }, ...wide] });
+      const base = await designIn(solid.data?.link ?? '');
+      const cutouts = [
+        createDefaultCutout('a', 'rectangle', 10, 10, 30, 20),
+        createDefaultCutout('b', 'rectangle', 40.8, 10, 30, 20),
+      ];
+      const link = expectOk(
+        designLinkUrl(context.origin, { name: 'Tray', params: { ...base.params, cutouts } })
+      );
+      const output = await run({ name: 'Tray', base: link });
+      expect(output.data?.findings).toContainEqual(
+        expect.objectContaining({ code: 'pocketThinWall', severity: 'warning', count: 2 })
+      );
+      expect(output.content).toContain('found:');
     });
 
     it.each([
