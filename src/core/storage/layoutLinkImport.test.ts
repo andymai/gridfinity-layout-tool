@@ -1,0 +1,102 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { encodeLayoutLink } from '@/shared/plan/layoutLink';
+import { createTestBin, createTestLayout, expectOk } from '@/test/testUtils';
+import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { designId } from '@/core/types';
+import { listNoDesignSummaries, prepareBinParamsAsIs } from '@/test/mocks/designStorePort';
+import { registerDesignStorePort, resetDesignStorePort } from './designStorePort';
+import type { DesignStorePort } from './designStorePort';
+import { importLayoutLink } from './layoutLinkImport';
+import { PLAN_LINK_NEEDS_UPDATE } from './shareUrl';
+
+const layout = createTestLayout({ name: 'Bit drawer' });
+const link = expectOk(encodeLayoutLink(layout));
+
+const saveDesign = vi.fn();
+const port: DesignStorePort = {
+  loadDesign: vi.fn(),
+  saveDesign,
+  upsertRegistryEntry: vi.fn(),
+  registryEdgeFields: async () => ({}),
+  registryPlacementFields: async () => ({}),
+  prepareBinParams: prepareBinParamsAsIs,
+  listDesignSummaries: listNoDesignSummaries,
+};
+
+describe('importLayoutLink', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetDesignStorePort();
+    saveDesign.mockReset();
+  });
+
+  it('saves the designs of the file and points their bins at the saved copies', async () => {
+    registerDesignStorePort(port);
+    saveDesign.mockImplementation(async (design: { id: string; name: string }) => ({
+      ok: true,
+      value: { ...design, params: DEFAULT_BIN_PARAMS, updatedAt: '2024-01-01T00:00:00.000Z' },
+    }));
+    const withDesign = {
+      ...layout,
+      bins: [createTestBin({ layerId: layout.layers[0].id, linkedDesignId: designId('pens') })],
+      linkedDesigns: [
+        { id: 'pens', name: 'Pen tray', params: DEFAULT_BIN_PARAMS },
+        { id: 7, name: 'No id' },
+        { id: 'rack', name: 'Rack', kind: 'assembly', envelope: {}, structure: {} },
+      ],
+    };
+    const encoded = expectOk(encodeLayoutLink(withDesign));
+    const first = await importLayoutLink(encoded);
+    const second = await importLayoutLink(encoded);
+    expect(saveDesign).toHaveBeenCalledTimes(2);
+    const savedId = (saveDesign.mock.calls[0][0] as { id: string }).id;
+    expect(savedId).toMatch(/^design_link_[0-9a-f]{40}$/);
+    expect(first.layout?.bins[0].linkedDesignId).toBe(savedId);
+    expect(second.layout?.bins[0].linkedDesignId).toBe(savedId);
+  });
+
+  it('opens the layout when the designs cannot be saved', async () => {
+    registerDesignStorePort(port);
+    saveDesign.mockRejectedValue(new Error('no storage'));
+    const encoded = expectOk(
+      encodeLayoutLink({ ...layout, linkedDesigns: [{ id: 'pens', name: 'Pen tray', params: {} }] })
+    );
+    expect((await importLayoutLink(encoded)).layout?.name).toBe('Bit drawer');
+  });
+
+  it('imports the layout file of the link, with fresh ids', async () => {
+    const first = await importLayoutLink(link);
+    const second = await importLayoutLink(link);
+    expect(first.errors).toEqual([]);
+    expect(first.layout?.name).toBe('Bit drawer');
+    expect(first.layout?.drawer).toEqual(layout.drawer);
+    expect(first.layout?.layers).toHaveLength(layout.layers.length);
+    expect(first.layout?.layers[0].id).not.toBe(layout.layers[0].id);
+    expect(first.layout?.layers[0].id).not.toBe(second.layout?.layers[0].id);
+  });
+
+  it('gives the errors of the file import for a layout that the app does not take', async () => {
+    const { drawer: _drawer, ...noDrawer } = layout;
+    const bad = await importLayoutLink(expectOk(encodeLayoutLink(noDrawer)));
+    expect(bad.layout).toBeNull();
+    expect(bad.errors.join(' ')).toContain('drawer');
+    const text = await importLayoutLink(expectOk(encodeLayoutLink(['not', 'a', 'layout'])));
+    expect(text.layout).toBeNull();
+    expect(text.errors.length).toBeGreaterThan(0);
+  });
+
+  it('names a damaged link, a link from a newer app and a browser that cannot inflate', async () => {
+    expect(await importLayoutLink('v1.!!')).toEqual({
+      layout: null,
+      errors: ['The layout link is damaged.'],
+    });
+    expect(await importLayoutLink(link.replace(/^v1\./, 'v99.'))).toEqual({
+      layout: null,
+      errors: [PLAN_LINK_NEEDS_UPDATE],
+    });
+    vi.stubGlobal('DecompressionStream', undefined);
+    expect((await importLayoutLink(link)).errors).toEqual([
+      'This browser cannot open layout links. Update the browser and try again.',
+    ]);
+  });
+});

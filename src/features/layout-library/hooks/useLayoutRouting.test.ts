@@ -14,6 +14,7 @@ import type { LayoutPreview } from '@/core/types';
 
 // Mock storage module
 vi.mock('@/core/storage', () => ({
+  getLayoutLinkFromURL: vi.fn(() => null),
   getPlanLinkFromURL: vi.fn(() => null),
   loadLayoutAsync: vi.fn(),
 }));

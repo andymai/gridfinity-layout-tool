@@ -407,7 +407,8 @@ export async function restoreSharedDesigns(
     kind?: string;
     envelope?: unknown;
     structure?: unknown;
-  }>
+  }>,
+  localIdOf: (sourceDesignId: string) => DesignId = (id) => sharedDesignLocalId(shareId, id)
 ): Promise<{ layout: Layout; designIds: Record<string, DesignId> }> {
   if (designs.length === 0) return { layout, designIds: {} };
 
@@ -421,13 +422,13 @@ export async function restoreSharedDesigns(
   // restores, and their bins keep the owner's ids, which a collab room needs.
   const localIdCounts = new Map<DesignId, number>();
   for (const design of designs) {
-    const localId = sharedDesignLocalId(shareId, design.id);
+    const localId = localIdOf(design.id);
     localIdCounts.set(localId, (localIdCounts.get(localId) ?? 0) + 1);
   }
 
   const idMap = new Map<string, DesignId>();
   for (const design of designs) {
-    if ((localIdCounts.get(sharedDesignLocalId(shareId, design.id)) ?? 0) > 1) continue;
+    if ((localIdCounts.get(localIdOf(design.id)) ?? 0) > 1) continue;
     if (
       design.kind === 'assembly' &&
       isAssemblyEnvelope(design.envelope) &&
@@ -436,7 +437,7 @@ export async function restoreSharedDesigns(
       const envelope = design.envelope;
       const structure = design.structure;
       const result = await port.saveDesign({
-        id: sharedDesignLocalId(shareId, design.id),
+        id: localIdOf(design.id),
         name: design.name,
         kind: 'assembly',
         envelope,
@@ -479,7 +480,7 @@ export async function restoreSharedDesigns(
     if (!prepared) continue;
 
     const result = await port.saveDesign({
-      id: sharedDesignLocalId(shareId, design.id),
+      id: localIdOf(design.id),
       name: design.name,
       params: prepared.params,
       thumbnail: null,

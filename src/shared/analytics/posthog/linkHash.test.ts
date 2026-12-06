@@ -13,6 +13,8 @@ describe('link content in analytics', () => {
     expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#changes=v1.abc');
     expect(linkContentInAddressBar()).toBe(true);
+    window.history.replaceState(null, '', '/#layout=v1.abc');
+    expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#share=eyJ');
     expect(linkContentInAddressBar()).toBe(true);
     window.history.replaceState(null, '', '/#layers');
