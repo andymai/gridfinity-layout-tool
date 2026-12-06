@@ -4,6 +4,7 @@ import { DEFAULT_BIN_PARAMS, DEFAULT_UI_STATE } from '@/features/bin-designer/co
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { ParsedCutoutSpec } from '../svgImport/types';
+import { defaultArrayConfig } from '@/shared/utils/cutoutArray';
 import { ScanLandingPreview } from './ScanLandingPreview';
 
 function spec(partial: Partial<ParsedCutoutSpec> = {}): ParsedCutoutSpec {
@@ -109,6 +110,40 @@ describe('ScanLandingPreview', () => {
     render(<ScanLandingPreview specs={[spec({ width: 60, depth: 30 })]} />);
     expect(binLine()).toHaveAttribute('data-bin', 'grows');
     expect(binLine()).toHaveTextContent('The bin grows from 2 × 2 to 2 × 3 to fit.');
+  });
+
+  it('draws each copy of a repeated cutout that the bin has already', () => {
+    bin(4, 4, [
+      {
+        id: 'row',
+        shape: 'rectangle',
+        x: 5,
+        y: 5,
+        width: 10,
+        depth: 10,
+        rotation: 0,
+        cornerRadius: 0,
+        array: { ...defaultArrayConfig(10, 10), mode: 'grid', cols: 3, rows: 1 },
+      } as Cutout,
+    ]);
+    render(<ScanLandingPreview specs={[spec({ width: 60, depth: 20 })]} />);
+    expect(shapes('old')).toHaveLength(3);
+  });
+
+  it('draws a custom footprint as the floor it has, not as a full rectangle', () => {
+    useDesignerStore.setState({
+      params: {
+        ...DEFAULT_BIN_PARAMS,
+        width: 2,
+        depth: 2,
+        cutouts: [],
+        cellMask: { cols: 2, rows: 2, cells: [1, 1, 1, 0] },
+      },
+      ui: { ...DEFAULT_UI_STATE },
+    });
+    render(<ScanLandingPreview specs={[spec({ width: 20, depth: 10 })]} />);
+    expect(drawing().querySelector('[data-floor="custom"]')).not.toBeNull();
+    expect(drawing().querySelector('rect')).toBeNull();
   });
 
   it('draws the whole floor, and more when the scan hangs past it', () => {

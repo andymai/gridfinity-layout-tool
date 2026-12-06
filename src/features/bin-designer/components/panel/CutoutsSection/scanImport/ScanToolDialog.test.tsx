@@ -66,7 +66,13 @@ vi.mock('@/core/store/toast', () => ({
     selector({ addToast: mockAddToast }),
 }));
 
-vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
+// One `t` for every render, as the real hook gives. A new one each render
+// would start the dialog's effects again and hide a queue that stops.
+vi.mock('@/i18n', async () => {
+  const echo = await import('@/test/mocks/i18nEcho');
+  const t = echo.useTranslation();
+  return { ...echo, useTranslation: () => t };
+});
 
 vi.mock('@/shared/analytics/posthog', () => ({
   trackEvent: vi.fn(),
@@ -347,6 +353,53 @@ describe('ScanToolDialog', () => {
 
     expect(screen.queryByTestId('landing')).toBeNull();
     expect(mockAddScanCutouts).toHaveBeenCalledTimes(2);
+  });
+
+  it('goes on past a waiting scan that is added at once, to the scan behind it', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('binDesigner.cutouts.traceView.open'));
+    await screen.findByText('trace view');
+    act(() => session.onSvg?.(sized(100)));
+    await screen.findByTestId('landing');
+
+    // A photo traced on this computer has no preview, so it changes no stage when its turn comes.
+    act(() => trace.onTraced?.(sized(55)));
+    act(() => session.onSvg?.(sized(40)));
+    expect(mockAddScanCutouts).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+
+    expect(await screen.findByTestId('landing')).toHaveTextContent('40');
+    expect(mockAddScanCutouts).toHaveBeenCalledOnce();
+    expect((mockAddScanCutouts.mock.calls[0][0] as { width: number }[])[0].width).toBe(55);
+  });
+
+  it('shows one scan and holds the other when two arrive in one tick', async () => {
+    session.current = { phase: 'waiting', url: 'https://example.com/scan/abc', step: null };
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    choosePhone();
+
+    act(() => {
+      session.onSvg?.(sized(100));
+      session.onSvg?.(sized(40));
+    });
+
+    expect(await screen.findByTestId('landing')).toHaveTextContent('100');
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+    expect(await screen.findByTestId('landing')).toHaveTextContent('40');
+  });
+
+  it('keeps focus in the dialog when the preview goes', async () => {
+    render(<ScanToolDialog open source="toolbar" onClose={vi.fn()} />);
+    uploadSvg(sized(100));
+    await screen.findByTestId('landing');
+
+    fireEvent.click(screen.getByText('binDesigner.cutouts.scanImport.landing.discard'));
+
+    const phoneCard = screen
+      .getByText('binDesigner.cutouts.scanImport.routePhone')
+      .closest('button');
+    expect(phoneCard).toHaveFocus();
   });
 
   it('drops the scans that wait when the dialog closes', async () => {

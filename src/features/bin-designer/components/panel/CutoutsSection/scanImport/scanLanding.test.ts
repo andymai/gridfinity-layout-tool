@@ -4,6 +4,7 @@ import type { BinParams, Cutout } from '@/features/bin-designer/types';
 import { cutoutInterior } from '@/features/bin-designer/utils/binDimensions';
 import { getRotatedBounds } from '../geometryCore';
 import type { ParsedCutoutSpec } from '../svgImport/types';
+import { MIN_MATERIAL_MM } from '../pocketChecks';
 import { landingTools, planScanLanding } from './scanLanding';
 
 const bin = (width: number, depth: number): BinParams => ({
@@ -174,6 +175,44 @@ describe('planScanLanding', () => {
       );
       expect(landing.size).toEqual({ width: 3, depth: 2 });
       expect(clear(landing, taken)).toBe(true);
+    });
+
+    const gapBetween = (fresh: Cutout, before: Cutout): number => {
+      const a = getRotatedBounds(fresh);
+      const b = getRotatedBounds(before);
+      return Math.max(a.minX - b.maxX, b.minX - a.maxX, a.minY - b.maxY, b.minY - a.maxY);
+    };
+    const tool = spec({
+      shape: 'path',
+      width: 40,
+      depth: 20,
+      path: [corner(0, 0), corner(40, 0), corner(40, 20), corner(0, 20)],
+    });
+
+    it('moves a scan that would land a hair from an old cutout, so plastic stays between the cuts', () => {
+      const params = bin(4, 4);
+      const { innerW, innerD } = cutoutInterior(params);
+      const taken = [old(innerW / 2 + 20.5, innerD / 2 - 10, 20, 20)];
+      const landing = planScanLanding({ ...params, cutouts: taken }, [tool], OPTIONS);
+      const [fresh] = landing.cutouts;
+      const reach = (fresh.clearance ?? 0) + (fresh.chamferWidth ?? 0);
+      expect(reach).toBeGreaterThan(0);
+      expect(gapBetween(fresh, taken[0])).toBeGreaterThanOrEqual(
+        MIN_MATERIAL_MM + 2 * reach - 1e-6
+      );
+      expect(landing.fits).toBe(true);
+    });
+
+    it('keeps the distance that the fit of an old cutout needs', () => {
+      const params = bin(4, 4);
+      const { innerW, innerD } = cutoutInterior(params);
+      // The packer starts in the corner, so the scan goes right beside the cutout there.
+      const wide = { ...old(0, 0, 30, 30), clearance: 3 };
+      const middle = old(innerW / 2 - 10, innerD / 2 - 10, 20, 20);
+      const landing = planScanLanding({ ...params, cutouts: [wide, middle] }, [tool], OPTIONS);
+      const distance = gapBetween(landing.cutouts[0], wide);
+      expect(distance).toBeGreaterThanOrEqual(MIN_MATERIAL_MM + 2 * 3 - 1e-6);
+      expect(distance).toBeLessThan(MIN_MATERIAL_MM + 2 * 3 + 1);
     });
 
     it('lands on the old cutouts, and says so, when the bin is full and may not grow', () => {

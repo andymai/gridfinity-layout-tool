@@ -114,6 +114,12 @@ export function ScanToolDialog({
   }, [stage]);
   const pendingScansRef = useRef<{ svg: string; source: 'phone' | 'desktop' }[]>([]);
   const landingRef = useRef<HTMLDivElement | null>(null);
+  // The ref moves with the call, not with the next render: two scans can
+  // arrive in one tick, and the second must see the first on screen.
+  const show = useCallback((next: Stage) => {
+    stageRef.current = next;
+    setStage(next);
+  }, []);
 
   const handleClose = useCallback(() => {
     setStage({ kind: 'awaiting' });
@@ -142,7 +148,7 @@ export function ScanToolDialog({
       // bin they show on its floor first; a photo traced on this computer was
       // reviewed there already, and a cutter profile has no floor.
       if (isScaledScan(svg) && source === 'phone' && !onImport) {
-        setStage({ kind: 'landing', specs: result.value.specs });
+        show({ kind: 'landing', specs: result.value.specs });
         return;
       }
       if (isScaledScan(svg)) {
@@ -159,21 +165,25 @@ export function ScanToolDialog({
       // Start the field empty rather than pre-filling the traced pixel extent:
       // those pixels aren't millimetres, and accepting the prefill produced a
       // wildly oversized cutout. Forcing a measurement keeps the import to scale.
-      setStage({
+      show({
         kind: 'review',
         svg,
         parsed: result.value,
         targetText: '',
       });
     },
-    [addToast, t, addScanCutouts, onImport]
+    [addToast, t, addScanCutouts, onImport, show]
   );
 
-  // Drain the scans that arrived behind another one, one for each return to awaiting.
+  // Drain the scans that arrived behind another one, until one of them takes
+  // the screen: a scan that is added at once leaves the stage as it is, so
+  // nothing else would start the next one.
   useEffect(() => {
-    if (stage.kind !== 'awaiting') return;
-    const next = pendingScansRef.current.shift();
-    if (next) ingestSvg(next.svg, next.source);
+    while (stageRef.current.kind === 'awaiting') {
+      const next = pendingScansRef.current.shift();
+      if (!next) return;
+      ingestSvg(next.svg, next.source);
+    }
   }, [stage.kind, ingestSvg]);
 
   const handleFile = useCallback(
@@ -239,11 +249,19 @@ export function ScanToolDialog({
     setStage({ kind: 'awaiting' });
   }, [stage, addToCutouts, addToast, t]);
 
-  // The control that had focus leaves with the awaiting stage, so focus goes to
-  // the preview: not to its button, where a key already on its way would add the scan.
+  // Each stage swap unmounts the focused control. Into the preview, focus goes
+  // to the preview itself: not to its button, where a key already on its way
+  // would add the scan. Back out, it goes to the control a route swap uses.
+  const lastKind = useRef(stage.kind);
   useEffect(() => {
+    const from = lastKind.current;
+    lastKind.current = stage.kind;
+    if (from === stage.kind) return;
     if (stage.kind === 'landing') landingRef.current?.focus();
-  }, [stage.kind]);
+    else if (stage.kind === 'awaiting') {
+      (route === 'phone' ? backButtonRef : phoneCardRef).current?.focus();
+    }
+  }, [stage.kind, route]);
 
   // One handoff session from picking the phone route until the dialog closes,
   // so several tools can be scanned in a row; the scale-confirm step pauses on

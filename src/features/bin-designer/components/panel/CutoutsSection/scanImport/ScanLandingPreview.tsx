@@ -3,12 +3,13 @@ import { useShallow } from 'zustand/react/shallow';
 import { cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useDesignerStore } from '@/features/bin-designer/store';
-import type { Cutout } from '@/features/bin-designer/types';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
-import { cutoutHoleRings, cutoutOutlineRing, type OutlineRing } from '@/shared/utils/cutoutOutline';
+import { isPartialMask } from '@/shared/utils/cellMask';
+import type { OutlineRing } from '@/shared/utils/cutoutOutline';
 import { getRotatedBounds } from '../geometryCore';
 import type { ParsedCutoutSpec } from '../svgImport/types';
 import { landingNeighbours, landingTools, planScanLanding } from './scanLanding';
+import { drawnPockets, maskFloorPaths, type DrawnPocket } from './scanLandingDrawing';
 
 interface ScanLandingPreviewProps {
   /** The outlines of one scan, at their real size. */
@@ -59,6 +60,9 @@ export function ScanLandingPreview({ specs }: ScanLandingPreviewProps) {
   };
   const labelSize = Math.max(view.width, view.height) / 16;
   const before = beside.filter((cutout) => cutout.hidden !== true);
+  const floor = isPartialMask(board.mask)
+    ? maskFloorPaths(board.mask, board.width, board.depth)
+    : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -74,20 +78,38 @@ export function ScanLandingPreview({ specs }: ScanLandingPreviewProps) {
         >
           {/* The floor's frame has its origin at the bottom left, and an SVG at the top left. */}
           <g transform="scale(1 -1)">
-            <rect
-              width={board.width}
-              height={board.depth}
-              rx={2}
-              className="fill-surface stroke-stroke"
-              strokeWidth={1.5}
-              vectorEffect="non-scaling-stroke"
-            />
-            {before.map((cutout) => (
-              <CutoutShape key={cutout.id} cutout={cutout} fresh={false} />
-            ))}
-            {landing.cutouts.map((cutout) => (
-              <CutoutShape key={cutout.id} cutout={cutout} fresh />
-            ))}
+            {floor ? (
+              <g data-floor="custom">
+                <path d={floor.fill} className="fill-surface" shapeRendering="crispEdges" />
+                <path
+                  d={floor.edge}
+                  fill="none"
+                  className="stroke-stroke"
+                  strokeWidth={1.5}
+                  strokeLinecap="square"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            ) : (
+              <rect
+                width={board.width}
+                height={board.depth}
+                rx={2}
+                className="fill-surface stroke-stroke"
+                strokeWidth={1.5}
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+            {before.flatMap((cutout) =>
+              drawnPockets(cutout, params.meshAssets).map((pocket) => (
+                <PocketShape key={pocket.key} pocket={pocket} fresh={false} />
+              ))
+            )}
+            {landing.cutouts.flatMap((cutout) =>
+              drawnPockets(cutout, params.meshAssets).map((pocket) => (
+                <PocketShape key={pocket.key} pocket={pocket} fresh />
+              ))
+            )}
           </g>
           {tools.length > 1 &&
             tools.map((tool, index) => {
@@ -165,21 +187,22 @@ export function ScanLandingPreview({ specs }: ScanLandingPreviewProps) {
   );
 }
 
-function CutoutShape({ cutout, fresh }: { readonly cutout: Cutout; readonly fresh: boolean }) {
-  const ring = cutoutOutlineRing(cutout);
-  if (!ring) return null;
+function PocketShape({ pocket, fresh }: { readonly pocket: DrawnPocket; readonly fresh: boolean }) {
   return (
     <g data-cutout={fresh ? 'new' : 'old'}>
-      <polygon
-        points={ringPoints(ring)}
-        className={
-          fresh ? 'fill-accent/25 stroke-accent' : 'fill-content/10 stroke-content-tertiary'
-        }
-        strokeWidth={fresh ? 1.5 : 1}
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      {cutoutHoleRings(cutout).map((hole) => (
+      {pocket.rings.map((ring) => (
+        <polygon
+          key={ringPoints(ring.slice(0, 3))}
+          points={ringPoints(ring)}
+          className={
+            fresh ? 'fill-accent/25 stroke-accent' : 'fill-content/10 stroke-content-tertiary'
+          }
+          strokeWidth={fresh ? 1.5 : 1}
+          strokeLinejoin="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      ))}
+      {pocket.holes.map((hole) => (
         <polygon
           key={ringPoints(hole.slice(0, 3))}
           points={ringPoints(hole)}

@@ -74,8 +74,9 @@ const MAX_GROWS = 4;
 const boundsOf = (cutouts: readonly Cutout[]): Bounds[] =>
   cutouts.flatMap((cutout) => expandCutoutArray(cutout).map((one) => getRotatedBounds(one)));
 
-const overlap = (a: Bounds, b: Bounds): boolean =>
-  a.minX < b.maxX && a.maxX > b.minX && a.minY < b.maxY && a.maxY > b.minY;
+/** Two pockets nearer than `gap` leave too little plastic between their cuts. */
+const crowds = (a: Bounds, b: Bounds, gap: number): boolean =>
+  a.minX < b.maxX + gap && a.maxX + gap > b.minX && a.minY < b.maxY + gap && a.maxY + gap > b.minY;
 
 type Placed = Pick<ScanLanding, 'cutouts' | 'size' | 'board'>;
 
@@ -89,6 +90,7 @@ function besideTaken(
   params: BinParams,
   cutouts: readonly Cutout[],
   taken: readonly Bounds[],
+  gap: number,
   firstWidth: number | null,
   { grow, halfGridMode }: Pick<LandingOptions, 'grow' | 'halfGridMode'>
 ): Placed | null {
@@ -102,7 +104,7 @@ function besideTaken(
     const placements = autoArrangeCutouts(cutouts, {
       binWidth: attempt === 0 && firstWidth !== null ? firstWidth : board.width,
       binDepth: board.depth,
-      gap: packGap(cutouts),
+      gap,
       keepOut: [...taken, ...notches],
     });
     const placed = cutouts.map((cutout) =>
@@ -157,15 +159,20 @@ export function planScanLanding(
   const landed = cutouts.map((cutout) => ({ ...cutout, ...moves.get(cutout.id) }));
   const onFloor = getOffBoardCutoutIds(landed, board).size === 0;
 
-  const taken = boundsOf(beside.filter((cutout) => cutout.hidden !== true));
+  const old = beside.filter((cutout) => cutout.hidden !== true);
+  const taken = boundsOf(old);
+  // An old pocket's own clearance and entry edge reach toward the scan too.
+  const gap = packGap([...cutouts, ...old]);
   const lands = boundsOf(landed);
-  if (!taken.some((old) => lands.some((fresh) => overlap(old, fresh)))) {
+  if (!taken.some((before) => lands.some((fresh) => crowds(before, fresh, gap)))) {
     return { cutouts: landed, size, board, fits: onFloor };
   }
   const area = (placed: Placed): number =>
     (placed.size?.width ?? params.width) * (placed.size?.depth ?? params.depth);
   const best = [null, Number.POSITIVE_INFINITY]
-    .map((firstWidth) => besideTaken(params, cutouts, taken, firstWidth, { grow, halfGridMode }))
+    .map((firstWidth) =>
+      besideTaken(params, cutouts, taken, gap, firstWidth, { grow, halfGridMode })
+    )
     .filter((placed) => placed !== null)
     .sort((a, b) => area(a) - area(b))
     .at(0);
