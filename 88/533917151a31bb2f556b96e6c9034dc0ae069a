@@ -1,0 +1,28 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_bc85724adbd064::t_ea403fd2d49fa4 1971-1998
+src/features/bin-designer/constants/paramMigration.ts
+  s_bc85724adbd064::t_91e8fe0fb35a8c 102
+  s_bc85724adbd064::t_95ff8cf65f3435 192-197
+src/features/bin-designer/constants/paramMigrationCompartments.ts
+  s_bc85724adbd064::t_95ff8cf65f3435 99-117
+  s_bc85724adbd064::t_a74d6e99f7d94f 98
+api/lib/designerValidation.crossBoundary.test.ts
+  s_bc85724adbd064::t_57b80af05d54a1 11-12,506-529
+  s_bc85724adbd064::t_a97287fd0c6dc4 530
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "88533917151a31bb2f556b96e6c9034dc0ae069a",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
