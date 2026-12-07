@@ -1,0 +1,47 @@
+api/lib/blobStore.ts
+  s_bc85724adbd064::t_435c2b44d014cf 70-72,97-102
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_9a0169f58c465e 381,388,464,467,533,535
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_9a0169f58c465e 30-34,38,51-59,61-72,74,108-116,199-200,528-560,868-871,944-973,1018-1019,1021-1026,1028-1029,1031-1033,1035-1037
+  s_bc85724adbd064::t_e06482434e0acb 1020,1027
+  s_bc85724adbd064::t_37adfffa871da4 204-213
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_73578c2015879c 17-19,28,33-38,40,43,189
+  s_bc85724adbd064::t_8d5b547744d3db 317-318
+  s_bc85724adbd064::t_9a0169f58c465e 542
+  s_bc85724adbd064::t_98c92f180e27b7 310-316,319-325
+api/lib/mcp/toolGuard.test.ts
+  s_bc85724adbd064::t_37adfffa871da4 1-61
+api/lib/userIndex.integration.test.ts
+  s_bc85724adbd064::t_6600c5a6ed17de 11,43,69
+  s_bc85724adbd064::t_98c92f180e27b7 1-10,12-42,44-68,70-83
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_435c2b44d014cf 21,23,123,152,155-165,207-219,256,259-263,267,287,315-326,334-337
+  s_bc85724adbd064::t_a4f82dbb99c891 397-400,510-516
+api/lib/blobStore.test.ts
+  s_bc85724adbd064::t_73578c2015879c 171-177,190,192,196,198,205,213
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_bd91520dc381ae 116
+  s_bc85724adbd064::t_e06482434e0acb 43
+api/lib/mcp/toolGuard.ts
+  s_bc85724adbd064::t_bd91520dc381ae 1-33
+api/lib/userIndex.ts
+  s_bc85724adbd064::t_435c2b44d014cf 90-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "63255ea3e8969bf5e7b05604ca5e4de364709710",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
