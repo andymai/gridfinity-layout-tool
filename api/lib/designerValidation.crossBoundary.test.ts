@@ -8,6 +8,8 @@
  * project, which also picks up `api/**\/*.test.ts`, so both sides are
  * importable from one run.
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -499,5 +501,30 @@ describe('designer param allowlist covers BinParams', () => {
 describe('pull tab ranges (cross-boundary mirror)', () => {
   it('match PULL_TAB_LIMITS', () => {
     expect(PULL_TAB_RANGES).toEqual(PULL_TAB_LIMITS);
+  });
+});
+
+// The published schema and the importer take values that this validator refuses,
+// so the app's migration has to bring each of them to the form that it takes.
+describe('bin design examples sync after the import (cross-boundary)', () => {
+  const dir = join(process.cwd(), 'docs/schemas/examples');
+  const files = readdirSync(dir)
+    .filter((file) => file.startsWith('bin-design') && file.endsWith('.json'))
+    .sort();
+
+  it('has examples to check', () => {
+    expect(files.length).toBeGreaterThan(0);
+  });
+
+  it.each(files)('%s', (file) => {
+    const example = JSON.parse(readFileSync(join(dir, file), 'utf8')) as {
+      params: Parameters<typeof migrateParams>[0];
+    };
+    const payload = { type: 'designer', version: 1, params: migrateParams(example.params) };
+    const result = validateDesignerShare(
+      JSON.parse(JSON.stringify(payload)) as unknown,
+      Buffer.byteLength(JSON.stringify(payload), 'utf8')
+    );
+    expect(result.valid ? null : result.error.message).toBeNull();
   });
 });

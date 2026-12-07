@@ -96,6 +96,26 @@ export function migrateBentoCompartmentFields(config: CompartmentConfig): Compar
 }
 
 /**
+ * The published schema and the importer take a `null` for a compartment with no
+ * text, and the sync store takes only strings. Each string keeps its value and
+ * its position, empty ones also, so `communityParamsFingerprint` stays the same.
+ */
+export function migrateCompartmentTexts(config: CompartmentConfig): CompartmentConfig {
+  const texts: unknown = config.compartmentTexts;
+  if (texts === undefined) return config;
+  if (!Array.isArray(texts)) {
+    const { compartmentTexts: _drop, ...rest } = config;
+    return rest;
+  }
+  const entries: unknown[] = texts;
+  if (entries.every((entry) => typeof entry === 'string')) return config;
+  return {
+    ...config,
+    compartmentTexts: entries.map((entry) => (typeof entry === 'string' ? entry : '')),
+  };
+}
+
+/**
  * A persisted interior fillet radius, clamped to the control's range, or
  * undefined (the key's absence, which means off) for anything unusable.
  */
