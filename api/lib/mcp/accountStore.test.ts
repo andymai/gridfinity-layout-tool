@@ -913,7 +913,7 @@ describe('replaceLayout', () => {
         expect(mocks.quota[0]).toEqual([
           'u1',
           'layouts',
-          { op: 'put', sizeBytes: expect.any(Number) },
+          { op: 'put', sizeBytes: expect.any(Number), replacingId: ID },
         ]);
       });
 
