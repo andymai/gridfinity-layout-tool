@@ -2235,6 +2235,8 @@
   "binDesigner.splitAxisBoth": "너비 × 깊이",
   "binDesigner.splitToFitBed": "프린트 베드에 맞게 분할",
   "binDesigner.splitToFitBedHint": "끄면 큰 bin을 한 조각으로 내보내고 슬라이서에서 분할할 수 있습니다.",
+  "binDesigner.splitAlongGridLines": "그리드 선을 따라 자르기",
+  "binDesigner.splitAlongGridLinesHint": "각 조각이 온전한 발을 유지해 베이스플레이트에 단독으로 맞습니다. 조각이 하나 늘어날 수 있습니다.",
   "binDesigner.splitAxisDepth": "깊이",
   "binDesigner.splitAxisInfo": "{axis}(을)를 따라 {count}개 조각으로 분할",
   "binDesigner.splitAxisWidth": "너비",

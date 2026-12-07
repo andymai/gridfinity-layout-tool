@@ -1,6 +1,7 @@
 import type { MagnetAnchor, SlantConfig } from '@/core/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { CellMask } from '@/shared/utils/cellMask';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 import type { BaseConfig, BinStyle } from './base';
 import type { SlotConfig, DividerPieceConfig } from './dividers';
 import type { CompartmentConfig, ScoopConfig } from './compartments';
@@ -128,6 +129,11 @@ export interface BinParams {
    * a maker who splits it in the slicer. Stored only as `false`.
    */
   readonly splitToFitBed?: boolean;
+  /**
+   * Where an oversized bin is cut. `'gridLines'` cuts only between feet, so each
+   * piece seats in a baseplate on its own. Absent = equal pieces.
+   */
+  readonly splitMode?: SplitMode;
   /** Per-feature filament color assignment for multi-color 3MF export. */
   readonly featureColors: FeatureColorConfig;
   /**

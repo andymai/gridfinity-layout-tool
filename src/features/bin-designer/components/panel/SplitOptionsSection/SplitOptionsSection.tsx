@@ -15,6 +15,7 @@ export function SplitOptionsSection() {
     needsSplit,
     keptWhole,
     splitToFitBed,
+    cutsAlongGridLines,
     printBedSize,
     pieceCount,
     splitAxis,
@@ -56,6 +57,15 @@ export function SplitOptionsSection() {
 
       {needsSplit && (
         <>
+          <div className="space-y-1">
+            <FeatureToggle
+              label={t('binDesigner.splitAlongGridLines')}
+              checked={cutsAlongGridLines}
+              onChange={handlers.toggleGridLines}
+            />
+            <Hint>{t('binDesigner.splitAlongGridLinesHint')}</Hint>
+          </div>
+
           <FeatureToggle
             label={t('binDesigner.splitConnectors')}
             checked={config.enabled && !alignmentUnavailable}

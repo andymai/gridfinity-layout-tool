@@ -98,6 +98,7 @@ export const BIN_PARAMS_KEYS = [
   'floorPattern',
   'splitConnectors',
   'splitToFitBed',
+  'splitMode',
   'featureColors',
   'textDefaults',
   'surfaceText',

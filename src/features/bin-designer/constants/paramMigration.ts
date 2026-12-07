@@ -103,6 +103,7 @@ import {
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
+import { isSplitMode } from '@/shared/utils/splitPositions';
 export { migrateWalls } from './paramMigrationWalls';
 export type { LegacyWallConfig } from './paramMigrationWalls';
 
@@ -419,6 +420,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     slide: _slideHandled,
     interiorFilletMm: rawInteriorFillet,
     splitToFitBed: rawSplitToFitBed,
+    splitMode: rawSplitMode,
     ...rest
   } = params as Record<string, unknown>;
 
@@ -599,6 +601,7 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
     // Spread rather than assigned: an absent radius must stay an absent key.
     ...optionalInteriorFillet(rawInteriorFillet),
     ...(rawSplitToFitBed === false ? { splitToFitBed: false } : {}),
+    ...(isSplitMode(rawSplitMode) ? { splitMode: rawSplitMode } : {}),
     slant: migrateSlant((rest as Record<string, unknown>).slant),
   });
   return withResolvedCutoutDepths(normalizeSlant(migrated));

@@ -4,7 +4,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
-import { getSplitPieceCount } from '@/shared/utils/splitPositions';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { binBedFit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed, slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
@@ -65,8 +65,8 @@ export function useSplitOptionsSection() {
   const keptWhole = bedFit.keptWhole;
 
   const pieceCount = useMemo(
-    () => (needsSplit ? getSplitPieceCount(width, depth, maxGrid.width, maxGrid.depth) : 1),
-    [width, depth, maxGrid.width, maxGrid.depth, needsSplit]
+    () => (needsSplit ? binSplitCuts(params, maxGrid).totalPieceCount : 1),
+    [params, maxGrid, needsSplit]
   );
 
   const splitAxis: SplitAxis = useMemo(() => {
@@ -97,6 +97,12 @@ export function useSplitOptionsSection() {
     setParam('splitConnectors', { ...config, wallConnector: next });
   }, [config, setParam]);
 
+  const cutsAlongGridLines = params.splitMode === 'gridLines';
+  const toggleGridLines = useCallback(
+    () => setParam('splitMode', cutsAlongGridLines ? undefined : 'gridLines'),
+    [cutsAlongGridLines, setParam]
+  );
+
   const toggleSplitToFitBed = useCallback(
     () => setSplitToFitBed(!splitToFitBed),
     [setSplitToFitBed, splitToFitBed]
@@ -107,9 +113,10 @@ export function useSplitOptionsSection() {
       toggleEnabled,
       toggleWallConnector,
       toggleSplitToFitBed,
+      toggleGridLines,
       setSplitViewMode,
     }),
-    [toggleEnabled, toggleWallConnector, toggleSplitToFitBed, setSplitViewMode]
+    [toggleEnabled, toggleWallConnector, toggleSplitToFitBed, toggleGridLines, setSplitViewMode]
   );
 
   // A wider nozzle enlarges connector/wall-lock features and clearances; the
@@ -123,6 +130,7 @@ export function useSplitOptionsSection() {
     needsSplit,
     keptWhole,
     splitToFitBed,
+    cutsAlongGridLines,
     // The scroll panel shows the bed-fit section only when it has something to
     // say; a switch turned off stays in reach so it can be turned back on.
     bedFitShown: needsSplit || keptWhole || !splitToFitBed,

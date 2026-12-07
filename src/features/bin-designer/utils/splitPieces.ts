@@ -1,5 +1,5 @@
 import type { SplitPreviewResult } from '@/shared/generation/bridge';
-import { getSplitPieceCount, getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { BinParams } from '@/shared/types/bin';
 import type { SplitPieceMeshEntry } from '../types';
@@ -18,13 +18,7 @@ export function computeSplitInputs(
 ): SplitInputs {
   const baseConfig = params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG;
   return {
-    cutPlanesX: getSplitPlanePositionsMm(params.width, maxGrid.width, params.gridUnitMm),
-    cutPlanesY: getSplitPlanePositionsMm(
-      params.depth,
-      maxGrid.depth,
-      params.gridUnitMmY ?? params.gridUnitMm
-    ),
-    totalPieceCount: getSplitPieceCount(params.width, params.depth, maxGrid.width, maxGrid.depth),
+    ...binSplitCuts(params, maxGrid),
     // Stamp the shared print-setting nozzle onto the connector config so the
     // worker scales features/clearances to it — without persisting it per-design.
     splitConnectorConfig: { ...baseConfig, nozzleSizeMm },

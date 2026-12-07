@@ -33,7 +33,7 @@ import { getActiveBridge, getActiveKernel, bridgeManager } from '@/shared/genera
 import { withSocketNozzle } from '@/shared/generation/socketNozzle';
 import { generateFileName } from '@/features/bin-designer/utils/fileNaming';
 import { estimatePrint } from '@/features/bin-designer/utils/printEstimates';
-import { getSplitPieceCount, getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { getErrorCauses, getErrorCode } from '@/shared/utils/errors';
 import { packagePiecesAsZip } from '@/shared/generation/zipExport';
 import { deliverExport } from '@/shared/exportDestination/deliverExport';
@@ -186,9 +186,9 @@ export function useExport(): UseExportReturn {
   const splitPieceCount = useMemo(
     () =>
       exceedsSquareOn
-        ? getSplitPieceCount(params.width, params.depth, chunkLimit.width, chunkLimit.depth)
+        ? binSplitCuts(params, chunkLimit).totalPieceCount
         : 1,
-    [params.width, params.depth, chunkLimit.width, chunkLimit.depth, exceedsSquareOn]
+    [params, chunkLimit, exceedsSquareOn]
   );
 
   // Forward declarations so the queued-export effect can call the downloads.
@@ -496,10 +496,7 @@ export function useExport(): UseExportReturn {
       let restartCount = 0;
 
       try {
-        const gridSizeMm = params.gridUnitMm;
-        const gridSizeMmY = params.gridUnitMmY ?? params.gridUnitMm;
-        const cutPlanesX = getSplitPlanePositionsMm(params.width, chunkLimit.width, gridSizeMm);
-        const cutPlanesY = getSplitPlanePositionsMm(params.depth, chunkLimit.depth, gridSizeMmY);
+        const { cutPlanesX, cutPlanesY, totalPieceCount } = binSplitCuts(params, chunkLimit);
         const connectorConfig = {
           ...(params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG),
           nozzleSizeMm: useSettingsStore.getState().settings.printSettings.nozzleSizeMm,
@@ -508,12 +505,6 @@ export function useExport(): UseExportReturn {
         // (transient — never persisted). No-op for non-socket bins.
         const splitParams = withSocketNozzle(params, connectorConfig.nozzleSizeMm);
         const printBed = { widthMm: printBedSize, depthMm: printBedDepth ?? printBedSize };
-        const totalPieceCount = getSplitPieceCount(
-          params.width,
-          params.depth,
-          chunkLimit.width,
-          chunkLimit.depth
-        );
 
         // Wrap the split-export call in resilience. The pool/bridge fallback
         // is encapsulated in `runSplitBinExport`; resilience treats the whole
