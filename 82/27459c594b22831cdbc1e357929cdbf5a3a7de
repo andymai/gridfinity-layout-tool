@@ -1,0 +1,59 @@
+api/lib/mcp/accountTools.ts
+  s_bc85724adbd064::t_5bfc742a025703 3,5,8,11,27,48-53,62-79,84,92-93
+  s_bc85724adbd064::t_129f7bb4c4bcde 94-100
+src/agent/changes/storedFolders.ts
+  s_bc85724adbd064::t_cc174f47a18d95 1,3-12,14,17-21,23-26,30-33,35-37,39-50,57-58,77-83
+  s_bc85724adbd064::t_a92909e5d7301b 2,13,15-16,22,29,34,38,51-56,59-76
+  s_bc85724adbd064::t_ba37cf7383fa6b 27-28
+src/agent/server.ts
+  s_bc85724adbd064::t_cc174f47a18d95 39-40
+  s_bc85724adbd064::t_a92909e5d7301b 38
+api/lib/mcp/accountSource.test.ts
+  s_bc85724adbd064::t_129f7bb4c4bcde 7,17-25,48,144-191,194
+api/lib/mcp/accountInstructions.ts
+  s_bc85724adbd064::t_5bfc742a025703 15
+src/agent/changes/storedLayouts.test.ts
+  s_bc85724adbd064::t_776973e620986f 63
+  s_bc85724adbd064::t_129f7bb4c4bcde 38-62,64-66
+api/lib/mcp/accountSource.ts
+  s_bc85724adbd064::t_5bfc742a025703 2-3,33-37,45-46,48,52,95-127,139-144,146
+api/lib/mcp/accountTools.integration.test.ts
+  s_bc85724adbd064::t_38d09ab9be8c94 1-157
+src/agent/changes/storedLayouts.ts
+  s_bc85724adbd064::t_5bfc742a025703 14
+  s_bc85724adbd064::t_a92909e5d7301b 27-28,35,48-53,117-118,123
+src/agent/contract/reader.ts
+  s_bc85724adbd064::t_a92909e5d7301b 63,66,169
+  s_bc85724adbd064::t_5bfc742a025703 2
+  s_bc85724adbd064::t_cc174f47a18d95 64-65
+src/agent/changes/storedFolders.test.ts
+  s_bc85724adbd064::t_129f7bb4c4bcde 1-44,46-51,58-65,69-71,83-109,112-113
+  s_bc85724adbd064::t_ba37cf7383fa6b 73,78,82,110-111
+  s_bc85724adbd064::t_776973e620986f 45,52-57,66-68,72,74-77,79-81
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_5bfc742a025703 77,81,118-119,160
+src/agent/contract/folders.ts
+  s_bc85724adbd064::t_a92909e5d7301b 4-5,15,17-20,33,36-39,49-51,54-55,59,62
+  s_bc85724adbd064::t_cc174f47a18d95 1-3,6,8-13,16,21-32,34-35,40-48,52-53,56-58,60-61,63-65
+  s_bc85724adbd064::t_ba37cf7383fa6b 7,14
+api/lib/mcp/accountTools.test.ts
+  s_bc85724adbd064::t_129f7bb4c4bcde 4,45-50,52,58-63,67-70,73,124-163
+api/lib/mcp/proposalTools.test.ts
+  s_bc85724adbd064::t_129f7bb4c4bcde 80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8227459c594b22831cdbc1e357929cdbf5a3a7de",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
