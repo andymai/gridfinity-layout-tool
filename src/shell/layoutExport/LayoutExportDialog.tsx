@@ -16,6 +16,7 @@ import {
 import type { ExportFileFormat, ExportFileNameConfig } from '@/shared/types/bin';
 import { getLinkedBins } from '@/features/design-linking';
 import { useLayoutExport } from './useLayoutExport';
+import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 function sanitizeName(name: string): string {
   const cleaned = name
@@ -103,6 +104,7 @@ export function LayoutExportDialog({ open, onClose }: LayoutExportDialogProps) {
       exportProgress={exportProgress}
       sectionTitle={t('layoutExport.title')}
       sectionDescription={t('layoutExport.description')}
+      extras={<AppSplitModeControl />}
       warningBanner={
         skipped > 0
           ? { message: t('layoutExport.skippedNotice', { total: totalCount, skipped }) }

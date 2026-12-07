@@ -1,0 +1,1 @@
+export { AppSplitModeControl } from './AppSplitModeControl';

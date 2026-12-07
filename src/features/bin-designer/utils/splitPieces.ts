@@ -1,5 +1,6 @@
 import type { SplitPreviewResult } from '@/shared/generation/bridge';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
 import type { BinParams } from '@/shared/types/bin';
 import type { SplitPieceMeshEntry } from '../types';
@@ -14,11 +15,12 @@ interface SplitInputs {
 export function computeSplitInputs(
   params: BinParams,
   maxGrid: { width: number; depth: number },
-  nozzleSizeMm: number
+  nozzleSizeMm: number,
+  appSplitMode: SplitMode
 ): SplitInputs {
   const baseConfig = params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG;
   return {
-    ...binSplitCuts(params, maxGrid),
+    ...binSplitCuts(params, maxGrid, appSplitMode),
     // Stamp the shared print-setting nozzle onto the connector config so the
     // worker scales features/clearances to it — without persisting it per-design.
     splitConnectorConfig: { ...baseConfig, nozzleSizeMm },

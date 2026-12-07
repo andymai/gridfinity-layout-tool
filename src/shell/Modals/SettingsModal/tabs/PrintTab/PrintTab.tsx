@@ -7,6 +7,7 @@ import { Stepper } from '@/design-system';
 import { clamp } from '@/shared/utils/math';
 import { useTranslation } from '@/i18n';
 import { SettingSection } from '../../components/SettingSection/SettingSection';
+import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 type NumericPrintKey = 'filamentCostPerKg' | 'layerHeightMm' | 'infillPercent' | 'nozzleSizeMm';
 
@@ -115,6 +116,15 @@ export function PrintTab() {
             );
           })}
         </div>
+      </SettingSection>
+
+      <SettingSection
+        id="print-splitting"
+        title={t('settings.splitting')}
+        hint={t('splitMode.appHint')}
+        resetKeys={['splitMode']}
+      >
+        <AppSplitModeControl withHint={false} />
       </SettingSection>
     </div>
   );

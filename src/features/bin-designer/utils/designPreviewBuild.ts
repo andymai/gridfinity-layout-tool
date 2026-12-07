@@ -138,7 +138,8 @@ export async function buildDesignPreview(job: DesignPreviewBuildJob): Promise<vo
     const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
       params,
       maxGrid,
-      nozzleSizeMm
+      nozzleSizeMm,
+      useSettingsStore.getState().settings.splitMode
     );
     assertLiveIdle();
     return toMeshEntries(

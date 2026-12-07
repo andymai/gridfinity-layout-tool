@@ -12,7 +12,7 @@ import type {
 } from '@/core/types';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { getGridBins } from '@/shared/utils';
-import { getSplitPositions } from '@/shared/utils/splitPositions';
+import { getSplitPositions, type SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
 import type { SlantPlan } from '@/shared/utils/slantPlan';
@@ -185,11 +185,14 @@ export interface PrintSplitFit {
    */
   readonly splitsFor?: (bin: Bin) => boolean;
   /**
-   * The placed bin's design facts when it cuts along grid lines, from the
-   * registry. Like the split switch it belongs to the design, which the group
-   * key already separates by. Omit when every bin cuts equal pieces.
+   * The placed bin's foot facts and its design's own split mode
+   * (`placedBinSplitGrid`). Like the split switch they belong to the design,
+   * which the group key already separates by. Omit when every bin cuts equal
+   * pieces.
    */
   readonly splitGridFor?: (bin: Bin) => LinkedSplitGrid | undefined;
+  /** How a bin is cut when its design does not choose. Absent = equal pieces. */
+  readonly appSplitMode?: SplitMode;
 }
 
 interface BinFit {
@@ -236,6 +239,7 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
       bedFit.chunk,
       fit.splitGridFor?.(bin),
       { gridUnitMm: fit.gridUnitMm, gridUnitMmY: fit.gridUnitMmY },
+      fit.appSplitMode ?? 'equal',
       (size) => fitSize(size).chunk
     ),
   };

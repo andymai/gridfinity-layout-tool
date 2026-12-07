@@ -44,6 +44,7 @@ export function useSplitPreview(): void {
   );
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
   // Reads the bin's own grid unit rather than defaultGridUnitMm from settings,
@@ -129,7 +130,8 @@ export function useSplitPreview(): void {
     const { cutPlanesX, cutPlanesY, splitConnectorConfig } = computeSplitInputs(
       params,
       maxGrid,
-      nozzleSizeMm
+      nozzleSizeMm,
+      appSplitMode
     );
 
     const dispatchDraft = (): void => {
@@ -168,7 +170,7 @@ export function useSplitPreview(): void {
     } else {
       dispatchDraft();
     }
-  }, [needsSplit, params, maxGrid, previewReady, nozzleSizeMm]);
+  }, [needsSplit, params, maxGrid, previewReady, nozzleSizeMm, appSplitMode]);
 
   // Exact path: runs after the main bin generation finishes so the worker's
   // cached solid matches the current params, then supersedes the draft.
@@ -211,7 +213,8 @@ export function useSplitPreview(): void {
     const { cutPlanesX, cutPlanesY, totalPieceCount, splitConnectorConfig } = computeSplitInputs(
       params,
       maxGrid,
-      nozzleSizeMm
+      nozzleSizeMm,
+      appSplitMode
     );
 
     // Try to acquire the pool for parallel generation, fall back to single bridge.
@@ -252,5 +255,5 @@ export function useSplitPreview(): void {
         if (usingPool) workerPoolManager.release();
         endLiveSplit();
       });
-  }, [needsSplit, generationStatus, epoch, params, maxGrid, nozzleSizeMm]);
+  }, [needsSplit, generationStatus, epoch, params, maxGrid, nozzleSizeMm, appSplitMode]);
 }

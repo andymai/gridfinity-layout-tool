@@ -39,6 +39,7 @@ import { useLinkedDesignOverhangs } from '@/shared/hooks/useLinkedDesignOverhang
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWhole';
 import { useLinkedDesignSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
+import { placedBinSplitGrid } from '@/shared/utils/splitFootCells';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useTranslation } from '@/i18n';
 
@@ -90,6 +91,7 @@ export function usePrintList(): UsePrintListReturn {
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
 
   const printSettings = useSettingsStore((s) => s.settings.printSettings);
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
 
   // Derive config from global print settings
   const [configOverrides, setConfigOverrides] = useState<Partial<PrintListConfig>>({});
@@ -161,8 +163,8 @@ export function usePrintList(): UsePrintListReturn {
         })?.plan ?? null,
       splitsFor: (bin) =>
         bin.linkedDesignId === undefined || !designsKeptWhole.has(bin.linkedDesignId),
-      splitGridFor: (bin) =>
-        bin.linkedDesignId === undefined ? undefined : designSplitGrids.get(bin.linkedDesignId),
+      splitGridFor: (bin) => placedBinSplitGrid(bin, designSplitGrids, layoutDrawer),
+      appSplitMode,
     }),
     [
       printBedSize,
@@ -179,6 +181,7 @@ export function usePrintList(): UsePrintListReturn {
       designKinds,
       designsKeptWhole,
       designSplitGrids,
+      appSplitMode,
     ]
   );
 

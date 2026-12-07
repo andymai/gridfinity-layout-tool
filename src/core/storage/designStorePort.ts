@@ -17,6 +17,7 @@
 
 import type { Result, StorageError } from '@/core/result';
 import type { DesignId, DesignSlantFacts, DesignSplitGridFacts } from '@/core/types';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 
 /** The slice of a stored design the share/archive flows read back on load. */
 export interface LoadedDesignData {
@@ -124,6 +125,7 @@ export interface DesignRegistryEntry extends DesignRegistryEdgeFields {
   readonly slant?: DesignSlantFacts;
   readonly splitToFitBed?: false;
   readonly splitGrid?: DesignSplitGridFacts;
+  readonly splitMode?: SplitMode;
   readonly updatedAt: string;
 }
 
@@ -136,6 +138,7 @@ export type DesignRegistryPlacementFields = Pick<
   | 'slant'
   | 'splitToFitBed'
   | 'splitGrid'
+  | 'splitMode'
 >;
 
 /**

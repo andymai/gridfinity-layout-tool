@@ -5,7 +5,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import { effectiveGridUnitMmY, type DesignId } from '@/core/types';
 import type { OverhangSource } from '@/shared/utils/drawerMargin';
 import { binBedFit, placedBinBedCapacity } from '@/shared/utils/binSplitFit';
-import { placedBinSplitPieces } from '@/shared/utils/splitFootCells';
+import { placedBinSplitGrid, placedBinSplitPieces } from '@/shared/utils/splitFootCells';
+import { useSettingsStore } from '@/core/store';
 import { useBinOverhang } from './useBinOverhangSpan';
 import { useLinkedDesignsKeptWhole } from './useLinkedDesignsKeptWhole';
 import { useLinkedDesignSplitGrids } from './useLinkedDesignSplitGrids';
@@ -22,8 +23,9 @@ type PlacedBin = OverhangSource & {
  * along grid lines when its design does.
  */
 export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
-  const { printBedSize, printBedDepth, gridUnitMm, gridUnitMmY } = useLayoutStore(
+  const { printBedSize, printBedDepth, gridUnitMm, gridUnitMmY, drawer } = useLayoutStore(
     useShallow((state) => ({
+      drawer: state.layout.drawer,
       printBedSize: state.layout.printBedSize,
       printBedDepth: state.layout.printBedDepth,
       gridUnitMm: state.layout.gridUnitMm,
@@ -33,6 +35,7 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
   const overhangFor = useBinOverhang();
   const keptWhole = useLinkedDesignsKeptWhole();
   const splitGrids = useLinkedDesignSplitGrids();
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   return useCallback(
     (bin) => {
       const overhang = overhangFor(bin);
@@ -49,19 +52,28 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
         printBedDepth
       );
       if (bin.width <= capacity.width && bin.depth <= capacity.depth) return capacity;
-      const linked =
-        bin.linkedDesignId === undefined ? undefined : splitGrids.get(bin.linkedDesignId);
       return {
         ...capacity,
         pieces: placedBinSplitPieces(
           bin,
           capacity,
-          linked,
+          placedBinSplitGrid(bin, splitGrids, drawer),
           { gridUnitMm, gridUnitMmY },
+          appSplitMode,
           (size) => binBedFit({ ...size, overhang }, printBedSize, printBedDepth).chunk
         ),
       };
     },
-    [printBedSize, printBedDepth, gridUnitMm, gridUnitMmY, overhangFor, keptWhole, splitGrids]
+    [
+      printBedSize,
+      printBedDepth,
+      gridUnitMm,
+      gridUnitMmY,
+      drawer,
+      overhangFor,
+      keptWhole,
+      splitGrids,
+      appSplitMode,
+    ]
   );
 }

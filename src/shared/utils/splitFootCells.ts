@@ -1,10 +1,10 @@
 import type { BinParams } from '@/shared/types/bin';
-import type { DesignSplitGridFacts, FractionalEdge } from '@/core/types';
+import type { DesignId, DesignSplitGridFacts, FractionalEdge } from '@/core/types';
 import { decomposeAxis } from '@/shared/generation/cellDecomposition';
 import { resolveSocketCellPlan } from '@/shared/generation/socketCellPlan';
 import { MIN_PRINTABLE_TILE_MM } from '@/shared/generation/generatorConstants';
 import { isTurnedPlacement } from './placementTurn';
-import { getSplitPieceSizes } from './splitPositions';
+import { getSplitPieceSizes, type SplitMode } from './splitPositions';
 
 export type SplitFootCellsParams = Pick<
   BinParams,
@@ -39,13 +39,26 @@ export interface BinSplitPieces {
   readonly depths: readonly number[];
 }
 
+/** The design's own choice, or the app default when it makes none. */
+export function resolveSplitMode(own: SplitMode | undefined, appDefault: SplitMode): SplitMode {
+  return own ?? appDefault;
+}
+
+/** The feet of a plain layout bin, which has no design to say otherwise. */
+export const PLAIN_BIN_FOOT_FACTS: DesignSplitGridFacts = {
+  halfSockets: false,
+  latticeX: 'grid',
+  latticeY: 'grid',
+  solid: false,
+};
+
 /**
- * The grid-line facts of a design, or undefined when it cuts equal pieces. The
- * foot plan is resolved here (mask, size and half sockets folded in), so a
- * registry entry can carry it and the layout cut where the export does.
+ * The foot facts a grid-line cut reads, whatever the design's split mode: the
+ * app default can turn grid lines on after the design was saved. The foot plan
+ * is resolved here (mask, size and half sockets folded in), so a registry entry
+ * can carry it and the layout cut where the export does.
  */
-export function splitGridFacts(params: SplitFootCellsParams): DesignSplitGridFacts | undefined {
-  if (params.splitMode !== 'gridLines') return undefined;
+export function binFootFacts(params: SplitFootCellsParams): DesignSplitGridFacts {
   const plan = resolveSocketCellPlan(
     params.base.halfSockets,
     params.base.footLatticeX,
@@ -62,7 +75,8 @@ export function splitGridFacts(params: SplitFootCellsParams): DesignSplitGridFac
   };
 }
 
-function shapeOf(params: SplitFootCellsParams): BinSplitShape {
+function shapeOf(params: SplitFootCellsParams, appDefault: SplitMode): BinSplitShape {
+  const gridLines = resolveSplitMode(params.splitMode, appDefault) === 'gridLines';
   return {
     width: params.width,
     depth: params.depth,
@@ -70,7 +84,7 @@ function shapeOf(params: SplitFootCellsParams): BinSplitShape {
     gridUnitMmY: params.gridUnitMmY,
     fractionalEdgeX: params.fractionalEdgeX,
     fractionalEdgeY: params.fractionalEdgeY,
-    splitGrid: splitGridFacts(params),
+    splitGrid: gridLines ? binFootFacts(params) : undefined,
   };
 }
 
@@ -102,13 +116,15 @@ function axisFootCells(shape: BinSplitShape, axis: 'x' | 'y'): number[] | undefi
 
 /**
  * The foot widths a grid-line split may cut between, along one axis.
- * Undefined unless the design cuts along grid lines.
+ * Undefined unless the design, or the app default it follows, cuts along grid
+ * lines.
  */
 export function splitFootCells(
   params: SplitFootCellsParams,
-  axis: 'x' | 'y'
+  axis: 'x' | 'y',
+  appDefault: SplitMode
 ): number[] | undefined {
-  return axisFootCells(shapeOf(params), axis);
+  return axisFootCells(shapeOf(params, appDefault), axis);
 }
 
 /**
@@ -155,13 +171,35 @@ export interface DesignFrameSize {
   readonly gridUnitMmY?: number;
 }
 
-/** A linked design's facts as the layout holds them: its own footprint and its split. */
+/** A linked design's facts as the layout holds them: its own footprint and its feet. */
 export interface LinkedSplitGrid {
   readonly width: number;
   readonly depth: number;
   readonly fractionalEdgeX?: FractionalEdge;
   readonly fractionalEdgeY?: FractionalEdge;
   readonly splitGrid: DesignSplitGridFacts;
+  /** The design's own split mode. Absent = it follows the app default. */
+  readonly mode?: SplitMode;
+}
+
+/**
+ * The split facts of a placed bin: its design's from the registry, standard feet
+ * for a plain bin (its half foot on the drawer's fractional side), and none for
+ * a linked design the registry holds no feet for, which cuts equal pieces.
+ */
+export function placedBinSplitGrid(
+  bin: { readonly width: number; readonly depth: number; readonly linkedDesignId?: DesignId },
+  linkedGrids: ReadonlyMap<DesignId, LinkedSplitGrid>,
+  drawer: { readonly fractionalEdgeX?: FractionalEdge; readonly fractionalEdgeY?: FractionalEdge }
+): LinkedSplitGrid | undefined {
+  if (bin.linkedDesignId !== undefined) return linkedGrids.get(bin.linkedDesignId);
+  return {
+    width: bin.width,
+    depth: bin.depth,
+    fractionalEdgeX: drawer.fractionalEdgeX,
+    fractionalEdgeY: drawer.fractionalEdgeY,
+    splitGrid: PLAIN_BIN_FOOT_FACTS,
+  };
 }
 
 /**
@@ -172,7 +210,7 @@ export interface LinkedSplitGrid {
  * not symmetric (larger pieces first), so the pieces are planned in the
  * design's frame and turned into the placement's: a quarter turn is drawn
  * counterclockwise (the design's right faces the back), a half turn mirrors
- * both axes. An unlinked bin, or a design cutting equal pieces, needs neither.
+ * both axes. A bin cutting equal pieces needs neither.
  *
  * `designChunk` is the export's fit for a quarter-turned placement: on a
  * rectangular bed, a tie between orientations keeps the first one tried, so
@@ -184,9 +222,10 @@ export function placedBinSplitPieces(
   chunk: { readonly width: number; readonly depth: number },
   linked: LinkedSplitGrid | undefined,
   units: { readonly gridUnitMm: number; readonly gridUnitMmY?: number },
+  appDefault: SplitMode,
   designChunk?: (size: DesignFrameSize) => { readonly width: number; readonly depth: number }
 ): BinSplitPieces {
-  if (!linked) {
+  if (!linked || resolveSplitMode(linked.mode, appDefault) !== 'gridLines') {
     return binSplitPieces({ width: placed.width, depth: placed.depth, ...units }, chunk);
   }
   const quarter = isTurnedPlacement(placed, linked);
@@ -242,14 +281,16 @@ function cutPlanesMm(sizes: readonly number[], axisUnits: number, unitMm: number
 
 /**
  * Cut planes (mm, bin-centred) and piece count for `params` against `chunk`,
- * honouring the design's split mode. The one place the designer export, its
- * split preview and the layout ZIP get their cuts from.
+ * honouring the design's split mode, or the app default it follows. The one
+ * place the designer export, its split preview and the layout ZIP get their
+ * cuts from.
  */
 export function binSplitCuts(
   params: SplitFootCellsParams,
-  chunk: { readonly width: number; readonly depth: number }
+  chunk: { readonly width: number; readonly depth: number },
+  appDefault: SplitMode
 ): BinSplitCuts {
-  const { widths, depths, gridLinesGaveWay } = planPieces(shapeOf(params), chunk);
+  const { widths, depths, gridLinesGaveWay } = planPieces(shapeOf(params, appDefault), chunk);
   return {
     cutPlanesX: cutPlanesMm(widths, params.width, params.gridUnitMm),
     cutPlanesY: cutPlanesMm(depths, params.depth, params.gridUnitMmY ?? params.gridUnitMm),
