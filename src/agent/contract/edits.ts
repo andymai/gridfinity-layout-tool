@@ -169,7 +169,6 @@ export interface KeptVersionRecord {
 /** Who a kept version names when the maker restored in the app, and no assistant did. */
 export const MAKER_IN_APP = 'the maker, in the app';
 
-/** One kept version, for the list in the app. */
 export const appVersion = z
   .object({
     id: z.string().min(1).max(64),
