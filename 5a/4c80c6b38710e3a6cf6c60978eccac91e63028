@@ -1,0 +1,35 @@
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_fa4903171dc82f 962-963,967
+  s_bc85724adbd064::t_8aa020be065979 825
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_0f89303f335bc0 352-353,359,363,540-545
+api/lib/mcp/toolGuard.ts
+  s_bc85724adbd064::t_0f89303f335bc0 4-5,8-11,33-34
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_0f89303f335bc0 273
+api/lib/mcp/toolGuard.test.ts
+  s_bc85724adbd064::t_ab662575010978 16,18-21,25-30,51,60-63
+  s_bc85724adbd064::t_9d865258d06782 64-65
+api/lib/mcp/accountInstructions.ts
+  s_bc85724adbd064::t_0f89303f335bc0 16
+api/README.md
+  s_bc85724adbd064::t_0f89303f335bc0 109
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_0f89303f335bc0 171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a4c80c6b38710e3a6cf6c60978eccac91e63028",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
