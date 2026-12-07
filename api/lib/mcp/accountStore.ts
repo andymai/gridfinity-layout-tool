@@ -465,7 +465,6 @@ async function restore(
   versionId: string,
   by: string
 ): Promise<RestoreResult> {
-  const started = Date.now();
   const copy = await versions.read(userId, versionId);
   if (copy === 'unavailable') return err(unavailable);
   if (copy === null) {
@@ -518,6 +517,8 @@ async function restore(
       report: { kind: version.kind, name: nameOf(keptPayload), from: version },
     });
   };
+  // The entry is live at this moment. A delete that starts after it has a newer copy.
+  const live = Date.now();
   const restored =
     version.kind === 'layout'
       ? await replace(
@@ -542,8 +543,7 @@ async function restore(
         );
   if (restored.ok) {
     // A device can bring a deleted item back, and no call here sees that write.
-    // A delete that lands after this write has a newer copy, which keeps its room.
-    await versions.itemIsBack(userId, version.itemId, started).catch(() => undefined);
+    await versions.itemIsBack(userId, version.itemId, live).catch(() => undefined);
     return restored;
   }
   if (restored.error.reason !== 'gone') return restored;
