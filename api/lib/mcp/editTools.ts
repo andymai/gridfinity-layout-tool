@@ -270,7 +270,7 @@ export function registerEditTools(
     'list_versions',
     {
       title: 'List the kept versions',
-      description: `List the versions that the server keeps of the signed-in maker's layouts and bin designs, newest first. A version is a copy of an item from before an assistant wrote to it: the list gives its id, the item, the moment, and the assistant. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one item. To put an item back as a version has it, call restore_version.`,
+      description: `List the versions that the server keeps of the signed-in maker's layouts and bin designs, newest first. A version is a copy of an item from before an assistant wrote to it: the list gives its id, the item, the moment, the assistant, and the summary that the assistant gave with a change. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one item. To put an item back as a version has it, call restore_version.`,
       inputSchema: listVersionsInput,
       outputSchema: versionsData,
       annotations: {

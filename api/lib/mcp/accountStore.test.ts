@@ -822,6 +822,7 @@ describe('replaceLayout', () => {
         versionId: VERSION_ID,
         report: { kind: 'layout', name: 'Bench drawer, before', from: { id: FROM } },
       });
+      expect(made.back).toEqual([['u1', ID]]);
     });
 
     it('keeps the layout from before the restore as a version, under its own name', async () => {
@@ -958,10 +959,12 @@ describe('replaceLayout', () => {
         mocks.present = true;
         mocks.presentAt = AHEAD + 7;
         mocks.blobAge = 61_000;
-        expect(await restore(versions(false, copy()))).toMatchObject({
+        const made = versions(false, copy());
+        expect(await restore(made)).toMatchObject({
           ok: false,
           error: { reason: 'changed' },
         });
+        expect(made.back).toEqual([['u1', ID]]);
         expect(mocks.blobs).toEqual([]);
         expect(mocks.entries).toEqual([
           {

@@ -349,16 +349,18 @@ async function revive<T extends SyncEnvelope>(
   );
   if (refusal !== null) return err(refusal);
   const path = `users/${userId}/${resource.kind}/${id}.json`;
-  // A blob in the place of a deleted item is the write of a device that brings it back.
+  // A blob in the place of a deleted item is a write that brings it back: of a
+  // device, or of a restore that did not reach the index.
   const there = await getJsonVersion<T>(path);
   if (there === 'stale') return err(settling(what));
   if (there !== null) {
     const ahead = there.value.modifiedAt > (entry?.modifiedAt ?? 0);
     if (ahead && Date.now() - there.uploadedAt > UNFINISHED_MS) {
-      await upsertEntryIf(redis, userId, resource.kind, id, entry, {
+      const listed = await upsertEntryIf(redis, userId, resource.kind, id, entry, {
         modifiedAt: there.value.modifiedAt,
         sizeBytes: there.sizeBytes,
       });
+      if (listed) await versions.itemIsBack(userId, id).catch(() => undefined);
     }
     return err(moved(what));
   }
@@ -535,7 +537,12 @@ async function restore(
           (stored) => edit(stored.design),
           'restore'
         );
-  if (restored.ok || restored.error.reason !== 'gone') return restored;
+  if (restored.ok) {
+    // A device can bring a deleted item back, and no call here sees that write.
+    await versions.itemIsBack(userId, version.itemId).catch(() => undefined);
+    return restored;
+  }
+  if (restored.error.reason !== 'gone') return restored;
   // The entry was live and the item is not there: a device deleted it in the time
   // between, or its blob is gone under a live entry. The restore is the later write.
   return bringBack(await getEntry(redis, userId, kind, version.itemId));

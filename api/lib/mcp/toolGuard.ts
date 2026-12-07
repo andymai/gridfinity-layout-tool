@@ -1,8 +1,13 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { logger } from '../logger.js';
 
-export const TOOL_FAILED =
+export const TOOL_FAILED = 'The server failed during this call. Try again later.';
+export const WRITE_FAILED =
   'The server failed during this call, so a change is there or it is not. Read the item again before the next change.';
+
+const reads = (config: unknown): boolean =>
+  (config as { annotations?: { readOnlyHint?: boolean } } | null)?.annotations?.readOnlyHint ===
+  true;
 
 type Handler = (...args: unknown[]) => unknown;
 
@@ -25,7 +30,8 @@ export function guardTools(server: McpServer): void {
           tool: name,
           error: error instanceof Error ? error.message : String(error),
         });
-        return { content: [{ type: 'text', text: TOOL_FAILED }], isError: true };
+        const text = reads(config) ? TOOL_FAILED : WRITE_FAILED;
+        return { content: [{ type: 'text', text }], isError: true };
       }
     });
 }

@@ -13,7 +13,7 @@ export function accountInstructions(scopes: readonly string[]): string {
     "This connection is signed in to one maker's account in the app.",
     read
       ? 'It can read the account: list_my_layouts and list_my_designs give the ids, and read_my_layout, read_my_baseplate and read_my_design give one item.'
-      : 'It cannot read the account, so no tool gives the id of an item. Ask the maker for the id, or ask the maker to connect again with read access.',
+      : 'It cannot list or read the items of the account. Ask the maker for the id of an item, or ask the maker to connect again with read access.',
     write
       ? 'It can save a new layout or bin design (save_layout, save_design). It can propose a change to a saved item (propose_changes, propose_design_changes), and list_proposals gives the state of each proposal. A proposal changes nothing until the maker applies it in the app.'
       : 'It cannot save a new item or propose a change.',
