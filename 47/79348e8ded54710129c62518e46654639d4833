@@ -1,0 +1,48 @@
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_d6b7cbc48769f7 108-116,326-327,343,642,653-654
+  s_bc85724adbd064::t_7649dccfcf4c9e 325,328-342,344-353,611,615,617,641,643-652,655-696
+  s_bc85724adbd064::t_e830899e59bd9f 697
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_19b9e141ae00d9 20,22-23
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_abc3991ad30c37 25-27,42-43,46-59
+  s_bc85724adbd064::t_19b9e141ae00d9 18-24,28-41,44-45,60-66
+api/lib/mcp/editTools.ts
+  s_bc85724adbd064::t_abc3991ad30c37 20,164-165,168,171-177,187-201,206,216-217,221,224-230
+  s_bc85724adbd064::t_5d97e65bf550ae 7,12,14-15,19,21-23,25,30-31,46-49,53-65,114-163,166-167,169-170,178-186,202-205,207-215,218-220,222-223,231-233,239,271-272,275,282,289
+  s_bc85724adbd064::t_bea7df87fe54be 234
+src/agent/server.ts
+  s_bc85724adbd064::t_19b9e141ae00d9 170,172-173
+api/lib/mcp/accountWriteTools.test.ts
+  s_bc85724adbd064::t_7649dccfcf4c9e 35
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_24ced9959cfbbd 469
+  s_bc85724adbd064::t_abc3991ad30c37 494
+  s_bc85724adbd064::t_6989d354ee617c 55,57,423-468,470-493,495-561
+  s_bc85724adbd064::t_0d6c61c1f96c05 562
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_19b9e141ae00d9 4,79-84,209-218,241-245,247-288,292,309-311
+  s_bc85724adbd064::t_1c80e864cd0f7e 312
+api/README.md
+  s_bc85724adbd064::t_ba39547baa393e 115
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_abc3991ad30c37 603,605,607,609,612-614,626,637-644,646,650,653,659-679,682-691,694,696,703
+  s_bc85724adbd064::t_d6b7cbc48769f7 506-510
+  s_bc85724adbd064::t_7649dccfcf4c9e 6-7,85-99,101-106,110-111,115-116,120,123-124,155,165-191,220-221,228-229,451,458,471-505,511-602,604,606,608,610-611,615-625,627-636,645,647-649,651-652,654-658,680-681,692-693,695,697-702,704-707
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4779348e8ded54710129c62518e46654639d4833",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
