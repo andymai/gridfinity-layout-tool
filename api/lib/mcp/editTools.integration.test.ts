@@ -27,7 +27,8 @@ const holder = vi.hoisted((): Holder => {
     redis: null,
     blobs,
     put: (path, value) => {
-      blobs.set(path, { value: structuredClone(value), etag: `"e${++writes}"` });
+      // A blob is JSON, so a key with no value is not in it.
+      blobs.set(path, { value: JSON.parse(JSON.stringify(value)), etag: `"e${++writes}"` });
     },
     beforeWrite: null,
   };
@@ -51,6 +52,7 @@ vi.mock('../serverEvents.js', () => ({
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
+import { resource as layouts } from '../../sync/layouts/[id].js';
 import { userProfileKey } from '../redisKeys.js';
 import { getEntry, upsertEntry } from '../userIndex.js';
 import { accountStore } from './accountStore.js';
@@ -289,5 +291,114 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     expect(result.isError).toBe(true);
     expect(storedNow()).toEqual(ENVELOPE);
     expect(await redisVersions.list('u1')).toEqual([]);
+  });
+
+  describe('restore_version', () => {
+    interface Listed {
+      versions: { versionId: string; cause: string; targetId: string }[];
+    }
+    const listed = async (client: Client): Promise<Listed['versions']> => {
+      const result = await client.callTool({ name: 'list_versions', arguments: {} });
+      return (result.structuredContent as Listed).versions;
+    };
+    const asStored = (layout: unknown): unknown => {
+      const built = layouts.buildPut(layout, 1, ID, { schemaVersion: 3 });
+      if (!built.ok) throw new Error(built.error);
+      return built.envelope.layout;
+    };
+
+    it('puts the layout back as it was before a change, and a second restore brings the change back', async () => {
+      const client = await connect();
+      const changed = await client.callTool({
+        name: 'apply_changes',
+        arguments: changes(2, 'Nuts'),
+      });
+      const before = (changed.structuredContent as { versionId: string }).versionId;
+      const afterChange = structuredClone(storedNow());
+      expect(await listed(client)).toEqual([
+        expect.objectContaining({ versionId: before, cause: 'change', targetId: ID }),
+      ]);
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: before },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual(asStored(LAYOUT));
+      expect(storedNow().schemaVersion).toBe(3);
+      expect(storedNow().modifiedAt).toBeGreaterThan(afterChange.modifiedAt);
+      const entry = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(entry?.modifiedAt).toBe(storedNow().modifiedAt);
+
+      const undo = (restored.structuredContent as { versionId: string }).versionId;
+      expect((await listed(client)).map((one) => [one.versionId, one.cause])).toEqual([
+        [undo, 'restore'],
+        [before, 'change'],
+      ]);
+
+      const again = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: undo },
+      });
+      expect(again.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual(afterChange.layout);
+      expect(await listed(client)).toHaveLength(3);
+    });
+
+    it('writes nothing for a layout that is as the version has it', async () => {
+      const client = await connect();
+      const changed = await client.callTool({
+        name: 'apply_changes',
+        arguments: changes(2, 'Nuts'),
+      });
+      const before = (changed.structuredContent as { versionId: string }).versionId;
+      await client.callTool({ name: 'restore_version', arguments: { versionId: before } });
+      const stored = structuredClone(storedNow());
+      const copies = await listed(client);
+
+      const same = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: before },
+      });
+      expect(same.isError).toBe(true);
+      expect(storedNow()).toEqual(stored);
+      expect(await listed(client)).toEqual(copies);
+    });
+
+    it('refuses when a device wrote during the restore, and keeps no copy for it', async () => {
+      const client = await connect();
+      const changed = await client.callTool({
+        name: 'apply_changes',
+        arguments: changes(2, 'Nuts'),
+      });
+      const before = (changed.structuredContent as { versionId: string }).versionId;
+      const device = { ...ENVELOPE, layout: { ...LAYOUT, name: 'From the phone' } };
+      holder.beforeWrite = () => Promise.resolve(holder.put(PATH, device));
+
+      const refused = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: before },
+      });
+      expect(refused.isError).toBe(true);
+      expect(storedNow().layout.name).toBe('From the phone');
+      expect((await listed(client)).map((one) => one.versionId)).toEqual([before]);
+    });
+
+    it('restores no version of another account', async () => {
+      const client = await connect();
+      await redis.set(userProfileKey('u2'), '{}');
+      const foreign = await redisVersions.keep(
+        'u2',
+        { kind: 'layout', itemId: ID, name: 'Theirs', cause: 'change', by: 'Desk Helper' },
+        { layout: { ...LAYOUT, name: 'Theirs' }, modifiedAt: AT, schemaVersion: 3 }
+      );
+      if (!foreign.ok) throw new Error(foreign.error.message);
+      const refused = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: foreign.value.id },
+      });
+      expect(refused.isError).toBe(true);
+      expect(storedNow().layout.name).toBe('Bench drawer');
+    });
   });
 });

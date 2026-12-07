@@ -1,17 +1,27 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import {
   appliedChangesData,
+  describeVersion,
+  formatVersions,
   isOk,
+  listVersionsInput,
   mcpProposeChangesInput,
   ok,
   prepareLayoutProposal,
+  restoreVersionInput,
+  versionMoment,
+  versionsData,
 } from '../agent/index.js';
 import type { RefusalWords } from '../agent/index.js';
 import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
 import { VERSION_LIMITS } from './versionStore.js';
 
-export const ACCOUNT_EDIT_TOOL_NAMES = ['apply_changes'] as const;
+export const ACCOUNT_EDIT_TOOL_NAMES = [
+  'apply_changes',
+  'list_versions',
+  'restore_version',
+] as const;
 
 // A change overwrites what the item was, so the hint is destructive. The server keeps a copy first.
 const EDIT = {
@@ -70,6 +80,70 @@ export function registerEditTools(
           ),
         ],
         structuredContent: { kind: 'layout', targetId: id, name: report.name, versionId },
+      };
+    }
+  );
+
+  server.registerTool(
+    'list_versions',
+    {
+      title: 'List the kept versions',
+      description: `List the versions that the server keeps of the signed-in maker's layouts, newest first. A version is a copy of a layout from before an assistant wrote to it: the list gives its id, the layout, the moment, and the assistant. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one layout. To put a layout back as a version has it, call restore_version.`,
+      inputSchema: listVersionsInput,
+      outputSchema: versionsData,
+      annotations: {
+        ...EDIT,
+        readOnlyHint: true,
+        destructiveHint: false,
+        idempotentHint: true,
+        title: 'List the kept versions',
+      },
+    },
+    async (input) => {
+      const kept = await store.keptVersions(account.userId);
+      if (kept === null) return failed('The account is not available at this time.');
+      const data = {
+        versions: kept
+          .filter((one) => input.targetId === undefined || one.itemId === input.targetId)
+          .map(describeVersion),
+        keptMax: VERSION_LIMITS.KEPT,
+        keptDays: VERSION_LIMITS.KEPT_DAYS,
+      };
+      const none =
+        input.targetId !== undefined && data.versions.length === 0
+          ? 'The account keeps no version of an item with this id.'
+          : null;
+      return { content: [text(none ?? formatVersions(data))], structuredContent: data };
+    }
+  );
+
+  server.registerTool(
+    'restore_version',
+    {
+      title: 'Restore a kept version of a layout',
+      description: `Put a layout that the signed-in maker saved back as one kept version has it. list_versions gives the ids. The restore replaces the whole layout: each change after that version goes, also a change that the maker made in the app. The server keeps a version of the layout from before the restore, and the result gives its id, so a second restore puts the layout back as it is now. The restore reaches each device where the maker is signed in after the next sync. Call this tool only when the maker asked to put the layout back.`,
+      inputSchema: restoreVersionInput,
+      outputSchema: appliedChangesData,
+      annotations: { ...EDIT, title: 'Restore a kept version of a layout' },
+    },
+    async (input) => {
+      const restored = await store.restoreVersion(account.userId, input.versionId, account.client);
+      if (!isOk(restored)) {
+        const { reason, message } = restored.error;
+        return failed(
+          reason === 'refused'
+            ? `${message} Nothing changed.`
+            : `The layout did not change. ${message}`
+        );
+      }
+      const { id, versionId, report } = restored.value;
+      return {
+        content: [
+          text(
+            `Restored layout ${JSON.stringify(report.name)} to version ${report.from.id}, which is the layout from before ${versionMoment(report.from.createdAt)}. It shows in the app after the next sync. The server keeps the layout from before the restore as version ${versionId}.`
+          ),
+        ],
+        structuredContent: { kind: report.kind, targetId: id, name: report.name, versionId },
       };
     }
   );

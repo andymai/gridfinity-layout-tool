@@ -162,7 +162,15 @@ export {
 export type { StoredProposal } from './contract/proposals';
 export { prepareLayoutProposal } from './changes/layoutProposal';
 export type { RefusalWords } from './changes/layoutProposal';
-export { appliedChangesData } from './contract/edits';
+export {
+  appliedChangesData,
+  describeVersion,
+  formatVersions,
+  listVersionsInput,
+  restoreVersionInput,
+  versionMoment,
+  versionsData,
+} from './contract/edits';
 export { prepareDesignProposal } from './tools/designProposal';
 export { baseplateSetupData, baseplateSetupInput } from './contract/baseplateSetup';
 export type { BaseplateSetupData, BaseplateSetupInput } from './contract/baseplateSetup';

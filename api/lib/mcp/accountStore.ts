@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { err, ok } from '../agent/index.js';
 import type { Result, StoredLayout } from '../agent/index.js';
 import {
@@ -14,7 +15,7 @@ import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { recordSyncCommit } from '../serverEvents.js';
 import { getEntry, upsertEntry } from '../userIndex.js';
 import { redisVersions } from './versionStore.js';
-import type { VersionStore } from './versionStore.js';
+import type { KeptVersion, VersionStore } from './versionStore.js';
 
 export type SaveRefusal =
   | 'unavailable'
@@ -43,6 +44,14 @@ export interface Edited<R> {
   readonly name: string;
   /** What the caller wants back when the write happened. */
   readonly report: R;
+  /** For a payload that comes from another envelope: the schema version of that envelope. */
+  readonly schemaVersion?: number;
+}
+/** The item that a restore wrote, and the version that it came from. */
+export interface Restored {
+  readonly kind: KeptVersion['kind'];
+  readonly name: string;
+  readonly from: KeptVersion;
 }
 export interface Replaced<R> extends Saved {
   /** The copy of the item from before the write. */
@@ -67,6 +76,10 @@ export interface AccountStore {
     by: string,
     edit: (stored: StoredLayout) => Result<Edited<R>, string>
   ): Promise<ReplaceResult<R>>;
+  /** Newest first. Null when the store cannot answer. */
+  keptVersions(userId: string): Promise<KeptVersion[] | null>;
+  /** Writes the item of a kept version over the item as it is now, which becomes a version first. */
+  restoreVersion(userId: string, versionId: string, by: string): Promise<ReplaceResult<Restored>>;
 }
 
 const refused = (reason: SaveRefusal, message: string): SaveResult => err({ reason, message });
@@ -115,7 +128,8 @@ async function replace<T extends SyncEnvelope, R>(
   userId: string,
   id: string,
   by: string,
-  edit: (stored: T) => Result<Edited<R>, string>
+  edit: (stored: T) => Result<Edited<R>, string>,
+  cause: KeptVersion['cause'] = 'change'
 ): Promise<ReplaceResult<R>> {
   const refuse = (reason: SaveRefusal, message: string): ReplaceResult<R> =>
     err({ reason, message });
@@ -140,12 +154,12 @@ async function replace<T extends SyncEnvelope, R>(
 
   const edited = edit(stored);
   if (!edited.ok) return refuse('refused', edited.error);
-  const { payload, name, report } = edited.value;
+  const { payload, name, report, schemaVersion = stored.schemaVersion } = edited.value;
   // modifiedAt comes from a device clock, which can run ahead of this one.
   const modifiedAt = Math.max(Date.now(), entry.modifiedAt + 1);
   // An older schema version says that a missing field is unknown, not cleared.
   // The write keeps it, so no device clears a field that an older app never sent.
-  const built = resource.buildPut(payload, modifiedAt, id, { schemaVersion: stored.schemaVersion });
+  const built = resource.buildPut(payload, modifiedAt, id, { schemaVersion });
   if (!built.ok) return refuse('invalid', built.error);
   if ((await unheldMeshes(redis, userId, built.meshHashes ?? [])).length > 0) {
     return refuse('invalid', `The ${what} names an imported model that the account does not hold.`);
@@ -161,11 +175,7 @@ async function replace<T extends SyncEnvelope, R>(
       `The account is full (${quota.error.reason}): ${quota.error.current} of ${quota.error.limit}.`
     );
   }
-  const kept = await versions.keep(
-    userId,
-    { kind: what, itemId: id, name, cause: 'change', by },
-    stored
-  );
+  const kept = await versions.keep(userId, { kind: what, itemId: id, name, cause, by }, stored);
   if (!kept.ok) return kept;
   // The write happens only while the blob is the one that was read, so it
   // replaces no write of a device and no write of a second assistant call.
@@ -190,8 +200,68 @@ async function replace<T extends SyncEnvelope, R>(
   return ok({ id, modifiedAt, versionId: kept.value.id, report });
 }
 
+const nameOf = (payload: unknown): string => {
+  const name = (payload as { name?: unknown } | null)?.name;
+  return typeof name === 'string' ? name : '';
+};
+
+async function restore(
+  versions: VersionStore,
+  userId: string,
+  versionId: string,
+  by: string
+): Promise<ReplaceResult<Restored>> {
+  const copy = await versions.read(userId, versionId);
+  if (copy === 'unavailable') {
+    return err({ reason: 'unavailable', message: 'The account is not available at this time.' });
+  }
+  if (copy === null) {
+    return err({
+      reason: 'gone',
+      message: 'The account keeps no version with this id. list_versions gives the ids.',
+    });
+  }
+  const { version } = copy;
+  const kept = copy.envelope as { layout?: unknown; schemaVersion?: unknown } | null;
+  if (version.kind !== 'layout' || kept?.layout === undefined) {
+    return err({ reason: 'invalid', message: 'This tool restores a version of a layout only.' });
+  }
+  const restored = await replace(
+    layouts,
+    'layout',
+    versions,
+    userId,
+    version.itemId,
+    by,
+    (stored) =>
+      isDeepStrictEqual(stored.layout, kept.layout)
+        ? err('The layout is as this version has it already.')
+        : ok({
+            payload: kept.layout,
+            name: nameOf(stored.layout),
+            // A device reads a missing field of an older schema version as unknown, not cleared.
+            // The kept layout has the fields of its own version, so the write says that version.
+            ...(typeof kept.schemaVersion === 'number'
+              ? { schemaVersion: kept.schemaVersion }
+              : {}),
+            report: { kind: version.kind, name: nameOf(kept.layout), from: version },
+          }),
+    'restore'
+  );
+  if (!restored.ok && restored.error.reason === 'gone') {
+    return err({
+      reason: 'gone',
+      message:
+        'The layout of this version is not in the account, because the maker deleted it. This tool brings no deleted layout back.',
+    });
+  }
+  return restored;
+}
+
 export function accountStore(versions: VersionStore): AccountStore {
   return {
+    keptVersions: (userId) => versions.list(userId),
+    restoreVersion: (userId, versionId, by) => restore(versions, userId, versionId, by),
     addLayout: (userId, layout) => add(layouts, SCHEMA_VERSION, 'layout', userId, layout),
     addDesign: (userId, design) =>
       add(designs, DESIGN_SCHEMA_VERSION, 'design', userId, { ...design, tags: [] }),
