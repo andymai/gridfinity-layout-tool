@@ -2268,6 +2268,7 @@
   "binDesigner.splitToFitBed": "Dividir para caber na mesa",
   "binDesigner.splitToFitBedHint": "Desative para exportar um bin grande em uma peça e dividi-lo no fatiador.",
   "binDesigner.splitAlongGridLines": "Cortar nas linhas da grade",
+  "binDesigner.splitAlongGridLinesGaveWay": "As linhas da grade deixariam uma peça central sem paredes, então este bin é cortado em peças iguais.",
   "binDesigner.splitAlongGridLinesHint": "Cada peça mantém os pés inteiros e encaixa sozinha numa base. Pode adicionar uma peça.",
   "binDesigner.splitAxisDepth": "profundidade",
   "binDesigner.splitAxisInfo": "Dividido ao longo de {axis} em {count} peças",

@@ -42,11 +42,13 @@ describe('grid-line split edge cases', () => {
     // 9x9 on a 4.5u chunk: equal is 2x2, grid lines would be 3x3.
     const hollow = binSplitCuts({ ...grid, width: 9, depth: 9 }, { width: 4.5, depth: 4.5 });
     expect(hollow.totalPieceCount).toBe(4);
+    expect(hollow.gridLinesGaveWay).toBe(true);
     const solid = binSplitCuts(
       { ...grid, width: 9, depth: 9, base: { ...grid.base, solid: true } },
       { width: 4.5, depth: 4.5 }
     );
     expect(solid.totalPieceCount).toBe(9);
+    expect(solid.gridLinesGaveWay).toBe(false);
   });
 
   it('keeps grid lines when only one axis gains a piece', () => {

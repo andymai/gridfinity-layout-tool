@@ -64,10 +64,12 @@ export function useSplitOptionsSection() {
   const needsSplit = width > maxGrid.width || depth > maxGrid.depth;
   const keptWhole = bedFit.keptWhole;
 
-  const pieceCount = useMemo(
-    () => (needsSplit ? binSplitCuts(params, maxGrid).totalPieceCount : 1),
+  const cuts = useMemo(
+    () => (needsSplit ? binSplitCuts(params, maxGrid) : null),
     [params, maxGrid, needsSplit]
   );
+  const pieceCount = cuts?.totalPieceCount ?? 1;
+  const gridLinesGaveWay = cuts?.gridLinesGaveWay ?? false;
 
   const splitAxis: SplitAxis = useMemo(() => {
     if (!needsSplit) return 'width';
@@ -131,6 +133,7 @@ export function useSplitOptionsSection() {
     keptWhole,
     splitToFitBed,
     cutsAlongGridLines,
+    gridLinesGaveWay,
     // The scroll panel shows the bed-fit section only when it has something to
     // say; a switch turned off stays in reach so it can be turned back on.
     bedFitShown: needsSplit || keptWhole || !splitToFitBed,

@@ -2268,6 +2268,7 @@
   "binDesigner.splitToFitBed": "Diviser selon le plateau",
   "binDesigner.splitToFitBedHint": "Désactivez pour exporter un grand bin d'un seul tenant et le diviser dans votre trancheur.",
   "binDesigner.splitAlongGridLines": "Couper le long de la grille",
+  "binDesigner.splitAlongGridLinesGaveWay": "La grille laisserait une pièce centrale sans parois : ce bac est donc coupé en pièces égales.",
   "binDesigner.splitAlongGridLinesHint": "Chaque pièce garde des pieds entiers et tient seule dans une plaque de base. Peut ajouter une pièce.",
   "binDesigner.splitAxisDepth": "profondeur",
   "binDesigner.splitAxisInfo": "Découpe le long de {axis} en {count} pièces",

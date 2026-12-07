@@ -2268,6 +2268,7 @@
   "binDesigner.splitToFitBed": "Passend zum Druckbett teilen",
   "binDesigner.splitToFitBedHint": "Ausschalten, um einen großen bin am Stück zu exportieren und im Slicer zu teilen.",
   "binDesigner.splitAlongGridLines": "Entlang der Rasterlinien schneiden",
+  "binDesigner.splitAlongGridLinesGaveWay": "Rasterlinien würden ein Mittelteil ohne Wände ergeben, daher wird dieser Bin in gleiche Teile geschnitten.",
   "binDesigner.splitAlongGridLinesHint": "Jedes Teil behält ganze Füße und passt allein in eine Grundplatte. Kann ein Teil mehr ergeben.",
   "binDesigner.splitAxisDepth": "Tiefe",
   "binDesigner.splitAxisInfo": "Aufteilung entlang {axis} in {count} Teile",
