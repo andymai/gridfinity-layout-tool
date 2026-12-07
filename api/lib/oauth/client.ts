@@ -5,10 +5,10 @@ import { BlockList, isIP } from 'node:net';
 import type { Redis } from 'ioredis';
 import { oauthClientKey } from '../redisKeys.js';
 
-export const CLIENT_ID_MAX_LENGTH = 512;
-export const DOCUMENT_MAX_BYTES = 10 * 1024;
+const CLIENT_ID_MAX_LENGTH = 512;
+const DOCUMENT_MAX_BYTES = 10 * 1024;
 export const FETCH_TIMEOUT_MS = 3000;
-export const REDIRECT_URIS_MAX = 10;
+const REDIRECT_URIS_MAX = 10;
 const CLIENT_NAME_MAX_LENGTH = 80;
 const CACHE_TTL_SECONDS = 60 * 60;
 

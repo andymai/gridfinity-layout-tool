@@ -45,6 +45,8 @@ const keptVersion = z.object({
 export type KeptVersion = z.infer<typeof keptVersion>;
 export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes' | 'pending' | 'restored'>;
 
+export const ITEM_WORD = { layout: 'layout', design: 'bin design' } as const;
+
 export interface KeptCopy {
   readonly version: KeptVersion;
   /** The stored envelope of the item, as it was before the write. */
@@ -160,7 +162,7 @@ function parsed(json: string): KeptVersion | null {
 }
 
 // One transaction: the account deletion finds a copy only through its record.
-async function removed(redis: Redis, userId: string, ids: readonly string[]): Promise<void> {
+async function removeVersions(redis: Redis, userId: string, ids: readonly string[]): Promise<void> {
   await redis
     .multi()
     .del(...ids.map((id) => userVersionCopyKey(userId, id)))
@@ -175,8 +177,8 @@ const holdsDeletedItem = (version: KeptVersion): boolean =>
 const inProgress = (version: KeptVersion, now: number): boolean =>
   version.pending === true && now - version.createdAt <= PENDING_MS;
 
-/** The versions inside the limits, newest first. The others go, each with its copy. */
-async function kept(redis: Redis, userId: string, now: number): Promise<KeptVersion[]> {
+/** Removes the versions past the limits, with their copies. Returns the others, newest first. */
+async function trimToLimits(redis: Redis, userId: string, now: number): Promise<KeptVersion[]> {
   const key = userVersionsKey(userId);
   const live: KeptVersion[] = [];
   const dead: string[] = [];
@@ -203,7 +205,7 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
   }
   dead.push(...over);
   if (dead.length > 0) {
-    await removed(redis, userId, dead);
+    await removeVersions(redis, userId, dead);
   }
   return live.filter((version) => !over.has(version.id));
 }
@@ -281,7 +283,7 @@ export const redisVersions: VersionStore = {
         version.id,
         JSON.stringify(version)
       );
-      await kept(redis, userId, Date.now());
+      await trimToLimits(redis, userId, Date.now());
     } catch (error) {
       logger.warn('version confirm failed', {
         error: error instanceof Error ? error.message : String(error),
@@ -291,7 +293,7 @@ export const redisVersions: VersionStore = {
 
   async drop(userId, id) {
     const redis = getRedis();
-    if (redis !== null) await removed(redis, userId, [id]);
+    if (redis !== null) await removeVersions(redis, userId, [id]);
   },
 
   async itemIsBack(userId, itemId) {
@@ -313,7 +315,7 @@ export const redisVersions: VersionStore = {
     const redis = getRedis();
     if (redis === null) return null;
     const now = Date.now();
-    return (await kept(redis, userId, now)).filter((version) => !inProgress(version, now));
+    return (await trimToLimits(redis, userId, now)).filter((version) => !inProgress(version, now));
   },
 
   async read(userId, id) {

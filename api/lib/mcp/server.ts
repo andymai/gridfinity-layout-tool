@@ -69,7 +69,7 @@ const COMPUTE = {
 // so a client can keep them and skip the request.
 const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
 
-export const SERVER_INSTRUCTIONS =
+const SERVER_INSTRUCTIONS =
   "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. Present bin sizes as a starting point, and size a bin from the item when its label has no common size. Change a design that has a finding with the severity problem, and tell the person about a warning. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
 
 // A drawer link opens whole units only, so a drawer under one grid unit opens
@@ -79,12 +79,10 @@ const HALF_ONLY_HINT =
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
 
-// A refusal carries its reason as text and no structured result.
 function refusal(output: ToolOutput) {
   return { content: [text(output.content)], isError: true as const };
 }
 
-/** The text for the model, and the same result as `structuredContent`. */
 function asResult<Data>(output: ToolOutput<Data>, extra = '') {
   if (output.isError || output.data === undefined) return refusal(output);
   return { content: [text(`${output.content}${extra}`)], structuredContent: output.data };

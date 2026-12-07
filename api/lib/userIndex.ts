@@ -94,10 +94,10 @@ if ARGV[2] == '' then
   if raw then return 0 end
 else
   if not raw then return 0 end
-  local read, now = pcall(cjson.decode, raw)
-  if not read or type(now) ~= 'table' then return 0 end
-  local deletedAt = type(now.deletedAt) == 'number' and now.deletedAt or -1
-  if now.modifiedAt ~= tonumber(ARGV[2]) or deletedAt ~= tonumber(ARGV[3]) then return 0 end
+  local read, stored = pcall(cjson.decode, raw)
+  if not read or type(stored) ~= 'table' then return 0 end
+  local deletedAt = type(stored.deletedAt) == 'number' and stored.deletedAt or -1
+  if stored.modifiedAt ~= tonumber(ARGV[2]) or deletedAt ~= tonumber(ARGV[3]) then return 0 end
 end
 redis.call('HSET', KEYS[1], ARGV[1], ARGV[4])
 redis.call('SET', KEYS[2], ARGV[5])
@@ -105,7 +105,7 @@ return 1
 `;
 
 /**
- * {@link upsertEntry}, only while the entry is still `expected` (null: no
+ * Writes `entry` only while the stored entry is still `expected` (null: no
  * entry). The compare and the write are one step, so the write goes over no
  * entry that another writer put there after the caller's read. False when it
  * did not write.

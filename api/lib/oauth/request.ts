@@ -4,7 +4,7 @@ import { oauthRequestKey } from '../redisKeys.js';
 import { OAUTH_SCOPES, hashSecret } from './store.js';
 import type { OAuthScope } from './store.js';
 
-export const REQUEST_TTL_SECONDS = 10 * 60;
+const REQUEST_TTL_SECONDS = 10 * 60;
 export const STATE_MAX_LENGTH = 512;
 
 export interface PendingRequest {
