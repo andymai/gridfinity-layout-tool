@@ -1,0 +1,21 @@
+src/features/bin-designer/constants/paramMigration.test.ts
+  s_bc85724adbd064::t_f9f7de6bb44f42 1989
+src/features/bin-designer/constants/paramMigrationCompartments.ts
+  s_bc85724adbd064::t_87022781521ba9 100-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e88398f8ba982f0c165795fa040d9f8b2c390ca3",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
