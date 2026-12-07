@@ -24,6 +24,7 @@ import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { splitHasConnectors } from '@/shared/generation/splitUtils';
 import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
@@ -129,11 +130,12 @@ export interface LayoutBinExportPlan {
 function binSplitPlan(
   params: BinParams,
   fit: BinBedFit,
-  printBed: PrintBedSize
+  printBed: PrintBedSize,
+  appSplitMode: SplitMode
 ): LayoutSplitPlan | null {
   const maxGrid = fit.chunk;
   if (params.width <= maxGrid.width && params.depth <= maxGrid.depth) return null;
-  return { ...binSplitCuts(params, maxGrid), printBed };
+  return { ...binSplitCuts(params, maxGrid, appSplitMode), printBed };
 }
 
 /** Printable companion parts (lid, dividers, feet, handle rest) a bin design ships beyond its body. */
@@ -240,6 +242,8 @@ export interface LayoutBinExportInput {
   readonly printBed: PrintBedSize;
   readonly magnetAnchor?: MagnetAnchor;
   readonly lowProfileBase?: boolean;
+  /** How a bin is cut when its design does not choose (`UserSettings.splitMode`). Absent = equal. */
+  readonly appSplitMode?: SplitMode;
 }
 
 export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExportPlan {
@@ -447,7 +451,7 @@ export function planLayoutBinExport(input: LayoutBinExportInput): LayoutBinExpor
     params: u.params,
     path: paths[i],
     companions: companions[i],
-    split: binSplitPlan(u.params, bedFits[i], printBed),
+    split: binSplitPlan(u.params, bedFits[i], printBed, input.appSplitMode ?? 'equal'),
   }));
 
   let totalGrams = 0;

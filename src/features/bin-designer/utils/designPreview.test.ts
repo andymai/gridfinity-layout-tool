@@ -540,6 +540,25 @@ describe('design preview', () => {
       }));
     });
 
+    it('builds again when the app split mode changes, unless the proposal chose its own', async () => {
+      const setSplitMode = (mode: 'equal' | 'gridLines'): void =>
+        useSettingsStore.setState((s) => ({ settings: { ...s.settings, splitMode: mode } }));
+      setSplitMode('equal');
+      startDesignPreview(PROPOSED);
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+      setSplitMode('gridLines');
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(2));
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+
+      startDesignPreview({ ...PROPOSED, splitMode: 'gridLines' });
+      await vi.waitFor(() => expect(bridge.generateImmediate).toHaveBeenCalledTimes(3));
+      await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));
+      setSplitMode('equal');
+      await Promise.resolve();
+      expect(bridge.generateImmediate).toHaveBeenCalledTimes(3);
+    });
+
     it('builds again when the print bed changes', async () => {
       startDesignPreview(PROPOSED);
       await vi.waitFor(() => expect(preview()?.generation.status).toBe('complete'));

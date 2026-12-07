@@ -51,7 +51,7 @@ function measure(data: ArrayBuffer): Piece {
 }
 
 async function exportPieces(params: BinParams, chunkWidth: number): Promise<Piece[]> {
-  const cuts = binSplitCuts(params, { width: chunkWidth, depth: params.depth });
+  const cuts = binSplitCuts(params, { width: chunkWidth, depth: params.depth }, 'equal');
   const exported = await getExportSplitBin()(
     params,
     cuts.cutPlanesX,

@@ -16,6 +16,7 @@ import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDes
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
 import { binSplitCuts } from '@/shared/utils/splitFootCells';
+import { useSettingsStore } from '@/core/store';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 
@@ -101,9 +102,10 @@ export const BinSplitLines = memo(function BinSplitLines() {
 
   const needsSplit = !leans && (width > maxGrid.width || depth > maxGrid.depth);
 
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   const cuts = useMemo(
-    () => (needsSplit ? binSplitCuts(splitParams, maxGrid) : null),
-    [splitParams, maxGrid, needsSplit]
+    () => (needsSplit ? binSplitCuts(splitParams, maxGrid, appSplitMode) : null),
+    [splitParams, maxGrid, needsSplit, appSplitMode]
   );
   const xSplits = cuts?.cutPlanesX ?? NO_CUTS;
   const ySplits = cuts?.cutPlanesY ?? NO_CUTS;

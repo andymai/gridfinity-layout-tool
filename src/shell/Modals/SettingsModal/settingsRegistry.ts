@@ -102,6 +102,12 @@ export const SETTINGS_REGISTRY: SettingsRegistryEntry[] = [
     labelKey: 'settings.printEstimates',
     keywordsKey: 'settings.search.keywords.print',
   },
+  {
+    id: 'print-splitting',
+    tabId: 'print',
+    labelKey: 'settings.splitting',
+    keywordsKey: 'settings.search.keywords.splitting',
+  },
   // Categories & Bins
   { id: 'default-categories', tabId: 'categories', labelKey: 'settings.defaultCategories' },
   { id: 'bin-defaults', tabId: 'categories', labelKey: 'settings.binDefaults.title' },

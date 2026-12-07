@@ -21,6 +21,7 @@ import { useSettingsStore } from '@/core/store/settings';
 import { useLayoutStore } from '@/core/store/layout';
 import { subscribeMeshFileArrivals } from '@/shared/generation/meshStore';
 import { holderMeshHashes } from '@/shared/generation/meshRefs';
+import { resolveSplitMode } from '@/shared/utils/splitFootCells';
 import { useDesignerStore } from '../store/designer';
 import { useDesignPreviewStore, type DesignPreviewSession } from '../store/designPreview';
 import { copyPreviewViewToLive } from '../components/PreviewCanvas/canvasViews';
@@ -179,10 +180,17 @@ function watchInputs(w: Watch, proposal: BinParams): () => void {
   // Compared with the values this build read, not with the store's previous
   // state: a rebuild subscribes anew while the store still notifies, and a
   // listener added then hears the same change again.
-  const nozzle = useSettingsStore.getState().settings.printSettings.nozzleSizeMm;
+  const { settings } = useSettingsStore.getState();
+  const nozzle = settings.printSettings.nozzleSizeMm;
+  const splitMode = resolveSplitMode(proposal.splitMode, settings.splitMode);
   const { printBedSize, printBedDepth } = useLayoutStore.getState().layout;
   const stopSettings = useSettingsStore.subscribe((now) => {
-    if (now.settings.printSettings.nozzleSizeMm !== nozzle) rebuild();
+    if (
+      now.settings.printSettings.nozzleSizeMm !== nozzle ||
+      resolveSplitMode(proposal.splitMode, now.settings.splitMode) !== splitMode
+    ) {
+      rebuild();
+    }
   });
   const stopLayout = useLayoutStore.subscribe((now) => {
     if (now.layout.printBedSize !== printBedSize || now.layout.printBedDepth !== printBedDepth) {

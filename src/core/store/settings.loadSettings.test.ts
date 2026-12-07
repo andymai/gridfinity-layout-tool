@@ -97,3 +97,20 @@ describe('loadSettings - start in', () => {
     expect(loadSettings().startIn).toBe('last');
   });
 });
+
+describe('loadSettings - split mode', () => {
+  it('keeps a stored grid-line split', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({
+      ok: true,
+      value: { splitMode: 'gridLines' },
+    });
+    expect(loadSettings().splitMode).toBe('gridLines');
+  });
+
+  it('falls back to equal pieces for a missing or unknown mode', () => {
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: {} });
+    expect(loadSettings().splitMode).toBe('equal');
+    vi.mocked(loadFromLocalStorage).mockReturnValue({ ok: true, value: { splitMode: 'diagonal' } });
+    expect(loadSettings().splitMode).toBe('equal');
+  });
+});

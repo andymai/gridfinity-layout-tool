@@ -19,6 +19,7 @@ describe('SplitOptionsSection', () => {
         ...useSettingsStore.getState().settings,
         defaultGridUnitMm: 42,
         defaultHeightUnitMm: 7,
+        splitMode: 'equal',
       },
     });
     useLayoutStore.getState().setPrintBedSize(256);
@@ -45,19 +46,6 @@ describe('SplitOptionsSection', () => {
       screen.getByText('Larger than your 256 × 256 mm print bed. It exports in one piece.')
     ).toBeInTheDocument();
     expect(screen.queryByText('Alignment connectors')).not.toBeInTheDocument();
-  });
-
-  it('turns on cutting along grid lines, and turns it back off', async () => {
-    const user = userEvent.setup();
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 7, depth: 3 } });
-    render(<SplitOptionsSection />);
-    const toggle = screen.getByRole('switch', { name: 'Cut along grid lines' });
-
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.splitMode).toBe('gridLines');
-
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.splitMode).toBeUndefined();
   });
 
   it('says when grid lines give way to equal pieces on a hollow bin', () => {
@@ -157,5 +145,47 @@ describe('SplitOptionsSection', () => {
     await user.click(screen.getByRole('switch', { name: 'Wall connectors' }));
 
     expect(useDesignerStore.getState().params.splitConnectors?.wallConnector).toBe('key');
+  });
+
+  describe('split mode', () => {
+    const OVERSIZED = { ...DEFAULT_BIN_PARAMS, width: 8, depth: 3 };
+
+    it('follows the app setting by default, and names it', () => {
+      useDesignerStore.setState({ params: OVERSIZED });
+      useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+      render(<SplitOptionsSection />);
+
+      expect(screen.getByRole('radio', { name: 'Default' })).toHaveAttribute(
+        'aria-checked',
+        'true'
+      );
+      expect(screen.getByText('Follows the app setting: Along grid lines.')).toBeInTheDocument();
+      expect(screen.getByText(/Each piece keeps whole feet/)).toBeInTheDocument();
+    });
+
+    it('stores a choice on the design, and drops it again on Default', async () => {
+      useDesignerStore.setState({ params: OVERSIZED });
+      render(<SplitOptionsSection />);
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Along grid lines' }));
+      expect(useDesignerStore.getState().params.splitMode).toBe('gridLines');
+      expect(screen.getByText(/Each piece keeps whole feet/)).toBeInTheDocument();
+
+      await userEvent.click(screen.getByRole('radio', { name: 'Default' }));
+      expect(useDesignerStore.getState().params.splitMode).toBeUndefined();
+      expect(screen.queryByText(/Each piece keeps whole feet/)).not.toBeInTheDocument();
+    });
+
+    it('keeps equal pieces for a design that chose them, whatever the app says', () => {
+      useDesignerStore.setState({ params: { ...OVERSIZED, splitMode: 'equal' } });
+      useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+      render(<SplitOptionsSection />);
+
+      expect(screen.getByRole('radio', { name: 'Equal pieces' })).toHaveAttribute(
+        'aria-checked',
+        'true'
+      );
+      expect(screen.queryByText(/Each piece keeps whole feet/)).not.toBeInTheDocument();
+    });
   });
 });

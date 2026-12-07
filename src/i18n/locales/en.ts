@@ -3579,11 +3579,19 @@ const en: Record<string, string> = {
   'binDesigner.splitToFitBed': 'Split to fit the print bed',
   'binDesigner.splitToFitBedHint':
     'Turn off to export a large bin in one piece and split it in your slicer.',
-  'binDesigner.splitAlongGridLines': 'Cut along grid lines',
   'binDesigner.splitAlongGridLinesGaveWay':
     'Grid lines would leave a middle piece with no walls, so this bin is cut into equal pieces.',
   'binDesigner.splitAlongGridLinesHint':
     'Each piece keeps whole feet and fits a baseplate on its own. Can add a piece.',
+  'splitMode.label': 'Cut oversized bins',
+  'splitMode.equal': 'Equal pieces',
+  'splitMode.gridLines': 'Along grid lines',
+  'splitMode.default': 'Default',
+  'splitMode.defaultTitle': 'Follows the app setting: {mode}.',
+  'splitMode.appHint':
+    'For a bin larger than your print bed. Along grid lines, each piece keeps whole feet. A bin design can choose for itself.',
+  'settings.splitting': 'Splitting',
+  'settings.search.keywords.splitting': 'split, cut, pieces, grid lines, oversized, print bed',
   'binDesigner.splitConnectors': 'Alignment connectors',
   'binDesigner.splitConnectorsUnavailableLightweight':
     'Unavailable on lightweight bins: the shelled floor has no solid material for the scarf.',

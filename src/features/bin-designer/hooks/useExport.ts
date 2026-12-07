@@ -183,9 +183,10 @@ export function useExport(): UseExportReturn {
   const exceedsSquareOn = params.width > chunkLimit.width || params.depth > chunkLimit.depth;
   const needsSplit = binNeedsSplit(params, bedFit);
 
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   const splitPieceCount = useMemo(
-    () => (exceedsSquareOn ? binSplitCuts(params, chunkLimit).totalPieceCount : 1),
-    [params, chunkLimit, exceedsSquareOn]
+    () => (exceedsSquareOn ? binSplitCuts(params, chunkLimit, appSplitMode).totalPieceCount : 1),
+    [params, chunkLimit, exceedsSquareOn, appSplitMode]
   );
 
   // Forward declarations so the queued-export effect can call the downloads.
@@ -493,7 +494,11 @@ export function useExport(): UseExportReturn {
       let restartCount = 0;
 
       try {
-        const { cutPlanesX, cutPlanesY, totalPieceCount } = binSplitCuts(params, chunkLimit);
+        const { cutPlanesX, cutPlanesY, totalPieceCount } = binSplitCuts(
+          params,
+          chunkLimit,
+          useSettingsStore.getState().settings.splitMode
+        );
         const connectorConfig = {
           ...(params.splitConnectors ?? DEFAULT_SPLIT_CONNECTOR_CONFIG),
           nozzleSizeMm: useSettingsStore.getState().settings.printSettings.nozzleSizeMm,

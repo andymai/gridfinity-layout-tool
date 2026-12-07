@@ -574,7 +574,7 @@ describe('customBinRegistry', () => {
     const OFF = { ...DEFAULT_BIN_PARAMS, splitToFitBed: false };
 
     it('records a design that turns splitting off', () => {
-      expect(registrySplitFields(OFF)).toEqual({ splitToFitBed: false });
+      expect(registrySplitFields(OFF).splitToFitBed).toBe(false);
     });
 
     it('writes an explicit undefined for a design that splits', () => {
@@ -628,24 +628,39 @@ describe('customBinRegistry', () => {
     const GRID = { ...DEFAULT_BIN_PARAMS, width: 5, depth: 2, splitMode: 'gridLines' as const };
     const FACTS = { halfSockets: false, latticeX: 'grid', latticeY: 'grid', solid: false };
 
-    it('records the foot facts of a design that cuts along grid lines', () => {
+    it('records the foot facts of every design, since the app default can cut it along grid lines', () => {
       expect(registrySplitFields(GRID).splitGrid).toEqual(FACTS);
+      expect(registrySplitFields(DEFAULT_BIN_PARAMS).splitGrid).toEqual(FACTS);
     });
 
-    it('writes an explicit undefined for a design that cuts equal pieces', () => {
+    it("records the design's own split mode, and an explicit undefined when it follows the app", () => {
+      expect(registrySplitFields(GRID).splitMode).toBe('gridLines');
+      expect(registrySplitFields({ ...GRID, splitMode: 'equal' }).splitMode).toBe('equal');
       const fields = registrySplitFields(DEFAULT_BIN_PARAMS);
-      expect('splitGrid' in fields).toBe(true);
-      expect(fields.splitGrid).toBeUndefined();
+      expect('splitMode' in fields).toBe(true);
+      expect(fields.splitMode).toBeUndefined();
     });
 
-    it('round-trips through storage, keeps the facts when an update omits them, and clears them on a re-save', () => {
+    it('round-trips through storage, keeps the mode when an update omits it, and clears it on a re-save', () => {
       upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(GRID) });
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+      expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
       upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+      expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
 
       upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(DEFAULT_BIN_PARAMS) });
-      expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
+      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+      expect(loadRegistry()[0]?.splitMode).toBeUndefined();
+    });
+
+    it.each(['diagonal', 3, null])('drops a stored split mode %j', (stored) => {
+      localStorage.setItem(
+        'gridfinity-custom-bins-v1',
+        JSON.stringify([{ ...makeRef('d1'), splitMode: stored }])
+      );
+      expect(loadRegistry()[0]).toBeDefined();
+      expect(loadRegistry()[0]?.splitMode).toBeUndefined();
     });
 
     it.each([
@@ -661,12 +676,17 @@ describe('customBinRegistry', () => {
       expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
     });
 
-    it('refreshes the facts from a pulled design', () => {
+    it('refreshes the facts and mode from a pulled design', () => {
       upsertRegistryEntry(makeRef('d1'));
       refreshRegistrySlant('d1', GRID);
       expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
-      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
-      expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
+      expect(loadRegistry()[0]?.splitMode).toBe('gridLines');
+      refreshRegistrySlant('d1', {
+        ...DEFAULT_BIN_PARAMS,
+        base: { ...DEFAULT_BIN_PARAMS.base, solid: true },
+      });
+      expect(loadRegistry()[0]?.splitGrid).toEqual({ ...FACTS, solid: true });
+      expect(loadRegistry()[0]?.splitMode).toBeUndefined();
     });
   });
 

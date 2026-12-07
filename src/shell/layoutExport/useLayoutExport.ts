@@ -152,6 +152,7 @@ export function useLayoutExport(): UseLayoutExportReturn {
           format: partFormat,
           fileNameConfig: innerConfig,
           printSettings,
+          appSplitMode: useSettingsStore.getState().settings.splitMode,
           drawer: layout.drawer,
           baseplate: layout.baseplateParams,
           printBed: {

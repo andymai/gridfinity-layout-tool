@@ -4,13 +4,17 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store';
 import { DEFAULT_SPLIT_CONNECTOR_CONFIG } from '@/features/bin-designer/constants/defaults';
-import { binSplitCuts } from '@/shared/utils/splitFootCells';
+import { binSplitCuts, resolveSplitMode } from '@/shared/utils/splitFootCells';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 import { binBedFit } from '@/shared/utils/binSplitFit';
 import { slantedBinFitsBed, slantedBinFitsOnlyDiagonally } from '@/shared/utils/slantPlan';
 import { NOZZLE_BASELINE } from '@/shared/printSettings/connectorScaling';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 
 export type SplitAxis = 'width' | 'depth' | 'both';
+
+/** The design's own split mode, or `'default'` to follow the app setting. */
+export type SplitModeChoice = 'default' | SplitMode;
 
 export function useSplitOptionsSection() {
   const {
@@ -39,6 +43,7 @@ export function useSplitOptionsSection() {
 
   const params = useDesignerStore((s) => s.params);
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
+  const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
   // Uses the bin's actual grid unit rather than defaultGridUnitMm from settings,
@@ -65,8 +70,8 @@ export function useSplitOptionsSection() {
   const keptWhole = bedFit.keptWhole;
 
   const cuts = useMemo(
-    () => (needsSplit ? binSplitCuts(params, maxGrid) : null),
-    [params, maxGrid, needsSplit]
+    () => (needsSplit ? binSplitCuts(params, maxGrid, appSplitMode) : null),
+    [appSplitMode, params, maxGrid, needsSplit]
   );
   const pieceCount = cuts?.totalPieceCount ?? 1;
   const gridLinesGaveWay = cuts?.gridLinesGaveWay ?? false;
@@ -99,10 +104,12 @@ export function useSplitOptionsSection() {
     setParam('splitConnectors', { ...config, wallConnector: next });
   }, [config, setParam]);
 
-  const cutsAlongGridLines = params.splitMode === 'gridLines';
-  const toggleGridLines = useCallback(
-    () => setParam('splitMode', cutsAlongGridLines ? undefined : 'gridLines'),
-    [cutsAlongGridLines, setParam]
+  // 'default' stores nothing, so the design keeps following the app setting.
+  const splitModeChoice: SplitModeChoice = params.splitMode ?? 'default';
+  const cutsAlongGridLines = resolveSplitMode(params.splitMode, appSplitMode) === 'gridLines';
+  const chooseSplitMode = useCallback(
+    (choice: SplitModeChoice) => setParam('splitMode', choice === 'default' ? undefined : choice),
+    [setParam]
   );
 
   const toggleSplitToFitBed = useCallback(
@@ -115,10 +122,10 @@ export function useSplitOptionsSection() {
       toggleEnabled,
       toggleWallConnector,
       toggleSplitToFitBed,
-      toggleGridLines,
+      chooseSplitMode,
       setSplitViewMode,
     }),
-    [toggleEnabled, toggleWallConnector, toggleSplitToFitBed, toggleGridLines, setSplitViewMode]
+    [toggleEnabled, toggleWallConnector, toggleSplitToFitBed, chooseSplitMode, setSplitViewMode]
   );
 
   // A wider nozzle enlarges connector/wall-lock features and clearances; the
@@ -134,6 +141,8 @@ export function useSplitOptionsSection() {
     splitToFitBed,
     cutsAlongGridLines,
     gridLinesGaveWay,
+    splitModeChoice,
+    appSplitMode,
     // The scroll panel shows the bed-fit section only when it has something to
     // say; a switch turned off stays in reach so it can be turned back on.
     bedFitShown: needsSplit || keptWhole || !splitToFitBed,

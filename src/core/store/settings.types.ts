@@ -3,6 +3,7 @@ import type { Category } from '@/core/types';
 import type { PrintSettings } from '@/shared/printSettings';
 import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
 import type { LengthUnit } from '@/shared/utils/lengthUnit';
+import type { SplitMode } from '@/shared/utils/splitPositions';
 
 // STL Search Sites Configuration
 
@@ -274,6 +275,12 @@ export interface UserSettings {
    */
   printSettings: PrintSettings;
 
+  /**
+   * How a bin larger than the print bed is cut, for every design that does not
+   * choose for itself (`BinParams.splitMode` absent) and every plain layout bin.
+   */
+  splitMode: SplitMode;
+
   // Appearance preferences
   /** Color theme: 'dark', 'light', or 'system' (follows OS preference). */
   theme: 'dark' | 'light' | 'system';
@@ -414,6 +421,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
 
   // Print estimation settings
   printSettings: { ...DEFAULT_PRINT_SETTINGS },
+  splitMode: 'equal',
 
   // Appearance
   theme: 'dark',

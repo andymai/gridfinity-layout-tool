@@ -547,6 +547,56 @@ describe('useSplitPreview', () => {
     expect(useDesignerStore.getState().generation.epoch).toBe(epoch);
   });
 
+  describe('the app split mode', () => {
+    function setSplitMode(mode: 'equal' | 'gridLines'): void {
+      useSettingsStore.setState((s) => ({ settings: { ...s.settings, splitMode: mode } }));
+    }
+
+    // 7 units on a 6-unit bed: equal pieces cut mid-cell, grid lines at 4 + 3.
+    async function cutOnce(own?: 'equal' | 'gridLines'): Promise<number[]> {
+      setSplitMode('equal');
+      setOversizedExplodedState({ width: 7 });
+      useDesignerStore.setState((s) => ({
+        params: {
+          ...s.params,
+          ...(own ? { splitMode: own } : {}),
+          base: { ...s.params.base, rimFillet: true, stackingLip: false },
+        },
+      }));
+      renderHook(() => useSplitPreview());
+      completeMainGeneration();
+      await flush();
+      expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+      const [, planes] = mockGenerateSplitPreview.mock.calls[0];
+      mockGenerateSplitPreview.mockClear();
+      return planes as number[];
+    }
+
+    afterEach(() => setSplitMode('equal'));
+
+    it('cuts the exact pieces again along the new lines, without a rebuild', async () => {
+      const before = await cutOnce();
+      const epoch = useDesignerStore.getState().generation.epoch;
+
+      act(() => setSplitMode('gridLines'));
+      await flush();
+
+      expect(mockGenerateSplitPreview).toHaveBeenCalledTimes(1);
+      const [, after] = mockGenerateSplitPreview.mock.calls[0];
+      expect(after).not.toEqual(before);
+      expect(useDesignerStore.getState().generation.epoch).toBe(epoch);
+    });
+
+    it('leaves the pieces of a design that chose its own mode', async () => {
+      await cutOnce('equal');
+
+      act(() => setSplitMode('gridLines'));
+      await flush();
+
+      expect(mockGenerateSplitPreview).not.toHaveBeenCalled();
+    });
+  });
+
   it('waits for the rebuild when a geometry edit makes the bin oversized', async () => {
     useDesignerStore.setState({ generation: { ...DEFAULT_GENERATION_STATE, status: 'complete' } });
     renderHook(() => useSplitPreview());

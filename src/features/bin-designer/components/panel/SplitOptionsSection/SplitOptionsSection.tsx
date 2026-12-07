@@ -1,12 +1,18 @@
 import { FeatureToggle } from '../FeatureToggle';
 import { Hint } from '../shared';
 import { useTranslation } from '@/i18n';
-import { useSplitOptionsSection } from './useSplitOptionsSection';
+import { SegmentedControl } from '@/design-system';
+import { useSplitOptionsSection, type SplitModeChoice } from './useSplitOptionsSection';
 
 const AXIS_KEYS = {
   width: 'binDesigner.splitAxisWidth',
   depth: 'binDesigner.splitAxisDepth',
   both: 'binDesigner.splitAxisBoth',
+} as const;
+
+const SPLIT_MODE_KEYS = {
+  equal: 'splitMode.equal',
+  gridLines: 'splitMode.gridLines',
 } as const;
 
 export function SplitOptionsSection() {
@@ -17,6 +23,8 @@ export function SplitOptionsSection() {
     splitToFitBed,
     cutsAlongGridLines,
     gridLinesGaveWay,
+    splitModeChoice,
+    appSplitMode,
     printBedSize,
     pieceCount,
     splitAxis,
@@ -59,18 +67,35 @@ export function SplitOptionsSection() {
       {needsSplit && (
         <>
           <div className="space-y-1">
-            <FeatureToggle
-              label={t('binDesigner.splitAlongGridLines')}
-              checked={cutsAlongGridLines}
-              onChange={handlers.toggleGridLines}
+            <p className="text-xs text-content-secondary">{t('splitMode.label')}</p>
+            <SegmentedControl<SplitModeChoice>
+              size="sm"
+              fullWidth
+              aria-label={t('splitMode.label')}
+              value={splitModeChoice}
+              onChange={handlers.chooseSplitMode}
+              options={[
+                {
+                  value: 'default',
+                  label: t('splitMode.default'),
+                  title: t('splitMode.defaultTitle', { mode: t(SPLIT_MODE_KEYS[appSplitMode]) }),
+                },
+                { value: 'equal', label: t('splitMode.equal') },
+                { value: 'gridLines', label: t('splitMode.gridLines') },
+              ]}
             />
-            <Hint>
-              {t(
-                gridLinesGaveWay
-                  ? 'binDesigner.splitAlongGridLinesGaveWay'
-                  : 'binDesigner.splitAlongGridLinesHint'
-              )}
-            </Hint>
+            {splitModeChoice === 'default' && (
+              <Hint>{t('splitMode.defaultTitle', { mode: t(SPLIT_MODE_KEYS[appSplitMode]) })}</Hint>
+            )}
+            {cutsAlongGridLines && (
+              <Hint>
+                {t(
+                  gridLinesGaveWay
+                    ? 'binDesigner.splitAlongGridLinesGaveWay'
+                    : 'binDesigner.splitAlongGridLinesHint'
+                )}
+              </Hint>
+            )}
           </div>
 
           <FeatureToggle

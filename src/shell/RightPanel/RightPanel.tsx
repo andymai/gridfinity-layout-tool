@@ -28,6 +28,7 @@ import {
 } from '@/features/bin-inspector';
 import { PanelSection } from '@/shared/components/PanelSection';
 import { StickyGroupHeader } from '@/shared/components/StickyGroupHeader';
+import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 // Lazy load SnapshotHistory — only loaded when History tab is selected
 const SnapshotHistory = lazyWithRetry(() =>
@@ -621,6 +622,11 @@ export function RightPanel() {
                           aria-label={t('settings.nozzleSize')}
                         />
                       </SettingsRow>
+                    </div>
+                  )}
+                  {printList.hasAnySplits && (
+                    <div className="px-4 py-2 border-t border-stroke-subtle">
+                      <AppSplitModeControl withHint={false} />
                     </div>
                   )}
                   {printList.rows.length > 0 && (

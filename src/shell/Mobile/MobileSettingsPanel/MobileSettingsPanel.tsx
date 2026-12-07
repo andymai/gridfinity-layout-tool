@@ -29,6 +29,7 @@ import { FeatureToggle } from '@/shared/components/FeatureToggle';
 import { UserDock } from '@/shared/components/UserDock';
 import { AppVersionButton } from '@/shared/components/AppVersionButton';
 import type { SettingsTabId } from '@/shell/Modals/SettingsModal/types';
+import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 // Lazy load SettingsModal — only loaded when user taps the button
 const SettingsModal = lazyWithRetry(() =>
@@ -286,6 +287,8 @@ export function MobileSettingsPanel() {
               variant="mobile"
             />
           </SettingsRow>
+
+          <AppSplitModeControl />
 
           <div>
             <SettingsRow label={t('settings.nozzleSize')} unit="mm" variant="mobile">

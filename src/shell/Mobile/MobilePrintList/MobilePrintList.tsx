@@ -8,6 +8,7 @@ import { SplitPreview } from '@/shell/Print/SplitPreview';
 import { formatPieceSize } from '@/features/print-export/utils/split';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { AppSplitModeControl } from '@/shared/components/AppSplitModeControl';
 
 const OVERFLOW_PREFIX = '+';
 
@@ -83,6 +84,12 @@ export function MobilePrintList() {
           </Button>
         </div>
       </div>
+
+      {printList.hasAnySplits && (
+        <div className="mb-3">
+          <AppSplitModeControl withHint={false} />
+        </div>
+      )}
 
       {/* Print list items */}
       <div className="space-y-2">

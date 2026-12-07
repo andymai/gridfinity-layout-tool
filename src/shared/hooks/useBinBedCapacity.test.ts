@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook } from '@testing-library/react';
-import { useLayoutStore } from '@/core/store';
+import { useLayoutStore, useSettingsStore } from '@/core/store';
 import { designId, gridUnits, mm } from '@/core/types';
 import { resetCustomBinsCache } from '@/features/bin-designer/hooks/useCustomBins';
 import { upsertRegistryEntry } from '@/features/bin-designer/store/customBinRegistry';
@@ -33,6 +33,7 @@ describe('useBinBedCapacity', () => {
   beforeEach(() => {
     localStorage.clear();
     resetCustomBinsCache();
+    useSettingsStore.getState().updateSetting('splitMode', 'equal');
     useLayoutStore.setState((s) => ({
       layout: {
         ...s.layout,
@@ -67,6 +68,7 @@ describe('useBinBedCapacity', () => {
       height: 3,
       updatedAt: '2026-12-06T00:00:00.000Z',
       splitGrid: { halfSockets: false, latticeX: 'grid', latticeY: 'grid', solid: false },
+      splitMode: 'gridLines',
     });
     // 9 units is 378mm: too long for the 256mm bed even lying diagonally.
     const nine = { ...long, width: gridUnits(9), linkedDesignId: DESIGN };
@@ -100,5 +102,43 @@ describe('useBinBedCapacity', () => {
     registerDesign(false);
     const short = { ...long, width: gridUnits(4), linkedDesignId: DESIGN };
     expect(capacityOf(short).keptWhole).toBeUndefined();
+  });
+
+  describe('the app split mode', () => {
+    const nine = { ...long, width: gridUnits(9) };
+
+    it('cuts a bin with no design along grid lines when the app does', () => {
+      useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+      expect(capacityOf(nine).pieces).toEqual({ widths: [5, 4], depths: [1] });
+    });
+
+    it('cuts a linked design that follows the app along grid lines, and one that chose equal pieces evenly', () => {
+      useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+      const FACTS = {
+        halfSockets: false,
+        latticeX: 'grid',
+        latticeY: 'grid',
+        solid: false,
+      } as const;
+      const entry = {
+        name: 'Nine',
+        width: 9,
+        depth: 1,
+        height: 3,
+        updatedAt: '2026-12-06T00:00:00.000Z',
+      };
+      upsertRegistryEntry({ id: DESIGN, ...entry, splitGrid: FACTS });
+      upsertRegistryEntry({ id: designId('even'), ...entry, splitGrid: FACTS, splitMode: 'equal' });
+      resetCustomBinsCache();
+
+      expect(capacityOf({ ...nine, linkedDesignId: DESIGN }).pieces).toEqual({
+        widths: [5, 4],
+        depths: [1],
+      });
+      expect(capacityOf({ ...nine, linkedDesignId: designId('even') }).pieces).toEqual({
+        widths: [4.5, 4.5],
+        depths: [1],
+      });
+    });
   });
 });

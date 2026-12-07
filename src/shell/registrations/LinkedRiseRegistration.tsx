@@ -109,13 +109,13 @@ registerKeptWholeDesigns({
   },
 });
 
-// Only a parametric bin is cut along grid lines; the registry writes the facts
-// for no other kind.
+// Only a parametric bin is cut along grid lines; any other kind cuts equal
+// pieces whatever the app default says.
 registerLinkedSplitGrids({
   read: () =>
     (splitGrids ??= new Map(
       [...refs().values()].flatMap((ref): [DesignId, LinkedSplitGrid][] =>
-        ref.splitGrid
+        ref.splitGrid && (ref.kind === undefined || ref.kind === 'bin')
           ? [
               [
                 ref.id,
@@ -125,6 +125,7 @@ registerLinkedSplitGrids({
                   fractionalEdgeX: ref.fractionalEdgeX,
                   fractionalEdgeY: ref.fractionalEdgeY,
                   splitGrid: ref.splitGrid,
+                  mode: ref.splitMode,
                 },
               ],
             ]
