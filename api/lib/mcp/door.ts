@@ -5,6 +5,7 @@ import { DESIGN_BINS_MAX } from '../agent/index.js';
 import { capFromEnv, countToday } from '../dailyCount.js';
 import { appOrigin } from '../docsAsk/origin.js';
 import { logger } from '../logger.js';
+import { accountInstructions } from './accountInstructions.js';
 import { checkRateLimit, getClientIP } from '../rateLimit.js';
 import { mcpCallsKey } from '../redisKeys.js';
 import { captureServerEvent } from '../serverEvents.js';
@@ -39,7 +40,8 @@ function serverFor(account: McpAccount | null): McpServer {
     appOrigin(),
     process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? 'dev',
     undefined,
-    account !== null
+    account !== null,
+    account ? accountInstructions(account.scopes) : ''
   );
   if (account) {
     registerAccountTools(server, account, syncSource);
