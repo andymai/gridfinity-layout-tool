@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { err, ok } from '../agent/index.js';
-import type { Result, StoredLayout } from '../agent/index.js';
+import type { Result, StoredDesign, StoredLayout } from '../agent/index.js';
 import {
   resource as designs,
   SCHEMA_VERSION as DESIGN_SCHEMA_VERSION,
@@ -75,6 +75,12 @@ export interface AccountStore {
     id: string,
     by: string,
     edit: (stored: StoredLayout) => Result<Edited<R>, string>
+  ): Promise<ReplaceResult<R>>;
+  replaceDesign<R>(
+    userId: string,
+    id: string,
+    by: string,
+    edit: (stored: StoredDesign) => Result<Edited<R>, string>
   ): Promise<ReplaceResult<R>>;
   /** Newest first. Null when the store cannot answer. */
   keptVersions(userId: string): Promise<KeptVersion[] | null>;
@@ -200,6 +206,23 @@ async function replace<T extends SyncEnvelope, R>(
   return ok({ id, modifiedAt, versionId: kept.value.id, report });
 }
 
+const WORD = { layout: 'layout', design: 'bin design' } as const;
+
+function sameBut(a: unknown, b: unknown, skip: readonly string[]): boolean {
+  const rest = (value: unknown): unknown =>
+    typeof value === 'object' && value !== null
+      ? Object.fromEntries(Object.entries(value).filter(([key]) => !skip.includes(key)))
+      : value;
+  return isDeepStrictEqual(rest(a), rest(b));
+}
+
+// A kept design can be the bare settings of an old app, and the sync store writes a wrapper
+// around them. A compare of two designs needs both in the form that the store writes now.
+function designAsStored(design: unknown, id: string): unknown {
+  const built = designs.buildPut(design, 0, id, {});
+  return built.ok ? (JSON.parse(JSON.stringify(built.envelope.design)) as unknown) : design;
+}
+
 const nameOf = (payload: unknown): string => {
   const name = (payload as { name?: unknown } | null)?.name;
   return typeof name === 'string' ? name : '';
@@ -222,37 +245,62 @@ async function restore(
     });
   }
   const { version } = copy;
-  const kept = copy.envelope as { layout?: unknown; schemaVersion?: unknown } | null;
-  if (version.kind !== 'layout' || kept?.layout === undefined) {
-    return err({ reason: 'invalid', message: 'This tool restores a version of a layout only.' });
+  const word = WORD[version.kind];
+  const kept = copy.envelope as Record<string, unknown> | null;
+  const keptPayload = typeof kept === 'object' && kept !== null ? kept[version.kind] : undefined;
+  if (kept === null || keptPayload === undefined) {
+    return err({ reason: 'invalid', message: 'The server cannot read this version.' });
   }
-  const restored = await replace(
-    layouts,
-    'layout',
-    versions,
-    userId,
-    version.itemId,
-    by,
-    (stored) =>
-      isDeepStrictEqual(stored.layout, kept.layout)
-        ? err('The layout is as this version has it already.')
-        : ok({
-            payload: kept.layout,
-            name: nameOf(stored.layout),
-            // A device reads a missing field of an older schema version as unknown, not cleared.
-            // The kept layout has the fields of its own version, so the write says that version.
-            ...(typeof kept.schemaVersion === 'number'
-              ? { schemaVersion: kept.schemaVersion }
-              : {}),
-            report: { kind: version.kind, name: nameOf(kept.layout), from: version },
-          }),
-    'restore'
-  );
+  const form = (payload: unknown): unknown =>
+    version.kind === 'design' ? designAsStored(payload, version.itemId) : payload;
+  const keptNow = form(keptPayload);
+  const edit = (stored: unknown): Result<Edited<Restored>, string> => {
+    const now = form(stored);
+    if (isDeepStrictEqual(now, keptNow)) {
+      return err(`The ${word} is as this version has it already.`);
+    }
+    // A change of the settings of a bin design also moves its variants and its linked
+    // bins, and only the app does that.
+    if (version.kind === 'design' && !sameBut(now, keptNow, ['name', 'tags'])) {
+      return err(
+        'The settings of this bin design changed after the version, and a restore puts back only the name and the tags of a bin design. Call rename_item or tag_design.'
+      );
+    }
+    return ok({
+      payload: keptPayload,
+      name: nameOf(stored),
+      // A device reads a missing field of an older schema version as unknown, not cleared.
+      // The kept item has the fields of its own version, so the write says that version.
+      ...(typeof kept.schemaVersion === 'number' ? { schemaVersion: kept.schemaVersion } : {}),
+      report: { kind: version.kind, name: nameOf(keptPayload), from: version },
+    });
+  };
+  const restored =
+    version.kind === 'layout'
+      ? await replace(
+          layouts,
+          'layout',
+          versions,
+          userId,
+          version.itemId,
+          by,
+          (stored) => edit(stored.layout),
+          'restore'
+        )
+      : await replace(
+          designs,
+          'design',
+          versions,
+          userId,
+          version.itemId,
+          by,
+          (stored) => edit(stored.design),
+          'restore'
+        );
   if (!restored.ok && restored.error.reason === 'gone') {
     return err({
       reason: 'gone',
-      message:
-        'The layout of this version is not in the account, because the maker deleted it. This tool brings no deleted layout back.',
+      message: `The ${word} of this version is not in the account, because the maker deleted it. This tool brings no deleted item back.`,
     });
   }
   return restored;
@@ -268,6 +316,10 @@ export function accountStore(versions: VersionStore): AccountStore {
     replaceLayout: (userId, id, by, edit) =>
       replace(layouts, 'layout', versions, userId, id, by, (envelope) =>
         edit({ id, modifiedAt: envelope.modifiedAt, layout: envelope.layout })
+      ),
+    replaceDesign: (userId, id, by, edit) =>
+      replace(designs, 'design', versions, userId, id, by, (envelope) =>
+        edit({ id, modifiedAt: envelope.modifiedAt, design: envelope.design })
       ),
   };
 }

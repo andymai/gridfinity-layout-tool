@@ -52,7 +52,9 @@ vi.mock('../serverEvents.js', () => ({
   withRequestMetrics: (_route: string, handler: unknown) => handler,
 }));
 
+import { resource as designs } from '../../sync/designs/[id].js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
+import { runDesignBin } from '../agent/index.js';
 import { userProfileKey } from '../redisKeys.js';
 import { getEntry, upsertEntry } from '../userIndex.js';
 import { accountStore } from './accountStore.js';
@@ -416,6 +418,193 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       });
       expect(refused.isError).toBe(true);
       expect(storedNow().layout.name).toBe('Bench drawer');
+    });
+  });
+
+  describe('rename_item and tag_design', () => {
+    const DESIGN_ID = 'design_1765000000000_abc123';
+    const DESIGN_PATH = `users/u1/designs/${DESIGN_ID}.json`;
+    interface StoredDesignEnvelope {
+      design: { name: string; tags: string[]; params: Record<string, unknown> };
+      modifiedAt: number;
+      schemaVersion: number;
+    }
+    const designNow = (): StoredDesignEnvelope =>
+      holder.blobs.get(DESIGN_PATH)?.value as StoredDesignEnvelope;
+    const built = async (width: number, modifiedAt: number) => {
+      const run = await runDesignBin(
+        { name: 'Screw bin', set: [{ path: 'width', value: width }] },
+        { origin: 'https://example.test' }
+      );
+      if (run.design === undefined) throw new Error(run.content);
+      const put = designs.buildPut(
+        { name: 'Screw bin', params: run.design.params, tags: ['M3'] },
+        modifiedAt,
+        DESIGN_ID,
+        { schemaVersion: 2 }
+      );
+      if (!put.ok) throw new Error(put.error);
+      return put;
+    };
+    const versionOf = (result: { structuredContent?: unknown }): string =>
+      (result.structuredContent as { versionId: string }).versionId;
+
+    beforeEach(async () => {
+      const put = await built(2, AT);
+      holder.put(DESIGN_PATH, put.envelope);
+      await upsertEntry(redis, 'u1', 'designs', DESIGN_ID, {
+        modifiedAt: AT,
+        sizeBytes: put.sizeBytes,
+      });
+    });
+
+    it('renames a layout and changes nothing else, and a restore gives the name back', async () => {
+      const client = await connect();
+      const before = structuredClone(storedNow());
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: 'Garage drawer' },
+      });
+      expect(renamed.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual({ ...before.layout, name: 'Garage drawer' });
+      expect(storedNow().schemaVersion).toBe(before.schemaVersion);
+      const entry = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(entry?.modifiedAt).toBe(storedNow().modifiedAt);
+
+      const copy = await redisVersions.read('u1', versionOf(renamed));
+      if (copy === null || copy === 'unavailable') throw new Error('the server kept no copy');
+      expect(copy.version).toMatchObject({ kind: 'layout', name: 'Bench drawer', cause: 'change' });
+
+      await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(storedNow().layout.name).toBe('Bench drawer');
+    });
+
+    it('renames and tags a bin design, and leaves its settings as they are', async () => {
+      const client = await connect();
+      const before = structuredClone(designNow());
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'design', id: DESIGN_ID, name: 'M3 screw bin' },
+      });
+      const tagged = await client.callTool({
+        name: 'tag_design',
+        arguments: { designId: DESIGN_ID, add: ['Bolts', 'bolts'] },
+      });
+      expect(renamed.isError).toBeFalsy();
+      expect(tagged.isError).toBeFalsy();
+
+      expect(designNow().design).toEqual({
+        ...before.design,
+        name: 'M3 screw bin',
+        tags: ['M3', 'Bolts'],
+      });
+      expect(designNow().schemaVersion).toBe(2);
+      const entry = await getEntry(redis, 'u1', 'designs', DESIGN_ID);
+      expect(entry?.modifiedAt).toBe(designNow().modifiedAt);
+      expect(entry?.deletedAt).toBeUndefined();
+
+      const listed = await client.callTool({
+        name: 'list_versions',
+        arguments: { targetId: DESIGN_ID },
+      });
+      expect(
+        (listed.structuredContent as { versions: { kind: string; name: string }[] }).versions
+      ).toEqual([
+        expect.objectContaining({ kind: 'design', name: 'M3 screw bin' }),
+        expect.objectContaining({ kind: 'design', name: 'Screw bin' }),
+      ]);
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(designNow().design).toEqual(before.design);
+    });
+
+    it('restores no bin design whose settings a device changed after the version', async () => {
+      const client = await connect();
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'design', id: DESIGN_ID, name: 'M3 screw bin' },
+      });
+      const at = designNow().modifiedAt + 1000;
+      const wider = await built(3, at);
+      holder.put(DESIGN_PATH, wider.envelope);
+      await upsertEntry(redis, 'u1', 'designs', DESIGN_ID, {
+        modifiedAt: at,
+        sizeBytes: wider.sizeBytes,
+      });
+
+      const refused = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(refused.isError).toBe(true);
+      expect(designNow().design.params.width).toBe(3);
+      expect(designNow().modifiedAt).toBe(at);
+      expect(await redisVersions.list('u1')).toHaveLength(1);
+    });
+
+    it('restores a rename of a design that the store held as the bare settings of an old app', async () => {
+      const { params } = designNow().design;
+      const at = AT + 1000;
+      holder.put(DESIGN_PATH, { design: params, modifiedAt: at, schemaVersion: 1 });
+      await upsertEntry(redis, 'u1', 'designs', DESIGN_ID, { modifiedAt: at, sizeBytes: 900 });
+
+      const client = await connect();
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'design', id: DESIGN_ID, name: 'Old bin' },
+      });
+      expect(renamed.isError).toBeFalsy();
+      expect(designNow().design).toEqual({ name: 'Old bin', params, tags: [] });
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(designNow().design).toEqual({ name: '', params, tags: [] });
+      expect(designNow().schemaVersion).toBe(1);
+
+      const same = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(same.isError).toBe(true);
+    });
+
+    it('gives a long layout name as the store holds it, and writes it one time only', async () => {
+      const client = await connect();
+      const long = `${'a'.repeat(63)} b`;
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: long },
+      });
+      expect(storedNow().layout.name).toBe('a'.repeat(63));
+      expect((renamed.structuredContent as { name: string }).name).toBe(storedNow().layout.name);
+
+      const again = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: long },
+      });
+      expect(again.isError).toBe(true);
+      expect(await redisVersions.list('u1')).toHaveLength(1);
+    });
+
+    it('writes nothing for the name that the item has', async () => {
+      const client = await connect();
+      const same = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'design', id: DESIGN_ID, name: 'Screw bin' },
+      });
+      expect(same.isError).toBe(true);
+      expect(designNow().modifiedAt).toBe(AT);
+      expect(await redisVersions.list('u1')).toEqual([]);
     });
   });
 });
