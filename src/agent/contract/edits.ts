@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { folderRef } from './folders';
 
 /** The result of a change that an assistant made to a saved item directly. */
 export const appliedChangesData = z
@@ -29,6 +30,28 @@ export const restoredVersionData = appliedChangesData
 export const deleteLayoutInput = z
   .object({
     layoutId: z.string().min(1).max(64).describe('The id of a saved layout, from list_my_layouts.'),
+  })
+  .strict();
+
+export const moveLayoutInput = z
+  .object({
+    layoutId: z.string().min(1).max(64).describe('The id of a saved layout, from list_my_layouts.'),
+    folderId: z
+      .string()
+      .min(1)
+      .max(64)
+      .nullable()
+      .describe(
+        'The id of a folder, from list_my_folders. null moves the layout to the top level.'
+      ),
+  })
+  .strict();
+
+export const movedLayoutData = appliedChangesData
+  .extend({
+    folder: folderRef
+      .nullable()
+      .describe('The folder that holds the layout now. null for the top level.'),
   })
   .strict();
 

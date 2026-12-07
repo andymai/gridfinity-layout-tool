@@ -47,7 +47,7 @@ function serverFor(account: McpAccount | null): McpServer {
     registerAccountTools(server, account, syncSource);
     registerAccountWriteTools(server, account, syncStore, appOrigin());
     registerProposalTools(server, account, syncSource, redisProposals);
-    registerEditTools(server, account, syncStore);
+    registerEditTools(server, account, syncStore, syncSource);
   }
   return server;
 }

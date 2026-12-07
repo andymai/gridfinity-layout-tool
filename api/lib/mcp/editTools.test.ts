@@ -3,9 +3,10 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { err, ok } from '../agent/index.js';
-import type { StoredDesign, StoredLayout } from '../agent/index.js';
+import type { StoredDesign, StoredFolder, StoredLayout } from '../agent/index.js';
 import { resource as designs } from '../../sync/designs/[id].js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
+import type { AccountSource } from './accountSource.js';
 import type { AccountStore, SaveError } from './accountStore.js';
 import type { KeptVersion } from './versionStore.js';
 import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
@@ -40,6 +41,11 @@ const STORED: StoredLayout = {
     ],
   },
 };
+
+const FOLDERS: StoredFolder[] = [
+  { id: 'folder-1', modifiedAt: 1, folder: { name: 'Garage', parentId: null } },
+  { id: 'folder-2', modifiedAt: 1, folder: { name: 'Bench', parentId: 'folder-1' } },
+];
 
 const addBin = (x: number) => ({
   op: 'addBin',
@@ -105,9 +111,13 @@ function fakes(
     kept?: KeptVersion[] | null;
     /** The restore brings a deleted item back, so the server keeps no copy. */
     revived?: boolean;
+    /** null for a folder store that cannot answer. */
+    folders?: StoredFolder[] | null;
   } = {}
 ): {
   store: AccountStore;
+  folders: AccountSource['folders'];
+  folderReads: [string, readonly string[] | undefined][];
   written: Written[];
   designs: WrittenDesign[];
   copyNames: string[];
@@ -115,6 +125,7 @@ function fakes(
   deletes: [string, string, string][];
 } {
   const deletes: [string, string, string][] = [];
+  const folderReads: [string, readonly string[] | undefined][] = [];
   const written: Written[] = [];
   const writtenDesigns: WrittenDesign[] = [];
   const copyNames: string[] = [];
@@ -128,6 +139,12 @@ function fakes(
     copyNames,
     restores,
     deletes,
+    folderReads,
+    folders: (userId, of) => {
+      folderReads.push([userId, of]);
+      const all = options.folders === undefined ? FOLDERS : options.folders;
+      return Promise.resolve(all === null ? null : { total: all.length, stored: all });
+    },
     store: {
       deleteLayout: (userId, id, by) => {
         if (options.refusal) return Promise.resolve(err(options.refusal));
@@ -212,7 +229,9 @@ function fakes(
 
 async function connect(scopes: string[], made = fakes()): Promise<Client> {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
-  registerEditTools(server, { userId: 'u1', scopes, client: 'Desk Helper' }, made.store);
+  registerEditTools(server, { userId: 'u1', scopes, client: 'Desk Helper' }, made.store, {
+    folders: made.folders,
+  });
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'test', version: '1' });
@@ -236,6 +255,7 @@ describe('the edit tools', () => {
       'apply_changes',
       'rename_item',
       'tag_design',
+      'move_layout',
       'delete_layout',
       'list_versions',
       'restore_version',
@@ -245,6 +265,7 @@ describe('the edit tools', () => {
     expect(hints.restore_version).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.rename_item).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.tag_design).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(hints.move_layout).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.delete_layout).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.list_versions).toMatchObject({ readOnlyHint: true, destructiveHint: false });
   });
@@ -543,6 +564,91 @@ describe('restore_version', () => {
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(words);
     expect(result.structuredContent).toBeUndefined();
+  });
+});
+
+describe('move_layout', () => {
+  const move = (folderId: string | null, layoutId = STORED.id) => ({
+    name: 'move_layout',
+    arguments: { layoutId, folderId },
+  });
+  const { folderId: _folder, ...AT_TOP } = STORED.layout as Record<string, unknown>;
+
+  it('puts the layout in the folder, and changes nothing else in it', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(move('folder-2'));
+    expect(result.isError).toBeFalsy();
+    expect(made.folderReads).toEqual([['u1', ['folder-2']]]);
+    expect(made.written).toEqual([
+      {
+        userId: 'u1',
+        id: STORED.id,
+        by: 'Desk Helper',
+        layout: { ...(STORED.layout as object), folderId: 'folder-2' },
+      },
+    ]);
+    expect(made.copyNames).toEqual(['Bench drawer']);
+    expect(textOf(result)).toBe(
+      `Moved layout "Bench drawer" to folder "Garage / Bench". It shows in the app after the next sync. The server keeps the layout from before the change as version ${VERSION_ID}.`
+    );
+    expect(result.structuredContent).toEqual({
+      kind: 'layout',
+      targetId: STORED.id,
+      name: 'Bench drawer',
+      versionId: VERSION_ID,
+      folder: { id: 'folder-2', path: ['Garage', 'Bench'] },
+    });
+  });
+
+  it('puts the layout at the top level, and reads no folder for that', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(move(null));
+    expect(result.isError).toBeFalsy();
+    expect(made.folderReads).toEqual([]);
+    expect(made.written.map((one) => one.layout)).toEqual([AT_TOP]);
+    expect(textOf(result)).toContain('Moved layout "Bench drawer" to the top level.');
+    expect(result.structuredContent).toMatchObject({ folder: null });
+  });
+
+  it('refuses a folder that the account does not have, before it reads the layout', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(move('folder-9'));
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      'Nothing changed. The account has no folder with this id. list_my_folders gives the ids.'
+    );
+    expect(made.written).toEqual([]);
+  });
+
+  it('writes nothing for the place where the layout is', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const same = await client.callTool(move('folder-1'));
+    expect(same.isError).toBe(true);
+    expect(textOf(same)).toBe('The layout is in this folder already. Nothing changed.');
+
+    const top = fakes({ stored: { ...STORED, layout: AT_TOP } });
+    const atTop = await (await connect(['library:edit'], top)).callTool(move(null));
+    expect(textOf(atTop)).toBe('The layout is at the top level already. Nothing changed.');
+    expect([...made.written, ...top.written]).toEqual([]);
+  });
+
+  it('says so when the folders are not available, or the layout is not there', async () => {
+    const down = fakes({ folders: null });
+    const noFolders = await (await connect(['library:edit'], down)).callTool(move('folder-2'));
+    expect(noFolders.isError).toBe(true);
+    expect(textOf(noFolders)).toBe('Nothing changed. The folders are not available at this time.');
+    expect(down.written).toEqual([]);
+
+    const made = fakes();
+    const gone = await (
+      await connect(['library:edit'], made)
+    ).callTool(move('folder-2', 'bbbbbbbbbbbb'));
+    expect(gone.isError).toBe(true);
+    expect(textOf(gone)).toBe('Nothing changed. The account has no layout with this id.');
   });
 });
 

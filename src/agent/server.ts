@@ -37,7 +37,8 @@ export type { StoredLayout } from './changes/storedLayouts';
 export { listStoredDesigns, readStoredDesign } from './changes/storedDesigns';
 export { folderRefs, listStoredFolders } from './changes/storedFolders';
 export type { StoredFolder } from './changes/storedFolders';
-export { listMyFoldersInput, myFoldersData } from './contract/folders';
+export { formatFolderPath, listMyFoldersInput, myFoldersData } from './contract/folders';
+export type { FolderRef } from './contract/folders';
 export type { StoredDesign } from './changes/storedDesigns';
 export { readStoredBaseplate } from './changes/storedBaseplate';
 export type {
@@ -168,6 +169,8 @@ export {
   listVersionsInput,
   renameItemInput,
   deleteLayoutInput,
+  moveLayoutInput,
+  movedLayoutData,
   restoredVersionData,
   restoreVersionInput,
   tagDesignInput,
