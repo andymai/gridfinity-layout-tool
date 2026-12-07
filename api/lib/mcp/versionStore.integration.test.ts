@@ -52,7 +52,7 @@ describe.skipIf(!REDIS_TEST_URL)('the version store (real Redis)', () => {
   it('keeps a copy that expires with its record, and reads it back', async () => {
     const kept = await redisVersions.keep('u1', draft, envelope);
     if (!kept.ok) throw new Error(kept.error.message);
-    expect(await redisVersions.list('u1')).toEqual([kept.value]);
+    expect(await redisVersions.list('u1')).toEqual([]);
     expect(await redisVersions.read('u1', kept.value.id)).toEqual({
       version: kept.value,
       envelope,

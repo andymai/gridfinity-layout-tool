@@ -58,7 +58,10 @@ export interface VersionStore {
   confirm(userId: string, version: KeptVersion): Promise<void>;
   /** Removes a copy whose write did not happen. */
   drop(userId: string, id: string): Promise<void>;
-  /** Newest first. Null when the store cannot answer. */
+  /**
+   * The versions that count for the limits, newest first: the copy of a write
+   * in progress is not in the list. Null when the store cannot answer.
+   */
   list(userId: string): Promise<KeptVersion[] | null>;
   read(userId: string, id: string): Promise<KeptCopy | null | 'unavailable'>;
 }
@@ -136,6 +139,10 @@ async function removed(redis: Redis, userId: string, ids: readonly string[]): Pr
     .exec();
 }
 
+// A copy for a write that can still fail must not push an older copy out.
+const inProgress = (version: KeptVersion, now: number): boolean =>
+  version.pending === true && now - version.createdAt <= PENDING_MS;
+
 /** The versions inside the limits, newest first. The others go, each with its copy. */
 async function kept(redis: Redis, userId: string, now: number): Promise<KeptVersion[]> {
   const key = userVersionsKey(userId);
@@ -150,8 +157,7 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
   let count = 0;
   let bytes = 0;
   const shown = live.filter((version) => {
-    // A copy for a write that can still fail must not push an older copy out.
-    if (version.pending && now - version.createdAt <= PENDING_MS) return true;
+    if (inProgress(version, now)) return true;
     count += 1;
     bytes += version.bytes;
     if (count <= VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;
@@ -242,7 +248,9 @@ export const redisVersions: VersionStore = {
 
   async list(userId) {
     const redis = getRedis();
-    return redis === null ? null : kept(redis, userId, Date.now());
+    if (redis === null) return null;
+    const now = Date.now();
+    return (await kept(redis, userId, now)).filter((version) => !inProgress(version, now));
   },
 
   async read(userId, id) {

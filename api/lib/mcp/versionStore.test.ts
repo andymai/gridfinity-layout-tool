@@ -215,7 +215,6 @@ describe('redisVersions', () => {
     if (!kept.ok) throw new Error(kept.error.message);
     expect(kept.value.by).toBe(by.slice(0, 200));
     expect(kept.value.name).toBe('😀'.repeat(100));
-    expect(await redisVersions.list('u1')).toEqual([kept.value]);
     expect(await redisVersions.read('u1', kept.value.id)).toEqual({
       version: kept.value,
       envelope: envelope(),
@@ -263,11 +262,24 @@ describe('redisVersions', () => {
   it('keeps a copy as pending until its write happened', async () => {
     const kept = await pending();
     expect(kept.pending).toBe(true);
-    expect(await redisVersions.list('u1')).toEqual([kept]);
+    expect(await redisVersions.read('u1', kept.id)).toMatchObject({ version: kept });
     await redisVersions.confirm('u1', kept);
     const [listed] = (await redisVersions.list('u1')) ?? [];
     expect(listed).not.toHaveProperty('pending');
     expect(listed.id).toBe(kept.id);
+  });
+
+  it('lists no copy of a write in progress, so the list holds the count limit', async () => {
+    for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+      vi.advanceTimersByTime(1000);
+      await keep(String(at));
+    }
+    vi.advanceTimersByTime(1000);
+    const running = await pending('running');
+    const listed = (await redisVersions.list('u1')) ?? [];
+    expect(listed).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(listed.map((one) => one.id)).not.toContain(running.id);
+    expect(await redisVersions.read('u1', running.id)).not.toBeNull();
   });
 
   it('pushes no older copy out for a write that did not happen', async () => {
@@ -280,7 +292,8 @@ describe('redisVersions', () => {
     const lost = await pending('lost');
     const won = await pending('won');
     const ids = async () => ((await redisVersions.list('u1')) ?? []).map((one) => one.id);
-    expect(await ids()).toHaveLength(VERSION_LIMITS.KEPT + 2);
+    expect(await ids()).toEqual([...olds].reverse());
+    expect(mocks.hashes.get(VERSIONS)?.size).toBe(VERSION_LIMITS.KEPT + 2);
 
     await redisVersions.confirm('u1', won);
     await redisVersions.drop('u1', lost.id);
@@ -296,7 +309,8 @@ describe('redisVersions', () => {
     }
     vi.advanceTimersByTime(1000);
     const stuck = await pending('stuck');
-    expect(await redisVersions.list('u1')).toHaveLength(VERSION_LIMITS.KEPT + 1);
+    expect(await redisVersions.list('u1')).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(mocks.hashes.get(VERSIONS)?.size).toBe(VERSION_LIMITS.KEPT + 1);
 
     vi.advanceTimersByTime(5 * 60 * 1000 + 1);
     const listed = (await redisVersions.list('u1')) ?? [];
@@ -350,6 +364,6 @@ describe('dropAccountVersions', () => {
 
     expect(mocks.hashes.has(VERSIONS)).toBe(false);
     expect([...mocks.strings.keys()]).toEqual([`users:u2:assistant-version:${other.value.id}`]);
-    expect(await redisVersions.list('u2')).toEqual([other.value]);
+    expect(await redisVersions.read('u2', other.value.id)).toMatchObject({ version: other.value });
   });
 });

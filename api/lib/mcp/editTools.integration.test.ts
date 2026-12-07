@@ -384,6 +384,23 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       expect((await listed(client)).map((one) => one.versionId)).toEqual([before]);
     });
 
+    it('lists the limit of versions while one more write is in progress', async () => {
+      const draft = { kind: 'layout', itemId: ID, cause: 'change', by: 'Desk Helper' } as const;
+      for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+        const old = await redisVersions.keep('u1', { ...draft, name: String(at) }, ENVELOPE);
+        if (old.ok) await redisVersions.confirm('u1', old.value);
+      }
+      const running = await redisVersions.keep('u1', { ...draft, name: 'running' }, ENVELOPE);
+      if (!running.ok) throw new Error(running.error.message);
+
+      const client = await connect();
+      const result = await client.callTool({ name: 'list_versions', arguments: {} });
+      expect(result.isError).toBeFalsy();
+      const ids = (result.structuredContent as Listed).versions.map((one) => one.versionId);
+      expect(ids).toHaveLength(VERSION_LIMITS.KEPT);
+      expect(ids).not.toContain(running.value.id);
+    });
+
     it('restores no version of another account', async () => {
       const client = await connect();
       await redis.set(userProfileKey('u2'), '{}');
