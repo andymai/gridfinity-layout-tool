@@ -338,16 +338,20 @@ describe('replaceLayout', () => {
     dropped: [string, string][];
     confirmed: [string, string][];
     back: [string, string][];
+    /** The moment until which each call of itemIsBack counts a delete. */
+    bounds: number[];
   } {
     const kept: [string, VersionDraft, unknown][] = [];
     const dropped: [string, string][] = [];
     const confirmed: [string, string][] = [];
     const back: [string, string][] = [];
+    const bounds: number[] = [];
     return {
       kept,
       dropped,
       confirmed,
       back,
+      bounds,
       store: {
         keep: (userId, draft, envelope) => {
           kept.push([userId, draft, envelope]);
@@ -376,8 +380,9 @@ describe('replaceLayout', () => {
           dropped.push([userId, id]);
           return Promise.resolve();
         },
-        itemIsBack: (userId, itemId) => {
+        itemIsBack: (userId, itemId, before) => {
           back.push([userId, itemId]);
+          bounds.push(before);
           return Promise.resolve();
         },
         list: () => Promise.resolve([]),
@@ -732,6 +737,7 @@ describe('replaceLayout', () => {
       expect(mocks.entries).toEqual([]);
       expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
       expect(made.back).toEqual([['u1', ID]]);
+      expect(made.bounds).toEqual([9]);
     });
 
     it('keeps the room of the copy when a device deleted the layout after the delete', async () => {
@@ -808,6 +814,7 @@ describe('replaceLayout', () => {
 
     it('writes the layout of the version, with its schema version, over the blob that it read', async () => {
       const made = versions(false, copy());
+      const before = Date.now();
       const restored = await restore(made);
       if (!restored.ok) throw new Error(restored.error.message);
 
@@ -823,6 +830,8 @@ describe('replaceLayout', () => {
         report: { kind: 'layout', name: 'Bench drawer, before', from: { id: FROM } },
       });
       expect(made.back).toEqual([['u1', ID]]);
+      expect(made.bounds[0]).toBeGreaterThanOrEqual(before);
+      expect(made.bounds[0]).toBeLessThanOrEqual(restored.value.modifiedAt);
     });
 
     it('keeps the layout from before the restore as a version, under its own name', async () => {

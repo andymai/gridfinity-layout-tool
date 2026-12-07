@@ -296,7 +296,7 @@ async function remove<T extends SyncEnvelope>(
   }
   // A device that deleted the item also leaves this copy as the only way back.
   if (!deleted && (await isLive(redis, userId, resource.kind, id))) {
-    await versions.itemIsBack(userId, id).catch(() => undefined);
+    await versions.itemIsBack(userId, id, kept.value.createdAt).catch(() => undefined);
   }
   recordSyncCommit(resource.kind, 'delete');
   return ok({ id, modifiedAt: deletedAt, versionId: kept.value.id, report: { name } });
@@ -325,6 +325,8 @@ async function revive<T extends SyncEnvelope>(
 ): Promise<RestoreResult> {
   const what = version.kind;
   const id = version.itemId;
+  // A delete that starts after this moment has a newer copy, which keeps its room.
+  const started = Date.now();
   const limited = await rateLimited(userId);
   if (limited !== null) return err(limited);
   if ((await redis.exists(userProfileKey(userId))) === 0) return err(noAccount);
@@ -360,7 +362,7 @@ async function revive<T extends SyncEnvelope>(
         modifiedAt: there.value.modifiedAt,
         sizeBytes: there.sizeBytes,
       });
-      if (listed) await versions.itemIsBack(userId, id).catch(() => undefined);
+      if (listed) await versions.itemIsBack(userId, id, started).catch(() => undefined);
     }
     return err(moved(what));
   }
@@ -376,7 +378,7 @@ async function revive<T extends SyncEnvelope>(
     sizeBytes: built.sizeBytes,
   });
   if (listed || (await isLive(redis, userId, resource.kind, id))) {
-    await versions.itemIsBack(userId, id).catch(() => undefined);
+    await versions.itemIsBack(userId, id, started).catch(() => undefined);
   }
   recordSyncCommit(resource.kind, 'put');
   return ok({
@@ -463,6 +465,7 @@ async function restore(
   versionId: string,
   by: string
 ): Promise<RestoreResult> {
+  const started = Date.now();
   const copy = await versions.read(userId, versionId);
   if (copy === 'unavailable') return err(unavailable);
   if (copy === null) {
@@ -539,7 +542,8 @@ async function restore(
         );
   if (restored.ok) {
     // A device can bring a deleted item back, and no call here sees that write.
-    await versions.itemIsBack(userId, version.itemId).catch(() => undefined);
+    // A delete that lands after this write has a newer copy, which keeps its room.
+    await versions.itemIsBack(userId, version.itemId, started).catch(() => undefined);
     return restored;
   }
   if (restored.error.reason !== 'gone') return restored;
