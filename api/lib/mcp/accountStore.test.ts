@@ -23,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   deleted: [] as string[],
   /** A blob is at the path of a deleted item. */
   present: false,
+  /** A device puts a blob at the path after the look and before the put. */
+  putRaced: false,
+  /** The live items of the account, for the rule that keeps one. */
+  live: 2,
 }));
 
 vi.mock('../rateLimit.js', () => ({
@@ -47,9 +51,24 @@ vi.mock('../userIndex.js', () => ({
   },
   getEntry: () =>
     Promise.resolve(mocks.index.length > 1 ? mocks.index.shift() : (mocks.index[0] ?? null)),
+  getIndex: () =>
+    Promise.resolve({
+      ...Object.fromEntries(
+        Array.from({ length: mocks.live }, (_, at) => [
+          `live-${at}`,
+          { modifiedAt: 1, sizeBytes: 1 },
+        ])
+      ),
+      gone: { modifiedAt: 2, sizeBytes: 0, deletedAt: 2 },
+    }),
 }));
 vi.mock('../blobStore.js', () => ({
   putJson: (path: string, value: unknown, options: unknown) => {
+    if (mocks.putRaced) {
+      mocks.present = true;
+      return Promise.reject(new Error('This blob already exists'));
+    }
+    if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
     mocks.blobs.push({ path, value, options });
     mocks.steps.push('blob');
     return Promise.resolve({});
@@ -150,6 +169,8 @@ beforeEach(() => {
   mocks.down = null;
   mocks.deleted = [];
   mocks.present = false;
+  mocks.putRaced = false;
+  mocks.live = 2;
 });
 
 describe('syncStore.addLayout', () => {
@@ -279,14 +300,17 @@ describe('replaceLayout', () => {
     kept: [string, VersionDraft, unknown][];
     dropped: [string, string][];
     confirmed: [string, string][];
+    back: [string, string][];
   } {
     const kept: [string, VersionDraft, unknown][] = [];
     const dropped: [string, string][] = [];
     const confirmed: [string, string][] = [];
+    const back: [string, string][] = [];
     return {
       kept,
       dropped,
       confirmed,
+      back,
       store: {
         keep: (userId, draft, envelope) => {
           kept.push([userId, draft, envelope]);
@@ -313,6 +337,10 @@ describe('replaceLayout', () => {
         },
         drop: (userId, id) => {
           dropped.push([userId, id]);
+          return Promise.resolve();
+        },
+        itemIsBack: (userId, itemId) => {
+          back.push([userId, itemId]);
           return Promise.resolve();
         },
         list: () => Promise.resolve([]),
@@ -633,6 +661,22 @@ describe('replaceLayout', () => {
       expect((await remove(made)).ok).toBe(true);
       expect(mocks.entries).toEqual([]);
       expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+      expect(made.back).toEqual([['u1', ID]]);
+    });
+
+    it('refuses the only layout of the account, and keeps no copy', async () => {
+      mocks.live = 1;
+      const made = versions();
+      expect(await remove(made)).toEqual({
+        ok: false,
+        error: {
+          reason: 'refused',
+          message: 'This is the only layout in the account, and the app keeps one at least.',
+        },
+      });
+      expect(made.kept).toEqual([]);
+      expect(mocks.deleted).toEqual([]);
+      expect(mocks.entries).toEqual([]);
     });
 
     it('deletes nothing when the server cannot keep the copy first', async () => {
@@ -762,6 +806,7 @@ describe('replaceLayout', () => {
         expect(restored.value.versionId).toBeUndefined();
         expect(restored.value.report).toMatchObject({ kind: 'layout', name: older.name });
         expect(made.kept).toEqual([]);
+        expect(made.back).toEqual([['u1', ID]]);
         expect(mocks.steps).toEqual(['blob', 'index']);
         expect(mocks.blobs).toHaveLength(1);
         expect(mocks.blobs[0].path).toBe(`users/u1/layouts/${ID}.json`);
@@ -801,6 +846,24 @@ describe('replaceLayout', () => {
           error: { reason: 'changed' },
         });
         expect(mocks.blobs).toEqual([]);
+        expect(mocks.entries).toEqual([]);
+      });
+
+      it('asks for one more call when a device puts its blob there before this put', async () => {
+        mocks.index = [tombstoned];
+        mocks.putRaced = true;
+        const made = versions(false, copy({ cause: 'delete' }));
+        expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'changed' } });
+        expect(mocks.entries).toEqual([]);
+        expect(made.back).toEqual([]);
+      });
+
+      it('fails as the store failed when the put fails and no blob is there', async () => {
+        mocks.index = [tombstoned];
+        mocks.down = 'blob';
+        await expect(restore(versions(false, copy({ cause: 'delete' })))).rejects.toThrow(
+          'blob down'
+        );
         expect(mocks.entries).toEqual([]);
       });
 

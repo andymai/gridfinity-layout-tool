@@ -59,11 +59,34 @@ vi.mock('../rateLimit.js', () => ({
             id: string,
             record: string,
             copy: string,
-            ttl: number
+            ttl: number,
+            deletedMax: number,
+            deletedBytesMax: number,
+            bytes: number,
+            oldestCounted: number
           ) => {
             if (!mocks.profiles.has(profile)) return Promise.resolve(0);
-            mocks.strings.set(copyKey, copy);
             const hash = mocks.hashes.get(versions) ?? new Map<string, string>();
+            if (deletedMax > 0) {
+              const deleted = [...hash.values()]
+                .map(
+                  (json) =>
+                    JSON.parse(json) as {
+                      cause: string;
+                      restored?: boolean;
+                      createdAt: number;
+                      bytes: number;
+                    }
+                )
+                .filter(
+                  (one) => one.cause === 'delete' && !one.restored && one.createdAt >= oldestCounted
+                );
+              const held = deleted.reduce((sum, one) => sum + one.bytes, bytes);
+              if (deleted.length >= deletedMax || held > deletedBytesMax) {
+                return Promise.resolve(-1);
+              }
+            }
+            mocks.strings.set(copyKey, copy);
             hash.set(id, record);
             mocks.hashes.set(versions, hash);
             mocks.ttls.push([copyKey, ttl], [versions, ttl]);
@@ -246,6 +269,44 @@ describe('redisVersions', () => {
 
       vi.advanceTimersByTime(VERSION_LIMITS.KEPT_DAYS * DAY + 1000);
       expect((await keepDeleted('After the days')).ok).toBe(true);
+    });
+
+    it('gives its room back when its item is there again', async () => {
+      const first = await keepDeleted('Bench drawer');
+      if (!first.ok) throw new Error(first.error.message);
+      for (let at = 1; at < VERSION_LIMITS.DELETED_KEPT; at++) {
+        expect((await keepDeleted(String(at))).ok).toBe(true);
+      }
+      expect((await keepDeleted('One more')).ok).toBe(false);
+
+      await redisVersions.itemIsBack('u1', first.value.itemId);
+      const listed = (await redisVersions.list('u1')) ?? [];
+      expect(listed.filter((version) => version.restored)).toHaveLength(
+        VERSION_LIMITS.DELETED_KEPT
+      );
+      expect(listed.every((version) => version.cause === 'delete')).toBe(true);
+      expect((await keepDeleted('One more')).ok).toBe(true);
+    });
+
+    it('goes before the copy of a deleted item when its own item is there again', async () => {
+      const back = await redisVersions.keep(
+        'u1',
+        { ...deleted('Back'), itemId: 'cccccccccccc' },
+        envelope()
+      );
+      if (!back.ok) throw new Error(back.error.message);
+      await redisVersions.confirm('u1', back.value);
+      vi.advanceTimersByTime(1000);
+      const gone = await keepDeleted('Deleted drawer');
+      if (!gone.ok) throw new Error(gone.error.message);
+      await redisVersions.itemIsBack('u1', 'cccccccccccc');
+      for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+        vi.advanceTimersByTime(1000);
+        await keep(String(at));
+      }
+      const ids = ((await redisVersions.list('u1')) ?? []).map((version) => version.id);
+      expect(ids).toContain(gone.value.id);
+      expect(ids).not.toContain(back.value.id);
     });
 
     it('is refused past the bytes of deleted items', async () => {

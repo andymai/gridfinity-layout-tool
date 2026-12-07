@@ -39,9 +39,11 @@ const keptVersion = z.object({
   bytes: z.number().int().nonnegative(),
   /** There until the write that the copy is for happened. For some minutes, such a copy does not count for the limits. */
   pending: z.literal(true).optional(),
+  /** On the copy of a deleted item that is there again: the copy counts as the copy of a change. */
+  restored: z.literal(true).optional(),
 });
 export type KeptVersion = z.infer<typeof keptVersion>;
-export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes' | 'pending'>;
+export type VersionDraft = Omit<KeptVersion, 'id' | 'createdAt' | 'bytes' | 'pending' | 'restored'>;
 
 export interface KeptCopy {
   readonly version: KeptVersion;
@@ -64,6 +66,8 @@ export interface VersionStore {
   confirm(userId: string, version: KeptVersion): Promise<void>;
   /** Removes a copy whose write did not happen. */
   drop(userId: string, id: string): Promise<void>;
+  /** A deleted item is there again, so its copies give their room for deleted items back. */
+  itemIsBack(userId: string, itemId: string): Promise<void>;
   /**
    * The versions that count for the limits, newest first: the copy of a write
    * in progress is not in the list. Null when the store cannot answer.
@@ -79,9 +83,24 @@ const KEPT_SECONDS = VERSION_LIMITS.KEPT_DAYS * 24 * 60 * 60;
 // write can be there, so the copy stays and counts for the limits from then on.
 const PENDING_MS = 5 * 60 * 1000;
 
-// One step, so that a deleted account gets no copy when requests overlap.
+// One step, so that a deleted account gets no copy when requests overlap, and so
+// that deletes at the same moment do not pass the limits for deleted items
+// together. A pending copy counts there also: its delete can be there.
 const KEEP_LUA = `
 if redis.call('EXISTS', KEYS[2]) == 0 then return 0 end
+if tonumber(ARGV[5]) > 0 then
+  local count = 0
+  local bytes = tonumber(ARGV[7])
+  for _, json in ipairs(redis.call('HVALS', KEYS[1])) do
+    local read, version = pcall(cjson.decode, json)
+    if read and type(version) == 'table' and version.cause == 'delete' and version.restored ~= true
+      and type(version.createdAt) == 'number' and version.createdAt >= tonumber(ARGV[8]) then
+      count = count + 1
+      bytes = bytes + (tonumber(version.bytes) or 0)
+    end
+  end
+  if count >= tonumber(ARGV[5]) or bytes > tonumber(ARGV[6]) then return -1 end
+end
 redis.call('SET', KEYS[3], ARGV[3], 'EX', ARGV[4])
 redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
 redis.call('EXPIRE', KEYS[1], ARGV[4])
@@ -104,7 +123,11 @@ interface VersionCommands extends Redis {
     id: string,
     record: string,
     copy: string,
-    ttlSeconds: number
+    ttlSeconds: number,
+    deletedMax: number,
+    deletedBytesMax: number,
+    bytes: number,
+    oldestCounted: number
   ): Promise<number>;
 }
 
@@ -145,6 +168,9 @@ async function removed(redis: Redis, userId: string, ids: readonly string[]): Pr
     .exec();
 }
 
+const holdsDeletedItem = (version: KeptVersion): boolean =>
+  version.cause === 'delete' && version.restored !== true;
+
 // A copy for a write that can still fail must not push an older copy out.
 const inProgress = (version: KeptVersion, now: number): boolean =>
   version.pending === true && now - version.createdAt <= PENDING_MS;
@@ -166,8 +192,8 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
   const over = new Set<string>();
   // The copies of deleted items take their room first, so a copy of a change pushes none out.
   for (const version of [
-    ...counted.filter((one) => one.cause === 'delete'),
-    ...counted.filter((one) => one.cause !== 'delete'),
+    ...counted.filter(holdsDeletedItem),
+    ...counted.filter((one) => !holdsDeletedItem(one)),
   ]) {
     count += 1;
     bytes += version.bytes;
@@ -180,25 +206,6 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
     await removed(redis, userId, dead);
   }
   return live.filter((version) => !over.has(version.id));
-}
-
-// A pending copy counts also: its delete can be there.
-async function roomForDeleted(
-  redis: Redis,
-  userId: string,
-  bytes: number,
-  now: number
-): Promise<boolean> {
-  const deleted = Object.values(await redis.hgetall(userVersionsKey(userId)))
-    .map(parsed)
-    .filter(
-      (version): version is KeptVersion =>
-        version?.cause === 'delete' && now - version.createdAt <= KEPT_SECONDS * 1000
-    );
-  const held = deleted.reduce((sum, version) => sum + version.bytes, 0);
-  return (
-    deleted.length < VERSION_LIMITS.DELETED_KEPT && held + bytes <= VERSION_LIMITS.DELETED_BYTES_MAX
-  );
 }
 
 /**
@@ -226,12 +233,6 @@ export const redisVersions: VersionStore = {
       });
     }
     const now = Date.now();
-    if (draft.cause === 'delete' && !(await roomForDeleted(redis, userId, bytes, now))) {
-      return err({
-        reason: 'quota',
-        message: `The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most, each for ${VERSION_LIMITS.KEPT_DAYS} days, and it has no room for one more now. The maker can delete the item in the app.`,
-      });
-    }
     const record = keptVersion.safeParse({
       ...draft,
       name: clipped(draft.name),
@@ -252,8 +253,18 @@ export const redisVersions: VersionStore = {
       version.id,
       JSON.stringify(version),
       copy,
-      KEPT_SECONDS
+      KEPT_SECONDS,
+      draft.cause === 'delete' ? VERSION_LIMITS.DELETED_KEPT : 0,
+      VERSION_LIMITS.DELETED_BYTES_MAX,
+      bytes,
+      now - KEPT_SECONDS * 1000
     );
+    if (added === -1) {
+      return err({
+        reason: 'quota',
+        message: `The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most, each for ${VERSION_LIMITS.KEPT_DAYS} days, and it has no room for one more now. The maker can delete the item in the app.`,
+      });
+    }
     if (added !== 1) {
       return err({ reason: 'unavailable', message: 'The account is not there.' });
     }
@@ -281,6 +292,21 @@ export const redisVersions: VersionStore = {
   async drop(userId, id) {
     const redis = getRedis();
     if (redis !== null) await removed(redis, userId, [id]);
+  },
+
+  async itemIsBack(userId, itemId) {
+    const redis = getRedis();
+    if (redis === null) return;
+    const key = userVersionsKey(userId);
+    for (const json of Object.values(await redis.hgetall(key))) {
+      const version = parsed(json);
+      if (version === null || version.itemId !== itemId || !holdsDeletedItem(version)) continue;
+      await commands(redis).versionConfirm(
+        key,
+        version.id,
+        JSON.stringify({ ...version, restored: true })
+      );
+    }
   },
 
   async list(userId) {

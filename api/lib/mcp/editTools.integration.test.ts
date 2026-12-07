@@ -442,6 +442,23 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       if (!built.ok) throw new Error(built.error);
       return JSON.parse(JSON.stringify(built.envelope.layout)) as unknown;
     };
+    const OTHER = 'bbbbbbbbbbbb';
+
+    beforeEach(async () => {
+      await upsertEntry(redis, 'u1', 'layouts', OTHER, { modifiedAt: AT, sizeBytes: 400 });
+    });
+
+    it('refuses the only layout of the account', async () => {
+      await tombstone(redis, 'u1', 'layouts', OTHER, AT + 1);
+      const client = await connect();
+      const refused = await remove(client);
+      expect(refused.isError).toBe(true);
+      expect((refused.content as { text: string }[])[0].text).toBe(
+        'Nothing changed. This is the only layout in the account, and the app keeps one at least.'
+      );
+      expect(holder.blobs.has(PATH)).toBe(true);
+      expect(await redis.hlen('users:u1:assistant-versions')).toBe(0);
+    });
 
     it('deletes the layout as a device does, and a restore of its version brings it back whole', async () => {
       const client = await connect();
@@ -550,7 +567,18 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
     });
 
-    it('brings nothing back over a blob that a device put there, and deletes no layout of another account', async () => {
+    it('deletes no layout of another account that has the same id', async () => {
+      const theirs = `users/u2/layouts/${ID}.json`;
+      holder.put(theirs, ENVELOPE);
+      await upsertEntry(redis, 'u2', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+      const client = await connect();
+      expect((await remove(client)).isError).toBeFalsy();
+      expect(holder.blobs.has(PATH)).toBe(false);
+      expect(holder.blobs.has(theirs)).toBe(true);
+      expect((await getEntry(redis, 'u2', 'layouts', ID))?.deletedAt).toBeUndefined();
+    });
+
+    it('brings nothing back over a blob that a device put there', async () => {
       const client = await connect();
       const deleted = await remove(client);
       holder.put(PATH, { ...ENVELOPE, modifiedAt: Date.now() + 1000 });
@@ -560,13 +588,6 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       });
       expect(restored.isError).toBe(true);
       expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeDefined();
-
-      holder.put(`users/u2/layouts/${ID}.json`, ENVELOPE);
-      await upsertEntry(redis, 'u2', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
-      holder.blobs.delete(PATH);
-      expect((await remove(client)).isError).toBe(true);
-      expect(holder.blobs.has(`users/u2/layouts/${ID}.json`)).toBe(true);
-      expect((await getEntry(redis, 'u2', 'layouts', ID))?.deletedAt).toBeUndefined();
     });
   });
 

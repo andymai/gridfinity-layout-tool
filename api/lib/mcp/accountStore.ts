@@ -19,7 +19,7 @@ import { unheldMeshes } from '../meshIndex.js';
 import { checkQuota } from '../quota.js';
 import { checkRateLimit, getRedis } from '../rateLimit.js';
 import { recordSyncCommit } from '../serverEvents.js';
-import { getEntry, tombstone, upsertEntry } from '../userIndex.js';
+import { getEntry, getIndex, tombstone, upsertEntry } from '../userIndex.js';
 import type { IndexEntry } from '../userIndex.js';
 import { redisVersions } from './versionStore.js';
 import type { KeptVersion, VersionStore } from './versionStore.js';
@@ -54,7 +54,6 @@ export interface Edited<R> {
   /** For a payload that comes from another envelope: the schema version of that envelope. */
   readonly schemaVersion?: number;
 }
-/** The item that a restore wrote, and the version that it came from. */
 export interface Restored {
   readonly kind: KeptVersion['kind'];
   readonly name: string;
@@ -98,7 +97,10 @@ export interface AccountStore {
   ): Promise<ReplaceResult<R>>;
   /** Newest first. Null when the store cannot answer. */
   keptVersions(userId: string): Promise<KeptVersion[] | null>;
-  /** Writes the item of a kept version over the item as it is now, which becomes a version first. */
+  /**
+   * Writes the item of a kept version over the item as it is now, which becomes
+   * a version first. A deleted item comes back as a new item, with no version.
+   */
   restoreVersion(userId: string, versionId: string, by: string): Promise<RestoreResult>;
 }
 
@@ -206,6 +208,14 @@ async function remove<T extends SyncEnvelope>(
   const read = await readStored(resource, what, userId, id);
   if (!read.ok) return read;
   const { redis, path, entry, stored, etag } = read.value;
+  // The app refuses to delete its last layout, and has no screen for a library with none.
+  const index = await getIndex(redis, userId, resource.kind);
+  if (Object.values(index).filter((one) => one.deletedAt === undefined).length <= 1) {
+    return err({
+      reason: 'refused',
+      message: `This is the only ${WORD[what]} in the account, and the app keeps one at least.`,
+    });
+  }
   const name = nameIn(stored);
   const kept = await versions.keep(
     userId,
@@ -220,15 +230,19 @@ async function remove<T extends SyncEnvelope>(
   }
   // modifiedAt comes from a device clock, which can run ahead of this one.
   const deletedAt = Math.max(Date.now(), entry.modifiedAt + 1);
+  let back = false;
   try {
     // A device that wrote after the delete owns the index entry, and its item stays.
     const latest = await getEntry(redis, userId, resource.kind, id);
     if (latest?.deletedAt === undefined && latest?.modifiedAt === entry.modifiedAt) {
       await tombstone(redis, userId, resource.kind, id, deletedAt);
+    } else {
+      back = true;
     }
   } finally {
     await versions.confirm(userId, kept.value).catch(() => undefined);
   }
+  if (back) await versions.itemIsBack(userId, id).catch(() => undefined);
   recordSyncCommit(resource.kind, 'delete');
   return ok({ id, modifiedAt: deletedAt, versionId: kept.value.id, report: { name } });
 }
@@ -236,6 +250,7 @@ async function remove<T extends SyncEnvelope>(
 /** Writes a kept item as a new item in the place of one that is deleted. */
 async function revive<T extends SyncEnvelope>(
   resource: SyncResourceConfig<T>,
+  versions: VersionStore,
   redis: RedisClient,
   userId: string,
   version: KeptVersion,
@@ -275,11 +290,18 @@ async function revive<T extends SyncEnvelope>(
   const path = `users/${userId}/${resource.kind}/${id}.json`;
   // A blob in the place of a deleted item is the write of a device that brings it back.
   if ((await headBlob(path)) !== null) return err(moved(what));
-  await putJson(path, built.envelope);
+  try {
+    await putJson(path, built.envelope);
+  } catch (error) {
+    // The put writes only where no blob is, so a device that wrote after the look fails it.
+    if ((await headBlob(path)) !== null) return err(moved(what));
+    throw error;
+  }
   const latest = await getEntry(redis, userId, resource.kind, id);
   if (latest?.deletedAt === entry?.deletedAt && (latest === null) === (entry === null)) {
     await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
   }
+  await versions.itemIsBack(userId, id).catch(() => undefined);
   recordSyncCommit(resource.kind, 'put');
   return ok({
     id,
@@ -405,8 +427,8 @@ async function restore(
   const entry = await getEntry(redis, userId, kind, version.itemId);
   if (entry === null || entry.deletedAt !== undefined) {
     return version.kind === 'layout'
-      ? revive(layouts, redis, userId, version, keptPayload, kept.schemaVersion, entry)
-      : revive(designs, redis, userId, version, keptPayload, kept.schemaVersion, entry);
+      ? revive(layouts, versions, redis, userId, version, keptPayload, kept.schemaVersion, entry)
+      : revive(designs, versions, redis, userId, version, keptPayload, kept.schemaVersion, entry);
   }
   const form = (payload: unknown): unknown =>
     version.kind === 'design' ? designAsStored(payload, version.itemId) : payload;

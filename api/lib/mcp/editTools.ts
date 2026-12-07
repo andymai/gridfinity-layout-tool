@@ -244,7 +244,7 @@ export function registerEditTools(
     'delete_layout',
     {
       title: 'Delete a saved layout',
-      description: `Delete one layout that the signed-in maker saved. The layout goes from each device where the maker is signed in after the next sync, also from an app that has it open. The server keeps a version of the layout for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id: restore_version with that id brings the layout back. The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most at one time, and the tool refuses a delete that has no room for its copy. list_my_layouts gives the ids. Call this tool only when the maker asked to delete this layout. When the request does not name one layout, give the maker the name of the layout and ask first.`,
+      description: `Delete one layout that the signed-in maker saved. The layout goes from each device where the maker is signed in after the next sync, also from an app that has it open. The server keeps a version of the layout for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id: restore_version with that id brings the layout back. The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most at one time, and the tool refuses a delete that has no room for its copy. list_my_layouts gives the ids. The tool refuses the only layout of an account. Call this tool only when the maker asked to delete this layout. When the request does not name one layout, give the maker the name of the layout and ask first.`,
       inputSchema: deleteLayoutInput,
       outputSchema: appliedChangesData,
       annotations: { ...EDIT, title: 'Delete a saved layout' },
