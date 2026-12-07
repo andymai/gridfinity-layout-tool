@@ -111,8 +111,8 @@ function fakes(
     kept?: KeptVersion[] | null;
     /** The restore brings a deleted item back, so the server keeps no copy. */
     revived?: boolean;
-    /** null for a folder store that cannot answer. */
-    folders?: StoredFolder[] | null;
+    /** null for a folder store that cannot answer, 'throws' for one that fails. */
+    folders?: StoredFolder[] | null | 'throws';
   } = {}
 ): {
   store: AccountStore;
@@ -142,6 +142,7 @@ function fakes(
     folderReads,
     folders: (userId, of) => {
       folderReads.push([userId, of]);
+      if (options.folders === 'throws') return Promise.reject(new Error('The blob store failed'));
       const all = options.folders === undefined ? FOLDERS : options.folders;
       return Promise.resolve(all === null ? null : { total: all.length, stored: all });
     },
@@ -637,11 +638,15 @@ describe('move_layout', () => {
   });
 
   it('says so when the folders are not available, or the layout is not there', async () => {
-    const down = fakes({ folders: null });
-    const noFolders = await (await connect(['library:edit'], down)).callTool(move('folder-2'));
-    expect(noFolders.isError).toBe(true);
-    expect(textOf(noFolders)).toBe('Nothing changed. The folders are not available at this time.');
-    expect(down.written).toEqual([]);
+    for (const folders of [null, 'throws'] as const) {
+      const down = fakes({ folders });
+      const noFolders = await (await connect(['library:edit'], down)).callTool(move('folder-2'));
+      expect(noFolders.isError).toBe(true);
+      expect(textOf(noFolders)).toBe(
+        'Nothing changed. The folders are not available at this time.'
+      );
+      expect(down.written).toEqual([]);
+    }
 
     const made = fakes();
     const gone = await (

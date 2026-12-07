@@ -24,6 +24,7 @@ import {
 } from '../agent/index.js';
 import type { FolderRef, RefusalWords, Result } from '../agent/index.js';
 import { DESIGN_TAG_MAX_COUNT, sanitizeTags } from '../designerValidation.js';
+import { logger } from '../logger.js';
 import { sanitizeString } from '../sanitize.js';
 import { MAX_NAME_LENGTH } from '../shared.js';
 import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
@@ -260,7 +261,14 @@ export function registerEditTools(
     async ({ layoutId, folderId }) => {
       let folder: FolderRef | null = null;
       if (folderId !== null) {
-        const read = await source.folders(account.userId, [folderId]);
+        // A throw here is before the write, so the answer can say that nothing changed.
+        const read = await source.folders(account.userId, [folderId]).catch((error: unknown) => {
+          logger.error('MCP folder read failed', {
+            tool: 'move_layout',
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return null;
+        });
         if (read === null) {
           return failed('Nothing changed. The folders are not available at this time.');
         }
