@@ -1,0 +1,43 @@
+scripts/doc-budget.json
+  s_bc85724adbd064::t_df23c37c746fdc 30
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_146fae5e1e2327 863-867,1119-1122
+api/oauth/versions.ts
+  s_bc85724adbd064::t_d5baa6f6a320a9 9,21-30,83,85-86
+  s_bc85724adbd064::t_f32a156e680736 1-8,10-20,31-82,84,87-93
+api/lib/agent/index.ts
+  s_bc85724adbd064::t_f32a156e680736 22-23
+api/lib/rateLimit.ts
+  s_bc85724adbd064::t_f32a156e680736 49,169
+src/agent/contract/edits.ts
+  s_bc85724adbd064::t_f32a156e680736 169-199
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_f32a156e680736 45-46,501,505,511,554-555
+  s_bc85724adbd064::t_3db9a4c2194686 556
+src/agent/server.ts
+  s_bc85724adbd064::t_f32a156e680736 172-173
+api/README.md
+  s_bc85724adbd064::t_df23c37c746fdc 63,116
+  s_bc85724adbd064::t_b343b9ae6f7ad5 110
+api/oauth/versions.test.ts
+  s_bc85724adbd064::t_d5baa6f6a320a9 1-187
+api/oauth/versions.integration.test.ts
+  s_bc85724adbd064::t_940697a6713dd5 102,104-115
+  s_bc85724adbd064::t_146fae5e1e2327 1-101,103,116-300
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c91c68cf001dae0b71115822b169358e970af0c0",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
