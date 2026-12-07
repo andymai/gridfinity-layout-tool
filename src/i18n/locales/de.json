@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "Das Element wurde während der Wiederherstellung geändert. Versuche es noch einmal.",
   "connect.changes.gone": "Diese Kopie bewahren wir nicht mehr auf.",
   "connect.changes.quota": "Dein Konto hat keinen Platz für dieses Element. Lösche eines und versuche es noch einmal.",
+  "connect.changes.unsent": "Eine Änderung an {name} auf diesem Gerät hat den Server noch nicht erreicht. Versuche es gleich noch einmal.",
   "connect.changes.restoreError": "Die Kopie konnte nicht wiederhergestellt werden. Versuche es noch einmal.",
   "askAi.proposal.title": "Änderungen von einem Assistenten",
   "askAi.proposal.noLayout": "Das Layout, für das diese Änderungen gedacht sind, ist noch nicht auf diesem Gerät. Warte, bis die Synchronisierung fertig ist, und prüfe den Vorschlag dann noch einmal.",

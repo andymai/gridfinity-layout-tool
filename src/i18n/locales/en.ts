@@ -5633,6 +5633,8 @@ const en: Record<string, string> = {
   'connect.changes.changed': 'The item changed during the restore. Try again.',
   'connect.changes.gone': 'We no longer keep this copy.',
   'connect.changes.quota': 'Your account has no room for this item. Delete one, then try again.',
+  'connect.changes.unsent':
+    'A change to {name} on this device did not reach the server yet. Try again in a moment.',
   'connect.changes.restoreError': 'We could not restore the copy. Try again.',
 
   // Loading States

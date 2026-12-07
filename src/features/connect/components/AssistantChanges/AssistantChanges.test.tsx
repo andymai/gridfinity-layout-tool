@@ -6,7 +6,9 @@ import { resetAllStores } from '@/test/testUtils';
 import { AssistantChanges } from './AssistantChanges';
 
 const sync = vi.hoisted(() => ({
+  waiting: [] as { kind: string; id: string }[],
   flushNow: vi.fn(async () => undefined),
+  getPendingEntries: vi.fn(() => Promise.resolve(sync.waiting)),
   pullServerChanges: vi.fn(async () => undefined),
 }));
 
@@ -54,6 +56,7 @@ function toasts(): Array<{ message: string; type?: string }> {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   resetAllStores();
+  sync.waiting = [];
 });
 
 afterEach(() => {
@@ -155,6 +158,27 @@ describe('AssistantChanges', () => {
     await waitFor(() => expect(toasts()).toEqual([{ message, type }]));
     expect(sync.pullServerChanges).not.toHaveBeenCalled();
     await waitFor(() => expect(restore).toBeEnabled());
+  });
+
+  it('restores nothing while a change to the item waits on this device', async () => {
+    listed(CHANGED);
+    render(<AssistantChanges />);
+    const restore = await screen.findByRole('button', { name: /^Restore the copy of/ });
+
+    sync.waiting = [{ kind: 'layouts', id: String(CHANGED.itemId) }];
+    listed(CHANGED);
+    await userEvent.click(restore);
+
+    await waitFor(() =>
+      expect(toasts()).toEqual([
+        {
+          message:
+            'A change to Bench drawer on this device did not reach the server yet. Try again in a moment.',
+          type: 'error',
+        },
+      ])
+    );
+    expect(fetchMock.mock.calls.every(([, init]) => init?.method !== 'POST')).toBe(true);
   });
 
   it('takes a copy that is gone out of the list', async () => {

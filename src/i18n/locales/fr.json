@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "L'élément a changé pendant la restauration. Réessayez.",
   "connect.changes.gone": "Nous ne conservons plus cette copie.",
   "connect.changes.quota": "Votre compte n'a plus de place pour cet élément. Supprimez-en un, puis réessayez.",
+  "connect.changes.unsent": "Une modification de {name} sur cet appareil n'a pas encore atteint le serveur. Réessayez dans un instant.",
   "connect.changes.restoreError": "Impossible de restaurer la copie. Réessayez.",
   "askAi.proposal.title": "Modifications d'un assistant",
   "askAi.proposal.noLayout": "Le layout concerné par ces modifications n'est pas encore sur cet appareil. Attendez la fin de la synchronisation, puis vérifiez à nouveau la proposition.",

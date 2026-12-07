@@ -6070,6 +6070,7 @@
   "connect.changes.changed": "恢复期间项目发生了更改。请重试。",
   "connect.changes.gone": "我们已不再保留此副本。",
   "connect.changes.quota": "你的账户没有空间存放此项目。请删除一个后重试。",
+  "connect.changes.unsent": "此设备上对 {name} 的更改尚未到达服务器。请稍后重试。",
   "connect.changes.restoreError": "无法恢复副本。请重试。",
   "askAi.proposal.title": "来自助手的更改",
   "askAi.proposal.noLayout": "这些更改所针对的布局还不在此设备上。请等待同步完成，然后再次审核该提议。",

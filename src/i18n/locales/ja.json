@@ -6070,6 +6070,7 @@
   "connect.changes.changed": "復元中に項目が変更されました。もう一度お試しください。",
   "connect.changes.gone": "このコピーはもう保存されていません。",
   "connect.changes.quota": "アカウントにこの項目のための空きがありません。1つ削除してから、もう一度お試しください。",
+  "connect.changes.unsent": "このデバイスでの{name}の変更がまだサーバーに届いていません。しばらくしてからもう一度お試しください。",
   "connect.changes.restoreError": "コピーを復元できませんでした。もう一度お試しください。",
   "askAi.proposal.title": "アシスタントからの変更",
   "askAi.proposal.noLayout": "これらの変更の対象となるレイアウトは、まだこのデバイスにありません。同期が終わるまで待ってから、もう一度提案を確認してください。",

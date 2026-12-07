@@ -6418,6 +6418,7 @@
   "connect.changes.changed": "Položka se během obnovování změnila. Zkuste to znovu.",
   "connect.changes.gone": "Tuto kopii už neuchováváme.",
   "connect.changes.quota": "Ve vašem účtu není pro tuto položku místo. Jednu smažte a zkuste to znovu.",
+  "connect.changes.unsent": "Změna položky {name} z tohoto zařízení se ještě nedostala na server. Zkuste to za chvíli znovu.",
   "connect.changes.restoreError": "Kopii se nepodařilo obnovit. Zkuste to znovu.",
   "askAi.proposal.title": "Změny od asistenta",
   "askAi.proposal.noLayout": "Rozvržení, pro které jsou tyto změny, v tomto zařízení ještě není. Počkej, až skončí synchronizace, a pak návrh zkontroluj znovu.",

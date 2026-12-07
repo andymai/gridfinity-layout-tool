@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "Het item is tijdens het terugzetten gewijzigd. Probeer het opnieuw.",
   "connect.changes.gone": "We bewaren deze kopie niet meer.",
   "connect.changes.quota": "Je account heeft geen ruimte voor dit item. Verwijder er een en probeer het opnieuw.",
+  "connect.changes.unsent": "Een wijziging in {name} op dit apparaat heeft de server nog niet bereikt. Probeer het zo opnieuw.",
   "connect.changes.restoreError": "We konden de kopie niet terugzetten. Probeer het opnieuw.",
   "askAi.proposal.title": "Wijzigingen van een assistent",
   "askAi.proposal.noLayout": "De layout waarvoor deze wijzigingen zijn, staat nog niet op dit apparaat. Wacht tot de synchronisatie klaar is en bekijk het voorstel dan opnieuw.",

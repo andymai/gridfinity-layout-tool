@@ -45,7 +45,7 @@ vi.mock('./apiFetch', async () => {
 });
 
 import * as engine from './engine';
-import { __resetForTests as resetPulls } from './poller';
+import { __resetForTests as resetPulls, pullNow } from './poller';
 import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
 
@@ -1020,6 +1020,19 @@ describe('pullServerChanges', () => {
 
     expect(manifestCalls()).toHaveLength(1);
     expect(useSyncStatusStore.getState().state).toBe('idle');
+  });
+
+  it('pulls again after a pull that was in flight', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 304 }));
+    engine.start(adapters);
+    await flush();
+    fetchMock.mockClear();
+
+    const earlier = pullNow(adapters);
+    await engine.pullServerChanges();
+    await earlier;
+
+    expect(manifestCalls()).toHaveLength(2);
   });
 
   it('does nothing while the engine is off', async () => {

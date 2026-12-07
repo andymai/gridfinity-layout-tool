@@ -63,6 +63,15 @@ export async function pullNow(adapters: SyncAdapters): Promise<PullResult> {
 }
 
 /**
+ * A pull that starts after this call, for a caller that knows of a newer write
+ * on the server. A pull in flight can hold a manifest from before that write.
+ */
+export async function pullFresh(adapters: SyncAdapters): Promise<PullResult> {
+  await pullState.inFlight?.catch(() => undefined);
+  return pullNow(adapters);
+}
+
+/**
  * End this account's pulls: the next pull starts over, and one in flight makes
  * no further local write. Settles once every write in progress has landed.
  */

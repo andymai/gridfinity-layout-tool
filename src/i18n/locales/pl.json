@@ -6589,6 +6589,7 @@
   "connect.changes.changed": "Element zmienił się podczas przywracania. Spróbuj ponownie.",
   "connect.changes.gone": "Nie przechowujemy już tej kopii.",
   "connect.changes.quota": "Na Twoim koncie nie ma miejsca na ten element. Usuń jeden i spróbuj ponownie.",
+  "connect.changes.unsent": "Zmiana elementu {name} na tym urządzeniu nie dotarła jeszcze do serwera. Spróbuj ponownie za chwilę.",
   "connect.changes.restoreError": "Nie udało się przywrócić kopii. Spróbuj ponownie.",
   "askAi.proposal.title": "Zmiany od asystenta",
   "askAi.proposal.noLayout": "Układu, którego dotyczą te zmiany, nie ma jeszcze na tym urządzeniu. Poczekaj na koniec synchronizacji, a potem sprawdź propozycję ponownie.",

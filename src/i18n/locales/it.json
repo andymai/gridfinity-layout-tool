@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "L'elemento è cambiato durante il ripristino. Riprova.",
   "connect.changes.gone": "Non conserviamo più questa copia.",
   "connect.changes.quota": "Il tuo account non ha spazio per questo elemento. Eliminane uno e riprova.",
+  "connect.changes.unsent": "Una modifica a {name} su questo dispositivo non ha ancora raggiunto il server. Riprova tra un momento.",
   "connect.changes.restoreError": "Non siamo riusciti a ripristinare la copia. Riprova.",
   "askAi.proposal.title": "Modifiche di un assistente",
   "askAi.proposal.noLayout": "Il layout a cui si riferiscono queste modifiche non è ancora su questo dispositivo. Attendi la fine della sincronizzazione, poi controlla di nuovo la proposta.",

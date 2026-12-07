@@ -22,6 +22,7 @@ const REFUSAL_KEYS: Record<RestoreRefusal, string> = {
   changed: 'connect.changes.changed',
   gone: 'connect.changes.gone',
   quota: 'connect.changes.quota',
+  unsent: 'connect.changes.unsent',
   failed: 'connect.changes.restoreError',
 };
 
@@ -52,7 +53,7 @@ export function AssistantChanges() {
 
   const restore = async (version: KeptVersion) => {
     setRestoring(version.id);
-    const result = await restoreVersion(version.id);
+    const result = await restoreVersion(version);
     if (isOk(result)) {
       addToast({ message: t('connect.changes.restored', { name: version.name }), type: 'success' });
     } else {

@@ -9,7 +9,7 @@ import {
   rescheduleWithoutAttempt as outboxRescheduleWithoutAttempt,
   type OutboxEntry,
 } from './outbox';
-import { pullNow } from './poller';
+import { pullFresh } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
@@ -131,13 +131,13 @@ export async function flushNow(): Promise<void> {
 }
 
 /**
- * Read the server's changes now, for a caller that knows of a write there.
- * Does nothing while the engine is off, and never rejects.
+ * Read the server's changes in a pull that starts now, for a caller that knows
+ * of a write there. Does nothing while the engine is off, and never rejects.
  */
 export async function pullServerChanges(): Promise<void> {
   if (state === null) return;
   try {
-    await pullNow(state.adapters);
+    await pullFresh(state.adapters);
   } catch (error: unknown) {
     reportUncaught('pull', error);
   }

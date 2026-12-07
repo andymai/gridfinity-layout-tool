@@ -4,19 +4,21 @@ import { readVersions, restoreVersion } from './versionsApi';
 
 const sync = vi.hoisted(() => ({
   calls: [] as string[],
+  waiting: [] as { kind: string; id: string }[],
   flushNow: vi.fn(async () => undefined),
   pullServerChanges: vi.fn(async () => undefined),
 }));
 
 vi.mock('@/core/sync/engine', () => ({
   flushNow: sync.flushNow,
+  getPendingEntries: () => Promise.resolve(sync.waiting),
   pullServerChanges: sync.pullServerChanges,
 }));
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const VERSION = {
   id: ID,
-  kind: 'layout',
+  kind: 'layout' as const,
   itemId: 'aaaaaaaa-2222-3333-4444-555555555555',
   name: 'Bench drawer',
   cause: 'change',
@@ -37,6 +39,7 @@ function answerWith(status: number, body?: unknown): void {
 beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   sync.calls.length = 0;
+  sync.waiting = [];
   sync.flushNow.mockImplementation(async () => {
     sync.calls.push('flush');
   });
@@ -93,7 +96,7 @@ describe('readVersions', () => {
 describe('restoreVersion', () => {
   it('sends the changes that wait on this device first, then restores, then reads the result', async () => {
     answerWith(200, { kind: 'layout', itemId: VERSION.itemId, name: VERSION.name });
-    expectOk(await restoreVersion(ID));
+    expectOk(await restoreVersion(VERSION));
     expect(sync.calls).toEqual(['flush', 'fetch', 'pull']);
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe('/api/oauth/versions');
@@ -102,10 +105,33 @@ describe('restoreVersion', () => {
     expect(init?.body).toBe(JSON.stringify({ id: ID }));
   });
 
+  it('restores nothing while a change to the item waits on this device', async () => {
+    sync.waiting = [{ kind: 'layouts', id: VERSION.itemId }];
+    expect(expectErr(await restoreVersion(VERSION))).toBe('unsent');
+    expect(sync.calls).toEqual(['flush']);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('restores while a change to another item waits', async () => {
+    sync.waiting = [
+      { kind: 'layouts', id: 'bbbbbbbb-2222-3333-4444-555555555555' },
+      { kind: 'designs', id: VERSION.itemId },
+      { kind: 'baseplates', id: VERSION.itemId },
+    ];
+    answerWith(200, { kind: 'layout', itemId: VERSION.itemId, name: VERSION.name });
+    expectOk(await restoreVersion(VERSION));
+  });
+
+  it('looks for a waiting change of a bin design under its own kind', async () => {
+    sync.waiting = [{ kind: 'designs', id: 'design_1_abc123' }];
+    const design = { id: ID, kind: 'design' as const, itemId: 'design_1_abc123' };
+    expect(expectErr(await restoreVersion(design))).toBe('unsent');
+  });
+
   it('does not wait for the read of the result', async () => {
     sync.pullServerChanges.mockImplementation(() => new Promise(() => undefined));
     answerWith(200, { kind: 'layout', itemId: VERSION.itemId, name: VERSION.name });
-    expectOk(await restoreVersion(ID));
+    expectOk(await restoreVersion(VERSION));
   });
 
   it.each([
@@ -120,12 +146,12 @@ describe('restoreVersion', () => {
     ['a server that is not available', 503, { reason: 'unavailable' }, 'failed'],
   ] as const)('names %s', async (_name, status, body, refusal) => {
     answerWith(status, body);
-    expect(expectErr(await restoreVersion(ID))).toBe(refusal);
+    expect(expectErr(await restoreVersion(VERSION))).toBe(refusal);
     expect(sync.pullServerChanges).not.toHaveBeenCalled();
   });
 
   it('fails when the network fails', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    expect(expectErr(await restoreVersion(ID))).toBe('failed');
+    expect(expectErr(await restoreVersion(VERSION))).toBe('failed');
   });
 });

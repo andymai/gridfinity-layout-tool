@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "Objektet ändrades under återställningen. Försök igen.",
   "connect.changes.gone": "Vi sparar inte längre den här kopian.",
   "connect.changes.quota": "Ditt konto har inte plats för det här objektet. Ta bort ett och försök igen.",
+  "connect.changes.unsent": "En ändring av {name} på den här enheten har inte nått servern än. Försök igen om en stund.",
   "connect.changes.restoreError": "Vi kunde inte återställa kopian. Försök igen.",
   "askAi.proposal.title": "Ändringar från en assistent",
   "askAi.proposal.noLayout": "Layouten som de här ändringarna gäller finns inte på den här enheten än. Vänta tills synkroniseringen är klar och granska sedan förslaget igen.",

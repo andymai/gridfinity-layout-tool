@@ -6243,6 +6243,7 @@
   "connect.changes.changed": "El elemento cambió durante la restauración. Inténtalo de nuevo.",
   "connect.changes.gone": "Ya no guardamos esta copia.",
   "connect.changes.quota": "Tu cuenta no tiene espacio para este elemento. Elimina uno e inténtalo de nuevo.",
+  "connect.changes.unsent": "Un cambio en {name} hecho en este dispositivo aún no ha llegado al servidor. Inténtalo de nuevo en un momento.",
   "connect.changes.restoreError": "No pudimos restaurar la copia. Inténtalo de nuevo.",
   "askAi.proposal.title": "Cambios de un asistente",
   "askAi.proposal.noLayout": "El diseño al que corresponden estos cambios todavía no está en este dispositivo. Espera a que termine la sincronización y revisa la propuesta de nuevo.",

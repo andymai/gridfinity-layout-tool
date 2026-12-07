@@ -2,7 +2,7 @@ import type { AppVersion } from '@/agent/contract/edits';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { apiFetch } from '@/core/sync/apiFetch';
-import { flushNow, pullServerChanges } from '@/core/sync/engine';
+import { flushNow, getPendingEntries, pullServerChanges } from '@/core/sync/engine';
 
 export interface KeptVersion extends AppVersion {
   /** The maker restored in the app, and no assistant wrote. */
@@ -13,7 +13,16 @@ export interface KeptVersions {
   readonly keptDays: number;
 }
 
-export type RestoreRefusal = 'same' | 'settings' | 'changed' | 'gone' | 'quota' | 'failed';
+export type RestoreRefusal =
+  | 'same'
+  | 'settings'
+  | 'changed'
+  | 'gone'
+  | 'quota'
+  | 'unsent'
+  | 'failed';
+
+const SYNC_KIND = { layout: 'layouts', design: 'designs' } as const;
 
 export async function readVersions(): Promise<Result<KeptVersions, 'failed'>> {
   try {
@@ -36,11 +45,21 @@ export async function readVersions(): Promise<Result<KeptVersions, 'failed'>> {
   }
 }
 
-export async function restoreVersion(id: string): Promise<Result<null, RestoreRefusal>> {
+export async function restoreVersion(
+  version: Pick<AppVersion, 'id' | 'kind' | 'itemId'>
+): Promise<Result<null, RestoreRefusal>> {
+  const { id } = version;
   try {
     // The server keeps a copy of the item as it has it. A change that waits on this
     // device goes there first, so the copy holds it and the restore is the later write.
     await flushNow();
+    // A push that failed stays in the outbox. A restore over it loses that change
+    // for good: the kept copy does not hold it, and the pull puts the restored item over it.
+    const waiting = await getPendingEntries();
+    const kind = SYNC_KIND[version.kind];
+    if (waiting.some((entry) => entry.kind === kind && entry.id === version.itemId)) {
+      return err('unsent');
+    }
     const res = await apiFetch('/api/oauth/versions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
