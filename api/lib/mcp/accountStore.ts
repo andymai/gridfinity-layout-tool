@@ -22,7 +22,7 @@ import { userProfileKey } from '../redisKeys.js';
 import { recordSyncCommit } from '../serverEvents.js';
 import { getEntry, getIndex, upsertEntry, upsertEntryIf } from '../userIndex.js';
 import type { IndexEntry, SyncItemKind } from '../userIndex.js';
-import { redisVersions } from './versionStore.js';
+import { ITEM_WORD, redisVersions } from './versionStore.js';
 import type { KeptVersion, VersionStore } from './versionStore.js';
 
 export type SaveRefusal =
@@ -32,7 +32,7 @@ export type SaveRefusal =
   | 'quota'
   | 'gone'
   | 'changed'
-  /** The caller's own rules refused the change. The message is the caller's. */
+  /** The caller's edit or a rule of the app refused the change. The message gives the reason. */
   | 'refused';
 
 export interface Saved {
@@ -105,47 +105,14 @@ export interface AccountStore {
   restoreVersion(userId: string, versionId: string, by: string): Promise<RestoreResult>;
 }
 
-const refused = (reason: SaveRefusal, message: string): SaveResult => err({ reason, message });
-
-async function add<T extends SyncEnvelope>(
-  resource: SyncResourceConfig<T>,
-  schemaVersion: number,
-  what: string,
-  userId: string,
-  payload: unknown
-): Promise<SaveResult> {
-  const redis = getRedis();
-  if (redis === null) return refused('unavailable', 'The account is not available at this time.');
-  const rate = await checkRateLimit(userId, 'sync.write');
-  if (!rate.allowed) {
-    return refused('rate', `Too many saves. Try again in ${rate.retryAfterSeconds} seconds.`);
-  }
-  if ((await redis.exists(userProfileKey(userId))) === 0) return err(noAccount);
-  const id = randomUUID();
-  const modifiedAt = Date.now();
-  const built = resource.buildPut(payload, modifiedAt, id, { schemaVersion });
-  if (!built.ok) return refused('invalid', built.error);
-  // A mesh file belongs to the account that uploaded it, and no tool here uploads one.
-  if ((built.meshHashes?.length ?? 0) > 0) {
-    return refused('invalid', `A ${what} with an imported model cannot be saved here.`);
-  }
-  const quota = await checkQuota(redis, userId, resource.kind, {
-    op: 'put',
-    sizeBytes: built.sizeBytes,
-  });
-  if (!quota.ok) {
-    return refused(
-      'quota',
-      `The account is full (${quota.error.reason}): ${quota.error.current} of ${quota.error.limit}. The maker must delete a ${what} first.`
-    );
-  }
-  await putJson(`users/${userId}/${resource.kind}/${id}.json`, built.envelope);
-  await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
-  recordSyncCommit(resource.kind, 'put');
-  return ok({ id, modifiedAt });
-}
-
 type RedisClient = NonNullable<ReturnType<typeof getRedis>>;
+
+const unavailable: SaveError = {
+  reason: 'unavailable',
+  message: 'The account is not available at this time.',
+};
+
+const noAccount: SaveError = { reason: 'unavailable', message: 'The account is not there.' };
 
 const moved = (what: string): SaveError => ({
   reason: 'changed',
@@ -156,8 +123,6 @@ const settling = (what: string): SaveError => ({
   reason: 'changed',
   message: `The store still serves the ${what} from before its last change. Wait one minute, then call the tool again.`,
 });
-
-const noAccount: SaveError = { reason: 'unavailable', message: 'The account is not there.' };
 
 // A write puts the blob first and the index entry some milliseconds later. A blob
 // that is ahead of its entry for longer than this has no writer left.
@@ -173,6 +138,74 @@ const rateLimited = async (userId: string): Promise<SaveError | null> => {
       };
 };
 
+const deleteFirst = (word: string): string => ` The maker must delete a ${word} first.`;
+
+async function refusePut(
+  redis: RedisClient,
+  userId: string,
+  kind: SyncItemKind,
+  built: { readonly sizeBytes: number; readonly meshHashes?: readonly string[] },
+  word: string,
+  replacingId?: string,
+  whenFull = ''
+): Promise<SaveError | null> {
+  if ((await unheldMeshes(redis, userId, built.meshHashes ?? [])).length > 0) {
+    return {
+      reason: 'invalid',
+      message: `The ${word} names an imported model that the account does not hold.`,
+    };
+  }
+  const quota = await checkQuota(redis, userId, kind, {
+    op: 'put',
+    sizeBytes: built.sizeBytes,
+    ...(replacingId === undefined ? {} : { replacingId }),
+  });
+  if (quota.ok) return null;
+  return {
+    reason: 'quota',
+    message: `The account is full (${quota.error.reason}): ${quota.error.current} of ${quota.error.limit}.${whenFull}`,
+  };
+}
+
+async function add<T extends SyncEnvelope>(
+  resource: SyncResourceConfig<T>,
+  schemaVersion: number,
+  what: string,
+  userId: string,
+  payload: unknown
+): Promise<SaveResult> {
+  const redis = getRedis();
+  if (redis === null) return err(unavailable);
+  const limited = await rateLimited(userId);
+  if (limited !== null) return err(limited);
+  if ((await redis.exists(userProfileKey(userId))) === 0) return err(noAccount);
+  const id = randomUUID();
+  const modifiedAt = Date.now();
+  const built = resource.buildPut(payload, modifiedAt, id, { schemaVersion });
+  if (!built.ok) return err({ reason: 'invalid', message: built.error });
+  // A mesh file belongs to the account that uploaded it, and no tool here uploads one.
+  if ((built.meshHashes?.length ?? 0) > 0) {
+    return err({
+      reason: 'invalid',
+      message: `A ${what} with an imported model cannot be saved here.`,
+    });
+  }
+  const refusal = await refusePut(
+    redis,
+    userId,
+    resource.kind,
+    built,
+    what,
+    undefined,
+    deleteFirst(what)
+  );
+  if (refusal !== null) return err(refusal);
+  await putJson(`users/${userId}/${resource.kind}/${id}.json`, built.envelope);
+  await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
+  recordSyncCommit(resource.kind, 'put');
+  return ok({ id, modifiedAt });
+}
+
 interface StoredRead<T> {
   readonly redis: RedisClient;
   readonly path: string;
@@ -182,28 +215,23 @@ interface StoredRead<T> {
 }
 
 /** The stored item with the tag of its blob, for a write that happens only over that blob. */
-async function readStored<T extends SyncEnvelope>(
+async function readForWrite<T extends SyncEnvelope>(
   resource: SyncResourceConfig<T>,
   what: 'layout' | 'design',
   userId: string,
   id: string
 ): Promise<Result<StoredRead<T>, SaveError>> {
   const redis = getRedis();
-  if (redis === null) {
-    return err({ reason: 'unavailable', message: 'The account is not available at this time.' });
-  }
+  if (redis === null) return err(unavailable);
   const limited = await rateLimited(userId);
   if (limited !== null) return err(limited);
-  const gone = err({
-    reason: 'gone' as const,
-    message: `The account has no ${what} with this id.`,
-  });
-  if (!resource.isValidId(id)) return gone;
+  const gone: SaveError = { reason: 'gone', message: `The account has no ${what} with this id.` };
+  if (!resource.isValidId(id)) return err(gone);
   const path = `users/${userId}/${resource.kind}/${id}.json`;
   const entry = await getEntry(redis, userId, resource.kind, id);
-  if (entry === null || entry.deletedAt !== undefined) return gone;
+  if (entry === null || entry.deletedAt !== undefined) return err(gone);
   const read = await getJsonVersion<T>(path);
-  if (read === null) return gone;
+  if (read === null) return err(gone);
   if (read === 'stale') return err(settling(what));
   if (read.value.modifiedAt === entry.modifiedAt) {
     return ok({ redis, path, entry, stored: read.value, etag: read.etag });
@@ -228,7 +256,7 @@ async function remove<T extends SyncEnvelope>(
   by: string,
   nameIn: (stored: T) => string
 ): Promise<ReplaceResult<{ name: string }>> {
-  const read = await readStored(resource, what, userId, id);
+  const read = await readForWrite(resource, what, userId, id);
   if (!read.ok) return read;
   const { redis, path, entry, stored, etag } = read.value;
   // The app refuses to delete its last layout, and has no screen for a library with none.
@@ -236,7 +264,7 @@ async function remove<T extends SyncEnvelope>(
   if (Object.values(index).filter((one) => one.deletedAt === undefined).length <= 1) {
     return err({
       reason: 'refused',
-      message: `This is the only ${WORD[what]} in the account, and the app keeps one at least.`,
+      message: `This is the only ${ITEM_WORD[what]} in the account, and the app keeps one at least.`,
     });
   }
   const name = nameIn(stored);
@@ -307,24 +335,17 @@ async function revive<T extends SyncEnvelope>(
     typeof schemaVersion === 'number' ? { schemaVersion } : {}
   );
   if (!built.ok) return err({ reason: 'invalid', message: built.error });
-  if ((await unheldMeshes(redis, userId, built.meshHashes ?? [])).length > 0) {
-    return err({
-      reason: 'invalid',
-      message: `The ${WORD[what]} names an imported model that the account does not hold.`,
-    });
-  }
-  const quota = await checkQuota(redis, userId, resource.kind, {
-    op: 'put',
-    sizeBytes: built.sizeBytes,
-    // A live entry with no blob counts for the account already.
-    replacingId: id,
-  });
-  if (!quota.ok) {
-    return err({
-      reason: 'quota',
-      message: `The account is full (${quota.error.reason}): ${quota.error.current} of ${quota.error.limit}. The maker must delete a ${WORD[what]} first.`,
-    });
-  }
+  // A live entry with no blob counts for the account already.
+  const refusal = await refusePut(
+    redis,
+    userId,
+    resource.kind,
+    built,
+    ITEM_WORD[what],
+    id,
+    deleteFirst(ITEM_WORD[what])
+  );
+  if (refusal !== null) return err(refusal);
   const path = `users/${userId}/${resource.kind}/${id}.json`;
   // A blob in the place of a deleted item is the write of a device that brings it back.
   const there = await getJsonVersion<T>(path);
@@ -371,35 +392,21 @@ async function replace<T extends SyncEnvelope, R>(
   edit: (stored: T) => Result<Edited<R>, string>,
   cause: KeptVersion['cause'] = 'change'
 ): Promise<ReplaceResult<R>> {
-  const refuse = (reason: SaveRefusal, message: string): ReplaceResult<R> =>
-    err({ reason, message });
-  const read = await readStored(resource, what, userId, id);
+  const read = await readForWrite(resource, what, userId, id);
   if (!read.ok) return read;
   const { redis, path, entry, stored, etag } = read.value;
 
   const edited = edit(stored);
-  if (!edited.ok) return refuse('refused', edited.error);
+  if (!edited.ok) return err({ reason: 'refused', message: edited.error });
   const { payload, name, report, schemaVersion = stored.schemaVersion } = edited.value;
   // modifiedAt comes from a device clock, which can run ahead of this one.
   const modifiedAt = Math.max(Date.now(), entry.modifiedAt + 1);
   // An older schema version says that a missing field is unknown, not cleared.
   // The write keeps it, so no device clears a field that an older app never sent.
   const built = resource.buildPut(payload, modifiedAt, id, { schemaVersion });
-  if (!built.ok) return refuse('invalid', built.error);
-  if ((await unheldMeshes(redis, userId, built.meshHashes ?? [])).length > 0) {
-    return refuse('invalid', `The ${what} names an imported model that the account does not hold.`);
-  }
-  const quota = await checkQuota(redis, userId, resource.kind, {
-    op: 'put',
-    sizeBytes: built.sizeBytes,
-    replacingId: id,
-  });
-  if (!quota.ok) {
-    return refuse(
-      'quota',
-      `The account is full (${quota.error.reason}): ${quota.error.current} of ${quota.error.limit}.`
-    );
-  }
+  if (!built.ok) return err({ reason: 'invalid', message: built.error });
+  const refusal = await refusePut(redis, userId, resource.kind, built, what, id);
+  if (refusal !== null) return err(refusal);
   const kept = await versions.keep(userId, { kind: what, itemId: id, name, cause, by }, stored);
   if (!kept.ok) return kept;
   // The write happens only while the blob is the one that was read, so it
@@ -421,8 +428,6 @@ async function replace<T extends SyncEnvelope, R>(
   recordSyncCommit(resource.kind, 'put');
   return ok({ id, modifiedAt, versionId: kept.value.id, report });
 }
-
-const WORD = { layout: 'layout', design: 'bin design' } as const;
 
 function sameBut(a: unknown, b: unknown, skip: readonly string[]): boolean {
   const rest = (value: unknown): unknown =>
@@ -451,9 +456,7 @@ async function restore(
   by: string
 ): Promise<RestoreResult> {
   const copy = await versions.read(userId, versionId);
-  if (copy === 'unavailable') {
-    return err({ reason: 'unavailable', message: 'The account is not available at this time.' });
-  }
+  if (copy === 'unavailable') return err(unavailable);
   if (copy === null) {
     return err({
       reason: 'gone',
@@ -461,23 +464,25 @@ async function restore(
     });
   }
   const { version } = copy;
-  const word = WORD[version.kind];
-  const kept = copy.envelope as Record<string, unknown> | null;
-  const keptPayload = typeof kept === 'object' && kept !== null ? kept[version.kind] : undefined;
-  if (kept === null || keptPayload === undefined) {
+  const word = ITEM_WORD[version.kind];
+  const envelope =
+    typeof copy.envelope === 'object' && copy.envelope !== null
+      ? (copy.envelope as Record<string, unknown>)
+      : null;
+  const keptPayload = envelope?.[version.kind];
+  if (envelope === null || keptPayload === undefined) {
     return err({ reason: 'invalid', message: 'The server cannot read this version.' });
   }
+  const { schemaVersion } = envelope;
   const redis = getRedis();
-  if (redis === null) {
-    return err({ reason: 'unavailable', message: 'The account is not available at this time.' });
-  }
+  if (redis === null) return err(unavailable);
+  const bringBack = (entry: IndexEntry | null): Promise<RestoreResult> =>
+    version.kind === 'layout'
+      ? revive(layouts, versions, redis, userId, version, keptPayload, schemaVersion, entry)
+      : revive(designs, versions, redis, userId, version, keptPayload, schemaVersion, entry);
   const kind = version.kind === 'layout' ? layouts.kind : designs.kind;
   const entry = await getEntry(redis, userId, kind, version.itemId);
-  if (entry === null || entry.deletedAt !== undefined) {
-    return version.kind === 'layout'
-      ? revive(layouts, versions, redis, userId, version, keptPayload, kept.schemaVersion, entry)
-      : revive(designs, versions, redis, userId, version, keptPayload, kept.schemaVersion, entry);
-  }
+  if (entry === null || entry.deletedAt !== undefined) return bringBack(entry);
   const form = (payload: unknown): unknown =>
     version.kind === 'design' ? designAsStored(payload, version.itemId) : payload;
   const keptNow = form(keptPayload);
@@ -498,7 +503,7 @@ async function restore(
       name: nameOf(stored),
       // A device reads a missing field of an older schema version as unknown, not cleared.
       // The kept item has the fields of its own version, so the write says that version.
-      ...(typeof kept.schemaVersion === 'number' ? { schemaVersion: kept.schemaVersion } : {}),
+      ...(typeof schemaVersion === 'number' ? { schemaVersion } : {}),
       report: { kind: version.kind, name: nameOf(keptPayload), from: version },
     });
   };
@@ -527,10 +532,7 @@ async function restore(
   if (restored.ok || restored.error.reason !== 'gone') return restored;
   // The entry was live and the item is not there: a device deleted it in the time
   // between, or its blob is gone under a live entry. The restore is the later write.
-  const latest = await getEntry(redis, userId, kind, version.itemId);
-  return version.kind === 'layout'
-    ? revive(layouts, versions, redis, userId, version, keptPayload, kept.schemaVersion, latest)
-    : revive(designs, versions, redis, userId, version, keptPayload, kept.schemaVersion, latest);
+  return bringBack(await getEntry(redis, userId, kind, version.itemId));
 }
 
 export function accountStore(versions: VersionStore): AccountStore {

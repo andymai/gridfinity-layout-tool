@@ -52,7 +52,6 @@ export interface TokenSet {
 }
 
 export type OAuthErrorCode = 'invalid_grant' | 'invalid_scope' | 'invalid_target';
-// `api/` cannot import from `src/`, so this is not the app's `Result` type.
 export type TokenResult =
   | { readonly ok: true; readonly tokens: TokenSet }
   | { readonly ok: false; readonly error: OAuthErrorCode };
@@ -171,7 +170,6 @@ function parse(raw: string | null): unknown {
 
 const VERIFIER = /^[A-Za-z0-9\-._~]{43,128}$/;
 
-/** True when `verifier` is the secret behind the S256 `challenge`. */
 export function verifyPkce(verifier: string, challenge: string): boolean {
   if (!VERIFIER.test(verifier)) return false;
   const given = Buffer.from(createHash('sha256').update(verifier).digest('base64url'));
@@ -179,7 +177,6 @@ export function verifyPkce(verifier: string, challenge: string): boolean {
   return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
 
-/** A code for the client to exchange. It works one time, for 60 seconds. */
 export async function createAuthorizationCode(
   redis: Redis,
   request: AuthorizationRequest
@@ -356,7 +353,6 @@ export async function refreshTokens(redis: Redis, refresh: TokenRefresh): Promis
   return { ok: true, tokens };
 }
 
-/** The account and the scopes behind an access token for `resource`, or null. */
 export async function readAccessToken(
   redis: Redis,
   accessToken: string,

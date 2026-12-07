@@ -12,12 +12,11 @@ type Handler = (...args: unknown[]) => unknown;
  * store, and the door then logs nothing.
  */
 export function guardTools(server: McpServer): void {
-  const register = server.registerTool.bind(server) as (
-    name: string,
-    config: unknown,
-    handler: Handler
-  ) => unknown;
-  const guarded = (name: string, config: unknown, handler: Handler): unknown =>
+  const tools = server as unknown as {
+    registerTool(name: string, config: unknown, handler: Handler): unknown;
+  };
+  const register = tools.registerTool.bind(server);
+  tools.registerTool = (name, config, handler) =>
     register(name, config, async (...args: unknown[]) => {
       try {
         return await handler(...args);
@@ -29,5 +28,4 @@ export function guardTools(server: McpServer): void {
         return { content: [{ type: 'text', text: TOOL_FAILED }], isError: true };
       }
     });
-  server.registerTool = guarded as McpServer['registerTool'];
 }

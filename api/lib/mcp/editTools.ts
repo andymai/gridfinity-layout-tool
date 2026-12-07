@@ -24,8 +24,8 @@ import { sanitizeString } from '../sanitize.js';
 import { MAX_NAME_LENGTH } from '../shared.js';
 import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
 import type { McpAccount } from './accountSource.js';
-import type { AccountStore, Edited } from './accountStore.js';
-import { VERSION_LIMITS } from './versionStore.js';
+import type { AccountStore, Edited, SaveError } from './accountStore.js';
+import { ITEM_WORD, VERSION_LIMITS } from './versionStore.js';
 
 export const ACCOUNT_EDIT_TOOL_NAMES = [
   'apply_changes',
@@ -46,12 +46,17 @@ const EDIT = {
 
 const WORDS: RefusalWords = { nothing: 'Nothing changed.', tool: 'apply_changes' };
 
-const WORD = { layout: 'layout', design: 'bin design' } as const;
 const NAME_MAX = { layout: SHARE_CONSTRAINTS.NAME_MAX_LENGTH, design: MAX_NAME_LENGTH } as const;
 const SYNC = 'It shows in the app after the next sync.';
 
 const text = (value: string) => ({ type: 'text' as const, text: value });
 const failed = (message: string) => ({ content: [text(message)], isError: true as const });
+
+function unchanged({ reason, message }: SaveError) {
+  return failed(
+    reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
+  );
+}
 
 // The cut of a long name can end on a space, which the sync store then trims at the write.
 function cleanName(name: string, max: number): string {
@@ -130,7 +135,7 @@ export function registerEditTools(
     },
     async (input) => {
       const { kind, id } = input;
-      const word = WORD[kind];
+      const word = ITEM_WORD[kind];
       const name = cleanName(input.name, NAME_MAX[kind]);
       if (name === '') return failed('Give a name with one visible character or more.');
       const renamed = (item: unknown): Result<Edited<string>, string> => {
@@ -148,12 +153,7 @@ export function registerEditTools(
           : await store.replaceDesign(account.userId, id, account.client, (stored) =>
               renamed(asDesign(stored.design))
             );
-      if (!isOk(replaced)) {
-        const { reason, message } = replaced.error;
-        return failed(
-          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
-        );
-      }
+      if (!isOk(replaced)) return unchanged(replaced.error);
       const { versionId, report } = replaced.value;
       return {
         content: [
@@ -214,12 +214,7 @@ export function registerEditTools(
           return ok({ payload: { ...wrapper, tags }, name, report: { name, before, tags } });
         }
       );
-      if (!isOk(replaced)) {
-        const { reason, message } = replaced.error;
-        return failed(
-          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
-        );
-      }
+      if (!isOk(replaced)) return unchanged(replaced.error);
       const { id, versionId, report } = replaced.value;
       const quoted = (tags: readonly string[]): string =>
         tags.length === 0 ? 'no tag' : tags.map((tag) => JSON.stringify(tag)).join(', ');
@@ -308,14 +303,9 @@ export function registerEditTools(
     },
     async (input) => {
       const restored = await store.restoreVersion(account.userId, input.versionId, account.client);
-      if (!isOk(restored)) {
-        const { reason, message } = restored.error;
-        return failed(
-          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
-        );
-      }
+      if (!isOk(restored)) return unchanged(restored.error);
       const { id, versionId, report } = restored.value;
-      const word = WORD[report.kind];
+      const word = ITEM_WORD[report.kind];
       const from = `version ${report.from.id}, which is the ${word} from before ${versionMoment(report.from.createdAt)}`;
       return {
         content: [

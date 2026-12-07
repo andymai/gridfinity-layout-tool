@@ -38,8 +38,8 @@ const down = (what: string) => ({
   content: [{ type: 'text' as const, text: `The saved ${what} are not available at this time.` }],
   isError: true as const,
 });
-const unavailable = down('layouts');
-const noDesigns = down('designs');
+const layoutsUnavailable = down('layouts');
+const designsUnavailable = down('designs');
 
 export function registerAccountTools(
   server: McpServer,
@@ -59,7 +59,7 @@ export function registerAccountTools(
     },
     async () => {
       const read = await source.layouts(account.userId, LISTED_LAYOUTS_MAX);
-      if (read === null) return unavailable;
+      if (read === null) return layoutsUnavailable;
       const output = listStoredLayouts(read.total, read.stored);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -77,7 +77,7 @@ export function registerAccountTools(
     },
     async ({ layoutId }) => {
       const read = await source.layout(account.userId, layoutId);
-      if (read === 'unavailable') return unavailable;
+      if (read === 'unavailable') return layoutsUnavailable;
       const output = readStoredLayout(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -95,7 +95,7 @@ export function registerAccountTools(
     },
     async ({ layoutId }) => {
       const read = await source.layout(account.userId, layoutId);
-      if (read === 'unavailable') return unavailable;
+      if (read === 'unavailable') return layoutsUnavailable;
       const output = readStoredBaseplate(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -112,7 +112,7 @@ export function registerAccountTools(
     },
     async () => {
       const read = await source.designs(account.userId, LISTED_DESIGNS_MAX);
-      if (read === null) return noDesigns;
+      if (read === null) return designsUnavailable;
       const output = listStoredDesigns(read.total, read.stored);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
@@ -130,7 +130,7 @@ export function registerAccountTools(
     },
     async ({ designId }) => {
       const read = await source.design(account.userId, designId);
-      if (read === 'unavailable') return noDesigns;
+      if (read === 'unavailable') return designsUnavailable;
       const output = readStoredDesign(read);
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };
     }
