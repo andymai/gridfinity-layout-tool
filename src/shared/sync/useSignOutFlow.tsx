@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { folderAdapter } from '@/core/sync/adapters/folderAdapter';
+import { settingsAdapter } from '@/core/sync/adapters/settingsAdapter';
 // Deep imports, not the feature barrels. This module is statically reachable from
 // the entry (App → Sidebar → UserDock), so pulling either barrel drags its whole
 // feature onto first paint — the baseplate barrel re-exports BaseplatePage and the
@@ -25,6 +26,7 @@ const ADAPTERS = {
   folders: folderAdapter,
   cutoutItems: cutoutItemAdapter,
   cutoutFolders: cutoutFolderAdapter,
+  settings: settingsAdapter,
 };
 
 interface SignOutFlow {

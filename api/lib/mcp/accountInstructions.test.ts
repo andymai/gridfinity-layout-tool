@@ -48,10 +48,10 @@ describe('accountInstructions', () => {
     expect(accountInstructions(SCOPES)).not.toContain(propose);
   });
 
-  it('tells each grant that the settings of the app stay on the device', () => {
+  it('tells each grant that no tool reads the settings of the app', () => {
     for (const grant of GRANTS) {
       expect(accountInstructions(grant)).toContain(
-        "They stay on the maker's device, so no tool reads or changes them."
+        "No tool reads or changes the app's settings and defaults"
       );
     }
   });

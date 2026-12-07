@@ -4,6 +4,13 @@ import type { Result, StorageError } from '@/core/result';
 import type { UserSettings } from './settings.types';
 import { DEFAULT_SETTINGS } from './settings.types';
 import { loadSettings, saveSettings } from './settings.normalize';
+import {
+  sameSyncedSettings,
+  setSyncedSettingsModifiedAt,
+  touchSyncedSettings,
+  withSyncedSettings,
+  type IncomingSyncedSettings,
+} from './syncedSettings';
 
 // Re-export types and constants for existing consumers
 export type {
@@ -72,74 +79,84 @@ interface SettingsState {
 
   /** Save categories as defaults for new layouts. Returns Result indicating persistence success. */
   saveCategoriesAsDefaults: (categories: Category[]) => Result<void, StorageError>;
+
+  /**
+   * Lay another device's synced settings over these and take its timestamp,
+   * without counting as a local edit (which would push them straight back).
+   */
+  applySyncedSettings: (
+    incoming: IncomingSyncedSettings,
+    modifiedAt: number
+  ) => Result<void, StorageError>;
 }
 
 /**
  * Settings store — user preferences persisted to localStorage (`gridfinity-settings-v1`).
  * Includes theme, locale, print settings, grid display options, and feature toggles.
  */
-export const useSettingsStore = create<SettingsState>()((set, get) => ({
-  settings: loadSettings(),
-
-  updateSetting: (key, value) => {
-    const newSettings = { ...get().settings, [key]: value };
+export const useSettingsStore = create<SettingsState>()((set, get) => {
+  /** Every local write goes through here, so an edit to a synced setting is stamped. */
+  const commit = (newSettings: UserSettings): Result<void, StorageError> => {
+    const changedSynced = !sameSyncedSettings(get().settings, newSettings);
     set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    const saved = saveSettings(newSettings);
+    if (changedSynced) touchSyncedSettings();
+    return saved;
+  };
 
-  updateSettings: (updates) => {
-    const newSettings = { ...get().settings, ...updates };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+  return {
+    settings: loadSettings(),
 
-  resetSettings: () => {
+    updateSetting: (key, value) => commit({ ...get().settings, [key]: value }),
+
+    updateSettings: (updates) => commit({ ...get().settings, ...updates }),
+
     // Deep clone so live state never aliases DEFAULT_SETTINGS' nested
     // arrays/objects (consistent with resetSettingKeys' per-key cloning).
-    const newSettings = structuredClone(DEFAULT_SETTINGS);
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    resetSettings: () => commit(structuredClone(DEFAULT_SETTINGS)),
 
-  resetSettingKeys: (keys) => {
-    const newSettings = { ...get().settings };
-    for (const key of keys) {
-      restoreDefault(newSettings, key);
-    }
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    resetSettingKeys: (keys) => {
+      const newSettings = { ...get().settings };
+      for (const key of keys) {
+        restoreDefault(newSettings, key);
+      }
+      return commit(newSettings);
+    },
 
-  saveCurrentAsDefaults: (
-    drawer,
-    printBedSize,
-    gridUnitMm,
-    heightUnitMm,
-    layerHeight,
-    printBedDepth
-  ) => {
-    const newSettings = {
-      ...get().settings,
-      defaultDrawerWidth: drawer.width,
-      defaultDrawerDepth: drawer.depth,
-      defaultDrawerHeight: drawer.height,
-      defaultLayerHeight: layerHeight,
-      defaultPrintBedSize: printBedSize,
-      defaultPrintBedDepth: printBedDepth,
-      defaultGridUnitMm: gridUnitMm,
-      defaultHeightUnitMm: heightUnitMm,
-    };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    saveCurrentAsDefaults: (
+      drawer,
+      printBedSize,
+      gridUnitMm,
+      heightUnitMm,
+      layerHeight,
+      printBedDepth
+    ) => {
+      return commit({
+        ...get().settings,
+        defaultDrawerWidth: drawer.width,
+        defaultDrawerDepth: drawer.depth,
+        defaultDrawerHeight: drawer.height,
+        defaultLayerHeight: layerHeight,
+        defaultPrintBedSize: printBedSize,
+        defaultPrintBedDepth: printBedDepth,
+        defaultGridUnitMm: gridUnitMm,
+        defaultHeightUnitMm: heightUnitMm,
+      });
+    },
 
-  saveCategoriesAsDefaults: (categories) => {
-    // Deep copy categories to avoid reference issues
-    const newSettings = {
-      ...get().settings,
-      defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
-    };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
-}));
+    saveCategoriesAsDefaults: (categories) => {
+      // Deep copy categories to avoid reference issues
+      return commit({
+        ...get().settings,
+        defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
+      });
+    },
+
+    applySyncedSettings: (incoming, modifiedAt) => {
+      const newSettings = withSyncedSettings(get().settings, incoming);
+      set({ settings: newSettings });
+      setSyncedSettingsModifiedAt(modifiedAt);
+      return saveSettings(newSettings);
+    },
+  };
+});

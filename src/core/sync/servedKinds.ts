@@ -6,7 +6,7 @@ import type { SyncKind } from './adapters/types';
  * reads that as the switch: nothing of a kind the last manifest left out is
  * pulled, claimed or pushed.
  */
-export const GATED_KINDS: readonly SyncKind[] = ['cutoutItems', 'cutoutFolders'];
+export const GATED_KINDS: readonly SyncKind[] = ['cutoutItems', 'cutoutFolders', 'settings'];
 
 const served = new Set<SyncKind>();
 

@@ -27,6 +27,7 @@ const adapters: SyncAdapters = {
   folders: noopAdapter,
   cutoutItems: noopAdapter,
   cutoutFolders: noopAdapter,
+  settings: noopAdapter,
 };
 
 function setVisibility(state: 'hidden' | 'visible'): void {

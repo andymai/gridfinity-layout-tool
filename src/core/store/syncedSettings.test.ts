@@ -1,0 +1,126 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { useSettingsStore } from './settings';
+import { DEFAULT_SETTINGS } from './settings.types';
+import {
+  __resetSyncedSettingsForTests,
+  onSyncedSettingsTouched,
+  parseSyncedSettings,
+  pickSyncedSettings,
+  syncedSettingsModifiedAt,
+  withSyncedSettings,
+} from './syncedSettings';
+
+const STAMP_KEY = 'gflt-synced-settings-modified-at';
+
+beforeEach(() => {
+  localStorage.clear();
+  __resetSyncedSettingsForTests();
+  useSettingsStore.setState({ settings: structuredClone(DEFAULT_SETTINGS) });
+});
+
+describe('the synced-settings stamp', () => {
+  it('moves on an edit to a synced setting, and tells sync', () => {
+    const touched = vi.fn();
+    onSyncedSettingsTouched(touched);
+
+    useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+
+    const stamp = syncedSettingsModifiedAt();
+    expect(stamp).toBeGreaterThan(0);
+    expect(touched).toHaveBeenCalledWith(stamp);
+    expect(localStorage.getItem(STAMP_KEY)).toBe(String(stamp));
+  });
+
+  it('stays put on an edit to a device setting, or one that changes nothing', () => {
+    const touched = vi.fn();
+    onSyncedSettingsTouched(touched);
+
+    useSettingsStore.getState().updateSetting('theme', 'light');
+    useSettingsStore.getState().updateSetting('splitMode', 'equal');
+    useSettingsStore
+      .getState()
+      .updateSetting('printSettings', { ...DEFAULT_SETTINGS.printSettings });
+
+    expect(touched).not.toHaveBeenCalled();
+    expect(syncedSettingsModifiedAt()).toBe(0);
+  });
+
+  it('moves when saving layout defaults changes the bed', () => {
+    useSettingsStore
+      .getState()
+      .saveCurrentAsDefaults({ width: 10, depth: 8, height: 12 }, 300, 42, 7, 3);
+    expect(syncedSettingsModifiedAt()).toBeGreaterThan(0);
+  });
+
+  it('runs forward even when the clock runs back', () => {
+    localStorage.setItem(STAMP_KEY, String(Date.now() + 60_000));
+    __resetSyncedSettingsForTests();
+    const before = syncedSettingsModifiedAt();
+
+    useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+
+    expect(syncedSettingsModifiedAt()).toBe(before + 1);
+  });
+
+  it("takes another device's copy and its time without telling sync", () => {
+    const touched = vi.fn();
+    onSyncedSettingsTouched(touched);
+
+    useSettingsStore.getState().applySyncedSettings({ splitMode: 'gridLines' }, 5000);
+
+    expect(useSettingsStore.getState().settings.splitMode).toBe('gridLines');
+    expect(syncedSettingsModifiedAt()).toBe(5000);
+    expect(touched).not.toHaveBeenCalled();
+  });
+});
+
+describe('pickSyncedSettings', () => {
+  it('reads a square bed as a null depth, and clamps what the server would refuse', () => {
+    const picked = pickSyncedSettings({
+      ...DEFAULT_SETTINGS,
+      defaultPrintBedSize: 5000,
+      printSettings: { ...DEFAULT_SETTINGS.printSettings, nozzleSizeMm: 0.1 },
+    });
+    expect(picked.defaultPrintBedDepth).toBeNull();
+    expect(picked.defaultPrintBedSize).toBe(3000);
+    expect(picked.printSettings.nozzleSizeMm).toBe(0.2);
+  });
+
+  it('carries none of the device settings', () => {
+    expect(Object.keys(pickSyncedSettings(DEFAULT_SETTINGS)).sort()).toEqual([
+      'defaultPrintBedDepth',
+      'defaultPrintBedSize',
+      'printSettings',
+      'splitMode',
+    ]);
+  });
+});
+
+describe('a remote copy', () => {
+  it('keeps the fields that check out and drops the rest', () => {
+    expect(
+      parseSyncedSettings({
+        splitMode: 'halves',
+        defaultPrintBedSize: 220,
+        defaultPrintBedDepth: 9999,
+        printSettings: { nozzleSizeMm: 0.6, infillPercent: 'lots' },
+        theme: 'light',
+      })
+    ).toEqual({ defaultPrintBedSize: 220, printSettings: { nozzleSizeMm: 0.6 } });
+    expect(parseSyncedSettings('print')).toBeNull();
+  });
+
+  it('leaves this device its own value for a field the copy lacks', () => {
+    const here = {
+      ...DEFAULT_SETTINGS,
+      defaultPrintBedDepth: 200,
+      printSettings: { ...DEFAULT_SETTINGS.printSettings, infillPercent: 30 },
+    };
+    const next = withSyncedSettings(here, { printSettings: { nozzleSizeMm: 0.6 } });
+    expect(next.printSettings).toEqual({ ...here.printSettings, nozzleSizeMm: 0.6 });
+    expect(next.defaultPrintBedDepth).toBe(200);
+    expect(withSyncedSettings(here, { defaultPrintBedDepth: null }).defaultPrintBedDepth).toBe(
+      undefined
+    );
+  });
+});

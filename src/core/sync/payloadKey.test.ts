@@ -31,6 +31,7 @@ import {
 } from '../../../api/sync/folders/[id].js';
 import { PAYLOAD_KEY as API_CUTOUT_ITEMS_PAYLOAD_KEY } from '../../../api/sync/cutoutItems/[id].js';
 import { PAYLOAD_KEY as API_CUTOUT_FOLDERS_PAYLOAD_KEY } from '../../../api/sync/cutoutFolders/[id].js';
+import { PAYLOAD_KEY as API_SETTINGS_PAYLOAD_KEY } from '../../../api/sync/settings/[id].js';
 import { FOLDER_KINDS } from '@/core/types';
 import { MESH_MISSING_STATUS } from '../../../api/lib/shared.js';
 
@@ -42,6 +43,7 @@ const ALL_SYNC_KINDS: readonly SyncKind[] = [
   'folders',
   'cutoutItems',
   'cutoutFolders',
+  'settings',
 ];
 
 const API_PAYLOAD_KEY: Record<SyncKind, string> = {
@@ -52,6 +54,7 @@ const API_PAYLOAD_KEY: Record<SyncKind, string> = {
   folders: API_FOLDERS_PAYLOAD_KEY,
   cutoutItems: API_CUTOUT_ITEMS_PAYLOAD_KEY,
   cutoutFolders: API_CUTOUT_FOLDERS_PAYLOAD_KEY,
+  settings: API_SETTINGS_PAYLOAD_KEY,
 };
 
 describe('PAYLOAD_KEY', () => {

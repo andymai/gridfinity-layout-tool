@@ -103,7 +103,7 @@ function makeReq(opts: { ifModifiedSince?: string; served?: string } = {}): Verc
 }
 
 async function seedEntry(
-  kind: 'layouts' | 'designs' | 'cutoutItems',
+  kind: 'layouts' | 'designs' | 'cutoutItems' | 'settings',
   id: string,
   modifiedAt: number
 ): Promise<void> {
@@ -152,6 +152,36 @@ describe('GET /api/sync/manifest', () => {
       cutoutItems: { clib_1: { modifiedAt: 3000 } },
       cutoutFolders: {},
     });
+    vi.unstubAllEnvs();
+  });
+
+  it('lists the settings only while their sync is switched on', async () => {
+    await seedEntry('settings', 'print', 4000);
+    const { default: handler } = await import('./manifest');
+
+    const off = makeRes();
+    await handler(makeReq(), off as unknown as VercelResponse);
+    expect(off._body).not.toHaveProperty('settings');
+
+    vi.stubEnv('SETTINGS_SYNC_ENABLED', 'true');
+    const on = makeRes();
+    await handler(makeReq(), on as unknown as VercelResponse);
+    expect(on._body).toMatchObject({ settings: { print: { modifiedAt: 4000 } } });
+    expect(on._body).not.toHaveProperty('cutoutItems');
+
+    const since = String((on._body as { indexUpdatedAt: number }).indexUpdatedAt);
+    const stale = makeRes();
+    await handler(
+      makeReq({ ifModifiedSince: since, served: '' }),
+      stale as unknown as VercelResponse
+    );
+    expect(stale._status).toBe(200);
+    const current = makeRes();
+    await handler(
+      makeReq({ ifModifiedSince: since, served: 'settings' }),
+      current as unknown as VercelResponse
+    );
+    expect(current._status).toBe(304);
     vi.unstubAllEnvs();
   });
 

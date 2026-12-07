@@ -64,7 +64,8 @@ export type SyncResourceKind =
   | 'designVersions'
   | 'folders'
   | 'cutoutItems'
-  | 'cutoutFolders';
+  | 'cutoutFolders'
+  | 'settings';
 
 export interface SyncEnvelope {
   modifiedAt: number;

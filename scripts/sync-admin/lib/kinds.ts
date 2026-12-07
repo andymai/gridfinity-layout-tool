@@ -13,6 +13,7 @@ import * as designVersions from '../../../api/sync/designVersions/[id].js';
 import * as folders from '../../../api/sync/folders/[id].js';
 import * as cutoutItems from '../../../api/sync/cutoutItems/[id].js';
 import * as cutoutFolders from '../../../api/sync/cutoutFolders/[id].js';
+import * as settings from '../../../api/sync/settings/[id].js';
 import type { Kind } from './types.js';
 
 export interface KindSpec {
@@ -44,6 +45,7 @@ export const KIND_SPECS: Readonly<Record<Kind, KindSpec>> = {
   folders: spec(folders),
   cutoutItems: spec(cutoutItems),
   cutoutFolders: spec(cutoutFolders),
+  settings: spec(settings),
 };
 
 export const ALL_KINDS = Object.keys(KIND_SPECS) as readonly Kind[];

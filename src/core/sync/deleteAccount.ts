@@ -2,7 +2,8 @@ import { deleteAccount as apiDeleteAccount } from './session/sessionApi';
 import { stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { clearLastSignedInUserId } from './claim';
-import type { SyncAdapters, SyncKind } from './adapters/types';
+import { countLocalItems } from './localItems';
+import type { SyncAdapters } from './adapters/types';
 
 export type DeleteAccountConfirmResult = 'confirm' | 'cancel';
 export type DeleteAccountConfirmPrompt = (input: {
@@ -55,13 +56,4 @@ export async function runDeleteAccount(ctx: DeleteAccountContext): Promise<Delet
   clearLastSignedInUserId();
   ctx.onAnonymous();
   return { status: 'deleted' };
-}
-
-async function countLocalItems(adapters: SyncAdapters): Promise<number> {
-  // Every kind, as the sign-out flow counts: a kind missed here under-reports
-  // what stays on the device.
-  const lists = await Promise.all(
-    (Object.keys(adapters) as SyncKind[]).map((kind) => adapters[kind].list())
-  );
-  return lists.reduce((total, items) => total + items.length, 0);
 }

@@ -102,6 +102,10 @@ const FIXTURES: Record<Kind, { id: string; payload: unknown; body?: Record<strin
     id: 'cfold_00000000-0000-4000-8000-000000000002',
     payload: { name: 'Tools', parentId: null, createdAt: ISO },
   },
+  settings: {
+    id: 'print',
+    payload: { splitMode: 'gridLines', defaultPrintBedSize: 256, defaultPrintBedDepth: null },
+  },
 };
 
 function stored(kind: Kind) {
@@ -152,6 +156,7 @@ describe('KIND_SPECS', () => {
         'designs',
         'folders',
         'layouts',
+        'settings',
       ].sort()
     );
     expect(isKind('cutoutItems')).toBe(true);

@@ -25,6 +25,8 @@ const QUOTA: Record<SyncItemKind, { maxCount: number; maxBytes: number }> = {
   // Meshes are refs to the mesh store, so an item is small; 25 MB is the bytes ceiling.
   cutoutItems: { maxCount: 1000, maxBytes: 25 * 1024 * 1024 },
   cutoutFolders: { maxCount: 200, maxBytes: 256 * 1024 },
+  // One item per group in SETTINGS_IDS.
+  settings: { maxCount: 10, maxBytes: 64 * 1024 },
 };
 
 export type QuotaErrorReason = 'count' | 'bytes';

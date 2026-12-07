@@ -2,6 +2,7 @@ import { PAYLOAD_KEY } from './payloadKey';
 import { apiFetch } from './apiFetch';
 import { enqueue as outboxEnqueue, clearAll as outboxClearAll } from './outbox';
 import { isKindServed, noteServedKinds } from './servedKinds';
+import { isCountedKind } from './localItems';
 import { useSyncStatusStore } from './status';
 import type { SyncAdapter, SyncAdapters, SyncKind, SyncableItem } from './adapters/types';
 
@@ -53,6 +54,7 @@ interface ItemFetchResponse {
     folder?: unknown;
     cutoutItem?: unknown;
     cutoutFolder?: unknown;
+    settings?: unknown;
     modifiedAt: number;
     schemaVersion: number;
   };
@@ -176,7 +178,9 @@ async function executeInner(ctx: ClaimContext, guard: ClaimGuard): Promise<Claim
   const local = {} as Record<SyncKind, SyncableItem[]>;
   for (const kind of kinds) local[kind] = await ctx.adapters[kind].list();
 
-  const localCount = kinds.reduce((total, kind) => total + local[kind].length, 0);
+  const localCount = kinds
+    .filter(isCountedKind)
+    .reduce((total, kind) => total + local[kind].length, 0);
   const lastUserId = readLastSignedInUserId();
   const accountMismatch = lastUserId !== null && lastUserId !== ctx.userId && localCount > 0;
   if (accountMismatch) {

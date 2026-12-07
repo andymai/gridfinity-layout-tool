@@ -120,6 +120,7 @@ beforeEach(async () => {
     folders: baseplatesAdapter as unknown as FolderAdapter,
     cutoutItems: cutoutItemsAdapter as unknown as SyncAdapters['cutoutItems'],
     cutoutFolders: makeMockAdapter() as unknown as SyncAdapters['cutoutFolders'],
+    settings: makeMockAdapter() as unknown as SyncAdapters['settings'],
   };
   // Default: every fetch resolves with 200 + empty body.
   fetchMock.mockResolvedValue(new Response(null, { status: 200 }));

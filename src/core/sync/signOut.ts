@@ -3,6 +3,7 @@ import { flushNow, getPendingEntries, stop as stopEngine } from './engine';
 import { clearAll as clearOutbox } from './outbox';
 import { holdPulls, resetPullState } from './poller';
 import { cancelClaims, clearLastSignedInUserId } from './claim';
+import { countLocalItems } from './localItems';
 import type { SyncAdapters, SyncKind } from './adapters/types';
 
 const FLUSH_TIMEOUT_MS = 5_000;
@@ -87,15 +88,6 @@ async function flushOutboxBestEffort(): Promise<void> {
   } catch {
     /* swallow — see comment above */
   }
-}
-
-async function countLocalItems(adapters: SyncAdapters): Promise<number> {
-  // Iterated rather than destructured per kind: a new SyncKind that is missed
-  // here under-reports what "wipe local" is about to destroy.
-  const lists = await Promise.all(
-    (Object.keys(adapters) as SyncKind[]).map((kind) => adapters[kind].list())
-  );
-  return lists.reduce((total, items) => total + items.length, 0);
 }
 
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
