@@ -149,7 +149,7 @@ export function syncedSettingsModifiedAt(): number {
 
 /** The stamp last saved by any tab; 0 if none. */
 export function savedSyncedSettingsModifiedAt(): number {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(STAMP_KEY);
   } catch {
