@@ -6,6 +6,7 @@ import { err, ok } from '../agent/index.js';
 import type { StoredLayout } from '../agent/index.js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
 import type { AccountStore, SaveError } from './accountStore.js';
+import type { KeptVersion } from './versionStore.js';
 import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
 import { createMcpServer } from './server.js';
 
@@ -60,16 +61,55 @@ interface Written {
   layout: { name?: string; folderId?: string; bins: unknown[] };
 }
 
-function fakes(options: { stored?: StoredLayout; refusal?: SaveError } = {}): {
+const KEPT: KeptVersion = {
+  id: VERSION_ID,
+  kind: 'layout',
+  itemId: STORED.id,
+  name: 'Bench drawer',
+  cause: 'change',
+  by: 'Desk Helper',
+  createdAt: Date.UTC(2026, 11, 6, 14, 3),
+  bytes: 300,
+};
+const OTHER: KeptVersion = {
+  ...KEPT,
+  id: '99999999-2222-3333-4444-555555555555',
+  itemId: 'cccccccccccc',
+  name: 'Wall rack',
+  cause: 'restore',
+  createdAt: Date.UTC(2026, 11, 5, 9, 30),
+};
+const AFTER_ID = '77777777-2222-3333-4444-555555555555';
+
+function fakes(
+  options: { stored?: StoredLayout; refusal?: SaveError; kept?: KeptVersion[] | null } = {}
+): {
   store: AccountStore;
   written: Written[];
+  restores: [string, string, string][];
 } {
   const written: Written[] = [];
+  const restores: [string, string, string][] = [];
   const never = (): Promise<never> => Promise.reject(new Error('an edit saves no new item'));
   const stored = options.stored ?? STORED;
   return {
     written,
+    restores,
     store: {
+      keptVersions: () =>
+        Promise.resolve(options.kept === undefined ? [KEPT, OTHER] : options.kept),
+      restoreVersion: (userId, versionId, by) => {
+        restores.push([userId, versionId, by]);
+        if (options.refusal) return Promise.resolve(err(options.refusal));
+        return Promise.resolve(
+          ok({
+            id: KEPT.itemId,
+            modifiedAt: 7,
+            versionId: AFTER_ID,
+            report: { kind: 'layout' as const, name: 'Bench drawer', from: KEPT },
+          })
+        );
+      },
       addLayout: never,
       addDesign: never,
       replaceLayout: (userId, id, by, edit) => {
@@ -119,8 +159,15 @@ describe('the edit tools', () => {
     expect(await tools(['library:read', 'library:write'])).toEqual([]);
     expect(await tools([])).toEqual([]);
     const there = await tools(['library:edit']);
-    expect(there.map((tool) => tool.name)).toEqual(['apply_changes']);
-    expect(there[0].annotations).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(there.map((tool) => tool.name)).toEqual([
+      'apply_changes',
+      'list_versions',
+      'restore_version',
+    ]);
+    const hints = Object.fromEntries(there.map((tool) => [tool.name, tool.annotations]));
+    expect(hints.apply_changes).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(hints.restore_version).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(hints.list_versions).toMatchObject({ readOnlyHint: true, destructiveHint: false });
   });
 
   it('refuses the call of a grant without library:edit', async () => {
@@ -261,6 +308,103 @@ describe('apply_changes', () => {
     expect(textOf(result)).toBe(
       'The layout did not change. A device changed the layout during this call. Call the tool again.'
     );
+    expect(result.structuredContent).toBeUndefined();
+  });
+});
+
+describe('list_versions', () => {
+  it('lists each kept version with its layout, its moment and its assistant', async () => {
+    const client = await connect(['library:edit']);
+    const result = await client.callTool({ name: 'list_versions', arguments: {} });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result).split('\n').slice(1)).toEqual([
+      `- ${VERSION_ID}: layout "Bench drawer" (id aaaaaaaaaaaa), as it was before "Desk Helper" changed it on 2026-12-06 14:03 UTC.`,
+      `- ${OTHER.id}: layout "Wall rack" (id cccccccccccc), as it was before "Desk Helper" restored an older version over it on 2026-12-05 09:30 UTC.`,
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      versions: [{ versionId: VERSION_ID }, { versionId: OTHER.id }],
+      keptMax: 50,
+      keptDays: 30,
+    });
+  });
+
+  it('lists the versions of one layout only for targetId', async () => {
+    const client = await connect(['library:edit']);
+    const result = await client.callTool({
+      name: 'list_versions',
+      arguments: { targetId: 'cccccccccccc' },
+    });
+    expect((result.structuredContent as { versions: { versionId: string }[] }).versions).toEqual([
+      expect.objectContaining({ versionId: OTHER.id }),
+    ]);
+    expect(textOf(result).split('\n')[0]).toContain('1 kept version (');
+
+    const none = await client.callTool({ name: 'list_versions', arguments: { targetId: 'other' } });
+    expect(none.isError).toBeFalsy();
+    expect(textOf(none)).toBe('The account keeps no version of an item with this id.');
+    expect(none.structuredContent).toMatchObject({ versions: [] });
+  });
+
+  it('says that the account has no version, and that the account is not available', async () => {
+    const none = await connect(['library:edit'], fakes({ kept: [] }));
+    expect(textOf(await none.callTool({ name: 'list_versions', arguments: {} }))).toBe(
+      'The account has no kept version.'
+    );
+    const down = await connect(['library:edit'], fakes({ kept: null }));
+    const result = await down.callTool({ name: 'list_versions', arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe('The account is not available at this time.');
+  });
+});
+
+describe('restore_version', () => {
+  it('restores as the assistant of the grant, and names both versions', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool({
+      name: 'restore_version',
+      arguments: { versionId: VERSION_ID },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(made.restores).toEqual([['u1', VERSION_ID, 'Desk Helper']]);
+    expect(textOf(result)).toBe(
+      `Restored layout "Bench drawer" to version ${VERSION_ID}, which is the layout from before 2026-12-06 14:03 UTC. It shows in the app after the next sync. The server keeps the layout from before the restore as version ${AFTER_ID}.`
+    );
+    expect(result.structuredContent).toEqual({
+      kind: 'layout',
+      targetId: STORED.id,
+      name: 'Bench drawer',
+      versionId: AFTER_ID,
+    });
+  });
+
+  it.each([
+    [
+      { reason: 'refused' as const, message: 'The layout is as this version has it already.' },
+      'The layout is as this version has it already. Nothing changed.',
+    ],
+    [
+      {
+        reason: 'gone' as const,
+        message: 'The account keeps no version with this id. list_versions gives the ids.',
+      },
+      'The layout did not change. The account keeps no version with this id. list_versions gives the ids.',
+    ],
+    [
+      {
+        reason: 'changed' as const,
+        message: 'A device changed the layout during this call. Call the tool again.',
+      },
+      'The layout did not change. A device changed the layout during this call. Call the tool again.',
+    ],
+  ])('says why the layout did not change (%#)', async (refusal, words) => {
+    const client = await connect(['library:edit'], fakes({ refusal }));
+    const result = await client.callTool({
+      name: 'restore_version',
+      arguments: { versionId: VERSION_ID },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(words);
     expect(result.structuredContent).toBeUndefined();
   });
 });

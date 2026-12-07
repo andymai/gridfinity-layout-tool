@@ -90,7 +90,7 @@ import {
 } from '../agent/index.js';
 import type { StoredLayout } from '../agent/index.js';
 import { accountStore, syncStore } from './accountStore.js';
-import type { KeptVersion, VersionDraft, VersionStore } from './versionStore.js';
+import type { KeptCopy, KeptVersion, VersionDraft, VersionStore } from './versionStore.js';
 
 const planned = planForSave(
   {
@@ -243,7 +243,10 @@ describe('replaceLayout', () => {
   const next = { ...planned, name: 'Bench drawer, sorted' };
   const edit = () => ok({ payload: next, name: 'Bench drawer', report: 'the report' });
 
-  function versions(fails = false): {
+  function versions(
+    fails = false,
+    copy: KeptCopy | null | 'unavailable' = null
+  ): {
     store: VersionStore;
     kept: [string, VersionDraft, unknown][];
     dropped: [string, string][];
@@ -285,7 +288,7 @@ describe('replaceLayout', () => {
           return Promise.resolve();
         },
         list: () => Promise.resolve([]),
-        read: () => Promise.resolve(null),
+        read: () => Promise.resolve(copy),
       },
     };
   }
@@ -492,5 +495,115 @@ describe('replaceLayout', () => {
     expect(replaced.ok).toBe(true);
     expect(mocks.blobs).toHaveLength(1);
     expect(mocks.entries).toEqual([]);
+  });
+
+  describe('restoreVersion', () => {
+    const FROM = 'ffffffff-2222-3333-4444-555555555555';
+    const older = { ...planned, name: 'Bench drawer, before' };
+    const copy = (over: Partial<KeptVersion> = {}, envelope?: unknown): KeptCopy => ({
+      version: {
+        id: FROM,
+        kind: 'layout',
+        itemId: ID,
+        name: 'Bench drawer, before',
+        cause: 'change',
+        by: 'Desk Helper',
+        createdAt: 4000,
+        bytes: 1,
+        ...over,
+      },
+      envelope: envelope ?? { layout: older, modifiedAt: 4000, schemaVersion: 2 },
+    });
+    const restore = (made: ReturnType<typeof versions>) =>
+      accountStore(made.store).restoreVersion('u1', FROM, 'Other Helper');
+
+    it('writes the layout of the version, with its schema version, over the blob that it read', async () => {
+      const made = versions(false, copy());
+      const restored = await restore(made);
+      if (!restored.ok) throw new Error(restored.error.message);
+
+      expect(mocks.blobs).toHaveLength(1);
+      const { path, value, options } = mocks.blobs[0];
+      expect(path).toBe(`users/u1/layouts/${ID}.json`);
+      expect(options).toEqual({ ifMatch: '"e1"' });
+      expect(value).toMatchObject({ layout: { name: 'Bench drawer, before' }, schemaVersion: 2 });
+      expect((value as { modifiedAt: number }).modifiedAt).toBeGreaterThan(5000);
+      expect(restored.value).toMatchObject({
+        id: ID,
+        versionId: VERSION_ID,
+        report: { kind: 'layout', name: 'Bench drawer, before', from: { id: FROM } },
+      });
+    });
+
+    it('keeps the layout from before the restore as a version, under its own name', async () => {
+      const made = versions(false, copy());
+      await restore(made);
+      expect(made.kept).toEqual([
+        [
+          'u1',
+          {
+            kind: 'layout',
+            itemId: ID,
+            name: 'Bench drawer',
+            cause: 'restore',
+            by: 'Other Helper',
+          },
+          mocks.stored,
+        ],
+      ]);
+      expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+    });
+
+    it('writes nothing when the layout is as the version has it', async () => {
+      const made = versions(
+        false,
+        copy({}, { layout: planned, modifiedAt: 4000, schemaVersion: 3 })
+      );
+      expect(await restore(made)).toEqual({
+        ok: false,
+        error: { reason: 'refused', message: 'The layout is as this version has it already.' },
+      });
+      expect(made.kept).toEqual([]);
+      expect(mocks.blobs).toEqual([]);
+    });
+
+    it.each([
+      [null, 'gone', 'The account keeps no version with this id. list_versions gives the ids.'],
+      ['unavailable' as const, 'unavailable', 'The account is not available at this time.'],
+      [copy({ kind: 'design' }), 'invalid', 'This tool restores a version of a layout only.'],
+      [
+        copy({}, { design: { name: 'Screw bin' }, modifiedAt: 4000, schemaVersion: 2 }),
+        'invalid',
+        'This tool restores a version of a layout only.',
+      ],
+    ])('refuses a version that it cannot restore (%#)', async (read, reason, message) => {
+      const made = versions(false, read);
+      expect(await restore(made)).toEqual({ ok: false, error: { reason, message } });
+      expect(made.kept).toEqual([]);
+      expect(mocks.blobs).toEqual([]);
+    });
+
+    it('says that the maker deleted the layout of the version', async () => {
+      mocks.index = [{ modifiedAt: 6000, sizeBytes: 0, deletedAt: 6000 }];
+      const made = versions(false, copy());
+      const restored = await restore(made);
+      expect(restored).toMatchObject({ ok: false, error: { reason: 'gone' } });
+      if (!restored.ok) expect(restored.error.message).toContain('the maker deleted it');
+      expect(mocks.blobs).toEqual([]);
+    });
+
+    it('refuses a layout of a version that the sync store refuses now', async () => {
+      const made = versions(false, copy({}, { layout: { name: 'No drawer' }, modifiedAt: 4000 }));
+      expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+      expect(made.kept).toEqual([]);
+      expect(mocks.blobs).toEqual([]);
+    });
+
+    it('drops its copy when a device wrote during the restore', async () => {
+      mocks.raced = true;
+      const made = versions(false, copy());
+      expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'changed' } });
+      expect(made.dropped).toEqual([['u1', VERSION_ID]]);
+    });
   });
 });
