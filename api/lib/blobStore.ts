@@ -1,4 +1,4 @@
-import { put, head, del, BlobNotFoundError } from '@vercel/blob';
+import { put, head, del, BlobNotFoundError, BlobPreconditionFailedError } from '@vercel/blob';
 import type { PutBlobResult, HeadBlobResult } from '@vercel/blob';
 
 /**
@@ -61,6 +61,54 @@ export async function getJson<T>(path: string): Promise<T | null> {
     throw new Error(`blobStore.getJson failed: ${response.status} ${response.statusText}`);
   }
   return (await response.json()) as T;
+}
+
+/** A JSON blob with the tag of the blob that the body came from. */
+export interface JsonVersion<T> {
+  readonly value: T;
+  readonly etag: string;
+}
+
+/**
+ * {@link getJson}, for a write with {@link putJsonIfMatch}. `'stale'` when the
+ * body is not the body of the current blob: the CDN serves an older body for
+ * up to a minute after an overwrite, and `head` is current.
+ */
+export async function getJsonVersion<T>(path: string): Promise<JsonVersion<T> | 'stale' | null> {
+  let info: HeadBlobResult;
+  try {
+    info = await head(path);
+  } catch (error) {
+    if (error instanceof BlobNotFoundError) return null;
+    throw error;
+  }
+  const response = await fetch(info.url);
+  if (response.status === 404) return null;
+  if (!response.ok) {
+    throw new Error(`blobStore.getJsonVersion failed: ${response.status} ${response.statusText}`);
+  }
+  // The CDN marks the tag of a body that it compressed as weak, with the blob's own tag inside.
+  const tag = response.headers.get('etag');
+  const bodyEtag = tag?.startsWith('W/') ? tag.slice(2) : tag;
+  if (bodyEtag !== info.etag) return 'stale';
+  return { value: (await response.json()) as T, etag: info.etag };
+}
+
+/** Overwrites the blob only while it is the one that `etag` names. False when it is not. */
+export async function putJsonIfMatch(path: string, value: unknown, etag: string): Promise<boolean> {
+  try {
+    await put(path, JSON.stringify(value), {
+      access: 'public',
+      contentType: 'application/json',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      ifMatch: etag,
+    });
+    return true;
+  } catch (error) {
+    if (error instanceof BlobPreconditionFailedError) return false;
+    throw error;
+  }
 }
 
 /**

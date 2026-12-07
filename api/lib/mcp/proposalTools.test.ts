@@ -109,7 +109,12 @@ function fakes(options: { full?: boolean; down?: boolean } = {}): {
 
 async function connect(scopes: string[], made = fakes()): Promise<Client> {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
-  registerProposalTools(server, { userId: 'u1', scopes }, made.source, made.proposals);
+  registerProposalTools(
+    server,
+    { userId: 'u1', scopes, client: 'Desk Helper' },
+    made.source,
+    made.proposals
+  );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'test', version: '1' });

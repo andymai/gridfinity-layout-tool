@@ -13,6 +13,7 @@ export {
   proposalsData,
   proposedChangesData,
   storedProposal,
+  appliedChangesData,
   BASEPLATE_CHANGES_DECLINED,
   BASEPLATE_CHANGES_UNAVAILABLE,
   CHANGES_DECLINED,
@@ -121,6 +122,7 @@ export {
 } from './_generated/server.js';
 export type {
   StoredProposal,
+  RefusalWords,
   AskCommand,
   CheckCommand,
   CheckFinding,

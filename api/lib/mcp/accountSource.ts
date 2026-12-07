@@ -8,11 +8,16 @@ import { getEntry, getIndex } from '../userIndex.js';
 export interface McpAccount {
   readonly userId: string;
   readonly scopes: readonly string[];
+  /** The name of the assistant, as the maker saw it at consent. */
+  readonly client: string;
 }
 
 export function accountOf(authInfo: AuthInfo | undefined): McpAccount | null {
   const userId = authInfo?.extra?.userId;
-  return authInfo && typeof userId === 'string' ? { userId, scopes: authInfo.scopes } : null;
+  const client = authInfo?.extra?.clientName;
+  return authInfo && typeof userId === 'string'
+    ? { userId, scopes: authInfo.scopes, client: typeof client === 'string' ? client : '' }
+    : null;
 }
 
 type Listed<T> = Promise<{ total: number; stored: T[] } | null>;

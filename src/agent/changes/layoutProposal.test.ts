@@ -66,6 +66,34 @@ describe('prepareLayoutProposal', () => {
     expect(prepared.value.changeSet.ops).toHaveLength(1);
   });
 
+  it('gives the layout after the changes, with each bin that was there', () => {
+    const prepared = prepareLayoutProposal(stored, input([addBin(2)]));
+    if (!isOk(prepared)) throw new Error(prepared.error);
+    expect(prepared.value.after.bins).toEqual([
+      expect.objectContaining({ id: 'b1', label: 'Screws', x: 0 }),
+      expect.objectContaining({ label: 'Nuts', x: 2, layerId: 'layer-1' }),
+    ]);
+    expect(prepared.value.after).not.toHaveProperty('folderId');
+  });
+
+  it('keeps the folder of the stored layout on the layout after the changes', () => {
+    const inFolder = { ...stored, layout: { ...LAYOUT, folderId: 'folder-1' } };
+    const prepared = prepareLayoutProposal(inFolder, input([addBin(2)]));
+    if (!isOk(prepared)) throw new Error(prepared.error);
+    expect(prepared.value.after).toMatchObject({ folderId: 'folder-1' });
+  });
+
+  it('words a refusal for the tool that called', () => {
+    const prepared = prepareLayoutProposal(stored, input([addBin(0)]), {
+      nothing: 'Nothing changed.',
+      tool: 'apply_changes',
+    });
+    if (isOk(prepared)) throw new Error('the app places no bin on a bin');
+    expect(prepared.error).toContain('Nothing changed. Read the layout');
+    expect(prepared.error).toContain('call apply_changes again');
+    expect(prepared.error).not.toContain('propose_changes');
+  });
+
   it('adds a layer at the app default height, with no device setting at hand', () => {
     const prepared = prepareLayoutProposal(stored, input([{ op: 'addLayer', ref: 'top' }]));
     expect(isOk(prepared)).toBe(true);

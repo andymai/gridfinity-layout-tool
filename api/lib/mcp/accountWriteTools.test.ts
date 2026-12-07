@@ -31,13 +31,19 @@ function fakeStore(result: SaveResult = { ok: true, value: { id: ID, modifiedAt:
         saves.push([userId, layout as { name?: string; bins?: unknown[] }]);
         return Promise.resolve(result);
       },
+      replaceLayout: () => Promise.reject(new Error('a save replaces nothing')),
     },
   };
 }
 
 async function connect(scopes: string[], store: AccountStore): Promise<Client> {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
-  registerAccountWriteTools(server, { userId: 'u1', scopes }, store, 'https://example.test');
+  registerAccountWriteTools(
+    server,
+    { userId: 'u1', scopes, client: 'Desk Helper' },
+    store,
+    'https://example.test'
+  );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: 'test', version: '1' });

@@ -56,6 +56,6 @@ export async function authorizeAccount(
     token,
     clientId: access.clientId,
     scopes: [...access.scopes],
-    extra: { userId: access.userId, grantId: access.grantId },
+    extra: { userId: access.userId, grantId: access.grantId, clientName: access.clientName },
   };
 }

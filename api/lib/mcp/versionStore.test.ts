@@ -69,6 +69,12 @@ vi.mock('../rateLimit.js', () => ({
             mocks.ttls.push([copyKey, ttl], [versions, ttl]);
             return Promise.resolve(1);
           },
+          versionConfirm: (versions: string, id: string, record: string) => {
+            const hash = mocks.hashes.get(versions);
+            if (!hash?.has(id)) return Promise.resolve(0);
+            hash.set(id, record);
+            return Promise.resolve(1);
+          },
         }
       : null,
 }));
@@ -95,10 +101,18 @@ const envelope = (text = 'a layout') => ({
   schemaVersion: 5,
 });
 
-async function keep(name?: string, stored: unknown = envelope(name)) {
+async function pending(name?: string, stored: unknown = envelope(name)) {
   const kept = await redisVersions.keep('u1', draft(name), stored);
   if (!kept.ok) throw new Error(kept.error.message);
   return kept.value;
+}
+
+/** A copy whose write happened. */
+async function keep(name?: string, stored?: unknown) {
+  const kept = await pending(name, stored);
+  await redisVersions.confirm('u1', kept);
+  const { pending: _pending, ...version } = kept;
+  return version;
 }
 
 beforeEach(() => {
@@ -244,6 +258,73 @@ describe('redisVersions', () => {
     expect(await redisVersions.read('u1', version.id)).toBeNull();
     expect(await redisVersions.list('u1')).toEqual([version]);
     expect(mocks.hashes.get(VERSIONS)?.has('bad')).toBe(false);
+  });
+
+  it('keeps a copy as pending until its write happened', async () => {
+    const kept = await pending();
+    expect(kept.pending).toBe(true);
+    expect(await redisVersions.list('u1')).toEqual([kept]);
+    await redisVersions.confirm('u1', kept);
+    const [listed] = (await redisVersions.list('u1')) ?? [];
+    expect(listed).not.toHaveProperty('pending');
+    expect(listed.id).toBe(kept.id);
+  });
+
+  it('pushes no older copy out for a write that did not happen', async () => {
+    const olds: string[] = [];
+    for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+      vi.advanceTimersByTime(1000);
+      olds.push((await keep(String(at))).id);
+    }
+    vi.advanceTimersByTime(1000);
+    const lost = await pending('lost');
+    const won = await pending('won');
+    const ids = async () => ((await redisVersions.list('u1')) ?? []).map((one) => one.id);
+    expect(await ids()).toHaveLength(VERSION_LIMITS.KEPT + 2);
+
+    await redisVersions.confirm('u1', won);
+    await redisVersions.drop('u1', lost.id);
+    // One write happened, so one copy went: the oldest one.
+    expect((await ids()).sort()).toEqual([...olds.slice(1), won.id].sort());
+    expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
+  });
+
+  it('counts a copy that stayed pending for the limits after some minutes, and keeps it', async () => {
+    for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+      vi.advanceTimersByTime(1000);
+      await keep(String(at));
+    }
+    vi.advanceTimersByTime(1000);
+    const stuck = await pending('stuck');
+    expect(await redisVersions.list('u1')).toHaveLength(VERSION_LIMITS.KEPT + 1);
+
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+    const listed = (await redisVersions.list('u1')) ?? [];
+    expect(listed).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(listed[0].id).toBe(stuck.id);
+    expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
+  });
+
+  it('brings back no record that the account deletion removed', async () => {
+    const kept = await pending();
+    const redis = getRedis();
+    if (redis === null) throw new Error('no redis');
+    mocks.profiles.delete('users:u1:profile');
+    await dropAccountVersions(redis, 'u1');
+    await redisVersions.confirm('u1', kept);
+    expect(mocks.hashes.get(VERSIONS)?.size ?? 0).toBe(0);
+    expect(mocks.strings.size).toBe(0);
+  });
+
+  it('drops one copy with its record, and leaves the others', async () => {
+    const first = await keep('First');
+    vi.advanceTimersByTime(1000);
+    const second = await keep('Second');
+    await redisVersions.drop('u1', first.id);
+    expect(await redisVersions.list('u1')).toEqual([second]);
+    expect(await redisVersions.read('u1', first.id)).toBeNull();
+    expect(mocks.strings.has(copyKey(first.id))).toBe(false);
+    expect(mocks.strings.has(copyKey(second.id))).toBe(true);
   });
 
   it('says so when the store cannot answer', async () => {

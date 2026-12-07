@@ -45,10 +45,12 @@ beforeEach(() => {
 describe('accountOf', () => {
   it('reads the account that the token check put in the auth info', () => {
     const auth = { token: 't', clientId: 'c', scopes: ['library:read'] };
-    expect(accountOf({ ...auth, extra: { userId: 'u1' } })).toEqual({
+    expect(accountOf({ ...auth, extra: { userId: 'u1', clientName: 'Desk Helper' } })).toEqual({
       userId: 'u1',
       scopes: ['library:read'],
+      client: 'Desk Helper',
     });
+    expect(accountOf({ ...auth, extra: { userId: 'u1' } })?.client).toBe('');
     expect(accountOf(auth)).toBeNull();
     expect(accountOf({ ...auth, extra: { userId: 7 } })).toBeNull();
     expect(accountOf(undefined)).toBeNull();

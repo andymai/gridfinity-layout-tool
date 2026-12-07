@@ -113,6 +113,7 @@ describe.skipIf(!REDIS_TEST_URL)('the OAuth token store (real Redis)', () => {
       expect(await readAccessToken(redis, tokens.accessToken, RESOURCE)).toMatchObject({
         userId: 'user-1',
         clientId: REQUEST.clientId,
+        clientName: REQUEST.clientName,
         scopes: REQUEST.scopes,
       });
     });

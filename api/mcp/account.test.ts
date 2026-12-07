@@ -57,6 +57,7 @@ vi.mock('../lib/oauth/store.js', async (actual) => ({
             grantId: 'g1',
             userId: 'u1',
             clientId: 'https://helper.example/c',
+            clientName: 'Desk Helper',
             scopes: mocks.scopes,
           }
         : null
@@ -170,6 +171,22 @@ describe('the account door of the MCP server', () => {
         'list_proposals',
       ])
     );
+    expect(names).not.toContain('apply_changes');
+  });
+
+  it('gives the tool that changes a saved layout only to a grant with library:edit', async () => {
+    mocks.scopes = ['library:read', 'library:write', 'library:edit'];
+    const client = new Client(
+      { name: 'test-client', version: '1.0.0' },
+      { versionNegotiation: { mode: 'auto' } }
+    );
+    await client.connect(
+      new StreamableHTTPClientTransport(url, {
+        requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+      })
+    );
+    const { tools } = await client.listTools();
+    expect(tools.map((tool) => tool.name)).toContain('apply_changes');
   });
 
   it('tells a client to keep no list in a shared cache', async () => {
