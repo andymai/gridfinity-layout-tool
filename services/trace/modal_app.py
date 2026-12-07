@@ -93,9 +93,10 @@ class SharedNonces:
     max_concurrency=4,
     # At most two GPUs, however many scans come at once.
     max_containers=2,
-    # Long enough to outlast a scan from opening it to sending the photo, which
-    # wakes the container (GET /warm).
-    scaledown_window=120,
+    # Long enough for one scan session, from its wake-up (GET /warm) through its
+    # last photo: with no container, Modal answers 503 and the reader waits for
+    # a cold start.
+    scaledown_window=600,
     # The first boot, with no snapshot yet, loads both models from disk.
     startup_timeout=600,
     # A cold start restores the GPU with both models loaded and warm, in place
