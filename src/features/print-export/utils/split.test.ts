@@ -217,7 +217,9 @@ describe('generatePrintList', () => {
     const fit: PrintSplitFit = {
       ...fitAt(3),
       splitGridFor: (b) =>
-        b.linkedDesignId === GRID ? { width: 5, depth: 2, splitGrid } : undefined,
+        b.linkedDesignId === GRID
+          ? { width: 5, depth: 2, splitGrid, mode: 'gridLines' }
+          : undefined,
     };
 
     it('lists one row per piece size', () => {
@@ -247,6 +249,17 @@ describe('generatePrintList', () => {
       const [row] = generatePrintList([wide('1')], fit);
       expect(row.pieces).toEqual([{ width: 2.5, depth: 2, count: 2 }]);
       expect(row.pieceLayout).toEqual({ widths: [2.5, 2.5], depths: [2] });
+    });
+
+    it('cuts a design that follows the app along grid lines when the app does', () => {
+      const follows: PrintSplitFit = {
+        ...fitAt(3),
+        appSplitMode: 'gridLines',
+        splitGridFor: (b) =>
+          b.linkedDesignId === GRID ? { width: 5, depth: 2, splitGrid } : undefined,
+      };
+      const [row] = generatePrintList([wide('1', GRID)], follows);
+      expect(row.pieceLayout).toEqual({ widths: [3, 2], depths: [2] });
     });
   });
 
