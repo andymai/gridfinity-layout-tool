@@ -28,7 +28,6 @@ const TOOLS_OF: readonly (readonly [OAuthScope, readonly string[]])[] = [
   ['library:edit', ACCOUNT_EDIT_TOOL_NAMES],
 ];
 
-/** The scope that a `tools/call` message needs. A planning tool and each other method need none. */
 export function scopeOfCall(body: unknown): OAuthScope | null {
   const message: unknown = Array.isArray(body) ? body[0] : body;
   if (typeof message !== 'object' || message === null) return null;
