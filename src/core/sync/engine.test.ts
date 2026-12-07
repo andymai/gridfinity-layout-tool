@@ -45,6 +45,8 @@ vi.mock('./apiFetch', async () => {
 });
 
 import * as engine from './engine';
+import { __resetForTests as resetPulls } from './poller';
+import { useSessionStore } from './session/useSession';
 import { DESIGN_SCHEMA_VERSION, LAYOUT_SCHEMA_VERSION } from './payloadKey';
 
 interface MockAdapter extends SyncAdapter {
@@ -989,5 +991,49 @@ describe('push: 424 missing dependency', () => {
     await flush();
 
     expect(await outboxGetAll()).toHaveLength(1);
+  });
+});
+
+describe('pullServerChanges', () => {
+  const manifestCalls = (): unknown[][] =>
+    fetchMock.mock.calls.filter(([url]) => url === '/api/sync/manifest');
+
+  beforeEach(() => {
+    resetPulls();
+    useSessionStore.setState({
+      status: 'authenticated',
+      user: { userId: 'u1', email: 'maker@example.com', provider: 'google' },
+    });
+  });
+
+  afterEach(() => {
+    useSessionStore.setState({ status: 'unknown', user: null });
+  });
+
+  it('reads the manifest through the adapters of the engine', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 304 }));
+    engine.start(adapters);
+    await flush();
+    fetchMock.mockClear();
+
+    await engine.pullServerChanges();
+
+    expect(manifestCalls()).toHaveLength(1);
+    expect(useSyncStatusStore.getState().state).toBe('idle');
+  });
+
+  it('does nothing while the engine is off', async () => {
+    await engine.pullServerChanges();
+
+    expect(manifestCalls()).toHaveLength(0);
+  });
+
+  it('resolves when the manifest fetch fails', async () => {
+    engine.start(adapters);
+    await flush();
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(engine.pullServerChanges()).resolves.toBeUndefined();
+    expect(useSyncStatusStore.getState().state).toBe('offline');
   });
 });
