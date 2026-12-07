@@ -387,7 +387,9 @@ async function wipeLocal(
   local: Record<SyncKind, SyncableItem[]>
 ): Promise<void> {
   for (const kind of Object.keys(adapters) as SyncKind[]) {
-    for (const item of local[kind]) await adapters[kind].applyRemoteDelete(item.id);
+    for (const item of local[kind]) {
+      await adapters[kind].applyRemoteDelete(item.id, { keepOpen: true });
+    }
   }
 }
 

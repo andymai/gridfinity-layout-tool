@@ -5,6 +5,7 @@ import type { EngineEvent } from './engine';
 import { useToastStore } from '@/core/store';
 import { useSyncStatusStore } from './status';
 import { useSyncToasts } from './useSyncToasts';
+import { OPEN_LAYOUT_DELETED_EVENT, type OpenLayoutDeleted } from './adapters/layoutAdapter';
 import { useSessionStore } from './session/useSession';
 import {
   __resetForTests as resetFirewallChallenge,
@@ -40,6 +41,26 @@ beforeEach(() => {
   offMock.mockReset();
   resetFirewallChallenge();
   useSessionStore.setState({ status: 'anonymous', user: null });
+});
+
+describe('useSyncToasts: a deleted open layout', () => {
+  it('tells the maker, and stops after the unmount', () => {
+    const { unmount } = renderHook(() => useSyncToasts());
+    const tell = (): boolean =>
+      window.dispatchEvent(
+        new CustomEvent<OpenLayoutDeleted>(OPEN_LAYOUT_DELETED_EVENT, {
+          detail: { nowOpen: 'Other drawer' },
+        })
+      );
+    act(() => void tell());
+    const toasts = useToastStore.getState().toasts;
+    expect(toasts).toHaveLength(1);
+    expect(toasts[0]).toMatchObject({ message: 'sync.openLayoutDeleted', type: 'info' });
+
+    unmount();
+    act(() => void tell());
+    expect(useToastStore.getState().toasts).toHaveLength(1);
+  });
 });
 
 describe('useSyncToasts: engine events', () => {

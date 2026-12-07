@@ -101,7 +101,9 @@ async function countLocalItems(adapters: SyncAdapters): Promise<number> {
 async function wipeLocal(adapters: SyncAdapters): Promise<void> {
   for (const kind of Object.keys(adapters) as SyncKind[]) {
     const adapter = adapters[kind];
-    for (const item of await adapter.list()) await adapter.applyRemoteDelete(item.id);
+    for (const item of await adapter.list()) {
+      await adapter.applyRemoteDelete(item.id, { keepOpen: true });
+    }
   }
 }
 

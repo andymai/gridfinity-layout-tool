@@ -426,6 +426,7 @@ const en: Record<string, string> = {
   // Multi-device sync toasts (engine + poller surface results here)
   'sync.conflictPulled': 'Layout updated from another device.',
   'sync.deletedElsewhere': 'This layout was deleted on another device. Save again to restore.',
+  'sync.openLayoutDeleted': 'The open layout was deleted on another device. Now "{name}" is open.',
   'sync.quotaExceeded': 'Sync paused — your cloud storage is full.',
   'sync.pushFailed': "Couldn't sync your changes. Try again later.",
   'sync.workingOffline': 'Working offline — changes will sync when reconnected.',

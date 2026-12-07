@@ -1,17 +1,33 @@
 import { isErr } from '@/core/result';
-import { notePulledCopy, queueLibraryWrite, useLayoutStore, useLibraryStore } from '@/core/store';
+import {
+  notePulledCopy,
+  noteReloadedCopy,
+  queueLibraryWrite,
+  useLayoutStore,
+  useLibraryStore,
+  useSelectionStore,
+} from '@/core/store';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import type { Bin, Layout, LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 import { normalizeDrawerOutline } from '@/shared/utils/drawerOutline';
-import {
-  computePreview,
-  loadLayoutAsync,
-  loadLayoutSync,
-  saveLayoutAsync,
-  saveLibrary,
-} from '@/core/storage';
-import type { AdapterChange, AdapterChangeListener, LayoutAdapter, SyncableItem } from './types';
+import { parseLayoutFromURL, setLayoutURL } from '@/shared/utils/url';
+import { computePreview, loadLayoutAsync, saveLayoutAsync, saveLibrary } from '@/core/storage';
+import type {
+  AdapterChange,
+  AdapterChangeListener,
+  LayoutAdapter,
+  RemoteDeleteOptions,
+  SyncableItem,
+} from './types';
 import { syncPersistError } from './persistError';
 import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
+
+export const OPEN_LAYOUT_DELETED_EVENT = 'gflt:open-layout-deleted';
+
+export interface OpenLayoutDeleted {
+  /** The name of the layout that is open in place of the deleted one. */
+  nowOpen: string;
+}
 
 // Wider than `Bin` because legacy cloud blobs (pre-validator-fix) literally
 // omit `notes`/`label`. Without this the runtime guard below reads as
@@ -228,37 +244,28 @@ export const layoutAdapter: LayoutAdapter = {
     });
   },
 
-  async applyRemoteDelete(id: string): Promise<void> {
-    // Drop from library entries and persist. We don't proactively
-    // remove the layout blob from IndexedDB here — that happens via
-    // the existing delete flow when the user navigates away. The
-    // important thing is that the entry disappears from the library
-    // index so the user doesn't see a phantom layout.
-    const nextLibrary = await queueLibraryWrite(async (library) => {
-      if (!library.entries.some((e) => e.id === id)) return null;
-      const next: LayoutLibrary = {
+  // The stored layout stays: only the entry goes, so the library shows no
+  // layout that the account no longer has. One queue turn covers the load of
+  // the next layout through its import, so no local write lands in between.
+  applyRemoteDelete(id: string, options: RemoteDeleteOptions = {}): Promise<void> {
+    return queueLibraryWrite(async (library) => {
+      if (!library.entries.some((e) => e.id === id)) return;
+      const entries = library.entries.filter((e) => e.id !== id);
+      const wasOpen = useLayoutStore.getState().activeLayoutId === id;
+      const next = wasOpen && !options.keepOpen ? await firstThatLoads(entries) : null;
+      const nextLibrary: LayoutLibrary = {
         ...library,
-        entries: library.entries.filter((e) => e.id !== id),
+        entries,
+        ...(next ? { activeLayoutId: next.entry.id } : {}),
       };
       suppress(id);
-      useLibraryStore.getState().setLibrary(next);
-      const libraryResult = await saveLibrary(next);
+      useLibraryStore.getState().setLibrary(nextLibrary);
+      const libraryResult = await saveLibrary(nextLibrary);
       if (isErr(libraryResult)) {
         throw syncPersistError('saveLibrary (remote-delete)', id, libraryResult.error);
       }
-      return next;
+      if (next) openInPlaceOf(id, next);
     });
-    if (!nextLibrary) return;
-
-    // If the user was viewing the deleted layout, switch them to
-    // whatever's first in the (now-trimmed) library so they aren't
-    // looking at stale data.
-    const { activeLayoutId, importLayout } = useLayoutStore.getState();
-    if (activeLayoutId === id && nextLibrary.entries.length > 0) {
-      const fallback: LayoutEntry = nextLibrary.entries[0];
-      const layout = loadLayoutSync(fallback.id);
-      if (layout) importLayout(layout, fallback.id, 'remote');
-    }
   },
 
   subscribe(listener: AdapterChangeListener): () => void {
@@ -285,6 +292,42 @@ function findEntry(library: LayoutLibrary, id: string): LayoutEntry | null {
 
 interface EntrySnapshot {
   modifiedAt: number;
+}
+
+interface StoredLayout {
+  entry: LayoutEntry;
+  layout: Layout;
+}
+
+async function firstThatLoads(entries: readonly LayoutEntry[]): Promise<StoredLayout | null> {
+  for (const entry of entries) {
+    const layout = await loadLayoutAsync(entry.id);
+    if (layout) return { entry, layout };
+  }
+  return null;
+}
+
+/**
+ * The auto-save writes nothing for a layout with no library entry, so each
+ * edit of a deleted layout that stays on screen is lost.
+ */
+function openInPlaceOf(deletedId: string, { entry, layout }: StoredLayout): void {
+  useLayoutStore.getState().importLayout(layout, entry.id, 'remote');
+  noteReloadedCopy(entry.id, useLayoutStore.getState().layout);
+  const selection = useSelectionStore.getState();
+  selection.clearSelection();
+  if (layout.layers[0]) selection.setActiveLayer(layout.layers[0].id);
+  if (layout.categories[0]) selection.setActiveCategory(layout.categories[0].id);
+  useHistoryStore.getState().clear();
+  if (typeof window === 'undefined') return;
+  // Routing leaves an address that names a layout with no entry, so that a
+  // link to a layout that is not here stays in the address bar.
+  if (parseLayoutFromURL()?.layoutId === deletedId) setLayoutURL(entry.id, entry.name);
+  window.dispatchEvent(
+    new CustomEvent<OpenLayoutDeleted>(OPEN_LAYOUT_DELETED_EVENT, {
+      detail: { nowOpen: entry.name },
+    })
+  );
 }
 
 function snapshot(library: LayoutLibrary): Map<string, EntrySnapshot> {

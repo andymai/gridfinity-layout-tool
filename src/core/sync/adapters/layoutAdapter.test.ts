@@ -12,14 +12,12 @@ import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
 const loadLayoutAsyncMock = vi.fn();
 const saveLayoutAsyncMock = vi.fn();
 const saveLibraryMock = vi.fn();
-const loadLayoutSyncMock = vi.fn();
 const computePreviewMock = vi.fn();
 
 vi.mock('@/core/storage', () => ({
   loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
   saveLayoutAsync: (id: string, layout: unknown) => saveLayoutAsyncMock(id, layout),
   saveLibrary: (lib: unknown) => saveLibraryMock(lib),
-  loadLayoutSync: (id: string) => loadLayoutSyncMock(id),
   computePreview: (layout: unknown) => computePreviewMock(layout),
 }));
 
@@ -520,7 +518,6 @@ describe('layoutAdapter.applyRemote — echo suppression', () => {
   it('does not emit a listener event for applyRemoteDelete', async () => {
     setLibrary([entry('echo-2', 1000)]);
     saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
-    loadLayoutSyncMock.mockReturnValue(null);
 
     const events: AdapterChange[] = [];
     const unsubscribe = layoutAdapter.subscribe((c) => events.push(c));
@@ -555,7 +552,6 @@ describe('layoutAdapter while a library write is in flight', () => {
     saveLayoutAsyncMock.mockResolvedValue({ ok: true, value: undefined });
     saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
     computePreviewMock.mockReturnValue({ binCount: 0 });
-    loadLayoutSyncMock.mockReturnValue(null);
   });
 
   it('adds a pulled layout to the library that write stores, without an echo', async () => {

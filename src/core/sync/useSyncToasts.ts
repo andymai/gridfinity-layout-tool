@@ -4,6 +4,7 @@ import { useToastStore } from '@/core/store';
 import { recoverStaleBundle } from '@/shared/pwa/staleRecovery';
 import { FIREWALL_CHALLENGE_EVENT, firewallChallenged } from './firewallChallenge';
 import { onEngineEvent, type EngineEvent } from './engine';
+import { OPEN_LAYOUT_DELETED_EVENT, type OpenLayoutDeleted } from './adapters/layoutAdapter';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 
@@ -32,6 +33,15 @@ export function useSyncToasts(): void {
       else if (event.reason === 'quota') addToast(t('sync.quotaExceeded'), 'error');
       else if (event.reason === 'gave-up') addToast(t('sync.pushFailed'), 'error');
     });
+  }, [addToast, t]);
+
+  useEffect(() => {
+    const tell = (event: Event): void => {
+      const { nowOpen } = (event as CustomEvent<OpenLayoutDeleted>).detail;
+      addToast(t('sync.openLayoutDeleted', { name: nowOpen }), 'info');
+    };
+    window.addEventListener(OPEN_LAYOUT_DELETED_EVENT, tell);
+    return () => window.removeEventListener(OPEN_LAYOUT_DELETED_EVENT, tell);
   }, [addToast, t]);
 
   useEffect(() => {
