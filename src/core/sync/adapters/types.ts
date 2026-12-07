@@ -25,6 +25,14 @@ import type { CommunityDesignLineage } from '@/shared/types/community';
  * source-of-truth uses a different representation (e.g. ISO strings)
  * normalize at the adapter boundary so the engine doesn't have to care.
  */
+export interface RemoteDeleteOptions {
+  /**
+   * Leaves the open item on screen. For a wipe of each local item, where a
+   * change to the next item would open one that the wipe deletes next.
+   */
+  keepOpen?: boolean;
+}
+
 export interface SyncableItem<T = unknown> {
   id: string;
   payload: T;
@@ -100,7 +108,7 @@ export interface SyncAdapter<T = unknown> {
    * Remove an item locally without firing the change listener. Used by
    * the poller when it sees a remote tombstone newer than the local item.
    */
-  applyRemoteDelete(id: string): Promise<void>;
+  applyRemoteDelete(id: string, options?: RemoteDeleteOptions): Promise<void>;
 
   /**
    * Subscribe to local change events. Returns an unsubscribe function.

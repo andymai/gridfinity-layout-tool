@@ -1,0 +1,181 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  isPulledCopy,
+  noteStoredCopy,
+  readOpenLayout,
+  useLayoutStore,
+  useLibraryStore,
+} from '@/core/store';
+import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
+import type { LayoutEntry, LayoutId, LayoutLibrary } from '@/core/types';
+import { createTestLayout, resetAllStores } from '@/test/testUtils';
+
+const loadLayoutAsyncMock = vi.fn();
+const saveLibraryMock = vi.fn();
+
+vi.mock('@/core/storage', () => ({
+  loadLayoutAsync: (id: string) => loadLayoutAsyncMock(id),
+  saveLayoutAsync: () => Promise.reject(new Error('a delete saves no layout')),
+  saveLibrary: (library: unknown) => saveLibraryMock(library),
+  computePreview: () => ({}),
+}));
+
+import { OPEN_LAYOUT_DELETED_EVENT, layoutAdapter } from './layoutAdapter';
+import type { OpenLayoutDeleted } from './layoutAdapter';
+
+const OPEN = 'aaaaaaaaaaa1';
+const OTHER = 'aaaaaaaaaaa2';
+const LOST = 'aaaaaaaaaaa0';
+
+function entry(id: string, modifiedAt: number, name: string): LayoutEntry {
+  return { id: id as LayoutId, name, createdAt: modifiedAt, modifiedAt } as LayoutEntry;
+}
+
+function setLibrary(entries: LayoutEntry[]): void {
+  const library: LayoutLibrary = {
+    version: '1.0',
+    activeLayoutId: entries[0].id,
+    settings: {},
+    entries,
+  };
+  useLibraryStore.setState({ library });
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  resetAllStores();
+});
+
+describe('layoutAdapter.applyRemoteDelete of the open layout', () => {
+  const other = createTestLayout({ name: 'Other drawer' });
+
+  beforeEach(() => {
+    setLibrary([entry(OPEN, 1000, 'Open drawer'), entry(OTHER, 900, 'Other drawer')]);
+    saveLibraryMock.mockResolvedValue({ ok: true, value: undefined });
+    loadLayoutAsyncMock.mockImplementation((id: string) =>
+      Promise.resolve(id === OTHER ? other : null)
+    );
+    useLayoutStore
+      .getState()
+      .importLayout(createTestLayout({ name: 'Open drawer' }), OPEN as LayoutId, 'init');
+    noteStoredCopy(OPEN, useLayoutStore.getState().layout);
+    window.history.replaceState(null, '', `/l/${OPEN}/open-drawer`);
+  });
+
+  it('opens the first layout that is left, from the storage that holds layouts', async () => {
+    const clear = vi.spyOn(useHistoryStore.getState(), 'clear');
+    await layoutAdapter.applyRemoteDelete(OPEN);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OTHER);
+    expect(useLayoutStore.getState().layout.name).toBe('Other drawer');
+    expect(useLayoutStore.getState().lastEditSource).toBe('remote');
+    expect(useLibraryStore.getState().library.activeLayoutId).toBe(OTHER);
+    expect(saveLibraryMock).toHaveBeenLastCalledWith(
+      expect.objectContaining({ activeLayoutId: OTHER })
+    );
+    expect(clear).toHaveBeenCalled();
+    clear.mockRestore();
+  });
+
+  it('leaves the open layout when another layout is the deleted one', async () => {
+    await layoutAdapter.applyRemoteDelete(OTHER);
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.activeLayoutId).toBe(OPEN);
+    expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the open layout on screen for a wipe of each local layout', async () => {
+    await layoutAdapter.applyRemoteDelete(OPEN, { keepOpen: true });
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OTHER]);
+  });
+
+  it('opens the next layout in the tick that removes the entry, before the library save', async () => {
+    const atSave: (string | null)[] = [];
+    saveLibraryMock.mockImplementation(() => {
+      atSave.push(useLayoutStore.getState().activeLayoutId);
+      return Promise.resolve({ ok: true, value: undefined });
+    });
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    expect(atSave).toEqual([OTHER]);
+  });
+
+  it('keeps a layout with an edit that is not saved, and its entry', async () => {
+    noteStoredCopy(OPEN, createTestLayout({ name: 'Open drawer' }));
+    await layoutAdapter.applyRemoteDelete(OPEN);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
+    expect(loadLayoutAsyncMock).not.toHaveBeenCalled();
+    expect(saveLibraryMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a layout that the maker edits during the load of the next one', async () => {
+    loadLayoutAsyncMock.mockImplementation(() => {
+      useLayoutStore.setState({ layout: createTestLayout({ name: 'Open drawer, edited' }) });
+      return Promise.resolve(other);
+    });
+    await layoutAdapter.applyRemoteDelete(OPEN);
+
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(useLayoutStore.getState().layout.name).toBe('Open drawer, edited');
+    expect(useLibraryStore.getState().library.entries.map((e) => e.id)).toEqual([OPEN, OTHER]);
+    expect(saveLibraryMock).not.toHaveBeenCalled();
+  });
+
+  it('leaves the open layout when no other layout loads', async () => {
+    loadLayoutAsyncMock.mockResolvedValue(null);
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OPEN);
+    expect(useLibraryStore.getState().library.activeLayoutId).toBe(OPEN);
+  });
+
+  it('opens the next layout that loads when the first one does not', async () => {
+    setLibrary([
+      entry(OPEN, 1000, 'Open drawer'),
+      entry(LOST, 950, 'Lost drawer'),
+      entry(OTHER, 900, 'Other drawer'),
+    ]);
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    expect(useLayoutStore.getState().activeLayoutId).toBe(OTHER);
+    expect(useLibraryStore.getState().library.activeLayoutId).toBe(OTHER);
+  });
+
+  it('keeps the first save of the opened layout from a write of the same copy', async () => {
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    expect(isPulledCopy(readOpenLayout())).toBe(true);
+  });
+
+  it('moves the address from the deleted layout to the open one, and tells the maker', async () => {
+    const told: string[] = [];
+    const hear = (event: Event): void => {
+      told.push((event as CustomEvent<OpenLayoutDeleted>).detail.nowOpen);
+    };
+    window.addEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
+    const steps = window.history.length;
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    window.removeEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
+
+    expect(window.location.pathname).toBe(`/l/${OTHER}/other-drawer`);
+    expect(window.history.length).toBe(steps);
+    expect(told).toEqual(['Other drawer']);
+  });
+
+  it('leaves an address that names no layout', async () => {
+    window.history.replaceState(null, '', '/designer');
+    await layoutAdapter.applyRemoteDelete(OPEN);
+    expect(window.location.pathname).toBe('/designer');
+  });
+
+  it('leaves the address and tells nobody when the open layout stays', async () => {
+    const hear = vi.fn();
+    window.addEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
+    await layoutAdapter.applyRemoteDelete(OPEN, { keepOpen: true });
+    await layoutAdapter.applyRemoteDelete(OTHER);
+    window.removeEventListener(OPEN_LAYOUT_DELETED_EVENT, hear);
+    expect(window.location.pathname).toBe(`/l/${OPEN}/open-drawer`);
+    expect(hear).not.toHaveBeenCalled();
+  });
+});

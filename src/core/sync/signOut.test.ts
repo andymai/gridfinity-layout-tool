@@ -136,8 +136,8 @@ describe('runSignOut — wipe path', () => {
     });
 
     expect(result.status).toBe('wiped');
-    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a');
-    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d');
+    expect(layouts.applyRemoteDelete).toHaveBeenCalledWith('a', { keepOpen: true });
+    expect(designs.applyRemoteDelete).toHaveBeenCalledWith('d', { keepOpen: true });
     expect(clearOutboxMock).toHaveBeenCalled();
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(onAnonymous).toHaveBeenCalled();
