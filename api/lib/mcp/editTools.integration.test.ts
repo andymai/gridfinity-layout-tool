@@ -620,6 +620,34 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       expect(back?.modifiedAt).toBe(storedNow().modifiedAt);
     });
 
+    it('brings such a layout back in a full account, because its entry counts already', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+      for (let at = 0; at < 98; at++) {
+        await upsertEntry(redis, 'u1', 'layouts', `c${String(at).padStart(11, '0')}`, {
+          modifiedAt: AT,
+          sizeBytes: 400,
+        });
+      }
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
+
+      const second = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', 'd00000000000', { modifiedAt: AT, sizeBytes: 400 });
+      const refused = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(second) },
+      });
+      expect(refused.isError).toBe(true);
+      expect((refused.content as { text: string }[])[0].text).toContain('The account is full');
+    });
+
     it('lists a layout whose restore wrote the blob and did not reach the index', async () => {
       const client = await connect();
       const deleted = await remove(client);

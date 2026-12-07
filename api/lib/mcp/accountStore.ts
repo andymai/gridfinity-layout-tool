@@ -316,6 +316,8 @@ async function revive<T extends SyncEnvelope>(
   const quota = await checkQuota(redis, userId, resource.kind, {
     op: 'put',
     sizeBytes: built.sizeBytes,
+    // A live entry with no blob counts for the account already.
+    replacingId: id,
   });
   if (!quota.ok) {
     return err({
