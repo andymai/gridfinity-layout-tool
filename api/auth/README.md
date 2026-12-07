@@ -44,13 +44,14 @@ OAuth-gated sign-in for the multi-device sync feature. Self-hosted via [Arctic](
 
 ## Cookie shape
 
-| Cookie                                              | TTL     | Purpose                             |
-| --------------------------------------------------- | ------- | ----------------------------------- |
-| `__Host-gflt_session` (prod) / `gflt_session` (dev) | 30 days | Opaque session token; KV-validated  |
-| `gflt_oauth_state`                                  | 10 min  | CSRF token for the OAuth round-trip |
-| `gflt_oauth_verifier`                               | 10 min  | PKCE verifier (Google only)         |
+| Cookie                                                                          | TTL     | Purpose                                           |
+| ------------------------------------------------------------------------------- | ------- | ------------------------------------------------- |
+| `__Host-gflt_session` (prod) / `gflt_session` (dev)                             | 30 days | Opaque session token; KV-validated                |
+| `gflt_oauth_state`                                                              | 10 min  | CSRF token for the OAuth round-trip               |
+| `gflt_oauth_verifier`                                                           | 10 min  | PKCE verifier (Google only)                       |
+| `__Host-gflt_consent_browser_{tag}` (prod) / `gflt_consent_browser_{tag}` (dev) | 10 min  | Ties one assistant consent request to its browser |
 
-All three are `HttpOnly + SameSite=Lax`. The session and OAuth temp cookies are `Secure` in any environment served over HTTPS (Vercel production + preview); plain HTTP local dev drops both `Secure` and the `__Host-` prefix.
+All four are `HttpOnly + SameSite=Lax`. The session and OAuth temp cookies are `Secure` in any environment served over HTTPS (Vercel production + preview); plain HTTP local dev drops both `Secure` and the `__Host-` prefix.
 
 ## Why no HMAC / signed tokens
 
