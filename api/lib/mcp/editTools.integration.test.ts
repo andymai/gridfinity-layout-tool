@@ -14,7 +14,9 @@ import { Redis } from 'ioredis';
 
 interface Holder {
   redis: unknown;
-  blobs: Map<string, { value: unknown; etag: string }>;
+  blobs: Map<string, { value: unknown; etag: string; uploadedAt: number; sizeBytes: number }>;
+  /** For a put that is this old, in ms. */
+  age: number;
   put(path: string, value: unknown): void;
   /** Runs one time, between the kept copy and the write. */
   beforeWrite: (() => Promise<void>) | null;
@@ -23,15 +25,22 @@ interface Holder {
 const holder = vi.hoisted((): Holder => {
   const blobs: Holder['blobs'] = new Map();
   let writes = 0;
-  return {
+  const holder: Holder = {
     redis: null,
     blobs,
     put: (path, value) => {
       // A blob is JSON, so a key with no value is not in it.
-      blobs.set(path, { value: JSON.parse(JSON.stringify(value)), etag: `"e${++writes}"` });
+      blobs.set(path, {
+        value: JSON.parse(JSON.stringify(value)),
+        etag: `"e${++writes}"`,
+        uploadedAt: Date.now() - holder.age,
+        sizeBytes: JSON.stringify(value).length,
+      });
     },
+    age: 0,
     beforeWrite: null,
   };
+  return holder;
 });
 
 vi.mock('../rateLimit.js', () => ({
@@ -177,6 +186,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     await redis.flushdb();
     holder.blobs.clear();
     holder.beforeWrite = null;
+    holder.age = 0;
     await redis.set(userProfileKey('u1'), '{}');
     holder.put(PATH, ENVELOPE);
     await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
@@ -295,6 +305,22 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
     expect(result.isError).toBe(true);
     expect(storedNow()).toEqual(DEVICE);
+  });
+
+  it('takes up a blob that is ahead of its index entry with no writer left, then changes it', async () => {
+    holder.age = 61_000;
+    holder.put(PATH, DEVICE);
+    holder.age = 0;
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBeFalsy();
+    expect(labels()).toEqual(['Screws', 'Nuts']);
+    expect(storedNow().layout.name).toBe('Bench drawer, from the phone');
+    expect(await getEntry(redis, 'u1', 'layouts', ID)).toMatchObject({
+      modifiedAt: storedNow().modifiedAt,
+    });
+    const [copy] = (await redisVersions.list('u1')) ?? [];
+    expect(await redisVersions.read('u1', copy.id)).toMatchObject({ envelope: DEVICE });
   });
 
   it('changes nothing in the layout of a deleted account', async () => {
@@ -513,7 +539,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       const deleted = await remove(client);
       expect(deleted.isError).toBe(true);
       expect((deleted.content as { text: string }[])[0].text).toBe(
-        'Nothing changed. A device changed the layout during this call. Call the tool again.'
+        'Nothing changed. The layout changed during this call. Call the tool again.'
       );
       expect(storedNow().layout.name).toBe('From a device');
       expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
@@ -576,6 +602,43 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       expect(holder.blobs.has(PATH)).toBe(false);
       expect(holder.blobs.has(theirs)).toBe(true);
       expect((await getEntry(redis, 'u2', 'layouts', ID))?.deletedAt).toBeUndefined();
+    });
+
+    it('brings back a layout whose delete removed the blob and did not reach the index', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual(asStored(LAYOUT));
+      const back = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(back?.deletedAt).toBeUndefined();
+      expect(back?.modifiedAt).toBe(storedNow().modifiedAt);
+    });
+
+    it('lists a layout whose restore wrote the blob and did not reach the index', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      const tombstoned = await getEntry(redis, 'u1', 'layouts', ID);
+      const at = (tombstoned?.modifiedAt ?? 0) + 1;
+      holder.age = 61_000;
+      holder.put(PATH, { ...ENVELOPE, modifiedAt: at });
+
+      const first = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(first.isError).toBe(true);
+      const listed = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(listed?.deletedAt).toBeUndefined();
+      expect(listed?.modifiedAt).toBe(at);
+
+      const read = await client.callTool({ name: 'delete_layout', arguments: { layoutId: ID } });
+      expect(read.isError).toBeFalsy();
     });
 
     it('brings nothing back over a blob that a device put there', async () => {

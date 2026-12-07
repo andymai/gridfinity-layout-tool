@@ -87,6 +87,51 @@ export async function upsertEntry(
   }
 }
 
+// The time must change with the entry, or each manifest poll answers 304 over the write.
+const UPSERT_IF_LUA = `
+local raw = redis.call('HGET', KEYS[1], ARGV[1])
+if ARGV[2] == '' then
+  if raw then return 0 end
+else
+  if not raw then return 0 end
+  local read, now = pcall(cjson.decode, raw)
+  if not read or type(now) ~= 'table' then return 0 end
+  local deletedAt = type(now.deletedAt) == 'number' and now.deletedAt or -1
+  if now.modifiedAt ~= tonumber(ARGV[2]) or deletedAt ~= tonumber(ARGV[3]) then return 0 end
+end
+redis.call('HSET', KEYS[1], ARGV[1], ARGV[4])
+redis.call('SET', KEYS[2], ARGV[5])
+return 1
+`;
+
+/**
+ * {@link upsertEntry}, only while the entry is still `expected` (null: no
+ * entry). The compare and the write are one step, so the write goes over no
+ * entry that another writer put there after the caller's read. False when it
+ * did not write.
+ */
+export async function upsertEntryIf(
+  redis: Redis,
+  userId: string,
+  kind: SyncItemKind,
+  id: string,
+  expected: IndexEntry | null,
+  entry: IndexEntry
+): Promise<boolean> {
+  const wrote = await redis.eval(
+    UPSERT_IF_LUA,
+    2,
+    userIndexKey(userId, kind),
+    userIndexUpdatedAtKey(userId),
+    id,
+    expected === null ? '' : String(expected.modifiedAt),
+    String(expected?.deletedAt ?? -1),
+    JSON.stringify(entry),
+    String(Date.now())
+  );
+  return wrote === 1;
+}
+
 // 90 days covers the longest legitimate offline propagation window for a
 // dormant device to still pick up deletes; beyond that the tombstone just
 // bloats every manifest poll.

@@ -67,6 +67,9 @@ export async function getJson<T>(path: string): Promise<T | null> {
 export interface JsonVersion<T> {
   readonly value: T;
   readonly etag: string;
+  /** In ms since the epoch. */
+  readonly uploadedAt: number;
+  readonly sizeBytes: number;
 }
 
 /**
@@ -91,7 +94,12 @@ export async function getJsonVersion<T>(path: string): Promise<JsonVersion<T> | 
   const tag = response.headers.get('etag');
   const bodyEtag = tag?.startsWith('W/') ? tag.slice(2) : tag;
   if (bodyEtag !== info.etag) return 'stale';
-  return { value: (await response.json()) as T, etag: info.etag };
+  return {
+    value: (await response.json()) as T,
+    etag: info.etag,
+    uploadedAt: info.uploadedAt.getTime(),
+    sizeBytes: info.size,
+  };
 }
 
 /** Overwrites the blob only while it is the one that `etag` names. False when it is not. */

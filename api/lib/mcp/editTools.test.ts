@@ -378,14 +378,14 @@ describe('apply_changes', () => {
     const made = fakes({
       refusal: {
         reason: 'changed',
-        message: 'A device changed the layout during this call. Call the tool again.',
+        message: 'The layout changed during this call. Call the tool again.',
       },
     });
     const client = await connect(['library:edit'], made);
     const result = await client.callTool({ name: 'apply_changes', arguments: CHANGES });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(
-      'The layout did not change. A device changed the layout during this call. Call the tool again.'
+      'The layout did not change. The layout changed during this call. Call the tool again.'
     );
     expect(result.structuredContent).toBeUndefined();
   });
@@ -461,10 +461,10 @@ describe('delete_layout', () => {
     [
       {
         reason: 'changed' as const,
-        message: 'A device changed the layout during this call. Call the tool again.',
+        message: 'The layout changed during this call. Call the tool again.',
       },
       STORED.id,
-      'Nothing changed. A device changed the layout during this call. Call the tool again.',
+      'Nothing changed. The layout changed during this call. Call the tool again.',
     ],
   ])('says why it deleted nothing (%#)', async (refusal, id, words) => {
     const made = fakes({ refusal });
@@ -530,9 +530,9 @@ describe('restore_version', () => {
     [
       {
         reason: 'changed' as const,
-        message: 'A device changed the layout during this call. Call the tool again.',
+        message: 'The layout changed during this call. Call the tool again.',
       },
-      'Nothing changed. A device changed the layout during this call. Call the tool again.',
+      'Nothing changed. The layout changed during this call. Call the tool again.',
     ],
   ])('says why the layout did not change (%#)', async (refusal, words) => {
     const client = await connect(['library:edit'], fakes({ refusal }));
