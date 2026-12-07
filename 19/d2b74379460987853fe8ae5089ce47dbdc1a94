@@ -1,0 +1,21 @@
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_adffb31a41a973 319-320
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_adffb31a41a973 623-650
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "19d2b74379460987853fe8ae5089ce47dbdc1a94",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
