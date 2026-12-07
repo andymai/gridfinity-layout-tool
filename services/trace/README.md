@@ -67,7 +67,7 @@ TRACE_GPU_PHOTO=photo.jpg .venv/bin/python -m pytest -q    # and the models
 ## Deploy
 
 `modal_app.py` runs the service as a Modal Server: an L4 for each container,
-or an A10 or L40S when no L4 is free, scaled to zero after 120 s idle. A
+or an A10 or L40S when no L4 is free, scaled to zero after 600 s idle. A
 Server's requests pass through Modal without being written to disk, which the
 privacy docs rely on; a web Function's inputs are kept for up to 7 days. Its
 image pins the versions the bench measured and holds both models at their
