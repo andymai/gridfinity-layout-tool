@@ -18,7 +18,7 @@ export function accountInstructions(scopes: readonly string[]): string {
       ? 'It can save a new layout or bin design (save_layout, save_design). It can propose a change to a saved item (propose_changes, propose_design_changes), and list_proposals gives the state of each proposal. A proposal changes nothing until the maker applies it in the app.'
       : 'It cannot save a new item or propose a change.',
     edit
-      ? `It can change a saved item directly (apply_changes, rename_item, tag_design, delete_layout). Do that only when the maker asked for the change. The server keeps a copy of the item from before each direct change for ${VERSION_LIMITS.KEPT_DAYS} days: list_versions gives the copies, and restore_version puts one back.`
+      ? `It can change a saved item directly (apply_changes, rename_item, tag_design, move_layout, delete_layout). Do that only when the maker asked for the change. The server keeps a copy of the item from before each direct change for ${VERSION_LIMITS.KEPT_DAYS} days: list_versions gives the copies, and restore_version puts one back.`
       : write
         ? 'It cannot change a saved item directly: propose the change.'
         : 'It cannot change a saved item.',

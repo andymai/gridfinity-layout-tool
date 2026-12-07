@@ -3,11 +3,15 @@ import {
   appliedChangesData,
   deleteLayoutInput,
   describeVersion,
+  folderRefs,
+  formatFolderPath,
   formatVersions,
   isOk,
   err,
   listVersionsInput,
   mcpProposeChangesInput,
+  moveLayoutInput,
+  movedLayoutData,
   ok,
   prepareLayoutProposal,
   renameItemInput,
@@ -18,12 +22,13 @@ import {
   versionMoment,
   versionsData,
 } from '../agent/index.js';
-import type { RefusalWords, Result } from '../agent/index.js';
+import type { FolderRef, RefusalWords, Result } from '../agent/index.js';
 import { DESIGN_TAG_MAX_COUNT, sanitizeTags } from '../designerValidation.js';
+import { logger } from '../logger.js';
 import { sanitizeString } from '../sanitize.js';
 import { MAX_NAME_LENGTH } from '../shared.js';
 import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
-import type { McpAccount } from './accountSource.js';
+import type { AccountSource, McpAccount } from './accountSource.js';
 import type { AccountStore, Edited, SaveError } from './accountStore.js';
 import { ITEM_WORD, VERSION_LIMITS } from './versionStore.js';
 
@@ -31,6 +36,7 @@ export const ACCOUNT_EDIT_TOOL_NAMES = [
   'apply_changes',
   'rename_item',
   'tag_design',
+  'move_layout',
   'delete_layout',
   'list_versions',
   'restore_version',
@@ -85,7 +91,8 @@ function asDesign(design: unknown): unknown {
 export function registerEditTools(
   server: McpServer,
   account: McpAccount,
-  store: AccountStore
+  store: AccountStore,
+  source: Pick<AccountSource, 'folders'>
 ): void {
   if (!account.scopes.includes('library:edit')) return;
 
@@ -238,6 +245,73 @@ export function registerEditTools(
           versionId,
           tags: report.tags,
         },
+      };
+    }
+  );
+
+  server.registerTool(
+    'move_layout',
+    {
+      title: 'Move a saved layout to a folder',
+      description: `Move one layout that the signed-in maker saved into a folder of their layout library, or to the top level with folderId null. Nothing else in the layout changes, and no folder changes. list_my_layouts gives the layout ids, and list_my_folders gives the folder ids. The move reaches each device where the maker is signed in after the next sync. The server keeps a copy of the layout from before the move for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the move.`,
+      inputSchema: moveLayoutInput,
+      outputSchema: movedLayoutData,
+      annotations: { ...EDIT, title: 'Move a saved layout to a folder' },
+    },
+    async ({ layoutId, folderId }) => {
+      let folder: FolderRef | null = null;
+      if (folderId !== null) {
+        // A throw here is before the write, so the answer can say that nothing changed.
+        const read = await source.folders(account.userId, [folderId]).catch((error: unknown) => {
+          logger.error('MCP folder read failed', {
+            tool: 'move_layout',
+            error: error instanceof Error ? error.message : String(error),
+          });
+          return null;
+        });
+        if (read === null) {
+          return failed('Nothing changed. The folders are not available at this time.');
+        }
+        folder = folderRefs(read.stored).get(folderId) ?? null;
+        if (folder === null) {
+          return failed(
+            'Nothing changed. The account has no folder with this id. list_my_folders gives the ids.'
+          );
+        }
+      }
+      const moved = await store.replaceLayout(
+        account.userId,
+        layoutId,
+        account.client,
+        (stored): Result<Edited<string>, string> => {
+          const wrapper = wrapped(stored.layout);
+          if (wrapper === null) return err('The layout is not in a form that this tool can move.');
+          const { folderId: before, ...rest } = wrapper;
+          if ((typeof before === 'string' ? before : null) === folderId) {
+            return err(
+              folderId === null
+                ? 'The layout is at the top level already.'
+                : 'The layout is in this folder already.'
+            );
+          }
+          const name = typeof wrapper.name === 'string' ? wrapper.name : '';
+          return ok({
+            payload: folderId === null ? rest : { ...rest, folderId },
+            name,
+            report: name,
+          });
+        }
+      );
+      if (!isOk(moved)) return unchanged(moved.error);
+      const { id, versionId, report } = moved.value;
+      const place = folder === null ? 'the top level' : `folder ${formatFolderPath(folder.path)}`;
+      return {
+        content: [
+          text(
+            `Moved layout ${JSON.stringify(report)} to ${place}. ${SYNC} The server keeps the layout from before the change as version ${versionId}.`
+          ),
+        ],
+        structuredContent: { kind: 'layout', targetId: id, name: report, versionId, folder },
       };
     }
   );

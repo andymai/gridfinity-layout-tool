@@ -48,6 +48,8 @@ vi.mock('../rateLimit.js', () => ({
   checkRateLimit: () => Promise.resolve({ allowed: true, retryAfterSeconds: 0 }),
 }));
 vi.mock('../blobStore.js', () => ({
+  getJson: (path: string) =>
+    Promise.resolve(structuredClone(holder.blobs.get(path)?.value) ?? null),
   getJsonVersion: (path: string) =>
     Promise.resolve(structuredClone(holder.blobs.get(path)) ?? null),
   putJsonIfMatch: (path: string, value: unknown, etag: string) => {
@@ -73,10 +75,12 @@ vi.mock('../serverEvents.js', () => ({
 }));
 
 import { resource as designs } from '../../sync/designs/[id].js';
+import { resource as folders } from '../../sync/folders/[id].js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
 import { runDesignBin } from '../agent/index.js';
 import { userProfileKey } from '../redisKeys.js';
 import { getEntry, tombstone, upsertEntry } from '../userIndex.js';
+import { syncSource } from './accountSource.js';
 import { accountStore } from './accountStore.js';
 import { registerEditTools } from './editTools.js';
 import { createMcpServer } from './server.js';
@@ -153,7 +157,8 @@ async function connect(): Promise<Client> {
   registerEditTools(
     server,
     { userId: 'u1', scopes: ['library:edit'], client: 'Desk Helper' },
-    accountStore(versions)
+    accountStore(versions),
+    syncSource
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
@@ -684,6 +689,66 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       });
       expect(restored.isError).toBe(true);
       expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeDefined();
+    });
+  });
+
+  describe('move_layout', () => {
+    const BENCH = 'folder_2_bench';
+    const move = (folderId: string | null) => ({
+      name: 'move_layout',
+      arguments: { layoutId: ID, folderId },
+    });
+    const putFolder = async (id: string, name: string, parentId: string | null): Promise<void> => {
+      const built = folders.buildPut({ name, parentId, createdAt: 1 }, AT, id, {
+        schemaVersion: 2,
+      });
+      if (!built.ok) throw new Error(built.error);
+      holder.put(`users/u1/folders/${id}.json`, built.envelope);
+      await upsertEntry(redis, 'u1', 'folders', id, { modifiedAt: AT, sizeBytes: built.sizeBytes });
+    };
+
+    beforeEach(async () => {
+      await putFolder(LAYOUT.folderId, 'Garage', null);
+      await putFolder(BENCH, 'Bench', LAYOUT.folderId);
+    });
+
+    it('changes only the folder of the stored layout, and a restore puts it back', async () => {
+      const client = await connect();
+      const before = structuredClone(storedNow());
+      const moved = await client.callTool(move(BENCH));
+      expect(moved.isError).toBeFalsy();
+      expect(moved.structuredContent).toMatchObject({
+        folder: { id: BENCH, path: ['Garage', 'Bench'] },
+      });
+      expect(storedNow().layout).toEqual({ ...before.layout, folderId: BENCH });
+      expect(storedNow().schemaVersion).toBe(before.schemaVersion);
+      const entry = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(entry?.modifiedAt).toBe(storedNow().modifiedAt);
+      expect(storedNow().modifiedAt).toBeGreaterThan(AT);
+
+      const { versionId } = moved.structuredContent as { versionId: string };
+      const back = await client.callTool({ name: 'restore_version', arguments: { versionId } });
+      expect(back.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual(before.layout);
+    });
+
+    it('takes the folder away for the top level', async () => {
+      const client = await connect();
+      const before = structuredClone(storedNow());
+      const moved = await client.callTool(move(null));
+      expect(moved.isError).toBeFalsy();
+      const { folderId: _was, ...atTop } = before.layout;
+      expect(storedNow().layout).toEqual(atTop);
+      expect(await redisVersions.list('u1')).toHaveLength(1);
+    });
+
+    it('refuses a folder that a device deleted, and writes nothing', async () => {
+      await tombstone(redis, 'u1', 'folders', BENCH, AT + 5);
+      const client = await connect();
+      const moved = await client.callTool(move(BENCH));
+      expect(moved.isError).toBe(true);
+      expect(storedNow().modifiedAt).toBe(AT);
+      expect(await redisVersions.list('u1')).toEqual([]);
     });
   });
 
