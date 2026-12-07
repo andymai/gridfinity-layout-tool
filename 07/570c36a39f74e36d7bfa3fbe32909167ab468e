@@ -1,0 +1,32 @@
+api/README.md
+  s_bc85724adbd064::t_2d4ad6039a2237 116
+scripts/doc-budget.json
+  s_bc85724adbd064::t_2d4ad6039a2237 30
+api/lib/mcp/accountAuth.test.ts
+  s_bc85724adbd064::t_0303767b09ccf9 1-71
+api/lib/mcp/scopeGate.test.ts
+  s_bc85724adbd064::t_0303767b09ccf9 1-95
+api/mcp/account.stepUp.test.ts
+  s_bc85724adbd064::t_6297fd47952923 1-168
+  s_bc85724adbd064::t_7056e9c65cacfb 169
+api/lib/mcp/accountInstructions.test.ts
+  s_bc85724adbd064::t_0303767b09ccf9 1-54
+api/mcp/account.test.ts
+  s_bc85724adbd064::t_0303767b09ccf9 14,129-141,169,180,183-186,191-232,242-249
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "07570c36a39f74e36d7bfa3fbe32909167ab468e",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
