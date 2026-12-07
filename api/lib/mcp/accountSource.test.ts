@@ -189,6 +189,19 @@ describe('syncSource', () => {
     );
   });
 
+  it('reads a parent of two named folders one time', async () => {
+    putFolder('folder_1_a', null);
+    putFolder('folder_2_b', 'folder_1_a');
+    putFolder('folder_3_c', 'folder_2_b');
+    putFolder('folder_4_d', 'folder_2_b');
+    await syncSource.folders('u1', ['folder_3_c', 'folder_4_d']);
+    expect([...mocks.paths].sort()).toEqual(
+      ['folder_1_a', 'folder_2_b', 'folder_3_c', 'folder_4_d'].map(
+        (one) => `users/u1/folders/${one}.json`
+      )
+    );
+  });
+
   it('says so when Redis is not there', async () => {
     mocks.redis = false;
     expect(await syncSource.folders('u1')).toBeNull();

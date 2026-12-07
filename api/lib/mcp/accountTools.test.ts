@@ -58,7 +58,7 @@ interface Calls {
 function fakeSource(
   down = false,
   listed: StoredLayout[] = [STORED],
-  foldersDown = down
+  foldersDown: boolean | 'throws' = down
 ): { source: AccountSource; calls: Calls } {
   const calls: Calls = { folders: [], list: [], read: [], designs: [] };
   return {
@@ -66,6 +66,7 @@ function fakeSource(
     source: {
       folders: (userId, of) => {
         calls.folders.push([userId, of]);
+        if (foldersDown === 'throws') return Promise.reject(new Error('The blob store failed'));
         return Promise.resolve(foldersDown ? null : { total: 2, stored: FOLDERS });
       },
       layouts: (userId, most) => {
@@ -151,14 +152,23 @@ describe('the account read tools', () => {
     expect(JSON.stringify(result.content)).toContain('in folder \\"Garage / Bench\\"');
   });
 
-  it('still list the layouts when the folders are not available, with no word on folders', async () => {
+  it.each([true, 'throws'] as const)(
+    'still list the layouts when the folder read fails (%s), with no word on folders',
+    async (foldersDown) => {
+      const { source } = fakeSource(false, [FILED], foldersDown);
+      const client = await connect(['library:read'], source);
+      const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+      expect(result.isError).toBeFalsy();
+      const { layouts } = result.structuredContent as { layouts: Record<string, unknown>[] };
+      expect(layouts).toHaveLength(1);
+      expect(layouts[0]).not.toHaveProperty('folder');
+      expect(JSON.stringify(result.content)).not.toContain('folder');
+    }
+  );
+
+  it('say so when the folders are not available', async () => {
     const { source } = fakeSource(false, [FILED], true);
     const client = await connect(['library:read'], source);
-    const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
-    expect(result.isError).toBeFalsy();
-    const { layouts } = result.structuredContent as { layouts: Record<string, unknown>[] };
-    expect(layouts).toHaveLength(1);
-    expect(layouts[0]).not.toHaveProperty('folder');
     const down = await client.callTool({ name: 'list_my_folders', arguments: {} });
     expect(down.isError).toBe(true);
   });

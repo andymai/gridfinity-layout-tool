@@ -20,6 +20,7 @@ import {
   readStoredDesign,
   readStoredLayout,
 } from '../agent/index.js';
+import { logger } from '../logger.js';
 import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 
@@ -90,12 +91,20 @@ export function registerAccountTools(
       const read = await source.layouts(account.userId, LISTED_LAYOUTS_MAX);
       if (read === null) return layoutsUnavailable;
       const inFolders = read.stored.flatMap((one) => folderIdOf(one) ?? []);
+      // A list that names no folders is of more use than no list.
       const folders =
-        inFolders.length === 0 ? { stored: [] } : await source.folders(account.userId, inFolders);
+        inFolders.length === 0
+          ? { stored: [] }
+          : await source.folders(account.userId, inFolders).catch((error: unknown) => {
+              logger.error('MCP folder read failed', {
+                tool: 'list_my_layouts',
+                error: error instanceof Error ? error.message : String(error),
+              });
+              return null;
+            });
       const output = listStoredLayouts(
         read.total,
         read.stored,
-        // A list that names no folders is of more use than no list.
         folders === null ? undefined : folderRefs(folders.stored)
       );
       return { content: [{ type: 'text', text: output.content }], structuredContent: output.data };

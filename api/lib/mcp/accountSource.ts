@@ -102,10 +102,10 @@ async function folders(userId: string, of?: readonly string[]): Listed<StoredFol
   );
   const read: StoredFolder[] = [];
   const seen = new Set<string>();
-  let next = [...new Set(of ?? live.keys())];
+  let next = [...(of ?? live.keys())];
   // Each round reads the parents that the round before it named, and no folder two times.
   while (next.length > 0) {
-    const ids = next.filter((id) => live.has(id) && !seen.has(id));
+    const ids = [...new Set(next)].filter((id) => live.has(id) && !seen.has(id));
     ids.forEach((id) => seen.add(id));
     next = [];
     for (let at = 0; at < ids.length; at += FOLDER_READS_AT_ONCE) {
