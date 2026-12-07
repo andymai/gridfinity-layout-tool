@@ -83,6 +83,20 @@ describe('SplitWarning', () => {
       expect(screen.getByText('4 pieces needed')).toBeInTheDocument();
     });
 
+    it('counts the pieces the capacity carries when its design cuts along grid lines', () => {
+      // A hollow 9-wide bin on a 4.5-unit chunk: grid lines take three pieces.
+      render(
+        <SplitWarning
+          {...defaultProps}
+          binWidth={9}
+          binDepth={1}
+          maxGridUnits={{ width: 4.5, depth: 4.5, pieces: { widths: [3, 3, 3], depths: [1] } }}
+          compact
+        />
+      );
+      expect(screen.getByText('3 pieces needed')).toBeInTheDocument();
+    });
+
     it('shows max piece size info', () => {
       render(<SplitWarning {...oversizedProps} />);
 

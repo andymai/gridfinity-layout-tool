@@ -5,15 +5,21 @@ import { useLayoutStore } from '@/core/store/layout';
 import { effectiveGridUnitMmY, type DesignId } from '@/core/types';
 import type { OverhangSource } from '@/shared/utils/drawerMargin';
 import { placedBinBedCapacity } from '@/shared/utils/binSplitFit';
+import { placedBinSplitPieces } from '@/shared/utils/splitFootCells';
 import { useBinOverhang } from './useBinOverhangSpan';
 import { useLinkedDesignsKeptWhole } from './useLinkedDesignsKeptWhole';
+import { useLinkedDesignSplitGrids } from './useLinkedDesignSplitGrids';
 
-type PlacedBin = OverhangSource & { readonly linkedDesignId?: DesignId };
+type PlacedBin = OverhangSource & {
+  readonly linkedDesignId?: DesignId;
+  readonly halfTurned?: boolean;
+};
 
 /**
  * The layout's print bed fitted to one placed bin, as the print list and the
  * layout ZIP cut it: either way round, its overhang charged, and its linked
- * design's split switch applied.
+ * design's split switch applied. A bin that is cut also carries its pieces, cut
+ * along grid lines when its design does.
  */
 export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
   const { printBedSize, printBedDepth, gridUnitMm, gridUnitMmY } = useLayoutStore(
@@ -26,9 +32,10 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
   );
   const overhangFor = useBinOverhang();
   const keptWhole = useLinkedDesignsKeptWhole();
+  const splitGrids = useLinkedDesignSplitGrids();
   return useCallback(
-    (bin) =>
-      placedBinBedCapacity(
+    (bin) => {
+      const capacity = placedBinBedCapacity(
         {
           width: bin.width,
           depth: bin.depth,
@@ -39,7 +46,15 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
         },
         printBedSize,
         printBedDepth
-      ),
-    [printBedSize, printBedDepth, gridUnitMm, gridUnitMmY, overhangFor, keptWhole]
+      );
+      if (bin.width <= capacity.width && bin.depth <= capacity.depth) return capacity;
+      const linked =
+        bin.linkedDesignId === undefined ? undefined : splitGrids.get(bin.linkedDesignId);
+      return {
+        ...capacity,
+        pieces: placedBinSplitPieces(bin, capacity, linked, { gridUnitMm, gridUnitMmY }),
+      };
+    },
+    [printBedSize, printBedDepth, gridUnitMm, gridUnitMmY, overhangFor, keptWhole, splitGrids]
   );
 }

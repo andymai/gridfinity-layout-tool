@@ -17,6 +17,11 @@ import { binBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
 import type { SlantPlan } from '@/shared/utils/slantPlan';
 import {
+  placedBinSplitPieces,
+  type BinSplitPieces,
+  type LinkedSplitGrid,
+} from '@/shared/utils/splitFootCells';
+import {
   calcFilamentCost,
   calcSpoolPercentage,
   DEFAULT_METERS_PER_KG,
@@ -178,6 +183,12 @@ export interface PrintSplitFit {
    * which the group key already separates by. Omit when every bin splits.
    */
   readonly splitsFor?: (bin: Bin) => boolean;
+  /**
+   * The placed bin's design facts when it cuts along grid lines, from the
+   * registry. Like the split switch it belongs to the design, which the group
+   * key already separates by. Omit when every bin cuts equal pieces.
+   */
+  readonly splitGridFor?: (bin: Bin) => LinkedSplitGrid | undefined;
 }
 
 interface BinFit {
@@ -185,6 +196,7 @@ interface BinFit {
   readonly maxDepth: number;
   readonly key: string;
   readonly keptWhole: boolean;
+  readonly pieces: BinSplitPieces;
 }
 
 /** Chunk limit and grouping key for one bin's split. */
@@ -198,6 +210,7 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
       maxDepth: bin.depth,
       key: `${overhangKey(resolveOverhang(overhang))}|slant:${angleDeg}:${side}:${endSupport ? 's' : ''}`,
       keptWhole: false,
+      pieces: { widths: [bin.width], depths: [bin.depth] },
     };
   }
   const bedFit = binBedFit(
@@ -217,7 +230,24 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
     maxDepth: bedFit.chunk.depth,
     key: overhangKey(resolveOverhang(overhang)),
     keptWhole: bedFit.keptWhole,
+    pieces: placedBinSplitPieces(bin, bedFit.chunk, fit.splitGridFor?.(bin), {
+      gridUnitMm: fit.gridUnitMm,
+      gridUnitMmY: fit.gridUnitMmY,
+    }),
   };
+}
+
+/** One entry per piece of `layout`, merged by size. */
+function layoutPieces(layout: BinSplitPieces): PrintPiece[] {
+  return mergePieces(
+    layout.widths.flatMap((width) =>
+      layout.depths.map((depth) => ({
+        width: width as GridUnits,
+        depth: depth as GridUnits,
+        count: 1,
+      }))
+    )
+  );
 }
 
 /**
@@ -251,6 +281,7 @@ export function generatePrintList(
       maxWidth: number;
       maxDepth: number;
       keptWhole: boolean;
+      pieceLayout: BinSplitPieces;
     }
   >();
 
@@ -284,6 +315,7 @@ export function generatePrintList(
         maxWidth: binFit.maxWidth,
         maxDepth: binFit.maxDepth,
         keptWhole: binFit.keptWhole,
+        pieceLayout: binFit.pieces,
       });
     }
   }
@@ -291,8 +323,7 @@ export function generatePrintList(
   const rows: PrintRow[] = [];
 
   for (const [, group] of groups) {
-    const pieces = splitBinSize(group.width, group.depth, group.maxWidth, group.maxDepth);
-    const mergedPieces = mergePieces(pieces);
+    const mergedPieces = layoutPieces(group.pieceLayout);
     const needsSplit = group.width > group.maxWidth || group.depth > group.maxDepth;
     const totalPieces = mergedPieces.reduce((sum, p) => sum + p.count, 0) * group.count;
 
@@ -322,6 +353,7 @@ export function generatePrintList(
       height: group.height as HeightUnits,
       binCount: group.count,
       pieces: mergedPieces,
+      pieceLayout: group.pieceLayout,
       totalPieces,
       needsSplit,
       filament,

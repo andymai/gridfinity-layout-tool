@@ -38,6 +38,7 @@ import { useLabelPlateCounts } from '@/shared/hooks/useLabelPlateCounts';
 import { useLinkedDesignOverhangs } from '@/shared/hooks/useLinkedDesignOverhangs';
 import { useLinkedDesignKinds } from '@/shared/hooks/useLinkedDesignKinds';
 import { useLinkedDesignsKeptWhole } from '@/shared/hooks/useLinkedDesignsKeptWhole';
+import { useLinkedDesignSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
 import type { LabelPlateWidthU } from '@/shared/constants/labelPlates';
 import { useTranslation } from '@/i18n';
 
@@ -124,6 +125,7 @@ export function usePrintList(): UsePrintListReturn {
   const designOverhangs = useLinkedDesignOverhangs();
   const designKinds = useLinkedDesignKinds();
   const designsKeptWhole = useLinkedDesignsKeptWhole();
+  const designSplitGrids = useLinkedDesignSplitGrids();
   const gridUnitMmY = effectiveGridUnitMmY(layout);
   const { printBedSize, printBedDepth, gridUnitMm, baseplateParams } = layout;
   const { drawer: layoutDrawer, heightUnitMm, lowProfileBase } = layout;
@@ -159,6 +161,8 @@ export function usePrintList(): UsePrintListReturn {
         })?.plan ?? null,
       splitsFor: (bin) =>
         bin.linkedDesignId === undefined || !designsKeptWhole.has(bin.linkedDesignId),
+      splitGridFor: (bin) =>
+        bin.linkedDesignId === undefined ? undefined : designSplitGrids.get(bin.linkedDesignId),
     }),
     [
       printBedSize,
@@ -174,6 +178,7 @@ export function usePrintList(): UsePrintListReturn {
       designOverhangs,
       designKinds,
       designsKeptWhole,
+      designSplitGrids,
     ]
   );
 

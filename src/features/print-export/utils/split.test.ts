@@ -12,7 +12,7 @@ import {
 import type { Bin, PrintRow } from '@/core/types';
 import { binId, layerId, categoryId, designId, gridUnits, heightUnits } from '@/core/types';
 import { STAGING_ID } from '@/core/constants';
-import { DEFAULT_PRINT_SETTINGS } from '@/shared/printSettings';
+import { DEFAULT_PRINT_SETTINGS, estimateStandardBinFilament } from '@/shared/printSettings';
 import type { OverhangConfig } from '@/shared/types/bin';
 import { slantPlanFor } from '@/shared/utils/slantPlan';
 
@@ -191,6 +191,63 @@ describe('generatePrintList', () => {
       fitAt(4, undefined, () => null)
     );
     expect(kept[0].totalPieces).toBeGreaterThan(1);
+  });
+
+  describe('a design that cuts along grid lines', () => {
+    const GRID = designId('grid');
+    const wide = (id: string, linkedDesignId?: Bin['linkedDesignId'], depth = 2): Bin => ({
+      id: binId(id),
+      layerId: layerId('l1'),
+      x: gridUnits(0),
+      y: gridUnits(0),
+      width: gridUnits(5),
+      depth: gridUnits(depth),
+      height: heightUnits(3),
+      category: categoryId('c1'),
+      label: '',
+      notes: '',
+      ...(linkedDesignId ? { linkedDesignId } : {}),
+    });
+    const splitGrid = {
+      halfSockets: false,
+      latticeX: 'grid',
+      latticeY: 'grid',
+      solid: false,
+    } as const;
+    const fit: PrintSplitFit = {
+      ...fitAt(3),
+      splitGridFor: (b) =>
+        b.linkedDesignId === GRID ? { width: 5, depth: 2, splitGrid } : undefined,
+    };
+
+    it('lists one row per piece size', () => {
+      const [row] = generatePrintList([wide('1', GRID)], fit);
+      expect(row.pieces).toEqual([
+        { width: 3, depth: 2, count: 1 },
+        { width: 2, depth: 2, count: 1 },
+      ]);
+      expect(row.pieceLayout).toEqual({ widths: [3, 2], depths: [2] });
+      expect(row.totalPieces).toBe(2);
+    });
+
+    it('totals the filament of the pieces it lists', () => {
+      const [row] = generatePrintList([wide('1', GRID), wide('2', GRID)], fit);
+      const perBin = row.pieces.reduce(
+        (sum, p) =>
+          sum +
+          estimateStandardBinFilament(p.width, p.depth, 3, DEFAULT_PRINT_SETTINGS).metersFilament *
+            p.count,
+        0
+      );
+      expect(row.filament).toBeCloseTo(perBin * 2, 2);
+      expect(row.totalPieces).toBe(4);
+    });
+
+    it('leaves bins of other designs, and unlinked bins, in equal pieces', () => {
+      const [row] = generatePrintList([wide('1')], fit);
+      expect(row.pieces).toEqual([{ width: 2.5, depth: 2, count: 2 }]);
+      expect(row.pieceLayout).toEqual({ widths: [2.5, 2.5], depths: [2] });
+    });
   });
 
   describe('a design that turns splitting off', () => {
