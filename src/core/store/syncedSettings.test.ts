@@ -1,4 +1,6 @@
+// @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { SETTINGS_STORAGE_KEY } from '@/core/storage/storageKeys';
 import { useSettingsStore } from './settings';
 import { DEFAULT_SETTINGS } from './settings.types';
 import {
@@ -71,6 +73,64 @@ describe('the synced-settings stamp', () => {
     expect(useSettingsStore.getState().settings.splitMode).toBe('gridLines');
     expect(syncedSettingsModifiedAt()).toBe(5000);
     expect(touched).not.toHaveBeenCalled();
+  });
+});
+
+describe('a failed save', () => {
+  it("keeps the old stamp when another device's copy cannot be saved", () => {
+    const setItem = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key === SETTINGS_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+
+    const saved = useSettingsStore.getState().applySyncedSettings({ splitMode: 'gridLines' }, 5000);
+    spy.mockRestore();
+
+    expect(saved.ok).toBe(false);
+    expect(syncedSettingsModifiedAt()).toBe(0);
+    expect(localStorage.getItem(STAMP_KEY)).toBeNull();
+  });
+});
+
+describe('another tab', () => {
+  function editInAnotherTab(modifiedAt: number): void {
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ ...DEFAULT_SETTINGS, theme: 'light', splitMode: 'gridLines' })
+    );
+    localStorage.setItem(STAMP_KEY, String(modifiedAt));
+  }
+
+  it('takes the synced settings another tab saved later, and none of its device settings', () => {
+    syncedSettingsModifiedAt();
+    editInAnotherTab(Date.now() + 1000);
+
+    window.dispatchEvent(new StorageEvent('storage', { key: STAMP_KEY }));
+
+    const { settings } = useSettingsStore.getState();
+    expect(settings.splitMode).toBe('gridLines');
+    expect(settings.theme).toBe(DEFAULT_SETTINGS.theme);
+    expect(syncedSettingsModifiedAt()).toBe(Number(localStorage.getItem(STAMP_KEY)));
+  });
+
+  it('keeps its own settings when they are newer than the saved ones', () => {
+    useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+    const mine = syncedSettingsModifiedAt();
+    localStorage.setItem(
+      SETTINGS_STORAGE_KEY,
+      JSON.stringify({ ...DEFAULT_SETTINGS, splitMode: 'equal' })
+    );
+    localStorage.setItem(STAMP_KEY, String(mine - 10));
+
+    window.dispatchEvent(new StorageEvent('storage', { key: STAMP_KEY }));
+
+    expect(useSettingsStore.getState().settings.splitMode).toBe('gridLines');
+    expect(syncedSettingsModifiedAt()).toBe(mine);
   });
 });
 

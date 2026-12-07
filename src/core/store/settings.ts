@@ -1,12 +1,17 @@
 import { create } from 'zustand';
 import type { Category } from '@/core/types';
-import type { Result, StorageError } from '@/core/result';
+import { isOk, type Result, type StorageError } from '@/core/result';
 import type { UserSettings } from './settings.types';
 import { DEFAULT_SETTINGS } from './settings.types';
 import { loadSettings, saveSettings } from './settings.normalize';
 import {
+  adoptSyncedSettingsModifiedAt,
+  pickSyncedSettings,
   sameSyncedSettings,
+  savedSyncedSettingsModifiedAt,
   setSyncedSettingsModifiedAt,
+  syncedSettingsModifiedAt,
+  SYNCED_SETTINGS_STAMP_KEY,
   touchSyncedSettings,
   withSyncedSettings,
   type IncomingSyncedSettings,
@@ -155,8 +160,33 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
     applySyncedSettings: (incoming, modifiedAt) => {
       const newSettings = withSyncedSettings(get().settings, incoming);
       set({ settings: newSettings });
-      setSyncedSettingsModifiedAt(modifiedAt);
-      return saveSettings(newSettings);
+      const saved = saveSettings(newSettings);
+      // Only once the settings are saved: a stamp saved over older settings
+      // would make this device read as current and never take the copy again.
+      if (isOk(saved)) setSyncedSettingsModifiedAt(modifiedAt);
+      return saved;
     },
   };
 });
+
+/**
+ * Take the synced settings another tab saved under a newer stamp. Tabs keep
+ * settings in memory, and every tab drains the one outbox, so a tab that
+ * missed the edit would otherwise push older settings in its place.
+ */
+export function adoptSavedSyncedSettings(): void {
+  const saved = savedSyncedSettingsModifiedAt();
+  if (saved <= syncedSettingsModifiedAt()) return;
+  // The other tab saved the settings before their stamp.
+  const incoming = pickSyncedSettings(loadSettings());
+  useSettingsStore.setState({
+    settings: withSyncedSettings(useSettingsStore.getState().settings, incoming),
+  });
+  adoptSyncedSettingsModifiedAt(saved);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SYNCED_SETTINGS_STAMP_KEY) adoptSavedSyncedSettings();
+  });
+}

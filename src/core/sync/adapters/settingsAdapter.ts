@@ -1,5 +1,5 @@
 import { isErr } from '@/core/result';
-import { useSettingsStore } from '@/core/store/settings';
+import { adoptSavedSyncedSettings, useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import {
   onSyncedSettingsTouched,
@@ -24,6 +24,8 @@ export const PRINT_SETTINGS_ID = 'print';
 const UNSTAMPED_MODIFIED_AT = 1;
 
 function current(): SyncableItem<SyncedSettings> | null {
+  // A storage event can land after this tab's push starts.
+  adoptSavedSyncedSettings();
   const settings = useSettingsStore.getState().settings;
   const modifiedAt = syncedSettingsModifiedAt();
   // Never touched here: the account's copy, if any, should land as it is.

@@ -130,30 +130,38 @@ export function withSyncedSettings(
   return next;
 }
 
-const STAMP_KEY = 'gflt-synced-settings-modified-at';
+export const SYNCED_SETTINGS_STAMP_KEY = 'gflt-synced-settings-modified-at';
+const STAMP_KEY = SYNCED_SETTINGS_STAMP_KEY;
 
 /**
- * Held in memory once read, so a tab compares its own settings with the
- * server's rather than the stamp another tab last wrote.
+ * The stamp of the settings this tab holds. Tabs keep settings in memory and
+ * share one saved copy, so the saved stamp can be another tab's; see
+ * `adoptSavedSyncedSettings` in settings.ts.
  */
 let stamp: number | null = null;
 const touchListeners = new Set<(modifiedAt: number) => void>();
 
-/** When the synced settings last changed on this device, in ms; 0 if they never have. */
+/** When this tab's synced settings last changed, in ms; 0 if they never have. */
 export function syncedSettingsModifiedAt(): number {
-  if (stamp === null) {
-    const parsed = Number(readStoredStamp());
-    stamp = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-  }
+  stamp ??= savedSyncedSettingsModifiedAt();
   return stamp;
 }
 
-function readStoredStamp(): string | null {
+/** The stamp last saved by any tab; 0 if none. */
+export function savedSyncedSettingsModifiedAt(): number {
+  let raw: string | null = null;
   try {
-    return typeof localStorage === 'undefined' ? null : localStorage.getItem(STAMP_KEY);
+    raw = typeof localStorage === 'undefined' ? null : localStorage.getItem(STAMP_KEY);
   } catch {
-    return null;
+    return 0;
   }
+  const parsed = Number(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/** Take another tab's saved stamp along with the settings it saved, without saving either. */
+export function adoptSyncedSettingsModifiedAt(modifiedAt: number): void {
+  stamp = modifiedAt;
 }
 
 /** Record the timestamp without telling sync: a remote copy applied, or a wipe (0). */

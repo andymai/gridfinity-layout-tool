@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useSettingsStore } from '@/core/store/settings';
 import { DEFAULT_SETTINGS } from '@/core/store/settings.types';
 import {
+  type SyncedSettings,
   __resetSyncedSettingsForTests,
   pickSyncedSettings,
   syncedSettingsModifiedAt,
@@ -56,10 +57,24 @@ describe('settingsAdapter', () => {
     expect(useSettingsStore.getState().settings.defaultPrintBedSize).toBe(300);
   });
 
+  it('sends the newer settings another tab saved, not the ones this tab holds', async () => {
+    syncedSettingsModifiedAt();
+    const later = Date.now() + 1000;
+    localStorage.setItem(
+      'gridfinity-settings-v1',
+      JSON.stringify({ ...DEFAULT_SETTINGS, splitMode: 'gridLines' })
+    );
+    localStorage.setItem('gflt-synced-settings-modified-at', String(later));
+
+    const item = await settingsAdapter.get(PRINT_SETTINGS_ID);
+
+    expect(item).toMatchObject({ modifiedAt: later, payload: { splitMode: 'gridLines' } });
+  });
+
   it('ignores a group it does not know', async () => {
     await settingsAdapter.applyRemote({
       id: 'appearance',
-      payload: { splitMode: 'gridLines' },
+      payload: { splitMode: 'gridLines' } as unknown as SyncedSettings,
       modifiedAt: 9000,
     });
     expect(useSettingsStore.getState().settings.splitMode).toBe('equal');
