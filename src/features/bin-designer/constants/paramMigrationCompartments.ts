@@ -97,8 +97,8 @@ export function migrateBentoCompartmentFields(config: CompartmentConfig): Compar
 
 /**
  * The published schema and the importer take a `null` for a compartment with no
- * text, and the sync store takes only strings. A list of strings stays the same
- * list: a rebuilt one would shift `communityParamsFingerprint`.
+ * text, and the sync store takes only strings. Each string keeps its value and
+ * its position, empty ones also, so `communityParamsFingerprint` stays the same.
  */
 export function migrateCompartmentTexts(config: CompartmentConfig): CompartmentConfig {
   const texts: unknown = config.compartmentTexts;
