@@ -1,0 +1,25 @@
+api/lib/mcp/versionStore.ts
+  s_bc85724adbd064::t_ac0507bb3af0d4 61-64,142-145,160,251-253
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_71b47a66dab03b 387-403
+api/lib/mcp/versionStore.integration.test.ts
+  s_bc85724adbd064::t_71b47a66dab03b 55
+api/lib/mcp/versionStore.test.ts
+  s_bc85724adbd064::t_71b47a66dab03b 265,272-284,295-296,312-313,367
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1549cb8b24347cb2ce78f815d1766c0d9720928",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
