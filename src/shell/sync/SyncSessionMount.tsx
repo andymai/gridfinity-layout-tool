@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { layoutAdapter } from '@/core/sync/adapters/layoutAdapter';
 import { folderAdapter } from '@/core/sync/adapters/folderAdapter';
+import { settingsAdapter } from '@/core/sync/adapters/settingsAdapter';
 import { designAdapter } from '@/features/bin-designer';
 import { designVersionAdapter } from '@/features/bin-designer/sync/designVersionAdapter';
 import {
@@ -43,6 +44,7 @@ export function SyncSessionMount() {
       folders: folderAdapter,
       cutoutItems: cutoutItemAdapter,
       cutoutFolders: cutoutFolderAdapter,
+      settings: settingsAdapter,
     }),
     []
   );

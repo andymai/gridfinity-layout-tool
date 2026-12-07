@@ -34,6 +34,7 @@ interface ItemFetchResponse {
     folder?: unknown;
     cutoutItem?: unknown;
     cutoutFolder?: unknown;
+    settings?: unknown;
     modifiedAt: number;
     schemaVersion: number;
   };
@@ -200,9 +201,9 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
   // A pull ended by a reset must not restore the ended session's served kinds.
   if (capturedGeneration !== pullState.generation) return { status: 'offline' };
   const newlyServed = noteServedKinds(manifest);
-  let libraryChanges = 0;
+  let gatedChanges = 0;
   let skippedHeld = false;
-  for (const kind of ['cutoutFolders', 'cutoutItems'] as const) {
+  for (const kind of ['cutoutFolders', 'cutoutItems', 'settings'] as const) {
     if (!isKindServed(kind)) continue;
     const remote = manifest[kind] ?? {};
     // A change held while the switch was off is newer than what the server
@@ -211,7 +212,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
       (await outboxGetAll()).filter((entry) => entry.kind === kind).map((entry) => entry.id)
     );
     if (Object.keys(remote).some((id) => held.has(id))) skippedHeld = true;
-    libraryChanges += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
+    gatedChanges += await diffKind(adapters[kind], kind, remote, capturedGeneration, retry, held);
     if (newlyServed.includes(kind)) {
       await queueUnsynced(adapters[kind], kind, remote, capturedGeneration);
     }
@@ -222,7 +223,7 @@ async function run(adapters: SyncAdapters, capturedGeneration: number): Promise<
     baseplateChanges +
     versionChanges +
     folderChanges +
-    libraryChanges;
+    gatedChanges;
 
   // Reset happened mid-flight — drop our results to avoid re-installing the
   // prior user's high-water mark or applying writes that belong to a session

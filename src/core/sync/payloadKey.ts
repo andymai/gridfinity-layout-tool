@@ -28,7 +28,14 @@ export const MISSING_DEPENDENCY_STATUS = 424;
  */
 export const PAYLOAD_KEY: Record<
   SyncKind,
-  'layout' | 'design' | 'baseplate' | 'designVersion' | 'folder' | 'cutoutItem' | 'cutoutFolder'
+  | 'layout'
+  | 'design'
+  | 'baseplate'
+  | 'designVersion'
+  | 'folder'
+  | 'cutoutItem'
+  | 'cutoutFolder'
+  | 'settings'
 > = {
   layouts: 'layout',
   designs: 'design',
@@ -37,6 +44,7 @@ export const PAYLOAD_KEY: Record<
   folders: 'folder',
   cutoutItems: 'cutoutItem',
   cutoutFolders: 'cutoutFolder',
+  settings: 'settings',
 };
 
 export function syncPutBody(

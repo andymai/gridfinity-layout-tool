@@ -81,6 +81,7 @@ beforeEach(() => {
     folders: baseplates as unknown as FolderAdapter,
     cutoutItems: baseplates as unknown as SyncAdapters['cutoutItems'],
     cutoutFolders: baseplates as unknown as SyncAdapters['cutoutFolders'],
+    settings: baseplates as unknown as SyncAdapters['settings'],
   };
   fetchMock.mockReset();
 });

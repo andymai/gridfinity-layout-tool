@@ -3,6 +3,7 @@ import { serverError } from '../lib/shared.js';
 import { logger } from '../lib/logger.js';
 import { getIndex, getIndexUpdatedAt } from '../lib/userIndex.js';
 import { cutoutLibrarySyncEnabled } from '../lib/cutoutLibraryValidation.js';
+import { settingsSyncEnabled } from '../lib/settingsSyncValidation.js';
 import { requireSyncContext } from './lib/requireSyncContext.js';
 
 /**
@@ -11,7 +12,7 @@ import { requireSyncContext } from './lib/requireSyncContext.js';
  * Returns the user's full per-kind index plus an `indexUpdatedAt`
  * timestamp the client uses for `If-Modified-Since` polling.
  *
- *   200  → { layouts, designs, baseplates, designVersions, folders, cutoutItems?, cutoutFolders?: { [id]: IndexEntry }, indexUpdatedAt }
+ *   200  → { layouts, designs, baseplates, designVersions, folders, cutoutItems?, cutoutFolders?, settings?: { [id]: IndexEntry }, indexUpdatedAt }
  *   304  → empty body when the client's `If-Modified-Since` >= the
  *          server's `users:{uid}:indexUpdatedAt` (no scan needed).
  *
@@ -29,27 +30,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const indexUpdatedAt = await getIndexUpdatedAt(redis, session.userId);
 
     const library = cutoutLibrarySyncEnabled();
+    const settingsServed = settingsSyncEnabled();
+    const servedGated = [
+      ...(library ? CUTOUT_LIBRARY_KINDS : []),
+      ...(settingsServed ? (['settings'] as const) : []),
+    ];
     const ifModifiedSince = parseIfModifiedSinceHeader(req);
     if (
       ifModifiedSince !== null &&
       indexUpdatedAt > 0 &&
       ifModifiedSince >= indexUpdatedAt &&
-      sameGatedKinds(req, library ? CUTOUT_LIBRARY_KINDS : [])
+      sameGatedKinds(req, servedGated)
     ) {
       res.status(304).end();
       return;
     }
 
-    const [layouts, designs, baseplates, designVersions, folders, cutoutItems, cutoutFolders] =
-      await Promise.all([
-        getIndex(redis, session.userId, 'layouts'),
-        getIndex(redis, session.userId, 'designs'),
-        getIndex(redis, session.userId, 'baseplates'),
-        getIndex(redis, session.userId, 'designVersions'),
-        getIndex(redis, session.userId, 'folders'),
-        library ? getIndex(redis, session.userId, 'cutoutItems') : null,
-        library ? getIndex(redis, session.userId, 'cutoutFolders') : null,
-      ]);
+    const [
+      layouts,
+      designs,
+      baseplates,
+      designVersions,
+      folders,
+      cutoutItems,
+      cutoutFolders,
+      settings,
+    ] = await Promise.all([
+      getIndex(redis, session.userId, 'layouts'),
+      getIndex(redis, session.userId, 'designs'),
+      getIndex(redis, session.userId, 'baseplates'),
+      getIndex(redis, session.userId, 'designVersions'),
+      getIndex(redis, session.userId, 'folders'),
+      library ? getIndex(redis, session.userId, 'cutoutItems') : null,
+      library ? getIndex(redis, session.userId, 'cutoutFolders') : null,
+      settingsServed ? getIndex(redis, session.userId, 'settings') : null,
+    ]);
 
     res.status(200).json({
       layouts,
@@ -59,6 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       folders,
       // Absent while the kill switch is off: the client pushes only the kinds listed here.
       ...(cutoutItems && cutoutFolders ? { cutoutItems, cutoutFolders } : {}),
+      ...(settings ? { settings } : {}),
       indexUpdatedAt,
     });
   } catch (error) {

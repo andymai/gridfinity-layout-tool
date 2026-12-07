@@ -75,6 +75,7 @@ function makeAdapters(layoutPayload: Record<string, unknown> | null = { v: 1 }):
     folders: designVersions as unknown as FolderAdapter,
     cutoutItems: designVersions as unknown as SyncAdapters['cutoutItems'],
     cutoutFolders: designVersions as unknown as SyncAdapters['cutoutFolders'],
+    settings: designVersions as unknown as SyncAdapters['settings'],
   };
 }
 

@@ -15,7 +15,7 @@ sources:
 
 # Settings and accessibility
 
-In Settings, you can change the language, type sizes in inches, or pick a dark theme. The Settings dialog of the Gridfinity Layout Tool holds the choices that apply to all your work. These also include accessibility, and the values that new layouts and bins start with. Each device keeps its own settings, and an account doesn't sync them.
+In Settings, you can change the language, type sizes in inches, or pick a dark theme. The Settings dialog of the Gridfinity Layout Tool holds the choices that apply to all your work. These also include accessibility, and the values that new layouts and bins start with. Each device keeps its own settings. An account syncs only the print settings and the default print bed, as [Accounts and sync](../sharing/accounts-and-sync#what-syncs) explains.
 
 ## Open Settings
 

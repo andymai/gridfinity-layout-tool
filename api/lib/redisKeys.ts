@@ -64,7 +64,8 @@ export type SyncItemKind =
   | 'designVersions'
   | 'folders'
   | 'cutoutItems'
-  | 'cutoutFolders';
+  | 'cutoutFolders'
+  | 'settings';
 
 export const COMMUNITY_INDEX_SORTS = ['newest', 'remixes', 'likes', 'prints'] as const;
 export type CommunityIndexSort = (typeof COMMUNITY_INDEX_SORTS)[number];

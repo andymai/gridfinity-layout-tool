@@ -94,6 +94,7 @@ beforeEach(() => {
     folders: baseplates as unknown as FolderAdapter,
     cutoutItems: baseplates as unknown as SyncAdapters['cutoutItems'],
     cutoutFolders: baseplates as unknown as SyncAdapters['cutoutFolders'],
+    settings: baseplates as unknown as SyncAdapters['settings'],
   };
   flushNowMock.mockResolvedValue(undefined);
   getPendingEntriesMock.mockResolvedValue([]);
@@ -114,6 +115,19 @@ describe('runSignOut — keep path (default)', () => {
     expect(localStorage.getItem('gflt-last-signed-in-user')).toBe(null);
     expect(apiSignOutMock).toHaveBeenCalled();
     expect(onAnonymous).toHaveBeenCalled();
+  });
+
+  it('leaves settings out of the count it asks about', async () => {
+    const settings = makeAdapter();
+    settings.items.set('print', { id: 'print', payload: {}, modifiedAt: 1000 });
+    layouts.items.set('a', { id: 'a', payload: {}, modifiedAt: 1000 });
+    const prompt = vi.fn<KeepLocalPrompt>(async () => 'keep' as const);
+    await runSignOut({
+      adapters: { ...adapters, settings: settings as unknown as SyncAdapters['settings'] },
+      promptKeepLocal: prompt,
+      onAnonymous,
+    });
+    expect(prompt).toHaveBeenCalledWith({ localCount: 1 });
   });
 
   it('preserves lastSignedInUserId so a same-account re-sign-in is silent', async () => {

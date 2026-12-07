@@ -16,6 +16,7 @@
 
 import type { FolderKind, Layout } from '@/core/types';
 import type { CommunityDesignLineage } from '@/shared/types/community';
+import type { SyncedSettings } from '@/core/store/syncedSettings';
 
 /**
  * Common shape every synced item presents to the engine, regardless of
@@ -235,6 +236,8 @@ export type DesignVersionAdapter = SyncAdapter<DesignVersionPayload>;
 export type FolderAdapter = SyncAdapter<LayoutFolderPayload>;
 export type CutoutItemAdapter = SyncAdapter<CutoutLibraryItemPayload>;
 export type CutoutFolderAdapter = SyncAdapter<CutoutLibraryFolderPayload>;
+/** The settings that follow an account, as one item per group; see `syncedSettings.ts`. */
+export type SettingsAdapter = SyncAdapter<SyncedSettings>;
 
 /**
  * All adapters bundled together — what the engine takes at start time.
@@ -255,6 +258,7 @@ export interface SyncAdapters {
   /** Served behind a kill switch; see `servedKinds.ts`. */
   cutoutItems: CutoutItemAdapter;
   cutoutFolders: CutoutFolderAdapter;
+  settings: SettingsAdapter;
 }
 
 export type SyncKind = keyof SyncAdapters;

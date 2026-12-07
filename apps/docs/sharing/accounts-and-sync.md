@@ -12,6 +12,7 @@ sources:
   - src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
   - api/lib/quota.ts
   - api/sync/account.ts
+  - src/core/store/syncedSettings.ts
   - src/core/storage/clearAppData.ts
 ---
 
@@ -51,7 +52,9 @@ After you sign in, these items sync, up to a limit for each account:
 | Items in the [cutout library](../cutouts/library)    | 1000 items, 25 MB      |
 | Folders in the cutout library                        | 200 folders            |
 
-Your settings, your Labs choices and your share links don't sync. Each device keeps its own.
+Your print settings sync too: everything on the <Ui k="settings.tabs.print" /> tab of Settings, including how a bin that is too big for the print bed is split, and the <Ui k="settings.defaultPrintBedSize" /> on the <Ui k="settings.tabs.defaults" /> tab. A device where you never changed them takes the ones in your account. When two devices change them, the newer change wins.
+
+Your other settings, your Labs choices and your share links don't sync. Each device keeps its own.
 
 The Layout Tool sends a change about 3 seconds after you stop. While the tab is visible, it gets the changes from your other devices every 45 seconds. Offline? Your changes wait in the browser and go to your account when the connection comes back.
 

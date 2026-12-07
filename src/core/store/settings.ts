@@ -1,9 +1,22 @@
 import { create } from 'zustand';
 import type { Category } from '@/core/types';
-import type { Result, StorageError } from '@/core/result';
+import { isOk, type Result, type StorageError } from '@/core/result';
 import type { UserSettings } from './settings.types';
 import { DEFAULT_SETTINGS } from './settings.types';
 import { loadSettings, saveSettings } from './settings.normalize';
+import {
+  adoptSyncedSettingsModifiedAt,
+  pickSyncedSettings,
+  sameSyncedSettings,
+  savedSyncedSettingsModifiedAt,
+  saveSyncedSettingsModifiedAt,
+  setSyncedSettingsModifiedAt,
+  syncedSettingsModifiedAt,
+  SYNCED_SETTINGS_STAMP_KEY,
+  touchSyncedSettings,
+  withSyncedSettings,
+  type IncomingSyncedSettings,
+} from './syncedSettings';
 
 // Re-export types and constants for existing consumers
 export type {
@@ -72,74 +85,123 @@ interface SettingsState {
 
   /** Save categories as defaults for new layouts. Returns Result indicating persistence success. */
   saveCategoriesAsDefaults: (categories: Category[]) => Result<void, StorageError>;
+
+  /**
+   * Lay another device's synced settings over these and take its timestamp,
+   * without counting as a local edit (which would push them straight back).
+   */
+  applySyncedSettings: (
+    incoming: IncomingSyncedSettings,
+    modifiedAt: number
+  ) => Result<void, StorageError>;
 }
 
 /**
  * Settings store — user preferences persisted to localStorage (`gridfinity-settings-v1`).
  * Includes theme, locale, print settings, grid display options, and feature toggles.
  */
-export const useSettingsStore = create<SettingsState>()((set, get) => ({
-  settings: loadSettings(),
-
-  updateSetting: (key, value) => {
-    const newSettings = { ...get().settings, [key]: value };
+export const useSettingsStore = create<SettingsState>()((set, get) => {
+  /**
+   * Every local write goes through here. It takes newer synced settings that
+   * another tab saved first, since the write saves every setting this tab
+   * holds; stamps an edit to them; and saves the stamp only along with them.
+   */
+  const commit = (update: (current: UserSettings) => UserSettings): Result<void, StorageError> => {
+    adoptSavedSyncedSettings();
+    const current = get().settings;
+    const newSettings = update(current);
     set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    if (!sameSyncedSettings(current, newSettings)) touchSyncedSettings();
+    const saved = saveSettings(newSettings);
+    // A stamp kept in this tab by a failed save goes out with the next one that works.
+    if (isOk(saved)) saveSyncedSettingsModifiedAt();
+    return saved;
+  };
 
-  updateSettings: (updates) => {
-    const newSettings = { ...get().settings, ...updates };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+  const settings = loadSettings();
+  // Read now, with the settings it belongs to: read later, it could be the
+  // stamp of an edit another tab saved since, and this tab would never take it.
+  adoptSyncedSettingsModifiedAt(savedSyncedSettingsModifiedAt());
 
-  resetSettings: () => {
+  return {
+    settings,
+
+    updateSetting: (key, value) => commit((current) => ({ ...current, [key]: value })),
+
+    updateSettings: (updates) => commit((current) => ({ ...current, ...updates })),
+
     // Deep clone so live state never aliases DEFAULT_SETTINGS' nested
     // arrays/objects (consistent with resetSettingKeys' per-key cloning).
-    const newSettings = structuredClone(DEFAULT_SETTINGS);
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    resetSettings: () => commit(() => structuredClone(DEFAULT_SETTINGS)),
 
-  resetSettingKeys: (keys) => {
-    const newSettings = { ...get().settings };
-    for (const key of keys) {
-      restoreDefault(newSettings, key);
-    }
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    resetSettingKeys: (keys) =>
+      commit((current) => {
+        const newSettings = { ...current };
+        for (const key of keys) {
+          restoreDefault(newSettings, key);
+        }
+        return newSettings;
+      }),
 
-  saveCurrentAsDefaults: (
-    drawer,
-    printBedSize,
-    gridUnitMm,
-    heightUnitMm,
-    layerHeight,
-    printBedDepth
-  ) => {
-    const newSettings = {
-      ...get().settings,
-      defaultDrawerWidth: drawer.width,
-      defaultDrawerDepth: drawer.depth,
-      defaultDrawerHeight: drawer.height,
-      defaultLayerHeight: layerHeight,
-      defaultPrintBedSize: printBedSize,
-      defaultPrintBedDepth: printBedDepth,
-      defaultGridUnitMm: gridUnitMm,
-      defaultHeightUnitMm: heightUnitMm,
-    };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
+    saveCurrentAsDefaults: (
+      drawer,
+      printBedSize,
+      gridUnitMm,
+      heightUnitMm,
+      layerHeight,
+      printBedDepth
+    ) => {
+      return commit((current) => ({
+        ...current,
+        defaultDrawerWidth: drawer.width,
+        defaultDrawerDepth: drawer.depth,
+        defaultDrawerHeight: drawer.height,
+        defaultLayerHeight: layerHeight,
+        defaultPrintBedSize: printBedSize,
+        defaultPrintBedDepth: printBedDepth,
+        defaultGridUnitMm: gridUnitMm,
+        defaultHeightUnitMm: heightUnitMm,
+      }));
+    },
 
-  saveCategoriesAsDefaults: (categories) => {
-    // Deep copy categories to avoid reference issues
-    const newSettings = {
-      ...get().settings,
-      defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
-    };
-    set({ settings: newSettings });
-    return saveSettings(newSettings);
-  },
-}));
+    saveCategoriesAsDefaults: (categories) => {
+      // Deep copy categories to avoid reference issues
+      return commit((current) => ({
+        ...current,
+        defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
+      }));
+    },
+
+    applySyncedSettings: (incoming, modifiedAt) => {
+      const newSettings = withSyncedSettings(get().settings, incoming);
+      set({ settings: newSettings });
+      const saved = saveSettings(newSettings);
+      // Only once the settings are saved: a stamp saved over older settings
+      // would make this device read as current and never take the copy again.
+      if (isOk(saved)) setSyncedSettingsModifiedAt(modifiedAt);
+      return saved;
+    },
+  };
+});
+
+/**
+ * Take the synced settings another tab saved under a newer stamp. Tabs keep
+ * settings in memory, and every tab drains the one outbox, so a tab that
+ * missed the edit would otherwise push older settings in its place.
+ */
+export function adoptSavedSyncedSettings(): void {
+  const saved = savedSyncedSettingsModifiedAt();
+  if (saved <= syncedSettingsModifiedAt()) return;
+  // The other tab saved the settings before their stamp.
+  const incoming = pickSyncedSettings(loadSettings());
+  useSettingsStore.setState({
+    settings: withSyncedSettings(useSettingsStore.getState().settings, incoming),
+  });
+  adoptSyncedSettingsModifiedAt(saved);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === SYNCED_SETTINGS_STAMP_KEY) adoptSavedSyncedSettings();
+  });
+}

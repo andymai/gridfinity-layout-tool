@@ -19,7 +19,7 @@ import type { Kind } from './types.js';
  *   Baseplates: blob is `{"baseplate":{"name":..,"params":..},"modifiedAt":N,"schemaVersion":V}`,
  *            index sizeBytes is `byteLen({"name":..,"type":"baseplate","version":1,"params":..})`.
  *            Net delta = 15 + digits(N). `name` cancels on both sides.
- *   Design versions, folders, cutout items and cutout folders: blob is
+ *   Design versions, folders, cutout items, cutout folders and settings: blob is
  *            `{"<key>":<S>,"modifiedAt":N,"schemaVersion":V}`, index sizeBytes
  *            is `byteLen(<S>)`. Net delta = len(key) + 37 + digits(N).
  */
@@ -36,6 +36,7 @@ export function expectedEnvelopeDelta(kind: Kind, modifiedAt: number): number {
     case 'folders':
     case 'cutoutItems':
     case 'cutoutFolders':
+    case 'settings':
       return KIND_SPECS[kind].payloadKey.length + 37 + digits;
   }
 }
