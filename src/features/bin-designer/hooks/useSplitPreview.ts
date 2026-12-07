@@ -23,6 +23,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import { useSettingsStore } from '@/core/store/settings';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
+import { resolveSplitMode } from '@/shared/utils/splitFootCells';
 import {
   getActiveBridge,
   workerPoolManager,
@@ -45,6 +46,7 @@ export function useSplitPreview(): void {
 
   const nozzleSizeMm = useSettingsStore((s) => s.settings.printSettings.nozzleSizeMm);
   const appSplitMode = useSettingsStore((s) => s.settings.splitMode);
+  const splitMode = resolveSplitMode(params.splitMode, appSplitMode);
   const { printBedSize, printBedDepth } = useLayoutPrintBed();
 
   // Reads the bin's own grid unit rather than defaultGridUnitMm from settings,
@@ -69,6 +71,7 @@ export function useSplitPreview(): void {
   const prevStatusRef = useRef(generationStatus);
   const prevNeedsSplitRef = useRef(needsSplit);
   const prevEpochRef = useRef(epoch);
+  const prevSplitModeRef = useRef(splitMode);
   const previewBridgeRef = useRef<GenerationBridge | null>(null);
   // Shared with useGeneration's bin draft: returns the current skip threshold
   // (FAST_EXACT_SKIP_MS, tightened to BURST_EXACT_SKIP_MS mid-scrub). Read
@@ -114,7 +117,7 @@ export function useSplitPreview(): void {
   // correctly dropped instead of overwriting the exact result.
   useEffect(() => {
     genTokenRef.current += 1;
-  }, [params, maxGrid]);
+  }, [params, maxGrid, splitMode]);
 
   // Draft path: render a fast Manifold split on the leading edge of each edit,
   // without waiting for the exact main generation to finish.
@@ -181,6 +184,8 @@ export function useSplitPreview(): void {
     prevNeedsSplitRef.current = needsSplit;
     const prevEpoch = prevEpochRef.current;
     prevEpochRef.current = epoch;
+    const modeChanged = prevSplitModeRef.current !== splitMode;
+    prevSplitModeRef.current = splitMode;
 
     if (!needsSplit) {
       const current = useDesignerStore.getState().ui.splitPieceMeshes;
@@ -194,10 +199,12 @@ export function useSplitPreview(): void {
     // On first load, 'idle' → 'complete' counts as a valid transition.
     const justCompleted =
       generationStatus === 'complete' && (prevStatus === 'generating' || prevStatus === 'idle');
-    // Turning the design's split switch back on, or a larger print bed, leaves
-    // the body as it was: no generation completes, so the cut starts here. An
-    // edit that bumped the epoch waits for its rebuild instead.
-    const cutsCompleteBody = generationStatus === 'complete' && !neededSplit && epoch === prevEpoch;
+    // Turning the design's split switch back on, a larger print bed, or a new
+    // split mode (the app's included) leaves the body as it was: no generation
+    // completes, so the cut starts here. An edit that bumped the epoch waits for
+    // its rebuild instead.
+    const cutsCompleteBody =
+      generationStatus === 'complete' && (!neededSplit || modeChanged) && epoch === prevEpoch;
 
     if (!justCompleted && !cutsCompleteBody) return;
 
@@ -255,5 +262,5 @@ export function useSplitPreview(): void {
         if (usingPool) workerPoolManager.release();
         endLiveSplit();
       });
-  }, [needsSplit, generationStatus, epoch, params, maxGrid, nozzleSizeMm, appSplitMode]);
+  }, [needsSplit, generationStatus, epoch, params, maxGrid, nozzleSizeMm, appSplitMode, splitMode]);
 }

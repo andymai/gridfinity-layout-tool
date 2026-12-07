@@ -39,7 +39,6 @@ export interface BinSplitPieces {
   readonly depths: readonly number[];
 }
 
-/** The design's own choice, or the app default when it makes none. */
 export function resolveSplitMode(own: SplitMode | undefined, appDefault: SplitMode): SplitMode {
   return own ?? appDefault;
 }
