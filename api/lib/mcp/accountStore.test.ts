@@ -20,10 +20,22 @@ const mocks = vi.hoisted(() => ({
   raced: false,
   /** The step that fails: the put of the blob, or the write of the index entry. */
   down: null as 'blob' | 'index' | null,
+  deleted: [] as string[],
+  /** A blob is at the path of a deleted item. */
+  present: false,
+  /** A device puts a blob at the path after the look and before the put. */
+  putRaced: false,
+  /** The live items of the account, for the rule that keeps one. */
+  live: 2,
+  account: true,
+  /** How long the blob is in the store, in ms. */
+  blobAge: 0,
+  /** The modifiedAt of a blob at the path of a deleted item. */
+  presentAt: 9_000_000_000_000,
 }));
 
 vi.mock('../rateLimit.js', () => ({
-  getRedis: () => (mocks.redis ? {} : null),
+  getRedis: () => (mocks.redis ? { exists: () => Promise.resolve(mocks.account ? 1 : 0) } : null),
   checkRateLimit: (scope: string, action: string) => {
     mocks.limited.push(`${scope} ${action}`);
     return Promise.resolve({ allowed: mocks.allowed, retryAfterSeconds: 30 });
@@ -36,23 +48,72 @@ vi.mock('../userIndex.js', () => ({
     mocks.steps.push('index');
     return Promise.resolve();
   },
+  // The compare of the real script, on the entry that the next read gives.
+  upsertEntryIf: (
+    _redis: unknown,
+    userId: string,
+    kind: string,
+    id: string,
+    expected: { modifiedAt: number; deletedAt?: number } | null,
+    entry: { modifiedAt: number; sizeBytes: number; deletedAt?: number }
+  ) => {
+    if (mocks.down === 'index') return Promise.reject(new Error('redis down'));
+    const latest = mocks.index.length > 1 ? mocks.index.shift() : (mocks.index[0] ?? null);
+    const same =
+      (latest === null || latest === undefined) === (expected === null) &&
+      latest?.modifiedAt === expected?.modifiedAt &&
+      latest?.deletedAt === expected?.deletedAt;
+    if (!same) return Promise.resolve(false);
+    mocks.entries.push({
+      userId,
+      kind,
+      id,
+      entry: entry.deletedAt === undefined ? entry : { deletedAt: entry.deletedAt },
+    });
+    mocks.steps.push('index');
+    return Promise.resolve(true);
+  },
   getEntry: () =>
     Promise.resolve(mocks.index.length > 1 ? mocks.index.shift() : (mocks.index[0] ?? null)),
+  getIndex: () =>
+    Promise.resolve({
+      ...Object.fromEntries(
+        Array.from({ length: mocks.live }, (_, at) => [
+          `live-${at}`,
+          { modifiedAt: 1, sizeBytes: 1 },
+        ])
+      ),
+      gone: { modifiedAt: 2, sizeBytes: 0, deletedAt: 2 },
+    }),
 }));
 vi.mock('../blobStore.js', () => ({
   putJson: (path: string, value: unknown, options: unknown) => {
+    if (mocks.putRaced) {
+      mocks.present = true;
+      return Promise.reject(new Error('This blob already exists'));
+    }
+    if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
     mocks.blobs.push({ path, value, options });
     mocks.steps.push('blob');
     return Promise.resolve({});
   },
-  getJsonVersion: () =>
-    Promise.resolve(
-      mocks.stored === null
-        ? null
-        : mocks.stale
-          ? 'stale'
-          : { value: mocks.stored, etag: mocks.etag }
-    ),
+  deleteBlobIfMatch: (path: string, etag: string) => {
+    if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
+    if (mocks.raced || etag !== mocks.etag) return Promise.resolve(false);
+    mocks.deleted.push(path);
+    mocks.steps.push('delete');
+    return Promise.resolve(true);
+  },
+  headBlob: () => Promise.resolve(mocks.present ? {} : null),
+  getJsonVersion: () => {
+    const value = mocks.stored ?? (mocks.present ? { modifiedAt: mocks.presentAt } : null);
+    if (value === null) return Promise.resolve(null);
+    return Promise.resolve(
+      mocks.stale
+        ? 'stale'
+        : { value, etag: mocks.etag, uploadedAt: Date.now() - mocks.blobAge, sizeBytes: 77 }
+    );
+  },
   putJsonIfMatch: (path: string, value: unknown, etag: string) => {
     if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
     if (mocks.raced || etag !== mocks.etag) return Promise.resolve(false);
@@ -131,9 +192,25 @@ beforeEach(() => {
   mocks.stale = false;
   mocks.raced = false;
   mocks.down = null;
+  mocks.deleted = [];
+  mocks.present = false;
+  mocks.putRaced = false;
+  mocks.live = 2;
+  mocks.account = true;
+  mocks.blobAge = 0;
 });
 
 describe('syncStore.addLayout', () => {
+  it('writes nothing for an account that is gone', async () => {
+    mocks.account = false;
+    expect(await syncStore.addLayout('u1', planned)).toEqual({
+      ok: false,
+      error: { reason: 'unavailable', message: 'The account is not there.' },
+    });
+    expect(mocks.blobs).toEqual([]);
+    expect(mocks.entries).toEqual([]);
+  });
+
   it('writes a planned layout as a new item of the account, with the server clock', async () => {
     const before = Date.now();
     const saved = await syncStore.addLayout('u1', planned);
@@ -260,14 +337,17 @@ describe('replaceLayout', () => {
     kept: [string, VersionDraft, unknown][];
     dropped: [string, string][];
     confirmed: [string, string][];
+    back: [string, string][];
   } {
     const kept: [string, VersionDraft, unknown][] = [];
     const dropped: [string, string][] = [];
     const confirmed: [string, string][] = [];
+    const back: [string, string][] = [];
     return {
       kept,
       dropped,
       confirmed,
+      back,
       store: {
         keep: (userId, draft, envelope) => {
           kept.push([userId, draft, envelope]);
@@ -294,6 +374,10 @@ describe('replaceLayout', () => {
         },
         drop: (userId, id) => {
           dropped.push([userId, id]);
+          return Promise.resolve();
+        },
+        itemIsBack: (userId, itemId) => {
+          back.push([userId, itemId]);
           return Promise.resolve();
         },
         list: () => Promise.resolve([]),
@@ -441,6 +525,39 @@ describe('replaceLayout', () => {
     expect(mocks.entries).toEqual([]);
   });
 
+  it('says to wait when the store still serves the body from before the last write', async () => {
+    mocks.stale = true;
+    const replaced = await accountStore(versions().store).replaceLayout(
+      'u1',
+      ID,
+      'Desk Helper',
+      edit
+    );
+    expect(replaced).toEqual({
+      ok: false,
+      error: {
+        reason: 'changed',
+        message:
+          'The store still serves the layout from before its last change. Wait one minute, then call the tool again.',
+      },
+    });
+  });
+
+  it('lets the index take up a blob that is ahead of it with no writer left, then writes', async () => {
+    mocks.stored = { layout: planned, modifiedAt: 5001, schemaVersion: 5 };
+    mocks.blobAge = 61_000;
+    mocks.index = [
+      { modifiedAt: 5000, sizeBytes: 10 },
+      { modifiedAt: 5000, sizeBytes: 10 },
+      { modifiedAt: 5001, sizeBytes: 77 },
+    ];
+    const made = versions();
+    const replaced = await accountStore(made.store).replaceLayout('u1', ID, 'Desk Helper', edit);
+    expect(replaced.ok).toBe(true);
+    expect(mocks.steps).toEqual(['index', 'copy', 'blob', 'index', 'confirm']);
+    expect(mocks.entries[0].entry).toEqual({ modifiedAt: 5001, sizeBytes: 77 });
+  });
+
   it('refuses an id that is not a layout id before any read', async () => {
     const replaced = await accountStore(versions().store).replaceLayout(
       'u1',
@@ -535,6 +652,140 @@ describe('replaceLayout', () => {
     expect(mocks.entries).toEqual([]);
   });
 
+  describe('deleteLayout', () => {
+    const remove = (made: ReturnType<typeof versions>, id = ID) =>
+      accountStore(made.store).deleteLayout('u1', id, 'Desk Helper');
+
+    it('keeps a copy of the layout, deletes the blob that it read, and leaves a tombstone', async () => {
+      const made = versions();
+      const before = Date.now();
+      const deleted = await remove(made);
+      if (!deleted.ok) throw new Error(deleted.error.message);
+      expect(mocks.steps).toEqual(['copy', 'delete', 'index', 'confirm']);
+      expect(made.kept).toEqual([
+        [
+          'u1',
+          { kind: 'layout', itemId: ID, name: 'Bench drawer', cause: 'delete', by: 'Desk Helper' },
+          mocks.stored,
+        ],
+      ]);
+      expect(mocks.deleted).toEqual([`users/u1/layouts/${ID}.json`]);
+      expect(mocks.entries).toEqual([
+        { userId: 'u1', kind: 'layouts', id: ID, entry: { deletedAt: deleted.value.modifiedAt } },
+      ]);
+      expect(deleted.value.modifiedAt).toBeGreaterThanOrEqual(before);
+      expect(deleted.value).toMatchObject({
+        id: ID,
+        versionId: VERSION_ID,
+        report: { name: 'Bench drawer' },
+      });
+      expect(mocks.limited).toEqual(['u1 sync.write']);
+    });
+
+    it('sorts the deletion after a stored copy from a device clock that runs ahead', async () => {
+      const ahead = Date.now() + 86_400_000;
+      mocks.index = [{ modifiedAt: ahead, sizeBytes: 10 }];
+      mocks.stored = { layout: planned, modifiedAt: ahead, schemaVersion: 3 };
+      const deleted = await remove(versions());
+      if (!deleted.ok) throw new Error(deleted.error.message);
+      expect(deleted.value.modifiedAt).toBe(ahead + 1);
+    });
+
+    it.each([
+      ['a layout that is deleted', [{ modifiedAt: 6000, sizeBytes: 0, deletedAt: 6000 }], ID],
+      ['a layout that the account does not have', [null], ID],
+      ['an id that is no layout id', [{ modifiedAt: 5000, sizeBytes: 10 }], '../u2/layouts/x'],
+    ])('deletes nothing for %s, and keeps no copy', async (_name, index, id) => {
+      mocks.index = index;
+      const made = versions();
+      expect(await remove(made, id)).toMatchObject({ ok: false, error: { reason: 'gone' } });
+      expect(made.kept).toEqual([]);
+      expect(mocks.deleted).toEqual([]);
+      expect(mocks.entries).toEqual([]);
+    });
+
+    it('deletes nothing while the index entry of a device write is not there yet', async () => {
+      mocks.stored = { layout: planned, modifiedAt: 5500, schemaVersion: 3 };
+      const made = versions();
+      expect(await remove(made)).toMatchObject({ ok: false, error: { reason: 'changed' } });
+      expect(made.kept).toEqual([]);
+      expect(mocks.deleted).toEqual([]);
+    });
+
+    it('deletes no blob that a device replaced after the read, and drops its copy', async () => {
+      mocks.raced = true;
+      const made = versions();
+      expect(await remove(made)).toMatchObject({ ok: false, error: { reason: 'changed' } });
+      expect(made.dropped).toEqual([['u1', VERSION_ID]]);
+      expect(made.confirmed).toEqual([]);
+      expect(mocks.deleted).toEqual([]);
+      expect(mocks.entries).toEqual([]);
+    });
+
+    it('leaves the index entry of a device that wrote after the delete, and keeps the copy', async () => {
+      mocks.index = [
+        { modifiedAt: 5000, sizeBytes: 10 },
+        { modifiedAt: 7000, sizeBytes: 12 },
+      ];
+      const made = versions();
+      expect((await remove(made)).ok).toBe(true);
+      expect(mocks.entries).toEqual([]);
+      expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+      expect(made.back).toEqual([['u1', ID]]);
+    });
+
+    it('keeps the room of the copy when a device deleted the layout after the delete', async () => {
+      mocks.index = [
+        { modifiedAt: 5000, sizeBytes: 10 },
+        { modifiedAt: 7000, sizeBytes: 0, deletedAt: 7000 },
+      ];
+      const made = versions();
+      expect((await remove(made)).ok).toBe(true);
+      expect(mocks.entries).toEqual([]);
+      expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+      expect(made.back).toEqual([]);
+    });
+
+    it('refuses the only layout of the account, and keeps no copy', async () => {
+      mocks.live = 1;
+      const made = versions();
+      expect(await remove(made)).toEqual({
+        ok: false,
+        error: {
+          reason: 'refused',
+          message: 'This is the only layout in the account, and the app keeps one at least.',
+        },
+      });
+      expect(made.kept).toEqual([]);
+      expect(mocks.deleted).toEqual([]);
+      expect(mocks.entries).toEqual([]);
+    });
+
+    it('deletes nothing when the server cannot keep the copy first', async () => {
+      const made = versions(true);
+      expect(await remove(made)).toMatchObject({ ok: false, error: { reason: 'invalid' } });
+      expect(mocks.deleted).toEqual([]);
+      expect(mocks.entries).toEqual([]);
+    });
+
+    it('confirms the copy of a delete that happened, also when the index write fails', async () => {
+      mocks.down = 'index';
+      const made = versions();
+      await expect(remove(made)).rejects.toThrow('redis down');
+      expect(mocks.deleted).toHaveLength(1);
+      expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+      expect(made.dropped).toEqual([]);
+    });
+
+    it('leaves the copy as pending when the delete fails with no answer', async () => {
+      mocks.down = 'blob';
+      const made = versions();
+      await expect(remove(made)).rejects.toThrow('blob down');
+      expect(made.confirmed).toEqual([]);
+      expect(made.dropped).toEqual([]);
+    });
+  });
+
   describe('restoreVersion', () => {
     const FROM = 'ffffffff-2222-3333-4444-555555555555';
     const older = { ...planned, name: 'Bench drawer, before' };
@@ -622,13 +873,180 @@ describe('replaceLayout', () => {
       expect(mocks.blobs).toEqual([]);
     });
 
-    it('says that the maker deleted the layout of the version', async () => {
-      mocks.index = [{ modifiedAt: 6000, sizeBytes: 0, deletedAt: 6000 }];
+    describe('of a deleted item', () => {
+      const AHEAD = Date.now() + 86_400_000;
+      const tombstoned = { modifiedAt: AHEAD, sizeBytes: 0, deletedAt: AHEAD };
+
+      beforeEach(() => {
+        mocks.stored = null;
+      });
+
+      it.each([
+        ['a deleted layout', tombstoned],
+        ['a layout with no index entry', null],
+      ])('brings %s back as a new blob, and keeps no copy', async (_name, entry) => {
+        mocks.index = [entry];
+        const made = versions(false, copy({ cause: 'delete' }));
+        const restored = await restore(made);
+        if (!restored.ok) throw new Error(restored.error.message);
+        expect(restored.value.versionId).toBeUndefined();
+        expect(restored.value.report).toMatchObject({ kind: 'layout', name: older.name });
+        expect(made.kept).toEqual([]);
+        expect(made.back).toEqual([['u1', ID]]);
+        expect(mocks.steps).toEqual(['blob', 'index']);
+        expect(mocks.blobs).toHaveLength(1);
+        expect(mocks.blobs[0].path).toBe(`users/u1/layouts/${ID}.json`);
+        expect(mocks.blobs[0].options).toBeUndefined();
+        expect(mocks.blobs[0].value).toMatchObject({
+          layout: { name: older.name },
+          schemaVersion: 2,
+          modifiedAt: restored.value.modifiedAt,
+        });
+        expect(mocks.entries).toEqual([
+          {
+            userId: 'u1',
+            kind: 'layouts',
+            id: ID,
+            entry: { modifiedAt: restored.value.modifiedAt, sizeBytes: expect.any(Number) },
+          },
+        ]);
+        expect(mocks.quota[0]).toEqual([
+          'u1',
+          'layouts',
+          { op: 'put', sizeBytes: expect.any(Number), replacingId: ID },
+        ]);
+      });
+
+      it('sorts after a deletion from a clock that runs ahead', async () => {
+        mocks.index = [tombstoned];
+        const restored = await restore(versions(false, copy()));
+        if (!restored.ok) throw new Error(restored.error.message);
+        expect(restored.value.modifiedAt).toBe(AHEAD + 1);
+      });
+
+      it('writes nothing over a blob that a device put in the place of the item', async () => {
+        mocks.index = [tombstoned];
+        mocks.present = true;
+        expect(await restore(versions(false, copy()))).toMatchObject({
+          ok: false,
+          error: { reason: 'changed' },
+        });
+        expect(mocks.blobs).toEqual([]);
+        expect(mocks.entries).toEqual([]);
+      });
+
+      it('asks for one more call when a device puts its blob there before this put', async () => {
+        mocks.index = [tombstoned];
+        mocks.putRaced = true;
+        const made = versions(false, copy({ cause: 'delete' }));
+        expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'changed' } });
+        expect(mocks.entries).toEqual([]);
+        expect(made.back).toEqual([]);
+      });
+
+      it('fails as the store failed when the put fails and no blob is there', async () => {
+        mocks.index = [tombstoned];
+        mocks.down = 'blob';
+        await expect(restore(versions(false, copy({ cause: 'delete' })))).rejects.toThrow(
+          'blob down'
+        );
+        expect(mocks.entries).toEqual([]);
+      });
+
+      it('lets the index take up a blob with no writer left, and asks for one more call', async () => {
+        mocks.index = [tombstoned];
+        mocks.present = true;
+        mocks.presentAt = AHEAD + 7;
+        mocks.blobAge = 61_000;
+        expect(await restore(versions(false, copy()))).toMatchObject({
+          ok: false,
+          error: { reason: 'changed' },
+        });
+        expect(mocks.blobs).toEqual([]);
+        expect(mocks.entries).toEqual([
+          {
+            userId: 'u1',
+            kind: 'layouts',
+            id: ID,
+            entry: { modifiedAt: AHEAD + 7, sizeBytes: 77 },
+          },
+        ]);
+      });
+
+      it('brings nothing back for an account that is gone', async () => {
+        mocks.index = [tombstoned];
+        mocks.account = false;
+        expect(await restore(versions(false, copy()))).toMatchObject({
+          ok: false,
+          error: { reason: 'unavailable' },
+        });
+        expect(mocks.blobs).toEqual([]);
+      });
+
+      it('leaves the index entry of a device that wrote during the call', async () => {
+        mocks.index = [tombstoned, { modifiedAt: AHEAD + 5, sizeBytes: 10 }];
+        const restored = await restore(versions(false, copy()));
+        expect(restored.ok).toBe(true);
+        expect(mocks.entries).toEqual([]);
+      });
+
+      it.each([
+        ['a full account', () => (mocks.full = true), 'quota'],
+        ['a limited account', () => (mocks.allowed = false), 'rate'],
+        [
+          'a model that the account does not hold',
+          () => (mocks.unheld = ['a'.repeat(64)]),
+          'invalid',
+        ],
+      ])('writes nothing for %s', async (_name, arrange, reason) => {
+        mocks.index = [tombstoned];
+        arrange();
+        expect(await restore(versions(false, copy()))).toMatchObject({
+          ok: false,
+          error: { reason },
+        });
+        expect(mocks.blobs).toEqual([]);
+      });
+
+      it('brings a deleted bin design back with its settings', async () => {
+        mocks.index = [tombstoned];
+        const params = await validParams();
+        const kept = { name: 'Screw bin', params, tags: ['M3'] };
+        const made = versions(
+          false,
+          copy(
+            { kind: 'design', itemId: 'design_1765000000000_abc123', name: 'Screw bin' },
+            { design: kept, modifiedAt: 4000, schemaVersion: 2 }
+          )
+        );
+        const restored = await restore(made);
+        if (!restored.ok) throw new Error(restored.error.message);
+        expect(mocks.blobs[0].path).toBe('users/u1/designs/design_1765000000000_abc123.json');
+        expect(mocks.blobs[0].value).toMatchObject({ design: { name: 'Screw bin', tags: ['M3'] } });
+        expect(restored.value.report).toMatchObject({ kind: 'design', name: 'Screw bin' });
+      });
+    });
+
+    it.each([
+      [
+        'that a device deleted during the restore',
+        [
+          { modifiedAt: 5000, sizeBytes: 10 },
+          { modifiedAt: 6000, sizeBytes: 0, deletedAt: 6000 },
+        ],
+      ],
+      ['whose blob is gone under a live entry', [{ modifiedAt: 5000, sizeBytes: 10 }]],
+    ])('brings back a layout %s, as a new blob', async (_name, index) => {
+      mocks.index = index;
+      mocks.stored = null;
       const made = versions(false, copy());
       const restored = await restore(made);
-      expect(restored).toMatchObject({ ok: false, error: { reason: 'gone' } });
-      if (!restored.ok) expect(restored.error.message).toContain('the maker deleted it');
-      expect(mocks.blobs).toEqual([]);
+      if (!restored.ok) throw new Error(restored.error.message);
+      expect(restored.value.versionId).toBeUndefined();
+      expect(made.kept).toEqual([]);
+      expect(mocks.steps).toEqual(['blob', 'index']);
+      expect(mocks.blobs[0].value).toMatchObject({ layout: { name: older.name } });
+      expect(restored.value.modifiedAt).toBeGreaterThan(index.at(-1)?.modifiedAt ?? 0);
     });
 
     it('refuses a layout of a version that the sync store refuses now', async () => {

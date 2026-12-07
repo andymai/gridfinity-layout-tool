@@ -103,6 +103,8 @@ function fakes(
     design?: StoredDesign;
     refusal?: SaveError;
     kept?: KeptVersion[] | null;
+    /** The restore brings a deleted item back, so the server keeps no copy. */
+    revived?: boolean;
   } = {}
 ): {
   store: AccountStore;
@@ -110,7 +112,9 @@ function fakes(
   designs: WrittenDesign[];
   copyNames: string[];
   restores: [string, string, string][];
+  deletes: [string, string, string][];
 } {
+  const deletes: [string, string, string][] = [];
   const written: Written[] = [];
   const writtenDesigns: WrittenDesign[] = [];
   const copyNames: string[] = [];
@@ -123,7 +127,20 @@ function fakes(
     designs: writtenDesigns,
     copyNames,
     restores,
+    deletes,
     store: {
+      deleteLayout: (userId, id, by) => {
+        if (options.refusal) return Promise.resolve(err(options.refusal));
+        if (id !== stored.id) {
+          return Promise.resolve(
+            err({ reason: 'gone' as const, message: 'The account has no layout with this id.' })
+          );
+        }
+        deletes.push([userId, id, by]);
+        return Promise.resolve(
+          ok({ id, modifiedAt: 9, versionId: VERSION_ID, report: { name: 'Bench drawer' } })
+        );
+      },
       keptVersions: () =>
         Promise.resolve(options.kept === undefined ? [KEPT, OTHER] : options.kept),
       restoreVersion: (userId, versionId, by) => {
@@ -133,7 +150,7 @@ function fakes(
           ok({
             id: KEPT.itemId,
             modifiedAt: 7,
-            versionId: AFTER_ID,
+            ...(options.revived === true ? {} : { versionId: AFTER_ID }),
             report: { kind: 'layout' as const, name: 'Bench drawer', from: KEPT },
           })
         );
@@ -219,6 +236,7 @@ describe('the edit tools', () => {
       'apply_changes',
       'rename_item',
       'tag_design',
+      'delete_layout',
       'list_versions',
       'restore_version',
     ]);
@@ -227,6 +245,7 @@ describe('the edit tools', () => {
     expect(hints.restore_version).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.rename_item).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.tag_design).toMatchObject({ readOnlyHint: false, destructiveHint: true });
+    expect(hints.delete_layout).toMatchObject({ readOnlyHint: false, destructiveHint: true });
     expect(hints.list_versions).toMatchObject({ readOnlyHint: true, destructiveHint: false });
   });
 
@@ -359,14 +378,14 @@ describe('apply_changes', () => {
     const made = fakes({
       refusal: {
         reason: 'changed',
-        message: 'A device changed the layout during this call. Call the tool again.',
+        message: 'The layout changed during this call. Call the tool again.',
       },
     });
     const client = await connect(['library:edit'], made);
     const result = await client.callTool({ name: 'apply_changes', arguments: CHANGES });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(
-      'The layout did not change. A device changed the layout during this call. Call the tool again.'
+      'The layout did not change. The layout changed during this call. Call the tool again.'
     );
     expect(result.structuredContent).toBeUndefined();
   });
@@ -417,7 +436,65 @@ describe('list_versions', () => {
   });
 });
 
+describe('delete_layout', () => {
+  const call = (layoutId: string) => ({ name: 'delete_layout', arguments: { layoutId } });
+
+  it('deletes as the assistant of the grant, and says how to bring the layout back', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(call(STORED.id));
+    expect(result.isError).toBeFalsy();
+    expect(made.deletes).toEqual([['u1', STORED.id, 'Desk Helper']]);
+    expect(textOf(result)).toBe(
+      `Deleted layout "Bench drawer". It goes from the app after the next sync. The server keeps the layout as version ${VERSION_ID} for 30 days, and restore_version with that id brings it back.`
+    );
+    expect(result.structuredContent).toEqual({
+      kind: 'layout',
+      targetId: STORED.id,
+      name: 'Bench drawer',
+      versionId: VERSION_ID,
+    });
+  });
+
+  it.each([
+    [undefined, 'cccccccccccc', 'Nothing changed. The account has no layout with this id.'],
+    [
+      {
+        reason: 'changed' as const,
+        message: 'The layout changed during this call. Call the tool again.',
+      },
+      STORED.id,
+      'Nothing changed. The layout changed during this call. Call the tool again.',
+    ],
+  ])('says why it deleted nothing (%#)', async (refusal, id, words) => {
+    const made = fakes({ refusal });
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(call(id));
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(words);
+    expect(result.structuredContent).toBeUndefined();
+    expect(made.deletes).toEqual([]);
+  });
+});
+
 describe('restore_version', () => {
+  it('says that it brought a deleted layout back, and names no version from before', async () => {
+    const client = await connect(['library:edit'], fakes({ revived: true }));
+    const result = await client.callTool({
+      name: 'restore_version',
+      arguments: { versionId: VERSION_ID },
+    });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toBe(
+      `Brought back deleted layout "Bench drawer" from version ${VERSION_ID}, which is the layout from before 2026-12-06 14:03 UTC. It shows in the app after the next sync.`
+    );
+    expect(result.structuredContent).toEqual({
+      kind: 'layout',
+      targetId: STORED.id,
+      name: 'Bench drawer',
+    });
+  });
+
   it('restores as the assistant of the grant, and names both versions', async () => {
     const made = fakes();
     const client = await connect(['library:edit'], made);
@@ -453,9 +530,9 @@ describe('restore_version', () => {
     [
       {
         reason: 'changed' as const,
-        message: 'A device changed the layout during this call. Call the tool again.',
+        message: 'The layout changed during this call. Call the tool again.',
       },
-      'Nothing changed. A device changed the layout during this call. Call the tool again.',
+      'Nothing changed. The layout changed during this call. Call the tool again.',
     ],
   ])('says why the layout did not change (%#)', async (refusal, words) => {
     const client = await connect(['library:edit'], fakes({ refusal }));

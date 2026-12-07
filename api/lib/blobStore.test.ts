@@ -25,6 +25,7 @@ import {
   putJsonIfMatch,
   headBlob,
   deleteBlob,
+  deleteBlobIfMatch,
   putContentAddressed,
 } from './blobStore';
 
@@ -167,6 +168,13 @@ describe('blobStore', () => {
   });
 
   describe('getJsonVersion', () => {
+    const HEAD = {
+      url: 'https://blob/x.json',
+      etag: '"abc"',
+      uploadedAt: new Date(7000),
+      size: 17,
+    };
+    const VERSION = { value: { hello: 'world' }, etag: '"abc"', uploadedAt: 7000, sizeBytes: 17 };
     const body = (etag: string | null, status = 200) => ({
       ok: status === 200,
       status,
@@ -179,22 +187,22 @@ describe('blobStore', () => {
     };
 
     it('gives the body with the tag of the blob', async () => {
-      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      mockHead.mockResolvedValue(HEAD);
       fetched(body('"abc"'));
-      expect(await getJsonVersion('x.json')).toEqual({ value: { hello: 'world' }, etag: '"abc"' });
+      expect(await getJsonVersion('x.json')).toEqual(VERSION);
     });
 
     it('takes the weak tag of a compressed body as the tag of its blob', async () => {
-      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      mockHead.mockResolvedValue(HEAD);
       fetched(body('W/"abc"'));
-      expect(await getJsonVersion('x.json')).toEqual({ value: { hello: 'world' }, etag: '"abc"' });
+      expect(await getJsonVersion('x.json')).toEqual(VERSION);
     });
 
     it.each([
       ['the body of an older blob', '"old"'],
       ['a body with no tag', null],
     ])('says stale for %s', async (_name, etag) => {
-      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      mockHead.mockResolvedValue(HEAD);
       fetched(body(etag));
       expect(await getJsonVersion('x.json')).toBe('stale');
     });
@@ -202,7 +210,7 @@ describe('blobStore', () => {
     it('returns null for a blob that is not there', async () => {
       mockHead.mockRejectedValueOnce(new BlobNotFoundError());
       expect(await getJsonVersion('x.json')).toBeNull();
-      mockHead.mockResolvedValue({ url: 'https://blob/x.json', etag: '"abc"' });
+      mockHead.mockResolvedValue(HEAD);
       fetched(body('"abc"', 404));
       expect(await getJsonVersion('x.json')).toBeNull();
     });
@@ -307,6 +315,24 @@ describe('blobStore', () => {
       await expect(
         putContentAddressed('meshes/h', bytes, 'application/octet-stream')
       ).rejects.toThrow('blob storage down');
+    });
+  });
+
+  describe('deleteBlobIfMatch', () => {
+    it('deletes only the blob that the tag names', async () => {
+      mockDel.mockResolvedValue(undefined);
+      expect(await deleteBlobIfMatch('x.json', '"abc"')).toBe(true);
+      expect(mockDel).toHaveBeenCalledWith('x.json', { ifMatch: '"abc"' });
+    });
+
+    it('says false when another write replaced the blob', async () => {
+      mockDel.mockRejectedValue(new BlobPreconditionFailedError());
+      expect(await deleteBlobIfMatch('x.json', '"abc"')).toBe(false);
+    });
+
+    it('propagates each other failure', async () => {
+      mockDel.mockRejectedValue(new Error('outage'));
+      await expect(deleteBlobIfMatch('x.json', '"abc"')).rejects.toThrow('outage');
     });
   });
 

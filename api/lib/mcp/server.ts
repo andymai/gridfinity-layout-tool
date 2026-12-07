@@ -40,6 +40,7 @@ import { BIN_APP_META, BIN_APP_URI, registerBinApp } from './binApp.js';
 import { PLAN_APP_META, PLAN_APP_URI, registerPlanApp } from './planApp.js';
 import { svgPng } from './planImage.js';
 import { registerPrompts } from './prompts.js';
+import { guardTools } from './toolGuard.js';
 
 export const MCP_TOOL_NAMES: ReadonlySet<string> = new Set([
   'drawer_fit',
@@ -112,6 +113,7 @@ export function createMcpServer(
           }),
     }
   );
+  guardTools(server);
   const context = { origin };
 
   server.registerTool(

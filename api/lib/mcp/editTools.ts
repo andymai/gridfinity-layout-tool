@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import {
   appliedChangesData,
+  deleteLayoutInput,
   describeVersion,
   formatVersions,
   isOk,
@@ -11,6 +12,7 @@ import {
   prepareLayoutProposal,
   renameItemInput,
   restoreVersionInput,
+  restoredVersionData,
   tagDesignInput,
   taggedDesignData,
   versionMoment,
@@ -29,6 +31,7 @@ export const ACCOUNT_EDIT_TOOL_NAMES = [
   'apply_changes',
   'rename_item',
   'tag_design',
+  'delete_layout',
   'list_versions',
   'restore_version',
 ] as const;
@@ -238,6 +241,30 @@ export function registerEditTools(
   );
 
   server.registerTool(
+    'delete_layout',
+    {
+      title: 'Delete a saved layout',
+      description: `Delete one layout that the signed-in maker saved. The layout goes from each device where the maker is signed in after the next sync, also from an app that has it open. The server keeps a version of the layout for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id: restore_version with that id brings the layout back. The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most at one time, and the tool refuses a delete that has no room for its copy. list_my_layouts gives the ids. The tool refuses the only layout of an account. Call this tool only when the maker asked to delete this layout. When the request does not name one layout, give the maker the name of the layout and ask first.`,
+      inputSchema: deleteLayoutInput,
+      outputSchema: appliedChangesData,
+      annotations: { ...EDIT, title: 'Delete a saved layout' },
+    },
+    async (input) => {
+      const deleted = await store.deleteLayout(account.userId, input.layoutId, account.client);
+      if (!isOk(deleted)) return failed(`Nothing changed. ${deleted.error.message}`);
+      const { id, versionId, report } = deleted.value;
+      return {
+        content: [
+          text(
+            `Deleted layout ${JSON.stringify(report.name)}. It goes from the app after the next sync. The server keeps the layout as version ${versionId} for ${VERSION_LIMITS.KEPT_DAYS} days, and restore_version with that id brings it back.`
+          ),
+        ],
+        structuredContent: { kind: 'layout', targetId: id, name: report.name, versionId },
+      };
+    }
+  );
+
+  server.registerTool(
     'list_versions',
     {
       title: 'List the kept versions',
@@ -274,9 +301,9 @@ export function registerEditTools(
     'restore_version',
     {
       title: 'Restore a kept version',
-      description: `Put a layout or a bin design that the signed-in maker saved back as one kept version has it. list_versions gives the ids. For a layout, the restore replaces the whole layout: each change after that version goes, also a change that the maker made in the app. For a bin design, the restore puts back the name and the tags, and the tool refuses when the settings of the design changed after the version. The server keeps a version of the item from before the restore, and the result gives its id, so a second restore puts the item back as it is now. The restore reaches each device where the maker is signed in after the next sync. Call this tool only when the maker asked to put the item back.`,
+      description: `Put a layout or a bin design that the signed-in maker saved back as one kept version has it. list_versions gives the ids. For a layout, the restore replaces the whole layout: each change after that version goes, also a change that the maker made in the app. For a bin design, the restore puts back the name and the tags, and the tool refuses when the settings of the design changed after the version. The server keeps a version of the item from before the restore, and the result gives its id, so a second restore puts the item back as it is now. For an item that is deleted, the restore brings the whole item back as the version has it, and the server keeps no version, because no item was there. The restore reaches each device where the maker is signed in after the next sync. Call this tool only when the maker asked to put the item back.`,
       inputSchema: restoreVersionInput,
-      outputSchema: appliedChangesData,
+      outputSchema: restoredVersionData,
       annotations: { ...EDIT, title: 'Restore a kept version' },
     },
     async (input) => {
@@ -288,13 +315,22 @@ export function registerEditTools(
         );
       }
       const { id, versionId, report } = restored.value;
+      const word = WORD[report.kind];
+      const from = `version ${report.from.id}, which is the ${word} from before ${versionMoment(report.from.createdAt)}`;
       return {
         content: [
           text(
-            `Restored ${WORD[report.kind]} ${JSON.stringify(report.name)} to version ${report.from.id}, which is the ${WORD[report.kind]} from before ${versionMoment(report.from.createdAt)}. ${SYNC} The server keeps the ${WORD[report.kind]} from before the restore as version ${versionId}.`
+            versionId === undefined
+              ? `Brought back deleted ${word} ${JSON.stringify(report.name)} from ${from}. ${SYNC}`
+              : `Restored ${word} ${JSON.stringify(report.name)} to ${from}. ${SYNC} The server keeps the ${word} from before the restore as version ${versionId}.`
           ),
         ],
-        structuredContent: { kind: report.kind, targetId: id, name: report.name, versionId },
+        structuredContent: {
+          kind: report.kind,
+          targetId: id,
+          name: report.name,
+          ...(versionId === undefined ? {} : { versionId }),
+        },
       };
     }
   );

@@ -14,7 +14,9 @@ import { Redis } from 'ioredis';
 
 interface Holder {
   redis: unknown;
-  blobs: Map<string, { value: unknown; etag: string }>;
+  blobs: Map<string, { value: unknown; etag: string; uploadedAt: number; sizeBytes: number }>;
+  /** For a put that is this old, in ms. */
+  age: number;
   put(path: string, value: unknown): void;
   /** Runs one time, between the kept copy and the write. */
   beforeWrite: (() => Promise<void>) | null;
@@ -23,15 +25,22 @@ interface Holder {
 const holder = vi.hoisted((): Holder => {
   const blobs: Holder['blobs'] = new Map();
   let writes = 0;
-  return {
+  const holder: Holder = {
     redis: null,
     blobs,
     put: (path, value) => {
       // A blob is JSON, so a key with no value is not in it.
-      blobs.set(path, { value: JSON.parse(JSON.stringify(value)), etag: `"e${++writes}"` });
+      blobs.set(path, {
+        value: JSON.parse(JSON.stringify(value)),
+        etag: `"e${++writes}"`,
+        uploadedAt: Date.now() - holder.age,
+        sizeBytes: JSON.stringify(value).length,
+      });
     },
+    age: 0,
     beforeWrite: null,
   };
+  return holder;
 });
 
 vi.mock('../rateLimit.js', () => ({
@@ -46,6 +55,17 @@ vi.mock('../blobStore.js', () => ({
     holder.put(path, value);
     return Promise.resolve(true);
   },
+  deleteBlobIfMatch: (path: string, etag: string) => {
+    if (holder.blobs.get(path)?.etag !== etag) return Promise.resolve(false);
+    holder.blobs.delete(path);
+    return Promise.resolve(true);
+  },
+  headBlob: (path: string) => Promise.resolve(holder.blobs.has(path) ? {} : null),
+  putJson: (path: string, value: unknown) => {
+    if (holder.blobs.has(path)) return Promise.reject(new Error('This blob already exists'));
+    holder.put(path, value);
+    return Promise.resolve({});
+  },
 }));
 vi.mock('../serverEvents.js', () => ({
   recordSyncCommit: () => undefined,
@@ -56,7 +76,7 @@ import { resource as designs } from '../../sync/designs/[id].js';
 import { resource as layouts } from '../../sync/layouts/[id].js';
 import { runDesignBin } from '../agent/index.js';
 import { userProfileKey } from '../redisKeys.js';
-import { getEntry, upsertEntry } from '../userIndex.js';
+import { getEntry, tombstone, upsertEntry } from '../userIndex.js';
 import { accountStore } from './accountStore.js';
 import { registerEditTools } from './editTools.js';
 import { createMcpServer } from './server.js';
@@ -166,6 +186,7 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     await redis.flushdb();
     holder.blobs.clear();
     holder.beforeWrite = null;
+    holder.age = 0;
     await redis.set(userProfileKey('u1'), '{}');
     holder.put(PATH, ENVELOPE);
     await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
@@ -284,6 +305,22 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
     const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
     expect(result.isError).toBe(true);
     expect(storedNow()).toEqual(DEVICE);
+  });
+
+  it('takes up a blob that is ahead of its index entry with no writer left, then changes it', async () => {
+    holder.age = 61_000;
+    holder.put(PATH, DEVICE);
+    holder.age = 0;
+    const client = await connect();
+    const result = await client.callTool({ name: 'apply_changes', arguments: changes(2, 'Nuts') });
+    expect(result.isError).toBeFalsy();
+    expect(labels()).toEqual(['Screws', 'Nuts']);
+    expect(storedNow().layout.name).toBe('Bench drawer, from the phone');
+    expect(await getEntry(redis, 'u1', 'layouts', ID)).toMatchObject({
+      modifiedAt: storedNow().modifiedAt,
+    });
+    const [copy] = (await redisVersions.list('u1')) ?? [];
+    expect(await redisVersions.read('u1', copy.id)).toMatchObject({ envelope: DEVICE });
   });
 
   it('changes nothing in the layout of a deleted account', async () => {
@@ -418,6 +455,230 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       });
       expect(refused.isError).toBe(true);
       expect(storedNow().layout.name).toBe('Bench drawer');
+    });
+  });
+
+  describe('delete_layout', () => {
+    const versionOf = (result: { structuredContent?: unknown }): string =>
+      (result.structuredContent as { versionId: string }).versionId;
+    const remove = (client: Client) =>
+      client.callTool({ name: 'delete_layout', arguments: { layoutId: ID } });
+    const asStored = (layout: unknown): unknown => {
+      const built = layouts.buildPut(layout, 1, ID, { schemaVersion: 3 });
+      if (!built.ok) throw new Error(built.error);
+      return JSON.parse(JSON.stringify(built.envelope.layout)) as unknown;
+    };
+    const OTHER = 'bbbbbbbbbbbb';
+
+    beforeEach(async () => {
+      await upsertEntry(redis, 'u1', 'layouts', OTHER, { modifiedAt: AT, sizeBytes: 400 });
+    });
+
+    it('refuses the only layout of the account', async () => {
+      await tombstone(redis, 'u1', 'layouts', OTHER, AT + 1);
+      const client = await connect();
+      const refused = await remove(client);
+      expect(refused.isError).toBe(true);
+      expect((refused.content as { text: string }[])[0].text).toBe(
+        'Nothing changed. This is the only layout in the account, and the app keeps one at least.'
+      );
+      expect(holder.blobs.has(PATH)).toBe(true);
+      expect(await redis.hlen('users:u1:assistant-versions')).toBe(0);
+    });
+
+    it('deletes the layout as a device does, and a restore of its version brings it back whole', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      expect(deleted.isError).toBeFalsy();
+      expect(holder.blobs.has(PATH)).toBe(false);
+      const gone = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(gone?.deletedAt).toBeGreaterThan(AT);
+      expect(gone).toEqual({
+        modifiedAt: gone?.deletedAt,
+        sizeBytes: 0,
+        deletedAt: gone?.deletedAt,
+      });
+
+      const listed = await client.callTool({ name: 'list_versions', arguments: {} });
+      expect((listed.content as { text: string }[])[0].text).toContain(
+        `- ${versionOf(deleted)}: layout "Bench drawer" (id ${ID}), as it was before "Desk Helper" deleted it on `
+      );
+      expect((await remove(client)).isError).toBe(true);
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(restored.structuredContent).toEqual({
+        kind: 'layout',
+        targetId: ID,
+        name: 'Bench drawer',
+      });
+      expect(storedNow().layout).toEqual(asStored(LAYOUT));
+      expect(storedNow().schemaVersion).toBe(ENVELOPE.schemaVersion);
+      const back = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(back?.deletedAt).toBeUndefined();
+      expect(back?.modifiedAt).toBe(storedNow().modifiedAt);
+      expect(back?.modifiedAt).toBeGreaterThan(gone?.deletedAt ?? 0);
+      expect(await redisVersions.list('u1')).toHaveLength(1);
+
+      const again = await remove(client);
+      expect(again.isError).toBeFalsy();
+      expect(await redisVersions.list('u1')).toHaveLength(2);
+    });
+
+    it('deletes nothing when a device wrote during the call, and keeps no copy for it', async () => {
+      const client = await connect();
+      const device = {
+        ...ENVELOPE,
+        layout: { ...LAYOUT, name: 'From a device' },
+        modifiedAt: AT + 60_000,
+      };
+      holder.beforeWrite = () => Promise.resolve(holder.put(PATH, device));
+      const deleted = await remove(client);
+      expect(deleted.isError).toBe(true);
+      expect((deleted.content as { text: string }[])[0].text).toBe(
+        'Nothing changed. The layout changed during this call. Call the tool again.'
+      );
+      expect(storedNow().layout.name).toBe('From a device');
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
+      expect(await redis.hlen('users:u1:assistant-versions')).toBe(0);
+    });
+
+    it('deletes nothing when the server has no room for the copy of one more deleted item', async () => {
+      for (let at = 0; at < VERSION_LIMITS.DELETED_KEPT; at++) {
+        const kept = await redisVersions.keep(
+          'u1',
+          {
+            kind: 'layout',
+            itemId: `b${String(at).padStart(11, '0')}`,
+            name: 'Old',
+            cause: 'delete',
+            by: 'Desk Helper',
+          },
+          ENVELOPE
+        );
+        if (!kept.ok) throw new Error(kept.error.message);
+        await redisVersions.confirm('u1', kept.value);
+      }
+      const deleted = await remove(await connect());
+      expect(deleted.isError).toBe(true);
+      expect((deleted.content as { text: string }[])[0].text).toBe(
+        'Nothing changed. The server keeps the copies of 25 deleted items at most, each for 30 days, and it has no room for one more now. The maker can delete the item in the app.'
+      );
+      expect(storedNow().layout.name).toBe('Bench drawer');
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
+    });
+
+    it('brings back a layout that a device deleted, as an older version has it', async () => {
+      const client = await connect();
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: 'Garage drawer' },
+      });
+      const deletedAt = storedNow().modifiedAt + 5;
+      holder.blobs.delete(PATH);
+      await tombstone(redis, 'u1', 'layouts', ID, deletedAt);
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect((restored.content as { text: string }[])[0].text).toContain(
+        'Brought back deleted layout "Bench drawer" from version '
+      );
+      expect(storedNow().layout.name).toBe('Bench drawer');
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
+    });
+
+    it('deletes no layout of another account that has the same id', async () => {
+      const theirs = `users/u2/layouts/${ID}.json`;
+      holder.put(theirs, ENVELOPE);
+      await upsertEntry(redis, 'u2', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+      const client = await connect();
+      expect((await remove(client)).isError).toBeFalsy();
+      expect(holder.blobs.has(PATH)).toBe(false);
+      expect(holder.blobs.has(theirs)).toBe(true);
+      expect((await getEntry(redis, 'u2', 'layouts', ID))?.deletedAt).toBeUndefined();
+    });
+
+    it('brings back a layout whose delete removed the blob and did not reach the index', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(storedNow().layout).toEqual(asStored(LAYOUT));
+      const back = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(back?.deletedAt).toBeUndefined();
+      expect(back?.modifiedAt).toBe(storedNow().modifiedAt);
+    });
+
+    it('brings such a layout back in a full account, because its entry counts already', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', ID, { modifiedAt: AT, sizeBytes: 400 });
+      for (let at = 0; at < 98; at++) {
+        await upsertEntry(redis, 'u1', 'layouts', `c${String(at).padStart(11, '0')}`, {
+          modifiedAt: AT,
+          sizeBytes: 400,
+        });
+      }
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeUndefined();
+
+      const second = await remove(client);
+      await upsertEntry(redis, 'u1', 'layouts', 'd00000000000', { modifiedAt: AT, sizeBytes: 400 });
+      const refused = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(second) },
+      });
+      expect(refused.isError).toBe(true);
+      expect((refused.content as { text: string }[])[0].text).toContain('The account is full');
+    });
+
+    it('lists a layout whose restore wrote the blob and did not reach the index', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      const tombstoned = await getEntry(redis, 'u1', 'layouts', ID);
+      const at = (tombstoned?.modifiedAt ?? 0) + 1;
+      holder.age = 61_000;
+      holder.put(PATH, { ...ENVELOPE, modifiedAt: at });
+
+      const first = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(first.isError).toBe(true);
+      const listed = await getEntry(redis, 'u1', 'layouts', ID);
+      expect(listed?.deletedAt).toBeUndefined();
+      expect(listed?.modifiedAt).toBe(at);
+
+      const read = await client.callTool({ name: 'delete_layout', arguments: { layoutId: ID } });
+      expect(read.isError).toBeFalsy();
+    });
+
+    it('brings nothing back over a blob that a device put there', async () => {
+      const client = await connect();
+      const deleted = await remove(client);
+      holder.put(PATH, { ...ENVELOPE, modifiedAt: Date.now() + 1000 });
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(deleted) },
+      });
+      expect(restored.isError).toBe(true);
+      expect((await getEntry(redis, 'u1', 'layouts', ID))?.deletedAt).toBeDefined();
     });
   });
 

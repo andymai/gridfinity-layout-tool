@@ -168,6 +168,8 @@ export {
   formatVersions,
   listVersionsInput,
   renameItemInput,
+  deleteLayoutInput,
+  restoredVersionData,
   restoreVersionInput,
   tagDesignInput,
   taggedDesignData,

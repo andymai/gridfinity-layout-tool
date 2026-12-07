@@ -95,10 +95,31 @@ describe.skipIf(!REDIS_TEST_URL)('the version store (real Redis)', () => {
     expect(await redis.dbsize()).toBe(0);
   });
 
+  it('holds the limit for deleted items for deletes at the same moment', async () => {
+    const kept = await Promise.all(
+      Array.from({ length: VERSION_LIMITS.DELETED_KEPT + 10 }, () =>
+        redisVersions.keep('u1', draft, envelope)
+      )
+    );
+    expect(kept.filter((one) => one.ok)).toHaveLength(VERSION_LIMITS.DELETED_KEPT);
+    expect(kept.find((one) => !one.ok)).toMatchObject({ error: { reason: 'quota' } });
+    expect(await redis.hlen(userVersionsKey('u1'))).toBe(VERSION_LIMITS.DELETED_KEPT);
+    expect((await redisVersions.keep('u1', { ...draft, cause: 'change' }, envelope)).ok).toBe(true);
+
+    const [first] = kept;
+    if (!first.ok) throw new Error(first.error.message);
+    await redisVersions.itemIsBack('u1', draft.itemId);
+    expect((await redisVersions.keep('u1', draft, envelope)).ok).toBe(true);
+    expect(await redisVersions.read('u1', first.value.id)).toMatchObject({
+      version: { restored: true },
+    });
+  });
+
   it('holds the count limit for writes at the same moment', async () => {
+    const change: VersionDraft = { ...draft, cause: 'change' };
     await Promise.all(
       Array.from({ length: VERSION_LIMITS.KEPT + 10 }, async () => {
-        const kept = await redisVersions.keep('u1', draft, envelope);
+        const kept = await redisVersions.keep('u1', change, envelope);
         if (kept.ok) await redisVersions.confirm('u1', kept.value);
       })
     );

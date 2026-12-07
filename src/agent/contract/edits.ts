@@ -13,6 +13,25 @@ export const appliedChangesData = z
   })
   .strict();
 
+/** A restore of a deleted item brings it back, and then the server has no item to keep a copy of. */
+export const restoredVersionData = appliedChangesData
+  .extend({
+    versionId: z
+      .string()
+      .max(64)
+      .optional()
+      .describe(
+        'The id of the copy that the server kept of the item from before the restore. Not there when the restore brought a deleted item back.'
+      ),
+  })
+  .strict();
+
+export const deleteLayoutInput = z
+  .object({
+    layoutId: z.string().min(1).max(64).describe('The id of a saved layout, from list_my_layouts.'),
+  })
+  .strict();
+
 const VERSION_LIST_MAX = 50;
 
 /** The server cuts a name to its own limit for the kind of item: 64 for a layout, 100 for a bin design. */
