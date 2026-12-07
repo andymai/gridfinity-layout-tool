@@ -50,6 +50,11 @@ const SYNC = 'It shows in the app after the next sync.';
 const text = (value: string) => ({ type: 'text' as const, text: value });
 const failed = (message: string) => ({ content: [text(message)], isError: true as const });
 
+// The cut of a long name can end on a space, which the sync store then trims at the write.
+function cleanName(name: string, max: number): string {
+  return sanitizeString(sanitizeString(name, max), max);
+}
+
 function wrapped(item: unknown): Record<string, unknown> | null {
   return typeof item === 'object' && item !== null && !Array.isArray(item)
     ? (item as Record<string, unknown>)
@@ -123,7 +128,7 @@ export function registerEditTools(
     async (input) => {
       const { kind, id } = input;
       const word = WORD[kind];
-      const name = sanitizeString(input.name, NAME_MAX[kind]);
+      const name = cleanName(input.name, NAME_MAX[kind]);
       if (name === '') return failed('Give a name with one visible character or more.');
       const renamed = (item: unknown): Result<Edited<string>, string> => {
         const wrapper = wrapped(item);

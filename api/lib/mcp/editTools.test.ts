@@ -556,6 +556,26 @@ describe('rename_item', () => {
     expect(textOf(result)).toContain('Renamed bin design "" to "Old bin".');
   });
 
+  it('gives the name that the sync store keeps for a cut that ends on a space', async () => {
+    const made = fakes();
+    const client = await connect(['library:edit'], made);
+    const result = await client.callTool(rename('layout', STORED.id, `${'a'.repeat(63)} b`));
+    const written = made.written[0].layout;
+    const built = layouts.buildPut(written, 1, STORED.id, { schemaVersion: 5 });
+    if (!built.ok) throw new Error(built.error);
+    const kept = (built.envelope.layout as { name: string }).name;
+    expect(kept).toBe('a'.repeat(63));
+    expect(written.name).toBe(kept);
+    expect((result.structuredContent as { name: string }).name).toBe(kept);
+
+    const again = fakes({ stored: { ...STORED, layout: built.envelope.layout } });
+    const second = await (
+      await connect(['library:edit'], again)
+    ).callTool(rename('layout', STORED.id, `${'a'.repeat(63)} b`));
+    expect(second.isError).toBe(true);
+    expect(again.written).toEqual([]);
+  });
+
   it('cuts a layout name to the length that the sync store keeps', async () => {
     const made = fakes();
     const client = await connect(['library:edit'], made);

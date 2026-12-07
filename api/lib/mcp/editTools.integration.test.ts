@@ -549,6 +549,53 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       expect(await redisVersions.list('u1')).toHaveLength(1);
     });
 
+    it('restores a rename of a design that the store held as the bare settings of an old app', async () => {
+      const { params } = designNow().design;
+      const at = AT + 1000;
+      holder.put(DESIGN_PATH, { design: params, modifiedAt: at, schemaVersion: 1 });
+      await upsertEntry(redis, 'u1', 'designs', DESIGN_ID, { modifiedAt: at, sizeBytes: 900 });
+
+      const client = await connect();
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'design', id: DESIGN_ID, name: 'Old bin' },
+      });
+      expect(renamed.isError).toBeFalsy();
+      expect(designNow().design).toEqual({ name: 'Old bin', params, tags: [] });
+
+      const restored = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(restored.isError).toBeFalsy();
+      expect(designNow().design).toEqual({ name: '', params, tags: [] });
+      expect(designNow().schemaVersion).toBe(1);
+
+      const same = await client.callTool({
+        name: 'restore_version',
+        arguments: { versionId: versionOf(renamed) },
+      });
+      expect(same.isError).toBe(true);
+    });
+
+    it('gives a long layout name as the store holds it, and writes it one time only', async () => {
+      const client = await connect();
+      const long = `${'a'.repeat(63)} b`;
+      const renamed = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: long },
+      });
+      expect(storedNow().layout.name).toBe('a'.repeat(63));
+      expect((renamed.structuredContent as { name: string }).name).toBe(storedNow().layout.name);
+
+      const again = await client.callTool({
+        name: 'rename_item',
+        arguments: { kind: 'layout', id: ID, name: long },
+      });
+      expect(again.isError).toBe(true);
+      expect(await redisVersions.list('u1')).toHaveLength(1);
+    });
+
     it('writes nothing for the name that the item has', async () => {
       const client = await connect();
       const same = await client.callTool({

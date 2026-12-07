@@ -216,6 +216,13 @@ function sameBut(a: unknown, b: unknown, skip: readonly string[]): boolean {
   return isDeepStrictEqual(rest(a), rest(b));
 }
 
+// A kept design can be the bare settings of an old app, and the sync store writes a wrapper
+// around them. A compare of two designs needs both in the form that the store writes now.
+function designAsStored(design: unknown, id: string): unknown {
+  const built = designs.buildPut(design, 0, id, {});
+  return built.ok ? (JSON.parse(JSON.stringify(built.envelope.design)) as unknown) : design;
+}
+
 const nameOf = (payload: unknown): string => {
   const name = (payload as { name?: unknown } | null)?.name;
   return typeof name === 'string' ? name : '';
@@ -244,13 +251,17 @@ async function restore(
   if (kept === null || keptPayload === undefined) {
     return err({ reason: 'invalid', message: 'The server cannot read this version.' });
   }
+  const form = (payload: unknown): unknown =>
+    version.kind === 'design' ? designAsStored(payload, version.itemId) : payload;
+  const keptNow = form(keptPayload);
   const edit = (stored: unknown): Result<Edited<Restored>, string> => {
-    if (isDeepStrictEqual(stored, keptPayload)) {
+    const now = form(stored);
+    if (isDeepStrictEqual(now, keptNow)) {
       return err(`The ${word} is as this version has it already.`);
     }
     // A change of the settings of a bin design also moves its variants and its linked
     // bins, and only the app does that.
-    if (version.kind === 'design' && !sameBut(stored, keptPayload, ['name', 'tags'])) {
+    if (version.kind === 'design' && !sameBut(now, keptNow, ['name', 'tags'])) {
       return err(
         'The settings of this bin design changed after the version, and a restore puts back only the name and the tags of a bin design. Call rename_item or tag_design.'
       );
