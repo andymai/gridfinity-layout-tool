@@ -157,8 +157,8 @@ importers:
         specifier: 3.5.5
         version: 3.5.5(@gltf-transform/core@4.4.1)(@gltf-transform/extensions@4.4.1)(@gltf-transform/functions@4.4.1(@types/node@26.6.11))(esbuild-wasm@0.27.7)
       marked:
-        specifier: ^18.3.0
-        version: 18.3.0
+        specifier: ^18.4.0
+        version: 18.4.0
       occt-wasm:
         specifier: 5.18.3
         version: 5.18.3
@@ -380,8 +380,8 @@ importers:
   apps/docs:
     dependencies:
       marked:
-        specifier: 18.3.0
-        version: 18.3.0
+        specifier: 18.4.0
+        version: 18.4.0
     devDependencies:
       '@vercel/analytics':
         specifier: 2.0.1
@@ -5244,8 +5244,8 @@ packages:
     engines: {node: '>= 18'}
     hasBin: true
 
-  marked@18.3.0:
-    resolution: {integrity: sha512-ed8zmPXlBb3UfGXN5iHMQyMhFpdqLgoV5umUXx/Q1R+FW3q8VpqpyoKUwlENL9appo2UMvNLURDVaT3AMOryGA==}
+  marked@18.4.0:
+    resolution: {integrity: sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==}
     engines: {node: '>= 20'}
     hasBin: true
 
@@ -11551,7 +11551,7 @@ snapshots:
 
   marked@15.0.12: {}
 
-  marked@18.3.0: {}
+  marked@18.4.0: {}
 
   math-intrinsics@1.1.0: {}
 

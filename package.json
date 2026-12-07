@@ -160,7 +160,7 @@
     "ioredis": "^6.1.0",
     "lz-string": "^1.5.0",
     "manifold-3d": "3.5.5",
-    "marked": "^18.3.0",
+    "marked": "^18.4.0",
     "occt-wasm": "5.18.3",
     "polygon-clipping": "^0.15.7",
     "posthog-js": "^1.456.2",
