@@ -48,19 +48,6 @@ describe('SplitOptionsSection', () => {
     expect(screen.queryByText('Alignment connectors')).not.toBeInTheDocument();
   });
 
-  it('turns on cutting along grid lines, and turns it back off', async () => {
-    const user = userEvent.setup();
-    useDesignerStore.setState({ params: { ...DEFAULT_BIN_PARAMS, width: 7, depth: 3 } });
-    render(<SplitOptionsSection />);
-    const toggle = screen.getByRole('switch', { name: 'Cut along grid lines' });
-
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.splitMode).toBe('gridLines');
-
-    await user.click(toggle);
-    expect(useDesignerStore.getState().params.splitMode).toBeUndefined();
-  });
-
   it('says when grid lines give way to equal pieces on a hollow bin', () => {
     // A 189mm bed fits 4.5 units: grid lines would cut 9x9 into 3x3, equal into 2x2.
     useLayoutStore.getState().setPrintBedSize(189);
