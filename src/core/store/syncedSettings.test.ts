@@ -77,6 +77,27 @@ describe('the synced-settings stamp', () => {
 });
 
 describe('a failed save', () => {
+  it('keeps the stamp of a local edit in this tab, and still tells sync', () => {
+    const touched = vi.fn();
+    onSyncedSettingsTouched(touched);
+    const setItem = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key === SETTINGS_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+
+    useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+    spy.mockRestore();
+
+    expect(touched).toHaveBeenCalledWith(syncedSettingsModifiedAt());
+    expect(syncedSettingsModifiedAt()).toBeGreaterThan(0);
+    expect(localStorage.getItem(STAMP_KEY)).toBeNull();
+  });
+
   it("keeps the old stamp when another device's copy cannot be saved", () => {
     const setItem = Storage.prototype.setItem;
     const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
@@ -116,6 +137,17 @@ describe('another tab', () => {
     expect(settings.splitMode).toBe('gridLines');
     expect(settings.theme).toBe(DEFAULT_SETTINGS.theme);
     expect(syncedSettingsModifiedAt()).toBe(Number(localStorage.getItem(STAMP_KEY)));
+  });
+
+  it('takes an edit another tab saved after this tab loaded', async () => {
+    localStorage.setItem(STAMP_KEY, '1000');
+    vi.resetModules();
+    const { useSettingsStore: loaded } = await import('./settings');
+    editInAnotherTab(2000);
+
+    window.dispatchEvent(new StorageEvent('storage', { key: STAMP_KEY }));
+
+    expect(loaded.getState().settings.splitMode).toBe('gridLines');
   });
 
   it('keeps its own settings when they are newer than the saved ones', () => {

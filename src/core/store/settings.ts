@@ -105,12 +105,17 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
     const changedSynced = !sameSyncedSettings(get().settings, newSettings);
     set({ settings: newSettings });
     const saved = saveSettings(newSettings);
-    if (changedSynced) touchSyncedSettings();
+    if (changedSynced) touchSyncedSettings(isOk(saved));
     return saved;
   };
 
+  const settings = loadSettings();
+  // Read now, with the settings it belongs to: read later, it could be the
+  // stamp of an edit another tab saved since, and this tab would never take it.
+  adoptSyncedSettingsModifiedAt(savedSyncedSettingsModifiedAt());
+
   return {
-    settings: loadSettings(),
+    settings,
 
     updateSetting: (key, value) => commit({ ...get().settings, [key]: value }),
 

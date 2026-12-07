@@ -176,11 +176,16 @@ export function setSyncedSettingsModifiedAt(modifiedAt: number): void {
   }
 }
 
-/** A local edit changed the synced settings: stamp it and tell sync. */
-export function touchSyncedSettings(): void {
+/**
+ * A local edit changed the synced settings: stamp it and tell sync. `saved`
+ * false keeps the stamp in this tab: saved over older settings, it would make
+ * another tab take those as this edit.
+ */
+export function touchSyncedSettings(saved = true): void {
   // After the last stamp even on a clock that went back, so the edit still wins.
   const modifiedAt = Math.max(Date.now(), syncedSettingsModifiedAt() + 1);
-  setSyncedSettingsModifiedAt(modifiedAt);
+  if (saved) setSyncedSettingsModifiedAt(modifiedAt);
+  else stamp = modifiedAt;
   for (const listener of touchListeners) listener(modifiedAt);
 }
 
