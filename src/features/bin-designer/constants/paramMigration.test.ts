@@ -1968,6 +1968,34 @@ describe('migrateParams', () => {
   });
 });
 
+describe('migrateParams - compartment texts', () => {
+  const withTexts = (compartmentTexts: unknown) =>
+    migrateParams({
+      compartments: {
+        ...DEFAULT_BIN_PARAMS.compartments,
+        cols: 3,
+        rows: 1,
+        cells: [0, 1, 2],
+        compartmentTexts,
+      } as BinParams['compartments'],
+    }).compartments.compartmentTexts;
+
+  it('gives a compartment with a null text an empty text, as the sync store takes only texts', () => {
+    expect(withTexts(['M3', null, 'M5'])).toEqual(['M3', '', 'M5']);
+    expect(withTexts(['M3', 7, { text: 'M5' }])).toEqual(['M3', '', '']);
+  });
+
+  it('keeps a list of texts as it is, with its empty entries', () => {
+    const texts = ['M3', '', 'M5', ''];
+    expect(withTexts(texts)).toBe(texts);
+  });
+
+  it('drops a value that is no list', () => {
+    expect(withTexts('M3')).toBeUndefined();
+    expect(withTexts(undefined)).toBeUndefined();
+  });
+});
+
 describe('migrateParams - bento merged leftover (#3748)', () => {
   const compartments = (extra: Record<string, unknown>) => ({
     ...DEFAULT_BIN_PARAMS.compartments,

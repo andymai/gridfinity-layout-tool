@@ -99,6 +99,7 @@ import type { LegacyCutoutFields } from './paramMigrationCutouts';
 import { migrateSurfaceText, migrateWallLabelSlots } from './paramMigrationText';
 import {
   migrateBentoCompartmentFields,
+  migrateCompartmentTexts,
   migrateInteriorFilletMm,
 } from './paramMigrationCompartments';
 import { migrateSlant, normalizeSlant } from '@/shared/utils/slantPlan';
@@ -188,10 +189,12 @@ export function migrateParams(params: MigrateParamsInput): BinParams {
   // Migrate old DividerConfig to CompartmentConfig
   let compartmentsConfig = DEFAULT_BIN_PARAMS.compartments;
   if (params.compartments !== undefined) {
-    compartmentsConfig = migrateBentoCompartmentFields({
-      ...DEFAULT_BIN_PARAMS.compartments,
-      ...params.compartments,
-    });
+    compartmentsConfig = migrateCompartmentTexts(
+      migrateBentoCompartmentFields({
+        ...DEFAULT_BIN_PARAMS.compartments,
+        ...params.compartments,
+      })
+    );
   } else if (params.dividers !== undefined) {
     // Legacy format: DividerConfig → CompartmentConfig
     const { x, y, thickness } = params.dividers;
