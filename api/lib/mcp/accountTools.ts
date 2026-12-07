@@ -23,6 +23,7 @@ import {
 import { logger } from '../logger.js';
 import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
+import { registerForScope } from './scopeGate.js';
 
 export const ACCOUNT_READ_TOOL_NAMES = [
   'list_my_folders',
@@ -58,8 +59,12 @@ export function registerAccountTools(
   account: McpAccount,
   source: AccountSource
 ): void {
-  if (!account.scopes.includes('library:read')) return;
+  registerForScope(server, account.scopes, 'library:read', () =>
+    readTools(server, account, source)
+  );
+}
 
+function readTools(server: McpServer, account: McpAccount, source: AccountSource): void {
   server.registerTool(
     'list_my_folders',
     {

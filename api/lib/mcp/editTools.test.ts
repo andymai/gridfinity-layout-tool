@@ -10,6 +10,7 @@ import type { AccountSource } from './accountSource.js';
 import type { AccountStore, SaveError } from './accountStore.js';
 import type { KeptVersion } from './versionStore.js';
 import { ACCOUNT_EDIT_TOOL_NAMES, registerEditTools } from './editTools.js';
+import { needsAccess } from './scopeGate.js';
 import { createMcpServer } from './server.js';
 
 const STORED: StoredLayout = {
@@ -244,14 +245,14 @@ const textOf = (result: { content?: unknown }): string =>
   (result.content as { text: string }[]).map((part) => part.text).join('\n');
 
 describe('the edit tools', () => {
-  it('are there only for a grant with library:edit, and say that they overwrite', async () => {
+  it('are listed for each grant, and say that they overwrite', async () => {
     const tools = async (scopes: string[]) =>
       (await (await connect(scopes)).listTools()).tools.filter((tool) =>
         (ACCOUNT_EDIT_TOOL_NAMES as readonly string[]).includes(tool.name)
       );
-    expect(await tools(['library:read', 'library:write'])).toEqual([]);
-    expect(await tools([])).toEqual([]);
     const there = await tools(['library:edit']);
+    expect(await tools(['library:read', 'library:write'])).toEqual(there);
+    expect(await tools([])).toEqual(there);
     expect(there.map((tool) => tool.name)).toEqual([
       'apply_changes',
       'rename_item',
@@ -271,13 +272,20 @@ describe('the edit tools', () => {
     expect(hints.list_versions).toMatchObject({ readOnlyHint: true, destructiveHint: false });
   });
 
-  it('refuses the call of a grant without library:edit', async () => {
+  it('changes nothing and reads no version for a grant without library:edit', async () => {
     const made = fakes();
     const client = await connect(['library:read', 'library:write'], made);
-    await expect(client.callTool({ name: 'apply_changes', arguments: CHANGES })).rejects.toThrow(
-      'apply_changes not found'
-    );
+    for (const call of [
+      { name: 'apply_changes', arguments: CHANGES },
+      { name: 'delete_layout', arguments: { layoutId: STORED.id } },
+      { name: 'list_versions', arguments: {} },
+    ]) {
+      const result = await client.callTool(call);
+      expect(result.isError).toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: needsAccess('library:edit') }]);
+    }
     expect(made.written).toEqual([]);
+    expect(made.deletes).toEqual([]);
   });
 });
 

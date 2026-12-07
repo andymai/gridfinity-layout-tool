@@ -14,6 +14,7 @@ import {
 } from '../agent/index.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { ProposalStore } from './proposalStore.js';
+import { registerForScope } from './scopeGate.js';
 
 export const ACCOUNT_PROPOSAL_TOOL_NAMES = [
   'propose_changes',
@@ -34,8 +35,17 @@ export function registerProposalTools(
   source: AccountSource,
   proposals: ProposalStore
 ): void {
-  if (!account.scopes.includes('library:write')) return;
+  registerForScope(server, account.scopes, 'library:write', () =>
+    proposalTools(server, account, source, proposals)
+  );
+}
 
+function proposalTools(
+  server: McpServer,
+  account: McpAccount,
+  source: AccountSource,
+  proposals: ProposalStore
+): void {
   server.registerTool(
     'propose_changes',
     {

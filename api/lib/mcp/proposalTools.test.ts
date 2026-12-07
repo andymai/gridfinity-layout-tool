@@ -6,6 +6,7 @@ import type { StoredDesign, StoredLayout, StoredProposal } from '../agent/index.
 import type { AccountSource } from './accountSource.js';
 import type { ProposalDraft, ProposalStore } from './proposalStore.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES, registerProposalTools } from './proposalTools.js';
+import { needsAccess } from './scopeGate.js';
 import { createMcpServer } from './server.js';
 
 const STORED: StoredLayout = {
@@ -124,20 +125,34 @@ async function connect(scopes: string[], made = fakes()): Promise<Client> {
 }
 
 describe('the proposal tools', () => {
-  it('are there only for a grant with library:write, and only the list is read-only', async () => {
+  it('are listed for each grant, and only the list is read-only', async () => {
     const tools = async (scopes: string[]) =>
       (await (await connect(scopes)).listTools()).tools.filter((tool) =>
         (ACCOUNT_PROPOSAL_TOOL_NAMES as readonly string[]).includes(tool.name)
       );
-    expect(await tools(['library:read'])).toEqual([]);
-    expect(await tools([])).toEqual([]);
-    const there = await tools(['library:write']);
-    expect(there.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([
-      ['propose_changes', false],
-      ['propose_design_changes', false],
-      ['list_proposals', true],
-    ]);
-    for (const tool of there) expect(tool.annotations?.destructiveHint).toBe(false);
+    for (const scopes of [['library:write'], ['library:read'], []]) {
+      const there = await tools(scopes);
+      expect(there.map((tool) => [tool.name, tool.annotations?.readOnlyHint])).toEqual([
+        ['propose_changes', false],
+        ['propose_design_changes', false],
+        ['list_proposals', true],
+      ]);
+      for (const tool of there) expect(tool.annotations?.destructiveHint).toBe(false);
+    }
+  });
+
+  it('sends nothing and lists nothing for a grant without library:write', async () => {
+    const made = fakes();
+    const client = await connect(['library:read', 'library:edit'], made);
+    for (const call of [
+      { name: 'propose_changes', arguments: CHANGES },
+      { name: 'list_proposals', arguments: {} },
+    ]) {
+      const result = await client.callTool(call);
+      expect(result.isError).toBe(true);
+      expect(result.content).toEqual([{ type: 'text', text: needsAccess('library:write') }]);
+    }
+    expect(made.added).toEqual([]);
   });
 
   it('sends a proposal for a layout of the account that the token names', async () => {
