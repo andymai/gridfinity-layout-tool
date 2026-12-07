@@ -1,0 +1,84 @@
+src/features/connect/components/AssistantChanges/index.ts
+  s_bc85724adbd064::t_dbca5bd471a724 1
+src/i18n/locales/pt-BR.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/it.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/uk.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6577-6592
+src/i18n/locales/zh-CN.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6058-6073
+src/i18n/locales/pl.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6577-6592
+src/i18n/locales/de.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/ja.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6058-6073
+src/i18n/locales/fr.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/ka.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/features/connect/components/AssistantChanges/AssistantChanges.test.tsx
+  s_bc85724adbd064::t_3198bd4bc6ba94 154
+  s_bc85724adbd064::t_4304961ce5bc1a 115-118
+  s_bc85724adbd064::t_fb9abbf3778b8d 131,155
+  s_bc85724adbd064::t_86c44f6dc9f1f0 1-114,119-130,132-153,156-208
+src/i18n/locales/es.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/features/connect/README.md
+  s_bc85724adbd064::t_fb9abbf3778b8d 9
+scripts/doc-budget.json
+  s_bc85724adbd064::t_4c4aa91d3029bf 61
+src/i18n/locales/en.ts
+  s_bc85724adbd064::t_fb9abbf3778b8d 5630
+  s_bc85724adbd064::t_877a13ecb5b747 5619-5629,5631-5636
+src/core/sync/engine.ts
+  s_bc85724adbd064::t_dbca5bd471a724 12,133-142
+  s_bc85724adbd064::t_0982d836dfeeb1 143-145
+src/features/connect/utils/versionsApi.test.ts
+  s_bc85724adbd064::t_efd929c262543c 59,99
+  s_bc85724adbd064::t_86c44f6dc9f1f0 1-58,60-98,100-131
+src/features/connect/index.ts
+  s_bc85724adbd064::t_dbca5bd471a724 4
+src/i18n/locales/nb.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/ko.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6058-6073
+src/i18n/locales/nl.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/i18n/locales/cs.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6406-6421
+src/features/connect/utils/versionsApi.ts
+  s_bc85724adbd064::t_dbca5bd471a724 1-61
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.tsx
+  s_bc85724adbd064::t_dbca5bd471a724 14,138
+src/shell/Modals/SettingsModal/tabs/AccountTab/AccountTab.test.tsx
+  s_bc85724adbd064::t_2d9686354e5863 49,68-87,89-90,92-93,104,115-116
+src/features/connect/components/AssistantChanges/AssistantChanges.tsx
+  s_bc85724adbd064::t_877a13ecb5b747 10-17,19,28,81
+  s_bc85724adbd064::t_fb9abbf3778b8d 61
+  s_bc85724adbd064::t_eada7389f6bb20 85
+  s_bc85724adbd064::t_dbca5bd471a724 1-9,18,20-27,29-60,62-80,82-84,86-126
+src/i18n/locales/sv.json
+  s_bc85724adbd064::t_4e5a5a0d11cbd6 6231-6246
+src/core/sync/engine.test.ts
+  s_bc85724adbd064::t_efd929c262543c 1005
+  s_bc85724adbd064::t_3ae7edbe4f12aa 48-49,996-1004,1006-1038
+  s_bc85724adbd064::t_d5e8965681d6ed 1039
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3f7c0afcb897aa8fe65a7d5af6a8cb32e6c05f14",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
