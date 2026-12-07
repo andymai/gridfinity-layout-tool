@@ -42,6 +42,8 @@ export interface Saved {
 export interface SaveError {
   readonly reason: SaveRefusal;
   readonly message: string;
+  /** For a restore that the item itself refuses: the item is as the version has it, or the settings of the bin design moved on. */
+  readonly detail?: 'same' | 'settings';
 }
 export type SaveResult = Result<Saved, SaveError>;
 
@@ -496,14 +498,17 @@ async function restore(
   const form = (payload: unknown): unknown =>
     version.kind === 'design' ? designAsStored(payload, version.itemId) : payload;
   const keptNow = form(keptPayload);
+  let detail: SaveError['detail'];
   const edit = (stored: unknown): Result<Edited<Restored>, string> => {
     const now = form(stored);
     if (isDeepStrictEqual(now, keptNow)) {
+      detail = 'same';
       return err(`The ${word} is as this version has it already.`);
     }
     // A change of the settings of a bin design also moves its variants and its linked
     // bins, and only the app does that.
     if (version.kind === 'design' && !sameBut(now, keptNow, ['name', 'tags'])) {
+      detail = 'settings';
       return err(
         'The settings of this bin design changed after the version, and a restore puts back only the name and the tags of a bin design. Call rename_item or tag_design.'
       );
@@ -545,6 +550,9 @@ async function restore(
     // A device can bring a deleted item back, and no call here sees that write.
     await versions.itemIsBack(userId, version.itemId, live).catch(() => undefined);
     return restored;
+  }
+  if (restored.error.reason === 'refused' && detail !== undefined) {
+    return err({ ...restored.error, detail });
   }
   if (restored.error.reason !== 'gone') return restored;
   // The entry was live and the item is not there: a device deleted it in the time

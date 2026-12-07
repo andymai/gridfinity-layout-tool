@@ -860,7 +860,11 @@ describe('replaceLayout', () => {
       );
       expect(await restore(made)).toEqual({
         ok: false,
-        error: { reason: 'refused', message: 'The layout is as this version has it already.' },
+        error: {
+          reason: 'refused',
+          message: 'The layout is as this version has it already.',
+          detail: 'same',
+        },
       });
       expect(made.kept).toEqual([]);
       expect(mocks.blobs).toEqual([]);
@@ -1112,7 +1116,10 @@ describe('replaceLayout', () => {
       it('refuses when the settings of the design changed after the version', async () => {
         const made = versions(false, design({ params: { ...params, width: 3 } }));
         const restored = await restore(made);
-        expect(restored).toMatchObject({ ok: false, error: { reason: 'refused' } });
+        expect(restored).toMatchObject({
+          ok: false,
+          error: { reason: 'refused', detail: 'settings' },
+        });
         if (!restored.ok) expect(restored.error.message).toContain('rename_item or tag_design');
         expect(made.kept).toEqual([]);
         expect(mocks.blobs).toEqual([]);
