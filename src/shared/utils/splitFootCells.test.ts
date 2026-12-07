@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
+import { binBedFit } from './binSplitFit';
 import {
   binSplitCuts,
   binSplitPieces,
@@ -208,6 +209,29 @@ describe('placedBinSplitPieces', () => {
       units
     );
     expect(pieces).toEqual({ widths: [2, 3], depths: [2] });
+  });
+
+  it('plans a quarter-turned placement against the fit the export picks for the design', () => {
+    // A 5x4 design on a 126x105mm bed: the export fits it as-is (3 x 2.5 units)
+    // and cuts [3, 2] x [2, 2]. Placed turned as 4x5, the fit picked in the
+    // drawer's frame swaps to 2.5 x 3 and would cut [2, 2, 1] x [2, 2].
+    const turnedDesign = { width: 5, depth: 4, splitGrid: GRID_FACTS };
+    const fitFor = (size: {
+      readonly width: number;
+      readonly depth: number;
+      readonly gridUnitMm: number;
+      readonly gridUnitMmY?: number;
+    }): { width: number; depth: number } => binBedFit(size, 126, 105).chunk;
+    const placed = { width: 4, depth: 5 };
+    const pieces = placedBinSplitPieces(
+      placed,
+      fitFor({ ...placed, gridUnitMm: 42 }),
+      turnedDesign,
+      units,
+      fitFor
+    );
+    expect(pieces.widths.length * pieces.depths.length).toBe(4);
+    expect(pieces).toEqual({ widths: [2, 2], depths: [3, 2] });
   });
 
   it('turns the pieces of a quarter-turned placement counterclockwise', () => {
