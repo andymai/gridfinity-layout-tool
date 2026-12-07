@@ -78,7 +78,7 @@ The newer copy replaces the whole item, so two sets of changes never merge into 
 Edit a layout on one device at a time. To edit one layout with other people at the same time, use [a live session](./live-collaboration).
 :::
 
-A deletion syncs too. Delete an item on one device, and your other devices remove it as well. A device with an older edit of that item shows this message: <Ui k="sync.deletedElsewhere" /> Edit the item again on that device to bring it back.
+A deletion syncs too. Delete an item on one device, and your other devices remove it as well. If a device has that layout open, the device opens another of your layouts, and a message tells you which one. A device with an older edit of that item shows this message: <Ui k="sync.deletedElsewhere" /> Edit the item again on that device to bring it back.
 
 ## Sign out
 
