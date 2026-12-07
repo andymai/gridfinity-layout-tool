@@ -11,6 +11,7 @@ import { ACCOUNT_READ_TOOL_NAMES } from '../lib/mcp/accountTools.js';
 import { ACCOUNT_WRITE_TOOL_NAMES } from '../lib/mcp/accountWriteTools.js';
 import { ACCOUNT_EDIT_TOOL_NAMES } from '../lib/mcp/editTools.js';
 import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../lib/mcp/proposalTools.js';
+import { needsAccess } from '../lib/mcp/scopeGate.js';
 
 const TOKEN = 'A'.repeat(43);
 const ORIGIN = 'https://gridfinitylayouttool.com';
@@ -125,6 +126,19 @@ function post(authorization?: string): Promise<Response> {
 
 const METADATA = `${ORIGIN}/.well-known/oauth-protected-resource/api/mcp/account`;
 
+function call(method: string, params: Record<string, unknown>): Promise<Response> {
+  return fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      Authorization: `Bearer ${TOKEN}`,
+      'MCP-Protocol-Version': '2025-06-18',
+    },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+}
+
 describe('the account door of the MCP server', () => {
   it('serves the tools to a call with a valid token', async () => {
     const client = new Client(
@@ -152,7 +166,7 @@ describe('the account door of the MCP server', () => {
     expect(mocks.count).toBeGreaterThan(0);
   });
 
-  it('gives a grant without library:read no account tool', async () => {
+  it('lists each account tool for a grant of any scope', async () => {
     mocks.scopes = ['library:write'];
     const client = new Client(
       { name: 'test-client', version: '1.0.0' },
@@ -163,23 +177,59 @@ describe('the account door of the MCP server', () => {
         requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
       })
     );
-    const { tools } = await client.listTools();
-    const names = tools.map((tool) => tool.name);
-    expect(names.filter((name) => name.includes('_my_'))).toEqual([]);
+    const names = (await client.listTools()).tools.map((tool) => tool.name);
     expect(names).toEqual(
       expect.arrayContaining([
-        'save_layout',
-        'save_design',
-        'propose_changes',
-        'propose_design_changes',
-        'list_proposals',
+        ...ACCOUNT_READ_TOOL_NAMES,
+        ...ACCOUNT_WRITE_TOOL_NAMES,
+        ...ACCOUNT_PROPOSAL_TOOL_NAMES,
+        ...ACCOUNT_EDIT_TOOL_NAMES,
       ])
     );
-    expect(names).not.toContain('apply_changes');
   });
 
-  it('gives the tool that changes a saved layout only to a grant with library:edit', async () => {
-    mocks.scopes = ['library:read', 'library:write', 'library:edit'];
+  it.each([
+    [['library:write'], 'list_my_layouts', 'library:read', 'library:read library:write'],
+    [['library:read'], 'save_layout', 'library:write', 'library:read library:write'],
+    [['library:read'], 'list_proposals', 'library:write', 'library:read library:write'],
+    [
+      ['library:read', 'library:write'],
+      'apply_changes',
+      'library:edit',
+      'library:read library:write library:edit',
+    ],
+    [['library:write'], 'list_versions', 'library:edit', 'library:write library:edit'],
+    [[], 'read_my_design', 'library:read', 'library:read'],
+  ] as const)(
+    'answers a grant of %j that calls %s with a challenge for %s',
+    async (scopes, name, needed, asked) => {
+      mocks.scopes = [...scopes];
+      const response = await call('tools/call', { name, arguments: {} });
+      expect(response.status).toBe(403);
+      expect(response.headers.get('WWW-Authenticate')).toBe(
+        `Bearer error="insufficient_scope", scope="${asked}", resource_metadata="${METADATA}", error_description="This tool needs the scope ${needed}"`
+      );
+      const body = (await response.json()) as { error: { message: string } };
+      expect(body.error.message).toBe(needsAccess(needed));
+      expect(mocks.count).toBe(0);
+    }
+  );
+
+  it.each([
+    ['a tool of the grant', ['library:read'], 'tools/call', { name: 'list_my_layouts' }],
+    ['a planning tool', [], 'tools/call', { name: 'plan_layout' }],
+    ['a tool that the server does not have', [], 'tools/call', { name: 'no_such_tool' }],
+    ['a call with no tool name', [], 'tools/call', {}],
+    ['the tool list', [], 'tools/list', {}],
+  ] as const)('sends no scope challenge for %s', async (_name, scopes, method, params) => {
+    mocks.scopes = [...scopes];
+    const response = await call(method, { ...params, arguments: {} });
+    expect(response.status).not.toBe(403);
+    expect(response.headers.get('WWW-Authenticate')).toBeNull();
+  });
+
+  it('gives the scopes of the challenge to a client of the SDK', async () => {
+    mocks.scopes = ['library:read', 'library:write'];
     const client = new Client(
       { name: 'test-client', version: '1.0.0' },
       { versionNegotiation: { mode: 'auto' } }
@@ -189,8 +239,14 @@ describe('the account door of the MCP server', () => {
         requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
       })
     );
-    const { tools } = await client.listTools();
-    expect(tools.map((tool) => tool.name)).toContain('apply_changes');
+    const refused = await client
+      .callTool({ name: 'delete_layout', arguments: { layoutId: 'aaaaaaaaaaaa' } })
+      .then(
+        () => null,
+        (error: unknown) => error as { requiredScope?: string; errorDescription?: string }
+      );
+    expect(refused?.requiredScope).toBe('library:read library:write library:edit');
+    expect(refused?.errorDescription).toBe('This tool needs the scope library:edit');
   });
 
   it.each([
