@@ -9,6 +9,7 @@ import {
   pickSyncedSettings,
   sameSyncedSettings,
   savedSyncedSettingsModifiedAt,
+  saveSyncedSettingsModifiedAt,
   setSyncedSettingsModifiedAt,
   syncedSettingsModifiedAt,
   SYNCED_SETTINGS_STAMP_KEY,
@@ -100,12 +101,20 @@ interface SettingsState {
  * Includes theme, locale, print settings, grid display options, and feature toggles.
  */
 export const useSettingsStore = create<SettingsState>()((set, get) => {
-  /** Every local write goes through here, so an edit to a synced setting is stamped. */
-  const commit = (newSettings: UserSettings): Result<void, StorageError> => {
-    const changedSynced = !sameSyncedSettings(get().settings, newSettings);
+  /**
+   * Every local write goes through here. It takes newer synced settings that
+   * another tab saved first, since the write saves every setting this tab
+   * holds; stamps an edit to them; and saves the stamp only along with them.
+   */
+  const commit = (update: (current: UserSettings) => UserSettings): Result<void, StorageError> => {
+    adoptSavedSyncedSettings();
+    const current = get().settings;
+    const newSettings = update(current);
     set({ settings: newSettings });
+    if (!sameSyncedSettings(current, newSettings)) touchSyncedSettings();
     const saved = saveSettings(newSettings);
-    if (changedSynced) touchSyncedSettings(isOk(saved));
+    // A stamp kept in this tab by a failed save goes out with the next one that works.
+    if (isOk(saved)) saveSyncedSettingsModifiedAt();
     return saved;
   };
 
@@ -117,21 +126,22 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
   return {
     settings,
 
-    updateSetting: (key, value) => commit({ ...get().settings, [key]: value }),
+    updateSetting: (key, value) => commit((current) => ({ ...current, [key]: value })),
 
-    updateSettings: (updates) => commit({ ...get().settings, ...updates }),
+    updateSettings: (updates) => commit((current) => ({ ...current, ...updates })),
 
     // Deep clone so live state never aliases DEFAULT_SETTINGS' nested
     // arrays/objects (consistent with resetSettingKeys' per-key cloning).
-    resetSettings: () => commit(structuredClone(DEFAULT_SETTINGS)),
+    resetSettings: () => commit(() => structuredClone(DEFAULT_SETTINGS)),
 
-    resetSettingKeys: (keys) => {
-      const newSettings = { ...get().settings };
-      for (const key of keys) {
-        restoreDefault(newSettings, key);
-      }
-      return commit(newSettings);
-    },
+    resetSettingKeys: (keys) =>
+      commit((current) => {
+        const newSettings = { ...current };
+        for (const key of keys) {
+          restoreDefault(newSettings, key);
+        }
+        return newSettings;
+      }),
 
     saveCurrentAsDefaults: (
       drawer,
@@ -141,8 +151,8 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
       layerHeight,
       printBedDepth
     ) => {
-      return commit({
-        ...get().settings,
+      return commit((current) => ({
+        ...current,
         defaultDrawerWidth: drawer.width,
         defaultDrawerDepth: drawer.depth,
         defaultDrawerHeight: drawer.height,
@@ -151,15 +161,15 @@ export const useSettingsStore = create<SettingsState>()((set, get) => {
         defaultPrintBedDepth: printBedDepth,
         defaultGridUnitMm: gridUnitMm,
         defaultHeightUnitMm: heightUnitMm,
-      });
+      }));
     },
 
     saveCategoriesAsDefaults: (categories) => {
       // Deep copy categories to avoid reference issues
-      return commit({
-        ...get().settings,
+      return commit((current) => ({
+        ...current,
         defaultCategories: categories.length > 0 ? categories.map((c) => ({ ...c })) : null,
-      });
+      }));
     },
 
     applySyncedSettings: (incoming, modifiedAt) => {

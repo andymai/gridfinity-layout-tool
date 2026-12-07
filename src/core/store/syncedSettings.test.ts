@@ -77,6 +77,27 @@ describe('the synced-settings stamp', () => {
 });
 
 describe('a failed save', () => {
+  it('saves a stamp kept in the tab with the next save that works', () => {
+    const setItem = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string
+    ) {
+      if (key === SETTINGS_STORAGE_KEY) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    useSettingsStore.getState().updateSetting('splitMode', 'gridLines');
+    spy.mockRestore();
+
+    useSettingsStore.getState().updateSetting('theme', 'light');
+
+    expect(localStorage.getItem(STAMP_KEY)).toBe(String(syncedSettingsModifiedAt()));
+    expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+      splitMode: 'gridLines',
+    });
+  });
+
   it('keeps the stamp of a local edit in this tab, and still tells sync', () => {
     const touched = vi.fn();
     onSyncedSettingsTouched(touched);
@@ -148,6 +169,20 @@ describe('another tab', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: STAMP_KEY }));
 
     expect(loaded.getState().settings.splitMode).toBe('gridLines');
+  });
+
+  it('saves no older synced settings over a later tab’s when it saves a device setting', () => {
+    syncedSettingsModifiedAt();
+    const later = Date.now() + 1000;
+    editInAnotherTab(later);
+
+    useSettingsStore.getState().updateSetting('reduceMotion', true);
+
+    expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}')).toMatchObject({
+      splitMode: 'gridLines',
+      reduceMotion: true,
+    });
+    expect(localStorage.getItem(STAMP_KEY)).toBe(String(later));
   });
 
   it('keeps its own settings when they are newer than the saved ones', () => {
