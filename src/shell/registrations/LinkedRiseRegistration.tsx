@@ -2,6 +2,8 @@ import { notifyLinkedExcessChanged, registerLinkedExcessResolver } from '@/share
 import { linkedStackExcessUnits, stackJunctionMm } from '@/shared/utils/heightUnits';
 import { registerLinkedSlantResolver } from '@/shared/utils/placedSlant';
 import { registerKeptWholeDesigns } from '@/shared/hooks/useLinkedDesignsKeptWhole';
+import { registerLinkedSplitGrids } from '@/shared/hooks/useLinkedDesignSplitGrids';
+import type { LinkedSplitGrid } from '@/shared/utils/splitFootCells';
 import { loadRegistry, subscribeToRegistry } from '@/features/bin-designer';
 import type { CustomBinRef } from '@/features/bin-designer';
 import { useLayoutStore } from '@/core/store/layout';
@@ -22,6 +24,7 @@ import type { Bin, DesignId } from '@/core/types';
 
 let refsById: Map<DesignId, CustomBinRef> | null = null;
 let keptWhole: ReadonlySet<DesignId> | null = null;
+let splitGrids: ReadonlyMap<DesignId, LinkedSplitGrid> | null = null;
 let registryTick = 0;
 const changeListeners = new Set<() => void>();
 
@@ -33,6 +36,7 @@ function refs(): Map<DesignId, CustomBinRef> {
 function invalidate(): void {
   refsById = null;
   keptWhole = null;
+  splitGrids = null;
   registryTick += 1;
   notifyLinkedExcessChanged();
   for (const listener of changeListeners) listener();
@@ -98,6 +102,34 @@ registerKeptWholeDesigns({
       [...refs().values()]
         .filter((ref) => ref.splitToFitBed === false || ref.kind === 'importedMesh')
         .map((ref) => ref.id)
+    )),
+  subscribe: (onChange) => {
+    changeListeners.add(onChange);
+    return () => changeListeners.delete(onChange);
+  },
+});
+
+// Only a parametric bin is cut along grid lines; the registry writes the facts
+// for no other kind.
+registerLinkedSplitGrids({
+  read: () =>
+    (splitGrids ??= new Map(
+      [...refs().values()].flatMap((ref): [DesignId, LinkedSplitGrid][] =>
+        ref.splitGrid
+          ? [
+              [
+                ref.id,
+                {
+                  width: ref.width,
+                  depth: ref.depth,
+                  fractionalEdgeX: ref.fractionalEdgeX,
+                  fractionalEdgeY: ref.fractionalEdgeY,
+                  splitGrid: ref.splitGrid,
+                },
+              ],
+            ]
+          : []
+      )
     )),
   subscribe: (onChange) => {
     changeListeners.add(onChange);

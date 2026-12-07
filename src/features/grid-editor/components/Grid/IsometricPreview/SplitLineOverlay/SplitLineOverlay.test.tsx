@@ -22,8 +22,12 @@ vi.mock('@react-three/fiber', () => ({
 }));
 
 vi.mock('@react-three/drei', () => ({
-  Line: ({ points }: { points: unknown[] }) => (
-    <div data-testid="line" data-points={points?.length} />
+  Line: ({ points }: { points: [number, number, number][] }) => (
+    <div
+      data-testid="line"
+      data-points={points?.length}
+      data-start={points?.[0]?.slice(0, 2).join(',')}
+    />
   ),
 }));
 
@@ -213,6 +217,24 @@ describe('SplitLineOverlay', () => {
     );
     const lines = getAllByTestId('line');
     expect(lines.length).toBeGreaterThan(0);
+  });
+
+  it('draws the cut between the pieces the capacity carries, not at the equal split', () => {
+    const { getAllByTestId } = render(
+      <SplitLineOverlay
+        x={2}
+        y={1}
+        z={0}
+        width={5}
+        depth={2}
+        height={3}
+        maxGridUnits={{ width: 3, depth: 3, pieces: { widths: [3, 2], depths: [2] } }}
+        opacity={1}
+      />
+    );
+    const lines = getAllByTestId('line');
+    expect(lines).toHaveLength(1);
+    expect(lines[0].dataset.start).toBe('5,1');
   });
 
   it('renders split lines when depth exceeds maxGridUnits', () => {

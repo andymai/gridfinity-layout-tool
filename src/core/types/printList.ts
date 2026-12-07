@@ -17,6 +17,11 @@ export interface PrintRow {
   height: HeightUnits;
   binCount: number;
   pieces: PrintPiece[];
+  /**
+   * Where the pieces sit in one bin, in grid units: widths from the left,
+   * depths from the front. Unequal when the design cuts along grid lines.
+   */
+  pieceLayout?: { readonly widths: readonly number[]; readonly depths: readonly number[] };
   totalPieces: number;
   needsSplit: boolean;
   filament: number; // Estimated filament in meters

@@ -39,6 +39,39 @@ describe('SplitPreview', () => {
     });
   });
 
+  describe('unequal pieces cut along grid lines', () => {
+    const layout = { widths: [3, 2], depths: [2] };
+    const pieces = [piece(3, 2), piece(2, 2)];
+
+    it('draws each piece at its own size, in order from the left', () => {
+      const { container } = render(
+        <SplitPreview width={5} depth={2} pieces={pieces} layout={layout} cellSize={16} gap={2} />
+      );
+      const [left, right] = boxes(container);
+      expect(left.textContent).toBe('3×2');
+      expect(left.style.left).toBe('0px');
+      expect(left.style.width).toBe('52px');
+      expect(right.textContent).toBe('2×2');
+      // 3 units on the 18px pitch.
+      expect(right.style.left).toBe('54px');
+      expect(right.style.width).toBe('34px');
+    });
+
+    it('stacks unequal depths from the front', () => {
+      const { container } = render(
+        <SplitPreview
+          width={2}
+          depth={5}
+          pieces={[piece(2, 3), piece(2, 2)]}
+          layout={{ widths: [2], depths: [3, 2] }}
+        />
+      );
+      const [front, back] = boxes(container);
+      expect(front.style.bottom).toBe('0px');
+      expect(back.style.bottom).toBe('54px');
+    });
+  });
+
   describe('piece placement', () => {
     it('lays the pieces out as a grid from the bottom-left', () => {
       const { container } = render(

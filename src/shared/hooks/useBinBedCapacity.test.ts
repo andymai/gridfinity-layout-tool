@@ -43,13 +43,38 @@ describe('useBinBedCapacity', () => {
     }));
   });
 
+  const EQUAL_HALVES = { widths: [4, 4], depths: [1] };
+
   it('cuts a bin with no design to the bed', () => {
-    expect(capacityOf(long)).toEqual({ width: 6, depth: 6 });
+    expect(capacityOf(long)).toEqual({ width: 6, depth: 6, pieces: EQUAL_HALVES });
   });
 
   it('cuts a linked bin whose design predates the switch', () => {
     registerDesign();
-    expect(capacityOf({ ...long, linkedDesignId: DESIGN })).toEqual({ width: 6, depth: 6 });
+    expect(capacityOf({ ...long, linkedDesignId: DESIGN })).toEqual({
+      width: 6,
+      depth: 6,
+      pieces: EQUAL_HALVES,
+    });
+  });
+
+  it('cuts a linked bin along grid lines when its design does', () => {
+    upsertRegistryEntry({
+      id: DESIGN,
+      name: 'Nine',
+      width: 9,
+      depth: 1,
+      height: 3,
+      updatedAt: '2026-12-06T00:00:00.000Z',
+      splitGrid: { halfSockets: false, latticeX: 'grid', latticeY: 'grid', solid: false },
+    });
+    // 9 units is 378mm: too long for the 256mm bed even lying diagonally.
+    const nine = { ...long, width: gridUnits(9), linkedDesignId: DESIGN };
+    expect(capacityOf(nine).pieces).toEqual({ widths: [5, 4], depths: [1] });
+    expect(capacityOf({ ...nine, linkedDesignId: undefined }).pieces).toEqual({
+      widths: [4.5, 4.5],
+      depths: [1],
+    });
   });
 
   it('keeps a linked bin whole when its design turns splitting off', () => {
@@ -64,7 +89,11 @@ describe('useBinBedCapacity', () => {
   it('cuts a bin that only its own overhang pushes past the bed, as the print list does', () => {
     const overhang = { left: 9, right: 9, front: 9, back: 9, enabled: true };
     const square = { ...long, width: gridUnits(6), depth: gridUnits(6), overhang };
-    expect(capacityOf(square)).toEqual({ width: 5.5, depth: 5.5 });
+    expect(capacityOf(square)).toEqual({
+      width: 5.5,
+      depth: 5.5,
+      pieces: { widths: [3, 3], depths: [3, 3] },
+    });
   });
 
   it('says nothing about a bin of that design that fits', () => {

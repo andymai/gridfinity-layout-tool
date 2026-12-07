@@ -1,9 +1,10 @@
+import type { BedCapacity } from '@/core/constants';
 import type { BinRenderData } from '@/shared/hooks/useExplodedLayerView';
 import { SplitLineOverlay } from './SplitLineOverlay';
 
 interface BinOverlayGroupProps {
   binData: BinRenderData;
-  maxGridUnits: { width: number; depth: number };
+  maxGridUnits: Pick<BedCapacity, 'width' | 'depth' | 'pieces'>;
 }
 
 /**

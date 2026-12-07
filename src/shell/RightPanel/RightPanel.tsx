@@ -568,7 +568,12 @@ export function RightPanel() {
                                       className="px-4 py-3 border-b border-stroke-subtle"
                                     >
                                       <div className="flex items-start gap-4">
-                                        <SplitPreview width={w} depth={d} pieces={row.pieces} />
+                                        <SplitPreview
+                                          width={w}
+                                          depth={d}
+                                          pieces={row.pieces}
+                                          layout={row.pieceLayout}
+                                        />
                                         <div className="text-xs text-content-secondary">
                                           <div className="font-medium mb-1">
                                             {t('rightPanel.splitIntoPieces', {

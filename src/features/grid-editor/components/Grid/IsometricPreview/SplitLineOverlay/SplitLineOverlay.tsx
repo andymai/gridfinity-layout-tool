@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
+import type { BedCapacity } from '@/core/constants';
 import { getSplitPositions } from '@/shared/utils/splitPositions';
 
 // Hoisted constant to avoid allocation on every render
@@ -13,13 +14,24 @@ interface SplitLineOverlayProps {
   width: number;
   depth: number;
   height: number;
-  maxGridUnits: { width: number; depth: number };
+  maxGridUnits: Pick<BedCapacity, 'width' | 'depth' | 'pieces'>;
   opacity: number;
 }
 
+/** Cut positions between `sizes`, counted from the axis start. */
+function cutsBetween(sizes: readonly number[]): number[] {
+  const cuts: number[] = [];
+  let at = 0;
+  for (let i = 0; i < sizes.length - 1; i++) {
+    at += sizes[i];
+    cuts.push(at);
+  }
+  return cuts;
+}
+
 /**
- * Renders dashed amber split lines on the top face of oversized bins,
- * matching the pieces `getSplitPositions` will produce at export time.
+ * Renders dashed amber split lines on the top face of oversized bins, between
+ * the pieces the bed capacity carries, which are the ones the export cuts.
  */
 export const SplitLineOverlay = memo(function SplitLineOverlay({
   x,
@@ -38,9 +50,13 @@ export const SplitLineOverlay = memo(function SplitLineOverlay({
 
   const topZ = z + height;
 
-  // Get split positions for width (X axis) and depth (Y axis)
-  const xSplits = getSplitPositions(width, maxGridUnits.width);
-  const ySplits = getSplitPositions(depth, maxGridUnits.depth);
+  const { pieces } = maxGridUnits;
+  const xSplits = pieces
+    ? cutsBetween(pieces.widths)
+    : getSplitPositions(width, maxGridUnits.width);
+  const ySplits = pieces
+    ? cutsBetween(pieces.depths)
+    : getSplitPositions(depth, maxGridUnits.depth);
 
   // Amber color matching UI warning, with opacity for dimmed bins
   const lineOpacity = opacity < 1 ? 0.4 : 0.9;

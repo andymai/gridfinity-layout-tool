@@ -127,6 +127,12 @@ export interface BedCapacity {
    * own size, so nothing cuts it. See {@link keepWholeCapacity}.
    */
   readonly keptWhole?: { readonly width: number; readonly depth: number };
+  /**
+   * The pieces a cut bin is split into, in grid units across the drawer: widths
+   * from the left, depths from the front. Set for a placed bin that is cut, so
+   * every surface draws the partition the export cuts, grid lines included.
+   */
+  readonly pieces?: { readonly widths: readonly number[]; readonly depths: readonly number[] };
 }
 
 /** How far a bin's body reaches past its footprint across each axis, in mm. */

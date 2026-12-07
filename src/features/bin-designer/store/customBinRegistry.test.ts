@@ -624,6 +624,52 @@ describe('customBinRegistry', () => {
     });
   });
 
+  describe('grid-line split facts', () => {
+    const GRID = { ...DEFAULT_BIN_PARAMS, width: 5, depth: 2, splitMode: 'gridLines' as const };
+    const FACTS = { halfSockets: false, latticeX: 'grid', latticeY: 'grid', solid: false };
+
+    it('records the foot facts of a design that cuts along grid lines', () => {
+      expect(registrySplitFields(GRID).splitGrid).toEqual(FACTS);
+    });
+
+    it('writes an explicit undefined for a design that cuts equal pieces', () => {
+      const fields = registrySplitFields(DEFAULT_BIN_PARAMS);
+      expect('splitGrid' in fields).toBe(true);
+      expect(fields.splitGrid).toBeUndefined();
+    });
+
+    it('round-trips through storage, keeps the facts when an update omits them, and clears them on a re-save', () => {
+      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(GRID) });
+      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+      upsertRegistryEntry({ ...makeRef('d1', 'Renamed') });
+      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+
+      upsertRegistryEntry({ ...makeRef('d1'), ...registrySplitFields(DEFAULT_BIN_PARAMS) });
+      expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
+    });
+
+    it.each([
+      true,
+      { ...FACTS, latticeX: 'diagonal' },
+      { halfSockets: false, latticeX: 'grid', latticeY: 'grid' },
+    ])('drops a stored %j', (stored) => {
+      localStorage.setItem(
+        'gridfinity-custom-bins-v1',
+        JSON.stringify([{ ...makeRef('d1'), splitGrid: stored }])
+      );
+      expect(loadRegistry()[0]).toBeDefined();
+      expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
+    });
+
+    it('refreshes the facts from a pulled design', () => {
+      upsertRegistryEntry(makeRef('d1'));
+      refreshRegistrySlant('d1', GRID);
+      expect(loadRegistry()[0]?.splitGrid).toEqual(FACTS);
+      refreshRegistrySlant('d1', DEFAULT_BIN_PARAMS);
+      expect(loadRegistry()[0]?.splitGrid).toBeUndefined();
+    });
+  });
+
   describe('design slant', () => {
     const SLANT = { angleDeg: 40, side: 'back' as const, endSupport: true };
 

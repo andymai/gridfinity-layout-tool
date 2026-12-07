@@ -126,8 +126,9 @@ export function SplitWarning({
   const partDepthMm = binDepth * gridUnitMm + (overhangMm?.depth ?? 0);
   const { keptWhole } = maxGridUnits;
   const needsSplit = binWidth > maxGridUnits.width || binDepth > maxGridUnits.depth;
-  const pieces =
-    Math.ceil(binWidth / maxGridUnits.width) * Math.ceil(binDepth / maxGridUnits.depth);
+  const pieces = maxGridUnits.pieces
+    ? maxGridUnits.pieces.widths.length * maxGridUnits.pieces.depths.length
+    : Math.ceil(binWidth / maxGridUnits.width) * Math.ceil(binDepth / maxGridUnits.depth);
 
   if (!needsSplit && !keptWhole) {
     // Show success state - bin fits print bed

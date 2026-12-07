@@ -238,7 +238,13 @@ export function MobilePrintList() {
                 {isExpanded && row.needsSplit && (
                   <div className="mt-3 pt-3 border-t border-stroke-subtle">
                     <div className="flex items-start gap-4">
-                      <SplitPreview width={w} depth={d} pieces={row.pieces} cellSize={14} />
+                      <SplitPreview
+                        width={w}
+                        depth={d}
+                        pieces={row.pieces}
+                        layout={row.pieceLayout}
+                        cellSize={14}
+                      />
                       <div className="text-xs text-content-secondary flex-1">
                         <div className="font-medium mb-1">
                           {t('mobile.printList.splitInto', { count: row.totalPieces })}
