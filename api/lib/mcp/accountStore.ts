@@ -169,16 +169,23 @@ async function replace<T extends SyncEnvelope, R>(
   if (!kept.ok) return kept;
   // The write happens only while the blob is the one that was read, so it
   // replaces no write of a device and no write of a second assistant call.
+  // A put that throws can be there or not, so its copy stays, as pending.
   if (!(await putJsonIfMatch(path, built.envelope, read.etag))) {
     await versions.drop(userId, kept.value.id).catch(() => undefined);
     return moved();
   }
-  // A device that wrote or deleted after this write owns the index entry.
-  const latest = await getEntry(redis, userId, resource.kind, id);
-  if (latest?.deletedAt === undefined && latest?.modifiedAt === entry.modifiedAt) {
-    await upsertEntry(redis, userId, resource.kind, id, { modifiedAt, sizeBytes: built.sizeBytes });
+  try {
+    // A device that wrote or deleted after this write owns the index entry.
+    const latest = await getEntry(redis, userId, resource.kind, id);
+    if (latest?.deletedAt === undefined && latest?.modifiedAt === entry.modifiedAt) {
+      await upsertEntry(redis, userId, resource.kind, id, {
+        modifiedAt,
+        sizeBytes: built.sizeBytes,
+      });
+    }
+  } finally {
+    await versions.confirm(userId, kept.value).catch(() => undefined);
   }
-  await versions.confirm(userId, kept.value);
   recordSyncCommit(resource.kind, 'put');
   return ok({ id, modifiedAt, versionId: kept.value.id, report });
 }

@@ -31,7 +31,7 @@ const keptVersion = z.object({
   by: z.string().max(TEXT_MAX),
   createdAt: z.number().int().nonnegative(),
   bytes: z.number().int().nonnegative(),
-  /** There until the write that the copy is for happened. Such a copy does not count for the limits. */
+  /** There until the write that the copy is for happened. For some minutes, such a copy does not count for the limits. */
   pending: z.literal(true).optional(),
 });
 export type KeptVersion = z.infer<typeof keptVersion>;
@@ -66,6 +66,9 @@ export interface VersionStore {
 type Redis = NonNullable<ReturnType<typeof getRedis>>;
 
 const KEPT_SECONDS = VERSION_LIMITS.KEPT_DAYS * 24 * 60 * 60;
+// A write takes seconds. A copy that is pending after this time lost its call, and its
+// write can be there, so the copy stays and counts for the limits from then on.
+const PENDING_MS = 5 * 60 * 1000;
 
 // One step, so that a deleted account gets no copy when requests overlap.
 const KEEP_LUA = `
@@ -148,7 +151,7 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
   let bytes = 0;
   const shown = live.filter((version) => {
     // A copy for a write that can still fail must not push an older copy out.
-    if (version.pending) return true;
+    if (version.pending && now - version.createdAt <= PENDING_MS) return true;
     count += 1;
     bytes += version.bytes;
     if (count <= VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;

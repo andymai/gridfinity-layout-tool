@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   stale: false,
   /** Another writer replaced the blob after the read. */
   raced: false,
+  /** The step that fails: the put of the blob, or the write of the index entry. */
+  down: null as 'blob' | 'index' | null,
 }));
 
 vi.mock('../rateLimit.js', () => ({
@@ -29,6 +31,7 @@ vi.mock('../rateLimit.js', () => ({
 }));
 vi.mock('../userIndex.js', () => ({
   upsertEntry: (_redis: unknown, userId: string, kind: string, id: string, entry: unknown) => {
+    if (mocks.down === 'index') return Promise.reject(new Error('redis down'));
     mocks.entries.push({ userId, kind, id, entry });
     mocks.steps.push('index');
     return Promise.resolve();
@@ -51,6 +54,7 @@ vi.mock('../blobStore.js', () => ({
           : { value: mocks.stored, etag: mocks.etag }
     ),
   putJsonIfMatch: (path: string, value: unknown, etag: string) => {
+    if (mocks.down === 'blob') return Promise.reject(new Error('blob down'));
     if (mocks.raced || etag !== mocks.etag) return Promise.resolve(false);
     mocks.blobs.push({ path, value, options: { ifMatch: etag } });
     mocks.steps.push('blob');
@@ -117,6 +121,7 @@ beforeEach(() => {
   mocks.steps = [];
   mocks.stale = false;
   mocks.raced = false;
+  mocks.down = null;
 });
 
 describe('syncStore.addLayout', () => {
@@ -449,6 +454,28 @@ describe('replaceLayout', () => {
     expect(mocks.entries).toEqual([]);
     expect(made.dropped).toEqual([['u1', VERSION_ID]]);
     expect(made.confirmed).toEqual([]);
+  });
+
+  it('confirms the copy of a write that happened, also when the index write fails', async () => {
+    mocks.down = 'index';
+    const made = versions();
+    await expect(
+      accountStore(made.store).replaceLayout('u1', ID, 'Desk Helper', edit)
+    ).rejects.toThrow('redis down');
+    expect(mocks.blobs).toHaveLength(1);
+    expect(made.confirmed).toEqual([['u1', VERSION_ID]]);
+    expect(made.dropped).toEqual([]);
+  });
+
+  it('leaves the copy as pending when the put fails with no answer', async () => {
+    mocks.down = 'blob';
+    const made = versions();
+    await expect(
+      accountStore(made.store).replaceLayout('u1', ID, 'Desk Helper', edit)
+    ).rejects.toThrow('blob down');
+    expect(made.kept).toHaveLength(1);
+    expect(made.confirmed).toEqual([]);
+    expect(made.dropped).toEqual([]);
   });
 
   it.each([

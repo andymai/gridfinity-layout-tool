@@ -289,6 +289,22 @@ describe('redisVersions', () => {
     expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
   });
 
+  it('counts a copy that stayed pending for the limits after some minutes, and keeps it', async () => {
+    for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
+      vi.advanceTimersByTime(1000);
+      await keep(String(at));
+    }
+    vi.advanceTimersByTime(1000);
+    const stuck = await pending('stuck');
+    expect(await redisVersions.list('u1')).toHaveLength(VERSION_LIMITS.KEPT + 1);
+
+    vi.advanceTimersByTime(5 * 60 * 1000 + 1);
+    const listed = (await redisVersions.list('u1')) ?? [];
+    expect(listed).toHaveLength(VERSION_LIMITS.KEPT);
+    expect(listed[0].id).toBe(stuck.id);
+    expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
+  });
+
   it('brings back no record that the account deletion removed', async () => {
     const kept = await pending();
     const redis = getRedis();
