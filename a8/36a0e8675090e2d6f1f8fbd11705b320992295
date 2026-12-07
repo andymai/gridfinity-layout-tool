@@ -1,0 +1,21 @@
+api/lib/mcp/toolGuard.ts
+  s_bc85724adbd064::t_34b538b22537ad 15-19
+src/agent/server.ts
+  s_bc85724adbd064::t_e3cf2bd9a637b5 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a836a0e8675090e2d6f1f8fbd11705b320992295",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
