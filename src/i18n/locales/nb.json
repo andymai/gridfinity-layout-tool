@@ -2267,6 +2267,8 @@
   "binDesigner.splitAxisBoth": "bredde × dybde",
   "binDesigner.splitToFitBed": "Del for å passe skriveplaten",
   "binDesigner.splitToFitBedHint": "Slå av for å eksportere en stor bin i ett stykke og dele den i sliceren.",
+  "binDesigner.splitAlongGridLines": "Del langs rutenettlinjene",
+  "binDesigner.splitAlongGridLinesHint": "Hver del beholder hele føtter og passer alene i en bunnplate. Kan gi én del til.",
   "binDesigner.splitAxisDepth": "dybde",
   "binDesigner.splitAxisInfo": "Delt langs {axis} i {count} deler",
   "binDesigner.splitAxisWidth": "bredde",

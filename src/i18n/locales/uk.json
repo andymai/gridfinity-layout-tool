@@ -2331,6 +2331,8 @@
   "binDesigner.splitAxisBoth": "ширини × глибини",
   "binDesigner.splitToFitBed": "Ділити під розмір столу друку",
   "binDesigner.splitToFitBedHint": "Вимкніть, щоб експортувати великий bin цілим і розділити його в слайсері.",
+  "binDesigner.splitAlongGridLines": "Різати вздовж ліній сітки",
+  "binDesigner.splitAlongGridLinesHint": "Кожна частина зберігає цілі ніжки й окремо стає в базову плиту. Може додати частину.",
   "binDesigner.splitAxisDepth": "глибини",
   "binDesigner.splitAxisInfo": "Розділити вздовж {axis} на {count} частин",
   "binDesigner.splitAxisWidth": "ширини",

@@ -2267,6 +2267,8 @@
   "binDesigner.splitAxisBoth": "ancho × profundidad",
   "binDesigner.splitToFitBed": "Dividir para que quepa en la cama",
   "binDesigner.splitToFitBedHint": "Desactívalo para exportar un bin grande en una pieza y dividirlo en tu laminador.",
+  "binDesigner.splitAlongGridLines": "Cortar por las líneas de la cuadrícula",
+  "binDesigner.splitAlongGridLinesHint": "Cada pieza conserva sus pies completos y encaja sola en una base. Puede añadir una pieza.",
   "binDesigner.splitAxisDepth": "profundidad",
   "binDesigner.splitAxisInfo": "Dividir a lo largo de {axis} en {count} piezas",
   "binDesigner.splitAxisWidth": "ancho",

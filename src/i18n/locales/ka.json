@@ -2882,6 +2882,8 @@
   "binDesigner.splitAxisBoth": "სიგანე × სიღრმე",
   "binDesigner.splitToFitBed": "დაყოფა საბეჭდი მაგიდის ზომით",
   "binDesigner.splitToFitBedHint": "გამორთეთ, რომ დიდი ყუთი ერთ ნაწილად დააექსპორტოთ და სლაისერში დაყოთ.",
+  "binDesigner.splitAlongGridLines": "ბადის ხაზების გასწვრივ დაჭრა",
+  "binDesigner.splitAlongGridLinesHint": "თითოეული ნაწილი ინარჩუნებს მთლიან ფეხებს და ცალკე ჯდება საბაზისო ფირფიტაში. შეიძლება დაემატოს ნაწილი.",
   "binDesigner.splitConnectors": "გასასწორებელი შემაერთებლები",
   "binDesigner.splitConnectorsUnavailableLightweight": "მსუბუქ ყუთებზე მიუწვდომელია: ღრუ ძირში შეერთებისთვის საკმარისი მყარი მასალა არ არის.",
   "binDesigner.splitWallConnectors": "კედლის შემაერთებლები",

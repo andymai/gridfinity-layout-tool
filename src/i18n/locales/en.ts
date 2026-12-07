@@ -3579,6 +3579,9 @@ const en: Record<string, string> = {
   'binDesigner.splitToFitBed': 'Split to fit the print bed',
   'binDesigner.splitToFitBedHint':
     'Turn off to export a large bin in one piece and split it in your slicer.',
+  'binDesigner.splitAlongGridLines': 'Cut along grid lines',
+  'binDesigner.splitAlongGridLinesHint':
+    'Each piece keeps whole feet and fits a baseplate on its own. Can add a piece.',
   'binDesigner.splitConnectors': 'Alignment connectors',
   'binDesigner.splitConnectorsUnavailableLightweight':
     'Unavailable on lightweight bins: the shelled floor has no solid material for the scarf.',

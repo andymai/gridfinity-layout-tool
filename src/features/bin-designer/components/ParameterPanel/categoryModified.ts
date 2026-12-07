@@ -49,6 +49,7 @@ const CATEGORY_OF: Partial<Record<keyof BinParams, PageCategory>> = {
   nozzleSizeMm: 'print',
   splitConnectors: 'print',
   splitToFitBed: 'print',
+  splitMode: 'print',
 };
 
 export function modifiedCategories(params: BinParams): Record<PageCategory, boolean> {

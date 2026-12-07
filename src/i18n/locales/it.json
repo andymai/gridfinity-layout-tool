@@ -2267,6 +2267,8 @@
   "binDesigner.splitAxisBoth": "larghezza × profondità",
   "binDesigner.splitToFitBed": "Dividi in base al piano di stampa",
   "binDesigner.splitToFitBedHint": "Disattiva per esportare un bin grande in un pezzo e dividerlo nello slicer.",
+  "binDesigner.splitAlongGridLines": "Taglia lungo le linee della griglia",
+  "binDesigner.splitAlongGridLinesHint": "Ogni pezzo mantiene i piedini interi e si inserisce da solo in una base. Può aggiungere un pezzo.",
   "binDesigner.splitAxisDepth": "profondità",
   "binDesigner.splitAxisInfo": "Dividi lungo {axis} in {count} pezzi",
   "binDesigner.splitAxisWidth": "larghezza",

@@ -451,6 +451,12 @@
           "default": true,
           "description": "Whether a bin larger than the print bed is cut into pieces that fit it. Omit to split. false exports the bin whole in the designer, the print list and the layout ZIP, to split in a slicer."
         },
+        "splitMode": {
+          "type": "string",
+          "enum": ["equal", "gridLines"],
+          "default": "equal",
+          "description": "Where a bin larger than the print bed is cut. gridLines cuts only between feet, so each piece seats in a baseplate on its own and may add a piece. Omit for equal pieces."
+        },
         "featureColors": {
           "$ref": "#/$defs/FeatureColorConfig"
         },

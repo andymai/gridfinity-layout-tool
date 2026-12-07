@@ -176,6 +176,7 @@ export const ALLOWED_PARAM_KEYS: ReadonlySet<string> = new Set<string>([
   'floorPattern',
   'splitConnectors',
   'splitToFitBed',
+  'splitMode',
   'featureColors',
   'lid',
   'slide',
@@ -206,8 +207,12 @@ function pickAllowedParams(params: Record<string, unknown>): Record<string, unkn
 
 /** Off is the only stored state, mirroring `migrateParams`; anything else reads as on. */
 function withSanitizedSplitSwitch(params: Record<string, unknown>): Record<string, unknown> {
-  const { splitToFitBed, ...rest } = params;
-  return splitToFitBed === false ? { ...rest, splitToFitBed } : rest;
+  const { splitToFitBed, splitMode, ...rest } = params;
+  return {
+    ...rest,
+    ...(splitToFitBed === false ? { splitToFitBed } : {}),
+    ...(splitMode === 'equal' || splitMode === 'gridLines' ? { splitMode } : {}),
+  };
 }
 
 export interface DesignerSharePayload {

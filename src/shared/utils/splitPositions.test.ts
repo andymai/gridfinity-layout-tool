@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { getSplitPositions, getSplitPieceCount, getSplitPlanePositionsMm } from './splitPositions';
+import {
+  getSplitPieceSizes,
+  getSplitPositions,
+  getSplitPieceCount,
+  getSplitPlanePositionsMm,
+} from './splitPositions';
 
 describe('getSplitPositions', () => {
   it('returns empty for bin that fits', () => {
@@ -93,5 +98,49 @@ describe('getSplitPlanePositionsMm', () => {
     for (let i = 1; i < positions.length; i++) {
       expect(positions[i]).toBeGreaterThan(positions[i - 1]);
     }
+  });
+});
+
+describe('getSplitPieceSizes along grid lines', () => {
+  const ones = (n: number): number[] => Array<number>(n).fill(1);
+
+  it('cuts a 5-unit bin on a 3-unit bed into 3 + 2, not 2.5 + 2.5', () => {
+    expect(getSplitPieceSizes(5, 3, ones(5))).toEqual([3, 2]);
+    expect(getSplitPieceSizes(5, 3)).toEqual([2.5, 2.5]);
+  });
+
+  it('balances the pieces, larger first', () => {
+    expect(getSplitPieceSizes(10, 4, ones(10))).toEqual([4, 3, 3]);
+    expect(getSplitPieceSizes(7, 4, ones(7))).toEqual([4, 3]);
+  });
+
+  it('adds a piece rather than cut through a foot', () => {
+    expect(getSplitPieceSizes(9, 4.5)).toEqual([4.5, 4.5]);
+    expect(getSplitPieceSizes(9, 4.5, ones(9))).toEqual([3, 3, 3]);
+  });
+
+  it('keeps the half foot in its own piece on either edge', () => {
+    expect(getSplitPieceSizes(5.5, 3, [...ones(5), 0.5])).toEqual([3, 2.5]);
+    expect(getSplitPieceSizes(5.5, 3, [0.5, ...ones(5)])).toEqual([2.5, 3]);
+  });
+
+  it('cuts between half sockets', () => {
+    expect(getSplitPieceSizes(5, 3, Array<number>(10).fill(0.5))).toEqual([2.5, 2.5]);
+  });
+
+  it('falls back to equal pieces when one foot overruns the chunk or cells do not fit the axis', () => {
+    expect(getSplitPieceSizes(1, 0.5, [1])).toEqual([0.5, 0.5]);
+    expect(getSplitPieceSizes(5, 3, ones(4))).toEqual([2.5, 2.5]);
+  });
+
+  it('leaves a bin that fits whole', () => {
+    expect(getSplitPieceSizes(4, 6, ones(4))).toEqual([4]);
+  });
+
+  it('feeds positions, counts and mm planes', () => {
+    expect(getSplitPositions(5, 3, 0, ones(5))).toEqual([3]);
+    expect(getSplitPieceCount(9, 2, 4.5, 4.5, ones(9), ones(2))).toBe(3);
+    // 5 x 42mm centred: the cut at 3 units sits 21mm right of centre.
+    expect(getSplitPlanePositionsMm(5, 3, 42, ones(5))).toEqual([21]);
   });
 });

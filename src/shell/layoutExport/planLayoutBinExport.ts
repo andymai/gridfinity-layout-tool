@@ -23,7 +23,7 @@ import { shouldGenerateLid } from '@/features/bin-designer/utils/lidCompatibilit
 import { sanitizeFileName } from '@/features/bin-designer/utils/fileNaming';
 import { hasDetachableFeet } from '@/shared/types/bin';
 import { shouldGenerateKnifeRest } from '@/shared/utils/knifeRestPlan';
-import { getSplitPieceCount, getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { splitHasConnectors } from '@/shared/generation/splitUtils';
 import { withLowProfileBase } from '@/shared/generation/lowProfileBase';
@@ -131,15 +131,9 @@ function binSplitPlan(
   fit: BinBedFit,
   printBed: PrintBedSize
 ): LayoutSplitPlan | null {
-  const gridUnitMmY = params.gridUnitMmY ?? params.gridUnitMm;
   const maxGrid = fit.chunk;
   if (params.width <= maxGrid.width && params.depth <= maxGrid.depth) return null;
-  return {
-    cutPlanesX: getSplitPlanePositionsMm(params.width, maxGrid.width, params.gridUnitMm),
-    cutPlanesY: getSplitPlanePositionsMm(params.depth, maxGrid.depth, gridUnitMmY),
-    totalPieceCount: getSplitPieceCount(params.width, params.depth, maxGrid.width, maxGrid.depth),
-    printBed,
-  };
+  return { ...binSplitCuts(params, maxGrid), printBed };
 }
 
 /** Printable companion parts (lid, dividers, feet, handle rest) a bin design ships beyond its body. */

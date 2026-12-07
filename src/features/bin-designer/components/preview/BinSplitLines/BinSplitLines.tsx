@@ -15,11 +15,12 @@ import { useShallow } from 'zustand/react/shallow';
 import { useDisplayedDesigner } from '@/features/bin-designer/store/displayedDesign';
 import { useLayoutPrintBed } from '@/features/bin-designer/hooks/useLayoutPrintBed';
 import { binSplitChunkUnits } from '@/shared/utils/binSplitFit';
-import { getSplitPlanePositionsMm } from '@/shared/utils/splitPositions';
+import { binSplitCuts } from '@/shared/utils/splitFootCells';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
 import { resolveSlant } from '@/shared/utils/slantPlan';
 
 const AMBER_COLOR = new Color(0xfbbf24);
+const NO_CUTS: number[] = [];
 
 const DASHED_LINE_SHARED = {
   color: AMBER_COLOR,
@@ -56,6 +57,20 @@ export const BinSplitLines = memo(function BinSplitLines() {
       splitToFitBed: s.params.splitToFitBed,
     }))
   );
+  const splitParams = useDisplayedDesigner(
+    useShallow((s) => ({
+      width: s.params.width,
+      depth: s.params.depth,
+      gridUnitMm: s.params.gridUnitMm,
+      gridUnitMmY: s.params.gridUnitMmY,
+      base: s.params.base,
+      cellMask: s.params.cellMask,
+      fractionalEdgeX: s.params.fractionalEdgeX,
+      fractionalEdgeY: s.params.fractionalEdgeY,
+      splitMode: s.params.splitMode,
+    }))
+  );
+
   // Y axis uses gridUnitMmY when set (non-square grid); equals X for square.
   const gridUnitMmYEff = gridUnitMmY ?? gridUnitMm;
 
@@ -86,15 +101,12 @@ export const BinSplitLines = memo(function BinSplitLines() {
 
   const needsSplit = !leans && (width > maxGrid.width || depth > maxGrid.depth);
 
-  const xSplits = useMemo(
-    () => (needsSplit ? getSplitPlanePositionsMm(width, maxGrid.width, gridUnitMm) : []),
-    [width, maxGrid.width, gridUnitMm, needsSplit]
+  const cuts = useMemo(
+    () => (needsSplit ? binSplitCuts(splitParams, maxGrid) : null),
+    [splitParams, maxGrid, needsSplit]
   );
-
-  const ySplits = useMemo(
-    () => (needsSplit ? getSplitPlanePositionsMm(depth, maxGrid.depth, gridUnitMmYEff) : []),
-    [depth, maxGrid.depth, gridUnitMmYEff, needsSplit]
-  );
+  const xSplits = cuts?.cutPlanesX ?? NO_CUTS;
+  const ySplits = cuts?.cutPlanesY ?? NO_CUTS;
 
   if (!needsSplit) return null;
 

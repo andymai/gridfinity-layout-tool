@@ -2235,6 +2235,8 @@
   "binDesigner.splitAxisBoth": "宽度 × 深度",
   "binDesigner.splitToFitBed": "按打印床尺寸拆分",
   "binDesigner.splitToFitBedHint": "关闭后，大号 bin 将整体导出，可在切片软件中拆分。",
+  "binDesigner.splitAlongGridLines": "沿网格线切割",
+  "binDesigner.splitAlongGridLinesHint": "每块都保留完整的底脚，可单独放入底板。可能多出一块。",
   "binDesigner.splitAxisDepth": "深度",
   "binDesigner.splitAxisInfo": "沿 {axis} 拆分成 {count} 块",
   "binDesigner.splitAxisWidth": "宽度",
