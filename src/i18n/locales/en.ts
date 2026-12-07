@@ -5621,6 +5621,26 @@ const en: Record<string, string> = {
   'connect.proposals.decline': 'Decline',
   'connect.proposals.declineLabel': 'Decline the proposal for {name}',
   'connect.proposals.declineError': 'We could not decline the proposal. Try again.',
+  'connect.changes.heading': 'Changes by assistants',
+  'connect.changes.description':
+    'Before an assistant changes or deletes a layout or a bin design, we keep a copy for {days} days. Restore a copy to put the item back as it was.',
+  'connect.changes.changedBy': 'Before {name} changed it',
+  'connect.changes.deletedBy': 'Before {name} deleted it',
+  'connect.changes.restoredBy': 'Before {name} restored an older copy',
+  'connect.changes.restoredByYou': 'Before you restored an older copy',
+  'connect.changes.keptOn': 'Kept on {date}',
+  'connect.changes.restoreLabel': 'Restore the copy of {name} from {date}',
+  'connect.changes.showAll': 'Show all {count}',
+  'connect.changes.restored': 'Restored {name}.',
+  'connect.changes.same': '{name} already matches this copy.',
+  'connect.changes.settings':
+    'The settings of this bin design changed after this copy, so we cannot put it back.',
+  'connect.changes.changed': 'The item changed during the restore. Try again.',
+  'connect.changes.gone': 'We no longer keep this copy.',
+  'connect.changes.quota': 'Your account has no room for this item. Delete one, then try again.',
+  'connect.changes.unsent':
+    'A change to {name} on this device did not reach the server yet. Try again in a moment.',
+  'connect.changes.restoreError': 'We could not restore the copy. Try again.',
 
   // Loading States
   'loading.gallery': 'Loading gallery',

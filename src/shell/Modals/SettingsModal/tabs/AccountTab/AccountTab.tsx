@@ -11,7 +11,7 @@ import { useSignOutFlow } from '@/shared/sync/useSignOutFlow';
 import { useDeleteAccountFlow } from '@/shell/sync/useDeleteAccountFlow';
 import { useToastStore } from '@/core/store';
 import { useLibraryStore } from '@/core/store/library';
-import { AssistantProposals, ConnectedAssistants } from '@/features/connect';
+import { AssistantChanges, AssistantProposals, ConnectedAssistants } from '@/features/connect';
 
 const PROVIDER_LABEL_KEY = {
   google: 'auth.providerGoogle',
@@ -135,6 +135,7 @@ export function AccountTab() {
       {status === 'authenticated' && user && (
         <Fragment key={user.userId}>
           <AssistantProposals />
+          <AssistantChanges />
           <ConnectedAssistants />
         </Fragment>
       )}

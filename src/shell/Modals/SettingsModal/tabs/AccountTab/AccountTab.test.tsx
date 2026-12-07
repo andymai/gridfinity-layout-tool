@@ -46,7 +46,7 @@ describe('AccountTab', () => {
     expect(screen.getByRole('button', { name: /sign in with github/i })).toBeTruthy();
   });
 
-  it('reads the assistants and their proposals again when another account signs in', async () => {
+  it('reads the assistants, their proposals and their changes again when another account signs in', async () => {
     const grant = (clientName: string) => ({
       id: 'a'.repeat(32),
       clientName,
@@ -65,18 +65,32 @@ describe('AccountTab', () => {
       createdAt: 0,
       status: 'pending',
     });
-    const reads = { grants: 0, proposals: 0 };
+    const version = (name: string) => ({
+      id: '22222222-2222-3333-4444-555555555555',
+      kind: 'layout',
+      itemId: 'aaaaaaaa-2222-3333-4444-555555555555',
+      name,
+      cause: 'change',
+      by: 'Helper',
+      createdAt: 0,
+    });
+    const reads = { grants: 0, proposals: 0, versions: 0 };
+    const answers = {
+      grants: (first: boolean) => ({ grants: [grant(first ? 'First Bot' : 'Second Bot')] }),
+      proposals: (first: boolean) => ({
+        proposals: [proposal(first ? 'First bin' : 'Second bin')],
+      }),
+      versions: (first: boolean) => ({
+        versions: [version(first ? 'First drawer' : 'Second drawer')],
+        keptDays: 30,
+      }),
+    };
     const fetchMock = vi.fn<typeof fetch>((input) => {
-      const first = (kind: 'grants' | 'proposals') => reads[kind]++ === 0;
-      return Promise.resolve(
-        new Response(
-          JSON.stringify(
-            typeof input === 'string' && input.includes('/api/oauth/proposals')
-              ? { proposals: [proposal(first('proposals') ? 'First bin' : 'Second bin')] }
-              : { grants: [grant(first('grants') ? 'First Bot' : 'Second Bot')] }
-          )
-        )
+      const kind = (['proposals', 'versions'] as const).find(
+        (one) => typeof input === 'string' && input.includes(`/api/oauth/${one}`)
       );
+      const read = kind ?? 'grants';
+      return Promise.resolve(new Response(JSON.stringify(answers[read](reads[read]++ === 0))));
     });
     vi.stubGlobal('fetch', fetchMock);
     try {
@@ -87,6 +101,7 @@ describe('AccountTab', () => {
       render(<AccountTab />);
       expect(await screen.findByText('First Bot')).toBeTruthy();
       expect(await screen.findByText('Bin design: First bin')).toBeTruthy();
+      expect(await screen.findByText('Layout: First drawer')).toBeTruthy();
       act(() =>
         useSessionStore.setState({
           status: 'authenticated',
@@ -97,6 +112,8 @@ describe('AccountTab', () => {
       expect(screen.queryByText('First Bot')).toBeNull();
       expect(await screen.findByText('Bin design: Second bin')).toBeTruthy();
       expect(screen.queryByText('Bin design: First bin')).toBeNull();
+      expect(await screen.findByText('Layout: Second drawer')).toBeTruthy();
+      expect(screen.queryByText('Layout: First drawer')).toBeNull();
     } finally {
       vi.unstubAllGlobals();
     }

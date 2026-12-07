@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { __resetForTests, endPulls, holdPulls, pullNow } from './poller';
+import { __resetForTests, endPulls, holdPulls, pullFresh, pullNow } from './poller';
 import { useSessionStore } from './session/useSession';
 import { useSyncStatusStore } from './status';
 import { __resetForTests as resetFirewallChallenge } from './firewallChallenge';
@@ -710,5 +710,33 @@ describe('envelope fetch failure', () => {
 
     expect(manifestHeaders(2)['If-Modified-Since']).toBe('1000');
     expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('pullFresh', () => {
+  it('starts its pull after the pull in flight ends', async () => {
+    let endFirst: (response: Response) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        endFirst = resolve;
+      })
+    );
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
+
+    const first = pullNow(adapters);
+    const fresh = pullFresh(adapters);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    endFirst(new Response(null, { status: 304 }));
+    expect((await first).status).toBe('not-modified');
+    expect((await fresh).status).toBe('not-modified');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('pulls at once with no pull in flight', async () => {
+    fetchMock.mockResolvedValueOnce(new Response(null, { status: 304 }));
+    expect((await pullFresh(adapters)).status).toBe('not-modified');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

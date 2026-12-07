@@ -9,6 +9,7 @@ import {
   rescheduleWithoutAttempt as outboxRescheduleWithoutAttempt,
   type OutboxEntry,
 } from './outbox';
+import { pullFresh } from './poller';
 import { parseRetryAfter, rateLimitedBackoffMs } from './retryAfter';
 import { useSyncStatusStore } from './status';
 import { isKindServed } from './servedKinds';
@@ -126,6 +127,19 @@ export async function flushNow(): Promise<void> {
     // Same label as scheduleDrain: to the user this is the same drain failure,
     // and lastError surfaces the label as a prefix.
     reportUncaught('drain', error);
+  }
+}
+
+/**
+ * Read the server's changes in a pull that starts now, for a caller that knows
+ * of a write there. Does nothing while the engine is off, and never rejects.
+ */
+export async function pullServerChanges(): Promise<void> {
+  if (state === null) return;
+  try {
+    await pullFresh(state.adapters);
+  } catch (error: unknown) {
+    reportUncaught('pull', error);
   }
 }
 
