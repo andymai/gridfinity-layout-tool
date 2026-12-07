@@ -167,7 +167,10 @@ export {
   describeVersion,
   formatVersions,
   listVersionsInput,
+  renameItemInput,
   restoreVersionInput,
+  tagDesignInput,
+  taggedDesignData,
   versionMoment,
   versionsData,
 } from './contract/edits';

@@ -105,6 +105,15 @@ const planned = planForSave(
   { origin: 'https://example.test' }
 ).layout;
 
+async function validParams(): Promise<Record<string, unknown>> {
+  const run = await runDesignBin(
+    { name: 'Screw bin', set: [{ path: 'width', value: 2 }] },
+    { origin: 'https://example.test' }
+  );
+  if (run.design === undefined) throw new Error(run.content);
+  return run.design.params;
+}
+
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 
 beforeEach(() => {
@@ -311,6 +320,35 @@ describe('replaceLayout', () => {
     );
     expect(seen).toEqual([{ id: ID, modifiedAt: 5000, layout: planned }]);
     expect(replaced).toMatchObject({ ok: true, value: { report: 'the report' } });
+  });
+
+  it('gives the caller of replaceDesign the stored design, and writes its answer as a design', async () => {
+    const design = { name: 'Screw bin', params: await validParams(), tags: [] };
+    mocks.stored = { design, modifiedAt: 5000, schemaVersion: 2 };
+    const seen: unknown[] = [];
+    const made = versions();
+    const replaced = await accountStore(made.store).replaceDesign(
+      'u1',
+      ID,
+      'Desk Helper',
+      (stored) => {
+        seen.push(stored);
+        return ok({
+          payload: { ...(stored.design as object), name: 'M3 screw bin' },
+          name: 'Screw bin',
+          report: 'done',
+        });
+      }
+    );
+    expect(seen).toEqual([{ id: ID, modifiedAt: 5000, design }]);
+    expect(replaced).toMatchObject({ ok: true, value: { report: 'done' } });
+    expect(mocks.blobs[0].path).toBe(`users/u1/designs/${ID}.json`);
+    expect(mocks.blobs[0].value).toMatchObject({
+      design: { name: 'M3 screw bin', tags: [] },
+      schemaVersion: 2,
+    });
+    expect(made.kept[0][1]).toMatchObject({ kind: 'design', name: 'Screw bin', cause: 'change' });
+    expect(mocks.entries[0]).toMatchObject({ kind: 'designs', id: ID });
   });
 
   it('keeps a copy of the stored layout, then writes the new one only over the blob that it read', async () => {
@@ -570,12 +608,13 @@ describe('replaceLayout', () => {
     it.each([
       [null, 'gone', 'The account keeps no version with this id. list_versions gives the ids.'],
       ['unavailable' as const, 'unavailable', 'The account is not available at this time.'],
-      [copy({ kind: 'design' }), 'invalid', 'This tool restores a version of a layout only.'],
+      [copy({ kind: 'design' }), 'invalid', 'The server cannot read this version.'],
       [
         copy({}, { design: { name: 'Screw bin' }, modifiedAt: 4000, schemaVersion: 2 }),
         'invalid',
-        'This tool restores a version of a layout only.',
+        'The server cannot read this version.',
       ],
+      [copy({}, 'not an envelope'), 'invalid', 'The server cannot read this version.'],
     ])('refuses a version that it cannot restore (%#)', async (read, reason, message) => {
       const made = versions(false, read);
       expect(await restore(made)).toEqual({ ok: false, error: { reason, message } });
@@ -597,6 +636,63 @@ describe('replaceLayout', () => {
       expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'invalid' } });
       expect(made.kept).toEqual([]);
       expect(mocks.blobs).toEqual([]);
+    });
+
+    describe('of a bin design', () => {
+      let params: Record<string, unknown>;
+      const design = (over: object = {}) =>
+        copy(
+          { kind: 'design', name: 'Screw bin' },
+          {
+            design: { name: 'Screw bin', params, tags: ['M3'], ...over },
+            modifiedAt: 4000,
+            schemaVersion: 1,
+          }
+        );
+
+      beforeEach(async () => {
+        params = await validParams();
+        mocks.stored = {
+          design: { name: 'M3 screw bin', params, tags: [] },
+          modifiedAt: 5000,
+          schemaVersion: 2,
+        };
+      });
+
+      it('puts back the name and the tags, with the schema version of the version', async () => {
+        const made = versions(false, design());
+        const restored = await restore(made);
+        if (!restored.ok) throw new Error(restored.error.message);
+        expect(mocks.blobs).toHaveLength(1);
+        expect(mocks.blobs[0].path).toBe(`users/u1/designs/${ID}.json`);
+        expect(mocks.blobs[0].value).toMatchObject({
+          design: { name: 'Screw bin', tags: ['M3'] },
+          schemaVersion: 1,
+        });
+        expect(made.kept[0][1]).toEqual({
+          kind: 'design',
+          itemId: ID,
+          name: 'M3 screw bin',
+          cause: 'restore',
+          by: 'Other Helper',
+        });
+        expect(restored.value.report).toMatchObject({ kind: 'design', name: 'Screw bin' });
+      });
+
+      it('refuses when the settings of the design changed after the version', async () => {
+        const made = versions(false, design({ params: { ...params, width: 3 } }));
+        const restored = await restore(made);
+        expect(restored).toMatchObject({ ok: false, error: { reason: 'refused' } });
+        if (!restored.ok) expect(restored.error.message).toContain('rename_item or tag_design');
+        expect(made.kept).toEqual([]);
+        expect(mocks.blobs).toEqual([]);
+      });
+
+      it('refuses when a field beside the name and the tags changed after the version', async () => {
+        const made = versions(false, design({ publishedId: 'bbbbbbbbbbbb' }));
+        expect(await restore(made)).toMatchObject({ ok: false, error: { reason: 'refused' } });
+        expect(mocks.blobs).toEqual([]);
+      });
     });
 
     it('drops its copy when a device wrote during the restore', async () => {

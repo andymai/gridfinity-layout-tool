@@ -4,21 +4,31 @@ import {
   describeVersion,
   formatVersions,
   isOk,
+  err,
   listVersionsInput,
   mcpProposeChangesInput,
   ok,
   prepareLayoutProposal,
+  renameItemInput,
   restoreVersionInput,
+  tagDesignInput,
+  taggedDesignData,
   versionMoment,
   versionsData,
 } from '../agent/index.js';
-import type { RefusalWords } from '../agent/index.js';
+import type { RefusalWords, Result } from '../agent/index.js';
+import { DESIGN_TAG_MAX_COUNT, sanitizeTags } from '../designerValidation.js';
+import { sanitizeString } from '../sanitize.js';
+import { MAX_NAME_LENGTH } from '../shared.js';
+import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
 import type { McpAccount } from './accountSource.js';
-import type { AccountStore } from './accountStore.js';
+import type { AccountStore, Edited } from './accountStore.js';
 import { VERSION_LIMITS } from './versionStore.js';
 
 export const ACCOUNT_EDIT_TOOL_NAMES = [
   'apply_changes',
+  'rename_item',
+  'tag_design',
   'list_versions',
   'restore_version',
 ] as const;
@@ -33,8 +43,25 @@ const EDIT = {
 
 const WORDS: RefusalWords = { nothing: 'Nothing changed.', tool: 'apply_changes' };
 
+const WORD = { layout: 'layout', design: 'bin design' } as const;
+const NAME_MAX = { layout: SHARE_CONSTRAINTS.NAME_MAX_LENGTH, design: MAX_NAME_LENGTH } as const;
+const SYNC = 'It shows in the app after the next sync.';
+
 const text = (value: string) => ({ type: 'text' as const, text: value });
 const failed = (message: string) => ({ content: [text(message)], isError: true as const });
+
+function wrapped(item: unknown): Record<string, unknown> | null {
+  return typeof item === 'object' && item !== null && !Array.isArray(item)
+    ? (item as Record<string, unknown>)
+    : null;
+}
+
+// The sync store also holds the bare settings of an old app, with no name and no tags around them.
+function asDesign(design: unknown): unknown {
+  const wrapper = wrapped(design);
+  if (wrapper === null || 'params' in wrapper || 'kind' in wrapper) return design;
+  return { name: '', params: wrapper, tags: [] };
+}
 
 export function registerEditTools(
   server: McpServer,
@@ -85,10 +112,131 @@ export function registerEditTools(
   );
 
   server.registerTool(
+    'rename_item',
+    {
+      title: 'Rename a saved layout or bin design',
+      description: `Give a layout or a bin design that the signed-in maker saved a new name. Nothing else in the item changes. list_my_layouts and list_my_designs give the ids. The new name reaches each device where the maker is signed in after the next sync. The server keeps a version of the item from before the change for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the new name.`,
+      inputSchema: renameItemInput,
+      outputSchema: appliedChangesData,
+      annotations: { ...EDIT, title: 'Rename a saved layout or bin design' },
+    },
+    async (input) => {
+      const { kind, id } = input;
+      const word = WORD[kind];
+      const name = sanitizeString(input.name, NAME_MAX[kind]);
+      if (name === '') return failed('Give a name with one visible character or more.');
+      const renamed = (item: unknown): Result<Edited<string>, string> => {
+        const wrapper = wrapped(item);
+        if (wrapper === null) return err(`The ${word} is not in a form that this tool can rename.`);
+        const before = typeof wrapper.name === 'string' ? wrapper.name : '';
+        if (before === name) return err(`The ${word} has this name already.`);
+        return ok({ payload: { ...wrapper, name }, name: before, report: before });
+      };
+      const replaced =
+        kind === 'layout'
+          ? await store.replaceLayout(account.userId, id, account.client, (stored) =>
+              renamed(stored.layout)
+            )
+          : await store.replaceDesign(account.userId, id, account.client, (stored) =>
+              renamed(asDesign(stored.design))
+            );
+      if (!isOk(replaced)) {
+        const { reason, message } = replaced.error;
+        return failed(
+          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
+        );
+      }
+      const { versionId, report } = replaced.value;
+      return {
+        content: [
+          text(
+            `Renamed ${word} ${JSON.stringify(report)} to ${JSON.stringify(name)}. ${SYNC} The server keeps the ${word} from before the change as version ${versionId}.`
+          ),
+        ],
+        structuredContent: { kind, targetId: id, name, versionId },
+      };
+    }
+  );
+
+  server.registerTool(
+    'tag_design',
+    {
+      title: 'Change the tags of a saved bin design',
+      description: `Change the tags of a bin design that the signed-in maker saved. Give add and remove to change the tags that the design has, or give tags to replace them all: an empty list removes each tag. A design has ${DESIGN_TAG_MAX_COUNT} tags at most, and a tag that differs from another only in case is the same tag. The result gives the tags before and after the call. The tags reach each device where the maker is signed in after the next sync. The server keeps a version of the design from before the change for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the tags.`,
+      inputSchema: tagDesignInput,
+      outputSchema: taggedDesignData,
+      annotations: { ...EDIT, title: 'Change the tags of a saved bin design' },
+    },
+    async (input) => {
+      const { add, remove, tags: all } = input;
+      if (all === undefined && add === undefined && remove === undefined) {
+        return failed('Give add, remove or tags. Nothing changed.');
+      }
+      if (all !== undefined && (add !== undefined || remove !== undefined)) {
+        return failed('Give tags, or give add and remove, not both. Nothing changed.');
+      }
+      const replaced = await store.replaceDesign(
+        account.userId,
+        input.designId,
+        account.client,
+        (stored) => {
+          const wrapper = wrapped(asDesign(stored.design));
+          if (wrapper === null)
+            return err('The bin design is not in a form that this tool can tag.');
+          const before = sanitizeTags(wrapper.tags);
+          const gone = new Set(sanitizeTags(remove).map((tag) => tag.toLowerCase()));
+          const tags =
+            all === undefined
+              ? sanitizeTags([
+                  ...before.filter((tag) => !gone.has(tag.toLowerCase())),
+                  ...(add ?? []),
+                ])
+              : sanitizeTags(all);
+          const kept = new Set(tags.map((tag) => tag.toLowerCase()));
+          // The cleaner stops at the limit without a word, so a new tag past it is not there.
+          if (sanitizeTags(add ?? all).some((tag) => !kept.has(tag.toLowerCase()))) {
+            return err(
+              `A bin design has ${DESIGN_TAG_MAX_COUNT} tags at most. Remove a tag in the same call.`
+            );
+          }
+          if (before.length === tags.length && before.every((tag, at) => tag === tags[at])) {
+            return err('The bin design has these tags already.');
+          }
+          const name = typeof wrapper.name === 'string' ? wrapper.name : '';
+          return ok({ payload: { ...wrapper, tags }, name, report: { name, before, tags } });
+        }
+      );
+      if (!isOk(replaced)) {
+        const { reason, message } = replaced.error;
+        return failed(
+          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
+        );
+      }
+      const { id, versionId, report } = replaced.value;
+      const quoted = (tags: readonly string[]): string =>
+        tags.length === 0 ? 'no tag' : tags.map((tag) => JSON.stringify(tag)).join(', ');
+      return {
+        content: [
+          text(
+            `Bin design ${JSON.stringify(report.name)} now has ${quoted(report.tags)}. Before, it had ${quoted(report.before)}. ${SYNC} The server keeps the bin design from before the change as version ${versionId}.`
+          ),
+        ],
+        structuredContent: {
+          kind: 'design',
+          targetId: id,
+          name: report.name,
+          versionId,
+          tags: report.tags,
+        },
+      };
+    }
+  );
+
+  server.registerTool(
     'list_versions',
     {
       title: 'List the kept versions',
-      description: `List the versions that the server keeps of the signed-in maker's layouts, newest first. A version is a copy of a layout from before an assistant wrote to it: the list gives its id, the layout, the moment, and the assistant. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one layout. To put a layout back as a version has it, call restore_version.`,
+      description: `List the versions that the server keeps of the signed-in maker's layouts and bin designs, newest first. A version is a copy of an item from before an assistant wrote to it: the list gives its id, the item, the moment, and the assistant. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one item. To put an item back as a version has it, call restore_version.`,
       inputSchema: listVersionsInput,
       outputSchema: versionsData,
       annotations: {
@@ -120,27 +268,25 @@ export function registerEditTools(
   server.registerTool(
     'restore_version',
     {
-      title: 'Restore a kept version of a layout',
-      description: `Put a layout that the signed-in maker saved back as one kept version has it. list_versions gives the ids. The restore replaces the whole layout: each change after that version goes, also a change that the maker made in the app. The server keeps a version of the layout from before the restore, and the result gives its id, so a second restore puts the layout back as it is now. The restore reaches each device where the maker is signed in after the next sync. Call this tool only when the maker asked to put the layout back.`,
+      title: 'Restore a kept version',
+      description: `Put a layout or a bin design that the signed-in maker saved back as one kept version has it. list_versions gives the ids. For a layout, the restore replaces the whole layout: each change after that version goes, also a change that the maker made in the app. For a bin design, the restore puts back the name and the tags, and the tool refuses when the settings of the design changed after the version. The server keeps a version of the item from before the restore, and the result gives its id, so a second restore puts the item back as it is now. The restore reaches each device where the maker is signed in after the next sync. Call this tool only when the maker asked to put the item back.`,
       inputSchema: restoreVersionInput,
       outputSchema: appliedChangesData,
-      annotations: { ...EDIT, title: 'Restore a kept version of a layout' },
+      annotations: { ...EDIT, title: 'Restore a kept version' },
     },
     async (input) => {
       const restored = await store.restoreVersion(account.userId, input.versionId, account.client);
       if (!isOk(restored)) {
         const { reason, message } = restored.error;
         return failed(
-          reason === 'refused'
-            ? `${message} Nothing changed.`
-            : `The layout did not change. ${message}`
+          reason === 'refused' ? `${message} Nothing changed.` : `Nothing changed. ${message}`
         );
       }
       const { id, versionId, report } = restored.value;
       return {
         content: [
           text(
-            `Restored layout ${JSON.stringify(report.name)} to version ${report.from.id}, which is the layout from before ${versionMoment(report.from.createdAt)}. It shows in the app after the next sync. The server keeps the layout from before the restore as version ${versionId}.`
+            `Restored ${WORD[report.kind]} ${JSON.stringify(report.name)} to version ${report.from.id}, which is the ${WORD[report.kind]} from before ${versionMoment(report.from.createdAt)}. ${SYNC} The server keeps the ${WORD[report.kind]} from before the restore as version ${versionId}.`
           ),
         ],
         structuredContent: { kind: report.kind, targetId: id, name: report.name, versionId },
