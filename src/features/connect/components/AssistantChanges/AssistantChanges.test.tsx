@@ -9,6 +9,7 @@ const sync = vi.hoisted(() => ({
   waiting: [] as { kind: string; id: string }[],
   flushNow: vi.fn(async () => undefined),
   getPendingEntries: vi.fn(() => Promise.resolve(sync.waiting)),
+  onEngineEvent: vi.fn(() => () => undefined),
   pullServerChanges: vi.fn(async () => undefined),
 }));
 

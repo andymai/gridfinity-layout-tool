@@ -2,7 +2,7 @@ import type { AppVersion } from '@/agent/contract/edits';
 import { err, ok } from '@/core/result';
 import type { Result } from '@/core/result';
 import { apiFetch } from '@/core/sync/apiFetch';
-import { flushNow, getPendingEntries, pullServerChanges } from '@/core/sync/engine';
+import { flushNow, getPendingEntries, onEngineEvent, pullServerChanges } from '@/core/sync/engine';
 
 export interface KeptVersion extends AppVersion {
   /** The maker restored in the app, and no assistant wrote. */
@@ -49,17 +49,25 @@ export async function restoreVersion(
   version: Pick<AppVersion, 'id' | 'kind' | 'itemId'>
 ): Promise<Result<null, RestoreRefusal>> {
   const { id } = version;
+  const kind = SYNC_KIND[version.kind];
+  const mine = (one: { kind: string; id: string }): boolean =>
+    one.kind === kind && one.id === version.itemId;
   try {
     // The server keeps a copy of the item as it has it. A change that waits on this
     // device goes there first, so the copy holds it and the restore is the later write.
-    await flushNow();
-    // A push that failed stays in the outbox. A restore over it loses that change
-    // for good: the kept copy does not hold it, and the pull puts the restored item over it.
-    const waiting = await getPendingEntries();
-    const kind = SYNC_KIND[version.kind];
-    if (waiting.some((entry) => entry.kind === kind && entry.id === version.itemId)) {
-      return err('unsent');
+    const refused: string[] = [];
+    const off = onEngineEvent((event) => {
+      if (event.type === 'sync-error' && mine(event)) refused.push(event.reason);
+    });
+    try {
+      await flushNow();
+    } finally {
+      off();
     }
+    // A change that did not reach the server is lost for good under a restore: the kept
+    // copy does not hold it, and the pull puts the restored item over it. Such a change
+    // waits in the outbox, or the server refused it and its entry is gone.
+    if (refused.length > 0 || (await getPendingEntries()).some(mine)) return err('unsent');
     const res = await apiFetch('/api/oauth/versions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

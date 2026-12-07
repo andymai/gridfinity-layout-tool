@@ -2,9 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expectErr, expectOk } from '@/test/testUtils';
 import { readVersions, restoreVersion } from './versionsApi';
 
+type Listener = (event: { type: string; kind: string; id: string; reason?: string }) => void;
 const sync = vi.hoisted(() => ({
   calls: [] as string[],
   waiting: [] as { kind: string; id: string }[],
+  listeners: new Set<Listener>(),
   flushNow: vi.fn(async () => undefined),
   pullServerChanges: vi.fn(async () => undefined),
 }));
@@ -12,6 +14,10 @@ const sync = vi.hoisted(() => ({
 vi.mock('@/core/sync/engine', () => ({
   flushNow: sync.flushNow,
   getPendingEntries: () => Promise.resolve(sync.waiting),
+  onEngineEvent: (listener: Listener) => {
+    sync.listeners.add(listener);
+    return () => sync.listeners.delete(listener);
+  },
   pullServerChanges: sync.pullServerChanges,
 }));
 
@@ -40,6 +46,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   sync.calls.length = 0;
   sync.waiting = [];
+  sync.listeners.clear();
   sync.flushNow.mockImplementation(async () => {
     sync.calls.push('flush');
   });
@@ -110,6 +117,33 @@ describe('restoreVersion', () => {
     expect(expectErr(await restoreVersion(VERSION))).toBe('unsent');
     expect(sync.calls).toEqual(['flush']);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it.each(['gave-up', 'quota', 'deleted-elsewhere'])(
+    'restores nothing when the flush ends with the push of the item refused (%s)',
+    async (reason) => {
+      sync.flushNow.mockImplementation(async () => {
+        for (const listener of sync.listeners) {
+          listener({ type: 'sync-error', reason, kind: 'layouts', id: VERSION.itemId });
+        }
+      });
+      expect(expectErr(await restoreVersion(VERSION))).toBe('unsent');
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(sync.listeners.size).toBe(0);
+    }
+  );
+
+  it('restores when the flush reports another item, or the server copy over this one', async () => {
+    sync.flushNow.mockImplementation(async () => {
+      for (const listener of sync.listeners) {
+        listener({ type: 'sync-error', reason: 'gave-up', kind: 'layouts', id: 'another' });
+        listener({ type: 'sync-error', reason: 'gave-up', kind: 'designs', id: VERSION.itemId });
+        listener({ type: 'remote-replaced-local', kind: 'layouts', id: VERSION.itemId });
+      }
+    });
+    answerWith(200, { kind: 'layout', itemId: VERSION.itemId, name: VERSION.name });
+    expectOk(await restoreVersion(VERSION));
+    expect(sync.listeners.size).toBe(0);
   });
 
   it('restores while a change to another item waits', async () => {
