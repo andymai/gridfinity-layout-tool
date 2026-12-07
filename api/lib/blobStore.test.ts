@@ -25,6 +25,7 @@ import {
   putJsonIfMatch,
   headBlob,
   deleteBlob,
+  deleteBlobIfMatch,
   putContentAddressed,
 } from './blobStore';
 
@@ -307,6 +308,24 @@ describe('blobStore', () => {
       await expect(
         putContentAddressed('meshes/h', bytes, 'application/octet-stream')
       ).rejects.toThrow('blob storage down');
+    });
+  });
+
+  describe('deleteBlobIfMatch', () => {
+    it('deletes only the blob that the tag names', async () => {
+      mockDel.mockResolvedValue(undefined);
+      expect(await deleteBlobIfMatch('x.json', '"abc"')).toBe(true);
+      expect(mockDel).toHaveBeenCalledWith('x.json', { ifMatch: '"abc"' });
+    });
+
+    it('says false when another write replaced the blob', async () => {
+      mockDel.mockRejectedValue(new BlobPreconditionFailedError());
+      expect(await deleteBlobIfMatch('x.json', '"abc"')).toBe(false);
+    });
+
+    it('propagates each other failure', async () => {
+      mockDel.mockRejectedValue(new Error('outage'));
+      await expect(deleteBlobIfMatch('x.json', '"abc"')).rejects.toThrow('outage');
     });
   });
 

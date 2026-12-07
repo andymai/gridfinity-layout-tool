@@ -33,6 +33,7 @@ function fakeStore(result: SaveResult = { ok: true, value: { id: ID, modifiedAt:
       },
       replaceLayout: () => Promise.reject(new Error('a save replaces nothing')),
       replaceDesign: () => Promise.reject(new Error('a save replaces nothing')),
+      deleteLayout: () => Promise.reject(new Error('a save deletes nothing')),
       keptVersions: () => Promise.reject(new Error('a save reads no version')),
       restoreVersion: () => Promise.reject(new Error('a save restores nothing')),
     },

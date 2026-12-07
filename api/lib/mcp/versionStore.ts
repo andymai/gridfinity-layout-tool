@@ -15,6 +15,12 @@ export const VERSION_LIMITS = {
   COPY_BYTES_MAX: 256_000,
   /** The most that the copies of one account take together. */
   ACCOUNT_BYTES_MAX: 4_000_000,
+  /**
+   * The copy of a deleted item is the only way back for that item, so no other
+   * copy pushes it out. These two keep room for the copies of changes.
+   */
+  DELETED_KEPT: 25,
+  DELETED_BYTES_MAX: 2_000_000,
 } as const;
 
 const TEXT_MAX = 200;
@@ -154,20 +160,45 @@ async function kept(redis: Redis, userId: string, now: number): Promise<KeptVers
     else live.push(version);
   }
   live.sort((a, b) => b.createdAt - a.createdAt);
+  const counted = live.filter((version) => !inProgress(version, now));
   let count = 0;
   let bytes = 0;
-  const shown = live.filter((version) => {
-    if (inProgress(version, now)) return true;
+  const over = new Set<string>();
+  // The copies of deleted items take their room first, so a copy of a change pushes none out.
+  for (const version of [
+    ...counted.filter((one) => one.cause === 'delete'),
+    ...counted.filter((one) => one.cause !== 'delete'),
+  ]) {
     count += 1;
     bytes += version.bytes;
-    if (count <= VERSION_LIMITS.KEPT && bytes <= VERSION_LIMITS.ACCOUNT_BYTES_MAX) return true;
-    dead.push(version.id);
-    return false;
-  });
+    if (count > VERSION_LIMITS.KEPT || bytes > VERSION_LIMITS.ACCOUNT_BYTES_MAX) {
+      over.add(version.id);
+    }
+  }
+  dead.push(...over);
   if (dead.length > 0) {
     await removed(redis, userId, dead);
   }
-  return shown;
+  return live.filter((version) => !over.has(version.id));
+}
+
+// A pending copy counts also: its delete can be there.
+async function roomForDeleted(
+  redis: Redis,
+  userId: string,
+  bytes: number,
+  now: number
+): Promise<boolean> {
+  const deleted = Object.values(await redis.hgetall(userVersionsKey(userId)))
+    .map(parsed)
+    .filter(
+      (version): version is KeptVersion =>
+        version?.cause === 'delete' && now - version.createdAt <= KEPT_SECONDS * 1000
+    );
+  const held = deleted.reduce((sum, version) => sum + version.bytes, 0);
+  return (
+    deleted.length < VERSION_LIMITS.DELETED_KEPT && held + bytes <= VERSION_LIMITS.DELETED_BYTES_MAX
+  );
 }
 
 /**
@@ -195,6 +226,12 @@ export const redisVersions: VersionStore = {
       });
     }
     const now = Date.now();
+    if (draft.cause === 'delete' && !(await roomForDeleted(redis, userId, bytes, now))) {
+      return err({
+        reason: 'quota',
+        message: `The server keeps the copies of ${VERSION_LIMITS.DELETED_KEPT} deleted items at most, each for ${VERSION_LIMITS.KEPT_DAYS} days, and it has no room for one more now. The maker can delete the item in the app.`,
+      });
+    }
     const record = keptVersion.safeParse({
       ...draft,
       name: clipped(draft.name),

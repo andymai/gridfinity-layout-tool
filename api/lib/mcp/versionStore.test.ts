@@ -188,6 +188,81 @@ describe('redisVersions', () => {
     expect(listed[0].name).toBe(String(most + 7));
   });
 
+  describe('the copy of a deleted item', () => {
+    const deleted = (name: string): VersionDraft => ({ ...draft(name), cause: 'delete' });
+    const keepDeleted = async (name: string, stored: unknown = envelope(name)) => {
+      const kept = await redisVersions.keep('u1', deleted(name), stored);
+      if (kept.ok) await redisVersions.confirm('u1', kept.value);
+      return kept;
+    };
+
+    it('stays when the copies of changes pass the count limit', async () => {
+      const gone = await keepDeleted('Deleted drawer');
+      if (!gone.ok) throw new Error(gone.error.message);
+      for (let at = 0; at < VERSION_LIMITS.KEPT + 2; at++) {
+        vi.advanceTimersByTime(1000);
+        await keep(String(at));
+      }
+      const listed = (await redisVersions.list('u1')) ?? [];
+      expect(listed).toHaveLength(VERSION_LIMITS.KEPT);
+      expect(listed.at(-1)?.id).toBe(gone.value.id);
+      expect(listed.at(-2)?.name).toBe('3');
+      expect(await redisVersions.read('u1', gone.value.id)).not.toBeNull();
+      expect(mocks.strings.size).toBe(VERSION_LIMITS.KEPT);
+    });
+
+    it('stays when the copies of changes pass the bytes limit', async () => {
+      const gone = await keepDeleted('Deleted drawer');
+      if (!gone.ok) throw new Error(gone.error.message);
+      const large = () => envelope(randomBytes(150_000).toString('base64'));
+      const most = Math.floor(VERSION_LIMITS.ACCOUNT_BYTES_MAX / VERSION_LIMITS.COPY_BYTES_MAX);
+      for (let at = 0; at < most + 8; at++) {
+        vi.advanceTimersByTime(1000);
+        await keep(String(at), large());
+      }
+      const listed = (await redisVersions.list('u1')) ?? [];
+      expect(listed.at(-1)?.id).toBe(gone.value.id);
+      expect(listed.reduce((sum, version) => sum + version.bytes, 0)).toBeLessThanOrEqual(
+        VERSION_LIMITS.ACCOUNT_BYTES_MAX
+      );
+    });
+
+    it('is refused past the count of deleted items, and has room again after the days', async () => {
+      for (let at = 0; at < VERSION_LIMITS.DELETED_KEPT - 1; at++) {
+        expect((await keepDeleted(String(at))).ok).toBe(true);
+      }
+      // A copy whose delete is in progress takes room also.
+      expect((await redisVersions.keep('u1', deleted('Pending'), envelope())).ok).toBe(true);
+      const records = mocks.hashes.get(VERSIONS)?.size;
+      const refused = await keepDeleted('One more');
+      expect(refused).toMatchObject({ ok: false, error: { reason: 'quota' } });
+      if (!refused.ok) {
+        expect(refused.error.message).toBe(
+          'The server keeps the copies of 25 deleted items at most, each for 30 days, and it has no room for one more now. The maker can delete the item in the app.'
+        );
+      }
+      expect(mocks.hashes.get(VERSIONS)?.size).toBe(records);
+      expect((await redisVersions.keep('u1', draft('A change'), envelope())).ok).toBe(true);
+
+      vi.advanceTimersByTime(VERSION_LIMITS.KEPT_DAYS * DAY + 1000);
+      expect((await keepDeleted('After the days')).ok).toBe(true);
+    });
+
+    it('is refused past the bytes of deleted items', async () => {
+      const large = () => envelope(randomBytes(150_000).toString('base64'));
+      const kept: boolean[] = [];
+      for (let at = 0; at < 14; at++) kept.push((await keepDeleted(String(at), large())).ok);
+      const held = ((await redisVersions.list('u1')) ?? []).reduce(
+        (sum, version) => sum + version.bytes,
+        0
+      );
+      expect(held).toBeLessThanOrEqual(VERSION_LIMITS.DELETED_BYTES_MAX);
+      expect(kept.filter(Boolean).length).toBeGreaterThan(5);
+      expect(kept.at(-1)).toBe(false);
+      expect((await keepDeleted('Small')).ok).toBe(true);
+    });
+  });
+
   it.each([1, 2])(
     'removes a record and its copy together or not at all when transaction %i fails, and still keeps the new copy',
     async (failed) => {
