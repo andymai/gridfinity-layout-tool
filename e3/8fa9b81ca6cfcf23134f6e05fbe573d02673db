@@ -1,0 +1,24 @@
+src/features/connect/utils/versionsApi.test.ts
+  s_bc85724adbd064::t_fd78efcb6a29e8 5,9,17-20,49,122-146
+  s_bc85724adbd064::t_12cc2b396f502b 147-148
+src/features/connect/components/AssistantChanges/AssistantChanges.test.tsx
+  s_bc85724adbd064::t_fd78efcb6a29e8 12
+src/features/connect/utils/versionsApi.ts
+  s_bc85724adbd064::t_fd78efcb6a29e8 5,52-54,58-65,67-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e38fa9b81ca6cfcf23134f6e05fbe573d02673db",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
