@@ -46,6 +46,7 @@ export type RateLimitAction =
   | 'oauth.consent'
   | 'oauth.grants'
   | 'oauth.proposals'
+  | 'oauth.versions'
   | 'docs.feedback';
 
 /**
@@ -165,6 +166,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   'oauth.consent': { limit: 60, windowSeconds: 10 * 60 },
   'oauth.grants': { limit: 60, windowSeconds: 10 * 60 },
   'oauth.proposals': { limit: 120, windowSeconds: 10 * 60 },
+  'oauth.versions': { limit: 60, windowSeconds: 10 * 60 },
 };
 
 interface RateLimitResult {

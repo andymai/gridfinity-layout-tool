@@ -19,6 +19,8 @@ export {
   listVersionsInput,
   renameItemInput,
   deleteLayoutInput,
+  MAKER_IN_APP,
+  appVersionOf,
   moveLayoutInput,
   movedLayoutData,
   restoredVersionData,

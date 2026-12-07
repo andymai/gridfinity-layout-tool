@@ -166,6 +166,37 @@ export interface KeptVersionRecord {
   readonly note?: string;
 }
 
+/** Who a kept version names when the maker restored in the app, and no assistant did. */
+export const MAKER_IN_APP = 'the maker, in the app';
+
+/** One kept version, for the list in the app. */
+export const appVersion = z
+  .object({
+    id: z.string().min(1).max(64),
+    kind: z.enum(['layout', 'design']),
+    itemId: z.string().min(1).max(64),
+    name: z.string().max(200),
+    cause: z.enum(['change', 'delete', 'restore']),
+    by: z.string().max(200),
+    createdAt: z.number().int().nonnegative(),
+    note: z.string().max(200).optional(),
+  })
+  .strict();
+export type AppVersion = z.infer<typeof appVersion>;
+
+export function appVersionOf(kept: KeptVersionRecord): AppVersion {
+  return {
+    id: kept.id,
+    kind: kept.kind,
+    itemId: kept.itemId,
+    name: kept.name,
+    cause: kept.cause,
+    by: kept.by,
+    createdAt: kept.createdAt,
+    ...(kept.note === undefined ? {} : { note: kept.note }),
+  };
+}
+
 export const versionMoment = (ms: number): string =>
   `${new Date(ms).toISOString().slice(0, 16).replace('T', ' ')} UTC`;
 
