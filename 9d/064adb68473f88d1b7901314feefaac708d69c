@@ -1,0 +1,23 @@
+src/core/sync/adapters/layoutAdapter.remoteDelete.test.ts
+  s_bc85724adbd064::t_3b7cda9ba23f75 3-9,12,47,95-126
+  s_bc85724adbd064::t_cc0873667562e1 62
+  s_bc85724adbd064::t_3d04025cf80d83 127
+src/core/sync/adapters/layoutAdapter.ts
+  s_bc85724adbd064::t_3b7cda9ba23f75 6,248,253-261,269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9d064adb68473f88d1b7901314feefaac708d69c",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
