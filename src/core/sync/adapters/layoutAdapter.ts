@@ -3,6 +3,7 @@ import {
   notePulledCopy,
   noteReloadedCopy,
   queueLibraryWrite,
+  storedCopyOf,
   useLayoutStore,
   useLibraryStore,
   useSelectionStore,
@@ -25,7 +26,6 @@ import { LAYOUT_SCHEMA_VERSION } from '../payloadKey';
 export const OPEN_LAYOUT_DELETED_EVENT = 'gflt:open-layout-deleted';
 
 export interface OpenLayoutDeleted {
-  /** The name of the layout that is open in place of the deleted one. */
   nowOpen: string;
 }
 
@@ -245,14 +245,20 @@ export const layoutAdapter: LayoutAdapter = {
   },
 
   // The stored layout stays: only the entry goes, so the library shows no
-  // layout that the account no longer has. One queue turn covers the load of
-  // the next layout through its import, so no local write lands in between.
+  // layout that the account no longer has.
   applyRemoteDelete(id: string, options: RemoteDeleteOptions = {}): Promise<void> {
     return queueLibraryWrite(async (library) => {
       if (!library.entries.some((e) => e.id === id)) return;
       const entries = library.entries.filter((e) => e.id !== id);
-      const wasOpen = useLayoutStore.getState().activeLayoutId === id;
-      const next = wasOpen && !options.keepOpen ? await firstThatLoads(entries) : null;
+      const open = useLayoutStore.getState();
+      const replaces = open.activeLayoutId === id && !options.keepOpen;
+      // An edit that is not saved is newer than the delete. Its save gives the
+      // entry a later `modifiedAt`, and from then on the delete does not apply.
+      if (replaces && storedCopyOf(id) !== undefined && storedCopyOf(id) !== open.layout) return;
+      const next = replaces ? await firstThatLoads(entries) : null;
+      // The queue holds saves, not edits. An edit during the load is such an
+      // edit also, so the entry goes and the next layout opens in one tick.
+      if (replaces && useLayoutStore.getState().layout !== open.layout) return;
       const nextLibrary: LayoutLibrary = {
         ...library,
         entries,
@@ -260,11 +266,11 @@ export const layoutAdapter: LayoutAdapter = {
       };
       suppress(id);
       useLibraryStore.getState().setLibrary(nextLibrary);
+      if (next) openInPlaceOf(id, next);
       const libraryResult = await saveLibrary(nextLibrary);
       if (isErr(libraryResult)) {
         throw syncPersistError('saveLibrary (remote-delete)', id, libraryResult.error);
       }
-      if (next) openInPlaceOf(id, next);
     });
   },
 
