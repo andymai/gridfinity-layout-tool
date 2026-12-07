@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { folderRef, formatFolderPath } from './folders';
 
 /**
  * Tools that read the reader's own app data in their browser, after they
@@ -59,6 +60,10 @@ export const myLayoutsData = z
             bins: count,
             layers: count,
             modified: day,
+            folder: folderRef
+              .nullable()
+              .optional()
+              .describe('The folder that holds the layout. null for the top level.'),
           })
           .strict()
       )
@@ -161,7 +166,7 @@ export function formatMyLayouts(data: MyLayoutsData): string {
     `${data.total} saved layouts${more}:`,
     ...data.layouts.map(
       (layout) =>
-        `- ${quote(layout.name)} (id ${quote(layout.id)})${layout.active ? ', open in the app' : ''}: ${size(layout.grid.width, layout.grid.depth)} units, height ${layout.grid.height}u, ${layout.bins} bins on ${layout.layers} ${layout.layers === 1 ? 'layer' : 'layers'}${layout.modified ? `, changed ${layout.modified}` : ''}.`
+        `- ${quote(layout.name)} (id ${quote(layout.id)})${layout.active ? ', open in the app' : ''}: ${size(layout.grid.width, layout.grid.depth)} units, height ${layout.grid.height}u, ${layout.bins} bins on ${layout.layers} ${layout.layers === 1 ? 'layer' : 'layers'}${layout.modified ? `, changed ${layout.modified}` : ''}${layout.folder ? `, in folder ${formatFolderPath(layout.folder.path)} (id ${quote(layout.folder.id)})` : ''}.`
     ),
   ].join('\n');
 }

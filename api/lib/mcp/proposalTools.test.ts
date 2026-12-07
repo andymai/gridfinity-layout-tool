@@ -77,6 +77,7 @@ function fakes(options: { full?: boolean; down?: boolean } = {}): {
     source: {
       layouts: none,
       designs: none,
+      folders: none,
       design: (userId, id) => {
         reads.push([userId, id]);
         return Promise.resolve(options.down ? 'unavailable' : id === DESIGN.id ? DESIGN : null);

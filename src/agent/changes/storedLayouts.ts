@@ -11,6 +11,7 @@ import {
   myLayoutsData,
   readMyLayoutData,
 } from '../contract/reader';
+import type { FolderRef } from '../contract/folders';
 import type { MyLayoutsData, ReadMyLayoutData } from '../contract/reader';
 import type { ToolOutput } from '../contract/tool';
 import { day, summarizeLayout } from './layoutSummary';
@@ -23,13 +24,15 @@ export interface StoredLayout {
 }
 
 type Listed = MyLayoutsData['layouts'][number];
+/** The folders of the account by id, from `folderRefs`. Absent when the caller read none. */
+type Folders = ReadonlyMap<string, FolderRef>;
 
 export const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
 
-function listed(stored: StoredLayout): Listed | null {
+function listed(stored: StoredLayout, folders: Folders | undefined): Listed | null {
   const layout = record(stored.layout);
   const drawer = record(layout?.drawer);
   const bins: unknown[] = Array.isArray(layout?.bins) ? layout.bins : [];
@@ -42,6 +45,12 @@ function listed(stored: StoredLayout): Listed | null {
     bins: bins.filter((bin) => record(bin)?.layerId !== STAGING_ID).length,
     layers: Array.isArray(layout?.layers) ? layout.layers.length : 0,
     modified: day(stored.modifiedAt),
+    ...(folders === undefined
+      ? {}
+      : {
+          // A folder that the account does not have reads as the top level, as it does in the app.
+          folder: (typeof layout?.folderId === 'string' && folders.get(layout.folderId)) || null,
+        }),
   });
   return entry.success ? entry.data : null;
 }
@@ -105,12 +114,13 @@ export const asLoaded = (layout: Record<string, unknown>): Layout =>
 /** The list for `list_my_layouts`. `total` counts each saved layout, also one that is not in `stored`. */
 export function listStoredLayouts(
   total: number,
-  stored: readonly StoredLayout[]
+  stored: readonly StoredLayout[],
+  folders?: Folders
 ): ToolOutput<MyLayoutsData> {
   const layouts = [...stored]
     .sort((a, b) => b.modifiedAt - a.modifiedAt)
     .slice(0, READER_LIMITS.LAYOUTS)
-    .flatMap((one) => listed(one) ?? []);
+    .flatMap((one) => listed(one, folders) ?? []);
   const data = { total: Math.min(Math.max(total, layouts.length), READER_LIMITS.COUNT), layouts };
   return { isError: false, content: formatMyLayouts(data), data };
 }

@@ -35,6 +35,9 @@ export {
 export { listStoredLayouts, readStoredLayout } from './changes/storedLayouts';
 export type { StoredLayout } from './changes/storedLayouts';
 export { listStoredDesigns, readStoredDesign } from './changes/storedDesigns';
+export { folderRefs, listStoredFolders } from './changes/storedFolders';
+export type { StoredFolder } from './changes/storedFolders';
+export { listMyFoldersInput, myFoldersData } from './contract/folders';
 export type { StoredDesign } from './changes/storedDesigns';
 export { readStoredBaseplate } from './changes/storedBaseplate';
 export type {
