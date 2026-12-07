@@ -13,12 +13,13 @@ import type {
 import type { OverhangConfig } from '@/shared/types/bin';
 import { getGridBins } from '@/shared/utils';
 import { getSplitPositions } from '@/shared/utils/splitPositions';
-import { binBedFit } from '@/shared/utils/binSplitFit';
+import { binBedFit, type BinBedFit } from '@/shared/utils/binSplitFit';
 import { overhangKey, resolveOverhang } from '@/shared/utils/overhang';
 import type { SlantPlan } from '@/shared/utils/slantPlan';
 import {
   placedBinSplitPieces,
   type BinSplitPieces,
+  type DesignFrameSize,
   type LinkedSplitGrid,
 } from '@/shared/utils/splitFootCells';
 import {
@@ -213,27 +214,30 @@ function fitForBin(bin: Bin, fit: PrintSplitFit): BinFit {
       pieces: { widths: [bin.width], depths: [bin.depth] },
     };
   }
-  const bedFit = binBedFit(
-    {
-      width: bin.width,
-      depth: bin.depth,
-      gridUnitMm: fit.gridUnitMm,
-      gridUnitMmY: fit.gridUnitMmY,
-      overhang,
-      splitToFitBed: fit.splitsFor?.(bin),
-    },
-    fit.bedWidthMm,
-    fit.bedDepthMm
-  );
+  const fitSize = (size: DesignFrameSize): BinBedFit =>
+    binBedFit(
+      { ...size, overhang, splitToFitBed: fit.splitsFor?.(bin) },
+      fit.bedWidthMm,
+      fit.bedDepthMm
+    );
+  const bedFit = fitSize({
+    width: bin.width,
+    depth: bin.depth,
+    gridUnitMm: fit.gridUnitMm,
+    gridUnitMmY: fit.gridUnitMmY,
+  });
   return {
     maxWidth: bedFit.chunk.width,
     maxDepth: bedFit.chunk.depth,
     key: overhangKey(resolveOverhang(overhang)),
     keptWhole: bedFit.keptWhole,
-    pieces: placedBinSplitPieces(bin, bedFit.chunk, fit.splitGridFor?.(bin), {
-      gridUnitMm: fit.gridUnitMm,
-      gridUnitMmY: fit.gridUnitMmY,
-    }),
+    pieces: placedBinSplitPieces(
+      bin,
+      bedFit.chunk,
+      fit.splitGridFor?.(bin),
+      { gridUnitMm: fit.gridUnitMm, gridUnitMmY: fit.gridUnitMmY },
+      (size) => fitSize(size).chunk
+    ),
   };
 }
 

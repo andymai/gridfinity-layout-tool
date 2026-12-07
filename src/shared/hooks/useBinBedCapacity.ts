@@ -4,7 +4,7 @@ import type { BedCapacity } from '@/core/constants';
 import { useLayoutStore } from '@/core/store/layout';
 import { effectiveGridUnitMmY, type DesignId } from '@/core/types';
 import type { OverhangSource } from '@/shared/utils/drawerMargin';
-import { placedBinBedCapacity } from '@/shared/utils/binSplitFit';
+import { binBedFit, placedBinBedCapacity } from '@/shared/utils/binSplitFit';
 import { placedBinSplitPieces } from '@/shared/utils/splitFootCells';
 import { useBinOverhang } from './useBinOverhangSpan';
 import { useLinkedDesignsKeptWhole } from './useLinkedDesignsKeptWhole';
@@ -35,13 +35,14 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
   const splitGrids = useLinkedDesignSplitGrids();
   return useCallback(
     (bin) => {
+      const overhang = overhangFor(bin);
       const capacity = placedBinBedCapacity(
         {
           width: bin.width,
           depth: bin.depth,
           gridUnitMm,
           gridUnitMmY,
-          overhang: overhangFor(bin),
+          overhang,
           splitToFitBed: !(bin.linkedDesignId !== undefined && keptWhole.has(bin.linkedDesignId)),
         },
         printBedSize,
@@ -52,7 +53,13 @@ export function useBinBedCapacity(): (bin: PlacedBin) => BedCapacity {
         bin.linkedDesignId === undefined ? undefined : splitGrids.get(bin.linkedDesignId);
       return {
         ...capacity,
-        pieces: placedBinSplitPieces(bin, capacity, linked, { gridUnitMm, gridUnitMmY }),
+        pieces: placedBinSplitPieces(
+          bin,
+          capacity,
+          linked,
+          { gridUnitMm, gridUnitMmY },
+          (size) => binBedFit({ ...size, overhang }, printBedSize, printBedDepth).chunk
+        ),
       };
     },
     [printBedSize, printBedDepth, gridUnitMm, gridUnitMmY, overhangFor, keptWhole, splitGrids]

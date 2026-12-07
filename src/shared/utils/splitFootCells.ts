@@ -147,6 +147,14 @@ function planPieces(
   return { ...grid, gridLinesGaveWay: false };
 }
 
+/** A design's own footprint and pitch, for fitting it to the bed as the export does. */
+export interface DesignFrameSize {
+  readonly width: number;
+  readonly depth: number;
+  readonly gridUnitMm: number;
+  readonly gridUnitMmY?: number;
+}
+
 /** A linked design's facts as the layout holds them: its own footprint and its split. */
 export interface LinkedSplitGrid {
   readonly width: number;
@@ -165,12 +173,18 @@ export interface LinkedSplitGrid {
  * design's frame and turned into the placement's: a quarter turn is drawn
  * counterclockwise (the design's right faces the back), a half turn mirrors
  * both axes. An unlinked bin, or a design cutting equal pieces, needs neither.
+ *
+ * `designChunk` is the export's fit for a quarter-turned placement: on a
+ * rectangular bed, a tie between orientations keeps the first one tried, so
+ * the fit picked for the design's own size need not be the placement's fit
+ * turned. Without it, the placement's `chunk` is turned instead.
  */
 export function placedBinSplitPieces(
   placed: { readonly width: number; readonly depth: number; readonly halfTurned?: boolean },
   chunk: { readonly width: number; readonly depth: number },
   linked: LinkedSplitGrid | undefined,
-  units: { readonly gridUnitMm: number; readonly gridUnitMmY?: number }
+  units: { readonly gridUnitMm: number; readonly gridUnitMmY?: number },
+  designChunk?: (size: DesignFrameSize) => { readonly width: number; readonly depth: number }
 ): BinSplitPieces {
   if (!linked) {
     return binSplitPieces({ width: placed.width, depth: placed.depth, ...units }, chunk);
@@ -186,10 +200,16 @@ export function placedBinSplitPieces(
     fractionalEdgeY: linked.fractionalEdgeY,
     splitGrid: linked.splitGrid,
   };
-  const design = binSplitPieces(
-    shape,
-    quarter ? { width: chunk.depth, depth: chunk.width } : chunk
-  );
+  const turnedChunk = (): { readonly width: number; readonly depth: number } =>
+    designChunk
+      ? designChunk({
+          width: shape.width,
+          depth: shape.depth,
+          gridUnitMm: shape.gridUnitMm,
+          gridUnitMmY: shape.gridUnitMmY,
+        })
+      : { width: chunk.depth, depth: chunk.width };
+  const design = binSplitPieces(shape, quarter ? turnedChunk() : chunk);
   const reversed = (sizes: readonly number[]): number[] => [...sizes].reverse();
   // Counterclockwise: the design's width runs front to back, and its depth runs
   // right to left across the drawer.
