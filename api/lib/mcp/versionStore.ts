@@ -37,6 +37,8 @@ const keptVersion = z.object({
   by: z.string().max(TEXT_MAX),
   createdAt: z.number().int().nonnegative(),
   bytes: z.number().int().nonnegative(),
+  /** What the assistant said its change does. */
+  note: z.string().max(TEXT_MAX).optional(),
   /** There until the write that the copy is for happened. For some minutes, such a copy does not count for the limits. */
   pending: z.literal(true).optional(),
   /** On the copy of a deleted item that is there again: the copy counts as the copy of a change. */
@@ -68,8 +70,11 @@ export interface VersionStore {
   confirm(userId: string, version: KeptVersion): Promise<void>;
   /** Removes a copy whose write did not happen. */
   drop(userId: string, id: string): Promise<void>;
-  /** A deleted item is there again, so its copies give their room for deleted items back. */
-  itemIsBack(userId: string, itemId: string): Promise<void>;
+  /**
+   * A deleted item is there again, so the copies of its deletes until `before`
+   * give their room for deleted items back. The copy of a later delete keeps it.
+   */
+  itemIsBack(userId: string, itemId: string, before: number): Promise<void>;
   /**
    * The versions that count for the limits, newest first: the copy of a write
    * in progress is not in the list. Null when the store cannot answer.
@@ -239,6 +244,7 @@ export const redisVersions: VersionStore = {
       ...draft,
       name: clipped(draft.name),
       by: clipped(draft.by),
+      ...(draft.note === undefined ? {} : { note: clipped(draft.note) }),
       id: randomUUID(),
       createdAt: now,
       bytes,
@@ -296,13 +302,14 @@ export const redisVersions: VersionStore = {
     if (redis !== null) await removeVersions(redis, userId, [id]);
   },
 
-  async itemIsBack(userId, itemId) {
+  async itemIsBack(userId, itemId, before) {
     const redis = getRedis();
     if (redis === null) return;
     const key = userVersionsKey(userId);
     for (const json of Object.values(await redis.hgetall(key))) {
       const version = parsed(json);
       if (version === null || version.itemId !== itemId || !holdsDeletedItem(version)) continue;
+      if (version.createdAt > before) continue;
       await commands(redis).versionConfirm(
         key,
         version.id,

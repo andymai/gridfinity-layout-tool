@@ -53,6 +53,17 @@ describe('the version contract', () => {
     expect(lines[3]).toContain('deleted it');
   });
 
+  it('gives the summary that the assistant gave with a change, as quoted data', () => {
+    const version = describeVersion({ ...KEPT, note: 'Add a bin for "M3" nuts' });
+    expect(version.summary).toBe('Add a bin for "M3" nuts');
+    expect(describeVersion(KEPT)).not.toHaveProperty('summary');
+    const data = { versions: [version], keptMax: 50, keptDays: 30 };
+    expect(versionsData.safeParse(data).success).toBe(true);
+    expect(formatVersions(data).split('\n')[1]).toMatch(
+      / UTC\. Its summary of the change: "Add a bin for \\"M3\\" nuts"$/
+    );
+  });
+
   it('counts one version as one', () => {
     const [first] = formatVersions({
       versions: [describeVersion(KEPT)],

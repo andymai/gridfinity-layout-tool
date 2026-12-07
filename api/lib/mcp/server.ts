@@ -70,7 +70,7 @@ const COMPUTE = {
 const LIST_CACHE = { ttlMs: 60 * 60 * 1000, cacheScope: 'public' } as const;
 
 const SERVER_INSTRUCTIONS =
-  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). They keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. Present bin sizes as a starting point, and size a bin from the item when its label has no common size. Change a design that has a finding with the severity problem, and tell the person about a warning. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
+  "Tools that plan Gridfinity drawer organizers with the Gridfinity Layout Tool's own code (https://gridfinitylayouttool.com). The planning tools keep nothing: a plan comes back with a link that opens it in the app. Measure a drawer with drawer_fit, size bins from what they hold (bin_size_for gives common sizes), then plan_layout. baseplate_setup sets up the baseplate for a drawer and a print bed, and gives a link that opens it on the baseplate page. design_bin designs one custom bin and gives a link that opens it in the bin designer. The Agent Skill at https://raw.githubusercontent.com/andymai/gridfinity-layout-tool/main/skills/gridfinity-layout-tool/SKILL.md gives the whole workflow. Present bin sizes as a starting point, and size a bin from the item when its label has no common size. Change a design that has a finding with the severity problem, and tell the person about a warning. For how the app works, search the docs with docs_search and read a page with docs_read. The docs are at https://gridfinitylayouttool.com/docs.";
 
 // A drawer link opens whole units only, so a drawer under one grid unit opens
 // through a plan instead.
@@ -93,12 +93,15 @@ export function createMcpServer(
   version: string,
   docs: DocsLoader = docsSource,
   // The lists of a signed-in caller depend on its scopes, so no shared cache can keep them.
-  listsPerCaller = false
+  listsPerCaller = false,
+  callerInstructions = ''
 ): McpServer {
   const server = new McpServer(
     { name: 'gridfinity-layout-tool', title: 'Gridfinity Layout Tool', version },
     {
-      instructions: SERVER_INSTRUCTIONS,
+      instructions: callerInstructions
+        ? `${SERVER_INSTRUCTIONS} ${callerInstructions}`
+        : SERVER_INSTRUCTIONS,
       ...(listsPerCaller
         ? {}
         : {

@@ -13,13 +13,21 @@ vi.mock('../logger.js', () => ({
 }));
 
 import { createMcpServer } from './server.js';
-import { TOOL_FAILED } from './toolGuard.js';
+import { TOOL_FAILED, WRITE_FAILED } from './toolGuard.js';
 
-async function connect(run: () => Promise<{ content: { type: 'text'; text: string }[] }>) {
+async function connect(
+  run: () => Promise<{ content: { type: 'text'; text: string }[] }>,
+  readOnlyHint = false
+) {
   const server = createMcpServer('https://example.test', 'test', undefined, true);
   server.registerTool(
     'probe',
-    { title: 'Probe', description: 'A tool for this test.', inputSchema: z.object({}).strict() },
+    {
+      title: 'Probe',
+      description: 'A tool for this test.',
+      inputSchema: z.object({}).strict(),
+      annotations: { readOnlyHint },
+    },
     run
   );
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
@@ -40,13 +48,19 @@ describe('guardTools', () => {
     );
     const result = await client.callTool({ name: 'probe', arguments: {} });
     expect(result.isError).toBe(true);
-    expect(result.content).toEqual([{ type: 'text', text: TOOL_FAILED }]);
+    expect(result.content).toEqual([{ type: 'text', text: WRITE_FAILED }]);
     expect(logged).toEqual([
       [
         'MCP tool failed',
         { tool: 'probe', error: 'connect ECONNREFUSED redis-host.internal:6379' },
       ],
     ]);
+  });
+
+  it('says nothing of a change for a tool that only reads', async () => {
+    const client = await connect(() => Promise.reject(new Error('down')), true);
+    const result = await client.callTool({ name: 'probe', arguments: {} });
+    expect(result.content).toEqual([{ type: 'text', text: TOOL_FAILED }]);
   });
 
   it('leaves the result of a tool that does not throw', async () => {

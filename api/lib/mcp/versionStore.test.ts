@@ -279,13 +279,28 @@ describe('redisVersions', () => {
       }
       expect((await keepDeleted('One more')).ok).toBe(false);
 
-      await redisVersions.itemIsBack('u1', first.value.itemId);
+      await redisVersions.itemIsBack('u1', first.value.itemId, Date.now());
       const listed = (await redisVersions.list('u1')) ?? [];
       expect(listed.filter((version) => version.restored)).toHaveLength(
         VERSION_LIMITS.DELETED_KEPT
       );
       expect(listed.every((version) => version.cause === 'delete')).toBe(true);
       expect((await keepDeleted('One more')).ok).toBe(true);
+    });
+
+    it('keeps the room of a delete that came after the moment the item was back', async () => {
+      const older = await keepDeleted('Bench drawer');
+      if (!older.ok) throw new Error(older.error.message);
+      const back = Date.now();
+      vi.advanceTimersByTime(1000);
+      const newer = await keepDeleted('Bench drawer');
+      if (!newer.ok) throw new Error(newer.error.message);
+
+      await redisVersions.itemIsBack('u1', older.value.itemId, back);
+      const restored = ((await redisVersions.list('u1')) ?? [])
+        .filter((version) => version.restored)
+        .map((version) => version.id);
+      expect(restored).toEqual([older.value.id]);
     });
 
     it('goes before the copy of a deleted item when its own item is there again', async () => {
@@ -299,7 +314,7 @@ describe('redisVersions', () => {
       vi.advanceTimersByTime(1000);
       const gone = await keepDeleted('Deleted drawer');
       if (!gone.ok) throw new Error(gone.error.message);
-      await redisVersions.itemIsBack('u1', 'cccccccccccc');
+      await redisVersions.itemIsBack('u1', 'cccccccccccc', Date.now());
       for (let at = 0; at < VERSION_LIMITS.KEPT; at++) {
         vi.advanceTimersByTime(1000);
         await keep(String(at));
@@ -355,6 +370,15 @@ describe('redisVersions', () => {
       version: kept.value,
       envelope: envelope(),
     });
+  });
+
+  it('keeps what the assistant said about its change, cut to what the record holds', async () => {
+    const said = await redisVersions.keep('u1', { ...draft(), note: '😀'.repeat(150) }, envelope());
+    if (!said.ok) throw new Error(said.error.message);
+    expect(said.value.note).toBe('😀'.repeat(100));
+    const silent = await redisVersions.keep('u1', draft(), envelope());
+    if (!silent.ok) throw new Error(silent.error.message);
+    expect(silent.value).not.toHaveProperty('note');
   });
 
   it('refuses a draft that cannot be a record, and writes nothing', async () => {

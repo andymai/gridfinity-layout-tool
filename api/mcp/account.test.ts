@@ -7,6 +7,10 @@ import type { AddressInfo } from 'node:net';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_READ_TOOL_NAMES } from '../lib/mcp/accountTools.js';
+import { ACCOUNT_WRITE_TOOL_NAMES } from '../lib/mcp/accountWriteTools.js';
+import { ACCOUNT_EDIT_TOOL_NAMES } from '../lib/mcp/editTools.js';
+import { ACCOUNT_PROPOSAL_TOOL_NAMES } from '../lib/mcp/proposalTools.js';
 
 const TOKEN = 'A'.repeat(43);
 const ORIGIN = 'https://gridfinitylayouttool.com';
@@ -188,6 +192,44 @@ describe('the account door of the MCP server', () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name)).toContain('apply_changes');
   });
+
+  it.each([
+    [[]],
+    [['library:read']],
+    [['library:write']],
+    [['library:edit']],
+    [['library:read', 'library:write']],
+    [['library:read', 'library:edit']],
+    [['library:write', 'library:edit']],
+    [['library:read', 'library:write', 'library:edit']],
+  ])(
+    'names in its instructions the account tools of the grant %j, and no other',
+    async (scopes) => {
+      mocks.scopes = scopes;
+      const client = new Client(
+        { name: 'test-client', version: '1.0.0' },
+        { versionNegotiation: { mode: 'auto' } }
+      );
+      await client.connect(
+        new StreamableHTTPClientTransport(url, {
+          requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
+        })
+      );
+      const instructions = client.getInstructions() ?? '';
+      const listed = new Set((await client.listTools()).tools.map((tool) => tool.name));
+      const account = [
+        ...ACCOUNT_READ_TOOL_NAMES,
+        ...ACCOUNT_WRITE_TOOL_NAMES,
+        ...ACCOUNT_PROPOSAL_TOOL_NAMES,
+        ...ACCOUNT_EDIT_TOOL_NAMES,
+      ];
+      expect(account.filter((name) => instructions.includes(name))).toEqual(
+        account.filter((name) => listed.has(name))
+      );
+      expect(instructions).toContain('The planning tools keep nothing');
+      expect(instructions).toContain("signed in to one maker's account");
+    }
+  );
 
   it('tells a client to keep no list in a shared cache', async () => {
     const response = await fetch(url, {

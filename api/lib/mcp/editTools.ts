@@ -46,6 +46,12 @@ const EDIT = {
 
 const WORDS: RefusalWords = { nothing: 'Nothing changed.', tool: 'apply_changes' };
 
+const applyChangesInput = mcpProposeChangesInput.extend({
+  summary: mcpProposeChangesInput.shape.summary.describe(
+    "One short sentence that says what the changes do, in the maker's language. The server keeps it with the version from before the changes, and list_versions gives it."
+  ),
+});
+
 const NAME_MAX = { layout: SHARE_CONSTRAINTS.NAME_MAX_LENGTH, design: MAX_NAME_LENGTH } as const;
 const SYNC = 'It shows in the app after the next sync.';
 
@@ -88,7 +94,7 @@ export function registerEditTools(
     {
       title: 'Change a saved layout',
       description: `Change a layout that the signed-in maker saved, directly: add, move, resize, change, stash or remove bins, and add layers and categories. The input is the input of propose_changes, and the tool runs the changes with the app's own rules: it refuses a set that the app would refuse, with the change and the reason, and then nothing changes. Read the layout with read_my_layout first: the ops name its bins, layers and categories by id. The change reaches each device where the maker is signed in after the next sync, and it replaces what an open app shows. The server keeps a copy of the layout from before the changes for ${VERSION_LIMITS.KEPT_DAYS} days, and the result gives its id. Call this tool only when the maker asked for the change. When the maker wants to see a change first, call propose_changes. Put all changes for one request in one call.`,
-      inputSchema: mcpProposeChangesInput,
+      inputSchema: applyChangesInput,
       outputSchema: appliedChangesData,
       annotations: { ...EDIT, title: 'Change a saved layout' },
     },
@@ -104,6 +110,7 @@ export function registerEditTools(
           return ok({
             payload: after,
             name,
+            note: changeSet.summary,
             report: { name, bins, changes: changeSet.ops.length },
           });
         }
@@ -263,7 +270,7 @@ export function registerEditTools(
     'list_versions',
     {
       title: 'List the kept versions',
-      description: `List the versions that the server keeps of the signed-in maker's layouts and bin designs, newest first. A version is a copy of an item from before an assistant wrote to it: the list gives its id, the item, the moment, and the assistant. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one item. To put an item back as a version has it, call restore_version.`,
+      description: `List the versions that the server keeps of the signed-in maker's layouts and bin designs, newest first. A version is a copy of an item from before an assistant wrote to it: the list gives its id, the item, the moment, the assistant, and the summary that the assistant gave with a change. The account keeps ${VERSION_LIMITS.KEPT} versions at most, each for ${VERSION_LIMITS.KEPT_DAYS} days. Give targetId for the versions of one item. To put an item back as a version has it, call restore_version.`,
       inputSchema: listVersionsInput,
       outputSchema: versionsData,
       annotations: {

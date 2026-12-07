@@ -54,6 +54,8 @@ export interface Edited<R> {
   readonly report: R;
   /** For a payload that comes from another envelope: the schema version of that envelope. */
   readonly schemaVersion?: number;
+  /** What the assistant said the change does, for the copy. */
+  readonly note?: string;
 }
 export interface Restored {
   readonly kind: KeptVersion['kind'];
@@ -294,7 +296,7 @@ async function remove<T extends SyncEnvelope>(
   }
   // A device that deleted the item also leaves this copy as the only way back.
   if (!deleted && (await isLive(redis, userId, resource.kind, id))) {
-    await versions.itemIsBack(userId, id).catch(() => undefined);
+    await versions.itemIsBack(userId, id, kept.value.createdAt).catch(() => undefined);
   }
   recordSyncCommit(resource.kind, 'delete');
   return ok({ id, modifiedAt: deletedAt, versionId: kept.value.id, report: { name } });
@@ -323,6 +325,8 @@ async function revive<T extends SyncEnvelope>(
 ): Promise<RestoreResult> {
   const what = version.kind;
   const id = version.itemId;
+  // A delete that starts after this moment has a newer copy, which keeps its room.
+  const started = Date.now();
   const limited = await rateLimited(userId);
   if (limited !== null) return err(limited);
   if ((await redis.exists(userProfileKey(userId))) === 0) return err(noAccount);
@@ -347,16 +351,18 @@ async function revive<T extends SyncEnvelope>(
   );
   if (refusal !== null) return err(refusal);
   const path = `users/${userId}/${resource.kind}/${id}.json`;
-  // A blob in the place of a deleted item is the write of a device that brings it back.
+  // A blob in the place of a deleted item is a write that brings it back: of a
+  // device, or of a restore that did not reach the index.
   const there = await getJsonVersion<T>(path);
   if (there === 'stale') return err(settling(what));
   if (there !== null) {
     const ahead = there.value.modifiedAt > (entry?.modifiedAt ?? 0);
     if (ahead && Date.now() - there.uploadedAt > UNFINISHED_MS) {
-      await upsertEntryIf(redis, userId, resource.kind, id, entry, {
+      const listed = await upsertEntryIf(redis, userId, resource.kind, id, entry, {
         modifiedAt: there.value.modifiedAt,
         sizeBytes: there.sizeBytes,
       });
+      if (listed) await versions.itemIsBack(userId, id, started).catch(() => undefined);
     }
     return err(moved(what));
   }
@@ -372,7 +378,7 @@ async function revive<T extends SyncEnvelope>(
     sizeBytes: built.sizeBytes,
   });
   if (listed || (await isLive(redis, userId, resource.kind, id))) {
-    await versions.itemIsBack(userId, id).catch(() => undefined);
+    await versions.itemIsBack(userId, id, started).catch(() => undefined);
   }
   recordSyncCommit(resource.kind, 'put');
   return ok({
@@ -398,7 +404,7 @@ async function replace<T extends SyncEnvelope, R>(
 
   const edited = edit(stored);
   if (!edited.ok) return err({ reason: 'refused', message: edited.error });
-  const { payload, name, report, schemaVersion = stored.schemaVersion } = edited.value;
+  const { payload, name, report, note, schemaVersion = stored.schemaVersion } = edited.value;
   // modifiedAt comes from a device clock, which can run ahead of this one.
   const modifiedAt = Math.max(Date.now(), entry.modifiedAt + 1);
   // An older schema version says that a missing field is unknown, not cleared.
@@ -407,7 +413,11 @@ async function replace<T extends SyncEnvelope, R>(
   if (!built.ok) return err({ reason: 'invalid', message: built.error });
   const refusal = await refusePut(redis, userId, resource.kind, built, what, id);
   if (refusal !== null) return err(refusal);
-  const kept = await versions.keep(userId, { kind: what, itemId: id, name, cause, by }, stored);
+  const kept = await versions.keep(
+    userId,
+    { kind: what, itemId: id, name, cause, by, ...(note === undefined ? {} : { note }) },
+    stored
+  );
   if (!kept.ok) return kept;
   // The write happens only while the blob is the one that was read, so it
   // replaces no write of a device and no write of a second assistant call.
@@ -507,6 +517,8 @@ async function restore(
       report: { kind: version.kind, name: nameOf(keptPayload), from: version },
     });
   };
+  // The entry is live at this moment. A delete that starts after it has a newer copy.
+  const live = Date.now();
   const restored =
     version.kind === 'layout'
       ? await replace(
@@ -529,7 +541,12 @@ async function restore(
           (stored) => edit(stored.design),
           'restore'
         );
-  if (restored.ok || restored.error.reason !== 'gone') return restored;
+  if (restored.ok) {
+    // A device can bring a deleted item back, and no call here sees that write.
+    await versions.itemIsBack(userId, version.itemId, live).catch(() => undefined);
+    return restored;
+  }
+  if (restored.error.reason !== 'gone') return restored;
   // The entry was live and the item is not there: a device deleted it in the time
   // between, or its blob is gone under a live entry. The restore is the later write.
   return bringBack(await getEntry(redis, userId, kind, version.itemId));

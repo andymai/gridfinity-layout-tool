@@ -215,7 +215,12 @@ describe.skipIf(!REDIS_TEST_URL)('apply_changes (real Redis)', () => {
       name: 'Bench drawer',
       cause: 'change',
       by: 'Desk Helper',
+      note: 'Add a bin for Nuts',
     });
+    const listed = await client.callTool({ name: 'list_versions', arguments: {} });
+    expect((listed.content as { text: string }[])[0].text).toContain(
+      'Its summary of the change: "Add a bin for Nuts"'
+    );
   });
 
   it('runs a second change on the layout as the first one left it', async () => {

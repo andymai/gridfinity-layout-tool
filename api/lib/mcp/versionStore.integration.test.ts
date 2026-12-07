@@ -108,7 +108,7 @@ describe.skipIf(!REDIS_TEST_URL)('the version store (real Redis)', () => {
 
     const [first] = kept;
     if (!first.ok) throw new Error(first.error.message);
-    await redisVersions.itemIsBack('u1', draft.itemId);
+    await redisVersions.itemIsBack('u1', draft.itemId, Date.now());
     expect((await redisVersions.keep('u1', draft, envelope)).ok).toBe(true);
     expect(await redisVersions.read('u1', first.value.id)).toMatchObject({
       version: { restored: true },
