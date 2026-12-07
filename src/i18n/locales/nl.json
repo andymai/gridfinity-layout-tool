@@ -2268,6 +2268,7 @@
   "binDesigner.splitToFitBed": "Splitsen voor het printbed",
   "binDesigner.splitToFitBedHint": "Zet uit om een grote bin in één stuk te exporteren en in je slicer te splitsen.",
   "binDesigner.splitAlongGridLines": "Langs de rasterlijnen snijden",
+  "binDesigner.splitAlongGridLinesGaveWay": "Rasterlijnen zouden een middendeel zonder wanden opleveren, dus deze bak wordt in gelijke delen gesneden.",
   "binDesigner.splitAlongGridLinesHint": "Elk deel houdt hele voetjes en past los in een basisplaat. Kan een extra deel opleveren.",
   "binDesigner.splitAxisDepth": "diepte",
   "binDesigner.splitAxisInfo": "Gesplitst langs {axis} in {count} delen",

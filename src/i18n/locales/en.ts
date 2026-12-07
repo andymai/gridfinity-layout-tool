@@ -3580,6 +3580,8 @@ const en: Record<string, string> = {
   'binDesigner.splitToFitBedHint':
     'Turn off to export a large bin in one piece and split it in your slicer.',
   'binDesigner.splitAlongGridLines': 'Cut along grid lines',
+  'binDesigner.splitAlongGridLinesGaveWay':
+    'Grid lines would leave a middle piece with no walls, so this bin is cut into equal pieces.',
   'binDesigner.splitAlongGridLinesHint':
     'Each piece keeps whole feet and fits a baseplate on its own. Can add a piece.',
   'binDesigner.splitConnectors': 'Alignment connectors',

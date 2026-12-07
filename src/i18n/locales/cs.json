@@ -2300,6 +2300,7 @@
   "binDesigner.splitToFitBed": "Rozdělit podle tiskové podložky",
   "binDesigner.splitToFitBedHint": "Vypněte pro export velkého binu vcelku a rozdělení ve sliceru.",
   "binDesigner.splitAlongGridLines": "Řezat podél mřížky",
+  "binDesigner.splitAlongGridLinesGaveWay": "Řez podél mřížky by nechal prostřední díl bez stěn, proto se tento bin dělí na stejné díly.",
   "binDesigner.splitAlongGridLinesHint": "Každý díl si ponechá celé nožky a samostatně sedí v základní desce. Může přibýt díl.",
   "binDesigner.splitAxisDepth": "hloubky",
   "binDesigner.splitAxisInfo": "Rozdělit podél {axis} na {count} dílů",

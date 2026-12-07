@@ -2332,6 +2332,7 @@
   "binDesigner.splitToFitBed": "Dziel, aby zmieścić na stole",
   "binDesigner.splitToFitBedHint": "Wyłącz, aby wyeksportować duży bin w jednym kawałku i podzielić go w slicerze.",
   "binDesigner.splitAlongGridLines": "Tnij wzdłuż linii siatki",
+  "binDesigner.splitAlongGridLinesGaveWay": "Linie siatki zostawiłyby środkową część bez ścian, więc ten pojemnik jest cięty na równe części.",
   "binDesigner.splitAlongGridLinesHint": "Każda część zachowuje całe stopki i sama pasuje do płyty bazowej. Może dodać jedną część.",
   "binDesigner.splitAxisDepth": "głębokości",
   "binDesigner.splitAxisInfo": "Podziel wzdłuż {axis} na {count} części",

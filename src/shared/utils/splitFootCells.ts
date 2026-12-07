@@ -60,6 +60,8 @@ export interface BinSplitCuts {
   readonly cutPlanesX: number[];
   readonly cutPlanesY: number[];
   readonly totalPieceCount: number;
+  /** The design asked for grid lines, but they would leave a wall-less middle piece. */
+  readonly gridLinesGaveWay: boolean;
 }
 
 /**
@@ -82,6 +84,7 @@ export function binSplitCuts(
     totalPieceCount:
       getSplitPieceSizes(params.width, chunk.width, cellsX).length *
       getSplitPieceSizes(params.depth, chunk.depth, cellsY).length,
+    gridLinesGaveWay: false,
   });
   const equal = cuts();
   if (params.splitMode !== 'gridLines') return equal;
@@ -90,6 +93,8 @@ export function binSplitCuts(
   // the worker refuses to cut it. Grid lines can add the piece that makes one
   // (a 2x2 becoming a 3x3), so they give way when equal pieces avoid it.
   const walled = (c: BinSplitCuts): boolean => c.cutPlanesX.length < 2 || c.cutPlanesY.length < 2;
-  if (!params.base.solid && !walled(grid) && walled(equal)) return equal;
+  if (!params.base.solid && !walled(grid) && walled(equal)) {
+    return { ...equal, gridLinesGaveWay: true };
+  }
   return grid;
 }

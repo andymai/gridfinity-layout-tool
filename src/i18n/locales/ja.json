@@ -2236,6 +2236,7 @@
   "binDesigner.splitToFitBed": "プリントベッドに合わせて分割",
   "binDesigner.splitToFitBedHint": "オフにすると大きな bin を一体でエクスポートし、スライサーで分割できます。",
   "binDesigner.splitAlongGridLines": "グリッド線に沿って分割",
+  "binDesigner.splitAlongGridLinesGaveWay": "グリッド線で切ると壁のない中央パーツができるため、このビンは均等に分割されます。",
   "binDesigner.splitAlongGridLinesHint": "各パーツが完全な脚を保ち、単独でベースプレートに収まります。パーツが1つ増えることがあります。",
   "binDesigner.splitAxisDepth": "奥行き",
   "binDesigner.splitAxisInfo": "{axis}方向に{count}個のパーツへ分割",

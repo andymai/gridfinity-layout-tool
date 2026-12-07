@@ -16,6 +16,7 @@ export function SplitOptionsSection() {
     keptWhole,
     splitToFitBed,
     cutsAlongGridLines,
+    gridLinesGaveWay,
     printBedSize,
     pieceCount,
     splitAxis,
@@ -63,7 +64,13 @@ export function SplitOptionsSection() {
               checked={cutsAlongGridLines}
               onChange={handlers.toggleGridLines}
             />
-            <Hint>{t('binDesigner.splitAlongGridLinesHint')}</Hint>
+            <Hint>
+              {t(
+                gridLinesGaveWay
+                  ? 'binDesigner.splitAlongGridLinesGaveWay'
+                  : 'binDesigner.splitAlongGridLinesHint'
+              )}
+            </Hint>
           </div>
 
           <FeatureToggle
