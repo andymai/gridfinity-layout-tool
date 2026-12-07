@@ -1,0 +1,52 @@
+api/lib/userIndex.ts
+  s_bc85724adbd064::t_435c2b44d014cf 90-134
+api/lib/blobStore.ts
+  s_bc85724adbd064::t_435c2b44d014cf 70-72,97-102
+api/lib/mcp/toolGuard.test.ts
+  s_bc85724adbd064::t_37adfffa871da4 1-61
+api/lib/mcp/editTools.integration.test.ts
+  s_bc85724adbd064::t_73578c2015879c 17-19,28,33-38,40,43,189
+  s_bc85724adbd064::t_d4bbac87bc4293 607-643
+  s_bc85724adbd064::t_9a0169f58c465e 542
+  s_bc85724adbd064::t_8d5b547744d3db 317-318
+  s_bc85724adbd064::t_98c92f180e27b7 310-316,319-325
+api/lib/mcp/editTools.test.ts
+  s_bc85724adbd064::t_9a0169f58c465e 381,388,464,467,533,535
+api/lib/blobStore.test.ts
+  s_bc85724adbd064::t_73578c2015879c 171-177,190,192,196,198,205,213
+api/lib/mcp/accountStore.test.ts
+  s_bc85724adbd064::t_37adfffa871da4 204-213
+  s_bc85724adbd064::t_e06482434e0acb 1032,1039
+  s_bc85724adbd064::t_9a0169f58c465e 30-34,38,51-59,61-72,74,108-116,199-200,528-560,880-883,956-985,1030-1031,1033-1038,1040-1041,1043-1045,1047-1049
+  s_bc85724adbd064::t_dac74dc18dd12c 737-748
+api/lib/mcp/accountStore.ts
+  s_bc85724adbd064::t_a4f82dbb99c891 412-415,525-531
+  s_bc85724adbd064::t_435c2b44d014cf 21,23,123,152,155-165,207-219,256,259-263,300,328-339,348-350
+  s_bc85724adbd064::t_dac74dc18dd12c 267-270,275-277,279-282,347,351-352
+  s_bc85724adbd064::t_c005be4ac770c6 24,278
+  s_bc85724adbd064::t_9ceb19805c1353 283-284
+api/lib/mcp/server.ts
+  s_bc85724adbd064::t_e06482434e0acb 43
+  s_bc85724adbd064::t_bd91520dc381ae 116
+api/lib/userIndex.integration.test.ts
+  s_bc85724adbd064::t_98c92f180e27b7 1-10,12-42,44-68,70-83
+  s_bc85724adbd064::t_6600c5a6ed17de 11,43,69
+api/lib/mcp/toolGuard.ts
+  s_bc85724adbd064::t_bd91520dc381ae 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8139dee2a0dc18e9d0928524e4e3faedddb04dae",
+  "prompts": {},
+  "sessions": {
+    "s_bc85724adbd064": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a3f0472-f903-4eee-872a-0b97da9d6ff5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": null
+    }
+  }
+}
