@@ -198,7 +198,7 @@
     "@size-limit/file": "^14.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.13",
     "@types/node": "^26.6.11",
@@ -210,8 +210,8 @@
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vercel/node": "^31.0.0",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^5.1.1",
-    "@vitest/ui": "^5.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "axe-core": "^4.14.1",
@@ -242,7 +242,7 @@
     "vite": "^8.4.0",
     "vite-plugin-pwa": "^2.0.0",
     "vite-plugin-wasm": "^3.6.0",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "vitest-axe": "^0.1.0",
     "workbox-window": "^7.4.1"
   }
