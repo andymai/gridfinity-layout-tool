@@ -1,7 +1,7 @@
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
-import type { StoredDesign, StoredLayout } from '../agent/index.js';
+import type { StoredDesign, StoredFolder, StoredLayout } from '../agent/index.js';
 import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource } from './accountSource.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
@@ -42,20 +42,35 @@ const DESIGN: StoredDesign = {
   design: { name: 'Screw bin', params: { width: 2, depth: 1, height: 3 } },
 };
 
+const FOLDERS: StoredFolder[] = [
+  { id: 'folder_1_a', modifiedAt: 1, folder: { name: 'Garage', parentId: null, kind: 'place' } },
+  { id: 'folder_2_b', modifiedAt: 1, folder: { name: 'Bench', parentId: 'folder_1_a' } },
+];
+const FILED: StoredLayout = { ...STORED, layout: { ...LAYOUT, folderId: 'folder_2_b' } };
+
 interface Calls {
+  folders: [string, readonly string[] | undefined][];
   list: [string, number][];
   read: [string, string][];
   designs: [string, number | string][];
 }
 
-function fakeSource(down = false): { source: AccountSource; calls: Calls } {
-  const calls: Calls = { list: [], read: [], designs: [] };
+function fakeSource(
+  down = false,
+  listed: StoredLayout[] = [STORED],
+  foldersDown = down
+): { source: AccountSource; calls: Calls } {
+  const calls: Calls = { folders: [], list: [], read: [], designs: [] };
   return {
     calls,
     source: {
+      folders: (userId, of) => {
+        calls.folders.push([userId, of]);
+        return Promise.resolve(foldersDown ? null : { total: 2, stored: FOLDERS });
+      },
       layouts: (userId, most) => {
         calls.list.push([userId, most]);
-        return Promise.resolve(down ? null : { total: 4, stored: [STORED] });
+        return Promise.resolve(down ? null : { total: 4, stored: listed });
       },
       layout: (userId, id) => {
         calls.read.push([userId, id]);
@@ -106,6 +121,46 @@ describe('the account read tools', () => {
       layouts: [{ id: STORED.id, name: 'Bench drawer', bins: 1, active: false }],
     });
     expect(JSON.stringify(result.content)).toContain('Bench drawer');
+    expect(result.structuredContent).toMatchObject({ layouts: [{ folder: null }] });
+    expect(calls.folders).toEqual([]);
+  });
+
+  it('list the folders of the account, each with its path', async () => {
+    const { source, calls } = fakeSource();
+    const client = await connect(['library:read'], source);
+    const result = await client.callTool({ name: 'list_my_folders', arguments: {} });
+    expect(calls.folders).toEqual([['u1', undefined]]);
+    expect(result.structuredContent).toEqual({
+      total: 2,
+      folders: [
+        { id: 'folder_1_a', name: 'Garage', parentId: null, path: ['Garage'], kind: 'place' },
+        { id: 'folder_2_b', name: 'Bench', parentId: 'folder_1_a', path: ['Garage', 'Bench'] },
+      ],
+    });
+    expect(JSON.stringify(result.content)).toContain('Garage / Bench');
+  });
+
+  it('name the folder of a listed layout, and read only the folders that the list needs', async () => {
+    const { source, calls } = fakeSource(false, [FILED, STORED]);
+    const client = await connect(['library:read'], source);
+    const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+    expect(calls.folders).toEqual([['u1', ['folder_2_b']]]);
+    expect(result.structuredContent).toMatchObject({
+      layouts: [{ folder: { id: 'folder_2_b', path: ['Garage', 'Bench'] } }, { folder: null }],
+    });
+    expect(JSON.stringify(result.content)).toContain('in folder \\"Garage / Bench\\"');
+  });
+
+  it('still list the layouts when the folders are not available, with no word on folders', async () => {
+    const { source } = fakeSource(false, [FILED], true);
+    const client = await connect(['library:read'], source);
+    const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+    expect(result.isError).toBeFalsy();
+    const { layouts } = result.structuredContent as { layouts: Record<string, unknown>[] };
+    expect(layouts).toHaveLength(1);
+    expect(layouts[0]).not.toHaveProperty('folder');
+    const down = await client.callTool({ name: 'list_my_folders', arguments: {} });
+    expect(down.isError).toBe(true);
   });
 
   it('read one layout by its id, and give null for an id that is not there', async () => {

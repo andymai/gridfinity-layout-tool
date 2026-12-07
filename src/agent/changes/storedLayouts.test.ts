@@ -35,6 +35,35 @@ describe('listStoredLayouts', () => {
     expect(output.content).toContain('"Bench drawer"');
   });
 
+  it('names the folder of each layout when the caller read the folders', () => {
+    const folders = new Map([['folder_2_b', { id: 'folder_2_b', path: ['Garage', 'Bench'] }]]);
+    const output = listStoredLayouts(
+      3,
+      [
+        { id: 'filed', modifiedAt: DAY, layout: { ...layout, folderId: 'folder_2_b' } },
+        { id: 'gone', modifiedAt: DAY - 1, layout: { ...layout, folderId: 'folder_9_z' } },
+        { id: 'top', modifiedAt: DAY - 2, layout: { ...layout, folderId: null } },
+      ],
+      folders
+    );
+    const data = myLayoutsData.parse(output.data);
+    expect(data.layouts.map((one) => one.folder)).toEqual([
+      { id: 'folder_2_b', path: ['Garage', 'Bench'] },
+      null,
+      null,
+    ]);
+    expect(output.content).toContain(', in folder "Garage / Bench" (id "folder_2_b").');
+    expect(output.content.match(/in folder/g)).toHaveLength(1);
+  });
+
+  it('says nothing of folders when the caller read none', () => {
+    const output = listStoredLayouts(1, [
+      { id: 'filed', modifiedAt: DAY, layout: { ...layout, folderId: 'folder_2_b' } },
+    ]);
+    expect(myLayoutsData.parse(output.data).layouts[0]).not.toHaveProperty('folder');
+    expect(output.content).not.toContain('folder');
+  });
+
   it('leaves out a stored value that is not a layout, and still counts it', () => {
     const output = listStoredLayouts(3, [
       { id: 'good', modifiedAt: DAY, layout },

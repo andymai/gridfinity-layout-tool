@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   redis: true,
   index: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
   designIndex: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
+  folderIndex: {} as Record<string, { modifiedAt: number; sizeBytes: number; deletedAt?: number }>,
   blobs: {} as Record<string, unknown>,
   paths: [] as string[],
   atOnce: 0,
@@ -13,7 +14,15 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../rateLimit.js', () => ({ getRedis: () => (mocks.redis ? {} : null) }));
 vi.mock('../userIndex.js', () => ({
   getIndex: (_redis: unknown, _userId: string, kind: string) =>
-    Promise.resolve(kind === 'layouts' ? mocks.index : kind === 'designs' ? mocks.designIndex : {}),
+    Promise.resolve(
+      kind === 'layouts'
+        ? mocks.index
+        : kind === 'designs'
+          ? mocks.designIndex
+          : kind === 'folders'
+            ? mocks.folderIndex
+            : {}
+    ),
   getEntry: (_redis: unknown, _userId: string, kind: string, id: string) =>
     Promise.resolve((kind === 'designs' ? mocks.designIndex : mocks.index)[id] ?? null),
 }));
@@ -36,6 +45,7 @@ beforeEach(() => {
   mocks.redis = true;
   mocks.index = {};
   mocks.designIndex = {};
+  mocks.folderIndex = {};
   mocks.blobs = {};
   mocks.paths = [];
   mocks.atOnce = 0;
@@ -131,8 +141,57 @@ describe('syncSource', () => {
     expect(await syncSource.layout('u1', own)).toBeNull();
   });
 
+  const putFolder = (id: string, parentId: string | null, deletedAt?: number): void => {
+    mocks.folderIndex[id] = { modifiedAt: 3, sizeBytes: 1, ...(deletedAt ? { deletedAt } : {}) };
+    mocks.blobs[`users/u1/folders/${id}.json`] = { folder: { name: id, parentId }, modifiedAt: 3 };
+  };
+
+  it('reads each live folder of the account', async () => {
+    putFolder('folder_1_a', null);
+    putFolder('folder_2_b', 'folder_1_a');
+    putFolder('folder_3_c', null, 9);
+    putFolder('../../other', null);
+    mocks.folderIndex['folder_4_d'] = { modifiedAt: 3, sizeBytes: 1 };
+    const read = await syncSource.folders('u1');
+    expect(read?.total).toBe(3);
+    expect(read?.stored).toEqual([
+      { id: 'folder_1_a', modifiedAt: 3, folder: { name: 'folder_1_a', parentId: null } },
+      { id: 'folder_2_b', modifiedAt: 3, folder: { name: 'folder_2_b', parentId: 'folder_1_a' } },
+    ]);
+    expect(mocks.paths.every((one) => one.startsWith('users/u1/folders/folder_'))).toBe(true);
+    expect(mocks.most).toBeLessThanOrEqual(20);
+  });
+
+  it('reads only the named folders and the folders above them', async () => {
+    putFolder('folder_1_a', null);
+    putFolder('folder_2_b', 'folder_1_a');
+    putFolder('folder_3_c', 'folder_2_b');
+    putFolder('folder_4_d', null);
+    putFolder('folder_5_e', 'folder_5_e');
+    const read = await syncSource.folders('u1', [
+      'folder_3_c',
+      'folder_3_c',
+      'folder_5_e',
+      'folder_9_z',
+      '../../u2/folders/x',
+    ]);
+    expect(read?.total).toBe(5);
+    expect(read?.stored.map((one) => one.id).sort()).toEqual([
+      'folder_1_a',
+      'folder_2_b',
+      'folder_3_c',
+      'folder_5_e',
+    ]);
+    expect([...mocks.paths].sort()).toEqual(
+      ['folder_1_a', 'folder_2_b', 'folder_3_c', 'folder_5_e'].map(
+        (one) => `users/u1/folders/${one}.json`
+      )
+    );
+  });
+
   it('says so when Redis is not there', async () => {
     mocks.redis = false;
+    expect(await syncSource.folders('u1')).toBeNull();
     expect(await syncSource.layouts('u1', 8)).toBeNull();
     expect(await syncSource.layout('u1', id(1))).toBe('unavailable');
     expect(await syncSource.designs('u1', 8)).toBeNull();
