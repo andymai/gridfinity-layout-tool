@@ -5,6 +5,7 @@ import type { StoredDesign, StoredFolder, StoredLayout } from '../agent/index.js
 import { LISTED_DESIGNS_MAX, LISTED_LAYOUTS_MAX } from './accountSource.js';
 import type { AccountSource } from './accountSource.js';
 import { ACCOUNT_READ_TOOL_NAMES, registerAccountTools } from './accountTools.js';
+import { needsAccess } from './scopeGate.js';
 import { createMcpServer } from './server.js';
 
 const LAYOUT = {
@@ -102,14 +103,21 @@ async function connect(scopes: string[], source: AccountSource): Promise<Client>
 }
 
 describe('the account read tools', () => {
-  it('are there only for a grant with library:read', async () => {
+  it('are listed for each grant, and read only for a grant with library:read', async () => {
     const names = async (scopes: string[]): Promise<string[]> => {
       const { tools } = await (await connect(scopes, fakeSource().source)).listTools();
       return tools.map((tool) => tool.name).filter((name) => name.includes('_my_'));
     };
-    expect(await names(['library:read'])).toEqual([...ACCOUNT_READ_TOOL_NAMES]);
-    expect(await names(['library:write'])).toEqual([]);
-    expect(await names([])).toEqual([]);
+    for (const scopes of [['library:read'], ['library:write'], []]) {
+      expect(await names(scopes)).toEqual([...ACCOUNT_READ_TOOL_NAMES]);
+    }
+
+    const made = fakeSource();
+    const client = await connect(['library:write', 'library:edit'], made.source);
+    const result = await client.callTool({ name: 'list_my_layouts', arguments: {} });
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([{ type: 'text', text: needsAccess('library:read') }]);
+    expect(made.calls).toEqual({ folders: [], list: [], read: [], designs: [] });
   });
 
   it('list the layouts of the account that the token names', async () => {

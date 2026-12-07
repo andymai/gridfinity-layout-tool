@@ -10,6 +10,7 @@ import {
 } from '../agent/index.js';
 import type { McpAccount } from './accountSource.js';
 import type { AccountStore } from './accountStore.js';
+import { registerForScope } from './scopeGate.js';
 
 export const ACCOUNT_WRITE_TOOL_NAMES = ['save_layout', 'save_design'] as const;
 
@@ -28,8 +29,17 @@ export function registerAccountWriteTools(
   store: AccountStore,
   origin: string
 ): void {
-  if (!account.scopes.includes('library:write')) return;
+  registerForScope(server, account.scopes, 'library:write', () =>
+    saveTools(server, account, store, origin)
+  );
+}
 
+function saveTools(
+  server: McpServer,
+  account: McpAccount,
+  store: AccountStore,
+  origin: string
+): void {
   server.registerTool(
     'save_layout',
     {

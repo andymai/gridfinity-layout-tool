@@ -3,6 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
 import type { AccountStore, SaveResult } from './accountStore.js';
 import { ACCOUNT_WRITE_TOOL_NAMES, registerAccountWriteTools } from './accountWriteTools.js';
+import { needsAccess } from './scopeGate.js';
 import { createMcpServer } from './server.js';
 
 const PLAN = {
@@ -56,22 +57,31 @@ async function connect(scopes: string[], store: AccountStore): Promise<Client> {
 }
 
 describe('save_layout', () => {
-  it('is there only for a grant with library:write, and says that it writes', async () => {
+  it('is listed for each grant, and says that it writes', async () => {
     const tools = async (scopes: string[]) =>
       (await (await connect(scopes, fakeStore().store)).listTools()).tools.filter((tool) =>
         (ACCOUNT_WRITE_TOOL_NAMES as readonly string[]).includes(tool.name)
       );
-    expect(await tools(['library:read'])).toEqual([]);
-    expect(await tools([])).toEqual([]);
-    const writes = await tools(['library:write']);
-    expect(writes.map((tool) => tool.name)).toEqual([...ACCOUNT_WRITE_TOOL_NAMES]);
-    for (const tool of writes) {
-      expect(tool.annotations).toMatchObject({
-        readOnlyHint: false,
-        destructiveHint: false,
-        idempotentHint: false,
-      });
+    for (const scopes of [['library:write'], ['library:read'], []]) {
+      const writes = await tools(scopes);
+      expect(writes.map((tool) => tool.name)).toEqual([...ACCOUNT_WRITE_TOOL_NAMES]);
+      for (const tool of writes) {
+        expect(tool.annotations).toMatchObject({
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+        });
+      }
     }
+  });
+
+  it('saves nothing for a grant without library:write', async () => {
+    const made = fakeStore();
+    const client = await connect(['library:read', 'library:edit'], made.store);
+    const result = await client.callTool({ name: 'save_layout', arguments: PLAN });
+    expect(result.isError).toBe(true);
+    expect(result.content).toEqual([{ type: 'text', text: needsAccess('library:write') }]);
+    expect(made.saves).toEqual([]);
   });
 
   it('saves the planned layout to the account that the token names', async () => {

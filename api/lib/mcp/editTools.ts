@@ -30,6 +30,7 @@ import { MAX_NAME_LENGTH } from '../shared.js';
 import { SHARE_CONSTRAINTS } from '../shareConstraints.js';
 import type { AccountSource, McpAccount } from './accountSource.js';
 import type { AccountStore, Edited, SaveError } from './accountStore.js';
+import { registerForScope } from './scopeGate.js';
 import { ITEM_WORD, VERSION_LIMITS } from './versionStore.js';
 
 export const ACCOUNT_EDIT_TOOL_NAMES = [
@@ -94,8 +95,17 @@ export function registerEditTools(
   store: AccountStore,
   source: Pick<AccountSource, 'folders'>
 ): void {
-  if (!account.scopes.includes('library:edit')) return;
+  registerForScope(server, account.scopes, 'library:edit', () =>
+    editTools(server, account, store, source)
+  );
+}
 
+function editTools(
+  server: McpServer,
+  account: McpAccount,
+  store: AccountStore,
+  source: Pick<AccountSource, 'folders'>
+): void {
   server.registerTool(
     'apply_changes',
     {
