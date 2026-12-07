@@ -357,6 +357,15 @@ describe('redisVersions', () => {
     });
   });
 
+  it('keeps what the assistant said about its change, cut to what the record holds', async () => {
+    const said = await redisVersions.keep('u1', { ...draft(), note: '😀'.repeat(150) }, envelope());
+    if (!said.ok) throw new Error(said.error.message);
+    expect(said.value.note).toBe('😀'.repeat(100));
+    const silent = await redisVersions.keep('u1', draft(), envelope());
+    if (!silent.ok) throw new Error(silent.error.message);
+    expect(silent.value).not.toHaveProperty('note');
+  });
+
   it('refuses a draft that cannot be a record, and writes nothing', async () => {
     const kept = await redisVersions.keep('u1', { ...draft(), itemId: 'a'.repeat(65) }, envelope());
     expect(kept).toMatchObject({ ok: false, error: { reason: 'invalid' } });

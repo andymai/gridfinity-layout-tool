@@ -54,6 +54,8 @@ export interface Edited<R> {
   readonly report: R;
   /** For a payload that comes from another envelope: the schema version of that envelope. */
   readonly schemaVersion?: number;
+  /** What the assistant said the change does, for the copy. */
+  readonly note?: string;
 }
 export interface Restored {
   readonly kind: KeptVersion['kind'];
@@ -398,7 +400,7 @@ async function replace<T extends SyncEnvelope, R>(
 
   const edited = edit(stored);
   if (!edited.ok) return err({ reason: 'refused', message: edited.error });
-  const { payload, name, report, schemaVersion = stored.schemaVersion } = edited.value;
+  const { payload, name, report, note, schemaVersion = stored.schemaVersion } = edited.value;
   // modifiedAt comes from a device clock, which can run ahead of this one.
   const modifiedAt = Math.max(Date.now(), entry.modifiedAt + 1);
   // An older schema version says that a missing field is unknown, not cleared.
@@ -407,7 +409,11 @@ async function replace<T extends SyncEnvelope, R>(
   if (!built.ok) return err({ reason: 'invalid', message: built.error });
   const refusal = await refusePut(redis, userId, resource.kind, built, what, id);
   if (refusal !== null) return err(refusal);
-  const kept = await versions.keep(userId, { kind: what, itemId: id, name, cause, by }, stored);
+  const kept = await versions.keep(
+    userId,
+    { kind: what, itemId: id, name, cause, by, ...(note === undefined ? {} : { note }) },
+    stored
+  );
   if (!kept.ok) return kept;
   // The write happens only while the blob is the one that was read, so it
   // replaces no write of a device and no write of a second assistant call.

@@ -37,6 +37,8 @@ const keptVersion = z.object({
   by: z.string().max(TEXT_MAX),
   createdAt: z.number().int().nonnegative(),
   bytes: z.number().int().nonnegative(),
+  /** What the assistant said its change does. */
+  note: z.string().max(TEXT_MAX).optional(),
   /** There until the write that the copy is for happened. For some minutes, such a copy does not count for the limits. */
   pending: z.literal(true).optional(),
   /** On the copy of a deleted item that is there again: the copy counts as the copy of a change. */
@@ -239,6 +241,7 @@ export const redisVersions: VersionStore = {
       ...draft,
       name: clipped(draft.name),
       by: clipped(draft.by),
+      ...(draft.note === undefined ? {} : { note: clipped(draft.note) }),
       id: randomUUID(),
       createdAt: now,
       bytes,
