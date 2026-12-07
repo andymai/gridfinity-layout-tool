@@ -66,6 +66,8 @@ After you print, put the pieces together on a flat surface. The floor joint line
 
 The connectors get larger for a nozzle wider than 0.4 mm, so they stay printable. To check the fit before you print, switch the preview between <Ui k="binDesigner.splitAssembled" /> and <Ui k="binDesigner.splitExploded" />. In the export dialog, <Ui k="binDesigner.splitExport.enableSplit" /> writes one file for each piece into a ZIP file.
 
+By default, the bin splits into pieces of the same size. A 5-unit bin on a bed that fits 3 units splits into two 2.5-unit pieces, so the cut goes through a row of feet. Turn on <Ui k="binDesigner.splitAlongGridLines" /> to cut only between the feet: that bin splits into a 3-unit and a 2-unit piece, and each piece sits in a baseplate on its own. A half-unit foot stays whole, on the side where the bin has it. This can add one piece: a 9-unit bin on a bed that fits 4.5 units splits into three 3-unit pieces, not two. A hollow bin keeps pieces of the same size when grid lines would leave a middle piece with no walls. The layout ZIP cuts the same pieces. For now, the print list and the layout's 3D view still show pieces of the same size for that design.
+
 A slanted bin can't split, because a cut would cross its body at an angle. If a slanted bin is too large, use a smaller angle or make the bin smaller.
 
 A lid splits with its bin. The export cuts the lid into parts that fit the bed, with small tongues that line up the parts. If the export can't cut a lid, it writes the lid as one part. [The lid is too large for your print bed](../designer/lids#the-lid-is-too-large-for-your-print-bed) shows how to put them together.

@@ -184,10 +184,7 @@ export function useExport(): UseExportReturn {
   const needsSplit = binNeedsSplit(params, bedFit);
 
   const splitPieceCount = useMemo(
-    () =>
-      exceedsSquareOn
-        ? binSplitCuts(params, chunkLimit).totalPieceCount
-        : 1,
+    () => (exceedsSquareOn ? binSplitCuts(params, chunkLimit).totalPieceCount : 1),
     [params, chunkLimit, exceedsSquareOn]
   );
 
