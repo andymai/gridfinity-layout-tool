@@ -25,17 +25,25 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
   const [note, setNote] = useState('');
   const [state, setState] = useState<'form' | 'sending' | 'failed' | 'sent'>('form');
   const card = useRef<HTMLElement>(null);
+  const thanks = useRef<HTMLParagraphElement>(null);
   const titleId = useId();
   useEffect(() => {
     const el = card.current;
     if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
   }, []);
+  // The form left with the keyboard focus in it. Without this, the next Tab starts at the top of the page.
+  useEffect(() => {
+    if (state === 'sent' && document.activeElement === document.body) thanks.current?.focus();
+  }, [state]);
   const words = note.trim();
   const ready = reason !== null || words !== '';
+  // The thanks replace the form, so an edit made while the request waits would never go.
+  // Held, not disabled: a disabled control drops the keyboard focus that it holds.
+  const held = state === 'sending';
 
   // A note is the reader's work, so the card thanks only for one that arrived, and keeps one that did not.
   async function send(): Promise<void> {
-    if (!ready || state === 'sending') return;
+    if (!ready || held) return;
     setState('sending');
     const arrived = await onSend({
       ...(reason ? { reason } : {}),
@@ -50,7 +58,12 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
       className="animate-fade-in-up rounded-xl border border-stroke-subtle bg-surface/50 p-3"
     >
       {state === 'sent' ? (
-        <p role="status" className="text-xs leading-5 text-content-secondary">
+        <p
+          ref={thanks}
+          role="status"
+          tabIndex={-1}
+          className="text-xs leading-5 text-content-secondary outline-none!"
+        >
           {t('askAi.feedback.thanks')}
         </p>
       ) : (
@@ -86,12 +99,15 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
                 size="sm"
                 variant="secondary"
                 aria-pressed={reason === code}
+                aria-disabled={held || undefined}
                 className={cn(
-                  'h-auto min-h-7 px-2 py-1',
+                  'h-auto min-h-7 px-2 py-1 aria-disabled:opacity-60',
                   reason === code && 'border-accent bg-accent-muted text-accent',
                   COARSE_TARGET
                 )}
-                onClick={() => setReason(reason === code ? null : code)}
+                onClick={() => {
+                  if (!held) setReason(reason === code ? null : code);
+                }}
               >
                 {t(key)}
               </Button>
@@ -108,6 +124,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               size="sm"
               fullWidth
               value={note}
+              readOnly={held}
               maxLength={FEEDBACK_NOTE_MAX}
               aria-label={t('askAi.feedback.note')}
               placeholder={t('askAi.feedback.note')}
@@ -118,7 +135,7 @@ export function AskAiFeedback({ onSend, onClose, touch = false }: AskAiFeedbackP
               type="submit"
               size="sm"
               variant="primary"
-              disabled={!ready || state === 'sending'}
+              disabled={!ready || held}
               // The question field has a Send button too, so this one says what it sends.
               aria-label={t('askAi.feedback.send')}
               className={cn('h-7 flex-none px-2.5', COARSE_TARGET)}

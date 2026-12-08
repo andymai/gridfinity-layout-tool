@@ -52,6 +52,11 @@ describe('AskAiFeedback', () => {
     expect(chip('Send feedback')).toBeDisabled();
     fireEvent.submit(note());
     expect(onSend).toHaveBeenCalledOnce();
+    // The card holds what it sent: an edit now would go with the thanks, unsent.
+    expect(note()).toHaveAttribute('readonly');
+    fireEvent.click(chip('Too long'));
+    expect(chip('Too long')).toHaveAttribute('aria-pressed', 'false');
+    expect(chip('Did not do what I asked')).toHaveAttribute('aria-pressed', 'true');
     await act(() => {
       settle(true);
       return Promise.resolve();
@@ -60,6 +65,30 @@ describe('AskAiFeedback', () => {
       'Thanks. This helps to make Ask AI better.'
     );
     expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull();
+  });
+
+  it('gives the thanks the keyboard focus that the form left, and takes no focus that is in use', async () => {
+    const sent = async (focus: () => void): Promise<void> => {
+      fireEvent.change(note(), { target: { value: 'Too many steps.' } });
+      focus();
+      await act(() => {
+        fireEvent.submit(note());
+        return Promise.resolve();
+      });
+    };
+    const first = render(<AskAiFeedback onSend={arrives} onClose={vi.fn()} />);
+    await sent(() => note().focus());
+    expect(screen.getByRole('status')).toHaveFocus();
+    first.unmount();
+
+    render(
+      <>
+        <button type="button">Elsewhere</button>
+        <AskAiFeedback onSend={arrives} onClose={vi.fn()} />
+      </>
+    );
+    await sent(() => screen.getByRole('button', { name: 'Elsewhere' }).focus());
+    expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
   });
 
   it('says so when the feedback did not arrive, and keeps the reason and the note for a new try', async () => {
@@ -71,6 +100,8 @@ describe('AskAiFeedback', () => {
       fireEvent.click(chip('Send feedback'));
       return Promise.resolve();
     });
+    expect(note()).not.toHaveAttribute('readonly');
+    expect(chip('Wrong')).not.toHaveAttribute('aria-disabled');
     expect(screen.getByRole('alert')).toHaveTextContent('Your feedback did not arrive. Try again.');
     expect(screen.queryByText(/Thanks/)).toBeNull();
     expect(chip('Wrong')).toHaveAttribute('aria-pressed', 'true');
