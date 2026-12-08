@@ -1,3 +1,4 @@
+import { abandon } from '@/shared/utils/abandon';
 import { useEffect, useState } from 'react';
 import {
   FALLBACK_SUPPORTERS,
@@ -54,7 +55,7 @@ export function useSupportersData(): { data: SupportersData; settled: boolean } 
     return () => {
       cancelled = true;
       clearTimeout(timeout);
-      controller.abort();
+      abandon(controller);
     };
   }, []);
 

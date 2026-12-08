@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { abandon } from '@/shared/utils/abandon';
 
 const POLL_INTERVAL_MS = 1500;
 
@@ -138,7 +139,7 @@ export function useScanSession(
     void start();
 
     return () => {
-      controller.abort();
+      abandon(controller);
       stopPolling();
       // Reset so reopening doesn't briefly show the previous session's QR/link.
       setPhase('idle');

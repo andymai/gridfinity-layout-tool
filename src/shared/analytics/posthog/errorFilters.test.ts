@@ -4,6 +4,7 @@ import {
   resetSessionCaptureCounts,
   shouldIgnoreError,
 } from './errorFilters';
+import { abandon } from '@/shared/utils/abandon';
 import type * as DetectWebGL from '@/shared/webgl/detectWebGL';
 
 const { detectWebGL } = vi.hoisted(() => ({ detectWebGL: vi.fn() }));
@@ -621,6 +622,34 @@ describe('WebKit navigation aborts', () => {
         $exception_list: [{ value: 'UnknownError: Database deleted by request of the user' }],
       },
     };
+    expect(filterExceptionForPosthog(e)).toBe(e);
+  });
+});
+
+describe('abandoned aborts', () => {
+  const abortWith = (value: string) => ({
+    event: '$exception',
+    properties: {
+      $exception_list: [
+        {
+          type: 'DOMException',
+          value,
+          stacktrace: { frames: [{ function: '<anonymous>', filename: 'useScanSession.ts' }] },
+        },
+      ],
+    },
+  });
+
+  it('drops the rejection of an abort made with abandon', () => {
+    const controller = new AbortController();
+    abandon(controller);
+    const reason = controller.signal.reason as DOMException;
+    // posthog-js records a DOMException's value as `name: message`.
+    expect(filterExceptionForPosthog(abortWith(`${reason.name}: ${reason.message}`))).toBeNull();
+  });
+
+  it('keeps an abort with no reason, which a timeout can also make', () => {
+    const e = abortWith('AbortError: signal is aborted without reason');
     expect(filterExceptionForPosthog(e)).toBe(e);
   });
 });

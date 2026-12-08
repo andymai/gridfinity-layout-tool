@@ -1,3 +1,4 @@
+import { abandon } from '@/shared/utils/abandon';
 import { useEffect, useRef, useCallback } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useToastStore } from '@/core/store/toast';
@@ -668,7 +669,7 @@ export function usePWAUpdate(): void {
     void gatedUpdate();
 
     return () => {
-      abortController.abort();
+      abandon(abortController);
       // performReload() no-ops once the signal aborts, so leaving the sidebar
       // offering a Reload would give it a control that silently does nothing.
       usePWAUpdateStore.getState().clearUpdate();

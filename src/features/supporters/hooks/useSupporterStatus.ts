@@ -1,3 +1,4 @@
+import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useState } from 'react';
 import { useSessionStore } from '@/core/sync/session/useSession';
 import {
@@ -60,7 +61,7 @@ export function useSupporterStatus(): UseSupporterStatus {
     });
     return () => {
       active = false;
-      controller.abort();
+      abandon(controller);
     };
   }, [sessionStatus, userId]);
 

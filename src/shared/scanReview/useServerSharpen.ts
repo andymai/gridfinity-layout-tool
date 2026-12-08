@@ -1,3 +1,4 @@
+import { abandon } from '@/shared/utils/abandon';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ImageDataLike,
@@ -150,7 +151,7 @@ export function useServerSharpen(): {
   const notNow = useRef(false);
 
   const reset = useCallback(() => {
-    run.current?.abort();
+    abandon(run.current);
     run.current = null;
     offered.current = null;
     notNow.current = false;
@@ -161,14 +162,14 @@ export function useServerSharpen(): {
   // An undo that brings back a search with its server trace: the run under way
   // was for the undone search, and the status line shows the trace again.
   const restore = useCallback((scene: SceneTrace) => {
-    run.current?.abort();
+    abandon(run.current);
     run.current = null;
     offered.current = null;
     setState({ ...SHARPEN_OFF, stage: 'done', scene });
   }, []);
 
   const start = useCallback((input: SharpenInput, onSettled?: Settle) => {
-    run.current?.abort();
+    abandon(run.current);
     const controller = new AbortController();
     run.current = controller;
     offered.current = null;
@@ -227,7 +228,7 @@ export function useServerSharpen(): {
 
   const keep = useCallback(() => {
     const kept = last.current;
-    run.current?.abort();
+    abandon(run.current);
     run.current = null;
     offered.current = null;
     notNow.current = true;
@@ -249,7 +250,7 @@ export function useServerSharpen(): {
       start(again.input, again.onSettled);
       return;
     }
-    run.current?.abort();
+    abandon(run.current);
     run.current = null;
     offered.current = again;
     setState({ ...SHARPEN_OFF, stage: 'offer', noTool: again.input.hints.length === 0 });
@@ -257,7 +258,7 @@ export function useServerSharpen(): {
 
   useEffect(
     () => () => {
-      run.current?.abort();
+      abandon(run.current);
       endThisPhoto();
     },
     []
