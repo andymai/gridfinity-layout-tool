@@ -154,11 +154,14 @@ function SidePanelRoot({
       draggingRef.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
 
+      // A press with no move keeps the saved width, which a lower `maxWidth` can show cut.
+      let moved = false;
       const handleMove = (moveEvent: PointerEvent) => {
         if (!draggingRef.current || !panelRef.current) return;
         const rect = panelRef.current.getBoundingClientRect();
         const next =
           side === 'right' ? rect.right - moveEvent.clientX : moveEvent.clientX - rect.left;
+        moved = true;
         setWidth(clampWidth(next));
       };
 
@@ -167,7 +170,7 @@ function SidePanelRoot({
         document.removeEventListener('pointermove', handleMove);
         document.removeEventListener('pointerup', handleUp);
         document.removeEventListener('pointercancel', handleUp);
-        if (panelRef.current) {
+        if (moved && panelRef.current) {
           persistWidth(panelRef.current.getBoundingClientRect().width);
         }
       };
@@ -188,8 +191,8 @@ function SidePanelRoot({
       const growKey = side === 'right' ? 'ArrowLeft' : 'ArrowRight';
       const shrinkKey = side === 'right' ? 'ArrowRight' : 'ArrowLeft';
       let next: number | null = null;
-      if (e.key === growKey) next = clampWidth(width + KEYBOARD_RESIZE_STEP);
-      else if (e.key === shrinkKey) next = clampWidth(width - KEYBOARD_RESIZE_STEP);
+      if (e.key === growKey) next = clampWidth(clampWidth(width) + KEYBOARD_RESIZE_STEP);
+      else if (e.key === shrinkKey) next = clampWidth(clampWidth(width) - KEYBOARD_RESIZE_STEP);
       else if (e.key === 'Home') next = minWidth;
       else if (e.key === 'End') next = maxWidth;
       if (next !== null) {
@@ -249,6 +252,8 @@ function SidePanelRoot({
   }
 
   const railed = yielded !== undefined && !yielded.shown;
+  // `width` stays the reader's choice while a lower `maxWidth` shows the panel narrower.
+  const shownWidth = clampWidth(width);
   const HideIcon = side === 'right' ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
     <SidePanelContext.Provider
@@ -263,7 +268,7 @@ function SidePanelRoot({
           'border-stroke-subtle bg-surface-secondary',
           className
         )}
-        style={railed ? undefined : { width }}
+        style={railed ? undefined : { width: shownWidth }}
       >
         {railed ? (
           rail
@@ -280,7 +285,7 @@ function SidePanelRoot({
             tabIndex={0}
             aria-orientation="vertical"
             aria-label={labels.resize}
-            aria-valuenow={Math.round(width)}
+            aria-valuenow={Math.round(shownWidth)}
             aria-valuemin={minWidth}
             aria-valuemax={maxWidth}
           >

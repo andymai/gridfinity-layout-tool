@@ -3,6 +3,7 @@ import {
   jumpToHelpTarget,
   helpJumpEventName,
   HELP_FOCUS_ATTR,
+  HELP_JUMP_ANY_EVENT,
   HELP_TARGET_ATTR,
 } from './helpJumpDispatcher';
 
@@ -108,6 +109,41 @@ describe('helpJumpDispatcher', () => {
     const ok = await jumpToHelpTarget({ surface: 'sidebar:late', controlId: 'late-mount' });
     expect(ok).toBe(true);
     expect(document.querySelector(`[${HELP_TARGET_ATTR}="late-mount"]`)).not.toBeNull();
+  });
+
+  function behindRail(controlId: string): { part: HTMLElement; control: HTMLElement } {
+    const part = document.createElement('div');
+    part.hidden = true;
+    const control = document.createElement('button');
+    control.setAttribute(HELP_TARGET_ATTR, controlId);
+    part.appendChild(control);
+    document.body.appendChild(part);
+    return { part, control };
+  }
+
+  it('waits for a target in a hidden part, such as a panel behind its rail, to show', async () => {
+    const { part, control } = behindRail('behind-rail');
+    window.addEventListener(
+      HELP_JUMP_ANY_EVENT,
+      () => {
+        setTimeout(() => {
+          part.hidden = false;
+        }, 5);
+      },
+      { once: true }
+    );
+    const jump = jumpToHelpTarget({ surface: 'panel', controlId: 'behind-rail' });
+    expect(document.activeElement).not.toBe(control);
+    expect(await jump).toBe(true);
+    expect(document.activeElement).toBe(control);
+  });
+
+  it('returns false for a target that stays hidden', async () => {
+    vi.useFakeTimers();
+    behindRail('stays-hidden');
+    const promise = jumpToHelpTarget({ surface: 'panel', controlId: 'stays-hidden' });
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(await promise).toBe(false);
   });
 
   it('returns false when the target never appears within timeout', async () => {

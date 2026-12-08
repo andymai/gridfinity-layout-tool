@@ -85,11 +85,16 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     useViewStore.getState().setRightPanelYielded(docked);
   }, [docked]);
 
-  // In a narrow window the tool's left panel gives its room to the work area.
+  // In a narrow window the tool's left panel gives its room to the work area:
+  // a panel that the reader made wide narrows first, then the panel gives way.
   const yieldsLeft = shown && layout.yieldLeft;
+  const leftRoom = shown && !layout.yieldLeft ? layout.leftRoom : null;
   useEffect(() => {
     useViewStore.getState().setLeftPanelYielded(yieldsLeft);
   }, [yieldsLeft]);
+  useEffect(() => {
+    useViewStore.getState().setLeftPanelRoom(leftRoom);
+  }, [leftRoom]);
 
   // The grid's room changes when the open dock comes or goes in the layout
   // editor, when a drag or the window changes its width, and when a side panel

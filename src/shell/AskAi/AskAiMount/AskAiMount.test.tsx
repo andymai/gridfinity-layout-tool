@@ -89,22 +89,14 @@ describe('AskAiMount', () => {
     expect(panel).toHaveTextContent('jumps');
   });
 
-  it('brings back a left panel that the dock holds as its rail, then points at the control', async () => {
+  it('points at the control that a label names, and the panel that holds it shows itself', async () => {
     useViewStore.setState({ leftPanelYielded: true });
     render(<AskAiMount variant="desktop" mode="layout" />);
     act(() => useAskAiStore.getState().setOpen(true));
     await screen.findByTestId('panel');
     fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
-    expect(useViewStore.getState().leftPanelPeek).toBe(true);
     expect(jumpToHelpTarget).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
-    expect(useViewStore.getState().leftPanelPeek).toBe(true);
-    act(() => useViewStore.getState().setLeftPanelYielded(false));
-    fireEvent.click(screen.getByRole('button', { name: 'Point at it' }));
-    expect(useViewStore.getState()).toMatchObject({
-      leftPanelPeek: false,
-      leftPanelCollapsed: false,
-    });
+    expect(useViewStore.getState().leftPanelPeek).toBe(false);
   });
 
   it('shows the controls of the tool on screen, and stays open after Show me', async () => {

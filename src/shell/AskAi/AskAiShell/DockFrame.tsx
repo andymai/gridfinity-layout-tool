@@ -69,6 +69,8 @@ export function DockFrame({ open, width, maxWidth, children }: DockFrameProps) {
               : null;
     if (next === null) return;
     event.preventDefault();
+    // The layout editor's own arrow keys move the selected bin.
+    event.stopPropagation();
     useDockWidth.getState().setWidth(next);
   };
 

@@ -1,5 +1,4 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
 import { Dialog } from '@/design-system';
@@ -138,13 +137,7 @@ export function AskAiMount({ variant, mode, onShowSidebar, onOpen }: AskAiMountP
     const targets = labelTargetsFor(mode);
     return (label: string): (() => void) | null => {
       const target = findLabelTarget(label, targets, (key) => [t(key), getEnglishTranslation(key)]);
-      if (!target) return null;
-      return () => {
-        // Each control that a label names is in the tool's left panel.
-        const view = useViewStore.getState();
-        if (view.leftPanelYielded && !view.leftPanelPeek) view.toggleLeftPanel();
-        void jumpToHelpTarget(target);
-      };
+      return target ? () => void jumpToHelpTarget(target) : null;
     };
   }, [variant, mode, t]);
 

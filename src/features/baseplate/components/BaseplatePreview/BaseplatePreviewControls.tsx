@@ -15,7 +15,6 @@ import {
 import { PreviewColorPicker } from '@/shared/components/preview/PreviewColorPicker';
 import { VIEW_MODE_ICONS, PRESET_ICONS, PRESETS } from './previewConstants';
 
-// The desktop toolbar with its labels needs about 750 px; a narrower preview shows the icons alone.
 const WIDE_LABEL = 'hidden whitespace-nowrap @[50rem]:inline';
 
 /** Floating toolbar overlay for camera presets and assembled/exploded toggle. */

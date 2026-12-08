@@ -231,6 +231,23 @@ describe('useAskAiShell', () => {
     expect(yielded()).toBe(false);
   });
 
+  it('tells the left panel how wide it can be beside the open dock', () => {
+    const room = () => useViewStore.getState().leftPanelRoom;
+    width.value = 1180;
+    const { rerender } = render(<App mode="designer" />);
+    expect(room()).toBeNull();
+    act(() => useAskAiStore.getState().setOpen(true));
+    expect(room()).toBe(388);
+    width.value = 1100;
+    rerender(<App mode="designer" />);
+    expect(useViewStore.getState()).toMatchObject({ leftPanelYielded: true, leftPanelRoom: null });
+    width.value = 1180;
+    rerender(<App mode="designer" />);
+    expect(room()).toBe(388);
+    act(() => useAskAiStore.getState().setOpen(false));
+    expect(room()).toBeNull();
+  });
+
   it('keeps the left panel that the reader brought back while the dock stays open', () => {
     width.value = 1180;
     useAskAiStore.getState().setOpen(true);

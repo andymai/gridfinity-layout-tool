@@ -57,7 +57,9 @@ export interface DockLayout {
   readonly width: number;
   /** The widest that a drag can make the dock in this window. */
   readonly maxWidth: number;
-  /** The tool's left panel gives its room to the work area. */
+  /** The width that is left for the tool's left panel once the work area has its least width. */
+  readonly leftRoom: number;
+  /** The left panel's default width does not fit that room, so the panel gives way. */
   readonly yieldLeft: boolean;
 }
 
@@ -69,6 +71,6 @@ export function dockLayout(viewportWidth: number, preferred: number, mode: AskAi
   const rightRail = mode === 'layout' ? RAIL : 0;
   const maxWidth = clamp(viewportWidth - RAIL - rightRail - MIN_WORK[mode]);
   const width = Math.min(clamp(preferred), maxWidth);
-  const work = viewportWidth - LEFT_PANEL[mode] - rightRail - width;
-  return { width, maxWidth, yieldLeft: work < MIN_WORK[mode] };
+  const leftRoom = viewportWidth - rightRail - width - MIN_WORK[mode];
+  return { width, maxWidth, leftRoom, yieldLeft: leftRoom < LEFT_PANEL[mode] };
 }

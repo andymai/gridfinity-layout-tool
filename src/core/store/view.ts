@@ -43,6 +43,8 @@ interface ViewState {
   leftPanelYielded: boolean;
   /** The left panel shows beside the dock that needs its room. */
   leftPanelPeek: boolean;
+  /** The widest that the left panel can show beside an open dock, or null with no dock. */
+  leftPanelRoom: number | null;
   /**
    * A dock, such as Ask AI's, holds the right panel's place. The reader's
    * own collapse setting then stays as it is, and a toggle shows the panel
@@ -88,6 +90,7 @@ interface ViewActions {
   toggleRightPanel: () => void;
   /** A dock takes or gives back the left panel's room; either way the panel starts hidden beside it. */
   setLeftPanelYielded: (yielded: boolean) => void;
+  setLeftPanelRoom: (room: number | null) => void;
   /** A dock takes or gives back the right panel's place; either way the panel starts hidden beside it. */
   setRightPanelYielded: (yielded: boolean) => void;
 
@@ -132,6 +135,7 @@ export const INITIAL_VIEW_STATE = {
   rightPanelCollapsed: false,
   leftPanelYielded: false,
   leftPanelPeek: false,
+  leftPanelRoom: null,
   rightPanelYielded: false,
   rightPanelPeek: false,
   contextMenu: null as ContextMenuState | null,
@@ -203,6 +207,8 @@ export const useViewStore = create<ViewStore>((set) => ({
         ? state
         : { leftPanelYielded: yielded, leftPanelPeek: false }
     ),
+
+  setLeftPanelRoom: (room) => set({ leftPanelRoom: room }),
 
   setRightPanelYielded: (yielded) => set({ rightPanelYielded: yielded, rightPanelPeek: false }),
 

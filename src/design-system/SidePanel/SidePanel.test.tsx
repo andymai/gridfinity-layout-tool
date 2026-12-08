@@ -67,6 +67,27 @@ describe('SidePanel', () => {
     );
   });
 
+  it('shows no wider than its widest width, and keeps the width that the reader chose', () => {
+    localStorage.setItem('test-panel-width', '400');
+    const panel = (maxWidth: number) => (
+      <SidePanel.Root labels={labels} persistKey="test-panel" maxWidth={maxWidth}>
+        <SidePanel.Body>Content</SidePanel.Body>
+      </SidePanel.Root>
+    );
+    const { rerender } = render(panel(420));
+    const separator = screen.getByRole('separator', { name: 'Resize panel' });
+    expect(separator).toHaveAttribute('aria-valuenow', '400');
+    rerender(panel(340));
+    expect(separator).toHaveAttribute('aria-valuenow', '340');
+    expect(screen.getByRole('complementary')).toHaveStyle({ width: '340px' });
+    fireEvent.pointerDown(separator, { pointerId: 1 });
+    fireEvent.pointerUp(document, { pointerId: 1 });
+    expect(localStorage.getItem('test-panel-width')).toBe('400');
+    rerender(panel(420));
+    expect(separator).toHaveAttribute('aria-valuenow', '400');
+    expect(screen.getByRole('complementary')).toHaveStyle({ width: '400px' });
+  });
+
   it('exposes a keyboard-operable resize handle', () => {
     renderPanel({ persistKey: 'test-panel', minWidth: 220, maxWidth: 420, defaultWidth: 288 });
     const separator = screen.getByRole('separator', { name: 'Resize panel' });

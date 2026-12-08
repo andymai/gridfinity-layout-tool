@@ -55,6 +55,19 @@ describe('DockFrame', () => {
     expect(localStorage.getItem('gridfinity-ask-ai-dock-width')).toBe('492');
   });
 
+  it('keeps its resize keys from the shortcuts of the page, which move a selected bin', () => {
+    const page = vi.fn();
+    window.addEventListener('keydown', page);
+    show();
+    for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
+      fireEvent.keyDown(handle(), { key });
+    }
+    expect(page).not.toHaveBeenCalled();
+    fireEvent.keyDown(handle(), { key: 'Delete' });
+    expect(page).toHaveBeenCalledOnce();
+    window.removeEventListener('keydown', page);
+  });
+
   it('keeps a drag inside the least width and the widest that the window allows', () => {
     show({ maxWidth: 424 });
     fireEvent.pointerDown(handle(), { button: 0, clientX: 1000, pointerId: 1 });

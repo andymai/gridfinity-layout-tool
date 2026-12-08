@@ -13,6 +13,7 @@ describe('dockLayout', () => {
     expect(dockLayout(1440, 392, 'layout')).toEqual({
       width: 392,
       maxWidth: 560,
+      leftRoom: 520,
       yieldLeft: false,
     });
     expect(dockLayout(1280, 392, 'layout').yieldLeft).toBe(false);
@@ -29,7 +30,18 @@ describe('dockLayout', () => {
 
   it('takes the room of the left panel when a wide dock needs it', () => {
     expect(dockLayout(1366, 392, 'layout').yieldLeft).toBe(false);
-    expect(dockLayout(1366, 560, 'layout')).toEqual({ width: 560, maxWidth: 560, yieldLeft: true });
+    expect(dockLayout(1366, 560, 'layout')).toEqual({
+      width: 560,
+      maxWidth: 560,
+      leftRoom: 278,
+      yieldLeft: true,
+    });
+  });
+
+  it('leaves the left panel the room that the work area does not need', () => {
+    expect(dockLayout(1180, 392, 'designer')).toMatchObject({ leftRoom: 388, yieldLeft: false });
+    expect(dockLayout(1280, 392, 'designer').leftRoom).toBe(488);
+    expect(dockLayout(1180, 392, 'baseplate')).toMatchObject({ leftRoom: 388, yieldLeft: false });
   });
 
   it('cuts the dock in a window that is too narrow for the chosen width, down to its least width', () => {

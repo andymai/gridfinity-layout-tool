@@ -39,4 +39,40 @@ describe('BaseplatePanelFrame', () => {
     act(() => useViewStore.getState().setLeftPanelYielded(false));
     expect(screen.getByRole('button', { name: 'Grid size' })).toBeInTheDocument();
   });
+
+  it('narrows to the room that a dock leaves, and goes back to the width that the reader chose', () => {
+    localStorage.setItem('gridfinity-baseplate-panel-width', '400');
+    render(
+      <BaseplatePanelFrame>
+        <button type="button">Grid size</button>
+      </BaseplatePanelFrame>
+    );
+    const separator = screen.getByRole('separator', { name: 'Resize panel' });
+    expect(separator).toHaveAttribute('aria-valuenow', '400');
+    act(() => useViewStore.getState().setLeftPanelRoom(320));
+    expect(separator).toHaveAttribute('aria-valuenow', '320');
+    expect(separator).toHaveAttribute('aria-valuemax', '320');
+    act(() => useViewStore.getState().setLeftPanelRoom(null));
+    expect(separator).toHaveAttribute('aria-valuenow', '400');
+    expect(separator).toHaveAttribute('aria-valuemax', '420');
+  });
+
+  it('comes back from its rail when Help points at one of its controls', () => {
+    render(
+      <BaseplatePanelFrame>
+        <button type="button">Grid size</button>
+      </BaseplatePanelFrame>
+    );
+    act(() => useViewStore.getState().setLeftPanelYielded(true));
+    expect(screen.queryByRole('button', { name: 'Grid size' })).not.toBeInTheDocument();
+    act(() => {
+      window.dispatchEvent(new CustomEvent('help-jump:any', { detail: { controlId: 'grid' } }));
+    });
+    expect(screen.getByRole('button', { name: 'Grid size' })).toBeInTheDocument();
+    expect(useViewStore.getState().leftPanelPeek).toBe(true);
+    act(() => {
+      window.dispatchEvent(new CustomEvent('help-jump:any', { detail: { controlId: 'grid' } }));
+    });
+    expect(useViewStore.getState().leftPanelPeek).toBe(true);
+  });
 });
