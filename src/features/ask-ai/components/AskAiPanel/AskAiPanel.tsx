@@ -15,6 +15,7 @@ import type { AskAiAdapter } from '../../adapter';
 import { useAskAiChat, useChatBridge } from '../../hooks/useAskAiChat';
 import { useChangePreview } from '../../hooks/useChangePreview';
 import { useOpenPlan } from '../../hooks/useOpenPlan';
+import { useRest } from '../../hooks/useRest';
 import { useSituation } from '../../hooks/useSituation';
 import { useAskAiPhoto } from '../../store/askAiPhoto';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
@@ -28,6 +29,7 @@ import { AskAiEmpty } from '../AskAiEmpty';
 import { AskAiHeader } from '../AskAiHeader';
 import { AskAiHelpCard } from '../AskAiHelpCard';
 import { AskAiPhotoConsent } from '../AskAiPhotoConsent';
+import { AskAiRest } from '../AskAiRest';
 import { ASK_AI_COMMANDS, menuCommands, parseCommand } from '../../commands/commands';
 
 export interface AskAiPanelProps {
@@ -83,7 +85,7 @@ export function AskAiPanel({
   useChangePreview(chat.exchanges, adapter, mode);
   const openPlan = useOpenPlan();
   const binSelected = useSelectionStore((s) => s.selectedBinIds.length > 0);
-  const resting = useAskAiStore((s) => s.resting) || chat.resting;
+  const { resting, rest } = useRest(chat.resting, chat.rest);
   // Read when the reader asks: a designer section can change with no render of the panel.
   const placeNow = (): string => adapter?.place() ?? pageFor(mode, binSelected);
   const draft = useAskAiStore((s) => s.draft);
@@ -402,7 +404,6 @@ export function AskAiPanel({
                       showMe={showMe}
                       onShowMe={showControl}
                       onAnswer={() => undefined}
-                      onRetry={() => undefined}
                       canRate={canRate}
                       onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
                       onOpenPlan={(plan) => void open(plan)}
@@ -448,7 +449,7 @@ export function AskAiPanel({
                 const live = liveExchange(exchange.id);
                 if (live) void chatSession().answerRequest(live, answer);
               }}
-              onRetry={() => void chatSession().retry(placeNow())}
+              onRetry={resting ? undefined : () => void chatSession().retry(placeNow())}
               canRate={canRate}
               onFeedback={(value, detail) => rateExchange(exchange.id, value, detail)}
               onOpenPlan={(plan) => void open(plan)}
@@ -501,7 +502,7 @@ export function AskAiPanel({
 
       <footer className="flex-none border-t border-stroke-subtle pb-[env(safe-area-inset-bottom)]">
         {resting ? (
-          <p className="px-4 py-3 text-sm text-content-secondary">{t('askAi.resting')}</p>
+          <AskAiRest rest={rest} />
         ) : (
           <AskAiComposer
             ref={input}

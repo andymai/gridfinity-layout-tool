@@ -144,6 +144,16 @@ describe('AskAiAnswer', () => {
     expect(within(notice as HTMLElement).queryByRole('button')).toBeNull();
   });
 
+  it('tells a maker who used the day so, and offers Retry only when the panel gives it', () => {
+    const limited = exchange({ text: '', status: 'error', notice: 'dailyLimit' });
+    const { rerender } = render(<AskAiAnswer {...props} exchange={limited} onRetry={undefined} />);
+    expect(screen.getByText('You reached your limit of questions for today.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+    // The next day, the same question can go again.
+    rerender(<AskAiAnswer {...props} exchange={limited} />);
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
   it('shows Retry on a good answer as an icon with its name', () => {
     render(<AskAiAnswer {...props} exchange={exchange({ status: 'done' })} />);
     const retry = screen.getByRole('button', { name: 'Retry' });

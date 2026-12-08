@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import type { AskCommand } from './lib/agent/index.js';
 import { changesOn, doorAccess, doorOf } from './lib/docsAsk/access.js';
+import { askStatus, rests, takeQuestion } from './lib/docsAsk/dayLimits.js';
 import { runAgent, turnEffort } from './lib/docsAsk/agent.js';
 import type { AgentEvent, AgentProgress, AgentResult } from './lib/docsAsk/agent.js';
 import { resting, roundBudget } from './lib/docsAsk/budget.js';
@@ -79,21 +80,11 @@ const tooLong = (res: VercelResponse): VercelResponse =>
     'The conversation is too long. Condense it or start a new chat.'
   );
 
-const resting429 = (res: VercelResponse): VercelResponse =>
-  res.status(429).json({ error: 'Ask AI is off until tomorrow', code: 'RESTING' });
-
 const repeated = (res: VercelResponse): VercelResponse =>
   sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'A turn repeats in the chat');
 
 function writeEvent(res: VercelResponse, event: string, data: unknown): void {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-}
-
-async function handleStatus(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
-  res.setHeader('Cache-Control', 'no-store');
-  const door = doorOf(req.query.door);
-  const open = (await doorAccess(door, req)) !== 'closed';
-  return res.status(200).json({ enabled: open, resting: open && (await resting(door)) });
 }
 
 async function handleFeedback(req: VercelRequest, res: VercelResponse): Promise<VercelResponse> {
@@ -128,6 +119,8 @@ interface TurnRequest {
   readonly messages: Messages;
   /** The request's size as the handler counted it, a floor for each round's check. */
   readonly floor: number;
+  /** Gives the question back to the asker's day, for an answer that failed before any model call ended. */
+  readonly giveBack?: () => Promise<void>;
   /** What the turn holds from before a resume. */
   readonly earlier: {
     readonly messages: readonly unknown[];
@@ -287,6 +280,7 @@ async function streamTurn(res: VercelResponse, turn: TurnRequest): Promise<undef
       writeEvent(res, 'error', {
         code: caught instanceof Anthropic.RateLimitError ? 'busy' : 'failed',
       });
+      if (progress.generations.length === 0) await turn.giveBack?.().catch(() => undefined);
     }
   } finally {
     res.end();
@@ -325,7 +319,7 @@ async function handleAsk(
     return rateLimited(res, limit.retryAfterSeconds, 'Too many questions. Try again later.');
   const body = askRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid question');
-  if (await resting(door)) return resting429(res);
+  if (await resting(door)) return rests(res);
   const { sessionId, question, page, summary, turns, analytics, command } = body.data;
   // Commands and photos come from the app panel; the docs door takes neither.
   if ((command !== undefined || body.data.photo !== undefined) && door !== 'app') {
@@ -342,6 +336,9 @@ async function handleAsk(
   // The model never sees a chat past the budget; the panel condenses it first.
   const floor = chat.tokens + messageTokens(asked);
   if (floor > SIZE_BUDGET_TOKENS) return tooLong(res);
+  // The last gate, so a question that another gate refuses does not use the asker's day.
+  const giveBack = door !== 'app' || staff ? undefined : await takeQuestion(req);
+  if (giveBack === null) return rests(res, 'DAILY_LIMIT');
   return streamTurn(res, {
     door,
     sessionId,
@@ -355,6 +352,7 @@ async function handleAsk(
     chat,
     messages: [...chat.history, ...asked],
     floor,
+    giveBack,
     earlier: { messages: [], results: [], rounds: 0 },
   });
 }
@@ -399,7 +397,7 @@ async function handleResume(
   }
   const photo = resumedPhoto(body.data.photo, pending.photo);
   if (photo === null) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid photo');
-  if (await resting(door)) return resting429(res);
+  if (await resting(door)) return rests(res);
   const chat = await prepare(door, sessionId, summary, turns, pending.locale);
   if (!chat.ok) return repeated(res);
   const { source, run } = chat;
@@ -469,7 +467,7 @@ async function handleCompact(
   const originKey = turnKey(origin.door);
   if (key === null || originKey === null)
     return serviceUnavailable(res, 'Ask AI is not available.');
-  if (await resting(door)) return resting429(res);
+  if (await resting(door)) return rests(res);
   const chain = checkChain(originKey, origin.sessionId, summary, turns);
   if (chain.repeated) return repeated(res);
   if (chain.dropped > 0 && chain.turns.length === 0 && chain.summary === undefined) {
@@ -508,7 +506,7 @@ async function handleCompact(
     signal: AbortSignal.timeout(SUMMARY_DEADLINE_MS),
   });
   if (!result.ok) {
-    if (result.reason === 'resting') return resting429(res);
+    if (result.reason === 'resting') return rests(res);
     return sendError(res, 502, ErrorCode.SERVER_ERROR, 'Ask AI could not condense the chat.');
   }
   if (body.data.analytics) {
@@ -534,7 +532,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET' && req.method !== 'POST') return methodNotAllowed(res, 'GET, POST');
   try {
-    if (req.method === 'GET') return await handleStatus(req, res);
+    if (req.method === 'GET') {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(200).json(await askStatus(doorOf(req.query.door), req));
+    }
     // A caller that staff mode turns away gets the same answer as a door that is off.
     const door = doorOf((req.body as { door?: unknown } | undefined)?.door);
     const access = await doorAccess(door, req);

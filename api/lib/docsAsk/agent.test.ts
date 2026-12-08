@@ -495,7 +495,11 @@ describe('runAgent', () => {
     expect(held.reserve).toHaveBeenCalledTimes(2);
     expect(held.charge).toHaveBeenCalledTimes(1);
     expect(held.release).toHaveBeenCalledTimes(1);
-    expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
+    expect(events.at(-1)).toEqual({
+      type: 'notice',
+      code: 'resting',
+      backAt: expect.stringMatching(/T00:00:00\.000Z$/) as unknown,
+    });
   });
 
   it('stops between rounds once the day reaches the cap', async () => {
@@ -510,7 +514,11 @@ describe('runAgent', () => {
       )
     );
     expect(calls).toHaveLength(1);
-    expect(events.at(-1)).toEqual({ type: 'notice', code: 'resting' });
+    expect(events.at(-1)).toEqual({
+      type: 'notice',
+      code: 'resting',
+      backAt: expect.stringMatching(/T00:00:00\.000Z$/) as unknown,
+    });
   });
 
   // What a first round of `options` can cost: its input and every output token it may write.

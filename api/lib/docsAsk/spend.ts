@@ -111,6 +111,12 @@ export function spendDay(now: Date = new Date()): string {
   return now.toISOString().slice(0, 10);
 }
 
+/** The next UTC midnight: a door's spend and each person's count start again then. */
+export function backAt(now: Date = new Date()): string {
+  const next = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  return new Date(next).toISOString();
+}
+
 export async function readSpend(
   redis: Redis,
   day: string = spendDay(),

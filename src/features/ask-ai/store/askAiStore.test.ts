@@ -54,6 +54,33 @@ describe('Ask AI availability', () => {
     expect(state()).toMatchObject({ open: true, way: 'shortcut' });
   });
 
+  it('keeps why the door takes no question and until when, from the status', async () => {
+    const backAt = '2026-12-09T00:00:00.000Z';
+    fetchMock.mockResolvedValue(Response.json({ enabled: true, resting: true, backAt }));
+    await checkAskAiAvailability();
+    expect(useAskAiStore.getState()).toMatchObject({
+      door: true,
+      resting: true,
+      rest: { own: false, limit: null, backAt: Date.parse(backAt) },
+    });
+
+    resetAskAiAvailability();
+    fetchMock.mockResolvedValue(
+      Response.json({ enabled: true, resting: false, limited: true, limit: 15, backAt })
+    );
+    await checkAskAiAvailability();
+    expect(useAskAiStore.getState()).toMatchObject({
+      resting: true,
+      rest: { own: true, limit: 15, backAt: Date.parse(backAt) },
+    });
+
+    resetAskAiAvailability();
+    expect(useAskAiStore.getState()).toMatchObject({ resting: false, rest: null });
+    serverDoor(true);
+    await checkAskAiAvailability();
+    expect(useAskAiStore.getState()).toMatchObject({ resting: false, rest: null });
+  });
+
   it('stays off with the Labs flag on while the door is closed', async () => {
     useLabsStore.getState().enableFeature('ask_ai');
     serverDoor(false);

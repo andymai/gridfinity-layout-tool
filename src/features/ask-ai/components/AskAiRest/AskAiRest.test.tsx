@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen } from '@testing-library/react';
+import { AskAiRest } from './AskAiRest';
+
+const BACK = Date.parse('2026-12-09T00:00:00Z');
+// The clock time of the test machine's zone: a UTC midnight is at a whole or part hour there.
+const TIME = String.raw`\d{1,2}:\d{2}\s[AP]M`;
+
+describe('AskAiRest', () => {
+  it('says that Ask AI rests for all makers, and when it is back', () => {
+    render(<AskAiRest rest={{ own: false, limit: null, backAt: BACK }} />);
+    const block = screen.getByRole('status');
+    expect(block).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(block).toHaveTextContent(new RegExp(`It is back at ${TIME}\\.`));
+    expect(block).not.toHaveTextContent('Each maker');
+    expect(block).not.toHaveTextContent('You can ask again');
+  });
+
+  it('says that this maker used the day, how many questions a day holds, and when the next starts', () => {
+    render(<AskAiRest rest={{ own: true, limit: 15, backAt: BACK }} />);
+    const block = screen.getByRole('status');
+    expect(block).toHaveTextContent('You reached your limit of questions for today.');
+    expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
+    expect(block).toHaveTextContent(new RegExp(`You can ask again at ${TIME}\\.`));
+    expect(block).not.toHaveTextContent('Ask AI reached its limit');
+  });
+
+  it('leaves out a count and a time that the server did not give', () => {
+    const { rerender } = render(<AskAiRest rest={{ own: true, limit: null, backAt: null }} />);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'You reached your limit of questions for today.'
+    );
+    expect(screen.getByRole('status')).not.toHaveTextContent(/Each maker|ask again|back at/);
+    rerender(<AskAiRest rest={{ own: true, limit: 1, backAt: null }} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Each maker can ask 1 question a day.');
+    rerender(<AskAiRest rest={null} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(screen.getByRole('status')).not.toHaveTextContent(/back at/);
+  });
+
+  it('takes the keyboard focus that the question field left, and no focus that is in use', () => {
+    const first = render(<AskAiRest rest={null} />);
+    expect(screen.getByRole('status')).toHaveFocus();
+    first.unmount();
+    render(
+      <>
+        <button type="button">Bin label</button>
+        <AskAiRest rest={null} />
+      </>
+    );
+    expect(screen.getByRole('status')).toHaveFocus();
+    screen.getByRole('button', { name: 'Bin label' }).focus();
+    render(<AskAiRest rest={null} />);
+    expect(screen.getByRole('button', { name: 'Bin label' })).toHaveFocus();
+  });
+
+  it('links to the docs, and says who pays with a link to Ko-fi', () => {
+    render(<AskAiRest rest={null} />);
+    const docs = screen.getByRole('link', { name: 'Search the docs' });
+    expect(docs).toHaveAttribute('href', '/docs');
+    expect(docs).toHaveAttribute('target', '_blank');
+    expect(screen.getByRole('status')).toHaveTextContent('Supporters pay for Ask AI.');
+    const kofi = screen.getByRole('link', { name: 'Support on Ko-fi' });
+    expect(kofi).toHaveAttribute('href', expect.stringContaining('ko-fi.com'));
+    expect(kofi).toHaveAttribute('target', '_blank');
+    expect(kofi).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+});

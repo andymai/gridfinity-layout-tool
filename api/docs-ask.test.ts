@@ -99,10 +99,11 @@ describe('docs-ask', () => {
   it('reports resting once the day reaches the cap', async () => {
     vi.stubEnv('DOCS_ASSISTANT_DAILY_CAP_USD', '5');
     mocks.getRedis.mockReturnValue({ get: vi.fn().mockResolvedValue('5.01') });
-    expect((await handle('GET'))._body).toEqual({ enabled: true, resting: true });
+    const back = expect.stringMatching(/^\d{4}-\d\d-\d\dT00:00:00\.000Z$/) as unknown;
+    expect((await handle('GET'))._body).toEqual({ enabled: true, resting: true, backAt: back });
     const res = await handle('POST', question);
     expect(res._status).toBe(429);
-    expect(res._body).toMatchObject({ code: 'RESTING' });
+    expect(res._body).toMatchObject({ code: 'RESTING', backAt: back });
   });
 
   it('refuses another site', async () => {
@@ -233,6 +234,7 @@ describe('docs-ask', () => {
     expect((await handle('GET', undefined, {}, { door: 'app' }))._body).toEqual({
       enabled: true,
       resting: true,
+      backAt: expect.stringMatching(/T00:00:00\.000Z$/) as unknown,
     });
     expect((await handle('GET'))._body).toEqual({ enabled: true, resting: false });
     // A thumb from the app passes the app switch, with the docs switch off.
@@ -339,7 +341,11 @@ describe('docs-ask', () => {
       mocks.getRedis.mockReturnValue({ get });
       expect(
         (await handle('GET', undefined, cookie('staff-token'), { door: 'app' }))._body
-      ).toEqual({ enabled: true, resting: true });
+      ).toEqual({
+        enabled: true,
+        resting: true,
+        backAt: expect.stringMatching(/T00:00:00\.000Z$/) as unknown,
+      });
     });
   });
 });
