@@ -189,7 +189,9 @@ When an answer fails, the server still writes an error log, as [Server error log
 
 You can connect Claude or another AI assistant to the Layout Tool's MCP server, as [Use the Layout Tool from an AI assistant](../reference/ai-assistants) explains. Then your chat goes to the company that runs the assistant, under its own terms. The Layout Tool never sees your chat.
 
-When the assistant uses a tool, it sends the tool's input to the Layout Tool's server. The input is what the assistant chose to send for the tool: drawer sizes, bin sizes, labels, a print bed size, the name and settings of a bin design, the link of a design to change, the words of a docs search or the link of a docs page. The server answers and keeps no input. The tools can't read or change your saved layouts.
+When the assistant uses a tool, it sends the tool's input to the Layout Tool's server. The input is what the assistant chose to send for the tool: drawer sizes, bin sizes, labels, a print bed size, the name and settings of a bin design, the link of a design to change, the words of a docs search or the link of a docs page. The server answers and keeps no input. The tools at the public address can't read or change your saved layouts.
+
+You can also [connect an assistant to your account](../reference/ai-assistants#connect-your-account). Its tools then read and write the layouts and bin designs that sync to your account, with the access that you allowed. The server keeps a record of the assistant and its access, and deletes it when you end the access. It keeps each proposal from the assistant, and a copy of each item before the assistant changes or deletes it, for 30 days.
 
 For each tool call, the server sends one event to PostHog: the tool name, the result, the time it took and the name of the assistant's software. The event holds no input. The server has no <Ui k="settings.helpImprove" /> switch to read, so these events don't depend on it.
 
