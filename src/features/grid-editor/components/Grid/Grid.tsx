@@ -15,6 +15,7 @@ import {
   useGridRowColumnSelection,
   useAlignBins,
   useGridCoords,
+  useToolbarFit,
 } from '@/features/grid-editor/hooks';
 import { useResponsive } from '@/shared/hooks';
 import { getBaseCellSize, getCellSizeY, HALF_BIN_SCALE } from '@/core/constants';
@@ -67,7 +68,6 @@ export function Grid({
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
-  const [toolbarWidth, setToolbarWidth] = useState(0);
 
   // Interaction store - paint mode
   const { interaction, paintSize, setPaintSize, gapSelectArmed } = useInteractionStore(
@@ -155,20 +155,8 @@ export function Grid({
     }
   }, [showIsometricPreview, hasEverShownPreview]);
 
-  // Track actual toolbar width to determine when to show overflow menu
-  useEffect(() => {
-    const toolbar = toolbarRef.current;
-    if (!toolbar) return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[0];
-      setToolbarWidth(entry.contentRect.width);
-    });
-    observer.observe(toolbar);
-    return () => observer.disconnect();
-  }, []);
-
-  // Derive narrow state from actual toolbar width (threshold where content starts to clip)
-  const isNarrowToolbar = !isMobile && toolbarWidth > 0 && toolbarWidth < 580;
+  // The phone has no toolbar, so its part of the key starts the measure when the toolbar mounts.
+  const isNarrowToolbar = useToolbarFit(toolbarRef, `${layers.length > 1}:${isMobile}`);
 
   // Single interaction hook instance for the entire grid
   const { startDraw, startDrag, startResize } = useInteraction(gridRef);

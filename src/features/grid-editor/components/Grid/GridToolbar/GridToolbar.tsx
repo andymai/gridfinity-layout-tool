@@ -7,6 +7,7 @@ import {
   Checkbox,
   IconButton,
   Kbd,
+  cn,
   ChevronDownIcon,
   MinusIcon,
   PlusIcon,
@@ -24,6 +25,9 @@ import type { GridZoomState } from '@/features/grid-editor/hooks/useGridZoom';
  * Desktop toolbar with zoom controls, layer indicator, mode indicators, and overflow menu.
  * Extracted from Grid/index.tsx as part of component decomposition.
  */
+
+// `useToolbarFit` reads the natural width of each group, so the wide layout must not shrink or wrap.
+const WIDE_GROUP = 'shrink-0 whitespace-nowrap';
 
 export interface GridToolbarProps {
   /** Fit to screen callback from useGridZoom */
@@ -127,11 +131,12 @@ export const GridToolbar = memo(function GridToolbar({
   return (
     <div
       data-grid-toolbar
+      data-narrow={isNarrowToolbar || undefined}
       ref={toolbarRef}
       className="flex items-center justify-between px-4 h-[47px] bg-surface-secondary border-b border-stroke-subtle"
     >
       {/* Left: Layer indicator + Paint mode */}
-      <div className="flex items-center gap-3">
+      <div className={cn('flex items-center gap-3', !isNarrowToolbar && WIDE_GROUP)}>
         {layers.length > 1 && activeLayer && !(findBinsInOverflow && gapSelectArmed) && (
           <Button
             variant="secondary"
@@ -242,7 +247,7 @@ export const GridToolbar = memo(function GridToolbar({
       </div>
 
       {/* Right: View controls */}
-      <div className="flex items-center gap-4">
+      <div className={cn('flex items-center gap-4', !isNarrowToolbar && WIDE_GROUP)}>
         {/* View toggles - only show inline when not narrow */}
         {!isNarrowToolbar && layers.length > 1 && (
           <div

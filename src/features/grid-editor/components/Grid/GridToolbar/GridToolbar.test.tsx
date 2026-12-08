@@ -336,6 +336,27 @@ describe('GridToolbar', () => {
     });
   });
 
+  describe('the two layouts', () => {
+    it('keeps each group at its natural width in the wide layout, which the fit measure reads', () => {
+      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={false} />);
+      const toolbar = container.querySelector('[data-grid-toolbar]');
+      expect(toolbar).not.toHaveAttribute('data-narrow');
+      expect(toolbar?.children).toHaveLength(2);
+      for (const group of Array.from(toolbar?.children ?? [])) {
+        expect(group).toHaveClass('shrink-0', 'whitespace-nowrap');
+      }
+    });
+
+    it('marks the narrow layout, and lets its groups shrink', () => {
+      const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
+      const toolbar = container.querySelector('[data-grid-toolbar]');
+      expect(toolbar).toHaveAttribute('data-narrow');
+      for (const group of Array.from(toolbar?.children ?? [])) {
+        expect(group).not.toHaveClass('shrink-0');
+      }
+    });
+  });
+
   describe('overflow menu', () => {
     it('shows overflow button when toolbar is narrow', () => {
       const { container } = render(<GridToolbar {...defaultProps} isNarrowToolbar={true} />);
