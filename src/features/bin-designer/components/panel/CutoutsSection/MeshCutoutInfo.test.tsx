@@ -69,7 +69,7 @@ describe('MeshCutoutInfo', () => {
     expect(screen.getByText(/more than one part/)).toBeInTheDocument();
   });
 
-  it('turns the button off while the cutout is locked', () => {
+  it('turns the button off with the rest of the panel', () => {
     useDesignerStore.setState((s) => ({
       params: { ...s.params, meshAssets: { 'asset-1': asset } },
     }));
