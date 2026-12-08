@@ -16,22 +16,20 @@ beforeEach(() => {
 
 describe('useToolPanelFit', () => {
   it('keeps the panel as it is with no dock', () => {
-    const { result } = renderHook(() => useToolPanelFit(480));
-    expect(result.current).toEqual({ maxWidth: 480, yielded: undefined });
+    const { result } = renderHook(() => useToolPanelFit());
+    expect(result.current).toEqual({ widthCap: undefined, yielded: undefined });
   });
 
-  it('narrows the panel to the room that a dock leaves, and never widens it', () => {
-    const { result } = renderHook(() => useToolPanelFit(480));
+  it('caps the panel at the room that a dock leaves', () => {
+    const { result } = renderHook(() => useToolPanelFit());
     act(() => view().setLeftPanelRoom(388));
-    expect(result.current.maxWidth).toBe(388);
-    act(() => view().setLeftPanelRoom(520));
-    expect(result.current.maxWidth).toBe(480);
+    expect(result.current.widthCap).toBe(388);
     act(() => view().setLeftPanelRoom(null));
-    expect(result.current.maxWidth).toBe(480);
+    expect(result.current.widthCap).toBeUndefined();
   });
 
   it('gives the panel a toggle while a dock needs its room', () => {
-    const { result } = renderHook(() => useToolPanelFit(480));
+    const { result } = renderHook(() => useToolPanelFit());
     act(() => view().setLeftPanelYielded(true));
     expect(result.current.yielded).toMatchObject({ shown: false });
     act(() => result.current.yielded?.onToggle());
@@ -40,7 +38,7 @@ describe('useToolPanelFit', () => {
   });
 
   it('shows a panel behind its rail when Help points at a control, and leaves a shown panel alone', () => {
-    renderHook(() => useToolPanelFit(480));
+    renderHook(() => useToolPanelFit());
     helpJump();
     expect(view()).toMatchObject({ leftPanelPeek: false, leftPanelCollapsed: false });
     act(() => view().setLeftPanelYielded(true));
@@ -51,7 +49,7 @@ describe('useToolPanelFit', () => {
   });
 
   it('stops its Help listener when the panel leaves', () => {
-    const { unmount } = renderHook(() => useToolPanelFit(480));
+    const { unmount } = renderHook(() => useToolPanelFit());
     act(() => view().setLeftPanelYielded(true));
     unmount();
     helpJump();

@@ -81,13 +81,14 @@ function SinglePagePanel({
   readonly panel: React.ReactNode;
 }) {
   const t = useTranslation();
-  const fit = useToolPanelFit(480);
+  const fit = useToolPanelFit();
   if (frame === 'plain') return <>{panel}</>;
   return (
     <SidePanel.Root
       side="left"
       minWidth={280}
-      maxWidth={fit.maxWidth}
+      maxWidth={480}
+      widthCap={fit.widthCap}
       defaultWidth={320}
       persistKey="gridfinity-designer-panel"
       labels={{

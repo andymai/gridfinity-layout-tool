@@ -6,10 +6,18 @@ export const DOCK_WIDTH = { min: 360, max: 560, fallback: 392 } as const;
 const WIDTH_KEY = 'gridfinity-ask-ai-dock-width';
 // A collapsed panel's rail, and the strip that the layout editor's inspector leaves beside the dock.
 const RAIL = 48;
-// Each tool's left panel at its default width.
-const LEFT_PANEL: Record<AskAiMode, number> = { layout: 288, designer: 320, baseplate: 288 };
-// A drawer's grid needs more room than a 3D view does before the controls beside it give way.
-const MIN_WORK: Record<AskAiMode, number> = { layout: 480, designer: 400, baseplate: 400 };
+const LEFT_PANEL_DEFAULT_WIDTH: Record<AskAiMode, number> = {
+  layout: 288,
+  designer: 320,
+  baseplate: 288,
+};
+const GRID_MIN_WIDTH = 480;
+const VIEW_3D_MIN_WIDTH = 400;
+const MIN_WORK_WIDTH: Record<AskAiMode, number> = {
+  layout: GRID_MIN_WIDTH,
+  designer: VIEW_3D_MIN_WIDTH,
+  baseplate: VIEW_3D_MIN_WIDTH,
+};
 
 const clamp = (width: number): number =>
   Math.round(Math.max(DOCK_WIDTH.min, Math.min(DOCK_WIDTH.max, width)));
@@ -69,8 +77,8 @@ export interface DockLayout {
  */
 export function dockLayout(viewportWidth: number, preferred: number, mode: AskAiMode): DockLayout {
   const rightRail = mode === 'layout' ? RAIL : 0;
-  const maxWidth = clamp(viewportWidth - RAIL - rightRail - MIN_WORK[mode]);
+  const maxWidth = clamp(viewportWidth - RAIL - rightRail - MIN_WORK_WIDTH[mode]);
   const width = Math.min(clamp(preferred), maxWidth);
-  const leftRoom = viewportWidth - rightRail - width - MIN_WORK[mode];
-  return { width, maxWidth, leftRoom, yieldLeft: leftRoom < LEFT_PANEL[mode] };
+  const leftRoom = viewportWidth - rightRail - width - MIN_WORK_WIDTH[mode];
+  return { width, maxWidth, leftRoom, yieldLeft: leftRoom < LEFT_PANEL_DEFAULT_WIDTH[mode] };
 }

@@ -5,14 +5,14 @@ import type { SidePanelYield } from '@/design-system';
 import { HELP_JUMP_ANY_EVENT } from '@/shared/help/helpJumpDispatcher';
 
 export interface ToolPanelFit {
-  /** The panel's widest width: its own, or the room that a dock leaves when that is less. */
-  readonly maxWidth: number;
+  /** The room that an open dock leaves for the panel; undefined with no dock. */
+  readonly widthCap: number | undefined;
   /** Set while a dock needs the panel's room; undefined otherwise. */
   readonly yielded: SidePanelYield | undefined;
 }
 
 /** How a tool's left panel fits beside a dock, such as Ask AI's. */
-export function useToolPanelFit(maxWidth: number): ToolPanelFit {
+export function useToolPanelFit(): ToolPanelFit {
   const { yielded, shown, room, onToggle } = useViewStore(
     useShallow((state) => ({
       yielded: state.leftPanelYielded,
@@ -32,7 +32,7 @@ export function useToolPanelFit(maxWidth: number): ToolPanelFit {
   }, [behindRail, onToggle]);
 
   return {
-    maxWidth: room === null ? maxWidth : Math.min(maxWidth, room),
+    widthCap: room ?? undefined,
     yielded: yielded ? { shown, onToggle } : undefined,
   };
 }

@@ -22,10 +22,9 @@ interface Drag {
 }
 
 /**
- * The desktop dock's column, with a handle on its left edge. A drag shows its
- * width here and saves it on release, so the app renders once for each drag.
- * The frame holds its width while the panel's code loads, so the work area
- * fits once, to the final room.
+ * A drag shows its width here and saves it on release, so the app renders once
+ * for each drag. The frame holds its width while the panel's code loads, so
+ * the work area fits once, to the final room.
  */
 export function DockFrame({ open, width, maxWidth, children }: DockFrameProps) {
   const t = useTranslation();

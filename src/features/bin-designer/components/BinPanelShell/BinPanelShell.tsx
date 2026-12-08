@@ -82,7 +82,7 @@ export function BinPanelShell({
   dock,
 }: BinPanelShellProps) {
   const t = useTranslation();
-  const fit = useToolPanelFit(480);
+  const fit = useToolPanelFit();
   const activeCategory = useDesignerStore((s) => s.ui.activeCategory);
   const setActiveCategory = useDesignerStore((s) => s.setActiveCategory);
 
@@ -226,7 +226,8 @@ export function BinPanelShell({
     <SidePanel.Root
       side="left"
       minWidth={280}
-      maxWidth={fit.maxWidth}
+      maxWidth={480}
+      widthCap={fit.widthCap}
       defaultWidth={320}
       persistKey="gridfinity-designer-panel"
       labels={{

@@ -6,12 +6,13 @@ import { useToolPanelFit } from '@/shared/hooks/useToolPanelFit';
 /** The desktop column of the baseplate's settings, which shows as a rail while a dock needs its room. */
 export function BaseplatePanelFrame({ children }: { readonly children: ReactNode }) {
   const t = useTranslation();
-  const fit = useToolPanelFit(420);
+  const fit = useToolPanelFit();
   return (
     <SidePanel.Root
       side="left"
       minWidth={288}
-      maxWidth={fit.maxWidth}
+      maxWidth={420}
+      widthCap={fit.widthCap}
       defaultWidth={288}
       persistKey="gridfinity-baseplate-panel"
       labels={{

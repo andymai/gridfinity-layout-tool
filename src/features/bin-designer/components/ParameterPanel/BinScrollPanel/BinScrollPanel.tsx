@@ -75,7 +75,7 @@ export function BinScrollPanel({
   dock,
 }: BinScrollPanelProps) {
   const t = useTranslation();
-  const fit = useToolPanelFit(480);
+  const fit = useToolPanelFit();
   const modified = useDesignerStore(useShallow((s) => modifiedGroups(s.params)));
   const { showLabelTabs, isCustomShape, hasText } = useDesignerStore(
     useShallow((s) => ({
@@ -315,7 +315,8 @@ export function BinScrollPanel({
     <SidePanel.Root
       side="left"
       minWidth={280}
-      maxWidth={fit.maxWidth}
+      maxWidth={480}
+      widthCap={fit.widthCap}
       defaultWidth={320}
       persistKey="gridfinity-designer-panel"
       labels={{

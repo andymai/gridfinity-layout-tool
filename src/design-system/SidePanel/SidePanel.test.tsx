@@ -67,25 +67,40 @@ describe('SidePanel', () => {
     );
   });
 
-  it('shows no wider than its widest width, and keeps the width that the reader chose', () => {
+  it('shows no wider than a cap, from its first render, and keeps the width that the reader chose', () => {
     localStorage.setItem('test-panel-width', '400');
-    const panel = (maxWidth: number) => (
-      <SidePanel.Root labels={labels} persistKey="test-panel" maxWidth={maxWidth}>
+    const panel = (widthCap?: number) => (
+      <SidePanel.Root labels={labels} persistKey="test-panel" maxWidth={420} widthCap={widthCap}>
         <SidePanel.Body>Content</SidePanel.Body>
       </SidePanel.Root>
     );
-    const { rerender } = render(panel(420));
+    const { rerender } = render(panel(340));
     const separator = screen.getByRole('separator', { name: 'Resize panel' });
-    expect(separator).toHaveAttribute('aria-valuenow', '400');
-    rerender(panel(340));
     expect(separator).toHaveAttribute('aria-valuenow', '340');
+    expect(separator).toHaveAttribute('aria-valuemax', '340');
     expect(screen.getByRole('complementary')).toHaveStyle({ width: '340px' });
     fireEvent.pointerDown(separator, { pointerId: 1 });
     fireEvent.pointerUp(document, { pointerId: 1 });
     expect(localStorage.getItem('test-panel-width')).toBe('400');
-    rerender(panel(420));
+    rerender(panel());
     expect(separator).toHaveAttribute('aria-valuenow', '400');
+    expect(separator).toHaveAttribute('aria-valuemax', '420');
     expect(screen.getByRole('complementary')).toHaveStyle({ width: '400px' });
+  });
+
+  it('keeps its least width under a cap that is lower, and ignores a cap above its widest width', () => {
+    const panel = (widthCap: number) => (
+      <SidePanel.Root labels={labels} minWidth={220} maxWidth={420} widthCap={widthCap}>
+        <SidePanel.Body>Content</SidePanel.Body>
+      </SidePanel.Root>
+    );
+    const { rerender } = render(panel(100));
+    const separator = screen.getByRole('separator', { name: 'Resize panel' });
+    expect(separator).toHaveAttribute('aria-valuenow', '220');
+    rerender(panel(900));
+    expect(separator).toHaveAttribute('aria-valuemax', '420');
+    fireEvent.keyDown(separator, { key: 'End' });
+    expect(separator).toHaveAttribute('aria-valuenow', '420');
   });
 
   it('exposes a keyboard-operable resize handle', () => {

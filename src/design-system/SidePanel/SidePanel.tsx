@@ -72,6 +72,11 @@ export interface SidePanelRootProps {
   maxWidth?: number;
   defaultWidth?: number;
   /**
+   * The widest that the panel shows for now, such as the room beside a dock.
+   * The width that the reader chose stays, and shows again when the cap goes.
+   */
+  widthCap?: number;
+  /**
    * localStorage key prefix for width + collapsed persistence
    * (`${persistKey}-width`, `${persistKey}-collapsed`). Omit for
    * session-only state.
@@ -105,6 +110,7 @@ function SidePanelRoot({
   minWidth = 220,
   maxWidth = 420,
   defaultWidth = 288,
+  widthCap,
   persistKey,
   labels,
   railTitle,
@@ -143,9 +149,11 @@ function SidePanelRoot({
     });
   }, [persistKey, onCollapsedChange]);
 
+  const widest =
+    widthCap === undefined ? maxWidth : Math.max(minWidth, Math.min(maxWidth, widthCap));
   const clampWidth = useCallback(
-    (v: number) => Math.max(minWidth, Math.min(maxWidth, v)),
-    [minWidth, maxWidth]
+    (v: number) => Math.max(minWidth, Math.min(widest, v)),
+    [minWidth, widest]
   );
 
   const handleResizeStart = useCallback(
@@ -154,7 +162,7 @@ function SidePanelRoot({
       draggingRef.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
 
-      // A press with no move keeps the saved width, which a lower `maxWidth` can show cut.
+      // A press with no move keeps the saved width, which a cap can show cut.
       let moved = false;
       const handleMove = (moveEvent: PointerEvent) => {
         if (!draggingRef.current || !panelRef.current) return;
@@ -194,14 +202,14 @@ function SidePanelRoot({
       if (e.key === growKey) next = clampWidth(clampWidth(width) + KEYBOARD_RESIZE_STEP);
       else if (e.key === shrinkKey) next = clampWidth(clampWidth(width) - KEYBOARD_RESIZE_STEP);
       else if (e.key === 'Home') next = minWidth;
-      else if (e.key === 'End') next = maxWidth;
+      else if (e.key === 'End') next = widest;
       if (next !== null) {
         e.preventDefault();
         setWidth(next);
         persistWidth(next);
       }
     },
-    [side, width, clampWidth, minWidth, maxWidth, persistWidth]
+    [side, width, clampWidth, minWidth, widest, persistWidth]
   );
 
   const borderSide = side === 'right' ? 'border-l' : 'border-r';
@@ -252,7 +260,7 @@ function SidePanelRoot({
   }
 
   const railed = yielded !== undefined && !yielded.shown;
-  // `width` stays the reader's choice while a lower `maxWidth` shows the panel narrower.
+  // `width` stays the reader's choice while a cap shows the panel narrower.
   const shownWidth = clampWidth(width);
   const HideIcon = side === 'right' ? ChevronDoubleRightIcon : ChevronDoubleLeftIcon;
   return (
@@ -287,7 +295,7 @@ function SidePanelRoot({
             aria-label={labels.resize}
             aria-valuenow={Math.round(shownWidth)}
             aria-valuemin={minWidth}
-            aria-valuemax={maxWidth}
+            aria-valuemax={widest}
           >
             <div
               className={cn(

@@ -57,6 +57,20 @@ describe('BaseplatePanelFrame', () => {
     expect(separator).toHaveAttribute('aria-valuemax', '420');
   });
 
+  it('shows at the room of a dock that is open when the frame first shows, and keeps the saved width', () => {
+    localStorage.setItem('gridfinity-baseplate-panel-width', '400');
+    useViewStore.getState().setLeftPanelRoom(320);
+    render(
+      <BaseplatePanelFrame>
+        <button type="button">Grid size</button>
+      </BaseplatePanelFrame>
+    );
+    const separator = screen.getByRole('separator', { name: 'Resize panel' });
+    expect(separator).toHaveAttribute('aria-valuenow', '320');
+    act(() => useViewStore.getState().setLeftPanelRoom(null));
+    expect(separator).toHaveAttribute('aria-valuenow', '400');
+  });
+
   it('comes back from its rail when Help points at one of its controls', () => {
     render(
       <BaseplatePanelFrame>
