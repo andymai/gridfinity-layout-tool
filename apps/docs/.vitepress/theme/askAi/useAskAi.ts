@@ -201,5 +201,6 @@ export const newChat = (): void => {
 };
 export const compact = (focus?: string): Promise<boolean> => chat.compact(focus);
 export const canCompact = (): boolean => chat.canCompact();
-export const sendFeedback = (target: Exchange, value: 1 | -1): void =>
-  chat.sendFeedback(target, value);
+export const sendFeedback = (target: Exchange, value: 1 | -1): void => {
+  void chat.sendFeedback(target, value);
+};

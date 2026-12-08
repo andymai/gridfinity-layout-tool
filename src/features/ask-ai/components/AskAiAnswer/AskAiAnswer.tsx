@@ -3,7 +3,7 @@ import { answerReplies, answerSegments, plainAnswer, replyQuestion } from '@/age
 import type { ShowMe } from '@/agent/client/render';
 import { isLive } from '@/agent/client/session';
 import type { Exchange, RequestAnswer } from '@/agent/client/session';
-import type { PlanView } from '@/agent/contract';
+import type { FeedbackDetail, PlanView } from '@/agent/contract';
 import { Button, IconButton, cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { modeOf } from '../../utils/askAiMode';
@@ -11,6 +11,7 @@ import type { AskAiMode } from '../../utils/askAiMode';
 import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { stepSentence, stepText } from '../../utils/stepText';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
+import { AskAiFeedback } from '../AskAiFeedback';
 import { AskAiGlyph } from '../AskAiGlyph';
 import { AskAiPlanCard } from '../AskAiPlanCard';
 import { AskAiReplies } from '../AskAiReplies';
@@ -25,7 +26,10 @@ export interface AskAiAnswerProps {
   readonly onShowMe: (label: string) => void;
   readonly onAnswer: (answer: RequestAnswer) => void;
   readonly onRetry: () => void;
-  readonly onFeedback: (value: 1 | -1) => void;
+  /** A thumb, or with a detail: why the thumb went down. Resolves true when the server took it. */
+  readonly onFeedback: (value: 1 | -1, detail?: FeedbackDetail) => Promise<boolean>;
+  /** The thumbs reach the developer. Without that, a thumb would be a control that does nothing. */
+  readonly canRate?: boolean;
   readonly onOpenPlan: (plan: PlanView) => void;
   /** Tag the question with the tool it was asked in, once a chat spans tools. */
   readonly showMode?: boolean;
@@ -87,6 +91,7 @@ export function AskAiAnswer({
   onAnswer,
   onRetry,
   onFeedback,
+  canRate = true,
   onOpenPlan,
   showMode = false,
   toolMode = 'layout',
@@ -97,6 +102,7 @@ export function AskAiAnswer({
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [asksWhy, setAsksWhy] = useState(false);
   const live = isLive(exchange);
   const mode = modeOf(exchange.page);
   // A request that failed without a connection says so, and what to do.
@@ -383,7 +389,7 @@ export function AskAiAnswer({
               />
             </IconButton>
           )}
-          {exchange.traceId && exchange.status === 'done' && (
+          {canRate && exchange.traceId && exchange.status === 'done' && (
             <>
               <IconButton
                 size="sm"
@@ -392,7 +398,10 @@ export function AskAiAnswer({
                 title={t('askAi.good')}
                 className={action}
                 pressed={exchange.feedback === 1}
-                onClick={() => onFeedback(1)}
+                onClick={() => {
+                  void onFeedback(1);
+                  setAsksWhy(false);
+                }}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -412,7 +421,10 @@ export function AskAiAnswer({
                 title={t('askAi.bad')}
                 className={action}
                 pressed={exchange.feedback === -1}
-                onClick={() => onFeedback(-1)}
+                onClick={() => {
+                  void onFeedback(-1);
+                  setAsksWhy(true);
+                }}
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -428,6 +440,13 @@ export function AskAiAnswer({
             </>
           )}
         </div>
+      )}
+      {asksWhy && canRate && exchange.feedback === -1 && (
+        <AskAiFeedback
+          touch={touch}
+          onSend={(detail) => onFeedback(-1, detail)}
+          onClose={() => setAsksWhy(false)}
+        />
       )}
     </article>
   );

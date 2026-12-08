@@ -50,7 +50,7 @@ graph TB
 | `/api/docs-ask`                 | GET            | none       | Ask AI status: `{ enabled, resting }`                            |
 | `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'ask' }` streams an answer as server-sent events          |
 | `/api/docs-ask`                 | POST           | 20/hour    | `{ op: 'compact' }` condenses a chat into a signed summary       |
-| `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb on an answer's trace          |
+| `/api/docs-ask`                 | POST           | 60/hour    | `{ op: 'feedback' }` sends a thumb, or its reason and note       |
 | `/api/docs-ask`                 | POST           | none       | `{ op: 'resume' }` goes on with a turn after a browser tool      |
 | `/api/mcp`                      | POST           | 600/hour   | Public MCP server: compute tools for outside agents              |
 | `/api/mcp/account`              | POST           | 300/hour   | The MCP server for a call with an account token                  |

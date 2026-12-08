@@ -55,6 +55,8 @@ export {
   PROPOSE_DESIGN_CHANGES,
   READER_LIMITS,
   READER_TOOL_NAMES,
+  FEEDBACK_NOTE_MAX,
+  FEEDBACK_REASONS,
   askCommand,
   checkLayoutData,
   planDrawersData,
@@ -180,6 +182,7 @@ export type {
   ReadMyDesignData,
   ReadMyLayoutData,
   ReaderToolName,
+  FeedbackDetail,
   ToolContext,
   ToolOutput,
 } from './_generated/server.js';

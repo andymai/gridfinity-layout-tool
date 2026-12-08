@@ -26,13 +26,16 @@ import {
   type Conversation,
 } from './history';
 import type { AskCommand } from '@/agent/contract/commands';
+import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
   dropRequest,
   errorNotice,
   exchange,
   answeredSteps,
+  arrived,
   failed,
+  feedbackToSend,
   photoField,
   isCall,
   restoredExchanges,
@@ -527,18 +530,21 @@ export function createSession(host: SessionHost): Session {
     changed();
   }
 
-  function sendFeedback(target: Exchange, value: 1 | -1): void {
-    if (!target.traceId || target.feedback === value) return;
-    target.feedback = value;
-    changed();
+  function sendFeedback(
+    target: Exchange,
+    value: 1 | -1,
+    detail?: FeedbackDetail
+  ): Promise<boolean> {
+    const sending = feedbackToSend(target, value, detail);
+    if (!sending) return Promise.resolve(false);
+    if (!sending.why) {
+      target.feedback = value;
+      changed();
+    }
     const { analytics } = host.settings();
-    void post({
-      op: 'feedback',
-      sessionId: chat().sessionId,
-      traceId: target.traceId,
-      value,
-      analytics,
-    }).catch(() => undefined);
+    const { sessionId } = chat();
+    const { traceId, why } = sending;
+    return arrived(post({ op: 'feedback', sessionId, traceId, value, analytics, ...why }));
   }
 
   return {

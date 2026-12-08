@@ -40,7 +40,7 @@ const props = {
   onShowMe: vi.fn(),
   onAnswer: vi.fn(),
   onRetry: vi.fn(),
-  onFeedback: vi.fn(),
+  onFeedback: vi.fn(() => Promise.resolve(true)),
   onOpenPlan: vi.fn(),
 };
 
@@ -177,6 +177,60 @@ describe('AskAiAnswer', () => {
     const body = container.querySelector('table')?.parentElement;
     expect(body?.className).toContain('[&_th]:[overflow-wrap:anywhere]');
     expect(body?.className).toContain('[&_td]:[overflow-wrap:anywhere]');
+  });
+
+  it('asks why after a thumbs down, sends the reason on the same answer, and stops after a thumbs up', async () => {
+    const onFeedback = vi.fn(() => Promise.resolve(true));
+    const rated = (feedback: 1 | -1 | null) => (
+      <AskAiAnswer
+        {...props}
+        onFeedback={onFeedback}
+        exchange={exchange({ status: 'done', traceId: 't1', feedback })}
+      />
+    );
+    const { rerender } = render(rated(null));
+    expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bad answer' }));
+    expect(onFeedback).toHaveBeenLastCalledWith(-1);
+    rerender(rated(-1));
+    expect(screen.getByRole('heading', { name: 'What was wrong?' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Too long' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    expect(onFeedback).toHaveBeenLastCalledWith(-1, { reason: 'too_long' });
+    expect(await screen.findByRole('status')).toHaveTextContent('Thanks.');
+    fireEvent.click(screen.getByRole('button', { name: 'Good answer' }));
+    expect(onFeedback).toHaveBeenLastCalledWith(1);
+    rerender(rated(1));
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Bad answer' }));
+    rerender(rated(-1));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+  });
+
+  it('asks nothing about an answer that has no thumbs down, such as one asked again', () => {
+    const rated = (feedback: 1 | -1 | null) => (
+      <AskAiAnswer {...props} exchange={exchange({ status: 'done', traceId: 't1', feedback })} />
+    );
+    const { rerender } = render(rated(null));
+    fireEvent.click(screen.getByRole('button', { name: 'Bad answer' }));
+    rerender(rated(-1));
+    expect(screen.getByRole('heading', { name: 'What was wrong?' })).toBeInTheDocument();
+    rerender(rated(null));
+    expect(screen.queryByRole('heading', { name: 'What was wrong?' })).toBeNull();
+  });
+
+  it('shows no thumbs when a thumb would reach nobody', () => {
+    render(
+      <AskAiAnswer
+        {...props}
+        canRate={false}
+        exchange={exchange({ status: 'done', traceId: 't1' })}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Good answer' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bad answer' })).toBeNull();
   });
 
   it('offers no Retry once applied changes can get no answer', () => {

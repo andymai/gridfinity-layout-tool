@@ -154,3 +154,5 @@ export { baseplateSetupData, baseplateSetupInput } from './baseplateSetup';
 export type { BaseplateSetupData, BaseplateSetupInput } from './baseplateSetup';
 export { designBinData, designBinInput } from './designBin';
 export type { DesignBinData, DesignBinInput } from './designBin';
+export { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, feedbackDetail } from './feedback';
+export type { FeedbackDetail, FeedbackReason } from './feedback';

@@ -1,5 +1,6 @@
 import { askCommand } from '@/agent/contract/commands';
 import type { AskCommand } from '@/agent/contract/commands';
+import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
 import { answerText, appliedChanges, changeCalls, sharedData } from './history';
 import type { Conversation, StoredTurn } from './history';
 import type {
@@ -117,6 +118,29 @@ export function exchange(
     feedback: null,
     stored: false,
   };
+}
+
+/**
+ * What a feedback call sends: a new vote, or the reason and the note of the
+ * thumbs down that the answer holds. A reason alone is never a vote. Null: nothing.
+ */
+/** Whether the server took a request. */
+export const arrived = (request: Promise<Response>): Promise<boolean> =>
+  request.then(
+    (response) => response.ok,
+    () => false
+  );
+
+export function feedbackToSend(
+  target: Exchange,
+  value: 1 | -1,
+  detail?: FeedbackDetail
+): { readonly traceId: string; readonly why?: FeedbackDetail } | null {
+  const { traceId } = target;
+  if (!traceId) return null;
+  if (!detail) return target.feedback === value ? null : { traceId };
+  const why = feedbackDetail(detail);
+  return why && value === -1 && target.feedback === -1 ? { traceId, why } : null;
 }
 
 export function settleSteps(current: Exchange): void {

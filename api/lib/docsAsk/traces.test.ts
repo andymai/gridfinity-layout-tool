@@ -76,6 +76,37 @@ describe('Ask AI traces', () => {
     });
   });
 
+  it('puts the reason and the note of a thumbs down on the trace, and never as a second vote', () => {
+    sendAskFeedback('chat-1', 'trace-1', -1, { reason: 'too_long', note: 'Too many steps.' });
+    expect(bodies.map((body) => body.event)).toEqual(['$ai_metric', '$ai_feedback']);
+    expect(bodies[0]?.properties).toMatchObject({
+      distinct_id: 'chat-1',
+      $process_person_profile: false,
+      $ai_trace_id: 'trace-1',
+      $ai_session_id: 'chat-1',
+      $ai_metric_name: 'thumbs_reason',
+      $ai_metric_value: 'too_long',
+    });
+    expect(bodies[1]?.properties).toMatchObject({
+      distinct_id: 'chat-1',
+      $process_person_profile: false,
+      $ai_trace_id: 'trace-1',
+      $ai_session_id: 'chat-1',
+      $ai_feedback_text: 'Too many steps.',
+    });
+    bodies.length = 0;
+    sendAskFeedback('chat-1', 'trace-1', -1, { reason: 'wrong' });
+    sendAskFeedback('chat-1', 'trace-1', -1, { note: 'The bin is 3 wide.' });
+    expect(bodies.map((body) => body.properties.$ai_metric_name ?? body.event)).toEqual([
+      'thumbs_reason',
+      '$ai_feedback',
+    ]);
+    bodies.length = 0;
+    // A note of spaces alone reaches here as an empty note: that post is the thumb itself.
+    sendAskFeedback('chat-1', 'trace-1', -1, { note: '' });
+    expect(bodies.map((body) => body.properties.$ai_metric_name)).toEqual(['thumbs']);
+  });
+
   it('sends what each tool call of a round asked, beside its text', () => {
     const input = { summary: 'Add a pen bin', changes: [{ op: 'add', width: 1, depth: 3 }] };
     const round = trace.generations[0];

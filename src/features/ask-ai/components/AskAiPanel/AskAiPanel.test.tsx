@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
+import { DEFAULT_SETTINGS, useSettingsStore } from '@/core/store/settings';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
@@ -391,6 +392,52 @@ describe('AskAiPanel', () => {
       question: '/check',
       command: { name: 'check', mode: 'layout', findings: [finding] },
     });
+  });
+
+  it('sends why an answer was bad on its trace, and shows no thumbs with Help improve off', async () => {
+    const traceId = '00000000-0000-4000-8000-000000000002';
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId }],
+        ['message', { content: [{ type: 'text', text: 'Use a 2x3 bin.' }] }],
+        [
+          'done',
+          { turn: { question: 'Q?', page: 'app/layout', locale: 'en', signature: 'a'.repeat(64) } },
+        ],
+      ])
+    );
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    await act(() => chatSession().ask('Q?', 'app/layout'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bad answer' }));
+    expect(bodyOf(1)).toMatchObject({ op: 'feedback', traceId, value: -1, analytics: true });
+    expect(bodyOf(1)).not.toHaveProperty('reason');
+    fireEvent.click(screen.getByRole('button', { name: 'Wrong' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Add a note (optional)' }), {
+      target: { value: 'My drawer is 3 wide.' },
+    });
+    // The first send meets the hourly limit: the card says so and keeps the note.
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Your feedback did not arrive.');
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+    expect(await screen.findByText(/^Thanks\./)).toBeInTheDocument();
+    for (const call of [2, 3]) {
+      expect(bodyOf(call)).toMatchObject({
+        op: 'feedback',
+        traceId,
+        value: -1,
+        reason: 'wrong',
+        note: 'My drawer is 3 wide.',
+      });
+    }
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    act(() =>
+      useSettingsStore.setState({ settings: { ...DEFAULT_SETTINGS, analyticsEnabled: false } })
+    );
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Bad answer' })).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('runs the tool checks for /check and sends their findings with the question', async () => {

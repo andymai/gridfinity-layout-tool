@@ -172,8 +172,51 @@ describe('docs-ask', () => {
     expect(mocks.sendAskFeedback).toHaveBeenCalledWith(
       'abc12345-tab',
       '3f2b8c1e-5d4a-4c3b-9a2e-1f0e9d8c7b6a',
-      -1
+      -1,
+      {}
     );
+  });
+
+  it('takes a reason and a note with a thumbs down only, and trims the note', async () => {
+    const thumb = {
+      op: 'feedback',
+      sessionId: 'abc12345-tab',
+      traceId: '3f2b8c1e-5d4a-4c3b-9a2e-1f0e9d8c7b6a',
+      value: -1,
+      analytics: true,
+    };
+    const detail = { ...thumb, reason: 'not_asked', note: '  It added one bin, not two.  ' };
+    expect((await handle('POST', { ...detail, analytics: false }))._status).toBe(204);
+    expect(mocks.sendAskFeedback).not.toHaveBeenCalled();
+    expect((await handle('POST', detail))._status).toBe(204);
+    expect(mocks.sendAskFeedback).toHaveBeenLastCalledWith(
+      'abc12345-tab',
+      '3f2b8c1e-5d4a-4c3b-9a2e-1f0e9d8c7b6a',
+      -1,
+      { reason: 'not_asked', note: 'It added one bin, not two.' }
+    );
+    // A note is cleaned as each other text is: no control bytes reach the trace.
+    const dirty = { ...thumb, note: 'One\u0000 bin,\u0007 not two.' };
+    expect((await handle('POST', dirty))._status).toBe(204);
+    expect(mocks.sendAskFeedback).toHaveBeenLastCalledWith(thumb.sessionId, thumb.traceId, -1, {
+      note: 'One bin, not two.',
+    });
+    expect((await handle('POST', { ...thumb, note: '   ' }))._status).toBe(204);
+    expect(mocks.sendAskFeedback).toHaveBeenLastCalledWith(
+      'abc12345-tab',
+      '3f2b8c1e-5d4a-4c3b-9a2e-1f0e9d8c7b6a',
+      -1,
+      { note: '' }
+    );
+    for (const bad of [
+      { ...detail, value: 1 },
+      { ...detail, reason: 'rude' },
+      { ...detail, note: 'x'.repeat(281) },
+      { ...detail, note: 7 },
+    ]) {
+      expect((await handle('POST', bad))._status).toBe(400);
+    }
+    expect(mocks.sendAskFeedback).toHaveBeenCalledTimes(3);
   });
 
   it('gives the app door its own switch, cap and limit', async () => {

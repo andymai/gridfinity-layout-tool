@@ -1,4 +1,4 @@
-import type { AskCommand, PlanView } from '@/agent/contract';
+import type { AskCommand, FeedbackDetail, PlanView } from '@/agent/contract';
 
 export type StepKind = 'read' | 'search' | 'check' | 'plan' | 'yours' | 'change';
 
@@ -178,6 +178,8 @@ export interface Session {
   compact(focus?: string): Promise<boolean>;
   /** The chat has questions and answers that compaction would condense. */
   canCompact(): boolean;
-  sendFeedback(target: Exchange, value: 1 | -1): void;
+  /** With a detail: why the thumb went down, which goes only after that thumb. */
+  /** Resolves true when the server took the thumb, or its reason and note. */
+  sendFeedback(target: Exchange, value: 1 | -1, detail?: FeedbackDetail): Promise<boolean>;
   busy(): boolean;
 }

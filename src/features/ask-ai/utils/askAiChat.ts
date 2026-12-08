@@ -6,6 +6,7 @@ import type {
   Session,
   SessionState,
 } from '@/agent/client/session';
+import type { FeedbackDetail } from '@/agent/contract';
 
 import { generateUUID } from '@/shared/utils/uuid';
 
@@ -134,4 +135,10 @@ export function chatSession(): Session {
 /** The session's own exchange for a snapshot's copy, which the session's actions take. */
 export function liveExchange(id: number): Exchange | undefined {
   return [...state.exchanges, ...state.earlier].find((exchange) => exchange.id === id);
+}
+
+/** Resolves true when the server took the thumb, or the reason and note of a thumbs down. */
+export function rateExchange(id: number, value: 1 | -1, detail?: FeedbackDetail): Promise<boolean> {
+  const live = liveExchange(id);
+  return live ? chatSession().sendFeedback(live, value, detail) : Promise.resolve(false);
 }
