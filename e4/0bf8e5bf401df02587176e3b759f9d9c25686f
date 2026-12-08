@@ -1,0 +1,29 @@
+src/agent/contract/checks.ts
+  s_92ac8ecdf864f5::t_33758eddf88aca 34-35,135-138,148,163-164
+apps/docs/introduction/your-data.md
+  s_92ac8ecdf864f5::t_624c33ad36d716 170
+src/shell/AskAi/adapters/pocketFindings.test.ts
+  s_92ac8ecdf864f5::t_18e0314c6a1ea3 62-93
+src/features/bin-designer/utils/pocketFindings.ts
+  s_92ac8ecdf864f5::t_33758eddf88aca 4,34-36,41-42,48-56
+api/lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_624c33ad36d716 249-278
+api/lib/mcp/__snapshots__/server.test.ts.snap
+  s_92ac8ecdf864f5::t_639d7917b11c3a 1201-1202,2348-2349,3188-3189
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e40bf8e5bf401df02587176e3b759f9d9c25686f",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
