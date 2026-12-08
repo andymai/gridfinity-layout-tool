@@ -131,7 +131,7 @@ A proposal changes nothing until you apply it. Open Settings > <Ui k="settings.t
 
 ### Restore a copy
 
-Before an assistant changes or deletes a layout or a bin design, the server keeps a copy for 30 days. Under <Ui k="connect.changes.heading" />, restore a copy to put the item back as it was.
+Before an assistant changes or deletes a layout or a bin design, the server keeps a copy for up to 30 days. An account keeps 50 copies and 4 MB of copies at most. Past that, the oldest copies go first, and the copies of deleted items go last. Under <Ui k="connect.changes.heading" />, restore a copy to put the item back as it was.
 
 A restored layout loses each change after the copy, also a change that you made in the app. A restored bin design gets back its name and its tags. If its settings changed after the copy, the restore can't put it back.
 
