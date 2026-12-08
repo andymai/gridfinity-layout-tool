@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HelpModal } from './HelpModal';
 import { resetAllStores } from '@/test/testUtils';
 
@@ -70,6 +71,50 @@ describe('HelpModal', () => {
     act(() => useAskAiStore.setState({ available: true }));
     expect(screen.getAllByText('help.shortcut.askAi').length).toBeGreaterThan(0);
     act(() => useAskAiStore.setState({ available: false }));
+  });
+
+  describe('Ask AI', () => {
+    const ask = vi.fn();
+    const frame = (): Promise<void> =>
+      act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+
+    beforeEach(() => {
+      ask.mockClear();
+      useAskAiEntry.setState({ ask });
+    });
+
+    it('opens Ask AI from the bar after Help closes', async () => {
+      const onClose = vi.fn();
+      render(<HelpModal isOpen={true} onClose={onClose} />);
+      fireEvent.click(screen.getByRole('button', { name: 'askAi.title' }));
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(ask).not.toHaveBeenCalled();
+      await frame();
+      expect(ask).toHaveBeenCalledWith({ way: 'help', text: undefined });
+    });
+
+    it('gives Ask AI the search text when the search finds nothing', async () => {
+      const onClose = vi.fn();
+      render(<HelpModal isOpen={true} onClose={onClose} />);
+      fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
+        target: { value: '  zzqq no such thing ' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'help.askAiWithQuery' }));
+      await frame();
+      expect(onClose).toHaveBeenCalledOnce();
+      expect(ask).toHaveBeenCalledWith({ way: 'help', text: 'zzqq no such thing' });
+    });
+
+    it('shows no way in to Ask AI while Ask AI does not show', () => {
+      useAskAiEntry.setState({ ask: null });
+      render(<HelpModal isOpen={true} onClose={vi.fn()} />);
+      expect(screen.queryByRole('button', { name: 'askAi.title' })).not.toBeInTheDocument();
+      fireEvent.change(screen.getByPlaceholderText('help.searchPlaceholder'), {
+        target: { value: 'zzqq no such thing' },
+      });
+      expect(screen.getByText('help.openCommandPaletteWithQuery')).toBeInTheDocument();
+      expect(screen.queryByText('help.askAiWithQuery')).not.toBeInTheDocument();
+    });
   });
 
   it('clears a search on Escape before it closes the dialog', () => {

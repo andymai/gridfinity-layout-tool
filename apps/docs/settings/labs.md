@@ -62,6 +62,8 @@ This feature puts Ask AI beside your work in the layout editor, the bin designer
 
 When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
 
+You can also start from a search. Type a question in the command palette. When no command matches it, the palette shows an **Ask AI** row with your text, and you select that row. In Help, a search with no match shows <Ui k="help.askAiWithQuery" />. Each one puts your text in Ask AI's question field, and you send it. The <Ui k="header.moreLinks" /> menu at the top of the tool and the Help window open Ask AI too.
+
 On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
 
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.

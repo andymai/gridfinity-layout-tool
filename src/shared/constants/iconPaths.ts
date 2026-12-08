@@ -102,6 +102,12 @@ export const FOLDER_KIND_ICON: Record<FolderKind, readonly string[]> = {
   unit: ICON_PATHS.cabinet,
 };
 
+/** The Ask AI sparkle: fill paths on a 16 by 16 view box. */
+export const ASK_AI_ICON_PATHS = [
+  'M8 1.2l1.55 4.25L13.8 7 9.55 8.55 8 12.8 6.45 8.55 2.2 7l4.25-1.55z',
+  'M13 10.5l.55 1.45L15 12.5l-1.45.55L13 14.5l-.55-1.45L11 12.5l1.45-.55z',
+] as const;
+
 /**
  * Brand glyphs are filled single-path marks with their own viewBoxes, so they
  * live outside ICON_PATHS (which holds 24x24 stroke icons). Shared here as the

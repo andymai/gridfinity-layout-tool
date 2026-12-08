@@ -89,6 +89,15 @@ vi.mock('@/shared/hooks', async (importOriginal) => {
   };
 });
 
+vi.mock('@/shared/hooks/useResponsive', () => ({
+  useResponsive: () => ({
+    isTablet: mockIsTablet,
+    isMobile: false,
+    isDesktop: !mockIsTablet,
+    viewportWidth: mockViewportWidth,
+  }),
+}));
+
 vi.mock('@/shared/hooks/useCollabMode', () => ({
   useCollabMode: () => ({ isCollaborative: mockIsCollaborative, canEdit: true, shareId: null }),
 }));

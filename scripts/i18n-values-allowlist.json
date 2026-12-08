@@ -362,6 +362,7 @@
     "labels.row.copies",
     "common.labelWithUnit",
     "askAi.title",
+    "commandPalette.askAiQuery",
     "askAi.beta",
     "askAi.send",
     "askAi.change.group.size",

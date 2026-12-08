@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { useLabsStore } from '@/core/store/labs';
+import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ENDPOINT } from '../constants';
 
 // The unsent question, kept per tab like the chat, so that closing the panel keeps it.
@@ -33,6 +34,8 @@ interface AskAiState {
   /** The day's spend cap is reached: the panel says so and takes no question. */
   readonly resting: boolean;
   readonly open: boolean;
+  /** How the maker opened Ask AI last. */
+  readonly way: AskAiWay;
   readonly draft: string;
   /** Counts the writes to the draft, so a late write can tell that the reader typed since. */
   readonly draftWrites: number;
@@ -40,7 +43,7 @@ interface AskAiState {
   readonly focusTick: number;
   readonly setOpen: (open: boolean) => void;
   /** Opens Ask AI and puts the cursor in its question field. */
-  readonly focusQuestion: () => void;
+  readonly focusQuestion: (way?: AskAiWay) => void;
   readonly toggle: () => void;
   readonly setDraft: (draft: string) => void;
 }
@@ -50,14 +53,18 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   available: false,
   resting: false,
   open: false,
+  way: 'button',
   focusTick: 0,
   draft: typeof window === 'undefined' ? '' : readDraft(),
   draftWrites: 0,
   setOpen: (open) => set({ open: open && get().available }),
-  toggle: () => get().setOpen(!get().open),
-  focusQuestion: () => {
+  toggle: () => {
+    if (!get().open) set({ way: 'button' });
+    get().setOpen(!get().open);
+  },
+  focusQuestion: (way = 'shortcut') => {
     if (!get().available) return;
-    set({ open: true, focusTick: get().focusTick + 1 });
+    set({ open: true, way, focusTick: get().focusTick + 1 });
   },
   setDraft: (draft) => {
     keepDraft(draft);
@@ -106,6 +113,7 @@ export function resetAskAiAvailability(): void {
     available: false,
     resting: false,
     open: false,
+    way: 'button',
     focusTick: 0,
   });
 }

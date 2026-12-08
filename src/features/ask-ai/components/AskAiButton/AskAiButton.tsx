@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { SHORTCUTS } from '@/core/constants';
 import { Button, IconButton, Tooltip, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { ASK_AI_ICON_PATHS } from '@/shared/constants/iconPaths';
 import { checkAskAiAvailability, useAskAiStore } from '../../store/askAiStore';
 
 export interface AskAiButtonProps {
@@ -11,8 +12,9 @@ export interface AskAiButtonProps {
 
 const SPARKLE = (
   <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 flex-none" fill="currentColor" aria-hidden="true">
-    <path d="M8 1.2l1.55 4.25L13.8 7 9.55 8.55 8 12.8 6.45 8.55 2.2 7l4.25-1.55z" />
-    <path d="M13 10.5l.55 1.45L15 12.5l-1.45.55L13 14.5l-.55-1.45L11 12.5l1.45-.55z" />
+    {ASK_AI_ICON_PATHS.map((d) => (
+      <path key={d} d={d} />
+    ))}
   </svg>
 );
 

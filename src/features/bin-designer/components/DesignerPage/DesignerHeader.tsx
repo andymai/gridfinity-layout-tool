@@ -8,6 +8,7 @@
 import { Button, IconButton, Input, Menu } from '@/design-system';
 import { ToolSwitcher } from '@/shared/components/ToolSwitcher';
 import { HeaderSupportLinks } from '@/shared/components/HeaderSupportLinks';
+import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useDesignerStore } from '@/features/bin-designer/store/designer';
 import { useCommunityPublishEntry } from '@/features/bin-designer/hooks/useCommunityPublish';
@@ -54,6 +55,7 @@ export function DesignerHeader({
   AskAiButton,
 }: DesignerHeaderProps) {
   const t = useTranslation();
+  const compactLinks = useCompactHeaderLinks();
   const saveStatus = useDesignerStore((s) => s.saveStatus);
   const designName = useDesignerStore((s) => s.designName);
   const setDesignListOpen = useDesignerStore((s) => s.setDesignListOpen);
@@ -280,7 +282,7 @@ export function DesignerHeader({
             {AskAiButton && <AskAiButton />}
 
             <div className="w-px h-6 bg-stroke-subtle mx-2" />
-            <HeaderSupportLinks />
+            <HeaderSupportLinks compact={compactLinks} keepKofi />
           </div>
         </>
       ) : (

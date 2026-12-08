@@ -21,6 +21,11 @@ vi.mock('@/shared/components/LanguageSelector', () => ({
   LanguageSelector: () => <div data-testid="language-selector" />,
 }));
 
+const header = vi.hoisted(() => ({ compactLinks: false }));
+vi.mock('@/shared/hooks/useCompactHeaderLinks', () => ({
+  useCompactHeaderLinks: () => header.compactLinks,
+}));
+
 const qualifyingCutout = {
   id: 'c1',
   shape: 'rectangle',
@@ -64,6 +69,7 @@ describe('DesignerHeader', () => {
   beforeEach(() => {
     resetAllStores();
     vi.clearAllMocks();
+    header.compactLinks = false;
     useDesignerStore.setState({
       params: DEFAULT_BIN_PARAMS,
       designName: 'Test Design',
@@ -93,6 +99,14 @@ describe('DesignerHeader', () => {
   it('renders desktop layout with support links', () => {
     render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
     expect(screen.getByLabelText('Open settings')).toBeInTheDocument();
+  });
+
+  it('folds the support links into the More links menu on a narrow desktop, keeping Ko-fi', () => {
+    header.compactLinks = true;
+    render(<DesignerHeader isDesktop isMobile={false} nameEditor={createMockNameEditor()} />);
+    expect(screen.queryByLabelText('Open settings')).toBeNull();
+    expect(screen.getByRole('button', { name: 'More links' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Support me on Ko-fi' })).toBeInTheDocument();
   });
 
   it('renders design name on desktop', () => {
