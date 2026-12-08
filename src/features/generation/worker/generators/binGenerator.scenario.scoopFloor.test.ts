@@ -146,8 +146,6 @@ describe('finger scoop on the floor through the real kernel', () => {
     }, 300_000);
   }
 
-  // #5614: a short ramp on a lipped bin used to fill its wall out to the lip's
-  // inner face all the way up to the lip, so a 0.8mm wall printed 2.6mm thick.
   it('a short scoop on a thin lipped wall leaves the wall at its own thickness', async () => {
     const { exportBin } = await import('./binExporter');
     const { deriveDimensions } = await import('./pipeline/context');

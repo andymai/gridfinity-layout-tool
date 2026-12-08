@@ -202,12 +202,11 @@ function lipBottomZ(interiorHeight: number): number {
 /**
  * Does a ramp on `side` reach up into the band a click rail drops into?
  *
- * Not "is there a ramp": a ramp's lip filler costs the rail 0.07mm against a
- * 0.64mm snap baseline, which is nothing. What
- * buries a rail is the ramp's own ARC reaching the band — its surface runs
- * inboard fast, 12.8mm at the rail's lowest point on a 2x2x4 scooped to the
- * wall top. Auto scoops are held clear by `autoScoopCeiling`; a radius
- * the user typed is honoured, and this is what warns about it.
+ * Not "is there a ramp": a ramp's lip filler barely moves the rail's snap.
+ * What buries a rail is the ramp's own ARC reaching the band, because its
+ * surface runs inboard fast. Auto scoops are held clear by
+ * `autoScoopCeiling`; a radius the user typed is honoured, and this is what
+ * warns about it.
  *
  * Only compartments touching the outer wall take the lip offset (`isOuter` in
  * `resolveScoopPlacement`), and `buildScoopRamps` skips any compartment with a
@@ -608,10 +607,9 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
   //     the lid is propped off the rim.
   //
   //     The gate is how HIGH the ramp resolves, not whether it takes a lip
-  //     filler: the filler costs 0.07mm against a 0.64mm snap baseline, and
-  //     the ramp reaching the top costs 0.39mm. Auto scoops are held clear by
-  //     `autoScoopCeiling`, so this fires only for a radius the user typed
-  //     that lands in the band.
+  //     filler: the filler barely moves the snap, and the ramp reaching the
+  //     top buries it. Auto scoops are held clear by `autoScoopCeiling`, so
+  //     this fires only for a radius the user typed that lands in the band.
   //
   //     The lite floor is `dimensions.liteFloorOpen`, not `base.lightweight`:
   //     `deriveDimensions` folds the spacer in (it always shells) and drops
