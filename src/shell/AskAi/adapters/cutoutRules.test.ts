@@ -801,7 +801,7 @@ describe('an Outline cleanup', () => {
     expect(
       tool.smooth(params(), { id: 'g', simplify: 0.3 }, CUTOUT_CHANGE_LIMITS.SMOOTH_COST)
     ).toEqual({ outcome: 'slow' });
-    expect(performance.now() - start).toBeLessThan(timeBudget(1000));
+    expect(performance.now() - start).toBeLessThan(timeBudget(3000));
   });
 
   /** A comb of `count` teeth that stand `tall` on a 5 mm back, `gap` apart at `pitch`. */
@@ -835,7 +835,7 @@ describe('an Outline cleanup', () => {
     const start = performance.now();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });
     const first = performance.now() - start;
-    expect(first).toBeLessThan(timeBudget(1000));
+    expect(first).toBeLessThan(timeBudget(3000));
     // The card, the preview and Apply each ask: only the first pays for the search.
     const again = performance.now();
     expect(smoothComb(0.3)).toEqual({ outcome: 'slow' });

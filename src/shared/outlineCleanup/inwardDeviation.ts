@@ -200,13 +200,16 @@ class PocketIndex {
     return Math.floor((v - origin) / this.size);
   }
 
-  /** The edges of the cell at `key`, charged to the work: the cell, and each edge in it. */
+  /** Charges the read of one cell to the work: the cell, and each edge in it. */
+  private charge(work: GaugeWork, list: readonly number[] | undefined): void {
+    work.spent += 1 + (list?.length ?? 0);
+    if (work.spent > work.most) throw new GaugeOverworked();
+  }
+
+  // The count lives in `charge`, so that this stays small enough for the engine to inline.
   private read(key: number): readonly number[] | undefined {
     const list = this.cells.get(key);
-    if (this.work) {
-      this.work.spent += 1 + (list?.length ?? 0);
-      if (this.work.spent > this.work.most) throw new GaugeOverworked();
-    }
+    if (this.work !== undefined) this.charge(this.work, list);
     return list;
   }
 
@@ -473,7 +476,8 @@ class PocketIndex {
     const cy = this.cell(p.y, this.minY);
     const visit = (ix: number, iy: number) => {
       if (ix < 0 || iy < 0 || ix >= this.spanX || iy >= this.spanY) return;
-      const list = this.read(ix * STRIDE + iy);
+      const list = this.cells.get(ix * STRIDE + iy);
+      if (this.work !== undefined) this.charge(this.work, list);
       if (list) for (const e of list) consider(e);
     };
     // Square rings of cells outward from the point's own, from the first that
