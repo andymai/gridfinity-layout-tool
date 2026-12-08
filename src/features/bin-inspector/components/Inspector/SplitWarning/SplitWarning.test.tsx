@@ -1,6 +1,11 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { SplitWarning } from '@/features/bin-inspector';
+
+afterEach(() => {
+  useAskAiEntry.setState({ ask: null });
+});
 
 describe('SplitWarning', () => {
   const defaultProps = {
@@ -65,6 +70,19 @@ describe('SplitWarning', () => {
       render(<SplitWarning {...oversizedProps} />);
 
       expect(screen.getByText('Oversized for print bed')).toBeInTheDocument();
+    });
+
+    it('takes the sizes to Ask AI from the full warning, not from the fit line', () => {
+      const ask = vi.fn();
+      useAskAiEntry.setState({ ask });
+      const { rerender } = render(<SplitWarning {...defaultProps} />);
+      expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument();
+      rerender(<SplitWarning {...oversizedProps} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+      expect(ask).toHaveBeenCalledWith({
+        way: 'warning',
+        text: 'My bin is 336 × 168 mm and my print bed is 256 × 256 mm. What are my options to print it?',
+      });
     });
 
     it('calculates pieces correctly for width overflow', () => {

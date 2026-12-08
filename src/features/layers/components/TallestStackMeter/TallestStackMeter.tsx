@@ -1,4 +1,6 @@
 import { useTranslation } from '@/i18n';
+import { ASK_AI_CHECK } from '@/shared/askAi/askAiEntry';
+import { AskAiLink } from '@/shared/components/AskAiLink';
 import { formatHeightUnits } from '@/shared/utils/heightUnits';
 
 interface TallestStackMeterProps {
@@ -44,9 +46,12 @@ export function TallestStackMeter({ tallest, drawerHeight }: TallestStackMeterPr
         />
       </div>
       {over && (
-        <p className="mt-1 text-micro text-warning tabular-nums">
-          {t('layers.stackOverDrawer', { over: formatHeightUnits(tallest - drawerHeight) })}
-        </p>
+        <div className="mt-1 flex items-center justify-between gap-2">
+          <p className="text-micro text-warning tabular-nums">
+            {t('layers.stackOverDrawer', { over: formatHeightUnits(tallest - drawerHeight) })}
+          </p>
+          <AskAiLink question={ASK_AI_CHECK} />
+        </div>
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { PocketIssue } from './pocketChecks';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PocketIssueList } from './PocketIssueList';
 
 const cutout = (id: string, overrides: Partial<Cutout> = {}): Cutout => ({
@@ -41,6 +42,20 @@ describe('PocketIssueList', () => {
         name: 'Only 0.8 mm of plastic between Rectangle 20×10 and Hex key',
       })
     ).toBeInTheDocument();
+  });
+
+  it('offers the checks to Ask AI while Ask AI shows, and nothing otherwise', () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    const { unmount } = render(
+      <PocketIssueList issues={[issue({})]} cutouts={CUTOUTS} onSelect={vi.fn()} onFix={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Ask AI' }));
+    expect(ask).toHaveBeenCalledWith({ way: 'warning', text: '/check' });
+    unmount();
+    useAskAiEntry.setState({ ask: null });
+    show([issue({})]);
+    expect(screen.queryByRole('button', { name: 'Ask AI' })).not.toBeInTheDocument();
   });
 
   it('selects the shapes an issue names', () => {

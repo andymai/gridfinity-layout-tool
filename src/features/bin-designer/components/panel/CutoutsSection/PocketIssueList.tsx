@@ -3,6 +3,8 @@ import type { Cutout } from '@/features/bin-designer/types';
 import { Alert, Button } from '@/design-system';
 import { AlertTriangleIcon } from '@/design-system/Icon';
 import { useTranslation } from '@/i18n';
+import { ASK_AI_CHECK } from '@/shared/askAi/askAiEntry';
+import { AskAiLink } from '@/shared/components/AskAiLink';
 import { LabelInfo } from '@/shared/components/InfoDot';
 import { derivedLabel } from './shapeListModel';
 import { MIN_FLOOR_MM, type PocketIssue } from './pocketChecks';
@@ -86,6 +88,7 @@ export function PocketIssueList({
         <LabelInfo label={t('binDesigner.cutoutEditor.checks.title')}>
           {t('binDesigner.cutoutEditor.checks.titleDetail')}
         </LabelInfo>
+        <AskAiLink question={ASK_AI_CHECK} className="ml-auto" />
       </div>
       <ul className="mt-1 space-y-1">
         {(expanded ? issues : issues.slice(0, SHOWN)).map((issue) => (

@@ -64,6 +64,8 @@ When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>C
 
 You can also start from a search. Type a question in the command palette. When no command matches it, the palette shows an **Ask AI** row with your text, and you select that row. In Help, a search with no match shows <Ui k="help.askAiWithQuery" />. Each one puts your text in Ask AI's question field, and you send it. The <Ui k="header.moreLinks" /> menu at the top of the tool and the Help window open Ask AI too.
 
+Some warnings show an **Ask AI** link: the pocket checks, a stack that is taller than the drawer, and a baseplate that is larger than the drawer. The link puts the `/check` command in the question field. Send it, and Ask AI runs the checks of the tool and explains what they find. A bin that is larger than the print bed shows the link with a question that holds the two sizes. A bin or a baseplate that fails to build shows it with a question about the failure.
+
 On a computer, Ask AI opens as a column on the right of the tool. Drag its left edge to change the width, or double-click the edge to go back to the usual width. In a narrow window, the tool's left panel folds to a strip while Ask AI is open. Click the arrows at the top of the strip to bring the panel back.
 
 Ask AI sends your questions to Anthropic. It reads a layout, a design or your settings only when you allow it. [Your data and privacy](../introduction/your-data#ask-ai) explains what each question sends.

@@ -7288,6 +7288,12 @@ const en: Record<string, string> = {
   'askAi.command.checkNothing':
     'There is nothing to check here. Open one of your own layouts or bins, then try /check again.',
   'askAi.command.unknown': 'There is no /{name} command here. Type / to see the commands.',
+  'askAi.problem.binBuild': 'My bin fails to build. What do I change to fix it?',
+  'askAi.problem.binBuildError':
+    'My bin fails to build with this error: {error}. What do I change to fix it?',
+  'askAi.problem.plateBuild': 'My baseplate fails to build. What do I change to fix it?',
+  'askAi.problem.binOverBed':
+    'My bin is {widthMm} × {depthMm} mm and my print bed is {bedSize} mm. What are my options to print it?',
   'askAi.help.title': 'What Ask AI can do here',
   'askAi.help.shortcut': 'Opens Ask AI in each tool',
   'askAi.help.slash': 'Shows the commands, at the start of a question',

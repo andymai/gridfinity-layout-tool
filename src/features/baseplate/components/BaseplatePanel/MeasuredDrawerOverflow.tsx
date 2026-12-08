@@ -2,6 +2,8 @@ import { useLayoutStore } from '@/core/store/layout';
 import type { StoredBaseplateParams } from '@/core/types';
 import { Button } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { ASK_AI_CHECK } from '@/shared/askAi/askAiEntry';
+import { AskAiLink } from '@/shared/components/AskAiLink';
 import { useMeasureUnit } from '@/shared/hooks/useMeasureUnit';
 import { fitPaddingToDrawer, plateDrawerOverflow } from '@/shared/utils/fitPaddingToDrawer';
 import { updateBaseplateParams } from './panelState';
@@ -65,6 +67,7 @@ export function MeasuredDrawerOverflow({
           {t('baseplate.fitPaddingToDrawer')}
         </Button>
       )}
+      <AskAiLink question={ASK_AI_CHECK} className="mx-auto flex w-fit" />
     </div>
   );
 }
