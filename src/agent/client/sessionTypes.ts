@@ -74,6 +74,8 @@ export type NoticeCode =
   | 'refusal'
   | 'truncated'
   | 'resting'
+  /** This reader used the questions of one day. */
+  | 'dailyLimit'
   | 'rateLimited'
   | 'tooLong'
   | 'busy'
@@ -115,9 +117,31 @@ export interface Exchange {
   stored: boolean;
 }
 
+/**
+ * A resume whose changes applied but whose answer failed, kept so that Retry
+ * can send it again without applying or asking anything again.
+ */
+export interface HeldResume {
+  readonly pending: unknown;
+  readonly results: readonly CallResult[];
+  readonly messages: readonly unknown[];
+}
+
+/** Why Ask AI takes no question, and until when, as the server said it. */
+export interface Rest {
+  /** This reader used the questions of one day. False: all readers wait for the next day. */
+  readonly own: boolean;
+  /** The questions that one reader gets in a day, with `own`. */
+  readonly limit: number | null;
+  /** When Ask AI takes a question again, in epoch ms. Null: the server gave no time. */
+  readonly backAt: number | null;
+}
+
 /** What the session writes. A panel may hold it in a reactive object of its own. */
 export interface SessionState {
   resting: boolean;
+  /** The detail of `resting`, from the last refusal. */
+  rest?: Rest | null;
   /** How full the chat is, from 0 to 1, by the server's last count. Null before the first answer. */
   fill: number | null;
   /** The server is condensing the earlier messages into a summary. */

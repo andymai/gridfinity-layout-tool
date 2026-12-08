@@ -55,7 +55,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   useLayoutStore.setState({ layout: createTestLayout(), activeLayoutId: layoutId('desk') });
   act(() => chatSession().newChat());
-  useAskAiStore.setState({ draft: '', resting: false });
+  useAskAiStore.setState({ draft: '', resting: false, rest: null });
   localStorage.removeItem('gridfinity:ask-ai-photos');
   useAskAiPrefs.setState({ photosAllowed: false, readsAlways: false, readsChat: false });
   useAskAiPhoto.getState().remove();
@@ -976,14 +976,40 @@ describe('AskAiPanel', () => {
     });
   });
 
+  it('shows a maker who used the day the count and the time in place of the question field', () => {
+    const backAt = Date.now() + 60 * 60 * 1000;
+    useAskAiStore.setState({ resting: true, rest: { own: true, limit: 15, backAt } });
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const block = screen.getByRole('status');
+    expect(block).toHaveTextContent('You reached your limit of questions for today.');
+    expect(block).toHaveTextContent('Each maker can ask 15 questions a day.');
+    expect(block).toHaveTextContent(/You can ask again at \d/);
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(screen.getByText('Where is there room for another 2 × 2 bin?')).toBeDisabled();
+  });
+
+  it('takes questions again when the time of the rest is past', () => {
+    useAskAiStore.setState({
+      resting: true,
+      rest: { own: false, limit: null, backAt: Date.now() - 1000 },
+    });
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    expect(screen.getByRole('textbox', { name: 'Your question' })).toBeInTheDocument();
+    expect(screen.queryByText(/reached its limit/)).toBeNull();
+  });
+
   // The session stays resting until a reload, so this test runs last.
-  it('says that Ask AI is off until tomorrow, and takes no question', async () => {
+  it('says that Ask AI rests, where to look now and who pays, and takes no question', async () => {
     fetchMock.mockResolvedValueOnce(new Response('{"code":"RESTING"}', { status: 429 }));
     render(<AskAiPanel variant="overlay" mode="layout" onClose={() => undefined} />);
     fireEvent.click(screen.getByText('Where is there room for another 2 × 2 bin?'));
-    await waitFor(() =>
-      expect(screen.getAllByText(/Ask AI reached its limit for today/).length).toBeGreaterThan(0)
-    );
+    const block = await screen.findByRole('status');
+    expect(block).toHaveTextContent('Ask AI reached its limit for today.');
+    expect(within(block).getByRole('link', { name: 'Search the docs' })).toBeInTheDocument();
+    expect(within(block).getByRole('link', { name: 'Support on Ko-fi' })).toBeInTheDocument();
+    // The answer says it too, with no Retry: a new try gets the same refusal.
+    expect(screen.getAllByText('Ask AI reached its limit for today.')).toHaveLength(2);
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   });
 });

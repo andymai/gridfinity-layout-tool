@@ -233,6 +233,7 @@ describe('createSession', () => {
     await session.ask('Again?', '/');
     expect(state.exchanges[1]?.notice).toBe('resting');
     expect(state.resting).toBe(true);
+    expect(state.rest).toEqual({ own: false, limit: null, backAt: null });
 
     fetchMock.mockResolvedValueOnce(new Response('{}', { status: 429 }));
     await session.ask('Third?', '/');
@@ -898,6 +899,38 @@ describe('the chat size', () => {
     start().restore();
     expect(state.earlier.map((e) => e.question)).toEqual(['A?', 'B?', 'C?', 'D?', 'E?', 'F?']);
     expect(state.exchanges).toEqual([]);
+  });
+
+  it('keeps why Ask AI takes no question and until when: all readers wait, or this reader used the day', async () => {
+    const back = '2026-12-09T00:00:00.000Z';
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ code: 'DAILY_LIMIT', limit: 15, backAt: back }), {
+        status: 429,
+      })
+    );
+    await session.ask('One more?', '/');
+    expect(state.exchanges[0]?.notice).toBe('dailyLimit');
+    expect(state.resting).toBe(true);
+    expect(state.rest).toEqual({ own: true, limit: 15, backAt: Date.parse(back) });
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ code: 'RESTING', backAt: back }), { status: 429 })
+    );
+    await session.ask('And now?', '/');
+    expect(state.exchanges[1]?.notice).toBe('resting');
+    expect(state.rest).toEqual({ own: false, limit: null, backAt: Date.parse(back) });
+
+    // The cap can stop a turn between its rounds; the stream then says so, with the time.
+    fetchMock.mockResolvedValueOnce(
+      sse([
+        ['start', { traceId: '00000000-0000-4000-8000-000000000009' }],
+        ['notice', { code: 'resting', backAt: 'not a time' }],
+        ['done', { turn: { question: 'Q?', page: '/', locale: 'en', signature: null } }],
+      ])
+    );
+    state.rest = null;
+    await session.ask('Third?', '/');
+    expect(state.rest).toEqual({ own: false, limit: null, backAt: null });
   });
 
   it('says that Ask AI rests when a compaction meets the daily cap', async () => {

@@ -15,6 +15,8 @@ function openToEveryone(door: Door): boolean {
 // The docs hand changes to the app, so they offer them only while the app door is open to everyone.
 export const changesOn = (door: Door): boolean => door === 'app' || openToEveryone('app');
 
+export const isStaff = (userId: string): boolean => staffIds().has(userId);
+
 function staffIds(): ReadonlySet<string> {
   const listed = (process.env.APP_ASSISTANT_STAFF ?? '').split(',').map((id) => id.trim());
   return new Set(listed.filter((id) => id !== ''));

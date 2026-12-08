@@ -194,6 +194,11 @@ export function appAskSpendKey(day: string): string {
   return `appAsk:spend:${day}`;
 }
 
+/** One person's questions at the app door in one UTC day. The person is a hash, never an address. */
+export function appAskPersonKey(day: string, person: string): string {
+  return `appAsk:person:${day}:${person}`;
+}
+
 /** Calls to the public MCP server in one UTC day, for its daily cap. */
 export function mcpCallsKey(day: string): string {
   return `mcp:calls:${day}`;

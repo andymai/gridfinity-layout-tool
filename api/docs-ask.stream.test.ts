@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => {
     sendAskTrace: vi.fn(),
     held,
     sessions: new Map<string, string>(),
+    counts: new Map<string, number>(),
     set: (key: string) => {
       if (held.has(key)) return Promise.resolve(null);
       held.add(key);
@@ -40,6 +41,19 @@ vi.mock('./lib/rateLimit.js', () => ({
   getRedis: () => ({
     set: mocks.set,
     get: (key: string) => Promise.resolve(mocks.sessions.get(key) ?? null),
+    multi: () => {
+      const replies: [null, number][] = [];
+      const chain = {
+        incrby(key: string, by: number) {
+          mocks.counts.set(key, (mocks.counts.get(key) ?? 0) + by);
+          replies.push([null, mocks.counts.get(key) ?? 0]);
+          return chain;
+        },
+        expire: () => chain,
+        exec: () => Promise.resolve(replies),
+      };
+      return chain;
+    },
   }),
   getClientIP: () => '203.0.113.1',
 }));
@@ -208,6 +222,7 @@ const generation = {
 describe('docs-ask streaming', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.counts.clear();
     vi.stubEnv('DOCS_ASSISTANT_ENABLED', 'true');
     vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
     vi.stubEnv('VERCEL_ENV', 'preview');
@@ -427,6 +442,59 @@ describe('docs-ask streaming', () => {
       mocks.runAgent.mockResolvedValueOnce(result('Done.'));
       expect((await post({ ...questionFor('app'), op: 'ask' })).status).toBe(200);
       expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(503);
+    });
+
+    it('takes the questions of one day from an asker, then refuses with the time, and counts no other request', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '2');
+      mocks.runAgent.mockImplementation((options: AgentOptions) => {
+        options.progress?.generations.push(generation);
+        return Promise.resolve(result('Done.'));
+      });
+      const app = { ...questionFor('app'), op: 'ask' };
+      // A question that another gate refuses does not use the day.
+      expect((await post({ ...app, turns: 'nope' })).status).toBe(400);
+      expect((await post(app)).status).toBe(200);
+      expect((await post(app)).status).toBe(200);
+      const refused = await post(app);
+      expect(refused.status).toBe(429);
+      expect(refused.body).toMatchObject({
+        code: 'DAILY_LIMIT',
+        limit: 2,
+        backAt: expect.stringMatching(/T00:00:00\.000Z$/) as unknown,
+      });
+      expect(mocks.runAgent).toHaveBeenCalledTimes(2);
+      // The docs door has no limit for one reader.
+      for (let n = 0; n < 3; n++) {
+        expect((await post({ ...questionFor('docs'), op: 'ask' })).status).toBe(200);
+      }
+      expect([...mocks.counts.values()]).toEqual([2]);
+    });
+
+    it('gives the question back when the answer fails before a model call ends', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+      const app = { ...questionFor('app'), op: 'ask' };
+      mocks.runAgent.mockRejectedValueOnce(new Error('overloaded'));
+      expect((await post(app)).events.map((e) => e.event)).toEqual(['start', 'error']);
+      expect([...mocks.counts.values()]).toEqual([0]);
+      // A failure after a model call cost its tokens, so that question stays counted.
+      mocks.runAgent.mockImplementationOnce((options: AgentOptions) => {
+        options.progress?.generations.push(generation);
+        return Promise.reject(new Error('overloaded'));
+      });
+      expect((await post(app)).events.map((e) => e.event)).toEqual(['start', 'error']);
+      expect((await post(app)).status).toBe(429);
+    });
+
+    it('gives the question back when no model call answered it, such as when the budget refuses the first call', async () => {
+      vi.stubEnv('APP_ASSISTANT_ENABLED', 'true');
+      vi.stubEnv('APP_ASSISTANT_DAILY_QUESTIONS', '1');
+      const app = { ...questionFor('app'), op: 'ask' };
+      // The agent ends the turn with its notice, and records no model call.
+      mocks.runAgent.mockResolvedValueOnce({ ...result(''), stopReason: null });
+      expect((await post(app)).events.map((e) => e.event)).toContain('done');
+      expect([...mocks.counts.values()]).toEqual([0]);
     });
 
     it('lists propose_changes on the docs door only while the app door is on', async () => {

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { restOf } from '@/agent/client/rest';
+import type { Rest } from '@/agent/client/sessionTypes';
 import { useLabsStore } from '@/core/store/labs';
 import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { ASK_AI_ENDPOINT } from '../constants';
@@ -31,8 +33,10 @@ interface AskAiState {
    * Until the check answers, nothing shows.
    */
   readonly available: boolean;
-  /** The day's spend cap is reached: the panel says so and takes no question. */
+  /** Ask AI takes no question, by the status of the page load: the panel says so. */
   readonly resting: boolean;
+  /** Why, and until when. */
+  readonly rest: Rest | null;
   readonly open: boolean;
   readonly way: AskAiWay;
   readonly draft: string;
@@ -51,6 +55,7 @@ export const useAskAiStore = create<AskAiState>()((set, get) => ({
   door: false,
   available: false,
   resting: false,
+  rest: null,
   open: false,
   way: 'button',
   focusTick: 0,
@@ -92,8 +97,9 @@ export function checkAskAiAvailability(): Promise<void> {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
-      const status = (await response.json()) as { enabled?: unknown; resting?: unknown };
-      useAskAiStore.setState({ door: status.enabled === true, resting: status.resting === true });
+      const status = (await response.json()) as { enabled?: unknown };
+      const rest = restOf(status);
+      useAskAiStore.setState({ door: status.enabled === true, resting: rest !== null, rest });
       followLabs();
     } catch {
       // Offline, or a server without the endpoint: the button stays hidden.
@@ -111,6 +117,7 @@ export function resetAskAiAvailability(): void {
     door: false,
     available: false,
     resting: false,
+    rest: null,
     open: false,
     way: 'button',
     focusTick: 0,

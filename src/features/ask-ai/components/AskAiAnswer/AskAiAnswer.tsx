@@ -25,7 +25,8 @@ export interface AskAiAnswerProps {
   readonly showMe?: ShowMe;
   readonly onShowMe: (label: string) => void;
   readonly onAnswer: (answer: RequestAnswer) => void;
-  readonly onRetry: () => void;
+  /** Absent while a new try cannot work, such as while Ask AI rests. */
+  readonly onRetry?: () => void;
   /** A thumb, or with a detail: why the thumb went down. Resolves true when the server took it. */
   readonly onFeedback: (value: 1 | -1, detail?: FeedbackDetail) => Promise<boolean>;
   /** The thumbs reach the developer. Without that, a thumb would be a control that does nothing. */
@@ -126,7 +127,10 @@ export function AskAiAnswer({
   const failedOnly = exchange.steps.every((step) => step.state === 'error');
   // Its question asked again could apply the same changes again, or go without its photo.
   const canRetry =
-    last && !exchange.photoGone && (!exchange.applied || exchange.notice === 'appliedRetry');
+    last &&
+    onRetry !== undefined &&
+    !exchange.photoGone &&
+    (!exchange.applied || exchange.notice === 'appliedRetry');
   const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
   const action = cn('h-7 w-7 text-content-tertiary', COARSE_TARGET);
   const copyLabel = t('askAi.copy');

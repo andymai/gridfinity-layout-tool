@@ -1,0 +1,65 @@
+import { useEffect, useRef } from 'react';
+import type { JSX } from 'react';
+import type { Rest } from '@/agent/client/sessionTypes';
+import { useCurrentLocale, useTranslation } from '@/i18n';
+import { DOCS_URL, KOFI_URL } from '@/shared/constants/links';
+
+/**
+ * What the panel shows in place of the question field while Ask AI takes no
+ * question: why, when it is back, where to look for an answer now, and who pays.
+ */
+export function AskAiRest({ rest }: { readonly rest: Rest | null }): JSX.Element {
+  const t = useTranslation();
+  const locale = useCurrentLocale();
+  const block = useRef<HTMLDivElement>(null);
+  // The question field left with the keyboard focus in it. Without this, the next Tab starts at the top of the page.
+  useEffect(() => {
+    if (document.activeElement === document.body) block.current?.focus();
+  }, []);
+  const own = rest?.own === true;
+  const limit = own ? (rest.limit ?? null) : null;
+  const backAt = rest?.backAt ?? null;
+  // The server's day starts at a UTC midnight, which is a time of this day for many makers.
+  const time =
+    backAt === null ? null : new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(backAt);
+  return (
+    <div
+      ref={block}
+      role="status"
+      tabIndex={-1}
+      className="flex flex-col gap-1.5 px-4 py-3 text-sm text-content-secondary outline-none!"
+    >
+      <p className="font-medium text-content">
+        {t(own ? 'askAi.notice.dailyLimit' : 'askAi.notice.resting')}
+      </p>
+      {(limit !== null || time !== null) && (
+        <p>
+          {limit !== null && t('askAi.rest.ownCount', { count: limit })}
+          {limit !== null && time !== null && ' '}
+          {time !== null && t(own ? 'askAi.rest.ownBack' : 'askAi.rest.back', { time })}
+        </p>
+      )}
+      <p>
+        <a
+          className="text-accent underline underline-offset-2 pointer-coarse:inline-flex pointer-coarse:min-h-[44px] pointer-coarse:items-center"
+          href={DOCS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('askAi.rest.docs')}
+        </a>
+      </p>
+      <p className="text-xs text-content-tertiary">
+        {t('askAi.rest.supporters')}{' '}
+        <a
+          className="underline underline-offset-2 hover:text-content-secondary"
+          href={KOFI_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('supporters.cta.button')}
+        </a>
+      </p>
+    </div>
+  );
+}

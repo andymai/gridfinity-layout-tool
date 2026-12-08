@@ -36,6 +36,7 @@ import {
   arrived,
   failed,
   feedbackToSend,
+  noteRest,
   photoField,
   isCall,
   restoredExchanges,
@@ -48,8 +49,8 @@ import {
 import { readEvents } from './stream';
 import type {
   AskPhoto,
-  CallResult,
   Exchange,
+  HeldResume,
   NoticeCode,
   PreparedCall,
   RequestAnswer,
@@ -107,14 +108,7 @@ export function createSession(host: SessionHost): Session {
 
   const inChat = (target: Exchange): boolean => state.exchanges.includes(target);
 
-  // A resume whose changes applied but whose answer failed, kept so that
-  // Retry can send it again without applying or asking anything again.
-  interface Resume {
-    readonly pending: unknown;
-    readonly results: readonly CallResult[];
-    readonly messages: readonly unknown[];
-  }
-  const unanswered = new Map<number, Resume>();
+  const unanswered = new Map<number, HeldResume>();
 
   function chat(): Conversation {
     conversation ??= loadConversation(host.storage(), host.storageKey, host.newId);
@@ -177,7 +171,7 @@ export function createSession(host: SessionHost): Session {
       );
       const body: unknown = await response.json().catch(() => null);
       if (started !== generation || chat() !== before) return false;
-      if ((body as { code?: unknown } | null)?.code === 'RESTING') state.resting = true;
+      noteRest(state, body);
       if (response.status === 409 && (body as { code?: unknown } | null)?.code === 'UNVERIFIED') {
         restart();
         return false;
@@ -279,7 +273,7 @@ export function createSession(host: SessionHost): Session {
         if (hasToolCall(payload.content)) current.text = '';
       } else if (event === 'notice' && typeof payload.code === 'string') {
         current.notice = STREAM_NOTICES.has(payload.code) ? (payload.code as NoticeCode) : null;
-        if (payload.code === 'resting') state.resting = true;
+        noteRest(state, payload);
         if (payload.code === 'tooLong') overBudget = true;
       } else if (event === 'error') {
         current.status = 'error';
@@ -442,7 +436,7 @@ export function createSession(host: SessionHost): Session {
     await resume(target, { pending: request.pending, results, messages: request.messages }, abort);
   }
 
-  async function resume(target: Exchange, sent: Resume, abort: AbortController): Promise<void> {
+  async function resume(target: Exchange, sent: HeldResume, abort: AbortController): Promise<void> {
     target.status = 'waiting';
     target.notice = null;
     const { analytics } = host.settings();

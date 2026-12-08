@@ -21,6 +21,8 @@ const NOTICES: Readonly<Record<NoticeCode, string>> = {
   refusal: 'Ask AI cannot answer this question. Ask it in another way, or search the docs.',
   truncated: 'The answer stopped before its end. Ask again for a shorter answer.',
   resting: 'Ask AI is off until tomorrow. You can still search the docs.',
+  // Only the app door limits one reader's questions.
+  dailyLimit: 'You reached your limit of questions for today. You can still search the docs.',
   rateLimited: 'You asked many questions in the last hour. Try again later.',
   tooLong: 'This chat is too long. Start a new chat.',
   busy: 'Ask AI is busy. Try again in a minute.',

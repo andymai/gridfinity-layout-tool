@@ -3,6 +3,7 @@ import type { AskCommand } from '@/agent/contract/commands';
 import { feedbackDetail, type FeedbackDetail } from '@/agent/contract/feedback';
 import { answerText, appliedChanges, changeCalls, sharedData } from './history';
 import type { Conversation, StoredTurn } from './history';
+import { restOf } from './rest';
 import type {
   BrowserCall,
   CallResult,
@@ -28,8 +29,16 @@ export const STREAM_NOTICES: ReadonlySet<string> = new Set([
   'tooLong',
 ]);
 
+export function noteRest(state: Pick<SessionState, 'resting' | 'rest'>, body: unknown): void {
+  const rest = restOf(body);
+  if (rest === null) return;
+  state.resting = true;
+  state.rest = rest;
+}
+
 export function errorNotice(status: number, code: unknown): NoticeCode {
   if (code === 'RESTING') return 'resting';
+  if (code === 'DAILY_LIMIT') return 'dailyLimit';
   if (status === 429) return 'rateLimited';
   if (status === 413) return 'tooLong';
   if (code === 'busy') return 'busy';
@@ -45,13 +54,13 @@ export function dropRequest(target: Exchange): void {
 }
 
 export async function failed(
-  state: Pick<SessionState, 'resting'>,
+  state: Pick<SessionState, 'resting' | 'rest'>,
   target: Exchange,
   response: Response,
   expired: boolean
 ): Promise<void> {
   const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
-  if (body?.code === 'RESTING') state.resting = true;
+  noteRest(state, body);
   target.status = 'error';
   target.notice =
     expired && response.status === 410 ? 'expired' : errorNotice(response.status, body?.code);

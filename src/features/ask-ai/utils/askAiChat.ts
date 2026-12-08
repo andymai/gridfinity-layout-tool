@@ -6,6 +6,7 @@ import type {
   Session,
   SessionState,
 } from '@/agent/client/session';
+import type { Rest } from '@/agent/client/sessionTypes';
 import type { FeedbackDetail } from '@/agent/contract';
 
 import { generateUUID } from '@/shared/utils/uuid';
@@ -24,6 +25,7 @@ export interface ChatBridge {
 
 export interface ChatSnapshot {
   readonly resting: boolean;
+  readonly rest: Rest | null;
   /** How full the chat is, from 0 to 1; null before its first answer. */
   readonly fill: number | null;
   readonly compacting: boolean;
@@ -73,6 +75,7 @@ function copyEarlier(): readonly Exchange[] {
 function copy(): ChatSnapshot {
   return {
     resting: state.resting,
+    rest: state.rest ?? null,
     fill: state.fill,
     compacting: state.compacting,
     earlier: copyEarlier(),

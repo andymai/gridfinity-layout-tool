@@ -4,7 +4,7 @@ import type { ClientTools } from './clientTools.js';
 import type { AskCorpus } from './corpus.js';
 import { SYSTEM_PROMPT } from './prompt.js';
 import { estimateTokens, requestTokens } from './size.js';
-import { costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
+import { backAt, costUsd, refusedBeforeStart, unfinishedCostUsd } from './spend.js';
 import { PLACEHOLDER_LABELS, STEP_KINDS, placeholderText, toolResult } from './tools.js';
 import type { StepKind, ToolName, ToolRunner } from './tools.js';
 import type { Generation, ToolCall } from './traces.js';
@@ -67,7 +67,7 @@ export type AgentEvent =
   | { type: 'text'; text: string }
   /** One assistant message as the API returned it, for the panel to send back next turn. */
   | { type: 'message'; content: ContentBlock[] }
-  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' | 'tooLong' }
+  | { type: 'notice'; code: 'refusal' | 'truncated' | 'resting' | 'tooLong'; backAt?: string }
   /** A plan for the panel to draw where the answer writes its handle. */
   | { type: 'plan'; plan: PlanView };
 type StepEvent = Extract<AgentEvent, { type: 'step' }>;
@@ -376,7 +376,7 @@ export async function runAgent(options: AgentOptions): Promise<AgentResult> {
     const lastRound = round === MAX_ROUNDS - 1;
     const result = await roundWithRetries(options, messages, lastRound, size);
     if (result === null) {
-      options.send({ type: 'notice', code: 'resting' });
+      options.send({ type: 'notice', code: 'resting', backAt: backAt() });
       break;
     }
     const { message } = result;
