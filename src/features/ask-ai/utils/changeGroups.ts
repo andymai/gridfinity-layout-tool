@@ -42,6 +42,14 @@ export type ChangeGroup =
 
 type NamedKind = 'stash' | 'delete';
 
+function counted(names: readonly string[], t: TFunction): string[] {
+  const counts = new Map<string, number>();
+  for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return [...counts].map(([name, count]) =>
+    count === 1 ? name : t('askAi.change.group.repeated', { name, count: String(count) })
+  );
+}
+
 /**
  * The set's ops grouped by kind, in this order: added bins by size, layers,
  * categories, moves, updates, the stash, deletes. `after` is the layout that
@@ -97,13 +105,13 @@ export function changeGroups(
         const group = added.get(key) ?? { count: 0, size, details, names: [], contents: [] };
         group.count++;
         const label = op.label?.trim() ?? '';
-        if (label) group.names.push(label);
+        // A bin shows on one line: its contents line names it.
         if (op.items && op.items.length > 0) {
           group.contents.push({
             name: label || t('askAi.change.aBin'),
             holds: on.items(op.items),
           });
-        }
+        } else if (label) group.names.push(label);
         added.set(key, group);
         break;
       }
@@ -146,10 +154,23 @@ export function changeGroups(
     on.note(op);
   }
 
-  const groups: ChangeGroup[] = [...added.values()].map((group) => ({
-    kind: 'add',
-    ...group,
-  }));
+  const groups: ChangeGroup[] = [...added.values()].map((group) => {
+    const held = new Map<string, { names: string[]; holds: string }>();
+    for (const bin of group.contents) {
+      const same = held.get(`${bin.name}\n${bin.holds}`) ?? { names: [], holds: bin.holds };
+      same.names.push(bin.name);
+      held.set(`${bin.name}\n${bin.holds}`, same);
+    }
+    return {
+      kind: 'add',
+      ...group,
+      names: counted(group.names, t),
+      contents: [...held.values()].map((same) => ({
+        name: counted(same.names, t)[0],
+        holds: same.holds,
+      })),
+    };
+  });
   if (layers > 0) groups.push({ kind: 'layer', count: layers });
   if (categories.length > 0) {
     groups.push({ kind: 'category', count: categories.length, categories });
@@ -171,13 +192,18 @@ export function changeGroups(
     if (fate.label) group.names.push(fate.label);
     moves.set(key, group);
   }
-  for (const group of moves.values()) groups.push({ kind: 'move', ...group });
+  for (const group of moves.values()) {
+    groups.push({ kind: 'move', ...group, names: counted(group.names, t) });
+  }
   // A bin that the set deletes shows as deleted only.
   const items = [...updates]
     .filter(([key]) => fates.get(key)?.kind !== 'delete')
     .map(([, update]) => ({ name: update.name, values: on.values.format(update.values) }));
   if (items.length > 0) groups.push({ kind: 'update', count: items.length, items });
-  if (named.stash.count > 0) groups.push({ kind: 'stash', ...named.stash });
-  if (named.delete.count > 0) groups.push({ kind: 'delete', ...named.delete });
+  for (const kind of ['stash', 'delete'] as const) {
+    if (named[kind].count > 0) {
+      groups.push({ kind, count: named[kind].count, names: counted(named[kind].names, t) });
+    }
+  }
   return groups;
 }

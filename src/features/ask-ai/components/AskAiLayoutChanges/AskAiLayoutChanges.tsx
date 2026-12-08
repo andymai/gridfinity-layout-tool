@@ -215,10 +215,12 @@ export function AskAiLayoutChanges({ call }: { readonly call: PreparedCall }) {
               <span className="h-2.5 w-2.5 rounded-[2px] border-[1.5px] border-dashed border-accent bg-accent-muted" />
               {allNew ? t('askAi.change.legendNew') : t('askAi.change.legendChanged')}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-[2px] bg-stroke-subtle" />
-              {t('askAi.change.legendKept')}
-            </span>
+            {preview.bins.some((bin) => !bin.changed) && (
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-[2px] bg-stroke-subtle" />
+                {t('askAi.change.legendKept')}
+              </span>
+            )}
           </div>
         </div>
       )}

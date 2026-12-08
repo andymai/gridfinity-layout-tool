@@ -7526,6 +7526,7 @@ const en: Record<string, string> = {
   'askAi.change.addCategory': 'Add the category “{name}”',
   'askAi.change.addLayer': 'Add a layer',
   'askAi.change.group.size': '{width} × {depth} × {height}u',
+  'askAi.change.group.repeated': '{name} × {count}',
   'askAi.change.group.categories_one': '{count} category',
   'askAi.change.group.categories_other': '{count} categories',
   'askAi.change.group.layers_one': '{count} layer',

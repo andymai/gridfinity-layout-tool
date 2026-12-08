@@ -1,12 +1,16 @@
+import { useEffect, useRef } from 'react';
 import { SHORTCUTS } from '@/core/constants';
-import { IconButton, Kbd, formatShortcut } from '@/design-system';
+import { IconButton, Kbd, cn, formatShortcut } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { commandsFor } from '../../commands/commands';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { COARSE_TARGET } from '../../utils/coarseTarget';
 
 export interface AskAiHelpCardProps {
   readonly mode: AskAiMode;
   readonly onClose: () => void;
+  /** Touch: Close keeps a 44 px target. */
+  readonly touch?: boolean;
 }
 
 const BODIES: Record<AskAiMode, string> = {
@@ -16,10 +20,16 @@ const BODIES: Record<AskAiMode, string> = {
 };
 
 /** What /help shows: what Ask AI does in this tool, its commands and its keys. It stays in the app. */
-export function AskAiHelpCard({ mode, onClose }: AskAiHelpCardProps) {
+export function AskAiHelpCard({ mode, onClose, touch = false }: AskAiHelpCardProps) {
   const t = useTranslation();
+  const card = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = card.current;
+    if (el && typeof el.scrollIntoView === 'function') el.scrollIntoView({ block: 'nearest' });
+  }, []);
   return (
     <section
+      ref={card}
       aria-label={t('askAi.help.title')}
       className="animate-fade-in-up rounded-xl border border-stroke-subtle bg-surface/50 p-3.5"
     >
@@ -27,8 +37,9 @@ export function AskAiHelpCard({ mode, onClose }: AskAiHelpCardProps) {
         <h3 className="flex-1 text-sm font-semibold text-content">{t('askAi.help.title')}</h3>
         <IconButton
           size="sm"
+          touchTarget={touch}
           aria-label={t('common.close')}
-          className="-mt-1 -mr-1 h-7 w-7 text-content-tertiary"
+          className={cn('-mt-1 -mr-1 h-7 w-7 text-content-tertiary', COARSE_TARGET)}
           onClick={onClose}
         >
           <svg
@@ -45,16 +56,16 @@ export function AskAiHelpCard({ mode, onClose }: AskAiHelpCardProps) {
         </IconButton>
       </div>
       <p className="mt-1 text-xs leading-5 text-content-secondary">{t(BODIES[mode])}</p>
-      <dl className="mt-3 space-y-1.5 text-xs">
+      <dl className="mt-3 space-y-2 text-xs">
         {commandsFor(mode).map((command) => (
-          <div key={command.name} className="flex gap-2">
-            <dt className="flex-none font-mono font-semibold text-content">
+          <div key={command.name}>
+            <dt className="font-mono leading-5 font-semibold text-content">
               /{command.name}
               {command.argsKey && (
                 <span className="font-normal text-content-tertiary"> {t(command.argsKey)}</span>
               )}
             </dt>
-            <dd className="min-w-0 text-content-secondary">{t(command.descriptionKey)}</dd>
+            <dd className="leading-4 text-content-secondary">{t(command.descriptionKey)}</dd>
           </div>
         ))}
       </dl>

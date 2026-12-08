@@ -6005,6 +6005,7 @@
   "askAi.change.addCategory": "添加分类“{name}”",
   "askAi.change.addLayer": "添加一层",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_other": "{count} 个分类",
   "askAi.change.group.layers_other": "{count} 层",
   "askAi.change.group.moved_other": "移动了 {count} 个收纳盒",

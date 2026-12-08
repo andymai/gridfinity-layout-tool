@@ -6500,6 +6500,7 @@
   "askAi.change.addCategory": "Додати категорію «{name}»",
   "askAi.change.addLayer": "Додати шар",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} категорія",
   "askAi.change.group.categories_few": "{count} категорії",
   "askAi.change.group.categories_many": "{count} категорій",

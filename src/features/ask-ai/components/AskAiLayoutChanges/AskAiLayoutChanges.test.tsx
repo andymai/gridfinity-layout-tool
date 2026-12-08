@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { PreparedCall } from '@/agent/client/session';
 import { useLayoutStore } from '@/core/store';
-import { layoutId } from '@/core/types';
+import { binId, gridUnits, heightUnits, layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { AskAiLayoutChanges } from './AskAiLayoutChanges';
 
@@ -43,6 +43,36 @@ describe('AskAiLayoutChanges', () => {
     render(<AskAiLayoutChanges call={addBin('desk')} />);
     expect(screen.getByRole('img', { name: 'The layout after the changes' })).toBeInTheDocument();
     expect(screen.getAllByText(/M3/).length).toBeGreaterThan(0);
+  });
+
+  it('names the bins that stay only when the layout has some', () => {
+    const { unmount } = render(<AskAiLayoutChanges call={addBin('desk')} />);
+    expect(screen.getByText('New')).toBeInTheDocument();
+    expect(screen.queryByText('Already there')).toBeNull();
+    unmount();
+
+    const layout = createTestLayout();
+    useLayoutStore.setState({
+      layout: {
+        ...layout,
+        bins: [
+          {
+            id: binId('old'),
+            layerId: layout.layers[0].id,
+            x: gridUnits(4),
+            y: gridUnits(4),
+            width: gridUnits(1),
+            depth: gridUnits(1),
+            height: heightUnits(3),
+            category: layout.categories[0].id,
+            label: 'Old',
+            notes: '',
+          },
+        ],
+      },
+    });
+    render(<AskAiLayoutChanges call={addBin('desk')} />);
+    expect(screen.getByText('Already there')).toBeInTheDocument();
   });
 
   it('says so when another layout is open', () => {
