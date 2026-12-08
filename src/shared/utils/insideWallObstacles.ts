@@ -30,7 +30,7 @@ import { interiorFilletCornerMm } from '@/shared/utils/interiorFillet';
 import { planHingeLid } from '@/shared/utils/hingeLidPlan';
 import { retentionMagnetPositions } from '@/shared/utils/retentionMagnetPlacement';
 import {
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopPlacement,
   resolveScoopProfile,
   resolveScoopSides,
@@ -155,10 +155,10 @@ function touchesWall(params: BinParams, b: ScoopCompartmentBounds, side: WallTex
 
 /**
  * Where a compartment's scoop ramp buries into this wall at a right angle to
- * the scooped one: from the ramp's wall out along its run, past any lip chute.
+ * the scooped one: from the ramp's wall out along its run, past any lip filler.
  * Every compartment against this wall that `planScoopRamps` builds a ramp for,
- * not only the corner ones. An outer ramp's chute climbs to the wall top; an
- * inner ramp stops at its rise.
+ * not only the corner ones. A ramp with a lip filler climbs to the wall top;
+ * any other ramp stops at its rise.
  */
 function scoopEndObstacles(
   params: BinParams,
@@ -183,11 +183,15 @@ function scoopEndObstacles(
       const placement = resolveScoopPlacement(scooped, bounds, grid, shifts);
       const compFloorZ = floorZ + (raises.get(id) ?? 0);
       const frame = scoopFrameHeights(dims.wallHeight, dims.interiorHeight, compFloorZ);
-      const lipOffset = computeLipOffset(
-        hasLip,
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        placement.depth,
         placement.isOuter,
-        LIP_TAPER_WIDTH,
-        params.wallThickness
+        hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        params.wallThickness,
+        LIP_TAPER_WIDTH
       );
       const profile = resolveScoopProfile(
         params.scoop,
@@ -222,7 +226,7 @@ function scoopEndObstacles(
         minU,
         maxU,
         minZ: -Infinity,
-        maxZ: placement.isOuter && hasLip ? Infinity : compFloorZ + profile.height,
+        maxZ: lipOffset > 0 ? Infinity : compFloorZ + profile.height,
       });
     }
   }

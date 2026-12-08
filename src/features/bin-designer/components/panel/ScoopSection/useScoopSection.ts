@@ -14,7 +14,7 @@ import {
   resolveScoopPlacement,
   resolveScoopSides,
   SCOOP_SIDES,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
@@ -121,7 +121,16 @@ export function useScoopSection() {
             { cols: compartments.cols, rows: compartments.rows, innerW, innerD },
             shifts
           );
-          const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, params.wallThickness);
+          const lipOffset = resolveScoopLipOffset(
+            scoop,
+            depth,
+            isOuter,
+            hasLip,
+            wallHeight,
+            interiorHeight,
+            params.wallThickness,
+            lipTaperWidth
+          );
 
           const profile = resolveScoopProfile(
             scoop,

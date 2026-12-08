@@ -8,6 +8,7 @@
  */
 
 import { DESIGNER_CONSTRAINTS } from '@/shared/constants/bin';
+import { lipSupportDepthMm } from '@/shared/generation/generatorConstants';
 // The leaf module, not the `@/shared/types/bin` barrel: that barrel re-exports
 // `lidCompatibility`, which imports this file. `types/lid` is the shared home
 // for lid geometry constants — it exists precisely because the preview and the
@@ -187,13 +188,11 @@ export function resolveScoopPlacement(
  * Ceiling (mm) an AUTO scoop's rise is held to, so it stays out of the band a
  * seated lid's click rail drops into.
  *
- * A scoop against an outer wall does not need the wall top: `lipOffset` is what
- * makes its exit flush with the lip's inner face, and below `wallHeight` the
- * ramp builder carries a vertical chute at that offset from the ramp's top up
- * to the lip base. A ramp that reaches the top instead fills the band with its
- * own arc — 12.8mm of material inboard at the rail's lowest point on a 2x4 —
- * and the rail has to be dropped for it. The thin chute costs 0.07mm against a
- * 0.64mm baseline, so leaving that in the band is free.
+ * A scoop against an outer wall does not need the wall top. A ramp that
+ * reaches the top fills the band with its own arc — 12.8mm of material inboard
+ * at the rail's lowest point on a 2x4 — and the rail has to be dropped for it.
+ * A ramp held under the band usually also stops short of the lip's support,
+ * so `resolveScoopLipOffset` gives it no lip filler.
  *
  * Auto only. A radius the user typed is honoured as typed, and
  * `checkLidCompatibility` warns when that choice reaches the band.
@@ -317,7 +316,8 @@ export function resolveScoopProfile(
  *
  * The lip extends LIP_TAPER_WIDTH inward from the outer edge. The wall only
  * accounts for wallThickness, leaving (LIP_TAPER_WIDTH - wallThickness) of
- * overhang past the inner wall surface.
+ * overhang past the inner wall surface. `resolveScoopLipOffset` decides
+ * whether a ramp takes it.
  *
  * @param hasLip - Whether the bin has a stacking lip
  * @param isOuter - Whether this compartment touches the outer wall on the scoop's side
@@ -332,6 +332,38 @@ export function computeLipOffset(
   wallThickness: number
 ): number {
   return hasLip && isOuter ? Math.max(0, lipTaperWidth - wallThickness) : 0;
+}
+
+/**
+ * The lip offset a scoop actually builds with.
+ *
+ * The offset fills the wall out to the lip's inner face from the ramp's top
+ * up to the lip base, so a ramp that rises into the lip carries items past it
+ * without a step. A ramp that tops out below the lip's own 45° support never
+ * meets the lip, and there the fill only thickens the whole scooped wall to
+ * the lip's 2.6 mm inset, overriding the configured wall thickness. The
+ * support already gives items a printable slope past the lip, so such a ramp
+ * stands against the plain wall instead.
+ *
+ * Decided on the profile resolved without the offset, so the answer does not
+ * depend on itself. Every consumer (builder, keep-outs, ghost, readouts,
+ * estimates, lid check) goes through this so they agree on the same ramp.
+ */
+export function resolveScoopLipOffset(
+  scoop: ScoopConfig,
+  depth: number,
+  isOuter: boolean,
+  hasLip: boolean,
+  wallHeight: number,
+  interiorHeight: number,
+  wallThickness: number,
+  lipTaperWidth: number
+): number {
+  const full = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);
+  if (full === 0) return 0;
+  const bare = resolveScoopProfile(scoop, depth, isOuter, hasLip, wallHeight, interiorHeight, 0);
+  if (bare && bare.height < wallHeight - lipSupportDepthMm(wallThickness)) return 0;
+  return full;
 }
 
 /**

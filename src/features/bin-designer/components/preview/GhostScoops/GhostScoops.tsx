@@ -27,7 +27,7 @@ import {
   resolveScoopProfile,
   resolveScoopPlacement,
   resolveScoopSides,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopArcAnchors,
   scoopFaceOffset,
@@ -128,7 +128,16 @@ export function GhostScoops() {
           );
           const { span, depth, isOuter, alongCenter, edge, runsAlongY, runSign } = placement;
 
-          const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wallThickness);
+          const lipOffset = resolveScoopLipOffset(
+            scoop,
+            depth,
+            isOuter,
+            hasLip,
+            wallHeight,
+            interiorHeight,
+            wallThickness,
+            lipTaperWidth
+          );
           const profile = resolveScoopProfile(
             scoop,
             depth,

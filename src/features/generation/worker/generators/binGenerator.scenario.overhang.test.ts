@@ -21,8 +21,9 @@ import { DEFAULT_BIN_PARAMS } from '@/shared/constants/bin';
 import { deriveDimensions } from './pipeline/context';
 import {
   computeInteriorHeight,
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopProfile,
+  scoopArcAnchors,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
 import { LIP_SMALL_TAPER, LIP_TAPER_WIDTH } from './generatorConstants';
@@ -136,17 +137,25 @@ describe('overhang with interior features', () => {
     const ovhScoop = generateBin(params, undefined, true);
     assertStructurallyValid(ovhScoop, 'scoop with overhang');
 
-    // The ramp's top edge runs along the front wall at the lip offset, one
-    // ramp-height above the floor. The overhang deepens the cavity by 5mm each
-    // way, so that edge must sit at the EXPANDED wall; a ramp sized for the
-    // nominal cavity would float 5mm inboard of the real wall, and the nominal
-    // position would carry its top edge instead.
+    // The ramp lands on the floor one run in from the front wall. The overhang
+    // deepens the cavity by 5mm each way, so that line must sit a run from the
+    // EXPANDED wall; a ramp sized for the nominal cavity would land 5mm further
+    // inboard, and the nominal position would carry its landing line instead.
     const dim = deriveDimensions(params, true);
-    const lipOffset = computeLipOffset(dim.hasLip, true, LIP_TAPER_WIDTH, params.wallThickness);
     const frame = scoopFrameHeights(
       dim.wallHeight,
       computeInteriorHeight(dim.wallHeight, dim.hasLip, LIP_SMALL_TAPER),
       dim.floorThickness
+    );
+    const lipOffset = resolveScoopLipOffset(
+      params.scoop,
+      dim.innerD,
+      true,
+      dim.hasLip,
+      frame.wallHeight,
+      frame.interiorHeight,
+      params.wallThickness,
+      LIP_TAPER_WIDTH
     );
     const profile = resolveScoopProfile(
       params.scoop,
@@ -159,15 +168,17 @@ describe('overhang with interior features', () => {
     );
     expect(profile).not.toBeNull();
     if (!profile) return;
-    const topZ = dim.baseOffsetZ + dim.floorThickness + profile.height;
+    const { floorStart } = scoopArcAnchors(lipOffset, 0, 0, 0);
+    const reach = floorStart + Math.min(profile.run, dim.innerD - 0.5 - floorStart);
+    const floorTopZ = dim.baseOffsetZ + dim.floorThickness;
     const expandedWallY = -dim.innerD / 2;
     const nominalWallY = expandedWallY + OVH.front;
     const { vertices } = ovhScoop;
-    const hasTopEdgeAt = (y: number): boolean => {
+    const landsAt = (y: number): boolean => {
       for (let i = 0; i < vertices.length; i += 3) {
         if (
           Math.abs(vertices[i + 1] - y) < 0.05 &&
-          Math.abs(vertices[i + 2] - topZ) < 0.05 &&
+          Math.abs(vertices[i + 2] - floorTopZ) < 0.05 &&
           Math.abs(vertices[i]) <= dim.innerW / 2 + 0.1
         ) {
           return true;
@@ -175,8 +186,8 @@ describe('overhang with interior features', () => {
       }
       return false;
     };
-    expect(hasTopEdgeAt(expandedWallY + lipOffset)).toBe(true);
-    expect(hasTopEdgeAt(nominalWallY + lipOffset)).toBe(false);
+    expect(landsAt(expandedWallY + reach)).toBe(true);
+    expect(landsAt(nominalWallY + reach)).toBe(false);
   });
 
   it('asymmetric overhang: interior features are structurally valid (centering offset applied)', () => {

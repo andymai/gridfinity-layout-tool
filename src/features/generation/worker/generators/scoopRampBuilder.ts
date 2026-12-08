@@ -440,7 +440,7 @@ export const scoopRampsFeature: FeatureBuilder = {
     const doorways = filletDoorways(params, dim);
     return compactKey(
       buildCacheKey(
-        'v10',
+        'v11',
         dim.shellKey,
         stableSerialize(params.scoop),
         params.style,

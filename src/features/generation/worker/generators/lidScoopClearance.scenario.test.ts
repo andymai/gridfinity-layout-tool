@@ -8,8 +8,8 @@
  * `checkLidCompatibility` drops the rail only for a height the user typed that
  * still reaches it.
  *
- * The ramp's inward offset and the chute above it are NOT what does the damage,
- * and what makes that true is WHERE the chute stands rather than how thin it is:
+ * The lip filler a ramp takes when it rises into the lip's support is NOT what
+ * does the damage, and what makes that true is WHERE it stands, not how thin it is:
  * its face is on the lip's inner face, the plane the rail has already been
  * deflected past by the time it is that deep. So it fills the void under
  * the lip without asking the rail for a millimetre of extra travel. A ramp
@@ -87,16 +87,14 @@ describe('lid click rails clear the scoop', () => {
       expect(new Set(railPlacements(resolveLidInputs(params)).map((p) => p.rotationDeg))).toContain(
         ROTATION[side]
       );
-      // The chute stands ON the lip line, so the rail meets it already pushed
-      // that far in and has nothing left to deflect for. This is what says the
-      // scoop seats; the column reading below follows from it.
+      // An AUTO ramp stops under the rail band and the lip's support, so it
+      // takes no lip filler and nothing of it stands in the rail's path. This
+      // is what says the scoop seats; the column reading below follows from it.
       expect(railKeepoutIntrusionMm(bin, lid, params, lidZOffset(params))).toBe(0);
-      // Pinned from both sides. An AUTO scoop is held clear of the rail band by
-      // `autoScoopCeiling`, so since the rail was reshaped to hook the lip its
-      // nub no longer reaches the chute at all and this reads exactly what a
-      // plain bin does — hence the floor, with no `RAIL_FLUSH_FILL_MM` term.
-      // A typed radius still reaches it; `lidSeatInterference.matrix` carries
-      // those cases and is where that figure is pinned.
+      // Pinned from both sides: this reads exactly what a plain bin does, hence
+      // the floor, with no `RAIL_FLUSH_FILL_MM` term. A typed ramp with a lip
+      // filler can read it; `lidSeatInterference.matrix` carries those cases
+      // and is where that figure is pinned.
       expect(worstRailInterference(bin, lid, lidZOffset(params))).toBeCloseTo(
         RAIL_ENGAGEMENT_FLOOR,
         1

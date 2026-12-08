@@ -8,7 +8,7 @@ import type { BinParams, ScoopSide, ScoopStyle } from '@/shared/types/bin';
 import { isPartialMask } from '@/shared/utils/cellMask';
 import {
   computeInteriorHeight,
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopPlacement,
   resolveScoopProfile,
   resolveScoopSides,
@@ -106,7 +106,16 @@ export function planScoopRamps(
       const placement = resolveScoopPlacement(side, bounds, { cols, rows, innerW, innerD }, shifts);
       const { depth, isOuter } = placement;
 
-      const lipOffset = computeLipOffset(hasLip, isOuter, LIP_TAPER_WIDTH, wallThickness);
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        depth,
+        isOuter,
+        hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        wallThickness,
+        LIP_TAPER_WIDTH
+      );
       const profile = resolveScoopProfile(
         params.scoop,
         depth,

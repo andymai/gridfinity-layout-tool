@@ -46,7 +46,7 @@ import {
   resolveBinFloorMm,
 } from '@/shared/utils/slotMath';
 import {
-  computeLipOffset,
+  resolveScoopLipOffset,
   resolveScoopPlacement,
   resolveScoopProfile,
   resolveScoopSides,
@@ -205,8 +205,8 @@ const LIP_TAPER_WIDTH = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
 /**
  * Does a ramp on `side` reach up into the band a click rail drops into?
  *
- * Not "is there a ramp": the ramp's inward offset and the thin chute above it
- * cost the rail 0.07mm against a 0.64mm snap baseline, which is nothing. What
+ * Not "is there a ramp": a ramp's lip filler costs the rail 0.07mm against a
+ * 0.64mm snap baseline, which is nothing. What
  * buries a rail is the ramp's own ARC reaching the band — its surface runs
  * inboard fast, 12.8mm at the rail's lowest point on a 2x2x4 scooped to the
  * wall top. Auto scoops are held clear by `autoScoopCeiling`; a radius
@@ -250,7 +250,16 @@ function scoopReachesRailBand(params: BinParams, side: ScoopSide): boolean {
       hasLip,
       wallHeight,
       interiorHeight,
-      computeLipOffset(hasLip, placement.isOuter, LIP_TAPER_WIDTH, params.wallThickness)
+      resolveScoopLipOffset(
+        params.scoop,
+        placement.depth,
+        placement.isOuter,
+        hasLip,
+        wallHeight,
+        interiorHeight,
+        params.wallThickness,
+        LIP_TAPER_WIDTH
+      )
     );
     if (!profile) return false;
     // Slack, because `autoScoopCeiling` resolves to exactly `wallHeight - band`
@@ -603,11 +612,10 @@ export function checkLidCompatibility(params: BinParams): readonly LidCompatibil
   //     the lid is propped off the rim.
   //
   //     The gate is how HIGH the ramp resolves, not whether it takes a lip
-  // offset. gated on the offset and dropped the rail for every
-  //     scooped wall; the offset and its chute cost 0.07mm against a 0.64mm
-  //     snap baseline, and the ramp reaching the top costs 0.39mm. Auto scoops
-  //     are now held clear by `autoScoopCeiling`, so this fires only for a
-  //     radius the user typed that lands in the band.
+  //     filler: the filler costs 0.07mm against a 0.64mm snap baseline, and
+  //     the ramp reaching the top costs 0.39mm. Auto scoops are held clear by
+  //     `autoScoopCeiling`, so this fires only for a radius the user typed
+  //     that lands in the band.
   //
   //     The lite floor is `dimensions.liteFloorOpen`, not `base.lightweight`:
   //     `deriveDimensions` folds the spacer in (it always shells) and drops

@@ -57,7 +57,7 @@ import {
   resolveScoopProfile,
   resolveScoopPlacement,
   resolveScoopSides,
-  computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopFrameHeights,
 } from '@/shared/utils/scoopCalculations';
@@ -586,8 +586,8 @@ function computeDividerVolume(
  * design's own wall thickness (the style constant above is what the shell model
  * was calibrated on; the pipeline builds `params.wallThickness`). A curved arc
  * leaves (1 − π/4)·run·height under it, a straight bevel half the rectangle;
- * against a lipped outer wall the profile also climbs to the wall top across
- * `lipOffset`, less the lip support it lands inside. A ramp on an interior
+ * a ramp with a lip filler also climbs to the wall top across `lipOffset`,
+ * less the lip support it lands inside. A ramp on an interior
  * side starts on the divider's face, and its span ends on the side dividers'
  * centrelines, so the half-thickness it shares with each end divider is
  * already priced there and comes off here.
@@ -629,7 +629,16 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     // and a void fraction already claims.
     for (const side of sides) {
       const { span, depth, isOuter } = resolveScoopPlacement(side, bounds, grid, shifts);
-      const lipOffset = computeLipOffset(hasLip, isOuter, lipTaperWidth, wall);
+      const lipOffset = resolveScoopLipOffset(
+        params.scoop,
+        depth,
+        isOuter,
+        hasLip,
+        frame.wallHeight,
+        frame.interiorHeight,
+        wall,
+        lipTaperWidth
+      );
       const profile = resolveScoopProfile(
         params.scoop,
         depth,

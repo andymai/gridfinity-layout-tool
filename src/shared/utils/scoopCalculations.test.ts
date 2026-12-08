@@ -10,6 +10,7 @@ import {
   resolveScoopSide,
   resolveScoopSides,
   computeLipOffset,
+  resolveScoopLipOffset,
   computeInteriorHeight,
   scoopArcAnchors,
   scoopFaceOffset,
@@ -73,8 +74,7 @@ describe('resolveScoopProfile', () => {
     it('holds an outer-wall scoop a click-rail band below the wall top (#3434)', () => {
       // A tall compartment would otherwise resolve to the 15mm floor, which on
       // this 3U wall is 1mm from the top — inside the band a seated lid's rail
-      // drops into. The ramp's exit stays flush with the lip either way: the
-      // builder carries a chute at `lipOffset` from the ramp's top to the lip.
+      // drops into.
       const p = resolveScoopProfile(scoop(), 164, true, true, wallHeight, interiorHeight, 1.4);
       expect(p?.height).toBeCloseTo(wallHeight - LID_CLICK_RAIL_BAND_BELOW_WALL_TOP, 6);
       // Auto stays a symmetric quarter shape, so the run follows the rise down.
@@ -215,6 +215,54 @@ describe('computeLipOffset', () => {
 
   it('returns 0 when wall is thicker than lip taper', () => {
     expect(computeLipOffset(true, true, 2.0, 3.0)).toBe(0);
+  });
+});
+
+describe('resolveScoopLipOffset', () => {
+  // 6u bin on a standard base: ~37 mm of wall above the floor.
+  const wallHeight = 37;
+  const interiorHeight = wallHeight - 0.7;
+
+  it('keeps the configured wall when a short ramp tops out below the lip support', () => {
+    // A 13 mm auto scoop on a 0.8 mm wall: filling out to the lip would make
+    // the whole scooped wall 2.6 mm thick.
+    expect(
+      resolveScoopLipOffset(
+        scoop({ autoMaxHeight: 13 }),
+        41,
+        true,
+        true,
+        wallHeight,
+        interiorHeight,
+        0.8,
+        2.6
+      )
+    ).toBe(0);
+  });
+
+  it('still meets the lip face when the ramp rises into the lip support', () => {
+    expect(
+      resolveScoopLipOffset(
+        scoop({ radius: wallHeight, run: 20 }),
+        41,
+        true,
+        true,
+        wallHeight,
+        interiorHeight,
+        0.8,
+        2.6
+      )
+    ).toBeCloseTo(1.8, 6);
+  });
+
+  it('is 0 without a lip or on an interior wall', () => {
+    const tall = scoop({ radius: wallHeight, run: 20 });
+    expect(resolveScoopLipOffset(tall, 41, true, false, wallHeight, interiorHeight, 0.8, 2.6)).toBe(
+      0
+    );
+    expect(resolveScoopLipOffset(tall, 41, false, true, wallHeight, interiorHeight, 0.8, 2.6)).toBe(
+      0
+    );
   });
 });
 

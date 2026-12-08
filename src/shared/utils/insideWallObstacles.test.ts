@@ -96,8 +96,20 @@ describe('insideWallObstacles, features beyond the corner', () => {
     expect(left).toHaveLength(2);
     const [outer, inner] = [...left].sort((a, b) => a.minU - b.minU);
     expect(outer.minU).toBeCloseTo(-DIMS.innerD / 2, 6);
-    expect(outer.maxZ).toBe(Infinity);
+    expect(Number.isFinite(outer.maxZ)).toBe(true);
     expect(inner.minU).toBeCloseTo(0, 6);
+    expect(Number.isFinite(inner.maxZ)).toBe(true);
+  });
+
+  it('blocks the wall to the top beside a ramp that takes a lip filler', () => {
+    const p = params({
+      compartments: { ...DEFAULT_BIN_PARAMS.compartments, cols: 1, rows: 2, cells: [0, 1] },
+      scoop: { ...DEFAULT_BIN_PARAMS.scoop, enabled: true, side: 'front', radius: 100 },
+    });
+    const [outer, inner] = [...insideWallObstacles(p, DIMS, 'left', 0)].sort(
+      (a, b) => a.minU - b.minU
+    );
+    expect(outer.maxZ).toBe(Infinity);
     expect(Number.isFinite(inner.maxZ)).toBe(true);
   });
 
