@@ -1,0 +1,28 @@
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.test.tsx
+  s_92ac8ecdf864f5::t_99397473465df4 130-132
+  s_92ac8ecdf864f5::t_24cabe4d50d0d3 128-129,133-145,147-148
+  s_92ac8ecdf864f5::t_1d97124fe09ebe 146
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.tsx
+  s_92ac8ecdf864f5::t_99397473465df4 60
+src/features/ask-ai/components/AskAiAnswer/AskAiAnswer.test.tsx
+  s_92ac8ecdf864f5::t_24cabe4d50d0d3 172-181
+src/features/ask-ai/components/AskAiComposer/AskAiComposer.tsx
+  s_92ac8ecdf864f5::t_1d97124fe09ebe 1
+  s_92ac8ecdf864f5::t_99397473465df4 177-183,297-298,402
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d127db04ffc2c85bf485d86d1d640fe01a33029",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
