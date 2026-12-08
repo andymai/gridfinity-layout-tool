@@ -1,5 +1,10 @@
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, Layout } from '@/core/types';
+import { effectiveGridUnitMmY } from '@/core/types';
+import type { Bin, DesignId, Layout } from '@/core/types';
+import type { OverhangConfig } from '@/shared/types/bin';
+import type { ItemKind } from '@/shared/types/item';
+import { placedBedFit, placedBinBedCapacity } from '@/shared/utils/binSplitFit';
+import { resolveBinOverhang } from '@/shared/utils/drawerMargin';
 import { placedSlant, slantConflicts } from '@/shared/utils/placedSlant';
 import { findStackViolations, getRestingStack } from '@/shared/utils/restingStack';
 import { canPlaceBin, insideDrawer } from '@/shared/utils/validationPlacement';
@@ -8,13 +13,28 @@ import type { CheckCode, CheckFinding } from '@/agent/contract';
 
 const NAME_MAX = 48;
 
-function finding(code: CheckCode, severity: CheckFinding['severity'], bins: readonly Bin[]) {
+function finding(
+  code: CheckCode,
+  severity: CheckFinding['severity'],
+  bins: readonly Bin[],
+  mm?: number
+): CheckFinding {
   return {
     code,
     severity,
     count: bins.length,
+    ...(mm === undefined ? {} : { mm }),
     names: bins.slice(0, CHECK_LIMITS.NAMES).map((bin) => bin.label.slice(0, NAME_MAX)),
   };
+}
+
+/** What the design of a placed bin decides about its fit on the print bed. */
+export interface LinkedBedFacts {
+  readonly kind?: ItemKind;
+  /** The design prints in one piece, however large it is. */
+  readonly keptWhole?: boolean;
+  /** The design's own overhang, which a placement with none of its own keeps. */
+  readonly overhang?: OverhangConfig;
 }
 
 /**
@@ -73,5 +93,62 @@ export function checkLayout(layout: Layout): CheckFinding[] {
     ...(outside.length > 0 ? [finding('binOutOfDrawer', 'problem', outside)] : []),
     ...(tall.length > 0 ? [finding('binTooTall', 'problem', tall)] : []),
     ...(stashed.length > 0 ? [finding('binsInStash', 'warning', stashed)] : []),
+  ];
+}
+
+/**
+ * The placed bins larger than the print bed, as the grid and the print list
+ * read them: either way round or at an angle, with the overhang charged.
+ */
+function overBed(
+  layout: Layout,
+  linkedOf: (design: DesignId) => LinkedBedFacts | undefined
+): CheckFinding[] {
+  const layers = new Set(layout.layers.map((layer) => layer.id));
+  const whole: Bin[] = [];
+  const split: Bin[] = [];
+  for (const bin of layout.bins) {
+    if (!layers.has(bin.layerId)) continue;
+    const facts = bin.linkedDesignId === undefined ? undefined : linkedOf(bin.linkedDesignId);
+    const capacity = placedBinBedCapacity(
+      {
+        width: bin.width,
+        depth: bin.depth,
+        gridUnitMm: layout.gridUnitMm,
+        gridUnitMmY: effectiveGridUnitMmY(layout),
+        overhang:
+          resolveBinOverhang(bin, layout.drawer, layout.baseplateParams, facts?.kind) ??
+          facts?.overhang,
+        splitToFitBed: facts?.keptWhole !== true,
+      },
+      layout.printBedSize,
+      layout.printBedDepth
+    );
+    const fit = placedBedFit(bin, capacity);
+    if (fit === 'keptWhole') whole.push(bin);
+    else if (fit === 'split') split.push(bin);
+  }
+  // One number names a square bed; a bed with two sizes is named by neither.
+  const depth = layout.printBedDepth ?? layout.printBedSize;
+  const bedMm = depth === layout.printBedSize ? layout.printBedSize : undefined;
+  return [
+    ...(whole.length > 0 ? [finding('binsOverBed', 'problem', whole, bedMm)] : []),
+    ...(split.length > 0 ? [finding('binsSplitForBed', 'warning', split, bedMm)] : []),
+  ];
+}
+
+/**
+ * The checks of a layout that is open in the app: its placement, then its fit
+ * on the print bed, which needs the facts of each linked design. The problems
+ * come first.
+ */
+export function checkOpenLayout(
+  layout: Layout,
+  linkedOf: (design: DesignId) => LinkedBedFacts | undefined
+): CheckFinding[] {
+  const found = [...checkLayout(layout), ...overBed(layout, linkedOf)];
+  return [
+    ...found.filter((one) => one.severity === 'problem'),
+    ...found.filter((one) => one.severity === 'warning'),
   ];
 }

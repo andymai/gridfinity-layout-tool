@@ -20,13 +20,20 @@ const CODES: Readonly<Record<PrintIssueKind, CheckCode>> = {
 interface Found {
   readonly code: CheckCode;
   readonly ids: readonly string[];
-  /** Plastic left; for the lip, how far the cut reaches under it; for a short cut, the depth it misses. In mm. */
+  /** Plastic left or the gap; a reach under the lip, into a neighbour or past the wall line; the depth a short cut misses. In mm. */
   readonly mm: number | null;
   /** A problem rather than a warning: the cuts meet, a cut breaks through the wall, or a pocket sits past the floor. */
   readonly through: boolean;
 }
 
 const NAME_MAX = 48;
+
+const GROWS_WORSE: ReadonlySet<CheckCode> = new Set([
+  'pocketUnderLip',
+  'pocketCutShort',
+  'pocketsOverlap',
+  'pocketPastWall',
+]);
 
 const round = (mm: number): number => Math.round(mm * 100) / 100;
 
@@ -47,12 +54,18 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
   }));
   // The gap is the reader's own rule, so a pair inside it is a warning, never a problem.
   for (const issue of checkSpacing(params.cutouts, params, board)) {
-    found.push({
-      code: issue.kind === 'apartWall' ? 'pocketNearWall' : 'pocketsTooClose',
-      ids: issue.ids,
-      mm: issue.mm,
-      through: false,
-    });
+    const wall = issue.kind === 'apartWall';
+    // Below zero, the gap is how far the outline reaches into its neighbour or past the wall line.
+    const gap = round(issue.mm);
+    const code =
+      gap < 0
+        ? wall
+          ? 'pocketPastWall'
+          : 'pocketsOverlap'
+        : wall
+          ? 'pocketNearWall'
+          : 'pocketsTooClose';
+    found.push({ code, ids: issue.ids, mm: Math.abs(gap), through: false });
   }
   // The checks read a model's pocket from its outline, which a ref keeps in its mesh file.
   for (const c of params.cutouts) {
@@ -85,11 +98,11 @@ export function pocketFindings(params: BinParams): CheckFinding[] {
   return codes.map((code): CheckFinding => {
     const of = found.filter((f) => f.code === code);
     const measured = of.flatMap((f) => (f.mm === null ? [] : [f.mm]));
-    // The lip reach and the missed depth grow worse as they grow; the plastic left shrinks.
+    // A reach and a missed depth grow worse as they grow; the plastic left shrinks.
     const worst =
       measured.length === 0
         ? undefined
-        : code === 'pocketUnderLip' || code === 'pocketCutShort'
+        : GROWS_WORSE.has(code)
           ? Math.max(...measured)
           : Math.min(...measured);
     // A pair check names two pockets, so the count is the pockets, as the names list them.

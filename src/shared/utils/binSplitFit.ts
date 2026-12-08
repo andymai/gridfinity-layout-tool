@@ -202,6 +202,18 @@ export function placedBinBedCapacity(
   return params.splitToFitBed === false ? keepWholeCapacity(width, depth, capacity) : capacity;
 }
 
+/** `keptWhole`: larger than the bed, and its design turns splitting off. */
+export type PlacedBedFit = 'fits' | 'split' | 'keptWhole';
+
+/** How a placed bin reads against the capacity of {@link placedBinBedCapacity}. */
+export function placedBedFit(
+  bin: { readonly width: number; readonly depth: number },
+  capacity: BedCapacity
+): PlacedBedFit {
+  if (capacity.keptWhole) return 'keptWhole';
+  return bin.width > capacity.width || bin.depth > capacity.depth ? 'split' : 'fits';
+}
+
 /**
  * A split cuts square-on even when the whole part would fit diagonally, since
  * that split is the user's choice.

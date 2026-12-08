@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { checkFinding } from '@/agent/contract';
 import { prepareCutoutChanges } from '@/agent/reader/cutoutChanges';
 import { useDesignerStore } from '@/features/bin-designer';
 import { DEFAULT_BIN_PARAMS } from '@/features/bin-designer/constants/defaults';
@@ -89,6 +90,56 @@ describe('pocketFindings', () => {
       names: ['c'],
     });
     expect(pocketFindings(live).map((finding) => finding.code)).toEqual([]);
+  });
+
+  it('finds a keep-apart overlap and a reach past the wall line as such, not as a gap of 0 mm', () => {
+    const live = design([
+      pocket('a', 10, 10, { label: 'Pliers' }),
+      pocket('b', 28, 10),
+      pocket('c', 80, 0.5, { chamferWidth: 2 }),
+    ]);
+    const params: BinParams = {
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 1, measureFrom: 'feature' },
+      },
+    };
+    const findings = pocketFindings(params);
+    expect(findings).toContainEqual({
+      code: 'pocketsOverlap',
+      severity: 'warning',
+      count: 2,
+      mm: 2,
+      names: ['Pliers', 'b'],
+    });
+    expect(findings).toContainEqual({
+      code: 'pocketPastWall',
+      severity: 'warning',
+      count: 1,
+      mm: 1.5,
+      names: ['c'],
+    });
+    expect(findings.map((finding) => finding.code)).not.toContain('pocketsTooClose');
+    expect(findings.map((finding) => finding.code)).not.toContain('pocketNearWall');
+    for (const found of findings) expect(checkFinding.safeParse(found).success).toBe(true);
+  });
+
+  it('gives the deepest overlap of several as the worst', () => {
+    const live = design([
+      pocket('a', 10, 10),
+      pocket('b', 28, 10),
+      pocket('c', 60, 10),
+      pocket('d', 75, 10),
+    ]);
+    const [overlap] = pocketFindings({
+      ...live,
+      cutoutConfig: {
+        ...live.cutoutConfig,
+        spacing: { keepApart: true, gapMm: 1, measureFrom: 'feature' },
+      },
+    }).filter((finding) => finding.code === 'pocketsOverlap');
+    expect(overlap).toMatchObject({ count: 4, mm: 5 });
   });
 
   it("words each kind of the editor's checks once, with a count, the worst mm and the names", () => {

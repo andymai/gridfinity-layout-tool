@@ -14,6 +14,8 @@ export const CHECK_CODES = [
   'binOutOfDrawer',
   'binTooTall',
   'binsInStash',
+  'binsOverBed',
+  'binsSplitForBed',
   'sizeOutOfRange',
   'featureUnavailable',
   'lidIssue',
@@ -33,6 +35,8 @@ export const CHECK_CODES = [
   'pocketsTooMany',
   'pocketsTooClose',
   'pocketNearWall',
+  'pocketsOverlap',
+  'pocketPastWall',
 ] as const;
 export type CheckCode = (typeof CHECK_CODES)[number];
 
@@ -82,6 +86,8 @@ const most = (finding: CheckFinding): string =>
       ? `${finding.mm} mm`
       : `up to ${finding.mm} mm`;
 const it = (count: number | undefined): string => (count === 1 ? 'it' : 'them');
+const bed = (finding: CheckFinding): string =>
+  `the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed`;
 
 /** One finding in a sentence, with the reader's names quoted as data. */
 export function formatCheckFinding(finding: CheckFinding): string {
@@ -98,6 +104,10 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} taller than the drawer${names}.`;
       case 'binsInStash':
         return `${bins(finding.count)} ${verb(finding.count, 'waits', 'wait')} in the stash, off the grid${names}.`;
+      case 'binsOverBed':
+        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, and ${verb(finding.count, 'its design prints', 'their designs print')} whole, so ${verb(finding.count, 'it does', 'they do')} not fit this bed${names}.`;
+      case 'binsSplitForBed':
+        return `${bins(finding.count)} ${verb(finding.count, 'is', 'are')} larger than ${bed(finding)}, so ${verb(finding.count, 'it prints', 'each prints')} in pieces${names}.`;
       case 'sizeOutOfRange':
         return `The design setting ${key} is outside the range that the bin designer allows.`;
       case 'featureUnavailable':
@@ -105,9 +115,9 @@ export function formatCheckFinding(finding: CheckFinding): string {
       case 'lidIssue':
         return `The lid check reports ${key}.`;
       case 'needsSplit':
-        return `The bin is larger than the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed, so it prints in pieces.`;
+        return `The bin is larger than ${bed(finding)}, so it prints in pieces.`;
       case 'partOverBed':
-        return `The bin is larger than the ${finding.mm === undefined ? '' : `${finding.mm} mm `}print bed at every angle, and it prints whole, so it does not fit this bed.`;
+        return `The bin is larger than ${bed(finding)} at every angle, and it prints whole, so it does not fit this bed.`;
       case 'pieceOverBed':
         return `${finding.count === 1 ? '1 baseplate piece is' : `${finding.count ?? 'Some'} baseplate pieces are`} larger than the print bed${names}.`;
       case 'plateOverDrawer':
@@ -136,6 +146,10 @@ export function formatCheckFinding(finding: CheckFinding): string {
         return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} ${least(finding)} from another pocket, closer than the keep-apart gap that the reader set for this bin${names}.`;
       case 'pocketNearWall':
         return `${pockets(finding.count)} ${verb(finding.count, 'sits', 'sit')} ${least(finding)} from the bin wall, closer than the keep-apart gap that the reader set for this bin${names}.`;
+      case 'pocketsOverlap':
+        return `${pockets(finding.count)} ${verb(finding.count, 'overlaps', 'overlap')} another pocket by ${most(finding)}, more than the keep-apart gap that the reader set for this bin allows${names}.`;
+      case 'pocketPastWall':
+        return `${pockets(finding.count)} ${verb(finding.count, 'reaches', 'reach')} ${most(finding)} past the wall line of the bin, more than the keep-apart gap that the reader set for this bin allows${names}.`;
     }
   })();
   return `- ${level}: ${text}`;
@@ -143,7 +157,7 @@ export function formatCheckFinding(finding: CheckFinding): string {
 
 const COVERS: Readonly<Record<CheckMode, string>> = {
   layout:
-    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, and bins in the stash',
+    'bins that overlap, bins outside the drawer or on a blocked area, bins taller than the drawer, bins larger than the print bed, and bins in the stash',
   designer:
     "the bin designer's ranges, features that the other settings rule out, the lid, and the fit on the print bed, and for a solid bin the pockets on its floor: pockets that meet, thin plastic between pockets or in a wall, cuts under the lip, thin floors and islands, pockets past the floor, cuts that stop short, and pockets closer than the bin's keep-apart gap",
   baseplate: 'pieces larger than the print bed, and a plate larger than the measured drawer',
@@ -162,6 +176,8 @@ const POCKET_CODES: ReadonlySet<CheckCode> = new Set([
   'pocketsTooMany',
   'pocketsTooClose',
   'pocketNearWall',
+  'pocketsOverlap',
+  'pocketPastWall',
 ]);
 
 const POCKET_FIXES =

@@ -246,6 +246,47 @@ describe('contextMessage on the app door', () => {
     expect(design).not.toContain('applyFix');
   });
 
+  it('words a bin larger than the print bed, for one that prints in pieces and for one that prints whole', () => {
+    const checked = contextMessage(corpus, 'app/layout', 'en', 'app', {
+      name: 'check',
+      mode: 'layout',
+      findings: [
+        { code: 'binsOverBed', severity: 'problem', count: 1, mm: 256, names: ['Case'] },
+        { code: 'binsSplitForBed', severity: 'warning', count: 2, names: ['Tray', 'Rack'] },
+      ],
+    });
+    expect(checked).toContain(
+      '- Problem: 1 bin is larger than the 256 mm print bed, and its design prints whole, so it does not fit this bed: "Case".'
+    );
+    expect(checked).toContain(
+      '- Warning: 2 bins are larger than the print bed, so each prints in pieces: "Tray", "Rack".'
+    );
+    const clean = contextMessage(corpus, 'app/layout', 'en', 'app', {
+      name: 'check',
+      mode: 'layout',
+      findings: [],
+    });
+    expect(clean).toContain('bins larger than the print bed');
+  });
+
+  it('words a keep-apart overlap and a reach past the wall line as such, not as a gap', () => {
+    const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
+      name: 'check',
+      mode: 'designer',
+      findings: [
+        { code: 'pocketsOverlap', severity: 'warning', count: 2, mm: 2, names: ['Pliers', 'b'] },
+        { code: 'pocketPastWall', severity: 'warning', count: 1, mm: 1.5, names: ['c'] },
+      ],
+    });
+    expect(checked).toContain(
+      '- Warning: 2 pockets overlap another pocket by up to 2 mm, more than the keep-apart gap that the reader set for this bin allows: "Pliers", "b".'
+    );
+    expect(checked).toContain(
+      '- Warning: 1 pocket reaches 1.5 mm past the wall line of the bin, more than the keep-apart gap that the reader set for this bin allows: "c".'
+    );
+    expect(checked).toContain('the arrange ops move or resize the others');
+  });
+
   it('words the keep-apart findings of /check, and names the gap in what a clean check covers', () => {
     const checked = contextMessage(corpus, 'app/designer/cutouts', 'en', 'app', {
       name: 'check',

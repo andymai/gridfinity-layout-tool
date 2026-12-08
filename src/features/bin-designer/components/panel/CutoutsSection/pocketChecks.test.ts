@@ -306,8 +306,12 @@ describe('checkPockets on a subtract, intersect or exclude group', () => {
   });
 
   it('checks nothing of a group that cuts nothing', () => {
-    const apart = group('intersect', pocket('a', { cutDepth: fill - 0.5 }), pocket('b', { x: 50 }));
-    expect(check(apart)).toEqual([]);
+    const deep = { cutDepth: fill - 0.5 };
+    expect(check(group('intersect', pocket('a', deep), pocket('b', { x: 50, ...deep })))).toEqual(
+      []
+    );
+    const covered = pocket('front', { x: 18, y: 18, width: 24, depth: 24 });
+    expect(check(group('subtract', pocket('back', deep), covered))).toEqual([]);
   });
 
   it('checks each copy of a repeated group', () => {
