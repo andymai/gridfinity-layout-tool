@@ -1,0 +1,150 @@
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.tsx
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 175-182
+  s_92ac8ecdf864f5::t_24c1414a34e33e 6,12,207-211,248-254
+  s_92ac8ecdf864f5::t_e3982fa4752f44 247
+  s_92ac8ecdf864f5::t_49b822079fc42c 255
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+scripts/doc-budget.json
+  s_92ac8ecdf864f5::t_7bd8e902ab3ed3 6
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+src/features/grid-editor/store/proposedBins.ts
+  s_92ac8ecdf864f5::t_9b357656e1dbfa 1-20,23-43
+  s_92ac8ecdf864f5::t_6c76e6b9a0ca0d 21-22
+src/shell/AskAi/adapters/layoutPreview.ts
+  s_92ac8ecdf864f5::t_f0383f49ac33da 8,19,24,28-29,41-52
+  s_92ac8ecdf864f5::t_d1329952a4c18f 66
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 1-7,9-18,20,22-23,25-27,30-40,53-65,67-68
+  s_92ac8ecdf864f5::t_aeed5acd7d72ba 21
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.test.tsx
+  s_92ac8ecdf864f5::t_5236b822a2957e 1-134
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6311
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6310
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+.claude/skills/ask-ai/SKILL.md
+  s_92ac8ecdf864f5::t_bbe30ce4b6733f 57
+  s_92ac8ecdf864f5::t_b2d2cc26e327f6 29
+src/features/grid-editor/store/proposedBins.test.ts
+  s_92ac8ecdf864f5::t_6c76e6b9a0ca0d 14
+  s_92ac8ecdf864f5::t_9b357656e1dbfa 1-2,4-13,15-37
+  s_92ac8ecdf864f5::t_24c1414a34e33e 3
+src/features/ask-ai/utils/changePreview.ts
+  s_92ac8ecdf864f5::t_a0f3e725dad171 6,207-235,264-266,283
+  s_92ac8ecdf864f5::t_24c1414a34e33e 236-244
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 5976
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 5977
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 7495
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 7497
+  s_92ac8ecdf864f5::t_24c1414a34e33e 7496
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 5977
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 5976
+src/features/ask-ai/hooks/useChangePreview.test.ts
+  s_92ac8ecdf864f5::t_ad56eece5fcfe7 16-25,31,57-69
+  s_92ac8ecdf864f5::t_9b0ee1ea722204 70-71
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.tsx
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 2,19-24,84,438,440-443
+  s_92ac8ecdf864f5::t_f0390d00ecb93e 439
+src/features/grid-editor/components/Grid/ProposedBins/ProposedBins.tsx
+  s_92ac8ecdf864f5::t_7bd8e902ab3ed3 126
+  s_92ac8ecdf864f5::t_b2d2cc26e327f6 104
+  s_92ac8ecdf864f5::t_6c76e6b9a0ca0d 1-103,105-118,120-125,127-165
+  s_92ac8ecdf864f5::t_d36ef559f1ecc2 119
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+src/features/ask-ai/hooks/useAskAiChat.test.ts
+  s_92ac8ecdf864f5::t_ad56eece5fcfe7 1-28,30-59
+  s_92ac8ecdf864f5::t_5236b822a2957e 29
+src/features/ask-ai/hooks/useAskAiChat.ts
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 90
+  s_92ac8ecdf864f5::t_bbe30ce4b6733f 91
+src/features/ask-ai/hooks/useChangePreview.ts
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 21-22,24
+  s_92ac8ecdf864f5::t_bbe30ce4b6733f 23
+src/features/grid-editor/components/Grid/ProposedBins/index.ts
+  s_92ac8ecdf864f5::t_6c76e6b9a0ca0d 1
+src/features/ask-ai/components/AskAiLayoutChanges/AskAiLayoutChanges.test.tsx
+  s_92ac8ecdf864f5::t_956803da7931c7 44,50,75,111
+  s_92ac8ecdf864f5::t_ad56eece5fcfe7 4-5,39,79-91,93-100,105-108
+  s_92ac8ecdf864f5::t_5236b822a2957e 101-104
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 92
+  s_92ac8ecdf864f5::t_6c66b7e8937c13 109
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6142
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6143
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6475
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6474
+src/features/grid-editor/components/Grid/GridCanvas/GridCanvas.test.tsx
+  s_92ac8ecdf864f5::t_cbc79d377fa3ca 2,13,901-949
+  s_92ac8ecdf864f5::t_43f6430a0aa8b3 950
+src/features/grid-editor/index.ts
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 31-33
+src/features/ask-ai/utils/changePreview.test.ts
+  s_92ac8ecdf864f5::t_24c1414a34e33e 7,229-258
+  s_92ac8ecdf864f5::t_956803da7931c7 207
+  s_92ac8ecdf864f5::t_a0f3e725dad171 6,178-206,208-228
+src/shell/AskAi/adapters/index.test.ts
+  s_92ac8ecdf864f5::t_cbc79d377fa3ca 8-9,56-99
+  s_92ac8ecdf864f5::t_6cbd20d5fbd36e 100
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 5976
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 5977
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_bbe30ce4b6733f 63-64
+src/shell/AskAi/adapters/hostileProposals.test.ts
+  s_92ac8ecdf864f5::t_cbc79d377fa3ca 30,32,253,260-271,274
+src/shell/AskAi/adapters/layoutPreview.test.ts
+  s_92ac8ecdf864f5::t_ead7e88c5e02e3 43-58
+  s_92ac8ecdf864f5::t_f0383f49ac33da 1-42,59-163,167-207
+  s_92ac8ecdf864f5::t_f10202d406d972 164-166
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_161aa6fd3db3cb 6475
+  s_92ac8ecdf864f5::t_9e8cc7329b4e51 6474
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.test.tsx
+  s_92ac8ecdf864f5::t_1c95e97b9c52d0 4-5,370-404
+  s_92ac8ecdf864f5::t_255f42920362fe 405-406
+src/shell/AskAi/adapters/index.ts
+  s_92ac8ecdf864f5::t_cc31731e0fb55e 19-21,23-29,41-48,50-52
+  s_92ac8ecdf864f5::t_c1533def39e28b 9,18,22
+  s_92ac8ecdf864f5::t_0c8c2884b7cf7b 49
+src/features/ask-ai/components/AskAiRequestCard/AskAiRequestCard.tsx
+  s_92ac8ecdf864f5::t_bdbd585a0a447e 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8d1a12fb2acf27e2fc9d281fe84608be50ba1aaf",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
