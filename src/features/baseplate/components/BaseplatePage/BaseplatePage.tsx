@@ -17,6 +17,7 @@ import { useViewStore } from '@/core/store/view';
 import { DEFAULT_BASEPLATE_PARAMS } from '@/core/baseplateDefaults';
 import { gridUnits, effectiveGridUnitMmY } from '@/core/types';
 import { useTranslation } from '@/i18n';
+import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { useResponsive } from '@/shared/hooks/useResponsive';
 
 import { Button, IconButton, isMacPlatform } from '@/design-system';
@@ -73,6 +74,7 @@ interface BaseplatePageProps extends AskAiSlots {
 export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: BaseplatePageProps = {}) {
   const t = useTranslation();
   const { isDesktop, isLandscape, isMobile, isTablet } = useResponsive();
+  const compactLinks = useCompactHeaderLinks();
   const { shouldShowQuickstart, markQuickstartSeen } = useBaseplateFirstRun();
 
   const {
@@ -389,10 +391,12 @@ export function BaseplatePage({ shapeEditor, AskAiButton, askAiDock }: Baseplate
             </IconButton>
           </div>
           {AskAiButton && <AskAiButton iconOnly={isMobile} />}
+          {isDesktop && <div aria-hidden="true" className="mx-2 h-6 w-px bg-stroke-subtle" />}
           {/* A phone has no room for the plate name and its buttons, so the
               library and New baseplate fold into the header menu. */}
           <HeaderSupportLinks
-            compact={!isDesktop}
+            compact={compactLinks}
+            keepKofi={isDesktop}
             leadingItems={isMobile ? <BaseplateMenuItems /> : undefined}
           />
         </div>

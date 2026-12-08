@@ -14,6 +14,7 @@
  *   - `binExportEvents`    — sibling file (kept for line-cap headroom)
  */
 
+import type { AskAiWay } from '@/shared/askAi/askAiEntry';
 import { isFirstSession } from './identity';
 import { getPosthogInstance } from './init';
 import { trackEvent, getDeviceType } from './trackEvent';
@@ -128,6 +129,21 @@ export function trackGalleryOpened(layoutCount: number): void {
  */
 export function trackGalleryClosed(reason: 'applied_template' | 'dismissed'): void {
   trackEvent('gallery_closed', { reason });
+}
+
+// ASK AI TRACKING
+
+const ASK_AI_OPENED_KEY = 'gridfinity-ask-ai-opened';
+
+export function trackAskAiOpened(way: AskAiWay, tool: 'layout' | 'designer' | 'baseplate'): void {
+  try {
+    if (sessionStorage.getItem(ASK_AI_OPENED_KEY) !== null) return;
+    sessionStorage.setItem(ASK_AI_OPENED_KEY, '1');
+  } catch {
+    // With no session store there is no limit of one, so nothing goes out.
+    return;
+  }
+  trackEvent('ask_ai_opened', { way, tool });
 }
 
 // HELP MODAL TRACKING

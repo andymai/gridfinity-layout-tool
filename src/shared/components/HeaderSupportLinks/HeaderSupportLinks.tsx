@@ -4,9 +4,15 @@ import { Button, IconButton, Menu } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { useToastStore } from '@/core/store/toast';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
-import { GITHUB_ICON_PATH, ICON_PATHS, REDDIT_ICON_PATH } from '@/shared/constants/iconPaths';
+import {
+  ASK_AI_ICON_PATHS,
+  GITHUB_ICON_PATH,
+  ICON_PATHS,
+  REDDIT_ICON_PATH,
+} from '@/shared/constants/iconPaths';
 import {
   DOCS_URL,
   GITHUB_ISSUES_URL,
@@ -64,6 +70,7 @@ export function HeaderSupportLinks({
   leadingItems,
 }: HeaderSupportLinksProps = {}) {
   const t = useTranslation();
+  const ask = useAskAiEntry((s) => s.ask);
   const feedbackToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const overflowRef = useRef<HTMLButtonElement>(null);
   const [overflow, setOverflow] = useState<{ open: boolean; position: { x: number; y: number } }>({
@@ -151,6 +158,20 @@ export function HeaderSupportLinks({
           <Menu.Item onClick={handleHelpClick}>{t('header.helpAndShortcuts')}</Menu.Item>
           <Menu.Item onClick={handleSettingsClick}>{t('sidebar.settings')}</Menu.Item>
         </>
+      )}
+      {ask && (
+        <Menu.Item
+          onClick={() => ask({ way: 'menu' })}
+          icon={
+            <svg fill="currentColor" viewBox="0 0 16 16" aria-hidden="true">
+              {ASK_AI_ICON_PATHS.map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </svg>
+          }
+        >
+          {t('askAi.title')}
+        </Menu.Item>
       )}
       <Menu.Item
         href={DOCS_URL}

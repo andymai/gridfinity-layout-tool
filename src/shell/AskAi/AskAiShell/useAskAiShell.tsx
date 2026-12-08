@@ -5,6 +5,8 @@ import { SHORTCUTS } from '@/core/constants';
 import { AskAiButton } from '@/features/ask-ai/components/AskAiButton';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import { trackAskAiOpened } from '@/shared/analytics/posthog/events';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { MutationsContext } from '@/shared/contexts';
 import { useViewStore } from '@/core/store/view';
 import { useResponsive } from '@/shared/hooks/useResponsive';
@@ -65,6 +67,7 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
   const { isMobile, isTablet, viewportWidth } = useResponsive();
   const variant = askAiVariant(isMobile, isTablet);
   const open = useAskAiStore((s) => s.open);
+  const available = useAskAiStore((s) => s.available);
   const inspectorShown = useViewStore((s) => s.rightPanelPeek);
   const toolsShown = useViewStore((s) => s.leftPanelPeek);
   const chosenWidth = useDockWidth((s) => s.width);
@@ -134,6 +137,22 @@ export function useAskAiShell(options: AskAiShellOptions): AskAiShell {
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [tool]);
+
+  useEffect(() => {
+    if (!tool || !available) return;
+    useAskAiEntry.setState({
+      ask: ({ way, text }) => {
+        const store = useAskAiStore.getState();
+        if (text) store.setDraft(text);
+        store.focusQuestion(way);
+      },
+    });
+    return () => useAskAiEntry.setState({ ask: null });
+  }, [tool, available]);
+
+  useEffect(() => {
+    if (open && mode !== null) trackAskAiOpened(useAskAiStore.getState().way, mode);
+  }, [open, mode]);
 
   // Toasts and other fixed parts at the bottom right move left of the open
   // panel: the dock and the tablet overlay. A phone shows its toasts at the top.

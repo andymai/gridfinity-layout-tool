@@ -16,12 +16,15 @@ import { SubHeader } from '@/shared/components/PanelText';
 import { COMMAND_DEFINITIONS, CATEGORY_LABELS, CATEGORY_ORDER } from '../../commands';
 import { useRecentCommandsStore } from '../../store/recentStore';
 import { CommandPaletteFooter } from '../CommandPaletteFooter';
-import { ICON_PATHS } from '@/shared/constants/iconPaths';
-import { commandPaletteFilter } from '@/shared/utils/commandPaletteFilter';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
+import { ASK_AI_ICON_PATHS, ICON_PATHS } from '@/shared/constants/iconPaths';
+import { commandPaletteFilter, PRE_RANKED_VALUE_PREFIX } from '@/shared/utils/commandPaletteFilter';
 import { useActionHandlers, type ActionHandler } from './commandPaletteActionHandlers';
 import { useContextBoosts } from './commandPaletteContextBoosts';
 import { CategoryIcon, CommandItem } from './commandPaletteParts';
 import { commandItemValue } from './commandItemValue';
+
+const ASK_AI_QUERY_VALUE = `${PRE_RANKED_VALUE_PREFIX}ask-ai-query`;
 
 interface CommandPaletteProps {
   open: boolean;
@@ -75,7 +78,7 @@ export function CommandPalette({
         isAvailable: action !== null,
         effectiveScore: frecency * boost,
       };
-    });
+    }).filter((command) => command.isAvailable || !command.hideWhenUnavailable);
   }, [getAction, contextBoosts]);
 
   // Group commands by category
@@ -117,6 +120,11 @@ export function CommandPalette({
         : commands.length,
     [commands, searchValue, t]
   );
+
+  // Text that matches no command can still be a question.
+  const ask = useAskAiEntry((s) => s.ask);
+  const question = searchValue.trim();
+  const askAbout = ask !== null && question !== '' && matchCount === 0 ? ask : null;
 
   // Handle command selection
   const handleSelect = useCallback(
@@ -208,6 +216,34 @@ export function CommandPalette({
             </Command.Empty>
 
             {extraResults?.(searchValue, () => onOpenChange(false))}
+
+            {/* cmdk counts it as a result, so "No commands found" stays away. */}
+            {askAbout && (
+              <Command.Group className="mb-0.5">
+                <Command.Item
+                  value={ASK_AI_QUERY_VALUE}
+                  onSelect={() => {
+                    onOpenChange(false);
+                    requestAnimationFrame(() => askAbout({ way: 'palette', text: question }));
+                  }}
+                  className="flex items-center gap-2 mx-2 px-2.5 py-2 rounded-lg cursor-pointer text-body text-content transition-colors data-[selected=true]:bg-accent/10 data-[selected=true]:text-accent focus-visible:outline-none"
+                >
+                  <svg
+                    viewBox="0 0 16 16"
+                    className="h-3.5 w-3.5 flex-none"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    {ASK_AI_ICON_PATHS.map((d) => (
+                      <path key={d} d={d} />
+                    ))}
+                  </svg>
+                  <span className="truncate">
+                    {t('commandPalette.askAiQuery', { query: question })}
+                  </span>
+                </Command.Item>
+              </Command.Group>
+            )}
 
             {recentCommands.length > 0 && (
               <Command.Group

@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from '@/i18n';
 import { Button, Dialog, SearchInput, SegmentedControl } from '@/design-system';
-import { ICON_PATHS } from '@/shared/constants/iconPaths';
+import { ASK_AI_ICON_PATHS, ICON_PATHS } from '@/shared/constants/iconPaths';
 import { DocsLink } from '@/shared/components/DocsLink';
 import { ShortcutBadge } from '@/shared/components/ShortcutBadge';
 import { SHORTCUT_CATEGORIES } from './helpModalShortcutData';
@@ -27,11 +27,20 @@ import { searchHelpEntries } from './helpSearch';
 import { HelpSearchResultRow } from './HelpSearchResultRow';
 import { useHelpRoute } from './useHelpRoute';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import {
   trackHelpSearchEmpty,
   trackHelpSearchJump,
   trackHelpCommandPaletteFallthrough,
 } from '@/shared/analytics/posthog/events';
+
+const ASK_AI_ICON = (
+  <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 flex-none" fill="currentColor" aria-hidden="true">
+    {ASK_AI_ICON_PATHS.map((d) => (
+      <path key={d} d={d} />
+    ))}
+  </svg>
+);
 
 interface HelpModalProps {
   isOpen: boolean;
@@ -60,10 +69,18 @@ interface HelpContentProps {
 function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
   const t = useTranslation();
   const askAiOn = useAskAiStore((s) => s.available);
+  const ask = useAskAiEntry((s) => s.ask);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<HelpTab>('shortcuts');
 
   const trimmedQuery = searchQuery.trim();
+  // The dialog gives focus back when it closes, so the question field takes it one frame later.
+  const askAi = ask
+    ? (): void => {
+        onClose();
+        requestAnimationFrame(() => ask({ way: 'help', text: trimmedQuery || undefined }));
+      }
+    : undefined;
   const isSearching = trimmedQuery.length > 0;
   const currentRoute = useHelpRoute();
 
@@ -119,12 +136,24 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
           placeholder={t('help.searchPlaceholder')}
           wrapperClassName="min-w-0 max-w-xs flex-1"
         />
-        {/* Icon only on a phone, where the search field needs the row. */}
+        {/* A phone's row has no room for it beside the search field. */}
+        {askAi && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            leftIcon={ASK_AI_ICON}
+            className="ml-auto hidden h-8 shrink-0 gap-1.5 px-2.5 sm:inline-flex"
+            onClick={askAi}
+          >
+            {t('askAi.title')}
+          </Button>
+        )}
         <DocsLink
           label={t('help.readDocs')}
           ariaLabel={t('help.readDocs')}
           labelClassName="hidden sm:inline"
-          className="ml-auto shrink-0"
+          className={askAi ? 'shrink-0 max-sm:ml-auto' : 'ml-auto shrink-0'}
         />
       </Dialog.SubHeader>
       <Dialog.Body className="py-6 scrollbar-thin">
@@ -134,6 +163,7 @@ function HelpContent({ onClose, isTablet, searchRef }: HelpContentProps) {
             query={trimmedQuery}
             currentRoute={currentRoute}
             onJump={onClose}
+            onAskAi={askAi}
           />
         ) : activeTab === 'shortcuts' ? (
           <div className="space-y-6">
@@ -192,9 +222,16 @@ interface SearchResultsListProps {
   query: string;
   currentRoute: string;
   onJump: () => void;
+  onAskAi?: () => void;
 }
 
-function SearchResultsList({ results, query, currentRoute, onJump }: SearchResultsListProps) {
+function SearchResultsList({
+  results,
+  query,
+  currentRoute,
+  onJump,
+  onAskAi,
+}: SearchResultsListProps) {
   const t = useTranslation();
   const openCommandPalette = () => {
     trackHelpCommandPaletteFallthrough(query, currentRoute);
@@ -206,9 +243,22 @@ function SearchResultsList({ results, query, currentRoute, onJump }: SearchResul
     return (
       <div className="text-center py-10 px-4 space-y-4">
         <p className="text-content-tertiary text-sm">{t('help.noResultsFor', { query })}</p>
-        <Button type="button" variant="secondary" size="sm" onClick={openCommandPalette}>
-          {t('help.openCommandPaletteWithQuery')}
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {onAskAi && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              leftIcon={ASK_AI_ICON}
+              onClick={onAskAi}
+            >
+              {t('help.askAiWithQuery')}
+            </Button>
+          )}
+          <Button type="button" variant="secondary" size="sm" onClick={openCommandPalette}>
+            {t('help.openCommandPaletteWithQuery')}
+          </Button>
+        </div>
       </div>
     );
   }

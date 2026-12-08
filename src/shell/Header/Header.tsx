@@ -5,6 +5,7 @@ import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { useMutations } from '@/shared/contexts';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { useResponsive } from '@/shared/hooks';
+import { useCompactHeaderLinks } from '@/shared/hooks/useCompactHeaderLinks';
 import { useCollabMode } from '@/shared/hooks/useCollabMode';
 import { CONSTRAINTS, DEFAULT_LAYOUT_NAME } from '@/core/constants';
 import { activePress, Button, IconButton, InlineEditText, Tooltip } from '@/design-system';
@@ -52,17 +53,10 @@ interface HeaderProps {
   AskAiButton?: AskAiSlots['AskAiButton'];
 }
 
-/**
- * Below this width the full support links squeeze the layout name to a few
- * letters, and one more header item (a save label, collaborators) pushes
- * Export over undo. The links then fold into the More menu, as on a tablet.
- */
-const COMPACT_LINKS_BELOW_PX = 1100;
-
 export function Header({ saveStatus, AskAiButton }: HeaderProps) {
   const t = useTranslation();
-  const { isTablet, viewportWidth } = useResponsive();
-  const compactLinks = isTablet || viewportWidth < COMPACT_LINKS_BELOW_PX;
+  const { isTablet } = useResponsive();
+  const compactLinks = useCompactHeaderLinks();
   const showPlacePath = useFeatureFlag('places') && !isTablet;
   const { isCollaborative } = useCollabMode();
 
@@ -308,7 +302,6 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
               />
             </svg>
           </IconButton>
-          {AskAiButton && <AskAiButton />}
           <ShareButton />
         </div>
 
@@ -318,6 +311,9 @@ export function Header({ saveStatus, AskAiButton }: HeaderProps) {
             <PresenceAvatars className="ml-2" />
           </Suspense>
         )}
+
+        {/* The last control before the divider in each tool's header, so it keeps one place. */}
+        {AskAiButton && <AskAiButton />}
 
         <div className="w-px h-6 bg-stroke-subtle mx-2" />
 

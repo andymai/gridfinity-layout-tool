@@ -47,6 +47,8 @@ export interface CommandDefinition {
     shift?: boolean;
   };
   keywords?: string[];
+  /** The row leaves the list while its action is null: the feature behind it is off. */
+  hideWhenUnavailable?: boolean;
 }
 
 /**
@@ -110,6 +112,14 @@ export const COMMAND_DEFINITIONS: CommandDefinition[] = [
     category: 'navigation',
     shortcut: { keys: formatShortcutKeys(SHORTCUTS.HELP) },
     keywords: ['shortcuts', 'keyboard', 'documentation'],
+  },
+  {
+    id: 'ask-ai',
+    labelKey: 'askAi.title',
+    category: 'navigation',
+    shortcut: { keys: SHORTCUTS.ASK_AI.toUpperCase(), modifier: true },
+    keywords: ['assistant', 'chat', 'question'],
+    hideWhenUnavailable: true,
   },
   {
     id: 'open-print',

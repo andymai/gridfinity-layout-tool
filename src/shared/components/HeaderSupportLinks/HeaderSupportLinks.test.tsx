@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { HeaderSupportLinks } from './HeaderSupportLinks';
 
 // Mock i18n
@@ -100,6 +101,25 @@ describe('HeaderSupportLinks', () => {
       'href',
       'https://www.reddit.com/r/gridfinity/'
     );
+  });
+
+  it('lists Ask AI above the docs while Ask AI shows, and opens it from there', () => {
+    const ask = vi.fn();
+    useAskAiEntry.setState({ ask });
+    render(<HeaderSupportLinks />);
+    fireEvent.click(screen.getByLabelText('header.moreLinks'));
+    const items = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(items.indexOf('askAi.title')).toBe(items.indexOf('header.docs') - 1);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'askAi.title' }));
+    expect(ask).toHaveBeenCalledWith({ way: 'menu' });
+    useAskAiEntry.setState({ ask: null });
+  });
+
+  it('leaves Ask AI out of the overflow while it does not show', () => {
+    render(<HeaderSupportLinks />);
+    fireEvent.click(screen.getByLabelText('header.moreLinks'));
+    expect(screen.getByRole('menuitem', { name: 'header.docs' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'askAi.title' })).not.toBeInTheDocument();
   });
 
   it('closes the overflow on a second click of the trigger', () => {

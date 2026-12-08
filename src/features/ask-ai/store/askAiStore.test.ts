@@ -40,6 +40,20 @@ describe('Ask AI availability', () => {
     expect(useAskAiStore.getState().open).toBe(true);
   });
 
+  it('keeps the way in: the button for a toggle, the shortcut by default, or the way that the caller names', () => {
+    const state = () => useAskAiStore.getState();
+    useAskAiStore.setState({ available: true });
+    state().focusQuestion('palette');
+    expect(state()).toMatchObject({ open: true, way: 'palette' });
+    state().toggle();
+    expect(state()).toMatchObject({ open: false, way: 'palette' });
+    state().toggle();
+    expect(state()).toMatchObject({ open: true, way: 'button' });
+    state().setOpen(false);
+    state().focusQuestion();
+    expect(state()).toMatchObject({ open: true, way: 'shortcut' });
+  });
+
   it('stays off with the Labs flag on while the door is closed', async () => {
     useLabsStore.getState().enableFeature('ask_ai');
     serverDoor(false);

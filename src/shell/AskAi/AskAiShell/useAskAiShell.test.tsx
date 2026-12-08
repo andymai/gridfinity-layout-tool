@@ -5,6 +5,9 @@ import { AskAiComposer } from '@/features/ask-ai/components/AskAiComposer';
 import { useViewStore } from '@/core/store/view';
 import { useAskAiStore } from '@/features/ask-ai/store/askAiStore';
 import type { AskAiMode } from '@/features/ask-ai/utils/askAiMode';
+import type * as PosthogEvents from '@/shared/analytics/posthog/events';
+import { trackAskAiOpened } from '@/shared/analytics/posthog/events';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import type { AskAiSlots } from '@/shared/types/askAiSlots';
 import { resetAllStores } from '@/test/testUtils';
 import { DOCK_WIDTH, useDockWidth } from './dockWidth';
@@ -41,6 +44,10 @@ function Panel({
   );
 }
 vi.mock('../AskAiMount', () => ({ LazyAskAiMount: Panel }));
+vi.mock('@/shared/analytics/posthog/events', async (importOriginal) => ({
+  ...(await importOriginal<typeof PosthogEvents>()),
+  trackAskAiOpened: vi.fn(),
+}));
 
 function Page({ name, slots }: { readonly name: string; readonly slots: AskAiSlots }) {
   const { AskAiButton, askAiDock } = slots;
@@ -85,9 +92,10 @@ function App({ mode }: { readonly mode: AskAiMode | null }) {
 beforeEach(() => {
   resetAllStores();
   Object.assign(width, { value: 1440, mobile: false, tablet: false });
-  useAskAiStore.setState({ available: true, open: false });
+  useAskAiStore.setState({ available: true, open: false, draft: '', focusTick: 0 });
   localStorage.clear();
   useDockWidth.setState({ width: DOCK_WIDTH.fallback });
+  vi.mocked(trackAskAiOpened).mockClear();
 });
 
 describe('useAskAiShell', () => {
@@ -229,6 +237,41 @@ describe('useAskAiShell', () => {
     act(() => useAskAiStore.getState().setOpen(true));
     rerender(<App mode="layout" />);
     expect(yielded()).toBe(false);
+  });
+
+  it('gives the rest of the app a way in while Ask AI shows in a tool, and none otherwise', () => {
+    const ask = () => useAskAiEntry.getState().ask;
+    const { rerender, unmount } = render(<App mode="layout" />);
+    act(() => ask()?.({ way: 'palette', text: 'How tall can a bin be?' }));
+    expect(useAskAiStore.getState()).toMatchObject({
+      open: true,
+      way: 'palette',
+      draft: 'How tall can a bin be?',
+    });
+    const focusTick = useAskAiStore.getState().focusTick;
+    act(() => ask()?.({ way: 'help' }));
+    expect(useAskAiStore.getState()).toMatchObject({
+      way: 'help',
+      draft: 'How tall can a bin be?',
+      focusTick: focusTick + 1,
+    });
+    rerender(<App mode={null} />);
+    expect(ask()).toBeNull();
+    rerender(<App mode="designer" />);
+    expect(ask()).not.toBeNull();
+    act(() => useAskAiStore.setState({ available: false, open: false }));
+    expect(ask()).toBeNull();
+    act(() => useAskAiStore.setState({ available: true }));
+    expect(ask()).not.toBeNull();
+    unmount();
+    expect(ask()).toBeNull();
+  });
+
+  it('reports an open with its way in and the tool on screen', () => {
+    render(<App mode="designer" />);
+    expect(trackAskAiOpened).not.toHaveBeenCalled();
+    act(() => useAskAiStore.getState().focusQuestion('menu'));
+    expect(trackAskAiOpened).toHaveBeenCalledWith('menu', 'designer');
   });
 
   it('tells the left panel how wide it can be beside the open dock', () => {

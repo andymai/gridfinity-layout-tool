@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { Command } from 'cmdk';
 import { Button } from '@/design-system';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { PRE_RANKED_VALUE_PREFIX } from '@/shared/utils/commandPaletteFilter';
 import { CommandPalette } from './CommandPalette';
 import {
@@ -235,6 +236,74 @@ describe('CommandPalette', () => {
       const items = [...container.querySelectorAll('[cmdk-item]')].map((item) => item.textContent);
       expect(items.slice(0, 2)).toEqual(['first', 'second']);
       expect(items.length).toBeGreaterThan(2);
+    });
+  });
+
+  describe('Ask AI', () => {
+    const ask = vi.fn();
+    const labels = (container: HTMLElement): string[] =>
+      [...container.querySelectorAll('[cmdk-item]')].map((item) => item.textContent ?? '');
+
+    beforeEach(() => {
+      ask.mockClear();
+      useAskAiEntry.setState({ ask });
+      // cmdk scrolls its first match into view, which jsdom lacks.
+      Element.prototype.scrollIntoView = vi.fn();
+    });
+    afterEach(() => {
+      useAskAiEntry.setState({ ask: null });
+    });
+
+    it('lists Ask AI as a command with its shortcut, and opens it', async () => {
+      const { container } = render(
+        <CommandPalette open onOpenChange={mockOnOpenChange} initialQuery="ask ai" />
+      );
+      const item = [...container.querySelectorAll('[cmdk-item]')].find((row) =>
+        /^Ask AI/.test(row.textContent ?? '')
+      );
+      if (!item) throw new Error('no Ask AI command');
+      expect(item.lastElementChild?.textContent).toMatch(/I$/);
+      fireEvent.click(item);
+      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      await waitFor(() => expect(ask).toHaveBeenCalledWith({ way: 'palette' }));
+    });
+
+    it('offers text that matches no command to Ask AI, as the row that Enter runs', async () => {
+      const { container, getByRole, queryByText } = render(
+        <CommandPalette open onOpenChange={mockOnOpenChange} />
+      );
+      const input = getByRole('combobox');
+      // A space at the end is the usual state between two words.
+      fireEvent.change(input, { target: { value: '  how tall can a bin be  ' } });
+      expect(labels(container)).toEqual(['Ask AI: how tall can a bin be']);
+      expect(queryByText('No commands found')).not.toBeInTheDocument();
+      expect(container.querySelector('[cmdk-item][data-selected="true"]')?.textContent).toBe(
+        'Ask AI: how tall can a bin be'
+      );
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      await waitFor(() =>
+        expect(ask).toHaveBeenCalledWith({ way: 'palette', text: 'how tall can a bin be' })
+      );
+    });
+
+    it('keeps that row away while a command matches the text', () => {
+      const { container } = render(
+        <CommandPalette open onOpenChange={mockOnOpenChange} initialQuery="undo" />
+      );
+      expect(labels(container).length).toBeGreaterThan(0);
+      expect(labels(container).some((label) => label.startsWith('Ask AI:'))).toBe(false);
+    });
+
+    it('shows no Ask AI row while Ask AI does not show', () => {
+      useAskAiEntry.setState({ ask: null });
+      const { container, getByRole, getByText } = render(
+        <CommandPalette open onOpenChange={mockOnOpenChange} />
+      );
+      expect(labels(container).some((label) => label.startsWith('Ask AI'))).toBe(false);
+      fireEvent.change(getByRole('combobox'), { target: { value: 'how tall can a bin be' } });
+      expect(labels(container)).toEqual([]);
+      expect(getByText('No commands found')).toBeInTheDocument();
     });
   });
 });

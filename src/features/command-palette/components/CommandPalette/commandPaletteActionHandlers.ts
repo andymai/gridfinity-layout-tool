@@ -26,6 +26,7 @@ import {
 import { useBinExampleGalleryStore } from '@/core/store/binExampleGallery';
 import { CONSTRAINTS } from '@/core/constants';
 import { trackEvent } from '@/shared/analytics/posthog';
+import { useAskAiEntry } from '@/shared/askAi/askAiEntry';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { batch } from '@/core/cqrs';
 import { useMutations } from '@/shared/contexts';
@@ -68,6 +69,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
   const launchScan = useScanLaunch();
   // The cut editor that scanning opens only renders on desktop.
   const { isDesktop } = useResponsive();
+  const ask = useAskAiEntry((s) => s.ask);
 
   const layout = useLayoutStore((s) => s.layout);
   const { undo, redo, canUndo, canRedo } = useHistoryStore(
@@ -226,6 +228,7 @@ export function useActionHandlers(): Record<string, ActionHandler> {
       'open-baseplate-library': () => setShowBaseplateLibrary(true),
       'open-settings': () => dispatchWindowEvent('open-settings-modal'),
       'open-help': () => dispatchWindowEvent('open-help-modal'),
+      'ask-ai': ask ? () => ask({ way: 'palette' }) : null,
       'open-print': () => setPrintModalOpen(true),
       'send-feedback': () =>
         // noopener,noreferrer prevents reverse-tabnabbing — matches the
@@ -552,5 +555,6 @@ export function useActionHandlers(): Record<string, ActionHandler> {
     isDesignerRoute,
     isDesktop,
     launchScan,
+    ask,
   ]);
 }

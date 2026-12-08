@@ -12,7 +12,14 @@ import type { ShapeEditorSlot } from '../../types/shapeEditor';
 vi.mock('@/i18n', async () => await import('@/test/mocks/i18nEcho'));
 
 // Mock responsive hook
-const mocks = vi.hoisted(() => ({
+interface Screen {
+  isDesktop: boolean;
+  isLandscape: boolean;
+  isMobile: boolean;
+  isTablet: boolean;
+  viewportWidth?: number;
+}
+const mocks = vi.hoisted((): { responsive: Screen } => ({
   responsive: { isDesktop: true, isLandscape: false, isMobile: false, isTablet: false },
 }));
 vi.mock('@/shared/hooks/useResponsive', () => ({
@@ -94,8 +101,16 @@ vi.mock('@/shared/components/ToolSwitcher', () => ({
 
 // Mock HeaderSupportLinks to avoid deep dependency tree (LanguageSelector, analytics, etc.)
 vi.mock('@/shared/components/HeaderSupportLinks', () => ({
-  HeaderSupportLinks: (props: { compact?: boolean; leadingItems?: ReactNode }) => (
-    <div data-testid="header-support-links" data-compact={String(props.compact ?? false)}>
+  HeaderSupportLinks: (props: {
+    compact?: boolean;
+    keepKofi?: boolean;
+    leadingItems?: ReactNode;
+  }) => (
+    <div
+      data-testid="header-support-links"
+      data-compact={String(props.compact ?? false)}
+      data-keep-kofi={String(props.keepKofi ?? false)}
+    >
       {props.leadingItems && <div data-testid="header-menu-leading">{props.leadingItems}</div>}
     </div>
   ),
@@ -161,6 +176,14 @@ describe('BaseplatePage', () => {
   it('renders the full header support links on desktop', () => {
     render(<BaseplatePage />);
     expect(screen.getByTestId('header-support-links')).toHaveAttribute('data-compact', 'false');
+  });
+
+  it('folds the support links on a narrow desktop, with Ko-fi kept beside the menu', () => {
+    mocks.responsive = { ...mocks.responsive, viewportWidth: 1024 };
+    render(<BaseplatePage />);
+    const links = screen.getByTestId('header-support-links');
+    expect(links).toHaveAttribute('data-compact', 'true');
+    expect(links).toHaveAttribute('data-keep-kofi', 'true');
   });
 
   it.each([

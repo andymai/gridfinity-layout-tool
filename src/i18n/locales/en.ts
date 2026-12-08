@@ -1364,6 +1364,7 @@ const en: Record<string, string> = {
   'help.readDocs': 'Read the docs',
   'help.goTo': 'Go to',
   'help.openCommandPaletteWithQuery': 'Search all commands instead',
+  'help.askAiWithQuery': 'Ask AI about this',
   'help.kind.shortcut': 'Shortcut',
   'help.kind.feature': 'Feature',
   'help.kind.tip': 'Tip',
@@ -5705,6 +5706,7 @@ const en: Record<string, string> = {
   // Command Palette
   'commandPalette.placeholder': 'Search commands...',
   'commandPalette.noResults': 'No commands found',
+  'commandPalette.askAiQuery': 'Ask AI: {query}',
   'commandPalette.recent': 'Recent',
 
   // Categories
