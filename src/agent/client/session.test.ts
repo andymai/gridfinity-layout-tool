@@ -508,6 +508,33 @@ describe('createSession', () => {
     ]);
   });
 
+  it('sends the reason and the note of a thumbs down after the thumb, and not without it', async () => {
+    fetchMock.mockResolvedValueOnce(answer());
+    await session.ask('Q?', '/');
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+    const current = state.exchanges[0];
+    if (!current) throw new Error('no exchange');
+    session.sendFeedback(current, -1, { reason: 'wrong' });
+    session.sendFeedback(current, 1);
+    session.sendFeedback(current, -1, { reason: 'wrong' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    session.sendFeedback(current, -1);
+    session.sendFeedback(current, -1, { reason: 'not_asked', note: '  One bin, not two.  ' });
+    session.sendFeedback(current, -1, { note: '   ' });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(bodyOf(3)).toMatchObject({
+      op: 'feedback',
+      traceId: '00000000-0000-4000-8000-000000000002',
+      value: -1,
+      reason: 'not_asked',
+      note: 'One bin, not two.',
+    });
+    session.sendFeedback(current, -1, { note: 'x'.repeat(400) });
+    expect((bodyOf(4) as { note: string }).note).toHaveLength(280);
+    expect(bodyOf(4)).not.toHaveProperty('reason');
+    expect(current.feedback).toBe(-1);
+  });
+
   it('sends a thumb once for each value', async () => {
     fetchMock.mockResolvedValueOnce(answer());
     await session.ask('Q?', '/');

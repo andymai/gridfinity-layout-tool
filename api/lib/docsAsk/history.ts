@@ -9,7 +9,7 @@ import {
   clientRun,
   overClientLimit,
 } from './clientTools.js';
-import { askCommand } from '../agent/index.js';
+import { FEEDBACK_NOTE_MAX, FEEDBACK_REASONS, askCommand } from '../agent/index.js';
 import type { AskCommand } from '../agent/index.js';
 import type { ClientResult, ClientTools } from './clientTools.js';
 import { compactServerResult } from './compact.js';
@@ -172,13 +172,18 @@ export const compactRequestSchema = z.object({
   analytics: z.boolean().default(false),
 });
 
-export const feedbackRequestSchema = z.object({
-  op: z.literal('feedback'),
-  sessionId: sessionIdField,
-  traceId: z.uuid(),
-  value: z.union([z.literal(1), z.literal(-1)]),
-  analytics: z.boolean().default(false),
-});
+export const feedbackRequestSchema = z
+  .object({
+    op: z.literal('feedback'),
+    sessionId: sessionIdField,
+    traceId: z.uuid(),
+    value: z.union([z.literal(1), z.literal(-1)]),
+    analytics: z.boolean().default(false),
+    reason: z.enum(FEEDBACK_REASONS).optional(),
+    /** The reader's own words. They go to the trace, and never to a model. */
+    note: z.string().trim().max(FEEDBACK_NOTE_MAX).optional(),
+  })
+  .refine((body) => body.value === -1 || (body.reason === undefined && body.note === undefined));
 
 export const TURN_VERSION = 2;
 

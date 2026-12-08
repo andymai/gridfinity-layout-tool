@@ -26,6 +26,7 @@ import {
   type Conversation,
 } from './history';
 import type { AskCommand } from '@/agent/contract/commands';
+import type { FeedbackDetail } from '@/agent/contract/feedback';
 import {
   STREAM_NOTICES,
   dropRequest,
@@ -33,6 +34,7 @@ import {
   exchange,
   answeredSteps,
   failed,
+  feedbackToSend,
   photoField,
   isCall,
   restoredExchanges,
@@ -527,17 +529,21 @@ export function createSession(host: SessionHost): Session {
     changed();
   }
 
-  function sendFeedback(target: Exchange, value: 1 | -1): void {
-    if (!target.traceId || target.feedback === value) return;
-    target.feedback = value;
-    changed();
+  function sendFeedback(target: Exchange, value: 1 | -1, detail?: FeedbackDetail): void {
+    const sending = feedbackToSend(target, value, detail);
+    if (!sending) return;
+    if (!sending.why) {
+      target.feedback = value;
+      changed();
+    }
     const { analytics } = host.settings();
     void post({
       op: 'feedback',
       sessionId: chat().sessionId,
-      traceId: target.traceId,
+      traceId: sending.traceId,
       value,
       analytics,
+      ...sending.why,
     }).catch(() => undefined);
   }
 

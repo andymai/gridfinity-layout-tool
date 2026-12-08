@@ -1,3 +1,4 @@
+import type { FeedbackDetail } from '../agent/index.js';
 import { captureServerEvent } from '../serverEvents.js';
 
 export interface ToolCall {
@@ -198,11 +199,31 @@ export function sendCompactionTrace(trace: CompactionTrace): void {
   });
 }
 
-export function sendAskFeedback(sessionId: string, traceId: string, value: 1 | -1): void {
-  send('$ai_metric', sessionId, {
-    $ai_trace_id: traceId,
-    $ai_session_id: sessionId,
-    $ai_metric_name: 'thumbs',
-    $ai_metric_value: value,
-  });
+/**
+ * A thumb, or the reason and the note that come after a thumbs down. Those are
+ * their own events, so they never count as a second vote.
+ */
+export function sendAskFeedback(
+  sessionId: string,
+  traceId: string,
+  value: 1 | -1,
+  detail: FeedbackDetail = {}
+): void {
+  const trace = { $ai_trace_id: traceId, $ai_session_id: sessionId };
+  if (!detail.reason && !detail.note) {
+    send('$ai_metric', sessionId, {
+      ...trace,
+      $ai_metric_name: 'thumbs',
+      $ai_metric_value: value,
+    });
+    return;
+  }
+  if (detail.reason) {
+    send('$ai_metric', sessionId, {
+      ...trace,
+      $ai_metric_name: 'thumbs_reason',
+      $ai_metric_value: detail.reason,
+    });
+  }
+  if (detail.note) send('$ai_feedback', sessionId, { ...trace, $ai_feedback_text: detail.note });
 }

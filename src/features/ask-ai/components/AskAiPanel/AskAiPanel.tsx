@@ -7,6 +7,7 @@ import { isLive } from '@/agent/client/session';
 import type { PlanView } from '@/agent/contract';
 import { useInteractionStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
+import { useSettingsStore } from '@/core/store/settings';
 import { Button, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
 import { CheckUnavailable } from '../../adapter';
@@ -76,6 +77,8 @@ export function AskAiPanel({
   const t = useTranslation();
   useChatBridge(adapter);
   const situation = useSituation(adapter);
+  // A thumb goes to the developer only with this setting on.
+  const canRate = useSettingsStore((state) => state.settings.analyticsEnabled);
   const chat = useAskAiChat();
   useChangePreview(chat.exchanges, adapter, mode);
   const openPlan = useOpenPlan();
@@ -400,9 +403,10 @@ export function AskAiPanel({
                       onShowMe={showControl}
                       onAnswer={() => undefined}
                       onRetry={() => undefined}
-                      onFeedback={(value) => {
+                      canRate={canRate}
+                      onFeedback={(value, detail) => {
                         const live = liveExchange(exchange.id);
-                        if (live) chatSession().sendFeedback(live, value);
+                        if (live) chatSession().sendFeedback(live, value, detail);
                       }}
                       onOpenPlan={(plan) => void open(plan)}
                     />
@@ -448,9 +452,10 @@ export function AskAiPanel({
                 if (live) void chatSession().answerRequest(live, answer);
               }}
               onRetry={() => void chatSession().retry(placeNow())}
-              onFeedback={(value) => {
+              canRate={canRate}
+              onFeedback={(value, detail) => {
                 const live = liveExchange(exchange.id);
-                if (live) chatSession().sendFeedback(live, value);
+                if (live) chatSession().sendFeedback(live, value, detail);
               }}
               onOpenPlan={(plan) => void open(plan)}
             />

@@ -101,7 +101,8 @@ async function handleFeedback(req: VercelRequest, res: VercelResponse): Promise<
   if (!limit.allowed) return rateLimited(res, limit.retryAfterSeconds);
   const body = feedbackRequestSchema.safeParse(req.body);
   if (!body.success) return sendError(res, 400, ErrorCode.VALIDATION_ERROR, 'Invalid feedback');
-  if (body.data.analytics) sendAskFeedback(body.data.sessionId, body.data.traceId, body.data.value);
+  const { analytics, sessionId, traceId, value, reason, note } = body.data;
+  if (analytics) sendAskFeedback(sessionId, traceId, value, { reason, note });
   return res.status(204).end();
 }
 
