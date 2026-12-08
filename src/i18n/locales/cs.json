@@ -1299,7 +1299,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Tato síť by překročila limit trojúhelníků návrhu. Nejprve odeber otisk sítě.",
   "binDesigner.cutouts.stlImport.place": "Umístit do binu",
   "binDesigner.cutouts.stlImport.useAsOutline": "Použít jako obrys",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Vytvoří kapsu s obrysem při pohledu shora, takže můžeš upravit její body a rozdělit ji na dvě hloubky. Kapsa má rovné dno. Zpět vrátí model.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Vytvoří kapsu s rovným dnem, kterou můžeš upravit a rozdělit. Zpět vrátí model.",
   "binDesigner.cutouts.stlImport.outlinePending": "Model se ještě načítá.",
   "binDesigner.cutouts.stlImport.outlineParts": "Při pohledu shora má tento model více částí, takže nemá jediný obrys.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Z tohoto obrysu se nepodařilo vytvořit kapsu.",

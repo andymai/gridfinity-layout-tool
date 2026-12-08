@@ -8,8 +8,7 @@ import { err, isErr, OK, type Result, type Unit } from '@/core/result';
 import type { Cutout } from '@/features/bin-designer/types';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import { MAX_MESH_TRIANGLES_PER_DESIGN, meshTrianglesTotal } from '@/shared/generation/meshAsset';
-import type { MeshOutlineFailure } from '@/features/bin-designer/types/meshOutline';
-import { meshAsPathCutout } from '@/features/bin-designer/utils/meshOutlinePath';
+import type { MeshOutlineFailure, MeshToPath } from '@/features/bin-designer/types/meshOutline';
 import { pushHistoryEntry } from '@/features/bin-designer/store/helpers';
 import {
   gcMeshAssets,
@@ -40,14 +39,14 @@ export function createCutoutMeshActions(set: Set) {
       });
     },
 
-    convertMeshToOutline: (id: string): Result<Unit, MeshOutlineFailure> => {
+    convertMeshToOutline: (id: string, toPath: MeshToPath): Result<Unit, MeshOutlineFailure> => {
       let result: Result<Unit, MeshOutlineFailure> = err('notImprint');
       set((state) => {
         // The fit walks thousands of silhouette points, so it reads the base state, not the draft.
         const { cutouts, meshAssets } = original(state.params);
         const mesh = cutouts.find((c) => c.id === id);
         if (!mesh) return;
-        const path = meshAsPathCutout(mesh, mesh.meshId ? meshAssets?.[mesh.meshId] : undefined);
+        const path = toPath(mesh, mesh.meshId ? meshAssets?.[mesh.meshId] : undefined);
         if (isErr(path)) {
           result = path;
           return;

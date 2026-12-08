@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Deze mesh zou de driehoekslimiet van het ontwerp overschrijden. Verwijder eerst een mesh-afdruk.",
   "binDesigner.cutouts.stlImport.place": "In bak plaatsen",
   "binDesigner.cutouts.stlImport.useAsOutline": "Als omtrek gebruiken",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Maakt een uitsparing met de omtrek van bovenaf gezien, zodat je de punten kunt bewerken en de uitsparing in twee dieptes kunt splitsen. De uitsparing heeft een vlakke bodem. Ongedaan maken brengt het model terug.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Maakt een uitsparing met een vlakke bodem die je kunt bewerken en splitsen. Ongedaan maken brengt het model terug.",
   "binDesigner.cutouts.stlImport.outlinePending": "Het model wordt nog geladen.",
   "binDesigner.cutouts.stlImport.outlineParts": "Van bovenaf gezien bestaat dit model uit meer dan één deel, dus het heeft geen enkele omtrek.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Er kon geen uitsparing van deze omtrek worden gemaakt.",

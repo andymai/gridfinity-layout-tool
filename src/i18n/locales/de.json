@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Dieses Mesh würde das Dreieckslimit des Designs überschreiten. Entfernen Sie zuerst einen Mesh-Abdruck.",
   "binDesigner.cutouts.stlImport.place": "In Behälter platzieren",
   "binDesigner.cutouts.stlImport.useAsOutline": "Als Kontur verwenden",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Erstellt eine Tasche mit der Kontur von oben, damit du ihre Punkte bearbeiten und sie in zwei Tiefen teilen kannst. Die Tasche hat einen flachen Boden. Rückgängig holt das Modell zurück.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Erstellt eine Tasche mit flachem Boden, die du bearbeiten und teilen kannst. Rückgängig holt das Modell zurück.",
   "binDesigner.cutouts.stlImport.outlinePending": "Das Modell wird noch geladen.",
   "binDesigner.cutouts.stlImport.outlineParts": "Von oben gesehen besteht dieses Modell aus mehreren Teilen und hat daher keine einzelne Kontur.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Aus dieser Kontur ließ sich keine Tasche erstellen.",

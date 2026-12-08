@@ -4100,7 +4100,7 @@ const en: Record<string, string> = {
   'binDesigner.cutouts.stlImport.place': 'Place in bin',
   'binDesigner.cutouts.stlImport.useAsOutline': 'Use as outline',
   'binDesigner.cutouts.stlImport.useAsOutlineHint':
-    'Makes a pocket with the outline seen from above, so you can edit its points and split it into two depths. The pocket has a flat floor. Undo brings back the model.',
+    'Makes a flat-floor pocket that you can edit and split. Undo brings back the model.',
   'binDesigner.cutouts.stlImport.outlinePending': 'The model is still loading.',
   'binDesigner.cutouts.stlImport.outlineParts':
     'Seen from above, this model is in more than one part, so it has no single outline.',

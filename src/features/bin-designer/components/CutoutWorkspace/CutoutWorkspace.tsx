@@ -750,7 +750,7 @@ export function CutoutWorkspace() {
         flattenArray: handleFlattenArray,
         mergeIntoRepeat: handleMergeIntoRepeat,
         editPoints: enterVertexEditing,
-        convertToOutline,
+        convertToOutline: (id) => void convertToOutline(id),
         saveToLibrary: library.openSave,
         t,
       }),

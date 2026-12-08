@@ -1323,7 +1323,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Ta siatka przekroczyłaby limit trójkątów projektu. Najpierw usuń odcisk siatki.",
   "binDesigner.cutouts.stlImport.place": "Umieść w binie",
   "binDesigner.cutouts.stlImport.useAsOutline": "Użyj jako obrysu",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Tworzy kieszeń z obrysu widzianego z góry, aby można było edytować jej punkty i podzielić ją na dwie głębokości. Kieszeń ma płaskie dno. Cofnij przywraca model.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Tworzy kieszeń z płaskim dnem, którą można edytować i dzielić. Cofnij przywraca model.",
   "binDesigner.cutouts.stlImport.outlinePending": "Model jest jeszcze wczytywany.",
   "binDesigner.cutouts.stlImport.outlineParts": "Widziany z góry ten model składa się z więcej niż jednej części, więc nie ma jednego obrysu.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Nie udało się utworzyć kieszeni z tego obrysu.",

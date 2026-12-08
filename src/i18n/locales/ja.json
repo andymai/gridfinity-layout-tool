@@ -1251,7 +1251,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "このメッシュを追加するとデザインの三角形の上限を超えます。先にメッシュインプリントを削除してください。",
   "binDesigner.cutouts.stlImport.place": "ビンに配置",
   "binDesigner.cutouts.stlImport.useAsOutline": "輪郭として使う",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "上から見た輪郭でポケットを作成します。点を編集したり、2つの深さに分割したりできます。ポケットの底は平らです。元に戻すとモデルに戻ります。",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "平らな底のポケットを作成し、編集や分割ができます。元に戻すとモデルに戻ります。",
   "binDesigner.cutouts.stlImport.outlinePending": "モデルを読み込み中です。",
   "binDesigner.cutouts.stlImport.outlineParts": "上から見るとこのモデルは複数の部分に分かれているため、1つの輪郭になりません。",
   "binDesigner.cutouts.stlImport.outlineFailed": "この輪郭からポケットを作成できませんでした。",

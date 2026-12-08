@@ -13,7 +13,7 @@ import {
   MESH_OUTLINE_BLOCK_KEYS,
   useConvertMeshToOutline,
 } from '@/features/bin-designer/hooks/useConvertMeshToOutline';
-import { outlinesBlock } from '@/features/bin-designer/utils/meshOutlinePath';
+import { outlinesBlock } from '@/features/bin-designer/utils/meshOutlineBlock';
 
 interface MeshCutoutInfoProps {
   readonly cutout: Cutout;
@@ -49,7 +49,7 @@ export function MeshCutoutInfo({ cutout, disabled = false }: MeshCutoutInfoProps
         size="sm"
         className="w-full"
         disabled={disabled || block !== null}
-        onClick={() => convert(cutout.id)}
+        onClick={() => void convert(cutout.id)}
       >
         {t('binDesigner.cutouts.stlImport.useAsOutline')}
       </Button>

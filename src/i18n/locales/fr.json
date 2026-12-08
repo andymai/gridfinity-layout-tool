@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Ce maillage dépasserait la limite de triangles du design. Supprimez d'abord une empreinte de maillage.",
   "binDesigner.cutouts.stlImport.place": "Placer dans le bac",
   "binDesigner.cutouts.stlImport.useAsOutline": "Utiliser comme contour",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Crée une poche avec le contour vu de dessus, pour que tu puisses modifier ses points et la diviser en deux profondeurs. La poche a un fond plat. Annuler rétablit le modèle.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Crée une poche à fond plat que tu peux modifier et diviser. Annuler rétablit le modèle.",
   "binDesigner.cutouts.stlImport.outlinePending": "Le modèle est encore en cours de chargement.",
   "binDesigner.cutouts.stlImport.outlineParts": "Vu de dessus, ce modèle est en plusieurs parties, il n’a donc pas de contour unique.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Impossible de créer une poche à partir de ce contour.",

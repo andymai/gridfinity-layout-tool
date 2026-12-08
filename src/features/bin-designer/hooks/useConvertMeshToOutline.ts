@@ -10,18 +10,26 @@ export const MESH_OUTLINE_BLOCK_KEYS = {
   parts: 'binDesigner.cutouts.stlImport.outlineParts',
 } as const satisfies Record<MeshOutlineBlock, string>;
 
-export function useConvertMeshToOutline(): (id: string) => void {
+export function useConvertMeshToOutline(): (id: string) => Promise<void> {
   const t = useTranslation();
   const addToast = useToastStore((s) => s.addToast);
   return useCallback(
-    (id: string) => {
-      const result = useDesignerStore.getState().convertMeshToOutline(id);
-      if (isOk(result) || result.error === 'notImprint') return;
-      if (result.error === 'fit') {
-        addToast(t('binDesigner.cutouts.stlImport.outlineFailed'), 'error');
-      } else {
-        addToast(t(MESH_OUTLINE_BLOCK_KEYS[result.error]), 'info');
+    async (id: string) => {
+      const failed = () => addToast(t('binDesigner.cutouts.stlImport.outlineFailed'), 'error');
+      // The fit code stays out of the startup bundle until someone uses it.
+      const converter = await import('@/features/bin-designer/utils/meshOutlinePath').catch(
+        () => null
+      );
+      if (!converter) {
+        failed();
+        return;
       }
+      const result = useDesignerStore
+        .getState()
+        .convertMeshToOutline(id, converter.meshAsPathCutout);
+      if (isOk(result) || result.error === 'notImprint') return;
+      if (result.error === 'fit') failed();
+      else addToast(t(MESH_OUTLINE_BLOCK_KEYS[result.error]), 'info');
     },
     [addToast, t]
   );

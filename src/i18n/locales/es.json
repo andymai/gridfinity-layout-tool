@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Esta malla superaría el límite de triángulos del diseño. Elimina primero una huella de malla.",
   "binDesigner.cutouts.stlImport.place": "Colocar en el contenedor",
   "binDesigner.cutouts.stlImport.useAsOutline": "Usar como contorno",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Crea un hueco con el contorno visto desde arriba, para que puedas editar sus puntos y dividirlo en dos profundidades. El hueco tiene el fondo plano. Deshacer recupera el modelo.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Crea un hueco de fondo plano que puedes editar y dividir. Deshacer recupera el modelo.",
   "binDesigner.cutouts.stlImport.outlinePending": "El modelo aún se está cargando.",
   "binDesigner.cutouts.stlImport.outlineParts": "Visto desde arriba, este modelo tiene más de una parte, así que no tiene un único contorno.",
   "binDesigner.cutouts.stlImport.outlineFailed": "No se pudo crear un hueco a partir de este contorno.",

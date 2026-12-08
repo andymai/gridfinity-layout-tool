@@ -12,7 +12,8 @@ import { pointInPolygon, polygonArea } from '@/shared/scanTrace';
 import { cutoutOutlineRing, meshOutlineRings } from '@/shared/utils/cutoutOutline';
 import { pathCutoutOutline } from '@/shared/utils/pathCutoutOutline';
 import { MAX_PATH_POINTS, type Cutout } from '@/features/bin-designer/types';
-import { meshAsPathCutout, meshOutlineBlock } from './meshOutlinePath';
+import { meshAsPathCutout } from './meshOutlinePath';
+import { meshOutlineBlock } from './meshOutlineBlock';
 
 type Pt = { readonly x: number; readonly y: number };
 

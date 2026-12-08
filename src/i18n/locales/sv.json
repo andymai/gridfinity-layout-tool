@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Denna mesh skulle överskrida designens triangelgräns. Ta bort ett mesh-avtryck först.",
   "binDesigner.cutouts.stlImport.place": "Placera i lådan",
   "binDesigner.cutouts.stlImport.useAsOutline": "Använd som kontur",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Skapar en ficka med konturen sedd ovanifrån, så att du kan redigera dess punkter och dela den i två djup. Fickan har plan botten. Ångra tar tillbaka modellen.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Skapar en ficka med plan botten som du kan redigera och dela. Ångra tar tillbaka modellen.",
   "binDesigner.cutouts.stlImport.outlinePending": "Modellen läses fortfarande in.",
   "binDesigner.cutouts.stlImport.outlineParts": "Sedd ovanifrån består den här modellen av flera delar, så den har ingen enskild kontur.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Det gick inte att skapa en ficka av den här konturen.",

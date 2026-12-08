@@ -3274,7 +3274,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "ეს პოლიგონური ბადე გადააჭარბებს დიზაინის სამკუთხედების ლიმიტს. ჯერ წაშალეთ პოლიგონური ბადის ანაბეჭდი.",
   "binDesigner.cutouts.stlImport.place": "ყუთში განთავსება",
   "binDesigner.cutouts.stlImport.useAsOutline": "კონტურად გამოყენება",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "ქმნის ჯიბეს ზემოდან დანახული კონტურით, რომ შეძლოთ მისი წერტილების რედაქტირება და ორ სიღრმედ გაყოფა. ჯიბეს ბრტყელი ძირი აქვს. გაუქმება მოდელს დააბრუნებს.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "ქმნის ბრტყელძირიან ჯიბეს, რომლის რედაქტირება და გაყოფა შეგიძლიათ. გაუქმება მოდელს დააბრუნებს.",
   "binDesigner.cutouts.stlImport.outlinePending": "მოდელი ჯერ კიდევ იტვირთება.",
   "binDesigner.cutouts.stlImport.outlineParts": "ზემოდან დანახული ეს მოდელი ერთზე მეტი ნაწილისგან შედგება, ამიტომ მას ერთი კონტური არ აქვს.",
   "binDesigner.cutouts.stlImport.outlineFailed": "ამ კონტურიდან ჯიბის შექმნა ვერ მოხერხდა.",

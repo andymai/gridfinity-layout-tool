@@ -1,7 +1,7 @@
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
-import type { MeshOutlineFailure } from './meshOutline';
+import type { MeshOutlineFailure, MeshToPath } from './meshOutline';
 import type { Result, Unit } from '@/core/result';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
@@ -341,7 +341,7 @@ export interface DesignerState {
   removeCutout: (id: string) => void;
   updateCutout: (id: string, updates: Partial<Cutout>) => void;
   /** Replace an STL imprint with a path pocket of its silhouette, in one undo step. */
-  convertMeshToOutline: (id: string) => Result<Unit, MeshOutlineFailure>;
+  convertMeshToOutline: (id: string, toPath: MeshToPath) => Result<Unit, MeshOutlineFailure>;
   /** Split a pocket into two depths along a line, or remove its split with null. */
   setCutoutSplit: (id: string, split: CutoutSplit | null) => void;
   clearCutouts: () => void;

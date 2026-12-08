@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MeshCutoutInfo } from './MeshCutoutInfo';
 import { useDesignerStore } from '@/features/bin-designer/store';
 import type { Cutout } from '@/features/bin-designer/types';
@@ -48,15 +48,19 @@ describe('MeshCutoutInfo', () => {
     expect(screen.getByText(/20\.0 × 10\.0 × 5\.0 mm/)).toBeInTheDocument();
   });
 
-  it('uses the imprint as an outline', () => {
+  it('uses the imprint as an outline', async () => {
     useDesignerStore.setState((s) => ({
       params: { ...s.params, cutouts: [cutout], meshAssets: { 'asset-1': asset } },
     }));
     render(<MeshCutoutInfo cutout={cutout} />);
     fireEvent.click(screen.getByRole('button', { name: 'Use as outline' }));
-    const { params } = useDesignerStore.getState();
-    expect(params.cutouts[0]).toMatchObject({ id: 'mesh-1', shape: 'path' });
-    expect(params.meshAssets).toBeUndefined();
+    await waitFor(() =>
+      expect(useDesignerStore.getState().params.cutouts[0]).toMatchObject({
+        id: 'mesh-1',
+        shape: 'path',
+      })
+    );
+    expect(useDesignerStore.getState().params.meshAssets).toBeUndefined();
   });
 
   it('turns the button off, with the reason, for a model in two parts', () => {

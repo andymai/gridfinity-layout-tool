@@ -1323,7 +1323,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Ця сітка перевищить ліміт трикутників дизайну. Спершу видаліть відбиток сітки.",
   "binDesigner.cutouts.stlImport.place": "Розмістити в контейнері",
   "binDesigner.cutouts.stlImport.useAsOutline": "Використати як контур",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Створює виріз за контуром, видимим згори, щоб ви могли редагувати його точки й розділити його на дві глибини. Виріз має пласке дно. Скасувати повертає модель.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Створює виріз із пласким дном, який можна редагувати й розділити. Скасувати повертає модель.",
   "binDesigner.cutouts.stlImport.outlinePending": "Модель ще завантажується.",
   "binDesigner.cutouts.stlImport.outlineParts": "Згори ця модель складається з кількох частин, тож не має єдиного контуру.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Не вдалося створити виріз із цього контуру.",

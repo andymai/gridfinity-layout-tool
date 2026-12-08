@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Esta malha excederia o limite de triângulos do projeto. Remova um molde de malha primeiro.",
   "binDesigner.cutouts.stlImport.place": "Posicionar na caixa",
   "binDesigner.cutouts.stlImport.useAsOutline": "Usar como contorno",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Cria um bolso com o contorno visto de cima, para você editar os pontos e dividi-lo em duas profundidades. O bolso tem fundo plano. Desfazer traz o modelo de volta.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Cria um bolso de fundo plano que você pode editar e dividir. Desfazer traz o modelo de volta.",
   "binDesigner.cutouts.stlImport.outlinePending": "O modelo ainda está carregando.",
   "binDesigner.cutouts.stlImport.outlineParts": "Visto de cima, este modelo tem mais de uma parte, então não tem um contorno único.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Não foi possível criar um bolso a partir deste contorno.",

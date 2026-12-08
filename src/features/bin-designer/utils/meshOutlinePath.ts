@@ -1,6 +1,5 @@
 import { err, ok, type Result } from '@/core/result';
-import type { MeshAssetEntry, MeshOutlinePoint } from '@/shared/generation/meshAsset';
-import { meshAssetOutlines } from '@/shared/generation/meshOutlines';
+import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import {
   cleanOutline,
   EDIT_FIT_MM,
@@ -11,10 +10,8 @@ import { meshOutlineRings } from '@/shared/utils/cutoutOutline';
 import { storedPatch } from '@/features/bin-designer/components/OutlineCleanup/cleanupFrame';
 import { cutsAsDrawn } from '@/features/bin-designer/components/panel/CutoutsSection/handlers/pathRings';
 import type { Cutout } from '@/features/bin-designer/types';
-import type {
-  MeshOutlineBlock,
-  MeshOutlineFailure,
-} from '@/features/bin-designer/types/meshOutline';
+import type { MeshOutlineFailure } from '@/features/bin-designer/types/meshOutline';
+import { meshOutlineBlock } from '@/features/bin-designer/utils/meshOutlineBlock';
 
 // Held outside the silhouette, so the pocket never gets tighter than the imprint's own clearance.
 const OUTLINE_FIT: CleanupSettings = {
@@ -23,17 +20,6 @@ const OUTLINE_FIT: CleanupSettings = {
   curves: true,
   neverInward: true,
 };
-
-export function outlinesBlock(
-  outlines: readonly (readonly MeshOutlinePoint[])[] | undefined
-): MeshOutlineBlock | null {
-  if (!outlines) return 'pending';
-  return outlines.filter((ring) => ring.length >= 3).length === 1 ? null : 'parts';
-}
-
-export function meshOutlineBlock(asset: MeshAssetEntry | undefined): MeshOutlineBlock | null {
-  return outlinesBlock(meshAssetOutlines(asset));
-}
 
 /**
  * The STL imprint as a path pocket with the same id, place, turn, depth, fit,

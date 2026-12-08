@@ -1275,7 +1275,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "Denne meshen ville overskride designets trekantgrense. Fjern et mesh-avtrykk først.",
   "binDesigner.cutouts.stlImport.place": "Plasser i boksen",
   "binDesigner.cutouts.stlImport.useAsOutline": "Bruk som omriss",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Lager en lomme med omrisset sett ovenfra, så du kan redigere punktene og dele den i to dybder. Lommen har flat bunn. Angre henter tilbake modellen.",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "Lager en lomme med flat bunn som du kan redigere og dele. Angre henter tilbake modellen.",
   "binDesigner.cutouts.stlImport.outlinePending": "Modellen lastes fortsatt.",
   "binDesigner.cutouts.stlImport.outlineParts": "Sett ovenfra består denne modellen av flere deler, så den har ikke ett enkelt omriss.",
   "binDesigner.cutouts.stlImport.outlineFailed": "Kunne ikke lage en lomme av dette omrisset.",

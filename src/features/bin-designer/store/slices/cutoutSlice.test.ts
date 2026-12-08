@@ -9,6 +9,7 @@ import {
 import { MAX_LID_CUTOUTS } from '@/features/bin-designer/types';
 import { DEFAULT_CUTOUT_COLOR } from '@/features/bin-designer/constants/defaults';
 import { err, OK } from '@/core/result';
+import { meshAsPathCutout } from '@/features/bin-designer/utils/meshOutlinePath';
 
 describe('cutoutSlice - consolidated actions', () => {
   beforeEach(() => {
@@ -1922,7 +1923,7 @@ describe('cutoutSlice - consolidated actions', () => {
       addMeshCutout(createMeshCutout({ cutDepth: 7 }), createMeshAsset());
       const historyBefore = useDesignerStore.getState().history.past.length;
 
-      expect(convertMeshToOutline('mesh-1')).toEqual(OK);
+      expect(convertMeshToOutline('mesh-1', meshAsPathCutout)).toEqual(OK);
 
       const { params, history } = useDesignerStore.getState();
       expect(params.cutouts).toHaveLength(1);
@@ -1942,7 +1943,7 @@ describe('cutoutSlice - consolidated actions', () => {
       addMeshCutout(createMeshCutout({ id: 'mesh-a' }), createMeshAsset());
       addMeshCutout(createMeshCutout({ id: 'mesh-b' }), createMeshAsset());
 
-      convertMeshToOutline('mesh-a');
+      convertMeshToOutline('mesh-a', meshAsPathCutout);
 
       expect(useDesignerStore.getState().params.meshAssets?.['asset-1']).toBeDefined();
     });
@@ -1952,7 +1953,7 @@ describe('cutoutSlice - consolidated actions', () => {
       addCutout(createTestCutout({ id: 'rect-1' }));
       const before = useDesignerStore.getState();
 
-      expect(convertMeshToOutline('rect-1')).toEqual(err('notImprint'));
+      expect(convertMeshToOutline('rect-1', meshAsPathCutout)).toEqual(err('notImprint'));
       expect(useDesignerStore.getState().params).toBe(before.params);
       expect(useDesignerStore.getState().history.past.length).toBe(before.history.past.length);
     });

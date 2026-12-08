@@ -1251,7 +1251,7 @@
   "binDesigner.cutouts.stlImport.overBudget": "此网格会超出设计的三角面上限。请先删除一个网格压印。",
   "binDesigner.cutouts.stlImport.place": "放入收纳盒",
   "binDesigner.cutouts.stlImport.useAsOutline": "用作轮廓",
-  "binDesigner.cutouts.stlImport.useAsOutlineHint": "用从上方看到的轮廓创建凹槽，你可以编辑它的锚点，并将它分成两种深度。凹槽底面是平的。撤销可恢复模型。",
+  "binDesigner.cutouts.stlImport.useAsOutlineHint": "创建平底凹槽，可编辑和分割。撤销可恢复模型。",
   "binDesigner.cutouts.stlImport.outlinePending": "模型仍在加载。",
   "binDesigner.cutouts.stlImport.outlineParts": "从上方看，此模型由多个部分组成，因此没有单一轮廓。",
   "binDesigner.cutouts.stlImport.outlineFailed": "无法用此轮廓创建凹槽。",

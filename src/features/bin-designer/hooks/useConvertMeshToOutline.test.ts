@@ -51,23 +51,23 @@ describe('useConvertMeshToOutline', () => {
     useToastStore.setState(INITIAL_TOAST_STATE);
   });
 
-  it('converts without a toast', () => {
+  it('converts without a toast', async () => {
     withAsset(asset);
-    renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
+    await renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
     expect(useDesignerStore.getState().params.cutouts[0].shape).toBe('path');
     expect(toasts()).toEqual([]);
   });
 
-  it('says why a model in two parts has no outline, and changes nothing', () => {
+  it('says why a model in two parts has no outline, and changes nothing', async () => {
     withAsset({ ...asset, outlines: [square, square.map(({ x, y }) => ({ x: x + 40, y }))] });
-    renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
+    await renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
     expect(useDesignerStore.getState().params.cutouts[0].shape).toBe('mesh');
     expect(toasts()).toEqual([['info', expect.stringMatching(/more than one part/)]]);
   });
 
-  it('says the model is still loading', () => {
+  it('says the model is still loading', async () => {
     withAsset({ name: 'wrench', hash: 'abc', triangleCount: 12, sizeMm: asset.sizeMm, bytes: 600 });
-    renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
+    await renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
     expect(toasts()).toEqual([['info', expect.stringMatching(/still loading/)]]);
   });
 });
