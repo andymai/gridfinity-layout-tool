@@ -6337,6 +6337,7 @@
   "askAi.change.addCategory": "Přidat kategorii „{name}“",
   "askAi.change.addLayer": "Přidat vrstvu",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} kategorie",
   "askAi.change.group.categories_few": "{count} kategorie",
   "askAi.change.group.categories_other": "{count} kategorií",

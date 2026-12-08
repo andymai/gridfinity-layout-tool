@@ -103,7 +103,7 @@ describe('changeGroups', () => {
         count: 2,
         size: '1 × 1 × 6u',
         details: ['category “General”', 'layer 1'],
-        names: ['M3 screws', 'M4 screws'],
+        names: ['M4 screws'],
         contents: [{ name: 'M3 screws', holds: 'holds M3 x 8 and M3 x 12' }],
       },
       {
@@ -116,6 +116,51 @@ describe('changeGroups', () => {
       },
       { kind: 'layer', count: 1 },
     ]);
+  });
+
+  it('says an equal name one time with its count, and names a bin on one line only', () => {
+    const pens = { ...add('Pens', 1, 4), category: { id: 'cat1' }, items: ['Pens'] };
+    const groups = changeGroups(
+      {
+        summary: 'Pens',
+        ops: [
+          pens,
+          pens,
+          pens,
+          { ...add('Clips', 1, 4), category: { id: 'cat1' } },
+          { ...add('Clips', 1, 4), category: { id: 'cat1' } },
+          { ...add('Pins', 1, 4), category: { id: 'cat1' } },
+          { op: 'stashBin', bin: { id: 'a' } },
+          { op: 'deleteBin', bin: { id: 'b' } },
+        ],
+      },
+      createTestLayout({ bins: [bin('a', 0, 'Glue'), bin('b', 1, 'Glue'), bin('c', 2, 'Glue')] }),
+      null,
+      english,
+      'en'
+    );
+    expect(groups[0]).toEqual({
+      kind: 'add',
+      count: 6,
+      size: '1 × 4 × 6u',
+      details: ['category “General”'],
+      names: ['Clips × 2', 'Pins'],
+      contents: [{ name: 'Pens × 3', holds: 'holds Pens' }],
+    });
+    const moved = changeGroups(
+      {
+        summary: 'Stash',
+        ops: [
+          { op: 'stashBin', bin: { id: 'a' } },
+          { op: 'stashBin', bin: { id: 'b' } },
+        ],
+      },
+      createTestLayout({ bins: [bin('a', 0, 'Glue'), bin('b', 1, 'Glue')] }),
+      null,
+      english,
+      'en'
+    );
+    expect(moved).toEqual([{ kind: 'stash', count: 2, names: ['Glue × 2'] }]);
   });
 
   it('counts each bin once, by where it ends, however many ops name it', () => {

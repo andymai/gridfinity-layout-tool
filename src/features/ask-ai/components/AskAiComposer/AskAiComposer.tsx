@@ -1,8 +1,9 @@
-import { forwardRef, useId, useRef, useState } from 'react';
+import { forwardRef, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
 import { useTranslation } from '@/i18n';
+import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { AskAiGlyph as Glyph } from '../AskAiGlyph';
 
 /** A command that the menu offers while the reader types after a slash. */
@@ -46,6 +47,8 @@ const ONE_ADDRESS = /^\s*(?:https?|data|blob|file):\S*\s*$/i;
 
 // Past this the chat soon condenses its earlier messages, so the meter warns.
 const NEARLY_FULL = 0.8;
+// Under this the size of the chat asks nothing of the reader.
+const METER_FROM = 0.5;
 
 function ChatMeter({
   fill,
@@ -139,7 +142,33 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
     const menuId = useId();
     const errorId = useId();
     const picker = useRef<HTMLInputElement>(null);
+    const field = useRef<HTMLTextAreaElement | null>(null);
+    const setField = (el: HTMLTextAreaElement | null): void => {
+      field.current = el;
+      if (typeof ref === 'function') ref(el);
+      else if (ref) ref.current = el;
+    };
+    useLayoutEffect(() => {
+      const el = field.current;
+      if (!el) return;
+      const fit = (): void => {
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight}px`;
+      };
+      fit();
+      if (typeof ResizeObserver === 'undefined') return;
+      // A dock that changes width wraps the text again.
+      let width = el.clientWidth;
+      const observer = new ResizeObserver(() => {
+        if (el.clientWidth === width) return;
+        width = el.clientWidth;
+        fit();
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
+    }, [value, touch]);
     const empty = !value.trim();
+    const showMeter = fill !== null && fill >= METER_FROM;
     const [highlight, setHighlight] = useState(0);
     // Escape closes the menu until the reader types again.
     const [closedFor, setClosedFor] = useState<string | null>(null);
@@ -212,8 +241,10 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           type="button"
           aria-label={t('askAi.photo.add')}
           title={t('askAi.photo.add')}
+          touchTarget={touch}
           className={cn(
             'flex-none text-content-secondary',
+            COARSE_TARGET,
             touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg'
           )}
           onClick={() => picker.current?.click()}
@@ -267,19 +298,23 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
                 role="option"
                 aria-selected={command === active}
                 className={cn(
-                  'flex cursor-pointer items-baseline gap-2 px-3 py-1.5 text-sm',
+                  'cursor-pointer px-3 py-1.5',
                   command === active ? 'bg-accent-muted' : 'hover:bg-surface-hover'
                 )}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => pick(command, true)}
               >
-                <span className="font-mono font-semibold text-content">/{command.name}</span>
-                {command.args && (
-                  <span className="font-mono text-xs text-content-tertiary">{command.args}</span>
-                )}
-                <span className="ml-auto truncate pl-2 text-xs text-content-secondary">
+                <div className="flex items-baseline gap-2 text-sm leading-5">
+                  <span className="font-mono font-semibold text-content">/{command.name}</span>
+                  {command.args && (
+                    <span className="min-w-0 truncate font-mono text-xs text-content-tertiary">
+                      {command.args}
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs leading-4 text-content-secondary">
                   {command.description}
-                </span>
+                </div>
               </li>
             ))}
           </ul>
@@ -323,8 +358,9 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
         <div
           data-focus-ring
           className={cn(
-            'flex items-end gap-2 border border-stroke bg-surface focus-within:border-accent',
-            touch ? 'rounded-[22px] p-1.5' : 'rounded-xl py-2 pr-2 pl-3'
+            'flex items-end border border-stroke bg-surface focus-within:border-accent',
+            touch ? 'gap-2 rounded-[22px] p-1.5' : 'gap-1.5 rounded-xl p-1.5',
+            !touch && !onAttachPhoto && 'pl-3'
           )}
         >
           {touch && (
@@ -346,9 +382,9 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
           )}
           {photoButton}
           <Textarea
-            ref={ref}
+            ref={setField}
             value={value}
-            rows={touch ? 1 : 2}
+            rows={1}
             maxLength={1000}
             resize="none"
             placeholder={placeholder}
@@ -359,7 +395,9 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             aria-describedby={error ? errorId : undefined}
             className={cn(
               'min-h-0 flex-1 rounded-none border-0 bg-transparent px-0 hover:border-transparent',
-              touch ? 'py-[9px] text-base leading-[22px]' : 'py-0.5 text-sm leading-5'
+              touch
+                ? 'max-h-[128px] py-[9px] text-base leading-[22px]'
+                : 'max-h-[132px] py-1.5 text-sm leading-5 pointer-coarse:py-3'
             )}
             onChange={(event) => change(event.target.value)}
             onKeyDown={onKey}
@@ -372,8 +410,10 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
               aria-label={t('askAi.stop')}
               title={t('askAi.stop')}
               variant="secondary"
+              touchTarget={touch}
               className={cn(
                 'flex-none p-0',
+                COARSE_TARGET,
                 touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg'
               )}
               onClick={onStop}
@@ -390,8 +430,10 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
               title={t('askAi.send')}
               variant={empty ? 'secondary' : 'primary'}
               disabled={empty || photoPreparing}
+              touchTarget={touch}
               className={cn(
                 'flex-none border-0 p-0',
+                COARSE_TARGET,
                 touch ? 'h-10 w-10 rounded-full' : 'h-8 w-8 rounded-lg',
                 empty && 'bg-surface-elevated text-content-disabled'
               )}
@@ -418,14 +460,12 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
         )}
         <div
           className={cn(
-            'mt-2 flex items-start gap-3 leading-4 text-content-tertiary',
+            'mt-2 space-y-1 leading-4 text-content-tertiary',
             touch ? 'px-1 text-xs' : 'px-0.5 text-[11px]'
           )}
         >
-          {fill !== null && <ChatMeter fill={fill} onCompact={onCompact} />}
-          <p className={cn('min-w-0 flex-1', touch && fill === null && 'text-center')}>
-            {t('askAi.fine')}
-          </p>
+          {showMeter && <ChatMeter fill={fill} onCompact={onCompact} />}
+          <p className={cn(touch && !showMeter && 'text-center')}>{t('askAi.fine')}</p>
         </div>
       </form>
     );

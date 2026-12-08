@@ -6170,6 +6170,7 @@
   "askAi.change.addCategory": "Ajouter la catégorie « {name} »",
   "askAi.change.addLayer": "Ajouter un layer",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} catégorie",
   "askAi.change.group.categories_other": "{count} catégories",
   "askAi.change.group.layers_one": "{count} calque",

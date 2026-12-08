@@ -111,9 +111,13 @@ export function AskAiPanel({
     if (focusTick > 0) input.current?.focus();
   }, [focusTick]);
 
-  // Follow a streaming answer while the reader is near the bottom.
+  // Follow a streaming answer while the reader is near the bottom. Its end adds
+  // the action row or a notice, with no new text.
   const progress = chat.exchanges
-    .map((e) => `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}`)
+    .map(
+      (e) =>
+        `${e.text.length}:${e.steps.length}:${e.request?.state ?? ''}:${e.status}:${e.notice ?? ''}`
+    )
     .join();
   const [atEnd, setAtEnd] = useState(true);
   const nearEnd = (el: HTMLElement): boolean =>
@@ -124,6 +128,19 @@ export function AskAiPanel({
     if (nearEnd(el)) el.scrollTop = el.scrollHeight;
     setAtEnd(nearEnd(el));
   }, [progress]);
+  // A question field that grows takes its height from the chat.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let height = el.clientHeight;
+    const observer = new ResizeObserver(() => {
+      const wasNearEnd = el.scrollHeight - el.scrollTop - height < NEAR_END_PX;
+      height = el.clientHeight;
+      if (wasNearEnd) el.scrollTop = el.scrollHeight;
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   function jumpToLatest(): void {
     scroller.current?.scrollTo({
@@ -355,7 +372,8 @@ export function AskAiPanel({
           className="h-full overflow-y-auto overscroll-contain px-4 py-4"
           onScroll={(event) => setAtEnd(nearEnd(event.currentTarget))}
         >
-          {!started && (
+          {/* The help card says what the start text says, so it takes its place. */}
+          {!started && !helpOpen && (
             <AskAiEmpty mode={mode} disabled={resting} onStart={(question) => submit(question)} />
           )}
           {chat.earlier.length > 0 && (
@@ -369,6 +387,7 @@ export function AskAiPanel({
                       showMode={mixedModes}
                       toolMode={mode}
                       last={false}
+                      touch={variant === 'sheet'}
                       plans={plans}
                       showMe={showMe}
                       onShowMe={showControl}
@@ -411,6 +430,7 @@ export function AskAiPanel({
               showMode={mixedModes}
               toolMode={mode}
               last={i === chat.exchanges.length - 1}
+              touch={variant === 'sheet'}
               onReply={composerFree && !resting ? reply : undefined}
               replyDisabled={working}
               plans={plans}
@@ -439,7 +459,13 @@ export function AskAiPanel({
               }}
             />
           )}
-          {helpOpen && <AskAiHelpCard mode={mode} onClose={() => setHelpOpen(false)} />}
+          {helpOpen && (
+            <AskAiHelpCard
+              mode={mode}
+              touch={variant === 'sheet'}
+              onClose={() => setHelpOpen(false)}
+            />
+          )}
         </div>
         {!atEnd && started && (
           <Button

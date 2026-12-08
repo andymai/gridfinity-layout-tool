@@ -6170,6 +6170,7 @@
   "askAi.change.addCategory": "Lägg till kategorin ”{name}”",
   "askAi.change.addLayer": "Lägg till ett lager",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_one": "{count} kategori",
   "askAi.change.group.categories_other": "{count} kategorier",
   "askAi.change.group.layers_one": "{count} lager",

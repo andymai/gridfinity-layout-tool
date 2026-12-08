@@ -314,7 +314,7 @@ describe('AskAiRequestCard', () => {
     expect(card).toHaveTextContent('Paprika, Cumin');
     expect(card).not.toHaveTextContent(/at \d/);
     expect(card).toHaveTextContent('New');
-    expect(card).toHaveTextContent('Already there');
+    expect(card).not.toHaveTextContent('Already there');
     expect(card).toHaveTextContent('Nothing changes until you press Apply.');
     expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', behavior: 'smooth' });
   });

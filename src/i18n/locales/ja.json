@@ -6005,6 +6005,7 @@
   "askAi.change.addCategory": "カテゴリー「{name}」を追加",
   "askAi.change.addLayer": "レイヤーを追加",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_other": "{count}個のカテゴリー",
   "askAi.change.group.layers_other": "{count}個のレイヤー",
   "askAi.change.group.moved_other": "{count}個のビンを移動",

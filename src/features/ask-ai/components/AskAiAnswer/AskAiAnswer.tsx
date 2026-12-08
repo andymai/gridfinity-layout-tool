@@ -8,8 +8,10 @@ import { Button, IconButton, cn } from '@/design-system';
 import { useLocale, useTranslation } from '@/i18n';
 import { modeOf } from '../../utils/askAiMode';
 import type { AskAiMode } from '../../utils/askAiMode';
+import { COARSE_TARGET } from '../../utils/coarseTarget';
 import { stepSentence, stepText } from '../../utils/stepText';
 import { AskAiDecisionRow } from '../AskAiDecisionRow';
+import { AskAiGlyph } from '../AskAiGlyph';
 import { AskAiPlanCard } from '../AskAiPlanCard';
 import { AskAiReplies } from '../AskAiReplies';
 import { AskAiRequestCard } from '../AskAiRequestCard';
@@ -32,6 +34,8 @@ export interface AskAiAnswerProps {
   /** Sends a tapped reply as the reader's next question; left out while the composer is in use. */
   readonly onReply?: (reply: string) => void;
   readonly replyDisabled?: boolean;
+  /** Touch: the small actions keep a 44 px target. */
+  readonly touch?: boolean;
 }
 
 const TOOL_NAMES: Record<AskAiMode, string> = {
@@ -43,18 +47,36 @@ const TOOL_NAMES: Record<AskAiMode, string> = {
 // The answer is HTML from render.ts, which escapes all raw HTML but <kbd>.
 // These classes style what Markdown makes inside it.
 const ANSWER_HTML = cn(
-  'text-sm leading-relaxed text-content',
-  '[&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5',
+  'text-sm leading-relaxed text-content [&>:first-child]:mt-0 [&>:last-child]:mb-0',
+  '[&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_ul]:list-disc [&_ol]:list-decimal [&_ul]:pl-5 [&_ol]:pl-5 [&_li]:my-0.5',
+  '[&_:is(h1,h2)]:mt-4 [&_:is(h1,h2)]:mb-1 [&_:is(h1,h2)]:text-[15px] [&_:is(h1,h2)]:leading-6 [&_:is(h1,h2)]:font-semibold',
+  '[&_:is(h3,h4,h5,h6)]:mt-3.5 [&_:is(h3,h4,h5,h6)]:mb-1 [&_:is(h3,h4,h5,h6)]:font-semibold',
   '[&_a]:text-accent [&_a]:underline [&_a]:underline-offset-2',
-  '[&_code]:rounded [&_code]:bg-surface-secondary [&_code]:px-1 [&_code]:text-[0.9em]',
-  '[&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-surface-secondary [&_pre]:p-2 [&_pre]:text-xs',
-  '[&_table]:block [&_table]:overflow-x-auto [&_table]:text-xs [&_td]:border [&_td]:border-stroke-subtle [&_td]:px-2 [&_th]:border [&_th]:border-stroke-subtle [&_th]:px-2',
+  '[&_code]:rounded [&_code]:bg-surface-elevated [&_code]:px-1 [&_code]:text-[0.9em]',
+  '[&_pre]:overflow-x-auto [&_pre]:rounded-lg [&_pre]:border [&_pre]:border-stroke-subtle [&_pre]:bg-surface [&_pre]:py-2.5 [&_pre]:pr-16 [&_pre]:pl-3 [&_pre]:text-xs [&_pre]:leading-5',
+  '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[1em]',
+  // Cells wrap so that a table fits the dock with no sideways scroll.
+  '[&_table]:my-2.5 [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-lg [&_table]:border [&_table]:border-stroke-subtle [&_table]:text-xs [&_table]:leading-5',
+  '[&_th]:bg-surface [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-content-secondary',
+  '[&_td]:border-t [&_td]:border-stroke-subtle [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_td]:[overflow-wrap:anywhere]',
   '[&_kbd]:rounded [&_kbd]:border [&_kbd]:border-stroke [&_kbd]:px-1 [&_kbd]:font-mono [&_kbd]:text-[0.85em]',
   '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-elevated [&_.ui-label]:px-1 [&_.ui-label]:font-medium',
   // A label that Show me can jump to is a chip, with the host's arrow after it.
   '[&_.ui-label-show]:inline-flex [&_.ui-label-show]:cursor-pointer [&_.ui-label-show]:items-center [&_.ui-label-show]:gap-1 [&_.ui-label-show]:rounded-md [&_.ui-label-show]:border [&_.ui-label-show]:border-stroke [&_.ui-label-show]:bg-surface-elevated [&_.ui-label-show]:py-px [&_.ui-label-show]:pr-1.5 [&_.ui-label-show]:pl-[7px] [&_.ui-label-show]:align-[1px] [&_.ui-label-show]:text-xs [&_.ui-label-show]:leading-[18px] [&_.ui-label-show]:transition-colors [&_.ui-label-show:hover]:border-stroke-strong [&_.ui-label-show_svg]:text-accent',
-  '[&_.code-block]:my-2 [&_.code-block]:grid [&_.copy-code]:justify-self-end [&_.copy-code]:text-xs [&_.copy-code]:text-content-secondary'
+  '[&_.code-block]:relative [&_.code-block]:my-2.5',
+  '[&_.copy-code]:absolute [&_.copy-code]:top-1.5 [&_.copy-code]:right-1.5 [&_.copy-code]:cursor-pointer [&_.copy-code]:rounded-md [&_.copy-code]:border [&_.copy-code]:border-stroke-subtle [&_.copy-code]:bg-surface-elevated [&_.copy-code]:px-1.5 [&_.copy-code]:py-0.5 [&_.copy-code]:text-[11px] [&_.copy-code]:leading-4 [&_.copy-code]:text-content-secondary [&_.copy-code]:transition-colors [&_.copy-code:hover]:text-content'
 );
+
+const RETRY_IN_NOTICE: ReadonlySet<string> = new Set([
+  'failed',
+  'offline',
+  'busy',
+  'expired',
+  'rateLimited',
+  'appliedRetry',
+]);
+
+const COPIED_MS = 2000;
 
 export function AskAiAnswer({
   exchange,
@@ -70,6 +92,7 @@ export function AskAiAnswer({
   toolMode = 'layout',
   onReply,
   replyDisabled = false,
+  touch = false,
 }: AskAiAnswerProps) {
   const t = useTranslation();
   const [showSteps, setShowSteps] = useState(false);
@@ -95,6 +118,13 @@ export function AskAiAnswer({
   const { locale } = useLocale();
   const summary = stepSentence(exchange.steps, t, locale);
   const failedOnly = exchange.steps.every((step) => step.state === 'error');
+  // Its question asked again could apply the same changes again, or go without its photo.
+  const canRetry =
+    last && !exchange.photoGone && (!exchange.applied || exchange.notice === 'appliedRetry');
+  const retryInNotice = canRetry && notice !== null && RETRY_IN_NOTICE.has(notice);
+  const action = cn('h-7 w-7 text-content-tertiary', COARSE_TARGET);
+  const copyLabel = t('askAi.copy');
+  const copiedLabel = t('askAi.copied');
 
   // The buttons and links in the HTML are real buttons and links; one
   // listener on their container handles their clicks.
@@ -112,7 +142,15 @@ export function AskAiAnswer({
       const copyCode = target.closest<HTMLButtonElement>('button[data-copy-code]');
       if (copyCode) {
         const code = copyCode.parentElement?.querySelector('code')?.textContent ?? '';
-        void navigator.clipboard.writeText(code).catch(() => undefined);
+        void navigator.clipboard
+          .writeText(code)
+          .then(() => {
+            copyCode.textContent = copiedLabel;
+            window.setTimeout(() => {
+              copyCode.textContent = copyLabel;
+            }, COPIED_MS);
+          })
+          .catch(() => undefined);
         return;
       }
       // The docs are a site of their own, so a docs link opens beside the app.
@@ -124,13 +162,13 @@ export function AskAiAnswer({
     };
     el.addEventListener('click', onClick);
     return () => el.removeEventListener('click', onClick);
-  }, [onShowMe]);
+  }, [onShowMe, copyLabel, copiedLabel]);
 
   async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(plainAnswer(exchange.text));
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), COPIED_MS);
     } catch {
       setCopied(false);
     }
@@ -274,16 +312,39 @@ export function AskAiAnswer({
       {exchange.status === 'stopped' && (
         <p className="text-xs text-content-secondary">{t('askAi.notice.stopped')}</p>
       )}
-      {notice && <p className="text-xs text-content-secondary">{t(`askAi.notice.${notice}`)}</p>}
+      {notice && (
+        <div
+          data-notice={notice}
+          className="flex items-start gap-2.5 rounded-lg border border-stroke-subtle bg-surface px-3 py-2.5 text-xs leading-5 text-content-secondary"
+        >
+          <AskAiGlyph
+            paths={['M8 2.6l5.9 10.3H2.1z', 'M8 6.7v2.8', 'M8 11.4v.1']}
+            className="mt-[3px] h-3.5 w-3.5 flex-none stroke-[1.5] text-warning"
+          />
+          <p className="min-w-0 flex-1">{t(`askAi.notice.${notice}`)}</p>
+          {retryInNotice && (
+            <Button
+              size="sm"
+              variant="secondary"
+              touchTarget={touch}
+              className={cn('h-7 flex-none px-2.5', COARSE_TARGET)}
+              onClick={onRetry}
+            >
+              {t('askAi.retry')}
+            </Button>
+          )}
+        </div>
+      )}
 
       {!live && exchange.status !== 'asking' && (
-        <div className="-mt-1.5 flex items-center gap-0.5 text-xs">
+        <div className="-mt-1.5 -ml-1.5 flex items-center gap-0.5 text-xs empty:hidden">
           {exchange.text && (
             <IconButton
               size="sm"
+              touchTarget={touch}
               aria-label={copied ? t('askAi.copied') : t('askAi.copy')}
               title={copied ? t('askAi.copied') : t('askAi.copy')}
-              className="h-7 w-7 text-content-tertiary"
+              className={action}
               onClick={() => void copy()}
             >
               <svg
@@ -307,20 +368,29 @@ export function AskAiAnswer({
               </svg>
             </IconButton>
           )}
-          {/* Its question asked again could apply the same changes again, or go without its photo. */}
-          {last &&
-            !exchange.photoGone &&
-            (!exchange.applied || exchange.notice === 'appliedRetry') && (
-              <Button size="sm" variant="ghost" onClick={onRetry}>
-                {t('askAi.retry')}
-              </Button>
-            )}
+          {canRetry && !retryInNotice && (
+            <IconButton
+              size="sm"
+              touchTarget={touch}
+              aria-label={t('askAi.retry')}
+              title={t('askAi.retry')}
+              className={action}
+              onClick={onRetry}
+            >
+              <AskAiGlyph
+                paths={['M13 8a5 5 0 1 1-1.6-3.7', 'M13.2 2.6v2.9h-2.9']}
+                className="h-3.5 w-3.5 stroke-[1.5]"
+              />
+            </IconButton>
+          )}
           {exchange.traceId && exchange.status === 'done' && (
             <>
               <IconButton
                 size="sm"
+                touchTarget={touch}
                 aria-label={t('askAi.good')}
-                className="h-7 w-7 text-content-tertiary"
+                title={t('askAi.good')}
+                className={action}
                 pressed={exchange.feedback === 1}
                 onClick={() => onFeedback(1)}
               >
@@ -337,8 +407,10 @@ export function AskAiAnswer({
               </IconButton>
               <IconButton
                 size="sm"
+                touchTarget={touch}
                 aria-label={t('askAi.bad')}
-                className="h-7 w-7 text-content-tertiary"
+                title={t('askAi.bad')}
+                className={action}
                 pressed={exchange.feedback === -1}
                 onClick={() => onFeedback(-1)}
               >

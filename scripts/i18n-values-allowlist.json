@@ -366,6 +366,7 @@
     "askAi.beta",
     "askAi.send",
     "askAi.change.group.size",
+    "askAi.change.group.repeated",
     "askAi.pockets.field",
     "binDesigner.measure.distanceValue"
   ],

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useLayoutStore } from '@/core/store';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { layoutId } from '@/core/types';
@@ -259,13 +259,91 @@ describe('AskAiPanel', () => {
     expect(jump).toHaveBeenCalledOnce();
   });
 
+  it('follows a notice to the end of the chat, as it follows an answer', async () => {
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const scroller = document.querySelector<HTMLElement>('[data-keep-scroll]');
+    if (!scroller) throw new Error('no scroller');
+    let height = 500;
+    let top = 0;
+    Object.defineProperty(scroller, 'clientHeight', { get: () => 400 });
+    Object.defineProperty(scroller, 'scrollHeight', { get: () => height });
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.min(value, height - 400);
+      },
+    });
+    let fail: (error: Error) => void = () => undefined;
+    fetchMock.mockReturnValueOnce(
+      new Promise<Response>((_, reject) => {
+        fail = reject;
+      })
+    );
+    let asked: Promise<unknown> = Promise.resolve();
+    await act(async () => {
+      asked = chatSession().ask('Q?', 'app/layout');
+      await Promise.resolve();
+    });
+    expect(top).toBe(100);
+    height = 600;
+    await act(async () => {
+      fail(new Error('down'));
+      await asked;
+    });
+    expect(screen.getByText(/Ask AI did not answer/)).toBeInTheDocument();
+    expect(top).toBe(200);
+  });
+
+  it('keeps the end of the chat in view when the question field takes room from it', () => {
+    const resized: (() => void)[] = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(onResize: () => void) {
+          resized.push(onResize);
+        }
+        observe(): void {}
+        disconnect(): void {}
+      }
+    );
+    let clientHeight = 400;
+    let top = 600;
+    const heights = vi
+      .spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+      .mockImplementation(() => clientHeight);
+    render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
+    const scroller = document.querySelector<HTMLElement>('[data-keep-scroll]');
+    if (!scroller) throw new Error('no scroller');
+    Object.defineProperty(scroller, 'scrollHeight', { get: () => 1000 });
+    Object.defineProperty(scroller, 'scrollTop', {
+      get: () => top,
+      set: (value: number) => {
+        top = Math.min(value, 1000 - clientHeight);
+      },
+    });
+    clientHeight = 340;
+    for (const onResize of resized) onResize();
+    expect(top).toBe(660);
+    // A reader who scrolled up to read stays there.
+    top = 100;
+    clientHeight = 300;
+    for (const onResize of resized) onResize();
+    expect(top).toBe(100);
+    heights.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   it('runs /help in the app, and names a command that it does not know', () => {
     render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
     const field = screen.getByRole('textbox', { name: 'Your question' });
     fireEvent.change(field, { target: { value: '/help' } });
     fireEvent.keyDown(field, { key: 'Enter' });
-    expect(screen.getByRole('region', { name: 'What Ask AI can do here' })).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: 'What Ask AI can do here' });
     expect(field).toHaveValue('');
+    // In a new chat the card takes the place of the start text, which says the same.
+    expect(screen.queryByRole('heading', { name: 'Ask about this layout' })).toBeNull();
+    fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('heading', { name: 'Ask about this layout' })).toBeInTheDocument();
     fireEvent.change(field, { target: { value: '/wipe' } });
     fireEvent.keyDown(field, { key: 'Enter' });
     expect(screen.getByRole('alert')).toHaveTextContent('There is no /wipe command here.');
@@ -672,7 +750,7 @@ describe('AskAiPanel', () => {
   });
 
   describe('the chat size', () => {
-    const size = { used: 1_000, budget: 150_000, bodyLimit: 524_288 };
+    const size = { used: 90_000, budget: 150_000, bodyLimit: 524_288 };
     const signature = (question: string) => question.charCodeAt(1).toString(16).repeat(32);
     const answered = (question: string, text: string): Response =>
       sse([
@@ -718,7 +796,7 @@ describe('AskAiPanel', () => {
       render(<AskAiPanel variant="docked" mode="layout" onClose={() => undefined} />);
       await chatOf(5);
       fetchMock.mockResolvedValueOnce(condensedReply(['Q1?', 'Q2?', 'Q3?', 'Q4?']));
-      fireEvent.click(screen.getByRole('button', { name: 'Chat 1% full' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Chat 60% full' }));
       fireEvent.click(await screen.findByRole('button', { name: 'Compact now' }));
       const show = await screen.findByRole('button', { name: 'Show' });
       expect(bodyOf(5)).toMatchObject({ op: 'compact', door: 'app' });

@@ -22,6 +22,16 @@ describe('AskAiComposer', () => {
     expect(screen.getByText(/Answers can be wrong/)).toBeInTheDocument();
   });
 
+  it('keeps a 44 px target under a finger, in the dense desktop field too', () => {
+    const { rerender } = render(<AskAiComposer {...props} value="x" onAttachPhoto={vi.fn()} />);
+    const coarse = ['pointer-coarse:min-h-[44px]', 'pointer-coarse:min-w-[44px]'];
+    expect(screen.getByRole('button', { name: 'Send' })).toHaveClass(...coarse);
+    expect(screen.getByRole('button', { name: 'Add a photo' })).toHaveClass(...coarse);
+    expect(screen.getByRole('textbox')).toHaveClass('pointer-coarse:py-3');
+    rerender(<AskAiComposer {...props} value="x" working onStop={vi.fn()} />);
+    expect(screen.getByRole('button', { name: 'Stop' })).toHaveClass(...coarse);
+  });
+
   it('shows Stop in place of Send while an answer streams', () => {
     const onStop = vi.fn();
     render(<AskAiComposer {...props} value="x" working onStop={onStop} />);
@@ -33,12 +43,12 @@ describe('AskAiComposer', () => {
   it('shows how full the chat is as a progress bar, and explains it with Compact now on click', () => {
     const onCompact = vi.fn();
     const { rerender } = render(
-      <AskAiComposer {...props} value="" fill={0.42} onCompact={onCompact} />
+      <AskAiComposer {...props} value="" fill={0.62} onCompact={onCompact} />
     );
     const meter = screen.getByRole('progressbar', { name: 'Chat size' });
-    expect(meter).toHaveAttribute('aria-valuenow', '42');
+    expect(meter).toHaveAttribute('aria-valuenow', '62');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Chat 42% full' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Chat 62% full' }));
     expect(screen.getByRole('dialog', { name: 'Chat size' })).toHaveTextContent(
       /reads the whole chat again/
     );
@@ -51,9 +61,29 @@ describe('AskAiComposer', () => {
     );
   });
 
-  it('shows no meter before the first answer', () => {
-    render(<AskAiComposer {...props} value="" />);
+  it('shows no meter before the first answer, or while the chat is under half full', () => {
+    const { rerender } = render(<AskAiComposer {...props} value="" />);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    rerender(<AskAiComposer {...props} value="" fill={0.49} />);
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    rerender(<AskAiComposer {...props} value="" fill={0.5} />);
+    expect(screen.getByRole('progressbar', { name: 'Chat size' })).toBeInTheDocument();
+  });
+
+  it('starts as one line and grows with the question', () => {
+    const heights = vi
+      .spyOn(HTMLTextAreaElement.prototype, 'scrollHeight', 'get')
+      .mockReturnValue(32);
+    const ref = { current: null as HTMLTextAreaElement | null };
+    const { rerender } = render(<AskAiComposer {...props} ref={ref} value="" />);
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    expect(ref.current).toBe(field);
+    expect(field).toHaveAttribute('rows', '1');
+    expect(field.style.height).toBe('32px');
+    heights.mockReturnValue(72);
+    rerender(<AskAiComposer {...props} ref={ref} value={'one\ntwo\nthree'} />);
+    expect(field.style.height).toBe('72px');
+    heights.mockRestore();
   });
 
   it('offers the commands after a slash, and picks one with the keys', () => {

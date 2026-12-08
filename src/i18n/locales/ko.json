@@ -6005,6 +6005,7 @@
   "askAi.change.addCategory": "카테고리 “{name}” 추가",
   "askAi.change.addLayer": "레이어 추가",
   "askAi.change.group.size": "{width} × {depth} × {height}u",
+  "askAi.change.group.repeated": "{name} × {count}",
   "askAi.change.group.categories_other": "카테고리 {count}개",
   "askAi.change.group.layers_other": "레이어 {count}개",
   "askAi.change.group.moved_other": "수납통 {count}개 이동됨",

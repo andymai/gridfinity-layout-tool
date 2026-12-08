@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Exchange } from '@/agent/client/session';
 import { useHistoryStore } from '@/core/cqrs/undo/historyStore';
 import { createTestLayout } from '@/test/testUtils';
@@ -113,6 +113,60 @@ describe('AskAiAnswer', () => {
       <AskAiAnswer {...props} exchange={exchange({ text: '', status: 'error', notice: 'busy' })} />
     );
     expect(screen.getByText('Ask AI is busy. Try again in a minute.')).toBeInTheDocument();
+  });
+
+  it('puts Retry in the notice that asks for it, one time', () => {
+    const onRetry = vi.fn();
+    render(
+      <AskAiAnswer
+        {...props}
+        onRetry={onRetry}
+        exchange={exchange({ text: '', status: 'error', notice: 'failed' })}
+      />
+    );
+    const notice = screen.getByText(/Ask AI did not answer/).closest('[data-notice]');
+    expect(notice).toHaveAttribute('data-notice', 'failed');
+    const retry = within(notice as HTMLElement).getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveTextContent('Retry');
+    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(1);
+    fireEvent.click(retry);
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it('keeps Retry out of a notice that it cannot help', () => {
+    render(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ text: '', status: 'error', notice: 'tooLong' })}
+      />
+    );
+    const notice = screen.getByText(/This chat is too long/).closest('[data-notice]');
+    expect(within(notice as HTMLElement).queryByRole('button')).toBeNull();
+  });
+
+  it('shows Retry on a good answer as an icon with its name', () => {
+    render(<AskAiAnswer {...props} exchange={exchange({ status: 'done' })} />);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    expect(retry).toHaveAttribute('title', 'Retry');
+    expect(retry).not.toHaveTextContent('Retry');
+  });
+
+  it('keeps a 44 px target under a finger for each dense action', () => {
+    const coarse = ['pointer-coarse:min-h-[44px]', 'pointer-coarse:min-w-[44px]'];
+    const { unmount } = render(
+      <AskAiAnswer {...props} exchange={exchange({ status: 'done', traceId: 't1' })} />
+    );
+    for (const name of ['Copy', 'Retry', 'Good answer', 'Bad answer']) {
+      expect(screen.getByRole('button', { name })).toHaveClass(...coarse);
+    }
+    unmount();
+    render(
+      <AskAiAnswer
+        {...props}
+        exchange={exchange({ text: '', status: 'error', notice: 'failed' })}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveClass(...coarse);
   });
 
   it('offers no Retry once applied changes can get no answer', () => {
