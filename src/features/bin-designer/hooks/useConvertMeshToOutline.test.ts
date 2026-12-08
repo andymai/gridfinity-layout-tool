@@ -65,6 +65,15 @@ describe('useConvertMeshToOutline', () => {
     expect(toasts()).toEqual([['info', expect.stringMatching(/more than one part/)]]);
   });
 
+  it('changes nothing when another design opens while the converter loads', async () => {
+    withAsset(asset);
+    const run = renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');
+    useDesignerStore.setState((s) => ({ designSession: s.designSession + 1 }));
+    await run;
+    expect(useDesignerStore.getState().params.cutouts[0].shape).toBe('mesh');
+    expect(toasts()).toEqual([]);
+  });
+
   it('says the model is still loading', async () => {
     withAsset({ name: 'wrench', hash: 'abc', triangleCount: 12, sizeMm: asset.sizeMm, bytes: 600 });
     await renderHook(() => useConvertMeshToOutline()).result.current('mesh-1');

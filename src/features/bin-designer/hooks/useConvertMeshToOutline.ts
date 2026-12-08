@@ -16,10 +16,13 @@ export function useConvertMeshToOutline(): (id: string) => Promise<void> {
   return useCallback(
     async (id: string) => {
       const failed = () => addToast(t('binDesigner.cutouts.stlImport.outlineFailed'), 'error');
+      const session = useDesignerStore.getState().designSession;
       // The fit code stays out of the startup bundle until someone uses it.
       const converter = await import('@/features/bin-designer/utils/meshOutlinePath').catch(
         () => null
       );
+      // A copy of a design keeps its cutout ids, so the id alone could match a design opened meanwhile.
+      if (useDesignerStore.getState().designSession !== session) return;
       if (!converter) {
         failed();
         return;
