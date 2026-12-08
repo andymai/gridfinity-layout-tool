@@ -15,6 +15,18 @@ export interface CleanedRings {
   readonly holes: readonly (readonly PathPoint[])[];
 }
 
+/**
+ * What the measures of one pocket may spend: a cell searched or an edge read
+ * counts one. Time follows this count, whatever makes the rings slow.
+ */
+export interface GaugeWork {
+  spent: number;
+  readonly most: number;
+}
+
+/** A measure spent past `GaugeWork.most`. */
+export class GaugeOverworked extends Error {}
+
 /** Spacing, in mm, of the points measured along every ring. */
 const SAMPLE_MM = 0.02;
 /**
@@ -108,8 +120,10 @@ class PocketIndex {
   private readonly minY: number;
   private readonly spanX: number;
   private readonly spanY: number;
+  private readonly work: GaugeWork | undefined;
 
-  constructor(rings: readonly (readonly Pt[])[]) {
+  constructor(rings: readonly (readonly Pt[])[], work?: GaugeWork) {
+    this.work = work;
     const wound = rings
       .map((ring, i) => ({ ring: pocketOnLeft(ring, i > 0), index: i }))
       .filter(({ ring }) => ring.length >= 3);
@@ -186,6 +200,19 @@ class PocketIndex {
     return Math.floor((v - origin) / this.size);
   }
 
+  /** Charges the read of one cell to the work: the cell, and each edge in it. */
+  private charge(work: GaugeWork, list: readonly number[] | undefined): void {
+    work.spent += 1 + (list?.length ?? 0);
+    if (work.spent > work.most) throw new GaugeOverworked();
+  }
+
+  // The count lives in `charge`, so that this stays small enough for the engine to inline.
+  private read(key: number): readonly number[] | undefined {
+    const list = this.cells.get(key);
+    if (this.work !== undefined) this.charge(this.work, list);
+    return list;
+  }
+
   /** Squared distance from `p` to edge `e`, and where along it the nearest point lies. */
   private toEdge(px: number, py: number, e: number): { d2: number; t: number } {
     const f = this.next[e];
@@ -246,7 +273,7 @@ class PocketIndex {
     let found = false;
     this.alongEdge(a.x, a.y, b.x, b.y, (key) => {
       if (found) return;
-      for (const e of this.cells.get(key) ?? []) {
+      for (const e of this.read(key) ?? []) {
         const c = { x: this.xs[e], y: this.ys[e] };
         const d = { x: this.xs[this.next[e]], y: this.ys[this.next[e]] };
         if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) {
@@ -267,27 +294,6 @@ class PocketIndex {
       Math.min(this.ys[e], this.ys[f]) - TOUCH_MM <= Math.max(this.ys[g], this.ys[h]) &&
       Math.min(this.ys[g], this.ys[h]) - TOUCH_MM <= Math.max(this.ys[e], this.ys[f])
     );
-  }
-
-  /**
-   * How many edges a sample point's cell holds, on average over the points
-   * that a measure takes. Each search for a nearest edge reads the edges in
-   * the cells around its point, so a measure's time grows with this.
-   */
-  load(): number {
-    let reads = 0;
-    let points = 0;
-    for (const list of this.cells.values()) {
-      let here = 0;
-      for (const e of list) {
-        const f = this.next[e];
-        const length = Math.hypot(this.xs[f] - this.xs[e], this.ys[f] - this.ys[e]);
-        here += Math.max(1, Math.min(length, this.size) / SAMPLE_MM);
-      }
-      reads += list.length * here;
-      points += here;
-    }
-    return reads / Math.max(1, points);
   }
 
   /** The least distance between edges `e` and `g`: 0 where they cross. */
@@ -320,7 +326,7 @@ class PocketIndex {
       const found = { touch: false };
       const f = this.next[e];
       this.alongEdge(this.xs[e], this.ys[e], this.xs[f], this.ys[f], (key) => {
-        found.touch ||= (this.cells.get(key) ?? []).some(
+        found.touch ||= (this.read(key) ?? []).some(
           (g) =>
             this.ringOf[g] !== this.ringOf[e] && this.boxesMeet(e, g) && this.gap(e, g) <= TOUCH_MM
         );
@@ -426,7 +432,7 @@ class PocketIndex {
     for (let k = 0; k < way.cells; k++) {
       const ix = way.along === 'x' ? cx + way.step * k : cx;
       const iy = way.along === 'y' ? cy + way.step * k : cy;
-      for (const e of this.cells.get(ix * STRIDE + iy) ?? []) {
+      for (const e of this.read(ix * STRIDE + iy) ?? []) {
         if (seen.has(e) || this.ringOf[e] === skip) continue;
         seen.add(e);
         const f = this.next[e];
@@ -471,6 +477,7 @@ class PocketIndex {
     const visit = (ix: number, iy: number) => {
       if (ix < 0 || iy < 0 || ix >= this.spanX || iy >= this.spanY) return;
       const list = this.cells.get(ix * STRIDE + iy);
+      if (this.work !== undefined) this.charge(this.work, list);
       if (list) for (const e of list) consider(e);
     };
     // Square rings of cells outward from the point's own, from the first that
@@ -580,16 +587,18 @@ function cleanedRingSets(cleaned: CleanedRings): Pt[][][] {
 export class InwardGauge {
   private readonly original: PocketIndex;
   private readonly originalSamples: Pt[];
+  private readonly work: GaugeWork | undefined;
 
-  constructor(original: Region) {
+  constructor(original: Region, work?: GaugeWork) {
+    this.work = work;
     const rings = ringsOf(original);
-    this.original = new PocketIndex(rings);
+    this.original = new PocketIndex(rings, work);
     this.originalSamples = rings.flatMap(samples);
   }
 
   /** Measured against a set of rings, the first the outline and the rest its islands. */
   private shortfall(rings: readonly (readonly Pt[])[]): number {
-    const cleaned = new PocketIndex(rings);
+    const cleaned = new PocketIndex(rings, this.work);
     let worst = 0;
     for (const p of this.originalSamples) worst = Math.max(worst, cleaned.signedDistance(p, worst));
     for (const p of rings.flatMap(samples)) {
@@ -631,22 +640,12 @@ export class InwardGauge {
 }
 
 /**
- * How crowded the gauge's grid for `region` is: the edges in a sample point's
- * cell, on average over the points. Rings whose edges pack many to a cell, as
- * hundreds of tiny islands closer than a cell or a comb of long thin teeth
- * do, make every measure slow.
- */
-export function gaugeLoad(region: Region): number {
-  return new PocketIndex(ringsOf(region)).load();
-}
-
-/**
  * Whether each island of `region` lies inside its outline and apart from the
  * other islands, with no ring crossing or touching another. Only then does the gauge read
  * the region as the builder cuts it, the outline less the union of its islands.
  */
-export function islandsApart(region: Region): boolean {
-  return region.holes.length === 0 || new PocketIndex(ringsOf(region)).ringsApart();
+export function islandsApart(region: Region, work?: GaugeWork): boolean {
+  return region.holes.length === 0 || new PocketIndex(ringsOf(region), work).ringsApart();
 }
 
 /**

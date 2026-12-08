@@ -9,7 +9,7 @@ import {
   type CleanedOutline,
   type CleanupSettings,
 } from './cleanOutline';
-import { inwardDeviation } from './inwardDeviation';
+import { GaugeOverworked, inwardDeviation, type GaugeWork } from './inwardDeviation';
 import { mirrorAxis, type Region } from './mirror';
 import type { Pt } from './runs';
 import { handMadeOutlines, tracedOutlines } from './testing/cleanupFixtures';
@@ -255,5 +255,34 @@ describe('cleanOutline, never inward', () => {
     expect(cleanOutline(region, { ...settings, neverInward: false })).toEqual(
       cleanOutline(region, settings)
     );
+  });
+
+  it('stops its search for a hold when the work passes the most, and counts the same each time', () => {
+    // Teeth 0.15 mm thick: no fit at this simplify holds them, so the search runs to its last push.
+    const teeth = Array.from({ length: 15 }, (_, t) => {
+      const x = 30 + t * 0.3;
+      return [
+        { x, y: 30 },
+        { x, y: 38 },
+        { x: x + 0.15, y: 38 },
+        { x: x + 0.15, y: 30 },
+      ];
+    }).flat();
+    const comb: Region = {
+      outline: [...teeth, { x: 34.5, y: 30 }, { x: 34.5, y: 25 }, { x: 30, y: 25 }],
+      holes: [],
+    };
+    const settings = { ...NO_CLEANUP, simplify: 0.3, neverInward: true };
+    const whole: GaugeWork = { spent: 0, most: Infinity };
+    expect(cleanOutline(comb, settings, 0, undefined, whole)).toBeNull();
+    const most = Math.floor(whole.spent / 3);
+    const work: GaugeWork = { spent: 0, most };
+    expect(() => cleanOutline(comb, settings, 0, undefined, work)).toThrow(GaugeOverworked);
+    expect(work.spent).toBeGreaterThan(most);
+    // One read charges its cell and the edges in it.
+    expect(work.spent).toBeLessThan(most + 1000);
+    const second: GaugeWork = { spent: 0, most: Infinity };
+    cleanOutline(comb, settings, 0, undefined, second);
+    expect(second.spent).toBe(whole.spent);
   });
 });

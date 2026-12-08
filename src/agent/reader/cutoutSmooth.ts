@@ -32,6 +32,8 @@ export type SmoothStep =
   | { readonly outcome: 'tangled' }
   /** No cleaned outline holds the original, or the one that comes out crosses itself. */
   | { readonly outcome: 'none' }
+  /** The search for an outline that holds the original stopped at its work limit, with none found. */
+  | { readonly outcome: 'slow' }
   /** The pocket cuts away from its group, so a looser outline makes the group's pocket tighter. */
   | { readonly outcome: 'cutsAway'; readonly op: 'subtract' | 'exclude' }
   /** The looser outline thins an island, or reaches further under the stacking lip, past what prints. */
@@ -104,6 +106,11 @@ export function applySmooth(
       return {
         path,
         reason: `No cleaned outline of ${named} holds the original at these settings. Try a smaller simplify, or leave curves or straighten off.`,
+      };
+    case 'slow':
+      return {
+        path,
+        reason: `The cleanup of ${named} found no outline that holds the original at these settings before it reached its work limit. Try a smaller simplify, or leave curves or straighten off. The cutout editor's Outline section cleans it at any setting.`,
       };
     case 'uncut':
       return {

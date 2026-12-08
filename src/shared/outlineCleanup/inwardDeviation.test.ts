@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import type { PathPoint } from '@/shared/types/bin';
-import { inwardDeviation, islandsApart } from './inwardDeviation';
+import {
+  GaugeOverworked,
+  InwardGauge,
+  inwardDeviation,
+  islandsApart,
+  type GaugeWork,
+} from './inwardDeviation';
 import type { Region } from './mirror';
 import type { Pt } from './runs';
 import { timeBudget } from '@/test/timeBudget';
@@ -543,5 +549,63 @@ describe('islandsApart', () => {
     ],
   ])('refuses an island that %s', (_name, holes) => {
     expect(islandsApart({ outline, holes })).toBe(false);
+  });
+});
+
+describe('the work of a gauge', () => {
+  const original: Region = { outline: denseBox(0, 0, 40, 30), holes: [denseBox(10, 10, 20, 20)] };
+  const cleaned = { path: box(-0.2, -0.2, 40.2, 30.2), holes: [box(10.2, 10.2, 19.8, 19.8)] };
+  const spentOn = (run: (work: GaugeWork) => void): number => {
+    const work: GaugeWork = { spent: 0, most: Infinity };
+    run(work);
+    return work.spent;
+  };
+  const measure = (work: GaugeWork) => new InwardGauge(original, work).measure(cleaned);
+
+  it('counts the same work on each run, and more for a second measure', () => {
+    const once = spentOn(measure);
+    expect(once).toBeGreaterThan(0);
+    expect(spentOn(measure)).toBe(once);
+    const twice = spentOn((work) => {
+      const gauge = new InwardGauge(original, work);
+      gauge.measure(cleaned);
+      gauge.measure(cleaned);
+    });
+    expect(twice).toBe(2 * once);
+  });
+
+  it('stops a measure when its work passes the most, within one cell of it', () => {
+    const most = Math.floor(spentOn(measure) / 2);
+    const work: GaugeWork = { spent: 0, most };
+    expect(() => measure(work)).toThrow(GaugeOverworked);
+    expect(work.spent).toBeGreaterThan(most);
+    // One read charges its cell and the edges in it.
+    expect(work.spent).toBeLessThan(most + 100);
+  });
+
+  it('charges a cell with no edge in it, so a long search costs what it takes', () => {
+    const dense: Region = { outline: denseBox(0, 0, 40, 30), holes: [] };
+    const spent = (inset: number) =>
+      spentOn((work) =>
+        new InwardGauge(dense, work).measure({
+          path: box(inset, inset, 40 - inset, 30 - inset),
+          holes: [],
+        })
+      );
+    // Each point of the original searches 12 mm of empty cells for the nearest edge.
+    expect(spent(12)).toBeGreaterThan(4 * spent(0.2));
+  });
+
+  it('charges the test of the islands to the same work', () => {
+    const apart = spentOn((work) => islandsApart(original, work));
+    expect(apart).toBeGreaterThan(0);
+    const work: GaugeWork = { spent: 0, most: apart - 1 };
+    expect(() => islandsApart(original, work)).toThrow(GaugeOverworked);
+  });
+
+  it('measures the same with a count as with none', () => {
+    const work: GaugeWork = { spent: 0, most: Infinity };
+    const tight = { path: box(0.3, 0, 40, 30), holes: [] };
+    expect(new InwardGauge(original, work).measure(tight)).toBe(inwardDeviation(tight, original));
   });
 });
