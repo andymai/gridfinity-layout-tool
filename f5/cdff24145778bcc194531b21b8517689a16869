@@ -1,0 +1,130 @@
+src/features/baseplate/components/BaseplatePanelFrame/BaseplatePanelFrame.test.tsx
+  s_92ac8ecdf864f5::t_7f0817d5603142 1-42
+src/shell/AskAi/AskAiShell/DockFrame.tsx
+  s_92ac8ecdf864f5::t_6851fefa64cc29 1-110
+src/i18n/locales/it.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/shell/AskAi/AskAiShell/useAskAiShell.test.tsx
+  s_92ac8ecdf864f5::t_2d85092c332fbf 10,89-90,127-137,183,185-187,189,192,197-200,207-250,257,269-271,274-287,306-308
+  s_92ac8ecdf864f5::t_41f7596ca94ae2 305
+src/features/baseplate/components/BaseplatePreview/BaseplatePreview.tsx
+  s_92ac8ecdf864f5::t_076cbe2c53f5d7 282
+src/design-system/SidePanel/index.ts
+  s_92ac8ecdf864f5::t_0de644adc13559 7
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.tsx
+  s_92ac8ecdf864f5::t_45f17fb4f80228 56
+  s_92ac8ecdf864f5::t_cd4ad7cfaf77fd 3
+src/design-system/index.ts
+  s_92ac8ecdf864f5::t_c206a822a9bf19 137
+src/features/bin-designer/components/ParameterPanel/ParameterPanel.tsx
+  s_92ac8ecdf864f5::t_c206a822a9bf19 99
+  s_92ac8ecdf864f5::t_b933ee8d2fa2c5 48,84
+src/i18n/locales/zh-CN.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5768-5769
+src/shell/AskAi/AskAiShell/dockWidth.ts
+  s_92ac8ecdf864f5::t_cd4ad7cfaf77fd 1-74
+src/features/ask-ai/components/AskAiPanel/AskAiPanel.tsx
+  s_92ac8ecdf864f5::t_ec69d93638a2d3 32-33,334,339,506
+src/features/baseplate/components/BaseplatePanelFrame/BaseplatePanelFrame.tsx
+  s_92ac8ecdf864f5::t_43012390c6c078 1-28
+src/i18n/locales/fr.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/shell/AskAi/AskAiShell/useAskAiShell.tsx
+  s_92ac8ecdf864f5::t_85d241f098890c 4,14,16,18-19,48,53,55,66,69-70,78-80,83-89,91-92,95-97,99,134-139,145-146,157,166,168-170,174
+  s_92ac8ecdf864f5::t_72b056e8fc2e67 98
+src/shell/AskAi/AskAiShell/DockFrame.test.tsx
+  s_92ac8ecdf864f5::t_722a0070501f56 11-15
+  s_92ac8ecdf864f5::t_395a88e7efe3b2 1-10,16-108
+src/shell/AskAi/AskAiShell/DockSlot.test.tsx
+  s_92ac8ecdf864f5::t_6851fefa64cc29 8
+src/i18n/locales/pl.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 6260-6261
+src/design-system/SidePanel/SidePanel.test.tsx
+  s_92ac8ecdf864f5::t_7f0817d5603142 103-159
+src/features/baseplate/components/BaseplatePreview/BaseplatePreviewControls.tsx
+  s_92ac8ecdf864f5::t_076cbe2c53f5d7 18-20,96,116-117,121,149,166,184,198,222
+src/shell/Sidebar/Sidebar.tsx
+  s_92ac8ecdf864f5::t_45f17fb4f80228 64,122
+  s_92ac8ecdf864f5::t_cd4ad7cfaf77fd 3
+src/shell/AskAi/AskAiMount/AskAiMount.test.tsx
+  s_92ac8ecdf864f5::t_36792de372d8bb 3,5-6,24-27,58-60,92-103
+  s_92ac8ecdf864f5::t_722a0070501f56 104-107
+  s_92ac8ecdf864f5::t_19faf41d6ed931 108-109
+src/i18n/locales/sv.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/i18n/locales/es.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/core/store/view.ts
+  s_92ac8ecdf864f5::t_0357e87b21af54 39-45,89-90,133-134,187-191,200-205
+  s_92ac8ecdf864f5::t_45f17fb4f80228 155-159
+  s_92ac8ecdf864f5::t_e8d5baa25aed0b 38,206
+src/core/store/view.test.ts
+  s_92ac8ecdf864f5::t_7f0817d5603142 2,120-146
+  s_92ac8ecdf864f5::t_f07055726488dd 147
+src/shell/AskAi/AskAiShell/dockWidth.test.ts
+  s_92ac8ecdf864f5::t_395a88e7efe3b2 1-12,18-49,53-93
+  s_92ac8ecdf864f5::t_722a0070501f56 13-17,50-52
+src/i18n/locales/ka.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/i18n/locales/en.ts
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 7262-7263
+src/shell/AskAi/AskAiMount/AskAiMount.tsx
+  s_92ac8ecdf864f5::t_0ef91485e7d912 2,141-147
+  s_92ac8ecdf864f5::t_85d241f098890c 38-39,49-53,158,165,199,204
+src/i18n/locales/de.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/features/grid-editor/components/Grid/GridToolbar/GridToolbar.test.tsx
+  s_92ac8ecdf864f5::t_7f0817d5603142 148-158
+src/features/bin-designer/components/ParameterPanel/BinScrollPanel/BinScrollPanel.tsx
+  s_92ac8ecdf864f5::t_b933ee8d2fa2c5 16,78
+  s_92ac8ecdf864f5::t_c206a822a9bf19 327
+src/i18n/locales/pt-BR.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/i18n/locales/uk.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 6260-6261
+src/design-system/SidePanel/SidePanel.tsx
+  s_92ac8ecdf864f5::t_33537ab030c67c 315-316
+  s_92ac8ecdf864f5::t_0de644adc13559 87-93,98-102,114,206,208-236,246,251-252,254-256,261,266,268-270,273-275,277-296,298-314,317-318
+  s_92ac8ecdf864f5::t_076cbe2c53f5d7 297
+src/i18n/locales/ko.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5768-5769
+src/shell/AskAi/AskAiShell/DockSlot.tsx
+  s_92ac8ecdf864f5::t_6851fefa64cc29 17,38
+src/i18n/locales/nl.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+src/shell/Sidebar/Sidebar.test.tsx
+  s_92ac8ecdf864f5::t_7f0817d5603142 117-130
+src/features/baseplate/components/BaseplatePage/BaseplatePage.tsx
+  s_92ac8ecdf864f5::t_43012390c6c078 5,45,405
+src/shell/AskAi/AskAiOfflineBoundary/AskAiOfflineBoundary.tsx
+  s_92ac8ecdf864f5::t_85d241f098890c 8,54
+src/shared/hooks/useYieldedToolPanel.ts
+  s_92ac8ecdf864f5::t_0de644adc13559 1-15
+src/features/bin-designer/components/BinPanelShell/BinPanelShell.tsx
+  s_92ac8ecdf864f5::t_b933ee8d2fa2c5 17,85
+  s_92ac8ecdf864f5::t_c206a822a9bf19 238
+src/i18n/locales/cs.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 6098-6099
+src/i18n/locales/ja.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5768-5769
+src/i18n/locales/nb.json
+  s_92ac8ecdf864f5::t_ad38e7eb89a789 5932-5933
+apps/docs/settings/labs.md
+  s_92ac8ecdf864f5::t_aeb470f8235134 65-66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f5cdff24145778bcc194531b21b8517689a16869",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
