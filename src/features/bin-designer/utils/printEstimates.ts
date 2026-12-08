@@ -28,6 +28,7 @@ import {
 } from '@/shared/utils/overhang';
 import { maskFootprint, rectFootprint, type ShellFootprint } from './printFootprint';
 import { resolveBinFloorMm } from '@/shared/utils/slotMath';
+import { builtFloorRaises } from '@/shared/utils/insideWallFloor';
 import { baseWallHeight } from './binDimensions';
 import { maxCompartmentFloorRaiseMm } from './compartmentFloorRaise';
 import { GRIDFINITY } from '@/features/bin-designer/constants/gridfinity';
@@ -603,11 +604,13 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
   const hasLip = params.base.stackingLip;
   const totalH = params.height * params.heightUnitMm;
   const boxWallHeight = baseWallHeight(params.base, totalH);
-  const frame = scoopFrameHeights(
+  const floorZ = resolveBinFloorMm(params);
+  const boxInteriorHeight = computeInteriorHeight(
     boxWallHeight,
-    computeInteriorHeight(boxWallHeight, hasLip, GRIDFINITY.LIP_SMALL_TAPER),
-    resolveBinFloorMm(params)
+    hasLip,
+    GRIDFINITY.LIP_SMALL_TAPER
   );
+  const raises = builtFloorRaises(params, floorZ, boxInteriorHeight);
   const lipTaperWidth = GRIDFINITY.LIP_SMALL_TAPER + GRIDFINITY.LIP_BIG_TAPER;
   const sides = resolveScoopSides(params.scoop);
   const grid = { cols, rows, innerW, innerD };
@@ -622,6 +625,12 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     if (!bounds) continue;
     const shifts = straightWallShifts(params.compartments, compId, bounds);
     if (!shifts) continue;
+    // Each ramp stands on its compartment's floor, raised or not, as the worker builds it.
+    const frame = scoopFrameHeights(
+      boxWallHeight,
+      boxInteriorHeight,
+      floorZ + (raises.get(compId) ?? 0)
+    );
 
     // Summed per wall. Ramps on adjacent walls share the corner between them,
     // which this counts twice — under 1% of a bin's volume at the worst case
