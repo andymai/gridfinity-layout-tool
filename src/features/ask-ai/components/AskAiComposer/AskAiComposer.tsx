@@ -1,4 +1,4 @@
-import { forwardRef, useId, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ClipboardEvent, KeyboardEvent } from 'react';
 import type { AskPhoto } from '@/agent/client/session';
 import { Button, IconButton, Popover, ProgressBar, Textarea, cn } from '@/design-system';
@@ -174,6 +174,13 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
     const [closedFor, setClosedFor] = useState<string | null>(null);
     const menuOpen = commands.length > 0 && closedFor !== value;
     const active = menuOpen ? commands[Math.min(highlight, commands.length - 1)] : undefined;
+    const activeId = active ? `${menuId}-${active.name}` : undefined;
+    useEffect(() => {
+      const option = activeId ? document.getElementById(activeId) : null;
+      if (option && typeof option.scrollIntoView === 'function') {
+        option.scrollIntoView({ block: 'nearest' });
+      }
+    }, [activeId]);
 
     function change(next: string): void {
       setHighlight(0);
@@ -287,7 +294,8 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             id={menuId}
             role="listbox"
             aria-label={t('askAi.command.menu')}
-            className="absolute right-4 bottom-full left-4 mb-1.5 animate-fade-in-up overflow-hidden rounded-xl border border-stroke bg-surface-elevated py-1 shadow-[var(--shadow-floating)]"
+            // A short phone sheet has less room above the field than six options take.
+            className="absolute right-4 bottom-full left-4 mb-1.5 max-h-[min(19rem,40dvh)] animate-fade-in-up overflow-y-auto overscroll-contain rounded-xl border border-stroke bg-surface-elevated py-1 shadow-[var(--shadow-floating)]"
           >
             {commands.map((command) => (
               // The field keeps the focus and takes the keys; a click picks too.
@@ -391,7 +399,7 @@ export const AskAiComposer = forwardRef<HTMLTextAreaElement, AskAiComposerProps>
             aria-label={t('askAi.question')}
             aria-autocomplete="list"
             aria-controls={menuOpen ? menuId : undefined}
-            aria-activedescendant={active ? `${menuId}-${active.name}` : undefined}
+            aria-activedescendant={activeId}
             aria-describedby={error ? errorId : undefined}
             className={cn(
               'min-h-0 flex-1 rounded-none border-0 bg-transparent px-0 hover:border-transparent',

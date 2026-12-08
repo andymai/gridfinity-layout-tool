@@ -169,6 +169,16 @@ describe('AskAiAnswer', () => {
     expect(screen.getByRole('button', { name: 'Retry' })).toHaveClass(...coarse);
   });
 
+  it('wraps the header cells of a table as it wraps the body cells, so a long name fits the dock', () => {
+    const table = '| Setting | Value |\n| --- | --- |\n| Height | 3u |';
+    const { container } = render(
+      <AskAiAnswer {...props} exchange={exchange({ text: table, status: 'done' })} />
+    );
+    const body = container.querySelector('table')?.parentElement;
+    expect(body?.className).toContain('[&_th]:[overflow-wrap:anywhere]');
+    expect(body?.className).toContain('[&_td]:[overflow-wrap:anywhere]');
+  });
+
   it('offers no Retry once applied changes can get no answer', () => {
     render(
       <AskAiAnswer

@@ -125,6 +125,27 @@ describe('AskAiComposer', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
+  it('keeps a long command menu in the panel: it scrolls, and the option in use stays in view', () => {
+    const scrolled: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.id);
+    };
+    const commands = ['new', 'compact', 'help', 'check', 'arrange', 'smooth'].map((name) => ({
+      name,
+      description: `About /${name}`,
+    }));
+    render(<AskAiComposer {...props} value="/" commands={commands} />);
+    const menu = screen.getByRole('listbox');
+    expect(menu).toHaveClass('overflow-y-auto', 'max-h-[min(19rem,40dvh)]');
+    const field = screen.getByRole('textbox', { name: 'Your question' });
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    fireEvent.keyDown(field, { key: 'ArrowDown' });
+    const options = screen.getAllByRole('option');
+    expect(options[2]).toHaveAttribute('aria-selected', 'true');
+    expect(scrolled.at(-1)).toBe(options[2].id);
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
   it('says why a command did not run', () => {
     render(<AskAiComposer {...props} value="/x" error="There is no /x command here." />);
     expect(screen.getByRole('alert')).toHaveTextContent('There is no /x command here.');

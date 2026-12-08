@@ -57,7 +57,7 @@ const ANSWER_HTML = cn(
   '[&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-[1em]',
   // Cells wrap so that a table fits the dock with no sideways scroll.
   '[&_table]:my-2.5 [&_table]:w-full [&_table]:border-separate [&_table]:border-spacing-0 [&_table]:overflow-hidden [&_table]:rounded-lg [&_table]:border [&_table]:border-stroke-subtle [&_table]:text-xs [&_table]:leading-5',
-  '[&_th]:bg-surface [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-content-secondary',
+  '[&_th]:bg-surface [&_th]:px-2.5 [&_th]:py-1.5 [&_th]:text-left [&_th]:font-semibold [&_th]:text-content-secondary [&_th]:[overflow-wrap:anywhere]',
   '[&_td]:border-t [&_td]:border-stroke-subtle [&_td]:px-2.5 [&_td]:py-1.5 [&_td]:align-top [&_td]:[overflow-wrap:anywhere]',
   '[&_kbd]:rounded [&_kbd]:border [&_kbd]:border-stroke [&_kbd]:px-1 [&_kbd]:font-mono [&_kbd]:text-[0.85em]',
   '[&_.ui-label]:rounded [&_.ui-label]:bg-surface-elevated [&_.ui-label]:px-1 [&_.ui-label]:font-medium',
