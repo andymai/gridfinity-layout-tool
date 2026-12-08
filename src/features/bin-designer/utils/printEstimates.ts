@@ -622,7 +622,6 @@ function computeScoopVolume(params: BinParams, outerW: number, outerD: number): 
     if (!bounds) continue;
     const shifts = straightWallShifts(params.compartments, compId, bounds);
     if (!shifts) continue;
-    // Each ramp stands on its compartment's floor, raised or not, as the worker builds it.
     const frame = scoopFrameHeights(
       boxWallHeight,
       boxInteriorHeight,
