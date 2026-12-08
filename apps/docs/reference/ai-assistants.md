@@ -7,11 +7,15 @@ questions:
   - 'What does the Agent Skill add to the connector?'
 sources:
   - api/mcp.ts
+  - api/mcp/account.ts
+  - api/lib/mcp/scopeGate.ts
+  - api/lib/mcp/versionStore.ts
   - api/lib/mcp/server.ts
   - api/lib/mcp/telemetry.ts
   - skills/gridfinity-layout-tool/SKILL.md
   - src/agent/tools/
   - src/features/cloud-share/components/SharedLayoutBanner/SharedLayoutBanner.tsx
+  - src/features/connect/
 ---
 
 # Use the Layout Tool from an AI assistant
@@ -45,7 +49,9 @@ The server also gives three starter prompts: **Plan a drawer**, **Split a basepl
 
 Where it fits, a plan keeps each category together in its own block of straight rows. Tell the assistant what you use every day, and the plan tries to put those bins nearer the front of the drawer.
 
-The tools can't see or change your saved layouts. A plan opens in the layout editor with a banner at the top. Click <Ui k="share.banner.saveToMyLayouts" /> to keep it, as with a [shared layout](../sharing/share-links). A design link opens the bin designer and saves the design as a new one in your list. It doesn't change a design that you have. When you ask the assistant for a file to print, it can give a link that also opens the export dialog with STL, 3MF or STEP chosen. You then click the download button.
+These tools can't see or change your saved layouts. To let an assistant use them, [connect it to your account](#connect-your-account).
+
+A plan opens in the layout editor with a banner at the top. Click <Ui k="share.banner.saveToMyLayouts" /> to keep it, as with a [shared layout](../sharing/share-links). A design link opens the bin designer and saves the design as a new one in your list. It doesn't change a design that you have. When you ask the assistant for a file to print, it can give a link that also opens the export dialog with STL, 3MF or STEP chosen. You then click the download button.
 
 ## Connect the server
 
@@ -55,7 +61,7 @@ The server address is:
 https://gridfinitylayouttool.com/api/mcp
 ```
 
-It needs no account and no sign-in.
+It needs no account and no sign-in. To let the assistant use your saved layouts and bin designs, use the [account address](#connect-your-account) instead.
 
 ### Claude apps
 
@@ -95,6 +101,44 @@ claude mcp add --transport http --scope user gridfinity https://gridfinitylayout
 
 Any assistant that can add a remote MCP server over HTTP can use the same address. Look in its help for "custom connector" or "MCP server".
 
+## Connect your account
+
+Connect the assistant to your account, and it can also use your saved layouts and bin designs. It can see them, save new ones and send you changes to review. It sees only what syncs to your account, so first [sign in](../sharing/accounts-and-sync#sign-in) to the Layout Tool.
+
+The account address is:
+
+```text
+https://gridfinitylayouttool.com/api/mcp/account
+```
+
+1. Connect the assistant to this address, as in [Connect the server](#connect-the-server). Don't choose **No sign in**. In Claude Code, add the address with `claude mcp add`, then run `/mcp` and choose the server.
+2. The assistant opens the <Ui k="connect.title" /> page of the app. Sign in if the page asks.
+3. Read what the assistant can do, then click <Ui k="connect.allow" />.
+
+The assistant must support sign-in to an MCP server. The account address also has all the tools of the public address.
+
+| On the page                    | The tools that it gives                                                                                          |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| <Ui k="connect.scope.read" />  | `list_my_layouts`, `list_my_folders`, `read_my_layout`, `read_my_baseplate`, `list_my_designs`, `read_my_design` |
+| <Ui k="connect.scope.write" /> | `save_layout`, `save_design`, `propose_changes`, `propose_design_changes`, `list_proposals`                      |
+| <Ui k="connect.scope.edit" />  | `apply_changes`, `rename_item`, `tag_design`, `move_layout`, `delete_layout`, `list_versions`, `restore_version` |
+
+The page gives the last row as an option. Without it, the assistant sends each change to a saved item for you to review. A save always makes a new layout or a new design.
+
+### Review a proposal
+
+A proposal changes nothing until you apply it. Open Settings > <Ui k="settings.tabs.account" />. Under <Ui k="connect.proposals.heading" />, click <Ui k="connect.proposals.review" /> to see the changes on the layout or the bin, and apply them there. Click <Ui k="connect.proposals.decline" /> to drop a proposal. One Undo reverts an applied layout proposal. The account keeps a proposal for 30 days.
+
+### Restore a copy
+
+Before an assistant changes or deletes a layout or a bin design, the server keeps a copy for up to 30 days. An account keeps 50 copies and 4 MB of copies at most. Past that, the oldest copies go first, and the copies of deleted items go last. Under <Ui k="connect.changes.heading" />, restore a copy to put the item back as it was.
+
+A restored layout loses each change after the copy, also a change that you made in the app. A restored bin design gets back its name and its tags. If its settings changed after the copy, the restore can't put it back.
+
+### End the access
+
+Under <Ui k="connect.assistants.heading" />, click <Ui k="connect.assistants.end" /> next to the assistant. To give an assistant different access, end its access, then connect it again.
+
 ## Add the Agent Skill
 
 The connector gives the assistant the tools. The Agent Skill teaches it the steps: measure the drawer, size the bins, plan, then split the baseplate. It also tells the assistant where these docs are.
@@ -115,6 +159,8 @@ The Skill is also [on GitHub](https://github.com/andymai/gridfinity-layout-tool/
 ## What a tool call sends
 
 The assistant sends the tool's input to the Layout Tool's server: drawer sizes, bin sizes, labels, print bed sizes, the name and settings of a bin design, the link of a design to change, the words of a docs search and the link of a docs page. The server answers and keeps nothing. For each tool call, it counts the tool name, the result, the time and the name of the assistant's software. It doesn't count your input. [Your data and privacy](../introduction/your-data#ai-assistants) has the details.
+
+At the [account address](#connect-your-account), the tools also read and write the layouts and bin designs in your account. There the server keeps the proposals and the copies.
 
 Your chat itself goes to the company that runs your assistant, under its own terms.
 
