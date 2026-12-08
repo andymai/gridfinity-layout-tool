@@ -1,6 +1,6 @@
 import type { Result } from '@/core/result';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
-import type { Cutout } from './cutout';
+import type { Cutout } from '@/features/bin-designer/types/cutout';
 
 /**
  * Why an STL imprint cannot become an outline before a fit is tried: its mesh

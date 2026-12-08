@@ -1,7 +1,7 @@
 import type { SaveStatus } from '@/shared/types/saveStatus';
 import type { MeshAssetEntry } from '@/shared/generation/meshAsset';
 import type { MeasurePoint } from '@/features/bin-designer/utils/measure3d';
-import type { MeshOutlineFailure, MeshToPath } from './meshOutline';
+import type { MeshOutlineFailure, MeshToPath } from '@/features/bin-designer/types/meshOutline';
 import type { Result, Unit } from '@/core/result';
 import type { CellMask } from '@/shared/utils/cellMask';
 import type { LabelPlateIconId } from '@/shared/constants/labelPlates';
