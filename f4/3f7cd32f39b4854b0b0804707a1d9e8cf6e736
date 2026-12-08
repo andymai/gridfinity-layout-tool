@@ -1,0 +1,31 @@
+src/agent/changes/layoutChecks.test.ts
+  s_92ac8ecdf864f5::t_0d03e661d4c289 94-105
+src/agent/contract/checks.ts
+  s_92ac8ecdf864f5::t_fb10610eb4ee16 108
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.test.ts
+  s_92ac8ecdf864f5::t_21a75f33e03b4b 358
+  s_92ac8ecdf864f5::t_0d03e661d4c289 313-357,359
+src/features/bin-designer/components/panel/CutoutsSection/pocketChecks.ts
+  s_92ac8ecdf864f5::t_fb10610eb4ee16 31,256
+  s_92ac8ecdf864f5::t_0d15dd5fba3dff 188-203,239,249-255,257-259,275,609-612
+api/lib/docsAsk/prompt.test.ts
+  s_92ac8ecdf864f5::t_fb10610eb4ee16 259
+src/agent/changes/layoutChecks.ts
+  s_92ac8ecdf864f5::t_fb10610eb4ee16 122-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f43f7cd32f39b4854b0b0804707a1d9e8cf6e736",
+  "prompts": {},
+  "sessions": {
+    "s_92ac8ecdf864f5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41b7e9a8-1b12-4e87-9772-855aeca44027",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Andy Aragon <hi@andymai.com>"
+    }
+  }
+}
