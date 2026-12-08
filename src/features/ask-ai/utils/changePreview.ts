@@ -3,7 +3,7 @@ import type { ProposeChangesInput } from '@/agent/contract';
 import { prepareChanges } from '@/agent/reader/changes';
 import type { OpenLayout } from '@/agent/reader/changes';
 import { STAGING_ID } from '@/core/constants';
-import type { Bin, Layout } from '@/core/types';
+import type { Bin, BinId, Layout } from '@/core/types';
 import type { TFunction } from '@/i18n';
 import { unitList } from './listFormat';
 
@@ -204,6 +204,44 @@ const placeOf = (bin: Bin): string =>
     (bin.items ?? []).map((item) => [item.name, item.qty ?? null, item.note ?? null]),
   ]);
 
+const footprintOf = (bin: Bin): string =>
+  JSON.stringify([bin.layerId, bin.x, bin.y, bin.width, bin.depth]);
+
+export interface PlaceChanges {
+  /** Each bin on a layer that a set adds or changes, as it ends up. */
+  readonly bins: readonly Bin[];
+  /** The bins on a layer that leave their place: moved, resized, stashed or deleted. */
+  readonly leaving: readonly BinId[];
+}
+
+/** What a set changes on the grid, from the layout before it and the layout after it. */
+export function placeChanges(before: Layout, after: Layout): PlaceChanges {
+  const was = new Map(before.bins.map((bin) => [bin.id, bin]));
+  const ends = new Map(after.bins.map((bin) => [bin.id, bin]));
+  const onLayer = (bin: Bin): boolean => bin.layerId !== STAGING_ID;
+  return {
+    bins: after.bins.filter((bin) => {
+      const prior = was.get(bin.id);
+      return onLayer(bin) && (prior === undefined || placeOf(prior) !== placeOf(bin));
+    }),
+    leaving: before.bins
+      .filter((bin) => {
+        const end = ends.get(bin.id);
+        return onLayer(bin) && (end === undefined || footprintOf(end) !== footprintOf(bin));
+      })
+      .map((bin) => bin.id),
+  };
+}
+
+/** Whether a layer other than `layerId` holds a part of `changes`: the grid shows one layer at a time. */
+export function reachesPastLayer(changes: PlaceChanges, before: Layout, layerId: string): boolean {
+  const leaves = new Set<string>(changes.leaving);
+  return (
+    changes.bins.some((bin) => bin.layerId !== layerId) ||
+    before.bins.some((bin) => leaves.has(bin.id) && bin.layerId !== layerId)
+  );
+}
+
 /**
  * The set run on the layout as it is now, for the card: what each op does,
  * and the drawer after it, with the bins it adds or changes marked.
@@ -222,8 +260,10 @@ export function previewChanges(
     const reason = prepared.data.outcome === 'refused' ? prepared.data.reason : '';
     return { kind: 'refused', lines, reason };
   }
-  const before = new Map((open?.layout.bins ?? []).map((bin) => [bin.id, placeOf(bin)]));
   const after = prepared.result.layout;
+  const changed = new Set(
+    (open ? placeChanges(open.layout, after).bins : after.bins).map((bin) => bin.id)
+  );
   const layerOf = new Map(after.layers.map((layer, i) => [layer.id, i + 1]));
   const colorOf = new Map(after.categories.map((category) => [category.id, category.color]));
   return {
@@ -240,7 +280,7 @@ export function previewChanges(
         depth: bin.depth,
         layer: layerOf.get(bin.layerId) ?? 1,
         color: colorOf.get(bin.category) ?? '#94a3b8',
-        changed: before.get(bin.id) !== placeOf(bin),
+        changed: changed.has(bin.id),
       })),
     stashed: after.bins.filter((bin) => bin.layerId === STAGING_ID).length,
     after,

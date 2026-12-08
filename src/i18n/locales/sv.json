@@ -6145,6 +6145,8 @@
   "askAi.change.layoutOnly": "De här ändringarna gäller layoutredigeraren. Byt till {tool} för att tillämpa dem.",
   "askAi.change.baseplateOnly": "De här ändringarna gäller bottenplattans sida. Byt till {tool} för att tillämpa dem.",
   "askAi.change.previewing": "Bottenplattan visar de här ändringarna tills du väljer.",
+  "askAi.change.previewingLayout": "Rutnätet visar de här ändringarna tills du väljer.",
+  "askAi.change.previewingLayers": "Rutnätet visar de här ändringarna ett lager i taget. Byt lager för att se alla.",
   "askAi.change.designerOnly": "De här ändringarna gäller fackdesignern. Byt till {tool} för att tillämpa dem.",
   "askAi.change.openDesigner": "Öppna designen i {tool} och fråga sedan igen.",
   "askAi.change.previewingDesign": "Fackdesignern visar de här ändringarna tills du väljer.",

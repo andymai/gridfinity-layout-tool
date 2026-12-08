@@ -26,6 +26,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
    - A thumbnail never captures a preview mesh (`waitForPlateCapture`, the canvas preview role).
    - Export, publish, save version, restore and the first name save stay off during a preview. Check again where the action runs, not only at its entry.
    - A preview shows only on the layout and the tool of its card.
+   - The layout's ghost bins follow the live layout. End them before the Apply write (`clearPreview` in `useChatBridge`), or the set runs again on the applied layout.
 5. **Each model call is charged.** An API refusal before `message_start` charges nothing (`refusedBeforeStart`). A call that ends early charges at least its input plus `maxTokens` of output (`unfinishedCostUsd`). Merge each `message_delta` into the usage (`withDelta`). Reserve before each retry, and end the turn with the resting notice when the cap refuses.
 6. **A guarantee needs an independent test.** Test a geometric hold such as never-inward against the analytic shape, not against the gauge that the code uses.
 7. **The preview is what Apply writes.** Preview, card and Apply use one write path, with the store's write-time syncs and migrations. Prepare again on the live settings when the preview starts and at Apply (`currentBaseplateChange`). Keep each shown mesh with the params that built it. Apply writes each setting that moves, also a migration side effect.
@@ -53,7 +54,7 @@ The order is by how often each class drew a "Changes recommended" or critical ve
 - **The shell owns each tool's code.** `src/shell/AskAi/adapters/` holds one `AskAiAdapter` per tool (`src/features/ask-ai/adapter.ts`), because only the shell may import those features. The designer and baseplate adapters load apart (`lazyAdapter.ts`).
 - **The prompt prefix is fixed.** `SYSTEM_PROMPT` stays byte-identical, and each door lists one constant tool set (`toolDefinitions`). Per-question rules, `APP_RULES` and command guidance go in `contextMessage`.
 - **A photo rides with one question.** The app door takes one JPEG with an ask and each resume of its turn (`api/lib/docsAsk/photo.ts`). The turn and the `pending` envelope sign only its hash and size, and later turns rebuild with a note. The size gate counts an image by its pixels, not by its base64 (`size.ts`).
-- **Three previews.** Layout: `useChangePreview`, then one `layout.applyChangeSet`. Baseplate: `setBaseplatePreview` in `baseplatePageStore.ts`, then one layout command. Design: `startDesignPreview`, `applyDesignPreview` and `clearDesignPreview` (`designPreviewApi.ts`) show a second canvas under `useDisplayedDesigner`. The cutout board shows ghost pockets (`showGhostPockets`).
+- **Three previews.** Layout: `useChangePreview` shows ghost bins on the grid (`showLayoutPreview`, `showProposedBins`), then one `layout.applyChangeSet`. Baseplate: `setBaseplatePreview` in `baseplatePageStore.ts`, then one layout command. Design: `startDesignPreview`, `applyDesignPreview` and `clearDesignPreview` (`designPreviewApi.ts`) show a second canvas under `useDisplayedDesigner`. The cutout board shows ghost pockets (`showGhostPockets`).
 
 ## Recipe: add a change tool
 

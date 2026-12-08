@@ -7501,6 +7501,9 @@ const en: Record<string, string> = {
   'askAi.change.baseplateOnly':
     'These changes are for the baseplate page. Switch to {tool} to apply them.',
   'askAi.change.previewing': 'The baseplate shows these changes until you choose.',
+  'askAi.change.previewingLayout': 'The grid shows these changes until you choose.',
+  'askAi.change.previewingLayers':
+    'The grid shows these changes one layer at a time. Switch layers to see them all.',
   'askAi.change.designerOnly':
     'These changes are for the bin designer. Switch to {tool} to apply them.',
   'askAi.change.openDesigner': 'Open the design in {tool}, then ask again.',

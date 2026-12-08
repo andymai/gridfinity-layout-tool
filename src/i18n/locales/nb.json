@@ -6145,6 +6145,8 @@
   "askAi.change.layoutOnly": "Disse endringene er for layoutredigereren. Bytt til {tool} for å bruke dem.",
   "askAi.change.baseplateOnly": "Disse endringene er for bunnplate-siden. Bytt til {tool} for å bruke dem.",
   "askAi.change.previewing": "Bunnplaten viser disse endringene til du velger.",
+  "askAi.change.previewingLayout": "Rutenettet viser disse endringene til du velger.",
+  "askAi.change.previewingLayers": "Rutenettet viser disse endringene ett lag om gangen. Bytt lag for å se alle.",
   "askAi.change.designerOnly": "Disse endringene er for beholderdesigneren. Bytt til {tool} for å bruke dem.",
   "askAi.change.openDesigner": "Åpne designet i {tool}, og spør deretter på nytt.",
   "askAi.change.previewingDesign": "Beholderdesigneren viser disse endringene til du velger.",

@@ -60,6 +60,8 @@ See [Organizing layouts](../layouts/organizing-layouts) for folders, and [Keyboa
 
 This feature puts Ask AI beside your work in the layout editor, the bin designer and the baseplate generator. It can plan a drawer, check your work and suggest changes. You see each change before you apply it, and one Undo reverts it.
 
+A change to a layout also shows on the grid while its card waits for your answer. Dashed outlines mark the bins that the change adds, moves or edits, and each bin that leaves its place is dimmed. The grid shows one layer at a time, so switch layers to see a change on another layer. You can still edit the layout, and the outlines follow your edits.
+
 When the feature is on, click **Ask AI** at the top of the tool, or press <kbd>Ctrl</kbd>+<kbd>I</kbd> (<kbd>Cmd</kbd>+<kbd>I</kbd> on a Mac). The <Ui k="labs.askAi.name" /> card shows only when Ask AI in the app is available to you. A self-hosted copy doesn't have it.
 
 To hide Ask AI and keep the feature on, turn off <Ui k="settings.askAi.show" /> in Settings, <Ui k="settings.tabs.general" />. The button, the shortcut and the links go away. The chat of this tab stays, and it shows again when you turn the setting on.

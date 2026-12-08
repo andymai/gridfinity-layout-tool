@@ -3,7 +3,8 @@ import { binId, gridUnits, heightUnits, layerId } from '@/core/types';
 import type { Bin } from '@/core/types';
 import en from '@/i18n/locales/en';
 import { createTestLayout } from '@/test/testUtils';
-import { previewChanges } from './changePreview';
+import { STAGING_ID } from '@/core/constants';
+import { placeChanges, previewChanges, reachesPastLayer } from './changePreview';
 
 const t = (key: string, vars?: Record<string, unknown>): string =>
   vars ? `${key} ${JSON.stringify(vars)}` : key;
@@ -172,5 +173,86 @@ describe('previewChanges', () => {
       kind: 'unavailable',
       lines: [],
     });
+  });
+});
+
+describe('placeChanges', () => {
+  const after = (bins: Bin[]) => placeChanges(layout, createTestLayout({ bins }));
+  const pliers = bin('a', 0, 'Pliers');
+  const glue = bin('b', 1, 'Glue');
+
+  it('finds nothing when the set changes no bin', () => {
+    expect(after([pliers, glue])).toEqual({ bins: [], leaving: [] });
+  });
+
+  it('gives an added bin, and no bin leaves for it', () => {
+    const added = bin('c', 3, 'M3');
+    expect(after([pliers, glue, added])).toEqual({ bins: [added], leaving: [] });
+  });
+
+  it('gives a moved or resized bin as it ends up, and marks its place now', () => {
+    const moved = { ...pliers, x: gridUnits(4) };
+    expect(after([moved, glue])).toEqual({ bins: [moved], leaving: [pliers.id] });
+    const wider = { ...glue, width: gridUnits(2) };
+    expect(after([pliers, wider])).toEqual({ bins: [wider], leaving: [glue.id] });
+    const up = { ...glue, layerId: layerId('layer2') };
+    expect(after([pliers, up])).toEqual({ bins: [up], leaving: [glue.id] });
+  });
+
+  it('gives a bin that changes in its place, and keeps it there', () => {
+    const renamed = { ...pliers, label: 'Cutters' };
+    expect(after([renamed, glue])).toEqual({ bins: [renamed], leaving: [] });
+    const taller = { ...glue, height: heightUnits(5) };
+    expect(after([pliers, taller])).toEqual({ bins: [taller], leaving: [] });
+    const filled = { ...glue, items: [{ id: 'i1', name: 'Tube' }] };
+    expect(after([pliers, filled])).toEqual({ bins: [filled], leaving: [] });
+  });
+
+  it('marks a deleted bin and a stashed bin, and gives no bin for either', () => {
+    expect(after([glue])).toEqual({ bins: [], leaving: [pliers.id] });
+    const stashed = { ...glue, layerId: STAGING_ID };
+    expect(after([pliers, stashed])).toEqual({ bins: [], leaving: [glue.id] });
+  });
+
+  it('leaves out the bins of the stash on both sides', () => {
+    const waiting = { ...bin('s', 0, 'Spare'), layerId: STAGING_ID };
+    const before = createTestLayout({ bins: [pliers, waiting] });
+    expect(placeChanges(before, createTestLayout({ bins: [pliers] }))).toEqual({
+      bins: [],
+      leaving: [],
+    });
+    const placed = { ...waiting, layerId: layerId('layer1'), x: gridUnits(5) };
+    expect(placeChanges(before, createTestLayout({ bins: [pliers, placed] }))).toEqual({
+      bins: [placed],
+      leaving: [],
+    });
+  });
+});
+
+describe('reachesPastLayer', () => {
+  const pliers = bin('a', 0, 'Pliers');
+  const glue = bin('b', 1, 'Glue');
+  const upper = { ...bin('u', 0, 'Tape'), layerId: layerId('layer2') };
+  const before = createTestLayout({ bins: [pliers, glue, upper] });
+  const past = (bins: Bin[], open: string): boolean =>
+    reachesPastLayer(placeChanges(before, createTestLayout({ bins })), before, open);
+
+  it('is false when the open layer holds each bin that changes or leaves', () => {
+    const moved = { ...pliers, x: gridUnits(4) };
+    expect(past([moved, upper], 'layer1')).toBe(false);
+  });
+
+  it('is true for a bin that ends up on another layer', () => {
+    expect(
+      past([pliers, glue, upper, { ...bin('n', 2, 'New'), layerId: layerId('added') }], 'layer1')
+    ).toBe(true);
+    expect(
+      past([pliers, { ...glue, layerId: layerId('layer2'), x: gridUnits(3) }, upper], 'layer2')
+    ).toBe(true);
+  });
+
+  it('is true for a bin that leaves another layer', () => {
+    expect(past([pliers, glue], 'layer1')).toBe(true);
+    expect(past([pliers, glue], 'layer2')).toBe(false);
   });
 });

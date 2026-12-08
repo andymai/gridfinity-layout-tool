@@ -6145,6 +6145,8 @@
   "askAi.change.layoutOnly": "Estas alterações são para o editor de layout. Mude para {tool} para aplicá-las.",
   "askAi.change.baseplateOnly": "Estas alterações são para a página da placa base. Mude para {tool} para aplicá-las.",
   "askAi.change.previewing": "A placa base mostra estas alterações até você escolher.",
+  "askAi.change.previewingLayout": "A grade mostra estas alterações até você escolher.",
+  "askAi.change.previewingLayers": "A grade mostra estas alterações um layer por vez. Troque de layer para ver todas.",
   "askAi.change.designerOnly": "Estas alterações são para o designer de bins. Mude para {tool} para aplicá-las.",
   "askAi.change.openDesigner": "Abra o design em {tool} e pergunte de novo.",
   "askAi.change.previewingDesign": "O designer de bins mostra estas alterações até você escolher.",

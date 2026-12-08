@@ -6145,6 +6145,8 @@
   "askAi.change.layoutOnly": "Estos cambios son para el editor de diseños. Cambia a {tool} para aplicarlos.",
   "askAi.change.baseplateOnly": "Estos cambios son para la página de la base. Cambia a {tool} para aplicarlos.",
   "askAi.change.previewing": "La base muestra estos cambios hasta que elijas.",
+  "askAi.change.previewingLayout": "La cuadrícula muestra estos cambios hasta que elijas.",
+  "askAi.change.previewingLayers": "La cuadrícula muestra estos cambios de un layer a la vez. Cambia de layer para verlos todos.",
   "askAi.change.designerOnly": "Estos cambios son para el diseñador de bins. Cambia a {tool} para aplicarlos.",
   "askAi.change.openDesigner": "Abre el diseño en {tool} y vuelve a preguntar.",
   "askAi.change.previewingDesign": "El diseñador de bins muestra estos cambios hasta que elijas.",

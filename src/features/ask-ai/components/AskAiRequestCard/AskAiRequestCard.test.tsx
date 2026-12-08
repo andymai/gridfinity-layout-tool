@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReaderRequest } from '@/agent/client/session';
-import { useLayoutStore } from '@/core/store';
-import { layoutId } from '@/core/types';
+import { useLayoutStore, useSelectionStore } from '@/core/store';
+import { layerId, layoutId } from '@/core/types';
 import { createTestLayout, resetAllStores } from '@/test/testUtils';
 import { useAskAiDecisions } from '../../store/askAiDecisions';
 import { useAskAiPrefs } from '../../store/askAiPrefs';
@@ -365,6 +365,43 @@ describe('AskAiRequestCard', () => {
     expect(
       screen.getByText('These changes are for the layout editor. Switch to Layout to apply them.')
     ).toBeInTheDocument();
+  });
+
+  it('says that the grid shows a layout change, in the layout editor and only while the card asks', () => {
+    const line = 'The grid shows these changes until you choose.';
+    const addBin: ReaderRequest['calls'][number] = {
+      id: 'c',
+      kind: 'change',
+      title: 'Add a bin',
+      preview: null,
+      data: {
+        input: {
+          summary: 'Add a bin',
+          ops: [
+            { op: 'addBin', layer: { id: 'layer1' }, x: 0, y: 0, width: 1, depth: 1, height: 3 },
+          ],
+        },
+        layoutId: 'desk',
+      },
+      unavailable: false,
+    };
+    useSelectionStore.setState({ activeLayerId: layerId('layer1') });
+    const { rerender } = render(
+      <AskAiRequestCard request={request([addBin])} onAnswer={vi.fn()} toolMode="layout" />
+    );
+    expect(screen.getByText(line)).toBeInTheDocument();
+    rerender(
+      <AskAiRequestCard
+        request={{ ...request([addBin]), state: 'sending' }}
+        onAnswer={vi.fn()}
+        toolMode="layout"
+      />
+    );
+    expect(screen.queryByText(line)).toBeNull();
+    rerender(
+      <AskAiRequestCard request={request([addBin])} onAnswer={vi.fn()} toolMode="designer" />
+    );
+    expect(screen.queryByText(line)).toBeNull();
   });
 
   it('waits for the layout that the changes are for before Apply', () => {

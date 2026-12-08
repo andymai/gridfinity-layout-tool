@@ -5979,6 +5979,8 @@
   "askAi.change.layoutOnly": "この変更はレイアウトエディター用です。適用するには、{tool}に切り替えてください。",
   "askAi.change.baseplateOnly": "これらの変更はベースプレートのページ用です。適用するには、{tool}に切り替えてください。",
   "askAi.change.previewing": "選択するまで、ベースプレートにこれらの変更が表示されます。",
+  "askAi.change.previewingLayout": "選択するまで、グリッドにこれらの変更が表示されます。",
+  "askAi.change.previewingLayers": "グリッドには、これらの変更がレイヤーごとに表示されます。すべてを見るにはレイヤーを切り替えてください。",
   "askAi.change.designerOnly": "これらの変更はビンデザイナー用です。適用するには、{tool}に切り替えてください。",
   "askAi.change.openDesigner": "{tool}でデザインを開いてから、もう一度質問してください。",
   "askAi.change.previewingDesign": "選択するまで、ビンデザイナーにこれらの変更が表示されます。",

@@ -5,6 +5,8 @@ import { useLayoutStore } from '@/core/store';
 import { useSelectionStore } from '@/core/store/selection';
 import { binId, layoutId } from '@/core/types';
 import { createTestBin, createTestLayout, resetAllStores } from '@/test/testUtils';
+import type { PreparedCall } from '@/agent/client/session';
+import { useProposedBins } from '@/features/grid-editor/store/proposedBins';
 import { useAskAiAdapter } from './index';
 
 beforeEach(() => resetAllStores());
@@ -49,5 +51,50 @@ describe('useAskAiAdapter', () => {
     await waitFor(() => expect(result.current.place()).toMatch(/^app\/designer\//), {
       timeout: 15_000,
     });
+  });
+});
+
+describe('the layout preview', () => {
+  const addBin: PreparedCall = {
+    id: 'toolu_add',
+    kind: 'change',
+    title: 'Add a bin',
+    preview: null,
+    data: {
+      input: {
+        summary: 'Add a bin',
+        ops: [{ op: 'addBin', layer: { id: 'layer1' }, x: 0, y: 0, width: 1, depth: 1, height: 3 }],
+      },
+      layoutId: 'desk',
+    },
+    unavailable: false,
+  };
+  const shown = (): unknown => useProposedBins.getState().proposal;
+
+  it('loads on the first preview, shows the set on the grid, and clears it', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;
+    adapter.clearPreview?.();
+    adapter.preview?.(addBin);
+    await waitFor(() => expect(shown()).not.toBeNull());
+    adapter.clearPreview?.();
+    await waitFor(() => expect(shown()).toBeNull());
+  });
+
+  it('runs a preview and its clear in the order called', async () => {
+    useLayoutStore.setState({ activeLayoutId: layoutId('desk'), layout: createTestLayout() });
+    const adapter = renderHook(() => useAskAiAdapter('layout')).result.current;
+    adapter.preview?.(addBin);
+    adapter.clearPreview?.();
+    adapter.preview?.(addBin);
+    adapter.clearPreview?.();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await Promise.resolve();
+    expect(shown()).toBeNull();
+    adapter.clearPreview?.();
+    adapter.preview?.(addBin);
+    await waitFor(() => expect(shown()).not.toBeNull());
+    adapter.clearPreview?.();
+    await waitFor(() => expect(shown()).toBeNull());
   });
 });
